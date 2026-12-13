@@ -7,12 +7,12 @@ import { namedIcon } from '../named-icon';
 /** One tree item as data (for `appendItems`, `loader` results via `mapItem`). */
 export interface TreeItemData {
   label: string;
-  value?: string;
+  value?: string | undefined;
   /** Has children that load on first expand. */
-  lazy?: boolean;
+  lazy?: boolean | undefined;
   /** Registered icon name. */
-  icon?: string;
-  children?: TreeItemData[];
+  icon?: string | undefined;
+  children?: TreeItemData[] | undefined;
 }
 
 export interface PmTreeEvents {
@@ -48,34 +48,34 @@ export class PmTree extends PmElement<PmTreeEvents> {
   static override properties: PropertyDeclarations = { label: {}, value: { reflect: true }, selection: { reflect: true }, filter: {}, emptyText: { attribute: 'empty-text' }, _empty: { state: true },
     src: {}, loader: { attribute: false }, mapItem: { attribute: false }, childrenPath: { attribute: 'children-path' }, labelKey: { attribute: 'label-key' },
     valueKey: { attribute: 'value-key' }, lazyKey: { attribute: 'lazy-key' }, iconKey: { attribute: 'icon-key' }, childrenKey: { attribute: 'children-key' } };
-  declare label?: string;
+  declare label?: string | undefined;
   /** Value of the selected item. */
-  declare value?: string;
+  declare value?: string | undefined;
   /** `single` (default) or `checkbox` (tri-state, cascading). */
-  declare selection?: 'single' | 'checkbox';
+  declare selection?: 'single' | 'checkbox' | undefined;
   /** Show only items whose label contains this text (plus their ancestors). */
-  declare filter?: string;
+  declare filter?: string | undefined;
   /** Shown when the filter matches nothing. */
-  declare emptyText?: string;
+  declare emptyText?: string | undefined;
   declare _empty: boolean;
   /** URL for an item's children; `{value}` is replaced with the expanded item's value. Response: JSON. */
-  declare src?: string;
+  declare src?: string | undefined;
   /** Your own children loader (takes precedence over `src`): `async ({ value, item }, { signal }) => items`. */
   declare loader?: (parent: { value: string; item: PmTreeItem }, ctx: { signal: AbortSignal }) => Promise<unknown>;
   /** Turn one server item into tree item data. */
-  declare mapItem?: (item: unknown) => TreeItemData;
+  declare mapItem?: ((item: unknown) => TreeItemData) | undefined;
   /** Where the list is in the response (dotted path; empty = the response itself). */
-  declare childrenPath?: string;
+  declare childrenPath?: string | undefined;
   /** Item field for the label (default `label`, then `name`, then `title`). */
-  declare labelKey?: string;
+  declare labelKey?: string | undefined;
   /** Item field for the value (default `value`, then `id`). */
-  declare valueKey?: string;
+  declare valueKey?: string | undefined;
   /** Item field that says it has children to load on expand (default `lazy`, then `hasChildren`). */
-  declare lazyKey?: string;
+  declare lazyKey?: string | undefined;
   /** Item field with a registered icon name (default `icon`). */
-  declare iconKey?: string;
+  declare iconKey?: string | undefined;
   /** Item field with nested child items (default `children`). */
-  declare childrenKey?: string;
+  declare childrenKey?: string | undefined;
   #loads = new AbortController();
   #saved = new Map<PmTreeItem, boolean>();
   #seeded = false;
@@ -135,7 +135,7 @@ export class PmTree extends PmElement<PmTreeEvents> {
     this._empty = show.size === 0;
   }
   #typed = '';
-  #typedTimer?: ReturnType<typeof setTimeout>;
+  #typedTimer?: ReturnType<typeof setTimeout> | undefined;
 
   override connectedCallback() {
     super.connectedCallback();
@@ -327,7 +327,7 @@ export class PmTreeItem extends PmElement<PmTreeItemEvents & ItemSignals> {
     _hasChildren: { state: true },
   };
   /** Registered icon name (see `registerIcons`); an `icon` slot overrides it. */
-  declare icon?: string;
+  declare icon?: string | undefined;
   /** Checkbox state (tree `selection="checkbox"`). */
   declare checked: boolean;
   /** Some (not all) children are checked. Set by the tree. */
@@ -336,8 +336,8 @@ export class PmTreeItem extends PmElement<PmTreeItemEvents & ItemSignals> {
   declare lazy: boolean;
   /** Children are loading (cleared when they arrive). */
   declare loading: boolean;
-  declare label?: string;
-  declare value?: string;
+  declare label?: string | undefined;
+  declare value?: string | undefined;
   declare expanded: boolean;
   declare selected: boolean;
   declare disabled: boolean;

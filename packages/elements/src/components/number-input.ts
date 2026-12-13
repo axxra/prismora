@@ -20,14 +20,14 @@ export class PmNumberInput extends PmFormControl {
   static override properties: PropertyDeclarations = { decreaseLabel: { attribute: 'decrease-label' }, increaseLabel: { attribute: 'increase-label' },
     min: { type: Number }, max: { type: Number }, step: { type: Number }, placeholder: {}, hideButtons: { type: Boolean, attribute: 'hide-buttons' },
   };
-  declare min?: number;
+  declare min?: number | undefined;
   /** Name of the minus button (default "Decrease"), for another language. */
-  declare decreaseLabel?: string;
+  declare decreaseLabel?: string | undefined;
   /** Name of the plus button (default "Increase"). */
-  declare increaseLabel?: string;
-  declare max?: number;
+  declare increaseLabel?: string | undefined;
+  declare max?: number | undefined;
   declare step: number;
-  declare placeholder?: string;
+  declare placeholder?: string | undefined;
   /** Hide the − / + buttons. */
   declare hideButtons: boolean;
   constructor() { super();

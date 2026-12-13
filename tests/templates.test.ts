@@ -2738,7 +2738,7 @@ describe('invoice: every control works', () => {
   test('print shows only the invoice, in light colours, and puts the mode back', async () => {
     const page = await open('invoice', 1280, 'mode=dark', 1000);
     expect(await page.evaluate(() => document.documentElement.dataset.mode)).toBe('dark');
-    await page.evaluate(() => { window.print = () => { dispatchEvent(new Event('beforeprint')); (window as Window & { printed?: string }).printed = document.documentElement.dataset.mode; dispatchEvent(new Event('afterprint')); }; });
+    await page.evaluate(() => { window.print = () => { dispatchEvent(new Event('beforeprint')); (window as Window & { printed?: string | undefined }).printed = document.documentElement.dataset.mode; dispatchEvent(new Event('afterprint')); }; });
     await page.locator('[data-action="print"]').click();
     expect(await page.evaluate(() => (window as Window & { printed?: string }).printed)).toBe('light');
     expect(await page.evaluate(() => document.documentElement.dataset.mode)).toBe('dark');

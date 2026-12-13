@@ -60,7 +60,7 @@ export class PmApp extends SafeHTMLElement<PmAppEvents> {
   /** The sidebar became a popover here (one the page wrote is not touched). */
   #madePopover = false;
   #off: (() => void)[] = [];
-  #children?: MutationObserver;
+  #children?: MutationObserver | undefined;
   #returnFocus: HTMLElement | null = null;
   #detailWasOpen = false;
 
@@ -158,11 +158,11 @@ export class PmApp extends SafeHTMLElement<PmAppEvents> {
     this.#size = size;
     this.#native = native;
     const nav = this.#resolve();
-    const changed = this.dataset.size !== size || this.hasAttribute('data-native') !== native || this.dataset.nav !== nav;
+    const changed = this.dataset['size'] !== size || this.hasAttribute('data-native') !== native || this.dataset['nav'] !== nav;
     this.#nav = nav;
-    this.dataset.size = size;
+    this.dataset['size'] = size;
     this.toggleAttribute('data-native', native);
-    this.dataset.nav = nav;
+    this.dataset['nav'] = nav;
     const side = this.#side;
     // The drawer is the sidebar itself, shown as a popover: Esc and a tap outside close it.
     const drawer = nav === 'drawer' || nav === 'icons';

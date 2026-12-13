@@ -9,12 +9,12 @@ export interface PickerOption {
   value: string;
   label: string;
   /** Shown before the label (a flag, an icon character); not read out. */
-  lead?: string;
+  lead?: string | undefined;
   /** Shown after the label, muted (a calling code, a count). */
-  hint?: string;
+  hint?: string | undefined;
   /** More words the search matches (codes, other names). */
-  keywords?: string;
-  disabled?: boolean;
+  keywords?: string | undefined;
+  disabled?: boolean | undefined;
 }
 
 export interface ListPickerConfig {
@@ -56,8 +56,8 @@ export class ListPicker implements ReactiveController {
   readonly id = nextId('pick');
   #host: Host;
   #cfg: ListPickerConfig;
-  #anchor?: HTMLElement;
-  #detach?: () => void;
+  #anchor?: HTMLElement | undefined;
+  #detach?: (() => void) | undefined;
   #chosen = false;
   #typed = '';
   #typedAt = 0;

@@ -37,13 +37,13 @@ export class PmProgress extends PmElement {
     variant: { reflect: true },
     hideLabel: { type: Boolean, attribute: 'hide-label' }, showValue: { type: Boolean, attribute: 'show-value' },
   };
-  declare value?: number;
+  declare value?: number | undefined;
   declare max: number;
   /** Visible label and accessible name. */
-  declare label?: string;
-  declare size?: 'sm' | 'md' | 'lg';
+  declare label?: string | undefined;
+  declare size?: 'sm' | 'md' | 'lg' | undefined;
   /** `linear` (default) or `circular`. */
-  declare variant?: 'linear' | 'circular';
+  declare variant?: 'linear' | 'circular' | undefined;
   /** Keep the label as accessible name only. */
   declare hideLabel: boolean;
   /** Show the percentage next to the label. */

@@ -81,19 +81,19 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
     open: { type: Boolean, reflect: true }, _hsva: { state: true }, _text: { state: true },
   };
   /** Native mobile pattern on phones; not set means as the ancestors say, `false` opts out. */
-  declare mobile?: boolean;
+  declare mobile?: boolean | undefined;
   /** Allow transparency (adds an alpha slider; value becomes #rrggbbaa when not opaque). */
   declare alpha: boolean;
   /** Render the panel inline instead of in a popup. */
   declare inline: boolean;
   /** Preset colours: comma-separated or a JSON array. */
-  declare swatches?: string | string[];
-  declare placeholder?: string;
+  declare swatches?: string | string[] | undefined;
+  declare placeholder?: string | undefined;
   /** The popup is open. Setting it opens or closes it. */
   declare open: boolean;
   declare _hsva: Hsva;
-  declare _text?: string;
-  #detach?: () => void;
+  declare _text?: string | undefined;
+  #detach?: (() => void) | undefined;
   #dragging = false;
 
   constructor() { super(); this.alpha = false; this.inline = false; this.open = false; this._hsva = { h: 0, s: 0, v: 0, a: 1 }; }
@@ -220,7 +220,7 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
   }
 
   async #eyedrop() {
-    const ED = (globalThis as unknown as { EyeDropper?: EyeDropperCtor }).EyeDropper;
+    const ED = (globalThis as unknown as { EyeDropper?: EyeDropperCtor | undefined }).EyeDropper;
     if (!ED) return;
     try { const r = await new ED().open(); const c = parseColor(r.sRGBHex); if (c) this.#set({ ...c, a: this._hsva.a }, true); } catch { /* cancelled */ }
   }

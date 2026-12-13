@@ -12,11 +12,11 @@ const noop = () => {};
 // ---- Keyboard shortcuts ----
 export interface HotkeyOptions {
   /** Where to listen (default: the document). */
-  target?: Document | HTMLElement;
+  target?: Document | HTMLElement | undefined;
   /** Also fire while the reader types in a field (default false; shortcuts with Ctrl, Cmd or Alt, and Escape, always fire). */
-  inFields?: boolean;
+  inFields?: boolean | undefined;
   /** Call `preventDefault()` on a match (default true). */
-  preventDefault?: boolean;
+  preventDefault?: boolean | undefined;
 }
 const typing = (e: Event) => {
   const el = e.composedPath()[0] as HTMLElement | undefined;
@@ -118,16 +118,20 @@ export function watchBreakpoint(fn: (bp: Breakpoint) => void): () => void {
 export const prefersReducedMotion = (): boolean => reducedMotion();
 
 // ---- Visibility ----
-export interface InViewOptions { /** Stop after the first time it is seen. */ once?: boolean; /** Grow or shrink the area that counts, e.g. `'200px'` to load early. */ margin?: string; /** Part that must be visible, 0 to 1. */ threshold?: number }
+export interface InViewOptions { /** Stop after the first time it is seen. */ once?: boolean | undefined; /** Grow or shrink the area that counts, e.g. `'200px'` to load early. */ margin?: string | undefined; /** Part that must be visible, 0 to 1. */ threshold?: number | undefined }
 /** Call `fn(true)` when the element scrolls into view and `fn(false)` when it leaves (lazy loading, "seen" tracking, starting animations). */
 export function inView(el: Element, fn: (visible: boolean, entry: IntersectionObserverEntry) => void, options: InViewOptions = {}): () => void {
   if (typeof IntersectionObserver !== 'function') return noop;
+  // Only what was given: an IntersectionObserverInit property may be left out but not set to undefined.
+  const init: IntersectionObserverInit = {};
+  if (options.margin !== undefined) init.rootMargin = options.margin;
+  if (options.threshold !== undefined) init.threshold = options.threshold;
   const io = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       fn(entry.isIntersecting, entry);
       if (entry.isIntersecting && options.once) io.disconnect();
     }
-  }, { rootMargin: options.margin, threshold: options.threshold });
+  }, init);
   io.observe(el);
   return () => io.disconnect();
 }
@@ -135,7 +139,7 @@ export function inView(el: Element, fn: (visible: boolean, entry: IntersectionOb
 // ---- Table of contents ----
 export interface FollowHeadingsOptions {
   /** More room at the top, in pixels, on top of each heading's own `scroll-margin-top` (where a link to it lands). */
-  offset?: number;
+  offset?: number | undefined;
 }
 /**
  * Mark the link of a table of contents (`.pm-toc`) whose section is being read: `aria-current="location"` on the

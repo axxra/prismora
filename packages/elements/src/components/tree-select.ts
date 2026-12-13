@@ -12,8 +12,8 @@ import listboxCss from '../styles/listbox';
 import pickersCss from '../styles/pickers';
 import sheetCss from '../styles/sheet';
 
-export interface TreeOption { value: string; label: string; disabled?: boolean; children?: TreeOption[] }
-type Row = { option: TreeOption; depth: number; parent?: TreeOption };
+export interface TreeOption { value: string; label: string; disabled?: boolean | undefined; children?: TreeOption[] }
+type Row = { option: TreeOption; depth: number; parent?: TreeOption | undefined };
 
 const leaves = (o: TreeOption): string[] => (o.children?.length ? o.children.flatMap(leaves) : o.disabled ? [] : [o.value]);
 
@@ -47,17 +47,17 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
   /** Allow several choices, with tick boxes. */
   declare multiple: boolean;
   /** Form field name: the value is submitted under it (one entry per ticked item with `multiple`). */
-  declare name?: string;
+  declare name?: string | undefined;
   /** Visible label (use `hide-label` to hide it visually). */
   declare label: string;
   /** Shown while nothing is chosen. */
   declare placeholder: string;
   /** Help text under the field. */
-  declare hint?: string;
+  declare hint?: string | undefined;
   /** Custom error message. Setting it marks the field invalid. */
-  declare error?: string;
+  declare error?: string | undefined;
   /** Field size. */
-  declare size?: 'sm' | 'md' | 'lg';
+  declare size?: 'sm' | 'md' | 'lg' | undefined;
   /** The form cannot be submitted until something is chosen. */
   declare required: boolean;
   /** Not interactive and not submitted. */
@@ -77,8 +77,8 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
     missingMessage: 'Please choose an option.', anchor: () => this.renderRoot.querySelector<HTMLElement>('button'),
   });
   /** The value when first connected (a move in the page is not a new default). */
-  #default?: string;
-  #detach?: () => void;
+  #default?: string | undefined;
+  #detach?: (() => void) | undefined;
 
   constructor() {
     super();

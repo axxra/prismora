@@ -9,7 +9,7 @@ import { PmElement, defineElement } from '../base';
  */
 export class PmButtonGroup extends PmElement {
   static override properties: PropertyDeclarations = { label: {} };
-  declare label?: string;
+  declare label?: string | undefined;
   static override styles = [...PmElement.styles, css`:host { display: inline-flex; flex-shrink: 0; max-inline-size: 100%; }
     /* On neumorphic the group rises as one piece and its buttons sit flat in it (button.ts, sf-joined-shadow). When
        the buttons do not fit in the width there is (large text on a phone), the last ones go to the next line; in a

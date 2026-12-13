@@ -5,13 +5,13 @@
 
 export interface SpringOptions {
   /** Stiffness (k). Higher = snappier. */
-  stiffness?: number;
+  stiffness?: number | undefined;
   /** Damping (c). Lower = bouncier. */
-  damping?: number;
+  damping?: number | undefined;
   /** Mass (m). */
-  mass?: number;
+  mass?: number | undefined;
   /** Number of sample points in the generated curve. */
-  samples?: number;
+  samples?: number | undefined;
 }
 
 export interface SpringEasing {
@@ -159,10 +159,10 @@ export function motionLevel(el: Element = document.documentElement): MotionLevel
  */
 export async function withViewTransition(
   update: () => void | Promise<void>,
-  opts: { types?: string[] } = {},
+  opts: { types?: string[] | undefined } = {},
 ): Promise<void> {
   const doc = document as Document & {
-    startViewTransition?: (arg: unknown) => unknown;
+    startViewTransition?: ((arg: unknown) => unknown) | undefined;
   };
   if (!doc.startViewTransition || motionLevel() !== 'full') {
     await update();
@@ -207,7 +207,7 @@ const KEYFRAMES: Record<Preset, Keyframe[]> = {
 export function animate(
   el: Element,
   preset: Preset,
-  opts: { duration?: number; delay?: number; easing?: string; reverse?: boolean } = {},
+  opts: { duration?: number | undefined; delay?: number; easing?: string | undefined; reverse?: boolean } = {},
 ): Animation | null {
   const level = motionLevel(el);
   if (level === 'none') return null;

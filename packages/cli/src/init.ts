@@ -68,11 +68,11 @@ export interface Project {
   /** prismora.json from an earlier init ({} when there is none or it cannot be read). */
   settings: Settings;
   /** Theme config already in the project (path relative to cwd). */
-  themeFile?: string;
+  themeFile?: string | undefined;
   /** Set when cwd is a workspace root: folders of the workspace's apps that use a known framework. */
-  workspace?: { apps: string[] };
+  workspace?: { apps: string[] } | undefined;
   /** Flag the package manager needs to add packages at a workspace root (pnpm -w, yarn 1 -W). */
-  rootFlag?: string;
+  rootFlag?: string | undefined;
 }
 
 const readJson = (file: string): Record<string, any> | undefined => {
@@ -188,7 +188,7 @@ export interface InitOptions {
 
 export type Change =
   | { type: 'create' | 'edit'; file: string; content: string; summary: string }
-  | { type: 'manual'; summary: string; code?: string };
+  | { type: 'manual'; summary: string; code?: string | undefined };
 
 /* ------------------------------------------------------------------ defaults */
 

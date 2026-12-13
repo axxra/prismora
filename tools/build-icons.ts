@@ -92,7 +92,7 @@ ${[...seen].map(([name, { body }]) => `export const ${exportName(name)}: IconDat
 `;
 
   // Brand marks: filled shapes, so each path sets its own fill and removes the stroke the <svg> applies.
-  const simple = JSON.parse(readFileSync(join(SIMPLE, 'data/simple-icons.json'), 'utf8')) as { title: string; slug: string; source: string; license?: { type: string; url?: string } }[];
+  const simple = JSON.parse(readFileSync(join(SIMPLE, 'data/simple-icons.json'), 'utf8')) as { title: string; slug: string; source: string; license?: { type: string; url?: string | undefined } }[];
   const titles = new Map(simple.map((b) => [b.slug, b.title]));
   const info = new Map(simple.map((b) => [b.slug, b]));
   /** CC0 marks only, for everything past the curated list: other licences need terms an MIT package cannot pass on. */

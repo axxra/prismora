@@ -19,7 +19,7 @@ export class PmList extends PmElement {
   /** Border around the list. */
   declare bordered: boolean;
   /** Accessible name of the list. */
-  declare label?: string;
+  declare label?: string | undefined;
   constructor() { super(); this.divided = false; this.bordered = false; }
   override render() {
     return html`<div class="pm-list" part="base" role="list" aria-label=${this.label ?? nothing} ?data-divided=${this.divided} ?data-bordered=${this.bordered}><slot></slot></div>`;
@@ -61,17 +61,17 @@ export class PmListItem extends PmElement<PmListItemEvents> {
     open: { reflect: true }, _drag: { state: true },
   };
   /** Which swipe actions are showing: `start`, `end`, or none. */
-  declare open?: 'start' | 'end' | null;
-  declare _drag?: number;
+  declare open?: 'start' | 'end' | null | undefined;
+  declare _drag?: number | undefined;
   /** Registered icon name shown before the content (see `registerIcons`); a `start` slot overrides it. */
-  declare iconStart?: string;
+  declare iconStart?: string | undefined;
   /** Registered icon name shown after the content (see `registerIcons`); an `end` slot overrides it. */
-  declare iconEnd?: string;
-  declare heading?: string;
-  declare description?: string;
+  declare iconEnd?: string | undefined;
+  declare heading?: string | undefined;
+  declare description?: string | undefined;
   /** Make the whole row a link. */
-  declare href?: string;
-  declare value?: string;
+  declare href?: string | undefined;
+  declare value?: string | undefined;
   /** Make the whole row a button. */
   declare interactive: boolean;
   declare selected: boolean;
@@ -95,7 +95,7 @@ export class PmListItem extends PmElement<PmListItemEvents> {
     if (slot === 'swipe-start' || slot === 'swipe-end') this.open = slot === 'swipe-start' ? 'start' : 'end';
   };
   #outside = (e: Event) => { if (!e.composedPath().includes(this)) this.close(); };
-  #start?: { x: number; y: number; base: number; id: number; swiping: boolean };
+  #start?: { x: number; y: number; base: number; id: number; swiping: boolean } | undefined;
   #onDown = (e: PointerEvent) => {
     this.#swiped = false;
     if (e.pointerType === 'mouse' || this.disabled || !e.isPrimary) return;

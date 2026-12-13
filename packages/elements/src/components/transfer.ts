@@ -9,7 +9,7 @@ import inputCss from '../styles/input';
 import listboxCss from '../styles/listbox';
 import pickersCss from '../styles/pickers';
 
-export interface TransferOption { value: string; label: string; disabled?: boolean }
+export interface TransferOption { value: string; label: string; disabled?: boolean | undefined }
 type Side = 'source' | 'target';
 
 export interface PmTransferEvents { 'pm-change': { value: string; values: string[] } }
@@ -47,13 +47,13 @@ export class PmTransfer extends PmFieldElement<PmTransferEvents> {
   get values(): string[] { return [...this.#values]; }
   set values(v: string[]) { this.value = v ?? []; }
   /** Form field name: one entry per selected item is submitted under it. */
-  declare name?: string;
+  declare name?: string | undefined;
   /** Visible label (use `hide-label` to hide it visually). */
   declare label: string;
   /** Help text under the lists. */
-  declare hint?: string;
+  declare hint?: string | undefined;
   /** Custom error message. Setting it marks the field invalid. */
-  declare error?: string;
+  declare error?: string | undefined;
   /** At least one item must be selected. */
   declare required: boolean;
   /** Not interactive and not submitted. */
@@ -67,7 +67,7 @@ export class PmTransfer extends PmFieldElement<PmTransferEvents> {
   /** Heading of the right list (default "Selected"). */
   declare targetLabel: string;
   /** Height of the lists: any CSS length (default 14rem). */
-  declare height?: string;
+  declare height?: string | undefined;
   declare _ticked: Record<Side, string[]>;
   declare _active: Record<Side, number>;
   declare _query: Record<Side, string>;
@@ -76,7 +76,7 @@ export class PmTransfer extends PmFieldElement<PmTransferEvents> {
     missingMessage: 'Please select at least one item.', anchor: () => this.renderRoot.querySelector<HTMLElement>('.pm-listbox'),
   });
   /** The value when first connected (a move in the page is not a new default). */
-  #default?: string;
+  #default?: string | undefined;
 
   constructor() {
     super();

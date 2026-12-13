@@ -61,19 +61,19 @@ export class PmButton extends PmElement {
   };
 
   /** Registered icon name shown before the content (see `registerIcons`); a `start` slot overrides it. */
-  declare iconStart?: string;
+  declare iconStart?: string | undefined;
   /** Registered icon name shown after the content (see `registerIcons`); an `end` slot overrides it. */
-  declare iconEnd?: string;
+  declare iconEnd?: string | undefined;
   /** id of the element to control (same tree). */
-  declare commandfor?: string;
+  declare commandfor?: string | undefined;
   /** Command sent to `commandfor`: built-ins (`show-modal`, `close`, `toggle-popover`…) or custom `--name`. */
-  declare command?: string;
+  declare command?: string | undefined;
   /** id of a popover to toggle (like the native attribute). */
-  declare popovertarget?: string;
+  declare popovertarget?: string | undefined;
 
   /** Visual style. Theme default: `--pm-default-button-variant`. */
-  declare variant?: Variant;
-  declare size?: Size;
+  declare variant?: Variant | undefined;
+  declare size?: Size | undefined;
   declare type: 'button' | 'submit' | 'reset';
   declare disabled: boolean;
   /** Shows a spinner and blocks interaction while keeping the width. */
@@ -81,13 +81,13 @@ export class PmButton extends PmElement {
   /** Square icon-only button. Requires `label`. */
   declare icon: boolean;
   /** Renders an `<a>` instead of a `<button>`. */
-  declare href?: string;
+  declare href?: string | undefined;
   /** Where an `href` link opens (as on `<a>`); `_blank` adds rel="noopener". */
-  declare target?: string;
+  declare target?: string | undefined;
   /** Accessible name (required for icon-only buttons). */
-  declare label?: string;
-  declare name?: string;
-  declare value?: string;
+  declare label?: string | undefined;
+  declare name?: string | undefined;
+  declare value?: string | undefined;
 
   #internals = this.attachInternals();
   /** Disabled by the form: a disabled `<fieldset>` around the button. Not the author's `disabled`, and never written to it. */
@@ -187,7 +187,7 @@ export class PmButton extends PmElement {
     if (target instanceof HTMLDialogElement) {
       if (command === 'show-modal' && !target.open) target.showModal();
       else if (command === 'close') target.close();
-      else if (command === 'request-close') (target as HTMLDialogElement & { requestClose?: () => void }).requestClose?.();
+      else if (command === 'request-close') (target as HTMLDialogElement & { requestClose?: (() => void) | undefined }).requestClose?.();
     } else if (target.hasAttribute('popover')) {
       const p = target as HTMLElement & { togglePopover(o?: unknown): boolean; showPopover(o?: unknown): void };
       const closedByPress = this.#wasOpen && !p.matches(':popover-open');

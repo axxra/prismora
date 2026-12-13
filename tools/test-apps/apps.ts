@@ -34,7 +34,7 @@ const STATE = 'Hello {name} · notifications {on ? \'on\' : \'off\'} · clicks {
 const OPTIONS = '<option value="free">Free</option><option value="team">Team</option><option value="enterprise">Enterprise</option>';
 
 /* ---------- React (Vite) and Next.js: the same component, Next adds 'use client' ---------- */
-const reactApp = (opts: { next?: boolean }) => `${opts.next ? "'use client';\n" : ''}import { useEffect, useState } from 'react';
+const reactApp = (opts: { next?: boolean | undefined }) => `${opts.next ? "'use client';\n" : ''}import { useEffect, useState } from 'react';
 import { Button, Dialog, Icon, Input, Select, Switch, toast } from '@prismora/elements/react';
 import { registerIcons } from '@prismora/elements/icon';
 import { check, moon, sun } from '@prismora/icons';

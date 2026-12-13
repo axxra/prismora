@@ -18,7 +18,7 @@ export const calendars: CalendarSource[] = [
 ];
 
 const tone = (calendar: string) => calendars.find((c) => c.value === calendar)?.tone ?? 'accent';
-type Row = [id: string, title: string, calendar: string, start: string, end: string, where?: string, allDay?: boolean];
+type Row = [id: string, title: string, calendar: string, start: string, end: string, where?: string | undefined, allDay?: boolean | undefined];
 const ROWS: Row[] = [
   ['e1', 'Stand-up', 'team', '2026-12-07T09:30', '2026-12-07T09:45', 'Video call'],
   ['e2', 'Quarterly planning', 'team', '2026-12-08T13:00', '2026-12-08T16:00', 'Room Ada'],

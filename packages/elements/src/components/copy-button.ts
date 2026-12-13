@@ -35,20 +35,20 @@ export class PmCopyButton extends PmElement<PmCopyButtonEvents> {
     _copied: { state: true },
   };
   /** Text to copy. */
-  declare value?: string;
+  declare value?: string | undefined;
   /** id of an element whose text (or value) is copied instead. */
-  declare for?: string;
+  declare for?: string | undefined;
   declare label: string;
   /** Text shown (and announced) after copying. */
   declare copiedLabel: string;
-  declare variant?: 'solid' | 'soft' | 'outline' | 'ghost';
-  declare size?: 'xs' | 'sm' | 'md' | 'lg';
+  declare variant?: 'solid' | 'soft' | 'outline' | 'ghost' | undefined;
+  declare size?: 'xs' | 'sm' | 'md' | 'lg' | undefined;
   /** Show the text label next to the icon. */
   declare showLabel: boolean;
   /** Not interactive. */
   declare disabled: boolean;
   declare _copied: boolean;
-  #timer?: ReturnType<typeof setTimeout>;
+  #timer?: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
     super();

@@ -70,17 +70,17 @@ export type ContextAttr = (typeof CONTEXT_ATTRS)[number];
 /** The per-instance theme properties: on every `PmElement`, and on a light-DOM element through `contextAttributes`. */
 export interface ContextProps {
   /** Colour role. Inherited by descendants unless they set their own. */
-  tone?: Tone;
+  tone?: Tone | undefined;
   /** Surface style override for this component (and its descendants). */
-  surface?: Surface;
+  surface?: Surface | undefined;
   /** Corner radius override for this component (and its descendants). */
-  radius?: Radius;
+  radius?: Radius | undefined;
   /** Spacing density override for this component (and its descendants). */
-  density?: Density;
+  density?: Density | undefined;
   /** Motion override for this component (and its descendants). */
-  motion?: Motion;
+  motion?: Motion | undefined;
   /** Shadow depth override for this component (and its descendants). */
-  elevation?: Elevation;
+  elevation?: Elevation | undefined;
 }
 
 /** Write a context value to its `data-*` twin on the host, which the theme CSS keys on; no value removes it. */
@@ -97,7 +97,7 @@ export function mirrorContext(host: Element, key: ContextAttr, value: unknown): 
  */
 export function contextAttributes(ctor: typeof SafeHTMLElement, keys: readonly ContextAttr[] = CONTEXT_ATTRS): void {
   attributeProperties(ctor, Object.fromEntries(keys.map((k) => [k, String])));
-  const statics = ctor as unknown as { observedAttributes?: readonly string[] };
+  const statics = ctor as unknown as { observedAttributes?: readonly string[] | undefined };
   const observed = [...(statics.observedAttributes ?? []), ...keys];
   Object.defineProperty(ctor, 'observedAttributes', { configurable: true, get: () => observed });
   const proto = ctor.prototype as HTMLElement & { attributeChangedCallback?(name: string, old: string | null, value: string | null): void };
@@ -158,17 +158,17 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
   };
 
   /** Colour role. Inherited by descendants unless they set their own. */
-  declare tone?: Tone;
+  declare tone?: Tone | undefined;
   /** Surface style override for this component (and its descendants). */
-  declare surface?: Surface;
+  declare surface?: Surface | undefined;
   /** Corner radius override for this component (and its descendants). */
-  declare radius?: Radius;
+  declare radius?: Radius | undefined;
   /** Spacing density override for this component (and its descendants). */
-  declare density?: Density;
+  declare density?: Density | undefined;
   /** Motion override for this component (and its descendants). */
-  declare motion?: Motion;
+  declare motion?: Motion | undefined;
   /** Shadow depth override for this component (and its descendants). */
-  declare elevation?: Elevation;
+  declare elevation?: Elevation | undefined;
   /**
    * Type only: the events this element fires and their detail.
    * @ignore Not a property: it stays out of custom-elements.json.

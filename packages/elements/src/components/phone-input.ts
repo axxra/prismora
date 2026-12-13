@@ -75,14 +75,14 @@ export class PmPhoneInput extends PmFormControl<PmPhoneInputEvents> {
     _national: { state: true },
   };
   /** Selected country as a two-letter code, e.g. `GB`. Default: the region of the page's or the browser's language, else `US`. */
-  declare country?: string;
+  declare country?: string | undefined;
   /** Offer only these countries, in this order: `countries="US,CA,MX"`. */
-  declare countries?: string;
-  declare placeholder?: string;
+  declare countries?: string | undefined;
+  declare placeholder?: string | undefined;
   /** Accessible name of the country picker (default "Country"). */
-  declare countryLabel?: string;
+  declare countryLabel?: string | undefined;
   /** Autofill hint of the number field (default `tel-national`). */
-  declare autocomplete?: string;
+  declare autocomplete?: string | undefined;
   declare _national: string;
 
   #written = '';

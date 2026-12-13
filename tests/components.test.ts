@@ -141,7 +141,7 @@ describe('components', () => {
     expect(await seps(3)).toBe(0);
     expect(await seps(2)).toBe(1);
     expect(await seps(4)).toBe(0);
-    await page.evaluate(() => { (document.getElementById('pin') as HTMLElement & { separator?: number }).separator = undefined; });
+    await page.evaluate(() => { (document.getElementById('pin') as HTMLElement & { separator?: number | undefined }).separator = undefined; });
   });
 
   test('rating: click and arrow keys; form value', async () => {

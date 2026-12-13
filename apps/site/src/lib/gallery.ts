@@ -21,7 +21,7 @@ export const FOUNDATION_DEMOS = [
 ] as const;
 
 /** The stage of a component's demo in its card: its size in CSS pixels and the column the demo sits in. */
-export function stageOf(tag: string): { width: number; height: number; column?: string; firstOnly: boolean } {
+export function stageOf(tag: string): { width: number; height: number; column?: string | undefined; firstOnly: boolean } {
   const wide = WIDE.has(tag);
   const view = wide ? WIDE_VIEW : COLUMN_VIEW;
   return { ...view, column: wide && !WIDE_COLUMN[tag] ? undefined : (WIDE_COLUMN[tag] ?? COLUMN), firstOnly: FIRST_ONLY.has(tag) };

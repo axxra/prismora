@@ -21,7 +21,7 @@ export function dedent(text: string): string {
 export interface PmCodeBlockEvents { 'pm-copy': { value: string }; 'pm-change': { variant: string } }
 
 /** One version of the snippet: a `<pre data-variant="…">` child. */
-interface Variant { name: string; text: string; label?: string; pre: HTMLElement }
+interface Variant { name: string; text: string; label?: string | undefined; pre: HTMLElement }
 
 /** Tells every block of a sync key on the page that a reader chose a variant. */
 const VARIANT_EVENT = 'pm-code-variant';
@@ -69,25 +69,25 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
     _copied: { state: true }, _open: { state: true }, _text: { state: true }, _pre: { state: true }, _variants: { state: true },
   };
   /** The code to show. When not set, the element's text content is used. */
-  declare code?: string;
+  declare code?: string | undefined;
   /** markup (HTML, Vue, Svelte), js (also TypeScript and JSX), css, shell, json or text. Detected when omitted. */
-  declare language?: Lang;
+  declare language?: Lang | undefined;
   /** File name or title shown in the bar instead of the language name. */
-  declare label?: string;
+  declare label?: string | undefined;
   /** Number each line. */
   declare lineNumbers: boolean;
   /** Wrap long lines instead of scrolling sideways. The Wrap button in the bar turns it on and off. */
   declare wrap: boolean;
   /** Collapse snippets longer than this many lines behind a "Show all" button. */
-  declare maxLines?: number;
+  declare maxLines?: number | undefined;
   /** Hide the copy button. */
   declare hideCopy: boolean;
   /** Hide the Wrap button. */
   declare hideWrap: boolean;
   /** The variant shown, by its `data-variant` name (default: the saved choice of `sync`, else the first). */
-  declare variant?: string;
+  declare variant?: string | undefined;
   /** A key shared by blocks that show the same choice of variant, kept across pages and visits ("code-lang"). */
-  declare sync?: string;
+  declare sync?: string | undefined;
   declare _variants: Variant[];
   declare _copied: boolean;
   declare _open: boolean;
@@ -95,7 +95,7 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
   /** The element holds a `<pre>` of code highlighted elsewhere, shown as it is. */
   declare _pre: boolean;
   #timer = 0;
-  #observer?: MutationObserver;
+  #observer?: MutationObserver | undefined;
 
   constructor() { super(); this.lineNumbers = false; this.wrap = false; this.hideCopy = false; this.hideWrap = false; this._copied = false; this._open = false; this._text = ''; this._pre = false; this._variants = []; }
 
@@ -114,7 +114,7 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
   }
   #read() {
     const pres = [...this.querySelectorAll<HTMLElement>(':scope > pre')];
-    const variants = pres.filter((p) => p.dataset.variant).map((pre): Variant => ({ name: pre.dataset.variant!, text: pre.dataset.variantLabel || pre.dataset.variant!, label: pre.dataset.label || undefined, pre }));
+    const variants = pres.filter((p) => p.dataset['variant']).map((pre): Variant => ({ name: pre.dataset['variant']!, text: pre.dataset['variantLabel'] || pre.dataset['variant']!, label: pre.dataset['label'] || undefined, pre }));
     this._variants = variants.length > 1 ? variants : [];
     const pre = this._variants.length ? this.#shown()?.pre : pres[0];
     this._pre = !!pre;

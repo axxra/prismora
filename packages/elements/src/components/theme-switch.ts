@@ -35,21 +35,21 @@ export class PmThemeSwitch extends PmElement<PmThemeSwitchEvents> {
     // Its own accessor below: a controller that says what is already showing must not draw the switch again.
     controller: { attribute: false, noAccessor: true }, _mode: { state: true } };
   /** segmented (default: light, dark, system) or toggle (one button, light ↔ dark). */
-  declare variant?: 'segmented' | 'toggle';
+  declare variant?: 'segmented' | 'toggle' | undefined;
   /** sm, md (default) or lg: the height of every other control of the same size (a button, an input, a search trigger), in both variants. */
-  declare size?: 'sm' | 'md' | 'lg';
+  declare size?: 'sm' | 'md' | 'lg' | undefined;
   /** Accessible name (default "Colour mode"). */
-  declare label?: string;
+  declare label?: string | undefined;
   /** Show the words next to the icons. */
-  declare showLabels?: boolean;
+  declare showLabels?: boolean | undefined;
   /** The choices shown, space-separated: any of light, dark and system (default all three). */
-  declare modes?: string;
+  declare modes?: string | undefined;
   declare _mode: Mode;
-  #controller?: Controller;
-  #off?: () => void;
-  #mq?: MediaQueryList;
+  #controller?: Controller | undefined;
+  #off?: (() => void) | undefined;
+  #mq?: MediaQueryList | undefined;
   /** Without a controller: the page's `data-mode`, which every switch on the page writes and all of them follow. */
-  #page?: MutationObserver;
+  #page?: MutationObserver | undefined;
   /** A `ThemeController` to drive instead of the built-in storage. */
   get controller(): Controller | undefined { return this.#controller; }
   set controller(next: Controller | undefined) {
@@ -75,7 +75,7 @@ export class PmThemeSwitch extends PmElement<PmThemeSwitchEvents> {
   }
   override disconnectedCallback() { super.disconnectedCallback(); this.#mq?.removeEventListener('change', this.#onMq); this.#off?.(); this.#off = undefined; this.#page?.disconnect(); }
   #readPage = () => {
-    const attr = document.documentElement.dataset.mode;
+    const attr = document.documentElement.dataset['mode'];
     this._mode = attr === 'light' || attr === 'dark' ? attr : 'system';
   };
   /**
@@ -101,7 +101,7 @@ export class PmThemeSwitch extends PmElement<PmThemeSwitchEvents> {
   }
 
   /** Where the last choice was tapped or clicked: a controller's colour change grows from there. */
-  #point?: { x: number; y: number };
+  #point?: { x: number; y: number } | undefined;
   #onPointer = (e: PointerEvent) => { this.#point = { x: e.clientX, y: e.clientY }; };
   #set(mode: Mode, from?: Element) {
     if (mode === this._mode) return;
@@ -112,7 +112,7 @@ export class PmThemeSwitch extends PmElement<PmThemeSwitchEvents> {
     this.#point = undefined;
     if (this.controller) void this.controller.set({ mode }, origin);
     else {
-      if (mode === 'system') delete document.documentElement.dataset.mode; else document.documentElement.dataset.mode = mode;
+      if (mode === 'system') delete document.documentElement.dataset['mode']; else document.documentElement.dataset['mode'] = mode;
       try { const s = JSON.parse(localStorage.getItem('pm-theme') ?? '{}'); localStorage.setItem('pm-theme', JSON.stringify({ ...s, mode })); } catch { /* storage blocked: applies for this visit */ }
     }
     this.emit('pm-change', { mode });

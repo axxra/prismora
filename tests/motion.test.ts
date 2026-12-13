@@ -180,7 +180,7 @@ describe('motion', () => {
     const slid = await page.evaluate(async () => {
       const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null))));
       const out: Record<string, boolean> = {};
-      const seg = document.querySelector<HTMLElement & { value?: string }>('pm-segmented');
+      const seg = document.querySelector<HTMLElement & { value?: string | undefined }>('pm-segmented');
       const segs = seg ? [...seg.querySelectorAll<HTMLElement & { value: string }>('pm-segment')] : [];
       const row = seg?.shadowRoot?.querySelector<HTMLElement>('.pm-segmented');
       if (seg && row && segs.length > 1) {

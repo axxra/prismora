@@ -202,7 +202,7 @@ async function opens(el: HTMLElement & { updateComplete?: Promise<unknown> }) {
   await el.updateComplete; await new Promise((r) => setTimeout(r, 120));
 }
 
-async function probe(args: { tag: string; selector?: string; parent?: string; setup: string; attrs: Attr[]; context: Record<string, string[]>; needs: Record<string, Record<string, string | null>>; tries: Record<string, string[]> }) {
+async function probe(args: { tag: string; selector?: string | undefined; parent?: string | undefined; setup: string; attrs: Attr[]; context: Record<string, string[]>; needs: Record<string, Record<string, string | null>>; tries: Record<string, string[]> }) {
   // No transitions while probing: what is compared is where things end up. (`motion` itself is checked by its token.)
   document.documentElement.dataset.motion = 'none';
   const el = document.querySelector(args.selector ?? args.tag) as (HTMLElement & Record<string, unknown> & { updateComplete?: Promise<unknown> }) | null;

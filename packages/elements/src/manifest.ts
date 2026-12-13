@@ -22,38 +22,38 @@ export interface ApiAttribute {
   property: string;
   type: ApiAttributeType;
   /** Allowed values for `enum`. */
-  values?: string[];
+  values?: string[] | undefined;
   /**
    * TypeScript type as written in the source, for `json` attributes (e.g. `TableColumn<R>[]`), and for a `string` that
    * is a field name of the row type (`keyof R & string`): the wrappers then take the element's type.
    */
-  tsType?: string;
-  default?: string;
-  description?: string;
+  tsType?: string | undefined;
+  default?: string | undefined;
+  description?: string | undefined;
   /** Shared design-context attribute (tone/surface/…) available on every component. */
-  context?: boolean;
+  context?: boolean | undefined;
   /**
    * A boolean with a third state: not set means "as the ancestors say", and `false` is written `="false"`
    * (`mobile`). A wrapper must not drop `false`, as it may for an ordinary boolean.
    */
-  inherited?: boolean;
+  inherited?: boolean | undefined;
 }
 
-export interface ApiMember { name: string; description?: string }
+export interface ApiMember { name: string; description?: string | undefined }
 
 export interface ApiEvent extends ApiMember {
   /**
    * TypeScript type of `event.detail`, as written in the element's `Pm…Events` interface (`void`: the event carries
    * nothing). In code, take it from the class: `EventDetail<PmInput, 'pm-change'>`.
    */
-  detail?: string;
+  detail?: string | undefined;
 }
 
 export interface ApiComponent {
   tag: string;
   className: string;
   /** Type parameters of a generic element class: `['R']` for `PmTable<R>`, where R is the type of a row. */
-  typeParameters?: string[];
+  typeParameters?: string[] | undefined;
   /** Import specifier that registers only this element (and what it extends), e.g. `@prismora/elements/input`. */
   module: string;
   /** Markdown: the first paragraph is a one-line summary; later paragraphs are details. */

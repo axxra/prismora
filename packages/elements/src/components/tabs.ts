@@ -70,16 +70,16 @@ export class PmTabs extends PmElement<PmTabsEvents> {
   };
   declare selected: number;
   /** Tab list direction. */
-  declare orientation?: 'horizontal' | 'vertical';
+  declare orientation?: 'horizontal' | 'vertical' | undefined;
   /** `auto` (default): arrow keys select. `manual`: arrow keys move focus, Enter/Space selects. */
-  declare activation?: 'auto' | 'manual';
+  declare activation?: 'auto' | 'manual' | undefined;
   declare _over: { start: boolean; end: boolean };
-  #ro?: ResizeObserver;
+  #ro?: ResizeObserver | undefined;
   /** Accessible name of the tab list. */
-  declare label?: string;
-  declare variant?: 'line' | 'pills';
+  declare label?: string | undefined;
+  declare variant?: 'line' | 'pills' | undefined;
   /** Where the tabs stand in their row: start (default), center, end, or stretch (the row shared out between them). Also before the element is defined. */
-  declare align?: TabsAlign;
+  declare align?: TabsAlign | undefined;
 
   constructor() {
     super();
@@ -88,7 +88,7 @@ export class PmTabs extends PmElement<PmTabsEvents> {
   }
 
   /** Tab attributes that change what `#sync` renders (count badges, close buttons, disabled state). */
-  #mo?: MutationObserver;
+  #mo?: MutationObserver | undefined;
   override connectedCallback() {
     super.connectedCallback();
     this.#mo = new MutationObserver((records) => { if (records.some((r) => (r.target as Element).localName === 'pm-tab')) this.#sync(); });
@@ -103,7 +103,7 @@ export class PmTabs extends PmElement<PmTabsEvents> {
   }
 
   /** A column of tabs beside the panel needs room: on a narrow screen vertical tabs are laid out as a row. */
-  #narrow?: MediaQueryList;
+  #narrow?: MediaQueryList | undefined;
   #onNarrow = () => this.requestUpdate();
   get #vertical() { return this.orientation === 'vertical' && !this.#narrow?.matches; }
   get #rtl() { return this.isConnected && getComputedStyle(this).direction === 'rtl'; }

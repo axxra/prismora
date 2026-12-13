@@ -50,13 +50,13 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
   };
   declare label: string;
   /** Name of the previous button (default "Previous slide"), for another language. */
-  declare prevLabel?: string;
+  declare prevLabel?: string | undefined;
   /** Name of the next button (default "Next slide"). */
-  declare nextLabel?: string;
+  declare nextLabel?: string | undefined;
   /** Slides visible at once. */
   declare perView: number;
   /** CSS gap between slides. */
-  declare gap?: string;
+  declare gap?: string | undefined;
   /** Wrap around at the ends. */
   declare loop: boolean;
   /** Autoplay interval in ms (0 = off; at least 1500). */
@@ -64,9 +64,9 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
   /** Autoplay is stopped (by the Play / Pause button, keyboard focus, or code). */
   declare paused: boolean;
   /** Name of the button while slides play (default "Pause slides"). */
-  declare pauseLabel?: string;
+  declare pauseLabel?: string | undefined;
   /** Name of the button while paused (default "Play slides"). */
-  declare playLabel?: string;
+  declare playLabel?: string | undefined;
   /** Hide the previous/next buttons. */
   declare hideControls: boolean;
   /** Hide the slide position dots. */
@@ -75,12 +75,12 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
   declare _count: number;
   /** Reduced motion: autoplay does not run, so there is nothing to pause. */
   declare _still: boolean;
-  #timer?: ReturnType<typeof setInterval>;
+  #timer?: ReturnType<typeof setInterval> | undefined;
   #hovered = false;
   #visible = true;
-  #io?: IntersectionObserver;
-  #mo?: MutationObserver;
-  #mq?: MediaQueryList;
+  #io?: IntersectionObserver | undefined;
+  #mo?: MutationObserver | undefined;
+  #mq?: MediaQueryList | undefined;
 
   constructor() {
     super();
@@ -215,8 +215,8 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
     this.emit('pm-change', { index: i });
   }
 
-  #target?: number;
-  #release?: ReturnType<typeof setTimeout>;
+  #target?: number | undefined;
+  #release?: ReturnType<typeof setTimeout> | undefined;
   #scrollRaf = 0;
   #onScrollThrottled = () => {
     cancelAnimationFrame(this.#scrollRaf);

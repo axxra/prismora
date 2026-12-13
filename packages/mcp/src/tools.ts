@@ -162,7 +162,7 @@ export async function importThemeUrl(urlOrCode: string) {
 }
 
 /* ------------------------------------------------------------------ */
-export interface Issue { level: 'error' | 'warning'; line: number; message: string; tag?: string }
+export interface Issue { level: 'error' | 'warning'; line: number; message: string; tag?: string | undefined }
 
 const GLOBAL_ATTRS = new Set([
   'id', 'class', 'style', 'slot', 'hidden', 'title', 'lang', 'dir', 'tabindex', 'role', 'part', 'exportparts', 'inert', 'autofocus',
@@ -297,16 +297,16 @@ export function validateMarkup(markup: string) {
 /* ------------------------------------------------------------------ */
 export interface ScaffoldOptions {
   /** Folder of the template's data and behaviour files as the page imports them (default `./prismora/<id>`). */
-  from?: string;
+  from?: string | undefined;
   /** JavaScript support files, for projects without TypeScript. */
-  js?: boolean;
+  js?: boolean | undefined;
 }
 
 /**
  * One file a template needs besides its page. `path` is relative to the project's source folder. `shared` marks a
  * file several templates use (the app shell's): a copy that is already there is kept, with whatever was changed in it.
  */
-export interface ScaffoldFile { path: string; code: string; shared?: boolean }
+export interface ScaffoldFile { path: string; code: string; shared?: boolean | undefined }
 
 /** The app shell's data and behaviour, which every application template and the shell layout start. */
 function shellFiles(js: boolean | undefined): ScaffoldFile[] {
@@ -363,7 +363,7 @@ export function scaffoldShell(framework: Framework = 'html', opts: ScaffoldOptio
 
 /* ---- AI answers drawn as components (<pm-ai-response>) ---- */
 
-export interface AiUiOptions { actions?: UiAction[]; types?: string[]; tool?: boolean }
+export interface AiUiOptions { actions?: UiAction[] | undefined; types?: string[]; tool?: boolean | undefined }
 
 /** What an app gives its model so the model answers with Prismora components, and how the app shows the answer. */
 export function aiUiKit(opts: AiUiOptions = {}) {

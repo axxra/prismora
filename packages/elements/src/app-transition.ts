@@ -19,9 +19,9 @@ export interface ViewTransitionOptions {
    * `none`, `fade`, `scale`, `slide-up`, `slide-down`, `slide-start`, `slide-end`, `expand` or `custom`; unset, the
    * `transition` attribute of the page's `<pm-app>`, else the motion of `kind` (push slides in, pop back, tab fades).
    */
-  transition?: TransitionName;
+  transition?: TransitionName | undefined;
   /** With `custom`: animate the transition's pseudo-elements yourself, once it is ready (it ends when they have). */
-  animate?: (transition: VT) => unknown;
+  animate?: ((transition: VT) => unknown) | undefined;
 }
 
 /** The last transition started: only its end clears the markers. */
@@ -38,9 +38,9 @@ export async function viewTransition(update: () => void | Promise<void>, kind: N
   if (!doc?.startViewTransition || reducedMotion() || chosen === 'none') { await update(); return; }
   const root = doc.documentElement;
   const mine = ++latest;
-  root.dataset.pmNav = kind;
-  if (chosen) root.dataset.pmTransition = chosen;
-  else delete root.dataset.pmTransition;
+  root.dataset['pmNav'] = kind;
+  if (chosen) root.dataset['pmTransition'] = chosen;
+  else delete root.dataset['pmTransition'];
   const transition = doc.startViewTransition(update);
   if (chosen === 'custom' && options.animate) {
     const animate = options.animate;
@@ -50,8 +50,8 @@ export async function viewTransition(update: () => void | Promise<void>, kind: N
   // later transition stay.
   const clear = () => {
     if (mine !== latest) return;
-    delete root.dataset.pmNav;
-    delete root.dataset.pmTransition;
+    delete root.dataset['pmNav'];
+    delete root.dataset['pmTransition'];
   };
   transition.finished.then(clear, clear);
   // Skipped (another transition started, the tab hidden): `ready` rejects, and nothing waits on it.

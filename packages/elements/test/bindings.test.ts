@@ -166,7 +166,7 @@ describe('templates with data and behaviour', () => {
       expect(code).not.toMatch(/from '(react|vue|svelte|solid-js|@angular)[/']/);
       expect(code).not.toMatch(/\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML/);
       // What an app gets imports package names only, and the app shell's files from their own folder beside it.
-      for (const f of Object.values(PATTERN_SOURCES[p.id] ?? {})) for (const text of [f.ts, f.js]) expect(text).not.toMatch(/from\s+['"]\.\.\/(?!app-shell\/)/);
+      for (const f of Object.values(PATTERN_SOURCES[p.id] ?? {})) if (f) for (const text of [f.ts, f.js]) expect(text).not.toMatch(/from\s+['"]\.\.\/(?!app-shell\/)/);
       // Every template in the app shell starts the shell's behaviour, and only those do (a phone app has its own frame).
       expect(code.includes("from '../app-shell/behavior'"), p.id).toBe(p.html.includes('id="command-palette"'));
     }
@@ -174,7 +174,7 @@ describe('templates with data and behaviour', () => {
   test('the app shell\'s behaviour ships too, with package imports only', () => {
     const shell = PATTERN_SOURCES['app-shell'];
     expect(shell?.behavior?.ts).toContain('export function setup(root: HTMLElement, data: ShellData = sample)');
-    for (const f of Object.values(shell ?? {})) for (const text of [f.ts, f.js]) expect(text).not.toMatch(/from\s+['"]\.\.\//);
+    for (const f of Object.values(shell ?? {})) if (f) for (const text of [f.ts, f.js]) expect(text).not.toMatch(/from\s+['"]\.\.\//);
   });
   test('support files may import what a `*` export covers, over one line or several', () => {
     expect(importable('utils/download')).toBe(true);

@@ -16,13 +16,13 @@ export class PmDescriptionList extends PmElement {
   static override styles = [...PmElement.styles, dlCss, css`:host { display: block; min-inline-size: 0; } :host([hidden]) { display: none; }`];
   static override properties: PropertyDeclarations = { layout: { reflect: true }, columns: { type: Number, reflect: true }, divided: { type: Boolean, reflect: true }, label: {} };
   /** horizontal (default: label beside value) or vertical (label above value). */
-  declare layout?: 'horizontal' | 'vertical';
+  declare layout?: 'horizontal' | 'vertical' | undefined;
   /** Number of columns of pairs on wide screens (default 1). */
-  declare columns?: number;
+  declare columns?: number | undefined;
   /** Draw a line between rows. */
-  declare divided?: boolean;
+  declare divided?: boolean | undefined;
   /** Accessible name for the list. */
-  declare label?: string;
+  declare label?: string | undefined;
 
   /** The items draw the list's layout: they are drawn again when it changes. */
   protected override updated(changed: PropertyValues<this>) {
@@ -43,7 +43,7 @@ export class PmDescriptionList extends PmElement {
 export class PmDescriptionItem extends PmElement {
   static override styles = [...PmElement.styles, dlCss, css`:host { display: block; min-inline-size: 0; } :host([hidden]) { display: none; }`];
   static override properties: PropertyDeclarations = { label: {} };
-  declare label?: string;
+  declare label?: string | undefined;
 
   override connectedCallback() { super.connectedCallback(); if (!this.hasAttribute('role')) this.setAttribute('role', 'listitem'); }
 

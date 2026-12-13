@@ -51,7 +51,7 @@ export class PmPopover extends SafeHTMLElement<PmPopoverEvents> {
    * @ignore Not a property: it stays out of custom-elements.json.
    */
   declare readonly $events: PmPopoverEvents;
-  #unfollow?: () => void;
+  #unfollow?: (() => void) | undefined;
   #anchor: HTMLElement | null = null;
   #showTimer = 0;
   #hideTimer = 0;
@@ -81,7 +81,7 @@ export class PmPopover extends SafeHTMLElement<PmPopoverEvents> {
   }
   attributeChangedCallback() { if (this.isConnected) { this.#sync(); this.#unwire(); this.#wire(); } }
 
-  #undrag?: () => void;
+  #undrag?: (() => void) | undefined;
   /** Sheet or panel, decided before the first frame so it never jumps. */
   #onBefore = (e: ToggleEvent) => {
     if (e.newState !== 'open') return;

@@ -9,7 +9,7 @@ import { enableSheetDrag, isCompact } from '../sheet';
 import { attributeProperties, type AttributeProps, INHERITED } from '../attribute-properties';
 import { TRANSITIONS, followPopover, type TransitionEvents } from '../transition';
 
-export interface PmMenuEvents extends TransitionEvents { 'pm-select': { item: HTMLElement; checked?: boolean } }
+export interface PmMenuEvents extends TransitionEvents { 'pm-select': { item: HTMLElement; checked?: boolean | undefined } }
 
 /**
  * Menu (role="menu") opened from a button with `popovertarget`. Arrow keys, Home/End and typeahead.
@@ -52,8 +52,8 @@ export class PmMenu extends SafeHTMLElement<PmMenuEvents> {
     this.#undrag ??= enableSheetDrag(this, () => { try { this.hidePopover(); } catch { /* closed */ } });
     this.#unfollow ??= followPopover(this, 'scale', () => invokerOf(this));
   }
-  #undrag?: () => void;
-  #unfollow?: () => void;
+  #undrag?: (() => void) | undefined;
+  #unfollow?: (() => void) | undefined;
   /** Decide sheet vs anchored before the first frame, so the menu never jumps. */
   #onBefore = (e: ToggleEvent) => {
     if (e.newState !== 'open') return;

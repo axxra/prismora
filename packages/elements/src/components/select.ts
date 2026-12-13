@@ -12,10 +12,10 @@ import { ListPicker } from '../list-picker';
 import { COMPACT_QUERY, isCompact, onMobileChange } from '../sheet';
 import { type TransitionEvents, type TransitionName } from '../transition';
 
-export interface SelectOption { value: string; label?: string; disabled?: boolean }
+export interface SelectOption { value: string; label?: string | undefined; disabled?: boolean }
 
 export interface PmSelectEvents extends PmFormControlEvents, TransitionEvents {
-  'pm-load': { options: (SelectOption & { group?: string })[] };
+  'pm-load': { options: (SelectOption & { group?: string | undefined })[] };
   'pm-load-error': { error: unknown };
 }
 
@@ -60,27 +60,27 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
   };
   /** Empty first choice shown until a value is picked (required selects then fail validation until chosen). */
   /** How its list opens and closes (see the Transitions docs); unset, it scales from the field. */
-  declare transition?: TransitionName;
-  declare placeholder?: string;
+  declare transition?: TransitionName | undefined;
+  declare placeholder?: string | undefined;
   /** Browser autofill hint, as on a native select (e.g. "country", "shipping country"). */
-  declare autocomplete?: string;
+  declare autocomplete?: string | undefined;
   /** Choices as data: strings, `{ value, label, disabled }`, or `{ group, options: [...] }`. */
   declare options?: (string | SelectOption | { group: string; options: (string | SelectOption)[] })[];
   /** URL of the options (JSON). */
-  declare src?: string;
+  declare src?: string | undefined;
   /** Your own options loader (takes precedence over `src`): `async ({ signal }) => items`. */
   declare loader?: (ctx: { signal: AbortSignal }) => Promise<unknown>;
   /** Turn one server item into an option. */
   declare mapOption?: (item: unknown) => SelectOption & { group?: string };
   /** Where the list is in the response (dotted path; empty = the response itself). */
-  declare optionsPath?: string;
+  declare optionsPath?: string | undefined;
   /** Item field for the value (default `value`, then `id`). */
-  declare valueKey?: string;
+  declare valueKey?: string | undefined;
   /** Item field for the label (default `label`, then `name`, then `title`). */
-  declare labelKey?: string;
+  declare labelKey?: string | undefined;
   /** Item field for the group (`<optgroup>`) label (default `group`). */
-  declare groupKey?: string;
-  #remote = new RemoteRequest<null, (SelectOption & { group?: string })[]>(this, {
+  declare groupKey?: string | undefined;
+  #remote = new RemoteRequest<null, (SelectOption & { group?: string | undefined })[]>(this, {
     run: async (_q, ctx) => {
       const data = this.loader ? await this.loader(ctx) : await fetchJson(this.src!, ctx.signal);
       const list = pick(data, this.optionsPath);
@@ -95,7 +95,7 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
     },
     failed: (error) => this.emit('pm-load-error', { error }),
   });
-  #toOption(item: unknown): SelectOption & { group?: string } {
+  #toOption(item: unknown): SelectOption & { group?: string | undefined } {
     if (item == null || typeof item !== 'object') return { value: String(item), label: String(item) };
     const value = String(field(item, [this.valueKey, 'value', 'id']) ?? '');
     const group = field(item, [this.groupKey, 'group']);
@@ -104,12 +104,12 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
   }
   /** Load the options from `src` / `loader` again. */
   reload() { if (this.src || this.loader) this.#remote.request(null, true); }
-  #observer?: MutationObserver;
-  #options: (SelectOption & { group?: string })[] = [];
+  #observer?: MutationObserver | undefined;
+  #options: (SelectOption & { group?: string | undefined })[] = [];
   /** Native mobile on a phone: a bottom sheet of the choices instead of the platform's menu. */
   #sheet = false;
-  #compact?: MediaQueryList;
-  #offMobile?: () => void;
+  #compact?: MediaQueryList | undefined;
+  #offMobile?: (() => void) | undefined;
   #checkSheet = () => { const next = isCompact(this); if (next !== this.#sheet) { this.#sheet = next; this.#picker.close(); this.requestUpdate(); } };
   #picker = new ListPicker(this as never, {
     options: () => this.#options.map((o) => ({ value: o.value, label: o.label ?? o.value, disabled: o.disabled, hint: o.group })),

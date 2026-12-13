@@ -28,11 +28,11 @@ export class PmRating extends PmFieldElement<PmRatingEvents> {
   /** Number of stars shown. */
   declare max: number;
   /** Form field name: the value is submitted under it. */
-  declare name?: string;
+  declare name?: string | undefined;
   /** Accessible name of the stars (not shown on screen). */
   declare label: string;
   /** Star size. */
-  declare size?: 'sm' | 'md' | 'lg';
+  declare size?: 'sm' | 'md' | 'lg' | undefined;
   /** Show the rating as a picture (not a control); the value is still submitted. */
   declare readonly: boolean;
   /** Not interactive and not submitted. */
@@ -40,9 +40,9 @@ export class PmRating extends PmFieldElement<PmRatingEvents> {
   /** Choosing the current value again clears it. */
   declare clearable: boolean;
   /** Help text under the field, linked to it for screen readers. */
-  declare hint?: string;
+  declare hint?: string | undefined;
   /** Custom error message. Setting it marks the field invalid. */
-  declare error?: string;
+  declare error?: string | undefined;
   /** The form cannot be submitted until a value is chosen. */
   declare required: boolean;
   declare _hover: number;
@@ -51,7 +51,7 @@ export class PmRating extends PmFieldElement<PmRatingEvents> {
     missingMessage: 'Please choose a rating.', anchor: () => this.renderRoot.querySelector<HTMLElement>('[tabindex="0"]'),
   });
   /** The value when first connected: `value` is reflected, so on a move the attribute is the current one. */
-  #default?: number;
+  #default?: number | undefined;
   constructor() { super(); this.value = 0; this.max = 5; this.label = 'Rating'; this.readonly = false; this.disabled = false; this.clearable = false; this.required = false; this._hover = 0; }
 
   override connectedCallback() { super.connectedCallback(); this.#default ??= Number(this.getAttribute('value') ?? 0); }

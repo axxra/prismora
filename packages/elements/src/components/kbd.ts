@@ -12,7 +12,7 @@ export class PmKbd extends PmElement {
   static override componentName = 'kbd';
   static override styles = [...PmElement.styles, kbdCss, css`:host { display: inline-flex; vertical-align: middle; }`];
   static override properties: PropertyDeclarations = { size: { reflect: true } };
-  declare size?: 'sm' | 'md' | 'lg';
+  declare size?: 'sm' | 'md' | 'lg' | undefined;
   override render() {
     return html`<kbd class="pm-kbd" part="base" data-size=${this.size ?? nothing}><slot></slot></kbd>`;
   }

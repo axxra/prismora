@@ -31,9 +31,9 @@ export class PmTag extends PmElement<PmTagEvents> {
     value: {},
   };
   /** Registered icon name shown before the content (see `registerIcons`); a `start` slot overrides it. */
-  declare iconStart?: string;
-  declare variant?: 'soft' | 'solid' | 'outline';
-  declare size?: 'sm' | 'md' | 'lg';
+  declare iconStart?: string | undefined;
+  declare variant?: 'soft' | 'solid' | 'outline' | undefined;
+  declare size?: 'sm' | 'md' | 'lg' | undefined;
   /** Shows a remove button; removes the tag unless `pm-remove` is cancelled. */
   declare removable: boolean;
   /** Toggleable filter chip (button with aria-pressed). */
@@ -41,7 +41,7 @@ export class PmTag extends PmElement<PmTagEvents> {
   declare selected: boolean;
   declare disabled: boolean;
   /** Value reported in events (defaults to the text). */
-  declare value?: string;
+  declare value?: string | undefined;
 
   constructor() {
     super();

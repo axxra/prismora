@@ -82,7 +82,7 @@ export function build(): string {
 export interface PatternFile { ts: string; js: string }
 
 /** The data and behaviour modules of the templates that have them, as the text an app gets. */
-export const PATTERN_SOURCES: Record<string, { data?: PatternFile; behavior?: PatternFile }> = {
+export const PATTERN_SOURCES: Record<string, { data?: PatternFile | undefined; behavior?: PatternFile }> = {
 ${entries.join('\n')}
 };
 `;

@@ -45,11 +45,11 @@ export class PmAppBar extends PmElement<PmAppBarEvents> {
     _size: { state: true }, _native: { state: true }, _scrolled: { state: true }, _pageTitle: { state: true }, _hasSearch: { state: true },
   };
   /** Title text. Default: the text of the page's `<h1>`. */
-  declare heading?: string;
+  declare heading?: string | undefined;
   /** Show a back button. With a URL it is a link; empty, it goes back in history. */
-  declare back?: string;
+  declare back?: string | undefined;
   /** When the back button shows: on touch layouts in native mode (`native`, default) or `always`. */
-  declare showBack?: 'native' | 'always';
+  declare showBack?: 'native' | 'always' | undefined;
   /** Show the menu button where the shell has something to open or fold. */
   declare navToggle: boolean;
   /**
@@ -57,21 +57,21 @@ export class PmAppBar extends PmElement<PmAppBarEvents> {
    * elsewhere the bar has no title unless `heading` is set. `inline`: always shown. `large`: always the collapsing
    * behaviour. `none`: never.
    */
-  declare titleMode?: 'auto' | 'inline' | 'large' | 'none';
+  declare titleMode?: 'auto' | 'inline' | 'large' | 'none' | undefined;
   /** Accessible name of the menu button (default "Menu"). */
-  declare menuLabel?: string;
+  declare menuLabel?: string | undefined;
   /** Accessible name of the back button (default "Back"). */
-  declare backLabel?: string;
+  declare backLabel?: string | undefined;
   /** Native app patterns on touch devices (inherits from ancestors; `mobile="false"` opts out). */
-  declare mobile?: boolean;
+  declare mobile?: boolean | undefined;
   declare _size: AppSize;
   declare _native: boolean;
   declare _scrolled: boolean;
   declare _pageTitle: string;
   declare _hasSearch: boolean;
   #off: (() => void)[] = [];
-  #io?: IntersectionObserver;
-  #watched?: Element;
+  #io?: IntersectionObserver | undefined;
+  #watched?: Element | undefined;
   #app: PmApp | null = null;
 
   constructor() { super(); this.navToggle = false; this._size = 'desktop'; this._native = false; this._scrolled = false; this._pageTitle = ''; this._hasSearch = false; }

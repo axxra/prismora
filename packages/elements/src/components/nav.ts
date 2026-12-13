@@ -48,21 +48,21 @@ export class PmNav extends PmElement {
     presentation: { reflect: true }, maxTabs: { type: Number, attribute: 'max-tabs' }, moreLabel: { attribute: 'more-label' },
   };
   /** Draw the nav this way whatever the screen (`list`, `icons`, `rail`, `top`, `bar`). Unset: sidebar, or the tab bar on native phones. */
-  declare presentation?: NavPresentation;
+  declare presentation?: NavPresentation | undefined;
   /** Most tabs in the tab bar (default 5). With more top-level items the last tab is "More". */
-  declare maxTabs?: number;
+  declare maxTabs?: number | undefined;
   /** Label of the overflow tab (default "More"). */
-  declare moreLabel?: string;
+  declare moreLabel?: string | undefined;
   /** The presentation in use now. */
   get mode(): NavPresentation { return this.presentation ?? (this._bar ? 'bar' : this.collapsed ? 'icons' : 'list'); }
-  declare mobile?: boolean;
+  declare mobile?: boolean | undefined;
   /** Phone layout when native mobile is on: bottom tab `bar` (default), `sidebar`, or `none`. */
-  declare mobileVariant?: 'bar' | 'sidebar' | 'none';
+  declare mobileVariant?: 'bar' | 'sidebar' | 'none' | undefined;
   declare _bar: boolean;
-  #mq?: MediaQueryList;
+  #mq?: MediaQueryList | undefined;
   #onMq = () => { this._bar = (this.mobileVariant ?? 'bar') === 'bar' && !!this.#mq?.matches && isMobile(this); };
   /** Accessible name of the navigation landmark. */
-  declare label?: string;
+  declare label?: string | undefined;
   /** Show icons only (labels become tooltips and accessible names). */
   declare collapsed: boolean;
   /** Mark the item matching `location.pathname` as current. */
@@ -75,7 +75,7 @@ export class PmNav extends PmElement {
     // A `mobile` switch on any ancestor (or setMobile) must move between sidebar and tab bar at once.
     this.#offMobile = onMobileChange(() => { this.#onMq(); this.requestUpdate(); });
   }
-  #offMobile?: () => void;
+  #offMobile?: (() => void) | undefined;
   override disconnectedCallback() {
     super.disconnectedCallback();
     this.#mq?.removeEventListener('change', this.#onMq);
@@ -175,7 +175,7 @@ export class PmNavGroup extends PmElement {
     :host(:is([data-bar], [data-top])) .pm-nav-group { display: contents; } :host(:is([data-bar], [data-top])) .pm-nav-heading { display: none; } :host(:is([data-bar], [data-top])) [role="list"] { display: contents; }
     :host([data-rail]) [role="list"] { display: grid; gap: var(--pm-space-1); justify-items: center; }`];
   static override properties: PropertyDeclarations = { label: {} };
-  declare label?: string;
+  declare label?: string | undefined;
   #id = nextId('nav-g');
   override render() {
     const mode = (this.closest('pm-nav') as PmNav | null)?.mode;
@@ -216,17 +216,17 @@ export class PmNavItem extends PmElement<PmNavItemEvents> {
     count: { type: Number, reflect: true }, max: { type: Number }, countLabel: { attribute: 'count-label' }, dot: { type: Boolean, reflect: true },
   };
   /** Count shown on the item (unread, pending); hidden at 0. */
-  declare count?: number;
+  declare count?: number | undefined;
   /** Highest count shown before "+" (default 99). */
-  declare max?: number;
+  declare max?: number | undefined;
   /** What the count means for screen readers; `{count}` is filled in (default: just the number). */
-  declare countLabel?: string;
+  declare countLabel?: string | undefined;
   /** Show a dot ("something new") instead of a number. */
   declare dot: boolean;
   /** Registered icon name (see `registerIcons`); an `icon` slot overrides it. */
-  declare icon?: string;
-  declare href?: string;
-  declare label?: string;
+  declare icon?: string | undefined;
+  declare href?: string | undefined;
+  declare label?: string | undefined;
   /** This item is the current page (aria-current="page"). */
   declare current: boolean;
   /** Parent items: show children. Opens automatically when a child is current. */

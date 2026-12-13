@@ -35,19 +35,19 @@ export class PmBanner extends PmElement<PmBannerEvents> {
     storageKey: { attribute: 'storage-key' }, live: { type: Boolean }, transition: { reflect: true },
   };
   /** How it leaves when dismissed and comes back with `show()` (see the Transitions docs); unset, it fades. */
-  declare transition?: TransitionName;
+  declare transition?: TransitionName | undefined;
   #presence = new Presence(this, { surface: () => this.renderRoot?.querySelector('.pm-banner'), name: () => this.transition ?? 'fade' });
   /** Registered icon name (see `registerIcons`). */
-  declare icon?: string;
-  declare variant?: 'soft' | 'solid';
+  declare icon?: string | undefined;
+  declare variant?: 'soft' | 'solid' | undefined;
   /** Show a close button. */
-  declare dismissible?: boolean;
+  declare dismissible?: boolean | undefined;
   /** Stay at the top of the page while scrolling. */
-  declare sticky?: boolean;
+  declare sticky?: boolean | undefined;
   /** Remember the dismissal in localStorage under this key. */
-  declare storageKey?: string;
+  declare storageKey?: string | undefined;
   /** Announce to screen readers when it appears. */
-  declare live?: boolean;
+  declare live?: boolean | undefined;
 
   override connectedCallback() {
     super.connectedCallback();

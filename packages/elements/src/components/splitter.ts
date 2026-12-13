@@ -27,7 +27,7 @@ export class PmSplitter extends PmElement<PmSplitterEvents> {
   /** horizontal = side by side (vertical bar); vertical = stacked. */
   declare orientation: 'horizontal' | 'vertical';
   /** Accessible name of the separator (names the first pane). */
-  declare label?: string;
+  declare label?: string | undefined;
   declare disabled: boolean;
   #restore = 50;
   constructor() { super(); this.position = 50; this.min = 10; this.max = 90; this.orientation = 'horizontal'; this.disabled = false; }

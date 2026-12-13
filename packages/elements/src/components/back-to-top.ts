@@ -22,11 +22,11 @@ export class PmBackToTop extends PmElement {
   /** Pixels scrolled before the button appears (default 600). */
   declare threshold: number;
   /** Accessible name (default "Back to top"). */
-  declare label?: string;
+  declare label?: string | undefined;
   /** Corner: end (default), start or center. */
-  declare position?: 'end' | 'start' | 'center';
+  declare position?: 'end' | 'start' | 'center' | undefined;
   /** Id of a scrolling element to watch and scroll instead of the page. */
-  declare target?: string;
+  declare target?: string | undefined;
   declare _shown: boolean;
 
   constructor() { super(); this.threshold = 600; this._shown = false; }

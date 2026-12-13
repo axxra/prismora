@@ -11,7 +11,7 @@ export interface Oklch {
   /** Hue in degrees 0..360 */
   h: number;
   /** Alpha 0..1 */
-  alpha?: number;
+  alpha?: number | undefined;
 }
 
 export type Rgb = [number, number, number];

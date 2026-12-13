@@ -23,19 +23,19 @@ export class PmMeter extends PmElement {
   declare min: number;
   declare max: number;
   /** Upper end of the low region. */
-  declare low?: number;
+  declare low?: number | undefined;
   /** Lower end of the high region. */
-  declare high?: number;
+  declare high?: number | undefined;
   /** The best value; decides which regions are good. */
-  declare optimum?: number;
-  declare label?: string;
+  declare optimum?: number | undefined;
+  declare label?: string | undefined;
   /** Text for the value, shown and announced (e.g. "72 GB of 100 GB", "Strong"). */
-  declare valueText?: string;
-  declare size?: 'sm' | 'md' | 'lg';
+  declare valueText?: string | undefined;
+  declare size?: 'sm' | 'md' | 'lg' | undefined;
   /** Split the bar into this many equal steps. */
-  declare segments?: number;
+  declare segments?: number | undefined;
   /** Hide the value text beside the label (it is still announced). */
-  declare hideValue?: boolean;
+  declare hideValue?: boolean | undefined;
 
   constructor() { super(); this.value = 0; this.min = 0; this.max = 100; }
 

@@ -15,9 +15,9 @@ export interface UiActionDetail {
   /** The action's name, as the app declared it to the model (`reply` for a suggestion). */
   action: string;
   /** The data the model attached to the action. */
-  params?: Record<string, unknown>;
+  params?: Record<string, unknown> | undefined;
   /** A form's values by field name. */
-  values?: Record<string, unknown>;
+  values?: Record<string, unknown> | undefined;
   /** The text of the button or suggestion, or of the form's send button. */
   label: string;
   /** A sentence to send to the model as the next user message. */
@@ -26,21 +26,21 @@ export interface UiActionDetail {
 
 export interface UiRenderOptions extends UiLimits {
   /** Called with the tag of every custom element used, so it can be loaded (`pm-ai-response` imports it). */
-  need?: (tag: string) => void;
+  need?: ((tag: string) => void) | undefined;
   /** Heading level of a `#` heading in Markdown (default 3: an answer sits under the page's own headings). */
-  headingLevel?: number;
+  headingLevel?: number | undefined;
   /** Elements drawn before, by the JSON of their component: one that is unchanged is used again instead of rebuilt. */
-  reuse?: Map<string, HTMLElement>;
+  reuse?: Map<string, HTMLElement> | undefined;
   /** Filled with what this drawing built, to pass as `reuse` next time. */
-  built?: Map<string, HTMLElement>;
+  built?: Map<string, HTMLElement> | undefined;
   /** Problems found in the answer's components are added here. */
-  problems?: string[];
+  problems?: string[] | undefined;
 }
 
 type Attrs = Record<string, string | number | boolean | undefined | null>;
 type Kid = Node | string | undefined | null | false;
 
-interface Stored { action: string; params?: Record<string, unknown>; label: string }
+interface Stored { action: string; params?: Record<string, unknown> | undefined; label: string }
 const ACTIONS = new WeakMap<Element, Stored>();
 
 /** The built-in checks plus the page's own origin: an address of another site opens in a new tab. */
@@ -107,7 +107,7 @@ class Renderer {
   code(text: string, lang = '', label?: string): HTMLElement {
     const name = lang.toLowerCase();
     const known = LANGS[name];
-    const el = this.h('pm-code-block', { language: known ?? (name ? 'text' : undefined), label: label ?? (known || !name ? undefined : lang) }) as HTMLElement & { code?: string };
+    const el = this.h('pm-code-block', { language: known ?? (name ? 'text' : undefined), label: label ?? (known || !name ? undefined : lang) }) as HTMLElement & { code?: string | undefined };
     el.code = text;
     return el;
   }
@@ -253,7 +253,7 @@ class Renderer {
       case 'textarea': return this.h('pm-textarea', { ...this.field(p), placeholder: p['placeholder'], value: p['value'], rows: p['rows'] });
       case 'select': return Object.assign(this.h('pm-select', { ...this.field(p), placeholder: p['placeholder'], value: p['value'] }), { options: p['options'] });
       case 'choice': return this.h('pm-radio-group', { ...this.field(p), value: p['value'], variant: p['layout'] },
-        ...(p['options'] as { value: string; label?: string; description?: string }[]).map((o) => this.h('pm-radio', { value: o.value, description: o.description }, o.label ?? o.value)));
+        ...(p['options'] as { value: string; label?: string | undefined; description?: string }[]).map((o) => this.h('pm-radio', { value: o.value, description: o.description }, o.label ?? o.value)));
       case 'checkbox': case 'switch': return this.h(`pm-${type}`, { name: p['name'], label: p['label'], hint: p['hint'], checked: p['checked'] });
       case 'slider': return this.h('pm-slider', { ...this.field(p), min: p['min'], max: p['max'], step: p['step'], value: p['value'], unit: p['unit'], 'show-value': true });
       case 'date': return this.h('pm-date-picker', { ...this.field(p), value: p['value'], min: p['min'], max: p['max'], range: p['range'] });
@@ -312,7 +312,7 @@ export function watchActions(root: HTMLElement, report: (detail: UiActionDetail,
       values[name] = Object.hasOwn(values, name) ? [values[name], value].flat() : value;
     }
     // A box that is not ticked is not in the form's data: say "false" instead of saying nothing. Numbers stay numbers.
-    for (const box of form.querySelectorAll<HTMLElement & { checked?: boolean }>('pm-checkbox[name], pm-switch[name]')) values[box.getAttribute('name')!] = !!box.checked;
+    for (const box of form.querySelectorAll<HTMLElement & { checked?: boolean | undefined }>('pm-checkbox[name], pm-switch[name]')) values[box.getAttribute('name')!] = !!box.checked;
     for (const el of form.querySelectorAll<HTMLElement>('pm-slider[name], pm-rating[name], pm-input[type="number"][name]')) {
       const name = el.getAttribute('name')!;
       if (typeof values[name] === 'string' && values[name] !== '' && Number.isFinite(Number(values[name]))) values[name] = Number(values[name]);

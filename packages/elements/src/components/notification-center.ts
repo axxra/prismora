@@ -67,7 +67,7 @@ export class PmNotificationCenter extends PmElement<PmNotificationCenterEvents> 
     notifications: { type: Array }, open: { type: Boolean, reflect: true }, strings: { attribute: false }, transition: { reflect: true },
   };
   /** How the panel opens and closes (see the Transitions docs); unset, it scales from the bell. */
-  declare transition?: TransitionName;
+  declare transition?: TransitionName | undefined;
   #presence = new PanelPresence(this, () => 'scale');
   /** The notifications, in any order (they are shown newest first). */
   declare notifications: NotificationItem[];
@@ -76,7 +76,7 @@ export class PmNotificationCenter extends PmElement<PmNotificationCenterEvents> 
   /** UI text (title, "Mark all as read", day names, the empty state); see `NOTIFICATION_STRINGS`. */
   declare strings: Partial<NotificationStrings>;
   #id = nextId('notify');
-  #undrag?: () => void;
+  #undrag?: (() => void) | undefined;
 
   constructor() { super(); this.notifications = []; this.open = false; this.strings = {}; }
 
@@ -125,7 +125,7 @@ export class PmNotificationCenter extends PmElement<PmNotificationCenterEvents> 
     if (!panel) return;
     const shown = panel.matches(':popover-open');
     if (this.open && !shown) {
-      try { (panel.showPopover as (o?: { source?: HTMLElement }) => void)({ source: this.#trigger ?? undefined }); } catch { try { panel.showPopover(); } catch { /* no popover support */ } }
+      try { (panel.showPopover as (o?: { source?: HTMLElement | undefined }) => void)({ source: this.#trigger ?? undefined }); } catch { try { panel.showPopover(); } catch { /* no popover support */ } }
     } else if (!this.open && shown) {
       try { panel.hidePopover(); } catch { /* already closed */ }
     }

@@ -25,21 +25,21 @@ export class PmShareButton extends PmElement<PmShareButtonEvents> {
     disabled: { type: Boolean, reflect: true }, _copied: { state: true },
   };
   /** Address to share (default: this page). */
-  declare url?: string;
+  declare url?: string | undefined;
   /** Title passed to the share sheet (default: the page title). */
-  declare shareTitle?: string;
+  declare shareTitle?: string | undefined;
   /** Short text passed to the share sheet. */
-  declare text?: string;
+  declare text?: string | undefined;
   /** Button text (default "Share"). */
   declare label: string;
-  declare variant?: 'solid' | 'soft' | 'outline' | 'ghost';
-  declare size?: 'xs' | 'sm' | 'md' | 'lg';
+  declare variant?: 'solid' | 'soft' | 'outline' | 'ghost' | undefined;
+  declare size?: 'xs' | 'sm' | 'md' | 'lg' | undefined;
   /** Show only the icon; the label becomes the accessible name. */
   declare iconOnly: boolean;
   /** Not interactive. */
   declare disabled: boolean;
   declare _copied: boolean;
-  #timer?: ReturnType<typeof setTimeout>;
+  #timer?: ReturnType<typeof setTimeout> | undefined;
 
   constructor() { super(); this.label = 'Share'; this.iconOnly = false; this.disabled = false; this._copied = false; }
 

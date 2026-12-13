@@ -39,15 +39,15 @@ export class PmFilterBar extends PmElement<PmFilterBarEvents> {
   /** The search text. */
   declare value: string;
   /** Text in the empty search field (default: the label). */
-  declare placeholder?: string;
+  declare placeholder?: string | undefined;
   /** Accessible name of the bar and its search field (default "Search"). */
-  declare label?: string;
+  declare label?: string | undefined;
   /** How many filters are applied: above 0, "Clear all" shows even with an empty search. */
   declare active: number;
   /** Milliseconds after the last key press before `pm-search` fires (default 250). */
   declare debounce: number;
   /** Text of the clear button (default "Clear all"). */
-  declare clearLabel?: string;
+  declare clearLabel?: string | undefined;
   /** The search field and the clear button cannot be used. */
   declare disabled: boolean;
 

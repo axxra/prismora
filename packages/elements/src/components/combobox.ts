@@ -17,10 +17,10 @@ export interface ComboboxOption {
   value: string;
   label: string;
   /** Secondary text shown at the end of the row. */
-  description?: string;
+  description?: string | undefined;
   /** Group heading. */
-  group?: string;
-  disabled?: boolean;
+  group?: string | undefined;
+  disabled?: boolean | undefined;
 }
 
 type Row = { kind: 'option'; option: ComboboxOption } | { kind: 'create'; query: string };
@@ -111,8 +111,8 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
   #chosen = new ValueList();
   declare multiple: boolean;
   /** How its list opens and closes (see the Transitions docs); unset, it scales from the field. */
-  declare transition?: TransitionName;
-  declare placeholder?: string;
+  declare transition?: TransitionName | undefined;
+  declare placeholder?: string | undefined;
   /** Offer "Create …" for queries that match nothing. */
   declare creatable: boolean;
   /** Show a button that clears the value. */
@@ -123,21 +123,21 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
   declare loading: boolean;
   declare emptyText: string;
   /** Search URL; `{query}` is replaced with the URL-encoded text (e.g. `/api/users?q={query}`). Response: JSON. */
-  declare src?: string;
+  declare src?: string | undefined;
   /** Your own search function (takes precedence over `src`): `async (query, { signal }) => items`. */
-  declare loader?: ComboboxLoader;
+  declare loader?: ComboboxLoader | undefined;
   /** Turn one server item into an option (default: read the `*-key` fields; strings become value and label). */
-  declare mapOption?: (item: unknown) => ComboboxOption;
+  declare mapOption?: ((item: unknown) => ComboboxOption) | undefined;
   /** Where the list is in the response, as a dotted path (e.g. `data.items`); empty = the response itself. */
-  declare optionsPath?: string;
+  declare optionsPath?: string | undefined;
   /** Item field for the value (default `value`, then `id`). */
-  declare valueKey?: string;
+  declare valueKey?: string | undefined;
   /** Item field for the label (default `label`, then `name`, then `title`). */
-  declare labelKey?: string;
+  declare labelKey?: string | undefined;
   /** Item field for the secondary text (default `description`). */
-  declare descriptionKey?: string;
+  declare descriptionKey?: string | undefined;
   /** Item field for the group heading (default `group`). */
-  declare groupKey?: string;
+  declare groupKey?: string | undefined;
   /** Milliseconds to wait after typing before searching the server. */
   declare debounce: number;
   /** Characters needed before searching the server (0 = load as soon as it opens). */
@@ -149,7 +149,7 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
   #listId = `${this.controlId}-list`;
   /** Options seen for selected values, so their labels survive new search results. */
   #known = new Map<string, ComboboxOption>();
-  #loadedFor?: string;
+  #loadedFor?: string | undefined;
   #remote = new RemoteRequest<string, ComboboxOption[]>(this, {
     debounce: () => this.debounce,
     run: async (query, ctx) => {
@@ -182,8 +182,8 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
   }
   /** Search the server now (e.g. after changing `src`). */
   search(query = this._query) { if (this.#isRemote) this.#remote.request(query, true); }
-  #mo?: MutationObserver;
-  #detach?: () => void;
+  #mo?: MutationObserver | undefined;
+  #detach?: (() => void) | undefined;
   #panel = new PanelPresence(this, () => 'scale');
 
   constructor() {
@@ -218,7 +218,7 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
       label: o.label || o.textContent?.trim() || o.value,
       disabled: o.disabled,
       group: o.parentElement instanceof HTMLOptGroupElement ? o.parentElement.label : undefined,
-      description: o.dataset.description,
+      description: o.dataset['description'],
     }));
     if (opts.length) this.options = opts;
   }

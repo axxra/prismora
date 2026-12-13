@@ -19,7 +19,7 @@ function inline(text: string): string {
 }
 
 /** One release: `id` is its anchor, `version` the title without the date, `sections` its "### " headings (area). */
-export interface Release { id: string; title: string; version: string; date?: string; html: string; sections: { id: string; text: string }[] }
+export interface Release { id: string; title: string; version: string; date?: string | undefined; html: string; sections: { id: string; text: string }[] }
 
 /** One entry per "## " section: the version (and date), and its body as HTML. */
 /**

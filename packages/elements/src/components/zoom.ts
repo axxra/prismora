@@ -44,7 +44,7 @@ export class PmZoom extends PmElement<PmZoomEvents> {
     _x: { state: true }, _y: { state: true }, _gesture: { state: true }, _dragging: { state: true },
   };
   /** Accessible name of the view (what it shows: "Floor plan"). */
-  declare label?: string;
+  declare label?: string | undefined;
   /** Zoom level: 1 is the content's own size. Set it to zoom from code; it follows the reader's zooming. */
   declare scale: number;
   /** Smallest zoom level (default 1). */
@@ -58,21 +58,21 @@ export class PmZoom extends PmElement<PmZoomEvents> {
   /** Hides the bar with the buttons (the other ways to zoom stay). */
   declare hideControls: boolean;
   /** Label of the zoom-in button (default "Zoom in"). */
-  declare zoomInLabel?: string;
+  declare zoomInLabel?: string | undefined;
   /** Label of the zoom-out button (default "Zoom out"). */
-  declare zoomOutLabel?: string;
+  declare zoomOutLabel?: string | undefined;
   /** Label of the reset button (default "Reset zoom"). */
-  declare resetLabel?: string;
+  declare resetLabel?: string | undefined;
   declare _x: number;
   declare _y: number;
   declare _gesture: boolean;
   declare _dragging: boolean;
 
   #pointers = new Map<number, { x: number; y: number }>();
-  #press?: { id: number; x: number; y: number; panning: boolean };
-  #pinch?: { distance: number; mid: { x: number; y: number } };
+  #press?: { id: number; x: number; y: number; panning: boolean } | undefined;
+  #pinch?: { distance: number; mid: { x: number; y: number } } | undefined;
   #lastTap = 0;
-  #ro?: ResizeObserver;
+  #ro?: ResizeObserver | undefined;
 
   constructor() {
     super();

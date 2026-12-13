@@ -78,20 +78,20 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
     crop: {}, strings: { attribute: false }, _crop: { state: true },
   };
   /** Crop pictures before they are added: the frame's shape (`"1"`, `"16/9"`, `"4:3"`), or empty for the picture's own. */
-  declare crop?: string;
+  declare crop?: string | undefined;
   /** Text of the crop step; see `CROP_STRINGS`. */
   declare strings: Partial<CropStrings>;
   /** The picture being cropped: its file, the file it replaces (when cropped again), its address, sizes and view. */
-  declare _crop: { file: File; replaces?: File; url: string; img: Size; frame: Size; view: CropView } | null;
+  declare _crop: { file: File; replaces?: File | undefined; url: string; img: Size; frame: Size; view: CropView } | null;
   /** Pictures waiting for their crop step. */
   #queue: File[] = [];
   /** The original of each cropped picture, to crop it again from the whole picture. */
   #originals = new WeakMap<File, File>();
   #pointers = new Map<number, { x: number; y: number }>();
-  #image?: HTMLImageElement;
+  #image?: HTMLImageElement | undefined;
   /** Phones: open the camera directly (`user` front, `environment` back). */
-  declare capture?: 'user' | 'environment';
-  #state = new Map<File, { progress?: number; status?: 'uploading' | 'done' | 'error'; message?: string }>();
+  declare capture?: 'user' | 'environment' | undefined;
+  #state = new Map<File, { progress?: number | undefined; status?: 'uploading' | 'done' | 'error'; message?: string | undefined }>();
   /** Upload progress 0–100 for a file (shows a bar; 100 marks it done). */
   setProgress(file: File, percent: number) {
     const p = Math.max(0, Math.min(100, percent));
@@ -110,25 +110,25 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
     this.addFiles(files);
   };
   /** Form field name: the files are submitted under it (default "files"). */
-  declare name?: string;
+  declare name?: string | undefined;
   /** Visible label (use `hide-label` to hide it visually). */
-  declare label?: string;
+  declare label?: string | undefined;
   /** Help text under the drop zone, linked to it for screen readers. */
-  declare hint?: string;
+  declare hint?: string | undefined;
   /** Allowed types, like the native attribute: ".pdf,image/*". */
-  declare accept?: string;
+  declare accept?: string | undefined;
   /** Accept more than one file. */
   declare multiple: boolean;
   /** Maximum size per file, in bytes. */
-  declare maxSize?: number;
+  declare maxSize?: number | undefined;
   /** Most files accepted when `multiple` is set. */
-  declare maxFiles?: number;
+  declare maxFiles?: number | undefined;
   /** Not interactive and not submitted. */
   declare disabled: boolean;
   /** Hide the label visually; it stays the accessible name. */
   declare hideLabel: boolean;
   /** Custom error message (e.g. a server-side rejection). Setting it marks the field invalid. */
-  declare error?: string;
+  declare error?: string | undefined;
   /** The form cannot be submitted until a file is chosen. */
   declare required: boolean;
   /** Selected files. */

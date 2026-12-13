@@ -21,15 +21,15 @@ export class PmAlert extends PmElement<PmAlertEvents> {
   static override styles = [...PmElement.styles, buttonCss, alertCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
   static override properties: PropertyDeclarations = { icon: { reflect: true }, heading: {}, variant: { reflect: true }, dismissible: { type: Boolean }, live: { type: Boolean }, dismissLabel: { attribute: 'dismiss-label' } };
   /** Registered icon name (see `registerIcons`); an `icon` slot overrides it. */
-  declare icon?: string;
+  declare icon?: string | undefined;
   /** Title above the body. */
-  declare heading?: string;
+  declare heading?: string | undefined;
   /** Look: `soft`, `solid` or `outline`. */
-  declare variant?: 'soft' | 'solid' | 'outline';
+  declare variant?: 'soft' | 'solid' | 'outline' | undefined;
   /** Show a close button; the alert hides itself and fires `pm-dismiss`. */
-  declare dismissible?: boolean;
+  declare dismissible?: boolean | undefined;
   /** Announce the alert to screen readers when it appears (role="alert"). */
-  declare live?: boolean;
+  declare live?: boolean | undefined;
   /** Accessible name of the close button (default "Dismiss"). */
   declare dismissLabel: string;
 

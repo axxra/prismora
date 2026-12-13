@@ -60,15 +60,15 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
     open: { type: Boolean, reflect: true }, _text: { state: true },
   };
   /** Native mobile pattern on phones; not set means as the ancestors say, `false` opts out. */
-  declare mobile?: boolean;
-  declare min?: string;
-  declare max?: string;
-  declare locale?: string;
+  declare mobile?: boolean | undefined;
+  declare min?: string | undefined;
+  declare max?: string | undefined;
+  declare locale?: string | undefined;
   declare range: boolean;
-  declare placeholder?: string;
-  declare isDateDisabled?: (iso: string) => boolean;
+  declare placeholder?: string | undefined;
+  declare isDateDisabled?: ((iso: string) => boolean) | undefined;
   /** Months shown side by side in the popup (1–3). */
-  declare months?: number;
+  declare months?: number | undefined;
   /**
    * Quick picks beside the calendar: [{ label, value }]. Values are ISO dates or relative tokens (`today`, `-7d`,
    * `+1w`, `-3m`, `-1y`, `month-start`, `month-end`, `year-start`, `year-end`), joined with "/" for ranges.
@@ -77,15 +77,15 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
   /** Hide the Today / Clear footer. */
   declare hideFooter: boolean;
   /** Text of the footer's Today button (default "Today", or "Go to today" with `range`). */
-  declare todayLabel?: string;
+  declare todayLabel?: string | undefined;
   /** Text of the footer's Clear button (default "Clear"). */
   declare clearLabel: string;
   /** Accessible name of the list of `presets` (default "Quick picks"). */
   declare presetsLabel: string;
   /** The popup is open. Setting it opens or closes it. */
   declare open: boolean;
-  declare _text?: string;
-  #detach?: () => void;
+  declare _text?: string | undefined;
+  #detach?: (() => void) | undefined;
   constructor() { super(); this.range = false; this.open = false; this.hideFooter = false; this.clearLabel = 'Clear'; this.presetsLabel = 'Quick picks'; }
 
   /** Resolve a preset token ("today", "-7d", "month-start", ISO…) to an ISO date. */

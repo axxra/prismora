@@ -29,9 +29,9 @@ export class PmToggleGroup extends PmFieldElement<PmToggleGroupEvents> {
   /** Pressed value(s); comma-separated with `multiple`. */
   declare value: string;
   /** Form field name: the value is submitted under it (one entry per pressed toggle with `multiple`). */
-  declare name?: string;
+  declare name?: string | undefined;
   /** Accessible name of the group (not shown on screen). */
-  declare label?: string;
+  declare label?: string | undefined;
   /** Allow several toggles to be pressed at once. */
   declare multiple: boolean;
   /**
@@ -40,23 +40,23 @@ export class PmToggleGroup extends PmFieldElement<PmToggleGroupEvents> {
    */
   declare required: boolean;
   /** Toggle size. */
-  declare size?: 'sm' | 'md' | 'lg';
+  declare size?: 'sm' | 'md' | 'lg' | undefined;
   /** Look of the toggles. */
-  declare variant?: 'outline' | 'ghost' | 'soft';
+  declare variant?: 'outline' | 'ghost' | 'soft' | undefined;
   /** Lay the toggles out in a row (default) or a column. */
-  declare orientation?: 'horizontal' | 'vertical';
+  declare orientation?: 'horizontal' | 'vertical' | undefined;
   /** Not interactive and not submitted. */
   declare disabled: boolean;
   /** Help text under the field, linked to it for screen readers. */
-  declare hint?: string;
+  declare hint?: string | undefined;
   /** Custom error message. Setting it marks the field invalid. */
-  declare error?: string;
+  declare error?: string | undefined;
   protected override readonly field = new FieldValidity(this, this.internals, {
     hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.values.length && !this.off && !this.readonly,
     missingMessage: 'Please choose an option.', anchor: () => this.#toggles().find((t) => t.tabIndex === 0),
   });
   /** The value when first connected: `value` is reflected, so on a move the attribute is the current one. */
-  #default?: string;
+  #default?: string | undefined;
   constructor() { super(); this.value = ''; this.multiple = false; this.required = false; this.disabled = false; }
 
   #pressed = new ValueList();
@@ -160,12 +160,12 @@ export class PmToggle extends PmElement<PmToggleEvents> {
   };
   declare value: string;
   /** Accessible name for icon-only toggles. */
-  declare label?: string;
+  declare label?: string | undefined;
   /** Whether the toggle is on. */
   declare pressed: boolean;
   declare disabled: boolean;
-  declare size?: 'sm' | 'md' | 'lg';
-  declare variant?: 'outline' | 'ghost' | 'soft';
+  declare size?: 'sm' | 'md' | 'lg' | undefined;
+  declare variant?: 'outline' | 'ghost' | 'soft' | undefined;
   declare groupDisabled: boolean;
   constructor() { super(); this.value = ''; this.pressed = false; this.disabled = false; this.groupDisabled = false; }
   get #standalone() { return !(this.parentElement instanceof PmToggleGroup); }

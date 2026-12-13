@@ -45,15 +45,15 @@ const LOGS = join(ROOT, '.preflight');
 /** One check. `ci` is the text of the `run:` line of ci.yml it stands for, where that differs from the command. */
 export interface Step {
   name: string;
-  cmd?: string[];
-  env?: Record<string, string>;
-  ci?: string;
+  cmd?: string[] | undefined;
+  env?: Record<string, string> | undefined;
+  ci?: string | undefined;
   /** Run in this process, before the command (or in its place): a message when the step fails. */
   check?: () => string | undefined;
   /** Why the step cannot run on this machine: it is then neither passed nor failed. */
-  skip?: string;
+  skip?: string | undefined;
   /** Said after the result: what this run did not cover that CI does. */
-  note?: string;
+  note?: string | undefined;
 }
 
 export interface Options {

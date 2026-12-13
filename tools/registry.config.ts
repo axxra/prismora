@@ -120,7 +120,7 @@ export const COMPONENT_PAGE: string[] = [
  * Suites not listed run whole, and the reason is in the report of the change that split these: the others are not
  * grouped by element (one test walks every page), or every group loads the standalone bundle of every element.
  */
-export const SPLITS: Record<string, { only: string; save?: string; from?: string; why: string }> = {
+export const SPLITS: Record<string, { only: string; save?: string | undefined; from?: string; why: string }> = {
   props: {
     only: 'PROPS_ONLY', save: 'PROPS_SAVE', from: 'PROPS_FROM',
     why: 'one test per element on its own preview page; the lists of exceptions are checked over the saved results of all of them',
@@ -129,7 +129,7 @@ export const SPLITS: Record<string, { only: string; save?: string; from?: string
 };
 
 /** What a step reads, for the steps of the check job that are not a suite. */
-export type StepInputs = 'everything' | 'producer' | { code: true; under?: string[] } | { biome: true } | { under: string[] };
+export type StepInputs = 'everything' | 'producer' | { code: true; under?: string[] | undefined } | { biome: true } | { under: string[] };
 
 /**
  * The inputs of each step of the check job (and of code scanning). `everything`: every file (the unit tests read the
@@ -186,7 +186,7 @@ export const NEVER_CACHED: Record<string, string> = {};
  * checkout, and the registry has to be the same everywhere). `skip`: the files that show elements rather than use
  * them (the site's demo catalog).
  */
-export const CONSUMERS: Record<string, { dir: string; repo?: string; skip?: string[]; why: string }> = {
+export const CONSUMERS: Record<string, { dir: string; repo?: string | undefined; skip?: string[]; why: string }> = {
   site: {
     dir: 'apps/site',
     skip: [

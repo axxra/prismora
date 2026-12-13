@@ -34,7 +34,7 @@ export class PmTooltip extends SafeHTMLElement<PmTooltipEvents> {
    */
   declare readonly $events: PmTooltipEvents;
   #trigger: HTMLElement | null = null;
-  #unfollow?: () => void;
+  #unfollow?: (() => void) | undefined;
   #showTimer = 0;
   #hideTimer = 0;
   static get observedAttributes() { return ['for']; }
@@ -53,7 +53,7 @@ export class PmTooltip extends SafeHTMLElement<PmTooltipEvents> {
     this.setAttribute('role', 'tooltip');
     const probe = document.createElement('div');
     probe.setAttribute('popover', 'hint');
-    this.setAttribute('popover', (probe as HTMLElement & { popover?: string }).popover === 'hint' ? 'hint' : 'manual');
+    this.setAttribute('popover', (probe as HTMLElement & { popover?: string | undefined }).popover === 'hint' ? 'hint' : 'manual');
     this.#unfollow ??= followPopover(this, 'fade', () => this.#trigger);
     queueMicrotask(() => this.#wire());
   }
@@ -103,13 +103,13 @@ export class PmTooltip extends SafeHTMLElement<PmTooltipEvents> {
     clearTimeout(this.#hideTimer);
     if (!this.isConnected || !this.#trigger?.isConnected || this.matches(':popover-open')) return;
     try {
-      (this as HTMLElement & { showPopover(o?: { source?: Element }): void }).showPopover({ source: this.#trigger });
+      (this as HTMLElement & { showPopover(o?: { source?: Element | undefined }): void }).showPopover({ source: this.#trigger });
     } catch (e) {
       // Only a browser that rejects the options object gets the plain call; any other error is real.
       if (!(e instanceof TypeError)) throw e;
       this.showPopover();
     }
-    fallbackPosition(this, this.#trigger, this.dataset.side === 'bottom' ? 'bottom' : 'top');
+    fallbackPosition(this, this.#trigger, this.dataset['side'] === 'bottom' ? 'bottom' : 'top');
   };
   #hide() { if (this.matches(':popover-open')) this.hidePopover(); }
   #onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') this.#hide(); };

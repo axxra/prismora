@@ -32,9 +32,9 @@ export class PmSlider extends PmFormControl {
   /** Ticks: numbers or `{ value, label }`. */
   declare marks?: (number | { value: number; label?: string })[];
   /** Unit after the value, e.g. "%", "px", "kg". */
-  declare unit?: string;
+  declare unit?: string | undefined;
   /** Locale for number formatting. */
-  declare locale?: string;
+  declare locale?: string | undefined;
   declare min: number;
   declare max: number;
   declare step: number;
@@ -70,7 +70,7 @@ export class PmSlider extends PmFormControl {
     const pct = ((v - this.min) / span) * 100;
     const marks = (Array.isArray(this.marks) ? this.marks : []).map((m) => (typeof m === 'number' ? { value: m, label: undefined } : m));
     const listId = marks.length ? `${this.controlId}-marks` : undefined;
-    const labelOf = (m: { value: number; label?: string }) => m.label ?? this.#fmt(m.value);
+    const labelOf = (m: { value: number; label?: string | undefined }) => m.label ?? this.#fmt(m.value);
     const named = marks.find((m) => m.value === v && m.label);
     return this.field(html`<div style="display:flex;align-items:center;gap:var(--pm-space-3)">
       <div class="wrap">

@@ -77,29 +77,29 @@ export class PmDialog extends PmElement<PmDialogEvents> {
    * or `custom` (the app animates in `pm-open-start` and `pm-close-start`). Unset, it scales (a drawer slides from
    * its side, a phone sheet from the bottom).
    */
-  declare transition?: TransitionName;
+  declare transition?: TransitionName | undefined;
   /** How it moves when `transition` is not set. */
   protected get roleTransition(): TransitionName { return this.sheet ? 'slide-up' : 'scale'; }
   #presence = new Presence(this, { surface: () => this.dialog, name: () => this.transition ?? this.roleTransition });
   /** Open. Setting it opens or closes it (without `pm-request-close`). */
   declare open: boolean;
   /** Title in the header; it names the dialog. */
-  declare heading?: string;
+  declare heading?: string | undefined;
   /** Text under the title; it describes the dialog. */
-  declare description?: string;
+  declare description?: string | undefined;
   /** Width: `sm`, `md` (default), `lg` or `full`. */
-  declare size?: 'sm' | 'md' | 'lg' | 'full';
+  declare size?: 'sm' | 'md' | 'lg' | 'full' | undefined;
   /** `any` = click outside or Esc · `closerequest` = Esc only · `none` = only explicit close. */
   declare dismiss: 'any' | 'closerequest' | 'none';
   /** Native mobile patterns on phones; not set means as the ancestors say, `false` opts out. */
-  declare mobile?: boolean;
+  declare mobile?: boolean | undefined;
   /** Phone layout when native mobile is on: bottom `sheet` (default), `center`, or `fullscreen`. */
-  declare mobileVariant?: 'sheet' | 'center' | 'fullscreen';
+  declare mobileVariant?: 'sheet' | 'center' | 'fullscreen' | undefined;
   /** Accessible name of the close button (default "Close"). */
   declare closeLabel: string;
   declare _compact: boolean;
-  #mq?: MediaQueryList;
-  #undrag?: () => void;
+  #mq?: MediaQueryList | undefined;
+  #undrag?: (() => void) | undefined;
   #onMq = () => { this._compact = !!this.#mq?.matches && isMobile(this); };
   /** True when this dialog renders as a bottom sheet right now. */
   protected get sheet() { return this._compact && (this.mobileVariant ?? 'sheet') === 'sheet'; }
@@ -118,7 +118,7 @@ export class PmDialog extends PmElement<PmDialogEvents> {
     this.closeLabel = 'Close';
     // Invoker commands: <button commandfor="my-dialog" command="--open|--close|--toggle">
     this.addEventListener('command', (e) => {
-      const cmd = (e as Event & { command?: string }).command;
+      const cmd = (e as Event & { command?: string | undefined }).command;
       if (cmd === '--open' || cmd === 'show-modal') this.show();
       else if (cmd === '--close' || cmd === 'close') void this.hide();
       else if (cmd === 'request-close') void this.#request('button');
@@ -178,7 +178,7 @@ export class PmDialog extends PmElement<PmDialogEvents> {
     // second `pm-open`. The browser dropped it from the top layer when it left the page.
     if (this.open) restoreModal(this.dialog);
   }
-  #offMobile?: () => void;
+  #offMobile?: (() => void) | undefined;
   override disconnectedCallback() {
     super.disconnectedCallback();
     this.#mq?.removeEventListener('change', this.#onMq);

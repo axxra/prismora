@@ -13,9 +13,9 @@ const STANDALONE = '(display-mode: standalone), (display-mode: fullscreen), (dis
 /** The page runs as an installed app (home screen, Trusted Web Activity) or inside a native shell such as Capacitor. */
 export function isStandalone(): boolean {
   if (typeof window === 'undefined') return false;
-  const w = window as unknown as { Capacitor?: { isNativePlatform?: () => boolean }; cordova?: unknown };
+  const w = window as unknown as { Capacitor?: { isNativePlatform?: (() => boolean) | undefined }; cordova?: unknown };
   if (w.Capacitor?.isNativePlatform?.() || w.cordova) return true;
-  if ((navigator as unknown as { standalone?: boolean }).standalone) return true; // iOS home screen
+  if ((navigator as unknown as { standalone?: boolean | undefined }).standalone) return true; // iOS home screen
   return typeof matchMedia === 'function' && matchMedia(STANDALONE).matches;
 }
 

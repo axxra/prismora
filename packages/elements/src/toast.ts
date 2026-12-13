@@ -15,27 +15,27 @@ import { shared } from './shared';
 export type ToastPosition = 'top-start' | 'top-center' | 'top-end' | 'bottom-start' | 'bottom-center' | 'bottom-end';
 export type ToastTone = 'accent' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
 export interface ToastOptions {
-  title?: string;
-  description?: string;
-  tone?: ToastTone;
+  title?: string | undefined;
+  description?: string | undefined;
+  tone?: ToastTone | undefined;
   /** ms before auto-dismiss; 0 = persistent (default for danger/warning and toasts with an action). */
-  duration?: number;
+  duration?: number | undefined;
   action?: { label: string; onClick: () => void };
   /** Reuse an id to update a toast in place instead of stacking a new one. */
-  id?: string;
+  id?: string | undefined;
   /** Show a spinner instead of the tone icon (used by `toast.promise`). */
-  loading?: boolean;
+  loading?: boolean | undefined;
   /** Hide the close button. */
-  dismissible?: boolean;
+  dismissible?: boolean | undefined;
   /** Called after the toast is removed. */
-  onDismiss?: () => void;
+  onDismiss?: (() => void) | undefined;
   /**
    * How it comes and goes: `none`, `fade`, `scale`, `slide-up`, `slide-down`, `slide-start`, `slide-end`, `expand`
    * or `custom`. Default: the toaster's `transition`, else a slide from the edge it stacks at. The toast element fires
    * `pm-open-start`, `pm-open-end`, `pm-close-start` and `pm-close-end` (they bubble to the toaster); it is removed
    * after its exit.
    */
-  transition?: TransitionName;
+  transition?: TransitionName | undefined;
 }
 
 const SVG = (d: string) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -67,7 +67,7 @@ const positionOf = (): ToastPosition => (toaster().getAttribute('position') as T
 const maxOf = () => Number(toaster().getAttribute('max')) || 4;
 
 function announce(text: string, urgent = false) {
-  const doc = document as Document & { ariaNotify?: (t: string, o?: { priority?: string }) => void };
+  const doc = document as Document & { ariaNotify?: ((t: string, o?: { priority?: string | undefined }) => void) | undefined };
   if (typeof doc.ariaNotify === 'function') {
     doc.ariaNotify(text, urgent ? { priority: 'high' } : undefined);
     return;
@@ -90,7 +90,7 @@ function restack() {
   let offset = 0;
   const toasts = [...toaster().querySelectorAll<HTMLElement>('.pm-toast:not([data-closing])')].reverse();
   for (const t of toasts) {
-    t.dataset.position = pos;
+    t.dataset['position'] = pos;
     t.style.setProperty('--pm-toast-offset', `${offset}px`);
     offset += t.getBoundingClientRect().height + 8;
   }
@@ -121,14 +121,14 @@ export function toast(opts: ToastOptions | string): () => void {
   let timer = 0;
   let current: ToastOptions = {};
   const chosen = o.transition ?? transitionName(toaster().getAttribute('transition'));
-  if (chosen) el.dataset.transition = chosen;
+  if (chosen) el.dataset['transition'] = chosen;
   const presence = new Presence(el, { surface: () => el, name: () => chosen ?? (positionOf().startsWith('top') ? 'slide-down' : 'slide-up') });
 
   const render = (n: ToastOptions) => {
     current = { ...current, ...n };
     if (n.loading === undefined && (n.tone || n.title)) current.loading = n.loading;
     const tone = current.tone ?? 'neutral';
-    el.dataset.tone = tone;
+    el.dataset['tone'] = tone;
     (el.querySelector('.pm-toast-icon') as HTMLElement).innerHTML = current.loading ? SPINNER : TOAST_ICONS[tone] ?? '';
     (el.querySelector('.pm-toast-title') as HTMLElement).textContent = current.title ?? '';
     const body = el.querySelector('.pm-toast-body') as HTMLElement;
@@ -140,8 +140,8 @@ export function toast(opts: ToastOptions | string): () => void {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'pm-button pm-toast-action';
-      btn.dataset.variant = 'soft';
-      btn.dataset.size = 'xs';
+      btn.dataset['variant'] = 'soft';
+      btn.dataset['size'] = 'xs';
       btn.textContent = current.action.label;
       const action = current.action;
       btn.addEventListener('click', () => { action.onClick(); void dismiss(); });

@@ -41,7 +41,7 @@ export class PmSteps extends PmElement<PmStepsEvents> {
 
   // Too narrow for every label (about 5.5rem a step): only the current step keeps its label on screen.
   #narrow = false;
-  #resize?: ResizeObserver;
+  #resize?: ResizeObserver | undefined;
   #frame = 0;
   override connectedCallback() {
     super.connectedCallback();
@@ -105,11 +105,11 @@ export class PmStep extends PmElement<StepSignals> {
     index: { attribute: false }, computedStatus: { attribute: false }, interactive: { attribute: false }, last: { attribute: false }, vertical: { attribute: false }, compact: { attribute: false },
   };
   /** Registered icon name (see `registerIcons`); an `icon` slot overrides it. */
-  declare icon?: string;
-  declare label?: string;
-  declare description?: string;
+  declare icon?: string | undefined;
+  declare label?: string | undefined;
+  declare description?: string | undefined;
   /** Override the derived status (e.g. `error`). */
-  declare status?: Status;
+  declare status?: Status | undefined;
   declare disabled: boolean;
   declare index: number;
   declare computedStatus: Status;

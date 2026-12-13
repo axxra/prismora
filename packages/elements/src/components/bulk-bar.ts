@@ -37,9 +37,9 @@ export class PmBulkBar extends PmElement<PmBulkBarEvents> {
   /** How many rows are picked: the bar shows above 0. */
   declare count: number;
   /** The count as text; `{count}` is filled in (default "{count} selected"). */
-  declare label?: string;
+  declare label?: string | undefined;
   /** Accessible name of the clear button (default "Clear selection"). */
-  declare clearLabel?: string;
+  declare clearLabel?: string | undefined;
   /** Stay at the bottom of the scrolling list while rows scroll under it. */
   declare sticky: boolean;
   declare _said: string;

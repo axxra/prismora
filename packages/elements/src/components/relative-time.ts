@@ -25,17 +25,17 @@ export class PmRelativeTime extends PmElement {
   };
   /** ISO date/time. */
   declare datetime: string;
-  declare locale?: string;
+  declare locale?: string | undefined;
   /** relative (default) or datetime. */
   declare format: 'relative' | 'datetime';
   /** "auto" says "yesterday"; "always" says "1 day ago". */
   declare numeric: 'auto' | 'always';
   /** How the date is written with `format="datetime"` (Intl dateStyle, default medium). */
-  declare dateStyle?: 'full' | 'long' | 'medium' | 'short';
+  declare dateStyle?: 'full' | 'long' | 'medium' | 'short' | undefined;
   /** How the time is written with `format="datetime"` (Intl timeStyle; no time when left off). */
-  declare timeStyle?: 'full' | 'long' | 'medium' | 'short';
+  declare timeStyle?: 'full' | 'long' | 'medium' | 'short' | undefined;
   declare _now: number;
-  #timer?: ReturnType<typeof setTimeout>;
+  #timer?: ReturnType<typeof setTimeout> | undefined;
   constructor() { super(); this.datetime = ''; this.format = 'relative'; this.numeric = 'auto'; this._now = Date.now(); }
   get #locale() { return elementLocale(this, this.locale) ?? 'en'; }
   override disconnectedCallback() { super.disconnectedCallback(); clearTimeout(this.#timer); }

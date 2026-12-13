@@ -23,25 +23,25 @@ export interface CommandItem {
   value: string;
   label: string;
   /** A second line under the label, muted (a page's description in a docs search). The search matches it too. */
-  description?: string;
-  group?: string;
+  description?: string | undefined;
+  group?: string | undefined;
   /** Extra words that match the search (synonyms). */
-  keywords?: string[];
+  keywords?: string[] | undefined;
   /** Shortcut hint, e.g. "⌘ N". */
-  shortcut?: string;
+  shortcut?: string | undefined;
   /** Navigate here when chosen. */
-  href?: string;
-  disabled?: boolean;
+  href?: string | undefined;
+  disabled?: boolean | undefined;
   /** A registered icon's name (`registerIcons()` from `@prismora/elements/icon`), drawn before the text. */
-  icon?: string;
+  icon?: string | undefined;
   /** An image or avatar (a URL), drawn before the text in place of an icon. Decorative: the label names the item. */
-  image?: string;
+  image?: string | undefined;
   /** Muted text at the end of the row: a section, a path, a type ("Docs", "/settings"). */
-  meta?: string;
+  meta?: string | undefined;
   /** A short badge after the label ("New", "Beta", a count). */
-  badge?: string;
+  badge?: string | undefined;
   /** A registered icon's name drawn at the end of the row (an arrow for a page, a mark for an outside link). */
-  iconEnd?: string;
+  iconEnd?: string | undefined;
   /** Anything of the app's own, handed back in `renderItem` and in `pm-select` with the item. */
   data?: unknown;
 }
@@ -159,35 +159,35 @@ export class PmCommand extends PmElement<PmCommandEvents> {
   declare shortcut: string;
   declare emptyText: string;
   /** Search URL; `{query}` is replaced with the URL-encoded text. Response: JSON. */
-  declare src?: string;
+  declare src?: string | undefined;
   /** Your own search function (takes precedence over `src`). */
-  declare loader?: CommandLoader;
+  declare loader?: CommandLoader | undefined;
   /** Turn one server item into a command item. */
-  declare mapItem?: (item: unknown) => CommandItem;
+  declare mapItem?: ((item: unknown) => CommandItem) | undefined;
   /** Where the list is in the response (dotted path; empty = the response itself). */
-  declare itemsPath?: string;
+  declare itemsPath?: string | undefined;
   /** Item field for the value (default `value`, then `id`). */
-  declare valueKey?: string;
+  declare valueKey?: string | undefined;
   /** Item field for the label (default `label`, then `name`, then `title`). */
-  declare labelKey?: string;
+  declare labelKey?: string | undefined;
   /** Item field for the second line under the label (default `description`). */
-  declare descriptionKey?: string;
+  declare descriptionKey?: string | undefined;
   /** Item field for the group heading (default: `results-group`). */
-  declare groupKey?: string;
+  declare groupKey?: string | undefined;
   /** Item field for a link to open (default `href`, then `url`). */
-  declare hrefKey?: string;
+  declare hrefKey?: string | undefined;
   /** Item field for the name of a registered icon before the text (default `icon`). */
-  declare iconKey?: string;
+  declare iconKey?: string | undefined;
   /** Item field for an image or avatar URL before the text (default `image`, then `avatar`). */
-  declare imageKey?: string;
+  declare imageKey?: string | undefined;
   /** Item field for muted text at the end of the row (default `meta`). */
-  declare metaKey?: string;
+  declare metaKey?: string | undefined;
   /** Group heading for server results without their own group. */
   declare resultsGroup: string;
   /** heading (default): each group under its heading. inline: results in the order of their score, each with its group as a small line over its label. */
-  declare groupDisplay?: CommandGroupDisplay;
+  declare groupDisplay?: CommandGroupDisplay | undefined;
   /** Draw the inside of each result row yourself: `(item, { active, query, index }) => template | Node | string | undefined`. */
-  declare renderItem?: CommandItemRenderer;
+  declare renderItem?: CommandItemRenderer | undefined;
   /** Milliseconds to wait after typing before searching the server. */
   declare debounce: number;
   /** Characters needed before searching the server. */
@@ -195,8 +195,8 @@ export class PmCommand extends PmElement<PmCommandEvents> {
   declare _remote: CommandItem[];
   declare _query: string;
   declare _active: number;
-  #mo?: MutationObserver;
-  #returnFocus?: HTMLElement | null;
+  #mo?: MutationObserver | undefined;
+  #returnFocus?: HTMLElement | null | undefined;
 
   constructor() {
     super();
@@ -205,7 +205,7 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     this.shortcut = 'mod+k'; this.emptyText = 'No results'; this._query = ''; this._active = 0;
     // Invoker commands: <pm-button commandfor="cmd" command="--open|--close|--toggle">
     this.addEventListener('command', (e) => {
-      const cmd = (e as Event & { command?: string }).command;
+      const cmd = (e as Event & { command?: string | undefined }).command;
       if (cmd === '--open' || cmd === 'show-modal') this.show();
       else if (cmd === '--close' || cmd === 'close') this.hide();
       else if (cmd === '--toggle') this.toggle();
@@ -287,9 +287,9 @@ export class PmCommand extends PmElement<PmCommandEvents> {
         icon: attr('icon'), image: attr('image'), meta: attr('meta'), badge: attr('badge'), iconEnd: attr('icon-end'),
       };
       if (written) {
-        e.dataset.pmSlot ||= nextId('pm-command-item');
-        if (e.slot !== e.dataset.pmSlot) e.slot = e.dataset.pmSlot;
-        this.#written.set(item, e.dataset.pmSlot);
+        e.dataset['pmSlot'] ||= nextId('pm-command-item');
+        if (e.slot !== e.dataset['pmSlot']) e.slot = e.dataset['pmSlot'];
+        this.#written.set(item, e.dataset['pmSlot']);
       } else {
         if (e.hasAttribute('slot')) e.removeAttribute('slot');
         if (iconEl) this.#iconMarkup.set(item, iconEl.cloneNode(true));
@@ -314,7 +314,7 @@ export class PmCommand extends PmElement<PmCommandEvents> {
    * How it opens and closes: `none`, `fade`, `scale` (unset), `slide-up`, `slide-down`, `slide-start`, `slide-end`,
    * `expand` or `custom` (the app animates in `pm-open-start` and `pm-close-start`).
    */
-  declare transition?: TransitionName;
+  declare transition?: TransitionName | undefined;
   #presence = new Presence(this, { surface: () => this.#dialog, name: () => this.transition ?? 'scale' });
   /** Open the palette. */
   show() { this.open = true; }

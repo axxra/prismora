@@ -39,7 +39,7 @@ Shared attributes on every component: variant, tone, size, surface, radius, dens
   type Args = any;
   const tool = server.registerTool.bind(server) as unknown as (
     name: string,
-    config: { title: string; description: string; inputSchema?: Record<string, unknown>; annotations?: typeof ro },
+    config: { title: string; description: string; inputSchema?: Record<string, unknown> | undefined; annotations?: typeof ro },
     cb: (args: Args) => Promise<unknown>,
   ) => void;
 

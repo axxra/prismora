@@ -26,9 +26,9 @@ export class PmChat extends PmElement {
   static override styles = [...PmElement.styles, buttonCss, chatCss, css`:host { display: block; min-block-size: 0; } :host([hidden]) { display: none; }`];
   static override properties: PropertyDeclarations = { label: {}, _away: { state: true } };
   /** Accessible name of the conversation. */
-  declare label?: string;
+  declare label?: string | undefined;
   declare _away: boolean;
-  #observer?: MutationObserver;
+  #observer?: MutationObserver | undefined;
 
   constructor() { super(); this._away = false; }
   get #box() { return this.renderRoot.querySelector<HTMLElement>('.pm-chat'); }
@@ -77,19 +77,19 @@ export class PmChatMessage extends PmElement {
     from: { reflect: true }, name: {}, time: {}, status: {}, variant: { reflect: true }, streaming: { type: Boolean, reflect: true }, typing: { type: Boolean, reflect: true },
   };
   /** me (own message, end side) or them (default). */
-  declare from?: 'me' | 'them';
+  declare from?: 'me' | 'them' | undefined;
   /** Sender name shown above the bubble. */
-  declare name?: string;
+  declare name?: string | undefined;
   /** Time text, e.g. "09:41". */
-  declare time?: string;
+  declare time?: string | undefined;
   /** Delivery status under the bubble: "Sent", "Read", "Failed"… ("Failed" is shown in the danger colour). */
-  declare status?: string;
+  declare status?: string | undefined;
   /** bubble (default) or plain (no bubble, full width). */
-  declare variant?: 'bubble' | 'plain';
+  declare variant?: 'bubble' | 'plain' | undefined;
   /** Text is still arriving: shows a caret and marks the message busy. */
-  declare streaming?: boolean;
+  declare streaming?: boolean | undefined;
   /** Show the typing indicator instead of content. */
-  declare typing?: boolean;
+  declare typing?: boolean | undefined;
 
   override render() {
     const me = this.from === 'me';
@@ -144,25 +144,25 @@ export class PmComposer extends PmElement<PmComposerEvents> {
   };
   declare value: string;
   /** Accessible name of the text box. */
-  declare label?: string;
-  declare placeholder?: string;
-  declare disabled?: boolean;
+  declare label?: string | undefined;
+  declare placeholder?: string | undefined;
+  declare disabled?: boolean | undefined;
   /** A reply is being produced: Send becomes Stop. */
-  declare busy?: boolean;
-  declare maxlength?: number;
+  declare busy?: boolean | undefined;
+  declare maxlength?: number | undefined;
   /** Text of the send button's accessible name (default "Send"). */
-  declare sendLabel?: string;
+  declare sendLabel?: string | undefined;
   /** People who can be mentioned: typing `@` lists them. */
   declare mentions: MentionCandidate[];
   /** Accessible name of the mention list (default "People"). */
-  declare mentionsLabel?: string;
+  declare mentionsLabel?: string | undefined;
   /** The mention being typed: where its `@` is and the text after it. */
   declare _mention: { start: number; query: string } | null;
   declare _active: number;
   #listId = nextId('mention');
   /** People chosen from the list since the box was last cleared. */
   #picked: MentionCandidate[] = [];
-  #detach?: () => void;
+  #detach?: (() => void) | undefined;
 
   constructor() { super(); this.value = ''; this.mentions = []; this._mention = null; this._active = 0; }
 

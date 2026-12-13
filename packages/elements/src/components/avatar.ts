@@ -20,13 +20,13 @@ export class PmAvatar extends PmElement {
     @media (forced-colors: active) { .pm-avatar-status { forced-color-adjust: none; } }`];
   static override properties: PropertyDeclarations = { src: {}, name: {}, size: { reflect: true }, shape: { reflect: true }, status: { reflect: true }, _failed: { state: true } };
   /** Presence dot: online, away, busy or offline (included in the accessible name). */
-  declare status?: 'online' | 'away' | 'busy' | 'offline';
+  declare status?: 'online' | 'away' | 'busy' | 'offline' | undefined;
   /** Image URL; falls back to initials from `name` if it fails to load. */
-  declare src?: string;
+  declare src?: string | undefined;
   /** Full name: used for alt text and initials. */
-  declare name?: string;
-  declare size?: Size;
-  declare shape?: 'circle' | 'square';
+  declare name?: string | undefined;
+  declare size?: Size | undefined;
+  declare shape?: 'circle' | 'square' | undefined;
   declare _failed: boolean;
 
   constructor() {

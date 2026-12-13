@@ -33,7 +33,7 @@ export class PmFieldElement<E extends object = Record<never, never>> extends PmE
   /** The browser's word on whether the control is disabled now (its own attribute, or a fieldset around it): kept apart from `disabled`. */
   formDisabledCallback(disabled: boolean) { this.#formDisabled = disabled; drawFormDisabled(this); }
   /** Not usable now: `disabled`, or a disabled fieldset around it. What the control draws and checks before it acts. */
-  protected get off(): boolean { return this.#formDisabled || (this as { disabled?: boolean }).disabled === true; }
+  protected get off(): boolean { return this.#formDisabled || (this as { disabled?: boolean | undefined }).disabled === true; }
 
   /**
    * The form hears of a value before the page does: the form value is written when the control draws and the

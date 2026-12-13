@@ -64,9 +64,9 @@ export async function browserTest(app: App, dir: string) {
     await step('select', async () => { await page.locator('#plan select').selectOption('team'); await waitState('plan team'); });
     await step('dialog opens and closes', async () => {
       await page.locator('#open-dialog').click();
-      await page.waitForFunction(() => (document.querySelector('#dlg') as HTMLElement & { open?: boolean })?.open === true, null, { timeout: 5000 });
+      await page.waitForFunction(() => (document.querySelector('#dlg') as HTMLElement & { open?: boolean | undefined })?.open === true, null, { timeout: 5000 });
       await page.keyboard.press('Escape');
-      await page.waitForFunction(() => (document.querySelector('#dlg') as HTMLElement & { open?: boolean })?.open === false, null, { timeout: 5000 });
+      await page.waitForFunction(() => (document.querySelector('#dlg') as HTMLElement & { open?: boolean | undefined })?.open === false, null, { timeout: 5000 });
     });
     await step('icon renders', () => page.waitForFunction(() => !!document.querySelector('#ok')?.shadowRoot?.querySelector('svg'), null, { timeout: 5000 }));
     if (app.addFramework) {

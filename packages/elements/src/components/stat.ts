@@ -18,17 +18,17 @@ export class PmStat extends PmElement {
     label: {}, value: {}, delta: {}, description: {}, trend: { reflect: true }, inverse: { type: Boolean }, size: { reflect: true },
   };
   /** Registered icon name (see `registerIcons`); an `icon` slot overrides it. */
-  declare icon?: string;
-  declare label?: string;
-  declare value?: string;
+  declare icon?: string | undefined;
+  declare label?: string | undefined;
+  declare value?: string | undefined;
   /** Change, e.g. "+12%" or "-3". */
-  declare delta?: string;
-  declare description?: string;
+  declare delta?: string | undefined;
+  declare description?: string | undefined;
   /** Direction of the change: up, down or flat (colours the delta). */
-  declare trend?: 'up' | 'down' | 'neutral';
+  declare trend?: 'up' | 'down' | 'neutral' | undefined;
   /** A decrease is good (e.g. error rate). */
-  declare inverse?: boolean;
-  declare size?: 'sm' | 'md' | 'lg';
+  declare inverse?: boolean | undefined;
+  declare size?: 'sm' | 'md' | 'lg' | undefined;
 
   override render() {
     const trend = this.trend ?? (this.delta?.trim().startsWith('-') || this.delta?.trim().startsWith('−') ? 'down' : this.delta ? 'up' : 'neutral');

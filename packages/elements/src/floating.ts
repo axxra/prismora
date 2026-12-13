@@ -6,12 +6,12 @@ import { afterExit } from './transition';
  * flipping above when there is no room below, and follows the anchor on scroll/resize. Returns a cleanup.
  */
 export function attachBelow(popup: HTMLElement, anchor: HTMLElement, opts: {
-  matchWidth?: boolean; gap?: number; align?: 'start' | 'end'; sheet?: boolean; within?: Element;
+  matchWidth?: boolean; gap?: number; align?: 'start' | 'end'; sheet?: boolean; within?: Element | undefined;
   /**
    * What makes the sheet (`sheet` on a phone) swipe down to close: `(popup) => enableSheetDrag(popup, close)`, passed
    * in so a popup that is never a sheet does not carry the gesture. Returns its cleanup.
    */
-  drag?: (popup: HTMLElement) => () => void;
+  drag?: ((popup: HTMLElement) => () => void) | undefined;
 } = {}): () => void {
   const gap = opts.gap ?? 4;
   let undrag: (() => void) | undefined;

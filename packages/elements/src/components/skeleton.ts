@@ -12,13 +12,13 @@ export class PmSkeleton extends PmElement {
   static override componentName = 'skeleton';
   static override styles = [...PmElement.styles, skeletonCss, css`:host { display: block; } :host(:not([shape="circle"])) { flex: 1 1 8rem; min-inline-size: 4rem; } :host([shape="circle"]) { flex: none; }`];
   static override properties: PropertyDeclarations = { shape: { reflect: true }, lines: { type: Number }, width: {}, height: {} };
-  declare shape?: 'rect' | 'text' | 'circle';
+  declare shape?: 'rect' | 'text' | 'circle' | undefined;
   /** Number of text lines to imitate. */
   declare lines: number;
   /** Width as a CSS length, e.g. "12rem" or "60%". */
-  declare width?: string;
+  declare width?: string | undefined;
   /** Height as a CSS length. */
-  declare height?: string;
+  declare height?: string | undefined;
   constructor() {
     super();
     this.lines = 1;

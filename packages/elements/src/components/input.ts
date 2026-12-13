@@ -39,9 +39,9 @@ export class PmInput extends PmFormControl<PmInputEvents> {
     _revealed: { state: true },
   };
   /** Registered icon name shown before the content (see `registerIcons`); a `start` slot overrides it. */
-  declare iconStart?: string;
+  declare iconStart?: string | undefined;
   /** Registered icon name shown after the content (see `registerIcons`); an `end` slot overrides it. */
-  declare iconEnd?: string;
+  declare iconEnd?: string | undefined;
   /** Shows a clear (✕) button when there is a value. */
   declare clearable: boolean;
   /** For `type="password"`: a button to show/hide the password. */
@@ -50,19 +50,19 @@ export class PmInput extends PmFormControl<PmInputEvents> {
   declare showCount: boolean;
   declare _revealed: boolean;
   declare type: string;
-  declare placeholder?: string;
-  declare autocomplete?: string;
+  declare placeholder?: string | undefined;
+  declare autocomplete?: string | undefined;
   /** Virtual keyboard to show on touch devices (the HTML `inputmode`). */
-  declare inputmode?: string;
+  declare inputmode?: string | undefined;
   /** Regular expression the value must match. */
-  declare pattern?: string;
-  declare minlength?: number;
-  declare maxlength?: number;
-  declare min?: string;
-  declare max?: string;
-  declare step?: string;
+  declare pattern?: string | undefined;
+  declare minlength?: number | undefined;
+  declare maxlength?: number | undefined;
+  declare min?: string | undefined;
+  declare max?: string | undefined;
+  declare step?: string | undefined;
   /** Input mask: `9` a digit, `a` a letter, `*` either; other characters are typed for the user. E.g. `mask="(999) 999-9999"`, `mask="99/99"`, `mask="aa-9999"`. */
-  declare mask?: string;
+  declare mask?: string | undefined;
   /** Show a strength bar under a password field (length and character variety; a guide, not a security check). */
   declare strength: boolean;
 
@@ -83,7 +83,7 @@ export class PmInput extends PmFormControl<PmInputEvents> {
     super.onInput(e);
   }
 
-  #ro?: ResizeObserver;
+  #ro?: ResizeObserver | undefined;
   protected override firstUpdated(changed: PropertyValues<this>): void {
     super.firstUpdated(changed);
     if (typeof ResizeObserver === 'undefined') return;

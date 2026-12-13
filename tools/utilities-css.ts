@@ -8,7 +8,7 @@
 const SPACE = ['0', '1', '2', '3', '4', '5', '6', '8', '10', '12', '16'];
 const TONES = ['accent', 'success', 'warning', 'danger', 'info'];
 
-export interface UtilityGroup { id: string; title: string; note: string; rules: [selector: string, declarations: string][]; extra?: string }
+export interface UtilityGroup { id: string; title: string; note: string; rules: [selector: string, declarations: string][]; extra?: string | undefined }
 
 const scale = (prefix: string, props: string, values = SPACE): [string, string][] =>
   values.map((v) => [`.pm-${prefix}-${v}`, props.split(',').map((p) => `${p.trim()}: var(--pm-space-${v})`).join('; ')]);

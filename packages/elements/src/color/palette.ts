@@ -9,10 +9,10 @@ export type Scale = [Oklch, Oklch, Oklch, Oklch, Oklch, Oklch, Oklch, Oklch, Okl
 export interface ScaleOptions {
   mode: Mode;
   /** Increase text/border contrast targets (for `prefers-contrast: more` / high-contrast themes). */
-  contrast?: 'normal' | 'more';
+  contrast?: 'normal' | 'more' | undefined;
   /** For neutral scales: constant low chroma instead of seed-relative chroma. */
-  neutral?: boolean;
-  neutralChroma?: number;
+  neutral?: boolean | undefined;
+  neutralChroma?: number | undefined;
 }
 
 /**

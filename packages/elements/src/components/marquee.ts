@@ -31,7 +31,7 @@ export class PmMarquee extends PmElement {
     _shift: { state: true }, _calm: { state: true },
   };
   /** Accessible name of the group, e.g. "Customers". */
-  declare label?: string;
+  declare label?: string | undefined;
   /** Speed in pixels per second (default 40). */
   declare speed: number;
   /** Scroll upwards instead of sideways. */
@@ -39,20 +39,20 @@ export class PmMarquee extends PmElement {
   /** Scroll the other way. */
   declare reverse: boolean;
   /** `hover` (default) pauses under the pointer and while focus is inside; `never` keeps moving. */
-  declare pause?: 'hover' | 'never';
+  declare pause?: 'hover' | 'never' | undefined;
   /** Stopped. Set it, or call `stop()` and `play()`. */
   declare paused: boolean;
   /** Fade the two edges out. */
   declare fade: boolean;
   /** Text of the pause button (default "Pause"). */
-  declare pauseLabel?: string;
+  declare pauseLabel?: string | undefined;
   /** Text of the button while paused (default "Play"). */
-  declare playLabel?: string;
+  declare playLabel?: string | undefined;
   declare _shift: number;
   declare _calm: boolean;
 
-  #ro?: ResizeObserver;
-  #mq?: MediaQueryList;
+  #ro?: ResizeObserver | undefined;
+  #mq?: MediaQueryList | undefined;
   #onMotion = () => { this._calm = !!this.#mq?.matches; this.#measure(true); };
   #busy = false;
 

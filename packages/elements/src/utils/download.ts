@@ -5,7 +5,7 @@ export interface CsvColumn<T> {
   /** Key of the row, or a function that returns the cell. */
   key: keyof T | ((row: T) => unknown);
   /** Header text (default: the key). */
-  label?: string;
+  label?: string | undefined;
 }
 
 /**

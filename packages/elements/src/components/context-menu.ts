@@ -25,8 +25,8 @@ export class PmContextMenu extends SafeHTMLElement<PmContextMenuEvents> {
    * @ignore Not a property: it stays out of custom-elements.json.
    */
   declare readonly $events: PmContextMenuEvents;
-  #timer?: ReturnType<typeof setTimeout>;
-  #returnFocus?: HTMLElement | null;
+  #timer?: ReturnType<typeof setTimeout> | undefined;
+  #returnFocus?: HTMLElement | null | undefined;
   connectedCallback() {
     this.style.display ||= 'block';
     this.addEventListener('contextmenu', this.#onContext);
@@ -80,9 +80,9 @@ export class PmContextMenu extends SafeHTMLElement<PmContextMenuEvents> {
     try { if (m?.matches(':popover-open')) m.hidePopover(); } catch { /* removed meanwhile */ }
   }
   /** The menu this element opened and that has not closed yet. */
-  #shown?: PmMenu;
+  #shown?: PmMenu | undefined;
   /** Stops listening for the close of the menu opened last (opened again before it closed: one `pm-close`). */
-  #unwatch?: () => void;
+  #unwatch?: (() => void) | undefined;
   #opened(m: PmMenu, detail: PmContextMenuEvents['pm-open'], refocus: boolean) {
     this.#unwatch?.();
     this.#shown = m;

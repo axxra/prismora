@@ -71,9 +71,9 @@ export interface RemoteRequestOptions<Q, T> {
   /** Called with the result of the latest request only. */
   done: (result: T, query: Q) => void;
   /** Called when the latest request fails (not when it is aborted). */
-  failed?: (error: unknown, query: Q) => void;
+  failed?: ((error: unknown, query: Q) => void) | undefined;
   /** Debounce in ms for `request(q)` (0 = immediate). */
-  debounce?: () => number;
+  debounce?: (() => number) | undefined;
 }
 
 /** Debounced, cancellable, race-safe remote request bound to an element's lifecycle. */
@@ -83,18 +83,18 @@ export class RemoteRequest<Q, T> implements ReactiveController {
   /** A request is scheduled (debouncing) or running: show "loading" rather than "no results" for a stale list. */
   pending = false;
   error: unknown = undefined;
-  #timer?: ReturnType<typeof setTimeout>;
-  #ctrl?: AbortController;
+  #timer?: ReturnType<typeof setTimeout> | undefined;
+  #ctrl?: AbortController | undefined;
   #seq = 0;
-  #last?: Q;
+  #last?: Q | undefined;
 
   constructor(private readonly host: ReactiveControllerHost, private readonly opts: RemoteRequestOptions<Q, T>) {
     host.addController(this);
   }
   /** The query a disconnect cut off (waiting or running), asked again on reconnect: an element moved in the page
    * (into a dialog, a tab…) still loads. One that had already loaded is not asked again. */
-  #resume?: Q;
-  #queued?: Q;
+  #resume?: Q | undefined;
+  #queued?: Q | undefined;
   hostConnected() { const q = this.#resume; this.#resume = undefined; if (q !== undefined) this.request(q, true); }
   hostDisconnected() { if (this.pending || this.loading) this.#resume = this.#queued; this.cancel(); }
 

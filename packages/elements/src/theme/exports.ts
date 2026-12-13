@@ -22,7 +22,7 @@ export function toTailwind(): string {
   return lines.join('\n');
 }
 
-type DtcgToken = { $type: string; $value: unknown; $description?: string };
+type DtcgToken = { $type: string; $value: unknown; $description?: string | undefined };
 type DtcgGroup = { [k: string]: DtcgToken | DtcgGroup };
 
 /** W3C Design Tokens (DTCG 2025.10) JSON with light/dark groups per theme. */
@@ -42,7 +42,7 @@ export function toDTCG(config: ThemeConfig): DtcgGroup {
       }
       const sem: DtcgGroup = {};
       for (const [k, v] of Object.entries(p.semantic)) sem[k] = { $type: 'color', $value: dtcgColor(v) };
-      g.semantic = sem;
+      g['semantic'] = sem;
       themeGroup[mode] = g;
     }
     out[t.name] = themeGroup;

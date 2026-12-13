@@ -4409,7 +4409,7 @@ declare module 'solid-js' {
       };
     }
     // `mobile` (native phone patterns) is a Prismora attribute on any element, e.g. <div class="pm-app" mobile>.
-    interface HTMLAttributes<T> { mobile?: boolean | '' | 'false' }
+    interface HTMLAttributes<T> { mobile?: boolean | '' | 'false' | undefined }
   }
 }
 
@@ -8703,6 +8703,6 @@ declare module '@solidjs/web/jsx-runtime' {
       };
     }
     // `mobile` (native phone patterns) is a Prismora attribute on any element, e.g. <div class="pm-app" mobile>.
-    interface HTMLAttributes<T> { mobile?: boolean | '' | 'false' }
+    interface HTMLAttributes<T> { mobile?: boolean | '' | 'false' | undefined }
   }
 }

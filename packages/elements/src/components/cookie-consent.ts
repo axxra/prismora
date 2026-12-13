@@ -8,9 +8,9 @@ export interface ConsentCategory {
   /** Key in the stored choice, e.g. `analytics`. */
   id: string;
   label: string;
-  description?: string;
+  description?: string | undefined;
   /** Always on and not switchable (strictly necessary cookies). */
-  required?: boolean;
+  required?: boolean | undefined;
 }
 /** The stored choice: one boolean per category id. */
 export type Consent = Record<string, boolean>;
@@ -25,7 +25,7 @@ const json = { fromAttribute: (v: string | null): ConsentCategory[] | undefined 
 /** The choice stored by `<pm-cookie-consent storage-key="…">`, or `null` when the visitor has not chosen yet. */
 export function readConsent(storageKey = 'consent', version = '1'): Consent | null {
   try {
-    const saved = JSON.parse(localStorage.getItem(`pm-consent:${storageKey}`) ?? 'null') as { v?: string; choice?: Consent } | null;
+    const saved = JSON.parse(localStorage.getItem(`pm-consent:${storageKey}`) ?? 'null') as { v?: string | undefined; choice?: Consent } | null;
     return saved && saved.v === version && saved.choice ? saved.choice : null;
   } catch { return null; }
 }
@@ -58,27 +58,27 @@ export class PmCookieConsent extends PmElement<PmCookieConsentEvents> {
   /** Shown. Set by the element: open until a choice is stored. */
   declare open: boolean;
   /** Title of the notice (default "Cookies"). */
-  declare heading?: string;
+  declare heading?: string | undefined;
   /** One or two sentences on what the cookies are for. */
-  declare description?: string;
+  declare description?: string | undefined;
   /** The choices: `[{ id, label, description?, required? }]`. Default: necessary, analytics, marketing. */
-  declare categories?: ConsentCategory[];
+  declare categories?: ConsentCategory[] | undefined;
   /** Name of the stored choice (default `consent`). Use the same key on every page of a site. */
-  declare storageKey?: string;
+  declare storageKey?: string | undefined;
   /** Version of your cookie list (default `1`). A stored choice of another version is asked again. */
-  declare version?: string;
+  declare version?: string | undefined;
   /** Corner of the screen: `start` (default), `center` or `end`. */
-  declare position?: 'start' | 'center' | 'end';
+  declare position?: 'start' | 'center' | 'end' | undefined;
   /** Stay in the flow of the page instead of floating (for a settings page). */
   declare inline: boolean;
   /** Text of the accept button (default "Accept all"). */
-  declare acceptLabel?: string;
+  declare acceptLabel?: string | undefined;
   /** Text of the reject button (default "Reject all"). */
-  declare rejectLabel?: string;
+  declare rejectLabel?: string | undefined;
   /** Text of the button that shows the choices (default "Customize"). */
-  declare customizeLabel?: string;
+  declare customizeLabel?: string | undefined;
   /** Text of the button that stores the chosen switches (default "Save choices"). */
-  declare saveLabel?: string;
+  declare saveLabel?: string | undefined;
   declare _custom: boolean;
   declare _draft: Consent;
 

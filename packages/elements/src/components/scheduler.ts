@@ -5,15 +5,15 @@ import schedulerCss from '../styles/scheduler';
 import { elementLocale } from '../locale';
 
 export interface SchedulerEvent {
-  id?: string;
+  id?: string | undefined;
   title: string;
   /** Start and end as ISO date-times ("2026-12-14T10:00") or Date objects. */
   start: string | Date;
   end: string | Date;
   /** Colour role: accent (default), secondary, success, warning, danger, info or neutral. */
-  tone?: string;
+  tone?: string | undefined;
   /** Shown in the row above the hours instead of on the time grid. */
-  allDay?: boolean;
+  allDay?: boolean | undefined;
 }
 /** What the scheduler shows: a month of days, a week or one day of hours. */
 export type SchedulerView = 'month' | 'week' | 'day';
@@ -109,7 +109,7 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
   /** The events to show: { id, title, start, end, tone, allDay }. An array, or JSON in the attribute. */
   declare events: SchedulerEvent[];
   /** A day in the period to show, as YYYY-MM-DD (default today). */
-  declare date?: string;
+  declare date?: string | undefined;
   /** month, week (default) or day. Narrow containers show one day instead of a week. */
   declare view: SchedulerView;
   /** First hour on the grid, 0 to 23 (default 7). */
@@ -121,14 +121,14 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
   /** Accessible name of the calendar. */
   declare label: string;
   /** Language for day and month names (default: the page language). */
-  declare locale?: string;
+  declare locale?: string | undefined;
   /** Maximum height of the grid before it scrolls: any CSS length (default 32rem). */
-  declare height?: string;
+  declare height?: string | undefined;
   /** Leave out Saturday and Sunday in the week view. */
   declare hideWeekends: boolean;
   declare _narrow: boolean;
   declare _now: number;
-  #resize?: ResizeObserver;
+  #resize?: ResizeObserver | undefined;
   #frame = 0;
   #timer = 0;
 

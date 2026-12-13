@@ -99,7 +99,7 @@ function linkTarballs(app: App, dir: string) {
 async function main() {
   const apps = APPS.filter((a) => !only.length || only.includes(a.id));
   const stages = stageArg ? STAGE_VALUES().slice(0, STAGE_VALUES().indexOf(stageArg) + 1) : STAGE_VALUES();
-  const results: { id: string; ok: boolean; error?: string }[] = [];
+  const results: { id: string; ok: boolean; error?: string | undefined }[] = [];
   for (const app of apps) {
     const dir = join(TESTING, app.id);
     try {

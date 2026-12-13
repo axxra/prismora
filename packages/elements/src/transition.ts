@@ -67,9 +67,9 @@ interface Options {
   /** How it moves now: the instance's choice, or the role's. */
   name: () => TransitionName;
   /** How long it also moves where script cannot see it, in ms (a details' ::details-content: {@link regionTime}). */
-  more?: () => number;
+  more?: (() => number) | undefined;
   /** Other parts whose transitions are part of the movement (a region's content). */
-  parts?: () => Iterable<Element>;
+  parts?: (() => Iterable<Element>) | undefined;
 }
 
 /**
@@ -267,8 +267,8 @@ function release(surface: Element | null | undefined, hide?: () => void): void {
  */
 export class PanelPresence {
   readonly presence: Presence;
-  #panel?: HTMLElement;
-  #off?: () => void;
+  #panel?: HTMLElement | undefined;
+  #off?: (() => void) | undefined;
   constructor(private readonly host: HTMLElement, role: () => TransitionName) {
     this.presence = new Presence(host, { surface: () => this.#panel, name: () => transitionName(host.getAttribute('transition')) ?? role() });
   }
@@ -276,7 +276,7 @@ export class PanelPresence {
   sync(panel: HTMLElement | null | undefined): void {
     if (!panel) return;
     const t = transitionName(this.host.getAttribute('transition'));
-    if (t) panel.dataset.transition = t; else delete panel.dataset.transition;
+    if (t) panel.dataset['transition'] = t; else delete panel.dataset['transition'];
     if (panel === this.#panel) return;
     this.#off?.();
     this.#panel = panel;

@@ -19,7 +19,7 @@ export interface PmBlockEditorEvents {
 }
 
 /** What a block can be turned into (the slash menu, the block menu and the toolbar's block type). */
-interface Kind { id: string; label: string; icon: string; hint?: string; words: string; text: boolean }
+interface Kind { id: string; label: string; icon: string; hint?: string | undefined; words: string; text: boolean }
 const KINDS: Kind[] = [
   { id: 'p', label: 'Text', icon: 'pilcrow', words: 'paragraph text plain', text: true },
   { id: 'h1', label: 'Heading 1', icon: 'heading1', hint: '#', words: 'title h1 heading', text: true },
@@ -59,7 +59,7 @@ const SAFE_URL = /^(https?:|mailto:|tel:|\/(?!\/)|#)/i;
 const CHECK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 const MOD = typeof navigator !== 'undefined' && /Mac|iP(hone|ad|od)/.test(navigator.platform) ? '⌘' : 'Ctrl';
 
-interface MenuItem { id: string; label: string; icon?: string; hint?: string; group?: string; checked?: boolean; danger?: boolean }
+interface MenuItem { id: string; label: string; icon?: string | undefined; hint?: string | undefined; group?: string | undefined; checked?: boolean | undefined; danger?: boolean | undefined }
 type Snapshot = { html: string; sel: number[][] | null };
 type Saved = { a: Node; ao: number; f: Node; fo: number };
 
@@ -145,10 +145,10 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
   #menuItems: MenuItem[] = [];
   #menuActive = 0;
   #menuPick: ((id: string) => void) | null = null;
-  #menuDetach?: () => void;
+  #menuDetach?: (() => void) | undefined;
   #slash: { block: HTMLElement; node: Text; start: number } | null = null;
   #askDone: ((v: string) => void) | null = null;
-  #askDetach?: () => void;
+  #askDetach?: (() => void) | undefined;
   #cell: HTMLTableCellElement | null = null;
   #executing = false;
 
@@ -275,7 +275,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
   #renderBar() {
     const b = (cmd: string, label: string, icon: string, keys = '', pressed?: boolean) => {
       const n = document.createElement('button');
-      n.type = 'button'; n.className = 'pm-be-tool'; n.dataset.cmd = cmd; n.title = keys ? `${label} (${keys.replace('Mod', MOD)})` : label;
+      n.type = 'button'; n.className = 'pm-be-tool'; n.dataset['cmd'] = cmd; n.title = keys ? `${label} (${keys.replace('Mod', MOD)})` : label;
       n.setAttribute('aria-label', label);
       if (pressed !== undefined) n.setAttribute('aria-pressed', String(pressed));
       n.innerHTML = svg(icon);
@@ -285,7 +285,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     };
     const sep = () => { const s = document.createElement('span'); s.className = 'pm-be-sep'; s.setAttribute('role', 'separator'); return s; };
     const type = document.createElement('button');
-    type.type = 'button'; type.className = 'pm-be-tool pm-be-type'; type.dataset.cmd = 'type'; type.setAttribute('aria-haspopup', 'menu');
+    type.type = 'button'; type.className = 'pm-be-tool pm-be-type'; type.dataset['cmd'] = 'type'; type.setAttribute('aria-haspopup', 'menu');
     type.innerHTML = `<span class="pm-be-type-label">Text</span>${svg('type')}`;
     type.setAttribute('aria-label', 'Block type: Text');
     type.disabled = this.#locked;
@@ -324,7 +324,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     // Toolbars keep the text selection while pressed with a pointer.
     for (const bar of [this.#bar, this.#bubble]) {
       bar.addEventListener('pointerdown', (e) => { if ((e.target as HTMLElement).closest('button')) e.preventDefault(); });
-      bar.addEventListener('click', (e) => { const t = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-cmd]'); if (t && !t.disabled) this.#command(t.dataset.cmd!, t); });
+      bar.addEventListener('click', (e) => { const t = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-cmd]'); if (t && !t.disabled) this.#command(t.dataset['cmd']!, t); });
       bar.addEventListener('keydown', this.#onBarKey);
     }
     this.#menu.addEventListener('pointerdown', (e) => e.preventDefault());
@@ -1331,7 +1331,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     if (!this.#bubble.firstChild) {
       this.#bubble.replaceChildren(...MARKS.map((m, i) => {
         const b = document.createElement('button');
-        b.type = 'button'; b.className = 'pm-be-tool'; b.dataset.cmd = `mark:${m.id}`; b.tabIndex = i === 0 ? 0 : -1;
+        b.type = 'button'; b.className = 'pm-be-tool'; b.dataset['cmd'] = `mark:${m.id}`; b.tabIndex = i === 0 ? 0 : -1;
         b.title = `${m.label} (${m.keys.replace('Mod', MOD)})`; b.setAttribute('aria-label', m.label); b.setAttribute('aria-pressed', 'false');
         b.innerHTML = svg(m.icon);
         return b;
@@ -1364,9 +1364,9 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
       try { return document.queryCommandState(m === 'strike' ? 'strikeThrough' : m); } catch { return false; }
     };
     for (const bar of [this.#bar, this.#bubble]) {
-      for (const b of bar.querySelectorAll<HTMLButtonElement>('[data-cmd^="mark:"]')) b.setAttribute('aria-pressed', String(on(b.dataset.cmd!.slice(5) as Mark)));
+      for (const b of bar.querySelectorAll<HTMLButtonElement>('[data-cmd^="mark:"]')) b.setAttribute('aria-pressed', String(on(b.dataset['cmd']!.slice(5) as Mark)));
     }
-    for (const b of this.#bar.querySelectorAll<HTMLButtonElement>('[data-cmd^="kind:"]')) b.setAttribute('aria-pressed', String(b.dataset.cmd === `kind:${kind}`));
+    for (const b of this.#bar.querySelectorAll<HTMLButtonElement>('[data-cmd^="kind:"]')) b.setAttribute('aria-pressed', String(b.dataset['cmd'] === `kind:${kind}`));
     const type = this.#bar.querySelector('.pm-be-type-label');
     if (type) { const label = KIND[kind]?.label ?? 'Text'; type.textContent = label; type.parentElement!.setAttribute('aria-label', `Block type: ${label}`); }
     const undo = this.#bar.querySelector<HTMLButtonElement>('[data-cmd="undo"]');

@@ -37,7 +37,7 @@ function linkModules(pkgs: Pkg[]) {
   const missing: string[] = [];
   for (const p of pkgs) link(p.name, join(OUT, p.dir));
   for (const p of pkgs) {
-    const staged = JSON.parse(readFileSync(join(OUT, p.dir, 'package.json'), 'utf8')) as { dependencies?: object; peerDependencies?: object };
+    const staged = JSON.parse(readFileSync(join(OUT, p.dir, 'package.json'), 'utf8')) as { dependencies?: object | undefined; peerDependencies?: object };
     for (const dep of Object.keys({ ...staged.dependencies, ...staged.peerDependencies })) {
       if (dep.startsWith('@prismora/')) continue;
       const from = [join(ROOT, 'packages', p.dir, 'node_modules', dep), join(ROOT, 'examples/angular/node_modules', dep), join(ROOT, 'node_modules', dep)].find(existsSync);
@@ -54,7 +54,7 @@ function linkModules(pkgs: Pkg[]) {
 
 /** Import specifiers of a staged package: every export whose target is a .js file (`./*` patterns are expanded). */
 function entries(p: Pkg): string[] {
-  const json = JSON.parse(readFileSync(join(OUT, p.dir, 'package.json'), 'utf8')) as { exports?: Record<string, unknown> };
+  const json = JSON.parse(readFileSync(join(OUT, p.dir, 'package.json'), 'utf8')) as { exports?: Record<string, unknown> | undefined };
   const specs: string[] = [];
   const target = (v: unknown): string | undefined => (typeof v === 'string' ? v : v && typeof v === 'object' ? target((v as Record<string, unknown>).default ?? (v as Record<string, unknown>).import) : undefined);
   for (const [key, value] of Object.entries(json.exports ?? {})) {

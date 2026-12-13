@@ -37,7 +37,7 @@ export interface Pattern {
   /** Sample data the source renders from (`data.ts` in the template's folder). */
   data?: Record<string, unknown>;
   /** Makes the controls work (`behavior.ts` in the template's folder). */
-  behavior?: PatternSetup<never>;
+  behavior?: PatternSetup<never> | undefined;
   /** Other states the page can show: set `data-state` on the region that has `data-show` parts. */
   states?: PatternState[];
 }

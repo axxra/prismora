@@ -62,12 +62,12 @@ export class PmIcon extends PmElement {
     strokeWidth: { type: Number, attribute: 'stroke-width' },
   };
   /** Registered icon name (see `registerIcons`). */
-  declare name?: string;
+  declare name?: string | undefined;
   /** Accessible name. Omit for decorative icons. */
-  declare label?: string;
-  declare size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  declare label?: string | undefined;
+  declare size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | undefined;
   /** Stroke width (default `--pm-icon-stroke`, 2). */
-  declare strokeWidth?: number;
+  declare strokeWidth?: number | undefined;
 
   #rerender = () => this.requestUpdate();
   override connectedCallback() { super.connectedCallback(); listeners.add(this.#rerender); }

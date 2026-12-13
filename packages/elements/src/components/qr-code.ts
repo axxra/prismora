@@ -19,9 +19,9 @@ export class PmQrCode extends PmElement {
     value: {}, label: {}, size: { type: Number }, errorCorrection: { attribute: 'error-correction' }, margin: { type: Number },
   };
   /** The link or text to encode. */
-  declare value?: string;
+  declare value?: string | undefined;
   /** Accessible name: say where the code leads ("Open the booking page"). */
-  declare label?: string;
+  declare label?: string | undefined;
   /** Width and height in pixels (default 160). */
   declare size: number;
   /** How much damage the code survives: L (7%), M (15%, default), Q (25%) or H (30%). Higher levels hold less text. */

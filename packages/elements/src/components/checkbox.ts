@@ -26,7 +26,7 @@ export class PmCheckbox extends PmFormControl<PmCheckboxEvents> {
   declare indeterminate: boolean;
   protected kind: 'checkbox' | 'switch' = 'checkbox';
   /** Read when the box is first connected: `checked` is reflected, so later the attribute is its state, not its default. */
-  #defaultChecked?: boolean;
+  #defaultChecked?: boolean | undefined;
 
   constructor() {
     super();

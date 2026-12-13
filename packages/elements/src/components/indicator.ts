@@ -23,7 +23,7 @@ export class PmIndicator extends PmElement {
     overlap: { reflect: true },
   };
   /** Number to show. */
-  declare count?: number;
+  declare count?: number | undefined;
   /** Highest number shown before "+" (default 99; 0 = no cap). */
   declare max: number;
   /** Show a dot instead of a number (with or without `count`). */
@@ -31,24 +31,24 @@ export class PmIndicator extends PmElement {
   /** Keep showing the badge when `count` is 0. */
   declare showZero: boolean;
   /** Corner: top-end (default), top-start, bottom-end or bottom-start. */
-  declare placement?: 'top-end' | 'top-start' | 'bottom-end' | 'bottom-start';
+  declare placement?: 'top-end' | 'top-start' | 'bottom-end' | 'bottom-start' | undefined;
   /** Screen reader description; `{count}` is filled in (default "{count} new", or "New" for a dot). */
-  declare label?: string;
+  declare label?: string | undefined;
   /** Pulse to draw attention (off when the user prefers reduced motion). */
   declare pulse: boolean;
   /** Announce count changes politely to screen readers. */
   declare live: boolean;
   /** Badge size. */
-  declare size?: 'sm' | 'md' | 'lg';
+  declare size?: 'sm' | 'md' | 'lg' | undefined;
   /**
    * What the badge sits on: `box` hangs it off the corner, `icon` puts it on the corner of the icon inside an icon
    * button (it stays inside the button), `circle` on the edge of a round avatar. Worked out from the wrapped
    * element when left off.
    */
-  declare overlap?: 'box' | 'icon' | 'circle';
+  declare overlap?: 'box' | 'icon' | 'circle' | undefined;
   /** What the wrapped element was found to be. */
   #found: 'box' | 'icon' | 'circle' = 'box';
-  #target?: HTMLElement;
+  #target?: HTMLElement | undefined;
   #announced = '';
 
   constructor() { super(); this.max = 99; this.dot = false; this.showZero = false; this.pulse = false; this.live = false; }
@@ -65,7 +65,7 @@ export class PmIndicator extends PmElement {
     if (!el) return;
     const found = el.matches('pm-button[icon], .pm-button[data-icon], .pm-app-bar-btn') ? 'icon' : el.matches('pm-avatar:not([shape="square"]), .pm-avatar:not([data-shape="square"])') ? 'circle' : 'box';
     if (found !== this.#found) { this.#found = found; this.requestUpdate(); }
-    await (el as HTMLElement & { updateComplete?: Promise<unknown> }).updateComplete;
+    await (el as HTMLElement & { updateComplete?: Promise<unknown> | undefined }).updateComplete;
     const target = el.shadowRoot?.querySelector<HTMLElement>('button, a[href], input, [tabindex]:not([tabindex="-1"])') ?? el;
     if (this.#target && this.#target !== target) this.#target.removeAttribute('aria-description');
     this.#target = target;

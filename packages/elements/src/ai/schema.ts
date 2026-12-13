@@ -10,9 +10,9 @@ import { UI_CATALOG, UI_TYPES, type UiAction, type UiComponent, type UiField, ty
 
 export interface UiPromptOptions {
   /** Only these components (default: all). */
-  types?: UiType[];
+  types?: UiType[] | undefined;
   /** The actions buttons and forms may report, as your app handles them. Without any, the model is told not to add buttons with actions or forms. */
-  actions?: UiAction[];
+  actions?: UiAction[] | undefined;
 }
 
 type Json = Record<string, unknown>;

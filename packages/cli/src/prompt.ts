@@ -8,7 +8,7 @@
 import { createInterface } from 'node:readline';
 import type { Readable, Writable } from 'node:stream';
 
-export interface Choice<T extends string = string> { value: T; label: string; hint?: string }
+export interface Choice<T extends string = string> { value: T; label: string; hint?: string | undefined }
 
 export class PromptCancelled extends Error {
   constructor() { super('Cancelled.'); }

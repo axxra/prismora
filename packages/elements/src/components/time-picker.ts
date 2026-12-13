@@ -56,21 +56,21 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
     open: { type: Boolean, reflect: true }, _text: { state: true },
   };
   /** Native mobile pattern on phones; not set means as the ancestors say, `false` opts out. */
-  declare mobile?: boolean;
+  declare mobile?: boolean | undefined;
   /** Earliest time, "HH:MM". */
-  declare min?: string;
+  declare min?: string | undefined;
   /** Latest time, "HH:MM". */
-  declare max?: string;
+  declare max?: string | undefined;
   /** Minute step in the popup (1–60). Typed values may be any minute. */
   declare step: number;
-  declare locale?: string;
+  declare locale?: string | undefined;
   /** Force 12- or 24-hour display. */
-  declare hourCycle?: '12' | '24';
-  declare placeholder?: string;
+  declare hourCycle?: '12' | '24' | undefined;
+  declare placeholder?: string | undefined;
   /** The popup is open. Setting it opens or closes it. */
   declare open: boolean;
-  declare _text?: string;
-  #detach?: () => void;
+  declare _text?: string | undefined;
+  #detach?: (() => void) | undefined;
   constructor() { super(); this.step = 5; this.open = false; }
 
   protected override willUpdate(changed: PropertyValues<this>) {

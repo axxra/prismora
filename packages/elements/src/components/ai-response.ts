@@ -37,20 +37,20 @@ export class PmAiResponse extends PmElement<PmAiResponseEvents> {
     headingLevel: { type: Number, attribute: 'heading-level' }, allowUrl: { attribute: false },
   };
   /** The answer so far: Markdown, with components as JSON in fenced blocks of the language `ui`. Text inside the element is used when it is not set. */
-  declare value?: string;
+  declare value?: string | undefined;
   /** Components as data: the input of the `show_ui` tool (`{ ui: [...] }`), a list of components, or their JSON text while it still arrives. Drawn after `value`. */
-  declare ui?: Record<string, unknown>[] | Record<string, unknown> | string;
+  declare ui?: Record<string, unknown>[] | Record<string, unknown> | string | undefined;
   /** The answer is still arriving: unfinished blocks are drawn as far as they are, and a caret follows the text. */
-  declare streaming?: boolean;
+  declare streaming?: boolean | undefined;
   /** `off` leaves images out: an image address can carry data to another server. */
-  declare images?: 'on' | 'off';
+  declare images?: 'on' | 'off' | undefined;
   /** Heading level of a `#` heading in the answer (default 3). */
-  declare headingLevel?: number;
+  declare headingLevel?: number | undefined;
   /** Decide about each link and image address: `(url, kind) => boolean`, after the built-in check. */
-  declare allowUrl?: (url: string, kind: 'link' | 'image') => boolean;
+  declare allowUrl?: ((url: string, kind: 'link' | 'image') => boolean) | undefined;
 
   #parts: Part[] = [];
-  #stop?: () => void;
+  #stop?: (() => void) | undefined;
 
   /** What was left out of the answer's components and why (an unknown component, a prop of the wrong kind). */
   get problems(): string[] { return this.#parts.flatMap((p) => p.problems); }

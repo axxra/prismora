@@ -28,30 +28,30 @@ export class PmSegmented extends PmFieldElement<PmSegmentedEvents> {
     _over: { state: true },
   };
   declare _over: Overflow;
-  #ro?: ResizeObserver;
+  #ro?: ResizeObserver | undefined;
   /** Value of the chosen segment (the first enabled one when unset). */
-  declare value?: string;
+  declare value?: string | undefined;
   /** Form field name: the value is submitted under it. */
-  declare name?: string;
+  declare name?: string | undefined;
   /** Accessible name of the group. */
-  declare label?: string;
+  declare label?: string | undefined;
   /** Control size. */
-  declare size?: 'sm' | 'md' | 'lg';
+  declare size?: 'sm' | 'md' | 'lg' | undefined;
   /** Stretch to the container width. */
   declare full: boolean;
   /** Not interactive and not submitted. */
   declare disabled: boolean;
   /** Help text under the field, linked to it for screen readers. */
-  declare hint?: string;
+  declare hint?: string | undefined;
   /** Custom error message. Setting it marks the field invalid. */
-  declare error?: string;
+  declare error?: string | undefined;
   /** The form cannot be submitted until a value is chosen. */
   declare required: boolean;
   protected override readonly field = new FieldValidity(this, this.internals, {
     hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.off && !this.readonly,
     missingMessage: 'Please choose an option.', anchor: () => this.#segments().find((s) => s.tabIndex === 0),
   });
-  #default?: string;
+  #default?: string | undefined;
   /** The default is read when first connected: `value` is reflected, so on a move the attribute is the current one. */
   #defaultRead = false;
   constructor() { super(); this.full = false; this.disabled = false; this.required = false; this._over = NO_OVERFLOW; }
@@ -164,7 +164,7 @@ export class PmSegment extends PmElement {
   declare value: string;
   declare disabled: boolean;
   /** Accessible name for icon-only segments. */
-  declare label?: string;
+  declare label?: string | undefined;
   declare checked: boolean;
   declare groupDisabled: boolean;
   /** The `aria-label` on the host came from `label` (one the page wrote is not touched). */

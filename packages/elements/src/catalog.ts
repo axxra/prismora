@@ -54,13 +54,13 @@ export interface CatalogEntry {
   tag: string;
   category: (typeof CATALOG_CATEGORIES)[number];
   /** Child-only element documented with its parent. */
-  childOf?: string;
+  childOf?: string | undefined;
   /** Canonical HTML demo (also valid as the "html" snippet). */
   demo: string;
   /** Props surfaced in the live playground (attribute names). */
-  playground?: string[];
+  playground?: string[] | undefined;
   /** Suggested values for free-text playground props (e.g. icon names), shown as a select. */
-  choices?: Record<string, readonly string[]>;
+  choices?: Record<string, readonly string[]> | undefined;
 }
 
 /** Self-contained sample picture for image demos (no network request). */
@@ -1198,11 +1198,11 @@ function usedTags(nodes: (Node | string)[], acc = new Set<string>()) {
  */
 export interface SnippetOptions {
   /** Sample data of a template whose markup has bindings: the page imports it and renders from it. */
-  data?: Record<string, unknown>;
+  data?: Record<string, unknown> | undefined;
   /** The template has a behaviour module: the page runs it once mounted and cleans up when it leaves. */
-  behavior?: boolean;
+  behavior?: boolean | undefined;
   /** Folder of the template's `data` and `behavior` modules as the page imports them (default `./`). */
-  from?: string;
+  from?: string | undefined;
 }
 
 export function snippet(html: string, fw: Framework, name = 'Demo', opts: SnippetOptions = {}): string {

@@ -27,8 +27,8 @@ export class PmSortable extends SafeHTMLElement<PmSortableEvents> {
   declare readonly $events: PmSortableEvents;
   #grabbed: HTMLElement | null = null;
   #start = -1;
-  #live?: HTMLElement;
-  #mo?: MutationObserver;
+  #live?: HTMLElement | undefined;
+  #mo?: MutationObserver | undefined;
   #moving = false;
   static observedAttributes = ['label'];
   /** The name this element gave itself: one written in the markup (`aria-label`) is left alone. */
@@ -66,7 +66,7 @@ export class PmSortable extends SafeHTMLElement<PmSortableEvents> {
   }
   get items(): HTMLElement[] { return [...this.children].filter((c): c is HTMLElement => c instanceof HTMLElement && !c.hasAttribute('data-sortable-live')); }
   /** `data-value`s (or text) of the rows in order. */
-  get value(): string[] { return this.items.map((i) => i.dataset.value ?? i.textContent?.trim() ?? ''); }
+  get value(): string[] { return this.items.map((i) => i.dataset['value'] ?? i.textContent?.trim() ?? ''); }
   #name(el: HTMLElement) { return el.getAttribute('aria-label') ?? el.textContent?.trim().replace(/\s+/g, ' ') ?? ''; }
   #say(msg: string) { if (this.#live) { this.#live.textContent = ''; setTimeout(() => { if (this.#live) this.#live.textContent = msg; }, 30); } }
   #prepare() {
@@ -90,7 +90,7 @@ export class PmSortable extends SafeHTMLElement<PmSortableEvents> {
     const hadFocus = el.contains(document.activeElement);
     this.#moving = true;
     // moveBefore keeps focus and element state where supported.
-    const host = this as unknown as { moveBefore?: (n: Node, r: Node | null) => void };
+    const host = this as unknown as { moveBefore?: ((n: Node, r: Node | null) => void) | undefined };
     // The items it passes glide out of its way (none where motion is reduced).
     void flip(this.items.filter((i) => i !== el), () => { if (host.moveBefore) host.moveBefore(el, ref); else this.insertBefore(el, ref); });
     if (hadFocus) el.focus();

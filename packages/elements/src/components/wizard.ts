@@ -22,13 +22,13 @@ export interface PmWizardEvents {
 }
 
 /** A field a step checks: a native control that takes part in validation, or a form-associated element. */
-type Field = Element & { willValidate?: boolean; checkValidity(): boolean; reportValidity(): boolean; validate?(): boolean };
+type Field = Element & { willValidate?: boolean | undefined; checkValidity(): boolean; reportValidity(): boolean; validate?(): boolean };
 const isField = (el: Element): el is Field => {
   const f = el as Partial<Field>;
   if (typeof f.checkValidity !== 'function' || typeof f.reportValidity !== 'function') return false;
   if (typeof f.willValidate === 'boolean') return f.willValidate;
   // An element that is form-associated but does not say whether it validates: it does unless it is disabled.
-  return (el.constructor as { formAssociated?: boolean }).formAssociated === true && !el.matches(':disabled');
+  return (el.constructor as { formAssociated?: boolean | undefined }).formAssociated === true && !el.matches(':disabled');
 };
 
 /**
@@ -62,7 +62,7 @@ export class PmWizard extends PmElement<PmWizardEvents> {
   /** Index (0-based) of the step on show. */
   declare current: number;
   /** Accessible name of the wizard, e.g. "New project". */
-  declare label?: string;
+  declare label?: string | undefined;
   /** UI text (Back, Next, Finish, "Step {n} of {total}"); see `WIZARD_STRINGS`. */
   declare strings: Partial<WizardStrings>;
   declare _steps: PmWizardStep[];
@@ -242,9 +242,9 @@ export class PmWizardStep extends PmElement {
   static override styles = [...PmElement.styles, css`:host { display: grid; gap: var(--pm-space-4); min-inline-size: 0; }`];
   static override properties: PropertyDeclarations = { label: {}, description: {} };
   /** Title of the step, in the indicator and above its fields. */
-  declare label?: string;
+  declare label?: string | undefined;
   /** A line under the title in the indicator. */
-  declare description?: string;
+  declare description?: string | undefined;
 
   protected override updated() {
     // The wizard draws the indicator from its steps' titles.

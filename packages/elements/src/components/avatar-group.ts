@@ -26,10 +26,10 @@ export class PmAvatarGroup extends PmElement {
   `];
   static override properties: PropertyDeclarations = { max: { type: Number }, size: { reflect: true }, label: {}, _extra: { state: true } };
   /** Show at most this many avatars, then "+N". */
-  declare max?: number;
-  declare size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  declare max?: number | undefined;
+  declare size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | undefined;
   /** Accessible group name, e.g. "Project members". */
-  declare label?: string;
+  declare label?: string | undefined;
   declare _extra: number;
   constructor() { super(); this._extra = 0; }
 

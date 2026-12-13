@@ -63,32 +63,32 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
   /** "YYYY-MM-DD", or "YYYY-MM-DD/YYYY-MM-DD" with `range`. */
   declare value: string;
   /** Name of the previous-month button (default "Previous month"), for another language. */
-  declare prevLabel?: string;
+  declare prevLabel?: string | undefined;
   /** Name of the next-month button (default "Next month"). */
-  declare nextLabel?: string;
-  declare min?: string;
-  declare max?: string;
+  declare nextLabel?: string | undefined;
+  declare min?: string | undefined;
+  declare max?: string | undefined;
   /** BCP 47 locale for names and week start (defaults to the document language). */
-  declare locale?: string;
+  declare locale?: string | undefined;
   declare range: boolean;
   /** Override the locale's first day of the week (0 = Sunday). */
-  declare firstDay?: number;
+  declare firstDay?: number | undefined;
   /** Number of months shown side by side (1–3). */
   declare months: number;
   /** Current view: day grid, month picker or year picker. */
   declare view: 'days' | 'months' | 'years';
   /** Return true to disable a date (e.g. weekends, booked days). */
-  declare isDateDisabled?: (iso: string) => boolean;
+  declare isDateDisabled?: ((iso: string) => boolean) | undefined;
   declare _focus: string;
-  declare _hover?: string;
-  declare _anchor?: string;
+  declare _hover?: string | undefined;
+  declare _anchor?: string | undefined;
   /** First visible month ("YYYY-MM-01"). */
   declare _start: string;
 
   constructor() { super(); this.value = ''; this.range = false; this._focus = ''; this._start = ''; this.months = 1; this.view = 'days'; }
 
   get #locale() { return elementLocale(this, this.locale) ?? 'en-US'; }
-  get #range(): [string?, string?] { const [a, b] = this.value.split('/'); return [a || undefined, b || undefined]; }
+  get #range(): [(string | undefined)?, (string | undefined)?] { const [a, b] = this.value.split('/'); return [a || undefined, b || undefined]; }
   get #count() { return Math.min(3, Math.max(1, Math.floor(this.months) || 1)); }
 
   protected override willUpdate(changed: PropertyValues<this>) {

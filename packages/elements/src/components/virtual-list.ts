@@ -31,18 +31,18 @@ export class PmVirtualList extends PmElement<PmVirtualListEvents> {
   /** Height of every row in pixels (default 40). */
   declare itemHeight: number;
   /** Height of the list: any CSS length (default 20rem). */
-  declare height?: string;
+  declare height?: string | undefined;
   /** Accessible name of the list. */
-  declare label?: string;
+  declare label?: string | undefined;
   /** Extra rows kept above and below the visible ones (default 4). */
   declare overscan: number;
   /** Shown when there are no items. */
   declare emptyText: string;
   /** Returns a row's content: a string of trusted HTML or a Lit template. Property only. */
-  declare renderItem?: (item: unknown, index: number) => string | TemplateResult;
+  declare renderItem?: ((item: unknown, index: number) => string | TemplateResult) | undefined;
   declare _top: number;
   declare _view: number;
-  #resize?: ResizeObserver;
+  #resize?: ResizeObserver | undefined;
   #endAt = -1;
 
   constructor() { super(); this.items = []; this.itemHeight = 40; this.overscan = 4; this.emptyText = 'Nothing to show'; this._top = 0; this._view = 320; }

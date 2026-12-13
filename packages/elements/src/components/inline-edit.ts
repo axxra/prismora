@@ -49,13 +49,13 @@ export class PmInlineEdit extends PmElement<PmInlineEditEvents> {
   /** Accessible name, e.g. "Project name" (required for accessibility). */
   declare label: string;
   /** Shown while the value is empty. */
-  declare placeholder?: string;
+  declare placeholder?: string | undefined;
   /** Refuse to save an empty value. */
   declare required: boolean;
   /** Not editable. */
   declare disabled: boolean;
   /** Longest allowed value, in characters. */
-  declare maxlength?: number;
+  declare maxlength?: number | undefined;
   /** Accessible name of the save (tick) button. */
   declare saveLabel: string;
   /** Accessible name of the cancel (cross) button. */

@@ -18,7 +18,7 @@ export type How = 'element' | 'class' | 'import';
 /** One consumer: where it is, how many files were read, and what it imports as a whole or under an old name. */
 export interface Consumer {
   dir: string;
-  repo?: string;
+  repo?: string | undefined;
   files: number;
   /** Imports that name no one element (`@prismora/elements`, `/css`, `/theme`, `@prismora/icons`): they say nothing of which. */
   whole: string[];
@@ -129,8 +129,8 @@ function importedItem(specifier: string, cat: ReturnType<typeof catalogue>): str
 }
 
 /** The consumers of the config, expanded: a `*` folder gives one consumer per folder in it. */
-export function consumers(root = ROOT, config = CONSUMERS): { name: string; repoRoot: string; dir: string; repo?: string; skip: string[] }[] {
-  const out: { name: string; repoRoot: string; dir: string; repo?: string; skip: string[] }[] = [];
+export function consumers(root = ROOT, config = CONSUMERS): { name: string; repoRoot: string; dir: string; repo?: string | undefined; skip: string[] }[] {
+  const out: { name: string; repoRoot: string; dir: string; repo?: string | undefined; skip: string[] }[] = [];
   for (const [name, c] of Object.entries(config)) {
     const repoRoot = c.repo ? join(root, '..', c.repo) : root;
     const base = { repoRoot, skip: c.skip ?? [], ...(c.repo ? { repo: c.repo } : {}) };

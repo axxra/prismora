@@ -21,7 +21,7 @@ export function enterSubmits(host: HTMLElement, form: () => HTMLFormElement | nu
     const target = e.composedPath()[0];
     const owner = form();
     if (!owner || !(target instanceof HTMLInputElement) || target.getRootNode() !== host.shadowRoot) return;
-    const submit = owner.querySelector<HTMLElement & { disabled?: boolean }>('[type="submit"], button:not([type])');
+    const submit = owner.querySelector<HTMLElement & { disabled?: boolean | undefined }>('[type="submit"], button:not([type])');
     if (!submit?.disabled) owner.requestSubmit();
   });
 }

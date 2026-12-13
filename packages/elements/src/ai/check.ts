@@ -7,13 +7,13 @@ import { type UiComponent, type UiField, type UiFields, type UiKind, type UiNode
 
 export interface UiLimits {
   /** Deepest nesting of components (default 12). */
-  depth?: number;
+  depth?: number | undefined;
   /** Most components in one answer block (default 400). */
-  nodes?: number;
+  nodes?: number | undefined;
   /** Decide about a link or an image yourself; return false to leave it out. Runs after the built-in check. */
-  allowUrl?: (url: string, kind: 'link' | 'image') => boolean;
+  allowUrl?: ((url: string, kind: 'link' | 'image') => boolean) | undefined;
   /** `false`: no images at all (an image address can carry data to another server). */
-  images?: boolean;
+  images?: boolean | undefined;
 }
 export interface UiCheck { nodes: UiNode[]; problems: string[] }
 
