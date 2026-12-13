@@ -94,8 +94,9 @@ Prismora's styles rest on a few rules, each enforced by a test (AGENTS.md, "Foun
   heights and font sizes are joined recipes: `recipes.css` lists the element rules that take each value and the build
   writes it into them, so an element sheet does not write it (`test/css/recipes.test.ts`; what a sheet still writes
   is counted with its reason in `recipe-allowlist.json`, and the count only falls).
-- **Lean element CSS**: an element's sheets do not repeat the layer order, the transition sheets load after the first
-  render (`src/transition-sheet.ts`), and inline `css\`…\`` has no comments, since they ship.
+- **Lean element CSS**: an element's sheets do not repeat the layer order, and inline `css\`…\`` has no comments, since
+  they ship. Library code does not load its own parts by `import()`: a bundler that preloads dynamic imports writes a
+  table of chunks into every app entry that reaches one, which costs an app more than the split saves.
 - **Common props**: the same attribute name takes the same values on every element.
 - **No raw values except the allowlist**: corners, times and lengths come from tokens; the exceptions are listed with
   their reasons.

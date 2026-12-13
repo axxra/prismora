@@ -5,7 +5,7 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 
-type Out = Record<string, { code: string; bytes: number; gzip: number; lazy: number }>;
+type Out = Record<string, { code: string; bytes: number; gzip: number }>;
 let out: Out;
 beforeAll(async () => {
   const proc = Bun.spawn(['bun', 'build.ts'], { cwd: join(import.meta.dir, '../playgrounds/treeshake'), stdout: 'pipe', stderr: 'pipe', env: { ...process.env, NODE_ENV: 'production' } });
@@ -68,22 +68,26 @@ const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[]
   // +0.4 (2026-12-12, GPT audit B4, B5, B11, B12): 37143 to 37515 bytes. The form-control reset and first connect, the
   // selected rows kept across server pages, positional keys dropped on new rows, and the pm-export event and its note.
   // +2.2 (Unreleased): its popups' transitions and lifecycle events (src/transition.ts and the transition sheet, shared by every element that opens and closes). Measured: 36.67 KB before, 38.86 after.
-  { entry: 'elements-data-table', keep: ['dataTable', 'pagination'], maxGzipKB: 37.6 }, // +0.8 (0.2.1): its filter sheets are swiped down to close and carry their title. +0.1 (0.2.1): popups can be kept over a container (floating.ts `within`). +0.1 (0.2.1, phone audit): a row checkbox's label fills its cell (the tap target). +0.5 (0.2.1): the narrow layout's sort-and-filter button, labelled filters and one-line toolbar. // +3.4 (0.2.1): Prismora's list picker (with the listbox and sheet styles) in place of the native selects of filters, page size and cell choices; +0.1 (0.2.1): the chevron of its selects (styles/chevron.ts); +0.1 for borders that read --pm-border-width; + cell/header templates, formats, server paging/sort/filter (remote.ts)
+  // Unreleased: element sheets that leave the layer order to the foundation and carry no comments, the transition part loaded with the element (a lazy import() made Bun write a preload table into every app entry that reached it, which cost more than it saved). Measured with everything counted: 38.73 KB before, 38.49 after.
+  { entry: 'elements-data-table', keep: ['dataTable', 'pagination'], maxGzipKB: 38.5 }, // +0.8 (0.2.1): its filter sheets are swiped down to close and carry their title. +0.1 (0.2.1): popups can be kept over a container (floating.ts `within`). +0.1 (0.2.1, phone audit): a row checkbox's label fills its cell (the tap target). +0.5 (0.2.1): the narrow layout's sort-and-filter button, labelled filters and one-line toolbar. // +3.4 (0.2.1): Prismora's list picker (with the listbox and sheet styles) in place of the native selects of filters, page size and cell choices; +0.1 (0.2.1): the chevron of its selects (styles/chevron.ts); +0.1 for borders that read --pm-border-width; + cell/header templates, formats, server paging/sort/filter (remote.ts)
   // +0.1 (2026-12-11, audit): 21524 to 21660 bytes. The form-control base: a fieldset that is off told apart from `disabled`, and the form value settled before pm-input and pm-change.
   // +0.2 (2026-12-12, GPT audit B4, B5, B9): 21660 to 21874 bytes. The form-control reset and first connect, and the value
   // checked whatever its source (impossible dates, bounds, disabled dates, ranges) with its messages.
   // +1.0 (Unreleased): its popup's transition and lifecycle events, as the data table. Measured: 21.40 KB before, 22.34 after.
-  { entry: 'elements-date-picker', keep: ['input', 'calendar'], maxGzipKB: 21.6 }, // +0.1 (0.2.1): the placement's sheet gesture is passed in. +0.1 (0.2.1): popups can be kept over a container (floating.ts `within`). +0.1 (0.2.1): hover only where a pointer hovers; month/year views, presets, footer, mobile bottom sheet + swipe
+  // Unreleased: element sheets that leave the layer order to the foundation and carry no comments, the transition part loaded with the element (a lazy import() made Bun write a preload table into every app entry that reached it, which cost more than it saved). Measured with everything counted: 22.28 KB before, 22.13 after.
+  { entry: 'elements-date-picker', keep: ['input', 'calendar'], maxGzipKB: 22.2 }, // +0.1 (0.2.1): the placement's sheet gesture is passed in. +0.1 (0.2.1): popups can be kept over a container (floating.ts `within`). +0.1 (0.2.1): hover only where a pointer hovers; month/year views, presets, footer, mobile bottom sheet + swipe
   // +0.1 (Unreleased): 15606 to 15827 bytes. A command item's description (attribute, `description-key`, search, the
   // second line and its styles) and a chosen link followed as a click on a link.
   // +2.4 (Unreleased): the command items (icon, image, badge, meta) +1.3, and its transition and lifecycle events with focus given back after the exit. Measured: 15.49 KB before, 17.87 after.
-  { entry: 'elements-command', keep: ['command', 'dialog'], maxGzipKB: 16.6 },
+  // Unreleased: element sheets that leave the layer order to the foundation and carry no comments, the transition part loaded with the element (a lazy import() made Bun write a preload table into every app entry that reached it, which cost more than it saved). Measured with everything counted: 17.78 KB before, 17.52 after.
+  { entry: 'elements-command', keep: ['command', 'dialog'], maxGzipKB: 17.6 },
   // +0.1 (form control): the message of a field waits for the pointer's release so a click is not lost, and a cleared error disappears at once
   // +0.2 (2026-12-11, audit): 19319 to 19654 bytes. Chosen values kept as a list (value-list.ts), the form-control base as for the date picker, and the React wrapper as for react-button.
   // +0.1 (2026-12-12, GPT audit B4, B5, B7): 19657 to 19671 bytes. The form-control reset, and `values` that join to the
   // same text updating the control.
   // +2.1 (Unreleased): the list's transition and lifecycle events, as the data table. Measured: 19.24 KB before, 21.34 after.
-  { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 20.1 }, // + server search (remote.ts, key mapping, retry); +0.1 for shared.ts (see elements-input); +0.25 for the wrapper's first-render fix (see react-button)
+  // Unreleased: element sheets that leave the layer order to the foundation and carry no comments, the transition part loaded with the element (a lazy import() made Bun write a preload table into every app entry that reached it, which cost more than it saved). Measured with everything counted: 21.21 KB before, 21.02 after.
+  { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 21.1 }, // + server search (remote.ts, key mapping, retry); +0.1 for shared.ts (see elements-input); +0.25 for the wrapper's first-render fix (see react-button)
 ];
 
 describe('tree-shaking (Vite production builds)', () => {
@@ -115,21 +119,8 @@ describe('tree-shaking (Vite production builds)', () => {
     expect(has('toast', 'litElementVersions')).toBe(false);
     // +1.5 (Unreleased): a toast moves by its transition and fires the lifecycle events (src/transition.ts) and carries the transition sheet, which toast() lacked without prismora.css. Measured: 5.61 KB before, 7.15 after.
     // the transition sheet, so it moves without prismora.css. Measured: 5.61 KB before, 7.41 with them.
-    expect(out.toast!.gzip / 1024).toBeLessThanOrEqual(6.1); // +0.1 for shared.ts: toasts, ids and phone mode are page-wide across copies
-  });
-
-  // The budgets above count everything but what transitions load by import(): src/transition-run.ts, the part that
-  // waits for what moves and fires the events, the first time an element opens or closes (at once when one has a
-  // transition of its own), and the transition sheets (src/transition-sheet.ts), when the page is idle after the first
-  // render. Lowered with the first (Unreleased): command 17.9 → 17.3, data table 38.9 → 38.4, date picker 22.4 → 22.2,
-  // React combobox 21.4 → 20.8, toast 7.2 → 6.6; with the sheets and element sheets that leave the layer order to the
-  // foundation: every entry here, by 0.2 KB (button 11.6 → 10.9) to 0.8 (command → 16.6, data table → 37.6, …).
-  // The part loaded later is the run (1.2 KB) and the sheet that moved out of the first load (0.85 KB): ≤ 2.2.
-  test('what moves things loads after the first render, not up front', () => {
-    for (const entry of ['elements-command', 'toast', 'elements-date-picker', 'elements-data-table', 'react-combobox']) {
-      expect(out[entry]!.lazy).toBeGreaterThan(0);
-      expect(out[entry]!.lazy / 1024).toBeLessThanOrEqual(2.2);
-    }
+    // Unreleased: element sheets that leave the layer order to the foundation and carry no comments, the transition part loaded with the element (a lazy import() made Bun write a preload table into every app entry that reached it, which cost more than it saved). Measured with everything counted: 7.08 KB before, 7.00 after.
+    expect(out.toast!.gzip / 1024).toBeLessThanOrEqual(7.0); // +0.1 for shared.ts: toasts, ids and phone mode are page-wide across copies
   });
 
   test('importing one icon ships one icon', () => {

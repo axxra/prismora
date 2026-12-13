@@ -164,9 +164,10 @@ A rule with no check is a bug: add the check, or the rule does not hold.
   `recipes.css`).
 - **What ships of an element's CSS.** Its sheets in `src/styles` leave the order of the layers to the foundation
   (first in every shadow root) and to `styles/layers` (first of what `register.ts` adopts into the document); the
-  transition sheets join an element's styles through `src/transition-sheet.ts`, filled after the first render; and
-  its own `css\`…\`` carries no comments (they ship as text: write them above, as `//`). Checks:
-  `test/css/layer-order.test.ts`, `test/css/inline-css.test.ts`, `tests/treeshake.test.ts`.
+  transition sheets join an element's styles through `src/transition-sheet.ts`; and its own `css\`…\`` carries no comments (they ship as text: write them above, as `//`). Checks:
+  `test/css/layer-order.test.ts`, `test/css/inline-css.test.ts`, `tests/treeshake.test.ts`. No `import()` of the
+  library's own modules to defer a part: a bundler that preloads dynamic imports (Bun) writes a table of chunks into
+  every app entry that reaches one, and an app that counts every file it emits pays more than the split saves.
 - **Joined recipes for corners, shadows, transitions, cursors, control heights and font sizes.** The
   `@layer pm.components` block of `recipes.css` lists, per value, the element rules that take it
   (`:where(.pm-a, .pm-b)[data-open] { box-shadow: … }` is `:where(.pm-a)[data-open]` and `:where(.pm-b)[data-open]`);

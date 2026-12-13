@@ -294,8 +294,8 @@ describe('transitions', () => {
     expect(problems).toEqual([]);
   });
 
-  test('before the part that moves things has loaded, an open and a close that overlap keep only the latest', async () => {
-    // Each case on a fresh page: the part loads once per page, on the first opening (src/transition.ts).
+  test('an open and a close that overlap within one task keep only the latest', async () => {
+    // Each case on a fresh page: the element's first opening and closing.
     const problems: string[] = [];
     for (const [kind, steps] of [['dialog', 'open close'], ['dialog', 'open close open'], ['menu', 'open close'], ['menu', 'open close open']] as const) {
       const page = await open();
@@ -312,7 +312,7 @@ describe('transitions', () => {
           document.addEventListener(last, (e) => { if (e.target === d.host()) { clearTimeout(t); resolve(); } });
         });
         // Within one task, a microtask apart (an element that updates in a microtask has shown itself by the next
-        // step): the part that moves things is still on its way.
+        // step).
         for (const step of steps.split(' ')) { step === 'open' ? d.open() : d.close(); await Promise.resolve(); }
         await done;
         for (let i = 0; i < 30; i++) await new Promise((r) => requestAnimationFrame(r));

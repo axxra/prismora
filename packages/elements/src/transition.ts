@@ -14,7 +14,7 @@
  * `waitUntil`. An open that comes during a close (or a close during an open) reverses it: the ends of the earlier
  * one are not fired.
  */
-import { loadTransitionSheet } from './transition-sheet';
+import { reducedMotion } from './reduced-motion';
 
 /** The ways an element can open and close. */
 export type TransitionName = 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
@@ -47,10 +47,21 @@ export function transitionName(v: unknown): TransitionName | undefined {
 }
 
 /** Discrete properties that hold an element on screen while it leaves: never waited on (a custom exit holds them). */
-export const HOLDS = new Set(['display', 'overlay', 'content-visibility', 'visibility']);
+const HOLDS = new Set(['display', 'overlay', 'content-visibility', 'visibility']);
+/** Longest a close waits on the stylesheet or the app before it goes on. */
+const LIMIT = 10_000;
 
-/** What an element tells its presence. */
-export interface Options {
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** The property a CSS transition moves ('' for any other animation). */
+const propertyOf = (a: Animation): string => ('transitionProperty' in a ? String(a.transitionProperty) : '');
+
+const frame = () => new Promise<void>((r) => {
+  // A hidden tab draws no frames: a timer stands in.
+  const t = setTimeout(r, 50);
+  requestAnimationFrame(() => { clearTimeout(t); r(); });
+});
+
+interface Options {
   /** The element whose look changes (the `<dialog>` inside a component, or the element itself). */
   surface: () => Element | null | undefined;
   /** How it moves now: the instance's choice, or the role's. */
@@ -61,74 +72,108 @@ export interface Options {
   parts?: (() => Iterable<Element>) | undefined;
 }
 
-type Run = typeof import('./transition-run');
-let run: Promise<Run> | undefined;
-/** The part that moves things (./transition-run), loaded once, the first time it is needed, with the sheet. */
-const load = (): Promise<Run> => (run ??= Promise.all([import('./transition-run'), loadTransitionSheet()]).then(([m]) => m));
-type Running = InstanceType<Run['Presence']>;
-
 /**
  * The lifecycle of one element that opens and closes: fires the events, waits for what moves, and keeps only the
- * latest of an open and a close that overlap. The work is in ./transition-run, loaded the first time the element
- * opens or closes (at once when it has a transition of its own, so a custom animation starts with the opening); until
- * then a close or an open that overlaps another keeps only the latest, as the loaded part does.
+ * latest of an open and a close that overlap.
  */
 export class Presence {
-  #run?: Running | undefined;
-  #ready?: Promise<Running> | undefined;
   #gen = 0;
-  #closing = false;
-  constructor(private readonly host: HTMLElement, private readonly o: Options) {
-    queueMicrotask(() => { if (host.hasAttribute('transition') || host.hasAttribute('data-transition')) void this.#get(); });
-  }
-
-  #get(): Promise<Running> {
-    return (this.#ready ??= load().then((m) => (this.#run = new m.Presence(this.host, this.o))));
-  }
+  /** A close this instance runs itself: the native toggle it causes is not a second close. */
+  #own = false;
+  constructor(private readonly host: HTMLElement, private readonly o: Options) {}
 
   /** True while a close of this element is under way. */
-  get closing(): boolean { return this.#run ? this.#run.closing : this.#closing; }
+  closing = false;
 
-  /** Call when the element has just been shown: fires the start, waits, fires the end (unless a close came first). */
-  async opened(): Promise<boolean> {
-    if (this.#run) return this.#run.opened();
-    const gen = ++this.#gen;
-    this.#closing = false;
-    const run = await this.#get();
-    return gen === this.#gen ? run.opened() : false;
+  #emit(name: keyof TransitionEvents, waits?: PromiseLike<unknown>[]) {
+    const transition = this.o.name();
+    const detail = waits
+      ? { transition, reduced: reducedMotion(this.host), waitUntil: (p: PromiseLike<unknown>) => { waits.push(p); } }
+      : { transition };
+    this.host.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
   }
 
   /**
-   * Close it: the start fires, the exit runs, then `hide` hides it and the end fires. Resolves false, and hides
+   * What moves on the surface, inside it and on its pseudo-elements (::backdrop, ::details-content) now, once its
+   * styles are up to date; and what the app hands to `waitUntil`.
+   */
+  async #settle(waits: PromiseLike<unknown>[]): Promise<void> {
+    await frame();
+    const surface = this.o.surface();
+    const moving = [...waits];
+    for (const a of surface?.getAnimations?.({ subtree: true }) ?? []) {
+      if (a.effect?.getComputedTiming().iterations !== Infinity && !HOLDS.has(propertyOf(a))) moving.push(ended(a));
+    }
+    const more = this.o.more?.();
+    if (more) moving.push(sleep(more));
+    await Promise.race([Promise.allSettled(moving), sleep(LIMIT)]);
+  }
+
+  /** Call when the element has just been shown: fires the start, waits, fires the end (unless a close came first). */
+  async opened(): Promise<boolean> {
+    const gen = ++this.#gen;
+    this.closing = false;
+    this.o.surface()?.removeAttribute('data-settled');
+    const waits: PromiseLike<unknown>[] = [];
+    this.#emit('pm-open-start', waits);
+    await this.#settle(waits);
+    if (gen !== this.#gen) return false;
+    // The entry's last style, read now: a region's content enters by a keyframe animation, and an exit that starts
+    // before anything has read the style after it ended would not run (Chrome).
+    for (const part of this.o.parts?.() ?? []) void getComputedStyle(part).opacity;
+    this.#emit('pm-open-end');
+    return true;
+  }
+
+  /**
+   * Close it: the surface takes its closed look (`data-closing`), the start fires, the exit runs, then `hide` hides
+   * it (closes the dialog, hides the popover, removes the toast) and the end fires. Resolves false, and hides
    * nothing, when it was opened again first.
    */
   async close(hide: () => void): Promise<boolean> {
-    if (this.#run) return this.#run.close(hide);
     const gen = ++this.#gen;
-    this.#closing = true;
-    const run = await this.#get();
+    this.closing = true;
+    const surface = this.o.surface();
+    surface?.setAttribute('data-closing', '');
+    const waits: PromiseLike<unknown>[] = [];
+    this.#emit('pm-close-start', waits);
+    await this.#settle(waits);
     if (gen !== this.#gen) return false;
-    this.#closing = false;
-    return run.close(hide);
+    this.closing = false;
+    this.#own = true;
+    // Its exit has run: it goes at once, with nothing the stylesheet would run again on the way out.
+    try { release(surface, hide); } finally { this.#own = false; }
+    surface?.removeAttribute('data-closing');
+    this.#emit('pm-close-end');
+    return true;
   }
 
-  /** Call when the browser or the element's own state has just hidden it: the start, the exit, the end. */
+  /**
+   * Call when the element has just been hidden by the browser or by its own state (a light-dismissed popover, a
+   * details closed, a collapsible's `open` set false): fires the start, waits for the exit the stylesheet runs
+   * (it keeps the element on screen meanwhile, a custom exit for as long as the app's promise), then releases it
+   * (`data-settled`) and fires the end.
+   */
   async hidden(): Promise<boolean> {
-    if (this.#run) return this.#run.hidden();
+    if (this.#own) return false;
     const gen = ++this.#gen;
-    this.#closing = true;
-    const run = await this.#get();
+    this.closing = true;
+    const waits: PromiseLike<unknown>[] = [];
+    this.#emit('pm-close-start', waits);
+    await this.#settle(waits);
     if (gen !== this.#gen) return false;
-    this.#closing = false;
-    return run.hidden();
+    this.closing = false;
+    release(this.o.surface());
+    this.#emit('pm-close-end');
+    return true;
   }
 
   /** Call off a close under way (the element is opened again): its end does not fire and it hides nothing. */
   cancel(): void {
-    if (this.#run) { this.#run.cancel(); return; }
-    if (!this.#closing) return;
+    if (!this.closing) return;
     this.#gen++;
-    this.#closing = false;
+    this.closing = false;
+    this.o.surface()?.removeAttribute('data-closing');
   }
 }
 
@@ -177,6 +222,16 @@ export function followPopover(el: HTMLElement, role: TransitionName, trigger?: (
   return watchPopover(presence, el, () => { if (!el.hasAttribute('data-sheet')) originFrom(el, trigger?.()); else el.style.removeProperty('--pm-transition-origin'); });
 }
 
+/**
+ * An animation's end: when it finishes, or by when it should have (a region's content stops being drawn when the
+ * region closes, and the browser no longer advances what moves inside it).
+ */
+function ended(a: Animation): Promise<unknown> {
+  const timing = a.effect?.getComputedTiming();
+  const left = Number(timing?.endTime ?? 0) - Number(a.currentTime ?? 0);
+  return Promise.race([a.finished, sleep(Math.max(0, left) + 100)]);
+}
+
 /** How long a details' region (::details-content, which getAnimations() does not show) takes to open or close, in ms. */
 export const regionTime = (details: Element): number => longest(getComputedStyle(details, '::details-content'));
 
@@ -192,6 +247,18 @@ function longest(style: CSSStyleDeclaration): number {
     most = Math.max(most, ms(durations[i % durations.length] ?? '0s') + ms(delays[i % delays.length] ?? '0s'));
   });
   return most;
+}
+
+/**
+ * Let a closed element go now: under `data-settled` (no transition) for one style change, so what still holds it on
+ * screen (its display, its place in the top layer, a custom exit's hold) ends at once, then back to its rules for the
+ * next opening.
+ */
+function release(surface: Element | null | undefined, hide?: () => void): void {
+  surface?.setAttribute('data-settled', '');
+  hide?.();
+  if (surface) void getComputedStyle(surface).display;
+  surface?.removeAttribute('data-settled');
 }
 
 /**
@@ -221,5 +288,9 @@ export class PanelPresence {
 
 /** Run `fn` once what moves on `el` now has finished (its exit), or at once when nothing does. */
 export function afterExit(el: Element, fn: () => void): void {
-  void load().then((m) => m.afterExit(el, fn));
+  void frame().then(async () => {
+    const moving = el.getAnimations().filter((a) => propertyOf(a) && !HOLDS.has(propertyOf(a)));
+    await Promise.race([Promise.allSettled(moving.map(ended)), sleep(LIMIT)]);
+    fn();
+  });
 }
