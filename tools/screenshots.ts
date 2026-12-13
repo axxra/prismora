@@ -71,7 +71,7 @@ try {
     for (const mode of modes) {
       for (const surface of surfaces) {
         const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: mode === 'dark' ? 'dark' : 'light', reducedMotion: 'reduce', serviceWorkers: 'block', ...(width < 640 ? { isMobile: true, hasTouch: true } : {}) });
-        await ctx.addInitScript(([key, m, s]) => localStorage.setItem(key, JSON.stringify({ mode: m, surface: s })), [THEME_STORAGE_KEY, mode, surface]);
+        await ctx.addInitScript(({ key, m, s }) => localStorage.setItem(key, JSON.stringify({ mode: m, surface: s })), { key: THEME_STORAGE_KEY, m: mode, s: surface });
         const page = await ctx.newPage();
         for (const [n, path] of pages.entries()) {
           await page.goto(base + path, { waitUntil: 'load' });
