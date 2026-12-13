@@ -4,6 +4,25 @@ import { Code } from '#lib/components/Code.tsx'
 import { PRESETS, easings, durations } from '@prismora/elements/motion'
 
 const SCRIPT_ONLY: readonly string[] = ['slide-start', 'slide-end'];
+/** Easings the stylesheet derives from expressiveness (the others are fixed curves). */
+const DERIVED: readonly string[] = ['spring', 'bounce', 'gentle'];
+/** The five words every element moves by: the token, what it does and the class for your own markup. */
+const WORDS: [word: string, token: string, does: string, cls: string][] = [
+  ['state', '--pm-transition-state', 'Colours, borders, shadows and the focus ring change smoothly (hover, checked, selected).', ''],
+  ['press', '--pm-transition-press', 'A control gives a little under the pointer: scale: var(--pm-press-scale) on :active (--pm-press-scale-sm for a row of a list).', '.pm-press'],
+  ['enter', '--pm-transition-enter', 'Fades in from --pm-enter-distance away and --pm-enter-scale smaller; exit is the reverse (popover, menu, dialog, drawer, sheet, tooltip, toast, listbox).', '.pm-enter'],
+  ['indicator', '--pm-transition-indicator', 'The mark of the chosen tab or segment slides to the next one.', ''],
+  ['expand', '--pm-transition-expand', 'A region opens to its own height (accordion, details, collapsible) where the browser can interpolate to auto, and at once elsewhere.', '.pm-expand'],
+];
+const DERIVED_TOKENS: [string, string][] = [
+  ['--pm-motion-move', '1 where things may move; 0 at a duration scale of 0, under the reduced-motion setting and with data-motion="reduced" or "none"'],
+  ['--pm-duration-move · -move-fast', '--pm-duration-moderate · -fast × --pm-motion-move: every movement uses these, so it takes no time where nothing may move'],
+  ['--pm-ease-spring · -bounce · -gentle', 'cubic-bezier(…) whose overshoot is 1.1, 2 and 0.4 × --pm-motion-spring (none where nothing may move)'],
+  ['--pm-press-scale · -sm', '1 − (0.015 + 0.03 × spring) and 1 − (0.004 + 0.012 × spring), × move'],
+  ['--pm-enter-scale', '1 − (0.02 + 0.06 × spring) × move'],
+  ['--pm-enter-distance', '(0.25rem + 0.5rem × spring) × move'],
+  ['--pm-hover-lift', '−(1 + 2 × spring)px × move'],
+];
 
 export default function MotionPage() {
   'use island';
@@ -13,7 +32,15 @@ export default function MotionPage() {
     const presets = PRESETS.filter((p) => !SCRIPT_ONLY.includes(p));
   return (
     <><h1 class="s-motion-page">Motion</h1>
-<p class="pm-lead s-motion-page">Motion tokens scale with{' '}<code>--pm-motion-scale</code>{' '}(set by{' '}<code>data-motion</code>{' '}or the OS reduced-motion preference). Spatial movement only plays for users who have not asked for reduced motion, and the final state is always kept.</p>
+<p class="pm-lead s-motion-page">Every element moves by two parameters: the duration scale{' '}<code>--pm-motion-scale</code>{' '}(0 to 3, 1 as designed) and expressiveness{' '}<code>--pm-motion-spring</code>{' '}(0 to 1, 0.5): how far things travel, how deep a press goes and how much they overshoot. Where the visitor asks for reduced motion, with{' '}<code>data-motion="reduced"</code>{' '}or at a scale of 0 nothing moves: only fades and colour changes remain, and the final state is always kept.</p>
+<h2 class="s-motion-page" id="vocabulary">One vocabulary</h2>
+<p class="s-motion-page">Five words, one token each, shared by every element. The classes give your own markup the same motion.</p>
+<table class="pm-table s-motion-page"><thead><tr><th>Word</th><th>Token</th><th>What moves</th><th>Class</th></tr></thead>
+<tbody>{each(WORDS, ([w, t, d, c]) => (<><tr><td>{w}</td><td><code>{t}</code></td><td>{d}</td><td>{c ? <code>{c}</code> : '—'}</td></tr></>))}</tbody></table>
+<h2 class="s-motion-page" id="derived">Worked out from the parameters</h2>
+<table class="pm-table s-motion-page"><thead><tr><th>Token</th><th>Formula</th></tr></thead>
+<tbody>{each(DERIVED_TOKENS, ([t, f]) => (<><tr><td><code>{t}</code></td><td>{f}</td></tr></>))}</tbody></table>
+<p class="s-motion-page">Reorders glide: a kanban card or a sortable item moves and the others slide out of its way, with{' '}<code>flip(elements, change)</code>{' '}from{' '}<code>@prismora/elements/motion</code>{' '}for your own lists.</p>
 <h2 class="s-motion-page" id="presets">Presets</h2>
 <p class="s-motion-page">Add{' '}<code>data-animate</code>{' '}to any element. Entry plays on insertion via{' '}<code>@starting-style</code>, with no JavaScript.</p>
 <div class="site-demo-box pm-stack s-motion-page"><button class="pm-button replay" data-size="sm" onClick={() => key.value++}>Replay</button>{' '}
@@ -22,7 +49,7 @@ export default function MotionPage() {
 <table class="pm-table s-motion-page"><thead><tr><th>Duration</th><th>ms</th></tr></thead>
 <tbody>{each(Object.entries(durations), ([k, v]) => (<><tr><td><code>--pm-duration-{k}</code></td><td>{v}</td></tr></>))}</tbody></table>
 <table class="pm-table s-motion-page"><thead><tr><th>Easing</th><th>Value</th></tr></thead>
-<tbody>{each(Object.entries(easings), ([k, v]) => (<><tr><td><code>--pm-ease-{k}</code></td><td class="ease-value"><code>{v.length > 60 ? `${v.slice(0, 60)}…)` : v}</code></td></tr></>))}</tbody></table>
+<tbody>{each(Object.entries(easings).filter(([k]) => !DERIVED.includes(k)), ([k, v]) => (<><tr><td><code>--pm-ease-{k}</code></td><td class="ease-value"><code>{v.length > 60 ? `${v.slice(0, 60)}…)` : v}</code></td></tr></>))}</tbody></table>
 <h2 class="s-motion-page" id="springs">Springs</h2>
 <Code code={`import { spring } from '@prismora/elements/motion';
 const { easing, duration } = spring({ stiffness: 260, damping: 22 });

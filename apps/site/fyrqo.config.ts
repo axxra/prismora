@@ -67,7 +67,10 @@ export default defineConfig({
   // parameters (the style controls that describe them and the tokens derived from them), the tuning panel
   // in Display settings (sliders for every parameter, colours from any seed, export as CSS and theme config) and
   // the sliders of pm-theme-settings and of the preview toolbar that replace their lists of presets.
-  budgets: { clientJs: 1011, css: 24 },
+  // 1011 → 1015 (2026-12-13): 1013.27 KB measured (+3.7 over 1009.57): the motion vocabulary every element's styles
+  // share (state, press, enter, indicator, expand), the sliding indicator of tabs and segmented controls, reorders
+  // that glide (kanban, sortable), the copy button's drawn tick and the motion strip of the tuning panel.
+  budgets: { clientJs: 1015, css: 24 },
   app: {
     lang: 'en',
     head: [

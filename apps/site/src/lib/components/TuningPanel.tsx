@@ -3,6 +3,7 @@ import { computed } from 'fyrqo'
 import { state, watch } from '#lib/reactive.ts'
 import type { StyleControl, StyleGroup } from '@prismora/elements/theme'
 import { StyleControls } from '#lib/components/StyleControls.tsx'
+import { Segmented } from '#lib/components/Segmented.tsx'
 import { type Colour, applyColour, exportConfig, exportCss, loadColour, saveColour } from '#lib/tuning.ts'
 
 /** The parameters of shape, space, type, icons and motion first; then light, borders and the surface's own. */
@@ -52,6 +53,18 @@ export function TuningPanel(props: {
       </fieldset>
       <StyleControls id="tune-system" surface={props.surface} groups={SYSTEM} get={props.get} set={props.set} />
       <StyleControls id="tune" surface={props.surface} groups={SURFACE} get={props.get} set={props.set} />
+      <fieldset class="tuning-motion"><legend>Motion, live</legend>
+        <p class="pm-caption">Press, choose, open and close: each part moves by the motion parameters above (and not at all where motion is reduced).</p>
+        <div class="tuning-demo">
+          <button class="pm-button" type="button" data-variant="solid" data-size="sm" popovertarget="tune-demo-pop">Open a popover</button>
+          <div class="pm-popover" id="tune-demo-pop" popover="auto"><p class="pm-caption">It enters and leaves the same way.</p></div>
+          <Segmented name="tune-demo-seg" label="A segmented control" value="week" options={[{ value: 'day', label: 'Day' }, { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }]} />
+          <input class="pm-switch" type="checkbox" aria-label="A switch" checked />
+          <input class="pm-checkbox" type="checkbox" aria-label="A check box" checked />
+        </div>
+        <details class="pm-details"><summary>Open to its height</summary><p class="pm-caption">A region opens to the height of what it holds.</p></details>
+        <div class="pm-skeleton tuning-skeleton" aria-hidden="true"></div>
+      </fieldset>
       <fieldset class="tuning-export"><legend>Take it with you</legend>
         <p class="pm-caption">The values above as CSS for your stylesheet, or as a theme config with the colours.</p>
         <div class="tuning-copy">

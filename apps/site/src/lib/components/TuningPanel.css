@@ -6,6 +6,8 @@
   :is(:scope, :scope *):is(.tune-head) { display: flex; justify-content: space-between; gap: var(--pm-space-2); }
   :is(:scope, :scope *):is(.tune-head label) { font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium); }
   :is(:scope, :scope *):is(.tune-head output) { font-size: var(--pm-font-size-sm); }
+  :is(:scope, :scope *):is(.tuning-demo) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-3); }
+  :is(:scope, :scope *):is(.tuning-skeleton) { block-size: var(--pm-space-3); }
   :is(:scope, :scope *):is(.tuning-copy) { display: flex; flex-wrap: wrap; gap: var(--pm-space-2); }
   :is(:scope, :scope *):is(.tuning-out) { max-block-size: 12rem; margin: 0; padding: var(--pm-space-3); overflow: auto; border-radius: var(--pm-radius-surface); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); font-size: var(--pm-font-size-xs); }
 }

@@ -19,6 +19,7 @@ const FORMULAS: [string, string][] = [
   ['--pm-tracking-*', 'heading tracking (×2 for tighter); body tracking + 0.025, 0.06, 0.12em'],
   ['--pm-icon-sm · -md · -lg · -tile', '--pm-icon-base × 1, 1.25, 1.5, 2.5'],
   ['--pm-duration-*', 'its base duration × --pm-motion-scale'],
+  ['--pm-ease-spring · press, enter and hover tokens', 'from --pm-motion-spring, and none of the movement where motion is reduced (see Motion)'],
 ]
 
 
@@ -50,7 +51,7 @@ export default function ThemingPage() {
   radius: { base: 12, surface: 2, control: 1, chip: 0.5 }, // or just radius: 12
   space: { density: 0.9, scale: 1, control: 2.5 },
   icon: { size: 1, stroke: 2 },
-  motion: { speed: 1 },
+  motion: { speed: 1, spring: 0.5 },
 
   // Style options: nothing about a surface is fixed. All optional; see /docs/surfaces#controls.
   shadow: { angle: 0, depth: 1, softness: 1, strength: 1, color: '#1e1b4b' }, // angle: where the light comes from
