@@ -3,7 +3,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { defineElement } from '../base';
 import { RemoteRequest, fetchJson, field, pick } from '../remote';
 import { PmFormControl, type PmFormControlEvents } from './form-control';
-import transitionCss from '../styles/transition';
+import { transitionSheet } from '../transition-sheet';
 import inputCss from '../styles/input';
 import selectCss from '../styles/select';
 import listboxCss from '../styles/listbox';
@@ -44,8 +44,8 @@ export interface PmSelectEvents extends PmFormControlEvents, TransitionEvents {
  * @example <pm-select label="Plan"><option value="pro">Pro</option><option value="team">Team</option></pm-select>
  */
 export class PmSelect extends PmFormControl<PmSelectEvents> {
-  static override styles = [...PmFormControl.styles, transitionCss, inputCss, selectCss, listboxCss, sheetCss, css`
-    /* The sheet's trigger: a button that looks like the select (its text, the chevron). */
+  // The sheet's trigger: a button that looks like the select (its text, the chevron).
+  static override styles = [...PmFormControl.styles, transitionSheet, inputCss, selectCss, listboxCss, sheetCss, css`
     .pm-select[data-trigger] { display: flex; align-items: center; inline-size: 100%; text-align: start; background-image: var(--pm-chevron);
       background-repeat: no-repeat; background-size: 1em; background-position: right var(--_px) center; padding-inline-end: calc(var(--_px) + 1.5em); }
     .pm-select[data-trigger]:dir(rtl) { background-position: left var(--_px) center; }

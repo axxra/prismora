@@ -22,6 +22,8 @@ export class PmButton extends PmElement {
   static override componentName = 'button';
   static formAssociated = true;
   static override styles = [...PmElement.styles, buttonCss,
+    // In a joined group (pm-button-group): flat on neumorphic, where the group rises as one; its own shadow elsewhere.
+    // The seam between joined buttons without a border of their own, as .pm-button-group draws it (button.css).
     css`
       :host { display: inline-flex; vertical-align: middle; }
       :host([hidden]) { display: none; }
@@ -30,9 +32,7 @@ export class PmButton extends PmElement {
       :host([data-group='first']) .pm-button { border-start-end-radius: 0; border-end-end-radius: 0; }
       :host([data-group='last']) .pm-button { border-start-start-radius: 0; border-end-start-radius: 0; }
       :host([data-group]:not([data-group='first'])) { margin-inline-start: -1px; }
-      /* In a joined group (pm-button-group): flat on neumorphic, where the group rises as one; its own shadow elsewhere. */
       :host([data-group]) .pm-button:not(:active) { box-shadow: var(--pm-sf-joined-shadow, var(--_shadow)); }
-      /* The seam between joined buttons without a border of their own, as .pm-button-group draws it (button.css). */
       :host([data-group='middle']:not([variant='outline'])) .pm-button, :host([data-group='last']:not([variant='outline'])) .pm-button { position: relative; }
       :host([data-group='middle']:not([variant='outline'])) .pm-button::before, :host([data-group='last']:not([variant='outline'])) .pm-button::before {
         content: ''; position: absolute; inset-inline-start: 0; inset-block: 22%; pointer-events: none;

@@ -3,7 +3,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { PmElement, nextId, defineElement } from '../base';
 import { restoreModal } from '../top-layer';
 import { Presence, type TransitionEvents, type TransitionName } from '../transition';
-import transitionCss from '../styles/transition';
+import { transitionSheet } from '../transition-sheet';
 import overlayCss from '../styles/overlay';
 import buttonCss from '../styles/button';
 import dialogCss from '../styles/dialog';
@@ -59,7 +59,7 @@ export interface PmDialogEvents extends TransitionEvents {
  */
 export class PmDialog extends PmElement<PmDialogEvents> {
   static override componentName = 'dialog';
-  static override styles = [...PmElement.styles, transitionCss, overlayCss, buttonCss, dialogCss, sheetCss, css`:host { display: contents; }`];
+  static override styles = [...PmElement.styles, transitionSheet, overlayCss, buttonCss, dialogCss, sheetCss, css`:host { display: contents; }`];
   static override properties: PropertyDeclarations = {
     open: { type: Boolean, reflect: true },
     heading: {},

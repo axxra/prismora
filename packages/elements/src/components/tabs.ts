@@ -31,6 +31,11 @@ export interface PmTabsEvents {
 export class PmTabs extends PmElement<PmTabsEvents> {
   static override componentName = 'tabs';
   static override styles = [...PmElement.styles, tabsCss, overflowRowCss,
+    // Pills hug their tabs (still scrolling when the row is too narrow); underline tabs span the row.
+    // align: where the tabs stand in the row. "safe": a row too narrow for its tabs scrolls from its start, never
+    // cutting the first ones off. Stretch shares the row out between the tabs (each tab's share is in tabs.css, which
+    // the tabs themselves follow).
+    // On touch the row is swiped (its edges fade where it goes on): arrows only where there is a mouse.
     css`
       :host { display: block; }
       ::slotted(pm-tab-panel) { display: block; }
@@ -38,10 +43,7 @@ export class PmTabs extends PmElement<PmTabsEvents> {
       .pm-tabs[data-orientation='vertical'] { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
       .pm-tablist-wrap { position: relative; display: flex; align-items: stretch; min-inline-size: 0; }
       .pm-tablist-wrap > .pm-tablist { flex: 1; min-inline-size: 0; scroll-behavior: smooth; }
-      /* Pills hug their tabs (still scrolling when the row is too narrow); underline tabs span the row. */
       .pm-tablist-wrap > .pm-tablist[data-variant="pills"] { flex: 0 1 auto; }
-      /* align: where the tabs stand in the row. "safe": a row too narrow for its tabs scrolls from its start, never
-         cutting the first ones off. Stretch shares the row out between the tabs (each tab's share is in tabs.css, which the tabs themselves follow). */
       :host([align="center"]) .pm-tablist-wrap, :host([align="center"]) .pm-tablist { justify-content: safe center; }
       :host([align="end"]) .pm-tablist-wrap, :host([align="end"]) .pm-tablist { justify-content: safe flex-end; }
       :host([align="stretch"]) .pm-tablist-wrap > .pm-tablist { flex: 1 1 auto; }
@@ -52,7 +54,6 @@ export class PmTabs extends PmElement<PmTabsEvents> {
       @media (hover: hover) { .pm-tab-scroll:hover { color: var(--pm-color-fg); } }
       .pm-tab-scroll[hidden] { display: none; }
       .pm-tab-scroll svg { inline-size: var(--pm-icon-sm); block-size: var(--pm-icon-sm); }
-      /* On touch the row is swiped (its edges fade where it goes on): arrows only where there is a mouse. */
       @media not ((hover: hover) and (pointer: fine)) { .pm-tab-scroll { display: none; } }
       @media (prefers-reduced-motion: reduce) { .pm-tablist-wrap > .pm-tablist { scroll-behavior: auto; } }
       .pm-tablist[data-variant='pills'] ::slotted(pm-tab) { border-radius: var(--pm-radius-control); min-block-size: var(--pm-control-height-sm); }

@@ -5,7 +5,7 @@ import { defineElement } from '../base';
 import { deprecated } from '../deprecate';
 import { attachBelow, hidePopup, showPopup } from '../floating';
 import { enableSheetDrag } from '../sheet';
-import transitionCss from '../styles/transition';
+import { transitionSheet } from '../transition-sheet';
 import sheetCss from '../styles/sheet';
 import inputCss from '../styles/input';
 import listboxCss from '../styles/listbox';
@@ -13,6 +13,7 @@ import { PmCalendar, parseISODate, toISODate, todayISO } from './calendar';
 import { PmFormControl, type PmFormControlEvents } from './form-control';
 import { elementLocale } from '../locale';
 import { inheritedBoolean } from '../attribute-properties';
+import type { TransitionName } from '../transition';
 
 /** `pm-input` is `never`: the value changes when a choice is made, which is `pm-change`. */
 export interface PmDatePickerEvents extends PmFormControlEvents { 'pm-input': never; 'pm-open': void; 'pm-close': void }
@@ -36,7 +37,7 @@ export interface PmDatePickerEvents extends PmFormControlEvents { 'pm-input': ne
  */
 export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
   static override componentName = 'date-picker';
-  static override styles = [...PmFormControl.styles, transitionCss, inputCss, listboxCss, sheetCss, css`
+  static override styles = [...PmFormControl.styles, transitionSheet, inputCss, listboxCss, sheetCss, css`
     .popup { padding: var(--pm-space-3); }
     .popup[data-sheet] { padding: 1.75rem var(--pm-space-4) max(var(--pm-space-4), var(--pm-safe-bottom, 0px)); }
     .popup[data-sheet]:popover-open { display: grid; justify-items: center; }
@@ -53,13 +54,15 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
     .foot button:disabled { opacity: .4; cursor: not-allowed; }
     @media (width < 40rem) { .body { flex-direction: column; } .presets { border: 0; padding: 0; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); } }
   `];
-  static override properties: PropertyDeclarations = {
+  static override properties: PropertyDeclarations = { transition: { reflect: true },
     mobile: { reflect: true, converter: inheritedBoolean },
     min: {}, max: {}, locale: {}, range: { type: Boolean }, placeholder: {}, isDateDisabled: { attribute: false },
     months: { type: Number }, presets: { type: Array }, hideFooter: { type: Boolean, attribute: 'hide-footer' },
     todayLabel: { attribute: 'today-label' }, clearLabel: { attribute: 'clear-label' }, presetsLabel: { attribute: 'presets-label' },
     open: { type: Boolean, reflect: true }, _text: { state: true },
   };
+  /** How its popup opens and closes: the `transition` attribute. */
+  declare transition?: TransitionName | undefined;
   /** Native mobile pattern on phones; not set means as the ancestors say, `false` opts out. */
   declare mobile?: boolean | undefined;
   declare min?: string | undefined;

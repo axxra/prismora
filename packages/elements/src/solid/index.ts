@@ -3485,7 +3485,8 @@ declare module 'solid-js' {
         'description'?: string;
         'trend'?: 'up' | 'down' | 'neutral';
         'inverse'?: boolean;
-        'size'?: 'sm' | 'md' | 'lg';
+        'size'?: 'sm' | 'md' | 'lg' | 'xl';
+        'align'?: 'start' | 'center';
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -3499,7 +3500,8 @@ declare module 'solid-js' {
         'prop:description'?: string;
         'prop:trend'?: 'up' | 'down' | 'neutral';
         'prop:inverse'?: boolean;
-        'prop:size'?: 'sm' | 'md' | 'lg';
+        'prop:size'?: 'sm' | 'md' | 'lg' | 'xl';
+        'prop:align'?: 'start' | 'center';
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -7799,7 +7801,8 @@ declare module '@solidjs/web/jsx-runtime' {
         'description'?: string;
         'trend'?: 'up' | 'down' | 'neutral';
         'inverse'?: boolean;
-        'size'?: 'sm' | 'md' | 'lg';
+        'size'?: 'sm' | 'md' | 'lg' | 'xl';
+        'align'?: 'start' | 'center';
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -7813,7 +7816,8 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:description'?: string;
         'prop:trend'?: 'up' | 'down' | 'neutral';
         'prop:inverse'?: boolean;
-        'prop:size'?: 'sm' | 'md' | 'lg';
+        'prop:size'?: 'sm' | 'md' | 'lg' | 'xl';
+        'prop:align'?: 'start' | 'center';
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';

@@ -53,8 +53,8 @@ export interface PmListItemEvents {
  */
 export class PmListItem extends PmElement<PmListItemEvents> {
   static override componentName = 'list-item';
+  // Engraved on neumorphic: a lit line under the divider above (transparent elsewhere); hover and selected replace it.
   static override styles = [...PmElement.styles, listCss, css`:host { display: block; } :host(:not(:last-child)) :is(.pm-list-item[data-divided]:not(.pm-list-swipe > *), .pm-list-swipe[data-divided]) { border-block-end: 1px solid var(--pm-sf-groove); }
-    /* Engraved on neumorphic: a lit line under the divider above (transparent elsewhere); hover and selected replace it. */
     :host(:not(:first-child)) .pm-list-item[data-divided]:not(.pm-list-swipe > *) { background-image: linear-gradient(var(--pm-sf-groove-lit) 0 0); background-size: 100% 1px; background-repeat: no-repeat; }`];
   static override properties: PropertyDeclarations = { iconStart: { attribute: 'icon-start', reflect: true }, iconEnd: { attribute: 'icon-end', reflect: true },
     heading: {}, description: {}, href: {}, value: {}, interactive: { type: Boolean }, selected: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true },

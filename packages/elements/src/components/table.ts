@@ -33,8 +33,8 @@ export interface PmTableEvents<R extends Row = Row> {
  */
 export class PmTable<R extends Row = Row> extends PmElement<PmTableEvents<R>> {
   static override componentName = 'table';
-  static override styles = [...PmElement.styles, tableCss, badgeCss, skeletonCss, css`/* Tables fill their container: the card layout uses a size container, which has no natural width of its own. */
-    :host { display: block; inline-size: 100%; min-inline-size: 0; } :host([hidden]) { display: none; } tr[data-clickable] { cursor: pointer; }`];
+  // Tables fill their container: the card layout uses a size container, which has no natural width of its own.
+  static override styles = [...PmElement.styles, tableCss, badgeCss, skeletonCss, css`    :host { display: block; inline-size: 100%; min-inline-size: 0; } :host([hidden]) { display: none; } tr[data-clickable] { cursor: pointer; }`];
   static override properties: PropertyDeclarations = {
     columns: { type: Array }, rows: { type: Array }, label: {}, sort: { type: Object }, striped: { type: Boolean },
     loading: { type: Boolean, reflect: true }, emptyText: { attribute: 'empty-text' }, stack: {}, maxHeight: { attribute: 'max-height' },

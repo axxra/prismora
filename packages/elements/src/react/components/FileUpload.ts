@@ -8,7 +8,7 @@ import { createComponent } from '../create-component';
 
 /** File upload: drag-and-drop zone, file picker and paste (Ctrl/⌘+V on the focused zone), with type/size/count — `<pm-file-upload>` */
 export interface FileUploadProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
-  /** How its crop dialog opens and closes (default scale). */
+  /** How its popup opens and closes: the `transition` attribute. */
   transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** Form field name: the files are submitted under it (default "files"). */
   name?: string;

@@ -1,7 +1,7 @@
 import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
 import { byId, invokerOf } from '../id-ref';
 import { fallbackPosition } from '../position';
-import transitionCss from '../styles/transition';
+import { transitionSheet } from '../transition-sheet';
 import overlayCss from '../styles/overlay';
 import popoverCss from '../styles/popover';
 import sheetCss from '../styles/sheet';
@@ -168,7 +168,7 @@ const MENU_ATTRS = { mobile: INHERITED, transition: TRANSITIONS } as const;
 export interface PmMenu extends AttributeProps<typeof MENU_ATTRS>, ContextProps {}
 attributeProperties(PmMenu, MENU_ATTRS);
 contextAttributes(PmMenu);
-defineElement('pm-menu', PmMenu, [transitionCss, overlayCss, popoverCss, sheetCss]);
+defineElement('pm-menu', PmMenu, [transitionSheet, overlayCss, popoverCss, sheetCss]);
 
 declare global {
   interface HTMLElementTagNameMap {

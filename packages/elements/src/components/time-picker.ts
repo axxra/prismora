@@ -5,7 +5,7 @@ import { defineElement } from '../base';
 import { deprecated } from '../deprecate';
 import { attachBelow, hidePopup, showPopup } from '../floating';
 import { enableSheetDrag } from '../sheet';
-import transitionCss from '../styles/transition';
+import { transitionSheet } from '../transition-sheet';
 import sheetCss from '../styles/sheet';
 import inputCss from '../styles/input';
 import listboxCss from '../styles/listbox';
@@ -13,6 +13,7 @@ import timePickerCss from '../styles/time-picker';
 import { PmFormControl, type PmFormControlEvents } from './form-control';
 import { elementLocale } from '../locale';
 import { inheritedBoolean } from '../attribute-properties';
+import type { TransitionName } from '../transition';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 /** Parse "14:30", "2:30 pm", "1430", "9" into "HH:MM" (24 h), or undefined. */
@@ -44,18 +45,20 @@ export interface PmTimePickerEvents extends PmFormControlEvents { 'pm-input': ne
  */
 export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
   static override componentName = 'time-picker';
-  static override styles = [...PmFormControl.styles, transitionCss, inputCss, listboxCss, sheetCss, timePickerCss, css`
+  static override styles = [...PmFormControl.styles, transitionSheet, inputCss, listboxCss, sheetCss, timePickerCss, css`
     .pm-input-group > .pm-input { padding-inline-end: var(--pm-control-height-md); }
     .trigger { position: absolute; inset-inline-end: var(--pm-space-1); }
     .popup { padding: var(--pm-space-2); }
     .popup[data-sheet] { padding: 1.75rem var(--pm-space-4) max(var(--pm-space-4), var(--pm-safe-bottom, 0px)); }
     .popup[data-sheet]:popover-open { display: grid; justify-items: center; }
   `];
-  static override properties: PropertyDeclarations = {
+  static override properties: PropertyDeclarations = { transition: { reflect: true },
     mobile: { reflect: true, converter: inheritedBoolean },
     min: {}, max: {}, step: { type: Number }, locale: {}, hourCycle: { attribute: 'hour-cycle' }, placeholder: {},
     open: { type: Boolean, reflect: true }, _text: { state: true },
   };
+  /** How its popup opens and closes: the `transition` attribute. */
+  declare transition?: TransitionName | undefined;
   /** Native mobile pattern on phones; not set means as the ancestors say, `false` opts out. */
   declare mobile?: boolean | undefined;
   /** Earliest time, "HH:MM". */

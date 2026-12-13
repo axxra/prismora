@@ -1,6 +1,6 @@
 import { nextId, SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
-import transitionCss from '../styles/transition';
+import { transitionSheet } from '../transition-sheet';
 import blockEditorCss from '../styles/block-editor';
 import buttonCss from '../styles/button';
 import fieldCss from '../styles/field';
@@ -9,6 +9,7 @@ import listboxCss from '../styles/listbox';
 import { attachBelow, hidePopup, showPopup } from '../floating';
 import { type DocBlock, TONES, WIDTHS, embedUrl, fromBlocks, readingStats, sanitizeBlocks, toBlocks, toMarkdown } from '../block-editor/content';
 import { svg } from '../block-editor/icons';
+import { TRANSITIONS } from '../transition';
 
 export { embedUrl, fromBlocks, sanitizeBlocks, toBlocks, toMarkdown, type DocBlock } from '../block-editor/content';
 
@@ -1474,12 +1475,12 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
   }
 }
 
-const BLOCK_EDITOR_ATTRS = { label: String, name: String, placeholder: String, hint: String, error: String, required: Boolean, readonly: Boolean, stats: Boolean, toolbar: ['full', 'minimal'] } as const;
+const BLOCK_EDITOR_ATTRS = { label: String, name: String, placeholder: String, hint: String, error: String, required: Boolean, readonly: Boolean, stats: Boolean, toolbar: ['full', 'minimal'], transition: TRANSITIONS } as const;
 export interface PmBlockEditor extends AttributeProps<typeof BLOCK_EDITOR_ATTRS>, ContextProps {}
 attributeProperties(PmBlockEditor, BLOCK_EDITOR_ATTRS);
 contextAttributes(PmBlockEditor);
 
-defineElement('pm-block-editor', PmBlockEditor, [transitionCss, fieldCss, inputCss, buttonCss, listboxCss, blockEditorCss]);
+defineElement('pm-block-editor', PmBlockEditor, [transitionSheet, fieldCss, inputCss, buttonCss, listboxCss, blockEditorCss]);
 
 declare global {
   interface HTMLElementTagNameMap {

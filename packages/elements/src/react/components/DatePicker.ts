@@ -10,7 +10,7 @@ import { createComponent } from '../create-component';
 export interface DatePickerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** Native mobile pattern on phones; not set means as the ancestors say, `false` opts out. */
   mobile?: boolean;
-  /** How its calendar opens and closes (default scale, from the field; a phone sheet slides up). */
+  /** How its popup opens and closes: the `transition` attribute. */
   transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** Lowest allowed value. */
   min?: string;

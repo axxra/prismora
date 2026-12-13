@@ -1,7 +1,7 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit';
 import { OuterScrollController, fitShortOverflow, markScrolling } from '../scrolling';
 import { PmElement, defineElement } from '../base';
-import transitionCss from '../styles/transition';
+import { transitionSheet } from '../transition-sheet';
 import checkboxCss from '../styles/checkbox';
 import dataTableCss from '../styles/data-table';
 import skeletonCss from '../styles/skeleton';
@@ -23,6 +23,7 @@ import { ListPicker, type ListPickerConfig } from '../list-picker';
 import listboxCss from '../styles/listbox';
 import sheetCss from '../styles/sheet';
 import { elementLocale } from '../locale';
+import type { TransitionName } from '../transition';
 
 export type { Row, SortState, SortDirection } from '../table-core';
 export type { DataTableColumn, DataTableQuery, DataTableResult, DataTableState, DataTableStrings };
@@ -106,10 +107,10 @@ export interface PmDataTableEvents<R extends Row = Row> {
  */
 export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvents<R>> {
   static override componentName = 'data-table';
-  static override styles = [...PmElement.styles, transitionCss, tableCss, badgeCss, checkboxCss, skeletonCss, chevronCss, listboxCss, sheetCss, dataTableCss, css`/* Tables fill their container: the card layout uses a size container, which has no natural width of its own. */
-    :host { display: block; inline-size: 100%; min-inline-size: 0; } :host([hidden]) { display: none; }
+  // Tables fill their container: the card layout uses a size container, which has no natural width of its own.
+  static override styles = [...PmElement.styles, transitionSheet, tableCss, badgeCss, checkboxCss, skeletonCss, chevronCss, listboxCss, sheetCss, dataTableCss, css`    :host { display: block; inline-size: 100%; min-inline-size: 0; } :host([hidden]) { display: none; }
     tr[data-clickable] { cursor: pointer; } .count { font-variant-numeric: tabular-nums; }`];
-  static override properties: PropertyDeclarations = {
+  static override properties: PropertyDeclarations = { transition: { reflect: true },
     columns: { type: Array }, rows: { type: Array }, label: {}, rowKey: { attribute: 'row-key' }, stack: {},
     selectable: { type: Boolean }, selection: {}, selected: { attribute: false, noAccessor: true }, sorts: { attribute: false }, filter: {}, filters: { attribute: false },
     pageSize: { type: Number, attribute: 'page-size' }, page: { type: Number, reflect: true }, total: { type: Number },
@@ -121,6 +122,8 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     src: {}, loader: { attribute: false }, mapRow: { attribute: false }, rowsPath: { attribute: 'rows-path' }, totalPath: { attribute: 'total-path' },
     debounce: { type: Number },
   };
+  /** How its popup opens and closes: the `transition` attribute. */
+  declare transition?: TransitionName | undefined;
   /** Column definitions: key, label, type, sorting, filters, pinning, grouping, merging, editing and rendering. */
   declare columns: DataTableColumn<R>[];
   /** Row objects (or a JSON string). In `manual` mode, the current page from your server. */

@@ -10,12 +10,12 @@ import avatarCss from '../styles/avatar';
  */
 export class PmAvatarGroup extends PmElement {
   static override componentName = 'avatar-group';
+  // On neumorphic the stack rises as one piece; each avatar keeps only its ring, so none shades the next.
+  // The overlap follows the size, so initials are never covered by the next avatar.
   static override styles = [...PmElement.styles, avatarCss, css`
     :host { display: inline-flex; }
-    /* On neumorphic the stack rises as one piece; each avatar keeps only its ring, so none shades the next. */
     [part='base'] { display: inline-flex; align-items: center; border-radius: var(--pm-radius-full); box-shadow: var(--pm-sf-line-raise); }
     ::slotted(*) { box-shadow: 0 0 0 2px var(--pm-sf-opaque); border-radius: 50%; --pm-sf-line-raise: 0 0 0 transparent; }
-    /* The overlap follows the size, so initials are never covered by the next avatar. */
     :host { --_overlap: 0.5rem; }
     :host([size='xs']) { --_overlap: 0.25rem; }
     :host([size='sm']) { --_overlap: 0.375rem; }

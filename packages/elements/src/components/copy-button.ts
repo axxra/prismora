@@ -17,8 +17,8 @@ export interface PmCopyButtonEvents {
  */
 export class PmCopyButton extends PmElement<PmCopyButtonEvents> {
   static override componentName = 'copy-button';
+  // Copied: the tick pops in and draws itself (motion: enter), where motion may move.
   static override styles = [...PmElement.styles, buttonCss, css`:host { display: inline-flex; vertical-align: middle; } .pm-button { gap: 0.4em; }
-    /* Copied: the tick pops in and draws itself (motion: enter), where motion may move. */
     .pm-copy-done { transition: scale var(--pm-duration-move) var(--pm-ease-bounce), opacity var(--pm-duration-fast);
       @starting-style { scale: calc(1 - 0.5 * var(--pm-motion-move, 1)); opacity: 0; } }
     .pm-copy-done path { stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset var(--pm-duration-move) var(--pm-ease-decelerate);

@@ -1,7 +1,7 @@
 import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
 import { byId, invokerOf } from '../id-ref';
 import { fallbackPosition } from '../position';
-import transitionCss from '../styles/transition';
+import { transitionSheet } from '../transition-sheet';
 import overlayCss from '../styles/overlay';
 import popoverCss from '../styles/popover';
 import sheetCss from '../styles/sheet';
@@ -157,7 +157,7 @@ const POPOVER_ATTRS = { trigger: ['click', 'hover'], for: String, placement: ['b
 export interface PmPopover extends AttributeProps<typeof POPOVER_ATTRS>, ContextProps {}
 attributeProperties(PmPopover, POPOVER_ATTRS);
 contextAttributes(PmPopover);
-defineElement('pm-popover', PmPopover, [transitionCss, overlayCss, popoverCss, sheetCss]);
+defineElement('pm-popover', PmPopover, [transitionSheet, overlayCss, popoverCss, sheetCss]);
 
 declare global {
   interface HTMLElementTagNameMap {

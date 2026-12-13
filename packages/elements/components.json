@@ -3356,7 +3356,7 @@
             "expand",
             "custom"
           ],
-          "description": "How its panel opens and closes (default scale, from the field; a phone sheet slides up)."
+          "description": "How its popup opens and closes: the `transition` attribute."
         },
         {
           "name": "options",
@@ -4960,7 +4960,7 @@
             "expand",
             "custom"
           ],
-          "description": "How its panel opens and closes (default scale, from the field; a phone sheet slides up)."
+          "description": "How its popup opens and closes: the `transition` attribute."
         },
         {
           "name": "alpha",
@@ -6199,7 +6199,7 @@
             "expand",
             "custom"
           ],
-          "description": "How its mention list opens and closes (default scale, from the text)."
+          "description": "How its popup opens and closes: the `transition` attribute."
         },
         {
           "name": "value",
@@ -7081,7 +7081,7 @@
             "expand",
             "custom"
           ],
-          "description": "How its choice lists (filters, page size, cell choices) open and close (default scale, from the button; a phone sheet slides up)."
+          "description": "How its popup opens and closes: the `transition` attribute."
         },
         {
           "name": "columns",
@@ -7554,7 +7554,7 @@
             "expand",
             "custom"
           ],
-          "description": "How its calendar opens and closes (default scale, from the field; a phone sheet slides up)."
+          "description": "How its popup opens and closes: the `transition` attribute."
         },
         {
           "name": "min",
@@ -9272,7 +9272,7 @@
             "expand",
             "custom"
           ],
-          "description": "How its crop dialog opens and closes (default scale)."
+          "description": "How its popup opens and closes: the `transition` attribute."
         },
         {
           "name": "name",
@@ -13295,7 +13295,7 @@
             "expand",
             "custom"
           ],
-          "description": "How its country list opens and closes (default scale, from the field; a phone sheet slides up)."
+          "description": "How its popup opens and closes: the `transition` attribute."
         },
         {
           "name": "country",
@@ -17581,9 +17581,20 @@
           "values": [
             "sm",
             "md",
-            "lg"
+            "lg",
+            "xl"
           ],
-          "description": "Size: sm, md or lg (md when not set)."
+          "description": "Size of the value: sm to xl, one step of the type scale each."
+        },
+        {
+          "name": "align",
+          "property": "align",
+          "type": "enum",
+          "values": [
+            "start",
+            "center"
+          ],
+          "description": "`center`: label, value and footer centred (a headline figure)."
         },
         {
           "name": "tone",
@@ -19493,7 +19504,7 @@
             "expand",
             "custom"
           ],
-          "description": "How its list opens and closes (default scale, from the field; a phone sheet slides up)."
+          "description": "How its popup opens and closes: the `transition` attribute."
         },
         {
           "name": "min",
@@ -21563,7 +21574,7 @@
             "expand",
             "custom"
           ],
-          "description": "How its tree opens and closes (default scale, from the field; a phone sheet slides up)."
+          "description": "How its popup opens and closes: the `transition` attribute."
         },
         {
           "name": "options",

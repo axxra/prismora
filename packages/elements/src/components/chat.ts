@@ -3,11 +3,12 @@ import { PmElement, defineElement, nextId } from '../base';
 import { attachBelow, hidePopup, showPopup } from '../floating';
 import { insertMention, matchMentions, mentionQuery, mentionedIds, type MentionCandidate } from '../mentions';
 import { reducedMotion } from '../reduced-motion';
-import transitionCss from '../styles/transition';
+import { transitionSheet } from '../transition-sheet';
 import buttonCss from '../styles/button';
 import chatCss from '../styles/chat';
 import listboxCss from '../styles/listbox';
 import { showFilled } from '../slot';
+import type { TransitionName } from '../transition';
 
 export type { MentionCandidate };
 
@@ -137,12 +138,14 @@ export interface PmComposerEvents {
 export class PmComposer extends PmElement<PmComposerEvents> {
   static override componentName = 'composer';
   static override shadowRootOptions = { ...PmElement.shadowRootOptions, delegatesFocus: true };
-  static override styles = [...PmElement.styles, transitionCss, buttonCss, chatCss, listboxCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
-  static override properties: PropertyDeclarations = {
+  static override styles = [...PmElement.styles, transitionSheet, buttonCss, chatCss, listboxCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
+  static override properties: PropertyDeclarations = { transition: { reflect: true },
     value: {}, label: {}, placeholder: {}, disabled: { type: Boolean, reflect: true }, busy: { type: Boolean, reflect: true }, maxlength: { type: Number },
     sendLabel: { attribute: 'send-label' }, mentions: { type: Array }, mentionsLabel: { attribute: 'mentions-label' },
     _mention: { state: true }, _active: { state: true },
   };
+  /** How its popup opens and closes: the `transition` attribute. */
+  declare transition?: TransitionName | undefined;
   declare value: string;
   /** Accessible name of the text box. */
   declare label?: string | undefined;

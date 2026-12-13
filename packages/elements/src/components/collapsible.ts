@@ -1,7 +1,6 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
-import transitionCss from '../styles/transition';
-import transitionRegionCss from '../styles/transition-region';
+import { regionSheet, transitionSheet } from '../transition-sheet';
 import collapsibleCss from '../styles/collapsible';
 import { Presence, type TransitionEvents, type TransitionName } from '../transition';
 
@@ -30,7 +29,7 @@ export interface PmCollapsibleEvents extends TransitionEvents { 'pm-toggle': { o
  */
 export class PmCollapsible extends PmElement<PmCollapsibleEvents> {
   static override componentName = 'collapsible';
-  static override styles = [...PmElement.styles, transitionCss, transitionRegionCss, collapsibleCss, css`:host { display: block; }`];
+  static override styles = [...PmElement.styles, transitionSheet, regionSheet, collapsibleCss, css`:host { display: block; }`];
   static override properties: PropertyDeclarations = {
     open: { type: Boolean, reflect: true }, heading: {}, disabled: { type: Boolean, reflect: true },
     previewSize: { attribute: 'preview-size' }, moreLabel: { attribute: 'more-label' }, lessLabel: { attribute: 'less-label' },

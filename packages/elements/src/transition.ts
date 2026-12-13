@@ -14,6 +14,7 @@
  * `waitUntil`. An open that comes during a close (or a close during an open) reverses it: the ends of the earlier
  * one are not fired.
  */
+import { loadTransitionSheet } from './transition-sheet';
 
 /** The ways an element can open and close. */
 export type TransitionName = 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
@@ -62,8 +63,8 @@ export interface Options {
 
 type Run = typeof import('./transition-run');
 let run: Promise<Run> | undefined;
-/** The part that moves things (./transition-run), loaded once, the first time it is needed. */
-const load = (): Promise<Run> => (run ??= import('./transition-run'));
+/** The part that moves things (./transition-run), loaded once, the first time it is needed, with the sheet. */
+const load = (): Promise<Run> => (run ??= Promise.all([import('./transition-run'), loadTransitionSheet()]).then(([m]) => m));
 type Running = InstanceType<Run['Presence']>;
 
 /**

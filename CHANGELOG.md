@@ -144,6 +144,12 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - The date, time and colour pickers, the cascader, the tree select, the phone input, the data table's choice lists,
   the file upload's crop dialog, and the composer's and block editor's lists take `transition` too: their popup or
   sheet moves as the element's attribute says.
+- The transition sheets (the choices and every role's times, and how a region moves) are no longer part of an
+  element's first load: their place in its styles is filled when the page is idle, or when something first opens or
+  closes. With element sheets that leave the order of the layers to the shared foundation (`styles/layers` for what a
+  light-DOM element adopts into the document) and the comments of elements' own CSS kept out of what ships, every
+  element is smaller up front: 0.2 KB (gzip) for a button (10.9 KB), 0.5 to 0.8 KB for one that opens and closes
+  (the command palette 16.5, the data table 37.6).
 
 ### Elements
 - `.pm-site-split`: a section's text beside one visual on twelve columns, the visual never wider than half the

@@ -162,6 +162,11 @@ A rule with no check is a bug: add the check, or the rule does not hold.
   declarations. `tools/build-css.ts` gives each element sheet only the recipe parts for its own classes, and fails on a
   part that no sheet has every class of. Check: `test/css/ratchet.test.ts` (the focus ring is declared only in
   `recipes.css`).
+- **What ships of an element's CSS.** Its sheets in `src/styles` leave the order of the layers to the foundation
+  (first in every shadow root) and to `styles/layers` (first of what `register.ts` adopts into the document); the
+  transition sheets join an element's styles through `src/transition-sheet.ts`, filled after the first render; and
+  its own `css\`…\`` carries no comments (they ship as text: write them above, as `//`). Checks:
+  `test/css/layer-order.test.ts`, `test/css/inline-css.test.ts`, `tests/treeshake.test.ts`.
 - **Joined recipes for corners, shadows, transitions, cursors, control heights and font sizes.** The
   `@layer pm.components` block of `recipes.css` lists, per value, the element rules that take it
   (`:where(.pm-a, .pm-b)[data-open] { box-shadow: … }` is `:where(.pm-a)[data-open]` and `:where(.pm-b)[data-open]`);

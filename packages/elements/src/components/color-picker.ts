@@ -5,13 +5,14 @@ import { defineElement } from '../base';
 import { deprecated } from '../deprecate';
 import { attachBelow, hidePopup, showPopup } from '../floating';
 import { enableSheetDrag } from '../sheet';
-import transitionCss from '../styles/transition';
+import { transitionSheet } from '../transition-sheet';
 import sheetCss from '../styles/sheet';
 import colorPickerCss from '../styles/color-picker';
 import inputCss from '../styles/input';
 import listboxCss from '../styles/listbox';
 import { PmFormControl, type PmFormControlEvents } from './form-control';
 import { inheritedBoolean } from '../attribute-properties';
+import type { TransitionName } from '../transition';
 
 export interface Hsva { h: number; s: number; v: number; a: number }
 const clamp = (n: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
@@ -67,20 +68,22 @@ type EyeDropperCtor = new () => { open(): Promise<{ sRGBHex: string }> };
  */
 export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
   static override componentName = 'color-picker';
-  static override styles = [...PmFormControl.styles, transitionCss, inputCss, listboxCss, sheetCss, colorPickerCss, css`
+  // The swatch in the field stays small; its target grows to the touch size on touch screens.
+  static override styles = [...PmFormControl.styles, transitionSheet, inputCss, listboxCss, sheetCss, colorPickerCss, css`
     .pm-input-group > .pm-input { padding-inline-start: 2.75rem; font-family: var(--pm-font-mono); text-transform: lowercase; }
     .swatch-btn { position: absolute; inset-inline-start: .375rem; inline-size: 1.75rem; block-size: 1.75rem; }
-    /* The swatch in the field stays small; its target grows to the touch size on touch screens. */
     .swatch-btn::after { content: ""; position: absolute; inset: min(0px, (1.75rem - var(--pm-touch-min-sm, 1.75rem)) / 2); }
     .popup { padding: var(--pm-space-3); }
     .popup[data-sheet] { padding: 1.75rem var(--pm-space-4) max(var(--pm-space-4), var(--pm-safe-bottom, 0px)); }
     .popup[data-sheet]:popover-open { display: grid; justify-items: center; }
   `];
-  static override properties: PropertyDeclarations = {
+  static override properties: PropertyDeclarations = { transition: { reflect: true },
     mobile: { reflect: true, converter: inheritedBoolean },
     alpha: { type: Boolean }, inline: { type: Boolean, reflect: true }, swatches: {}, placeholder: {},
     open: { type: Boolean, reflect: true }, _hsva: { state: true }, _text: { state: true },
   };
+  /** How its popup opens and closes: the `transition` attribute. */
+  declare transition?: TransitionName | undefined;
   /** Native mobile pattern on phones; not set means as the ancestors say, `false` opts out. */
   declare mobile?: boolean | undefined;
   /** Allow transparency (adds an alpha slider; value becomes #rrggbbaa when not opaque). */

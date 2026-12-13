@@ -5,12 +5,13 @@ import { PmFieldElement, toList } from './field-element';
 import { ValueList } from '../value-list';
 import { enableSheetDrag } from '../sheet';
 import { attachBelow, hidePopup, showPopup } from '../floating';
-import transitionCss from '../styles/transition';
+import { transitionSheet } from '../transition-sheet';
 import fieldCss from '../styles/field';
 import inputCss from '../styles/input';
 import listboxCss from '../styles/listbox';
 import pickersCss from '../styles/pickers';
 import sheetCss from '../styles/sheet';
+import type { TransitionName } from '../transition';
 
 export interface TreeOption { value: string; label: string; disabled?: boolean | undefined; children?: TreeOption[] }
 type Row = { option: TreeOption; depth: number; parent?: TreeOption | undefined };
@@ -34,13 +35,15 @@ export interface PmTreeSelectEvents { 'pm-change': { value: string; values: stri
 export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
   static override componentName = 'tree-select';
   static override shadowRootOptions = { ...PmFieldElement.shadowRootOptions, delegatesFocus: true };
-  static override styles = [...PmFieldElement.styles, transitionCss, fieldCss, inputCss, listboxCss, sheetCss, pickersCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
-  static override properties: PropertyDeclarations = {
+  static override styles = [...PmFieldElement.styles, transitionSheet, fieldCss, inputCss, listboxCss, sheetCss, pickersCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
+  static override properties: PropertyDeclarations = { transition: { reflect: true },
     options: { type: Array }, value: {}, multiple: { type: Boolean, reflect: true }, name: { reflect: true }, label: {}, placeholder: {},
     hint: {}, error: {}, size: { reflect: true }, required: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true },
     searchable: { type: Boolean }, expandAll: { type: Boolean, attribute: 'expand-all' }, hideLabel: { type: Boolean, attribute: 'hide-label' },
     _open: { state: true }, _expanded: { state: true }, _active: { state: true }, _query: { state: true },
   };
+  /** How its popup opens and closes: the `transition` attribute. */
+  declare transition?: TransitionName | undefined;
   /** Nested options: `{ value, label, children? }`. Values must be unique across all levels. */
   declare options: TreeOption[];
   /** The chosen value; with `multiple`, the ticked items (the ones without children) joined with commas. */

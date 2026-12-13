@@ -4,12 +4,13 @@ import { FieldValidity } from '../field-validity';
 import { PmFieldElement } from './field-element';
 import { enableSheetDrag } from '../sheet';
 import { attachBelow, hidePopup, showPopup } from '../floating';
-import transitionCss from '../styles/transition';
+import { transitionSheet } from '../transition-sheet';
 import fieldCss from '../styles/field';
 import inputCss from '../styles/input';
 import listboxCss from '../styles/listbox';
 import pickersCss from '../styles/pickers';
 import sheetCss from '../styles/sheet';
+import type { TransitionName } from '../transition';
 
 export interface CascaderOption { value: string; label: string; disabled?: boolean | undefined; children?: CascaderOption[] }
 
@@ -39,12 +40,14 @@ export interface PmCascaderEvents { 'pm-change': { value: string; path: string[]
 export class PmCascader extends PmFieldElement<PmCascaderEvents> {
   static override componentName = 'cascader';
   static override shadowRootOptions = { ...PmFieldElement.shadowRootOptions, delegatesFocus: true };
-  static override styles = [...PmFieldElement.styles, transitionCss, fieldCss, inputCss, listboxCss, sheetCss, pickersCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
-  static override properties: PropertyDeclarations = {
+  static override styles = [...PmFieldElement.styles, transitionSheet, fieldCss, inputCss, listboxCss, sheetCss, pickersCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
+  static override properties: PropertyDeclarations = { transition: { reflect: true },
     options: { type: Array }, value: {}, name: { reflect: true }, label: {}, placeholder: {}, hint: {}, error: {}, size: { reflect: true },
     required: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true }, anyLevel: { type: Boolean, attribute: 'any-level' },
     separator: {}, hideLabel: { type: Boolean, attribute: 'hide-label' }, _open: { state: true }, _trail: { state: true },
   };
+  /** How its popup opens and closes: the `transition` attribute. */
+  declare transition?: TransitionName | undefined;
   /** Nested options: `{ value, label, children? }`. Values must be unique across all levels. */
   declare options: CascaderOption[];
   /** Value of the chosen option. */

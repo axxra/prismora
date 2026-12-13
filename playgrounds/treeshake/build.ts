@@ -1,7 +1,7 @@
 /**
  * Builds each entry on its own with Vite (production, Rollup tree-shaking) and prints JSON:
  * { [entry]: { code: string (all output JS concatenated), bytes, gzip (all but the lazy part of transitions), lazy
- * (gzip of that part, src/transition-run.ts) } }.
+ * (gzip of that part: src/transition-run.ts and the transition sheet) } }.
  */
 import { readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -32,9 +32,20 @@ for (const file of readdirSync(join(dir, 'entries'))) {
   });
   const read = (f: string) => readFileSync(join(outDir, f), 'utf8');
   const files = readdirSync(outDir).filter((f) => f.endsWith('.js'));
-  // The part of transitions that moves things (src/transition-run.ts) is loaded by import() the first time an element
-  // opens or closes: counted apart, as `lazy`. Everything else counts as before (a wrapper's own lazy element too).
-  const isLazy = (f: string) => f.startsWith('transition-run');
+  // What transitions load by import() (src/transition-run.ts, the moving part, and the transition sheet, filled after
+  // the first render: src/transition-sheet.ts) is counted apart, as `lazy`: the chunks only those imports reach.
+  // Everything else counts as before (a wrapper's own lazy element too).
+  const statics = (f: string) => [...read(f).matchAll(/(?:from|import)\s*["']\.\/([\w.-]+\.js)["']/g)].map((m) => m[1] ?? '');
+  const dynamics = (f: string) => [...read(f).matchAll(/import\(\s*["']\.\/([\w.-]+\.js)["']\s*\)/g)].map((m) => m[1] ?? '');
+  const eager = new Set<string>();
+  const reach = (f: string) => {
+    if (eager.has(f) || !files.includes(f)) return;
+    eager.add(f);
+    for (const g of statics(f)) reach(g);
+    for (const g of dynamics(f)) if (!g.startsWith('transition')) reach(g);
+  };
+  reach('index.js');
+  const isLazy = (f: string) => !eager.has(f);
   const gz = (code: string) => Bun.gzipSync(new TextEncoder().encode(code)).length;
   const code = files.map(read).join('\n');
   const lazy = files.filter(isLazy).map(read).join('\n');

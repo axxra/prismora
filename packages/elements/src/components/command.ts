@@ -5,7 +5,7 @@ import { isMac } from '../is-mac';
 import { RemoteRequest, buildUrl, fetchJson, field, pick, type Loader } from '../remote';
 import { restoreModal } from '../top-layer';
 import { Presence, type TransitionEvents, type TransitionName } from '../transition';
-import transitionCss from '../styles/transition';
+import { transitionSheet } from '../transition-sheet';
 import badgeCss from '../styles/badge';
 import commandCss from '../styles/command';
 import dialogCss from '../styles/dialog';
@@ -138,8 +138,8 @@ export interface PmCommandEvents extends TransitionEvents {
  */
 export class PmCommand extends PmElement<PmCommandEvents> {
   static override componentName = 'command';
-  static override styles = [...PmElement.styles, transitionCss, overlayCss, dialogCss, listboxCss, kbdCss, badgeCss, commandCss, css`:host { display: contents; }
-    /* An item written as markup is shown as written, laid out as a row like the palette's own. */
+  // An item written as markup is shown as written, laid out as a row like the palette's own.
+  static override styles = [...PmElement.styles, transitionSheet, overlayCss, dialogCss, listboxCss, kbdCss, badgeCss, commandCss, css`:host { display: contents; }
     ::slotted(pm-command-item) { display: flex; flex: 1; align-items: center; gap: var(--pm-space-3); min-inline-size: 0; padding-block: var(--pm-space-1-5); }`];
   static override properties: PropertyDeclarations = {
     open: { type: Boolean, reflect: true }, items: { attribute: false }, placeholder: {}, label: {}, shortcut: {}, emptyText: { attribute: 'empty-text' },

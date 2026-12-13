@@ -1,6 +1,6 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement, nextId } from '../base';
-import transitionCss from '../styles/transition';
+import { transitionSheet } from '../transition-sheet';
 import navCss from '../styles/nav';
 import sheetCss from '../styles/sheet';
 import { inheritedBoolean } from '../attribute-properties';
@@ -32,7 +32,7 @@ const COMPACT = ['bar', 'rail', 'top'] as const;
  */
 export class PmNav extends PmElement {
   static override componentName = 'nav';
-  static override styles = [...PmElement.styles, transitionCss, navCss, sheetCss, css`:host { display: block; }
+  static override styles = [...PmElement.styles, transitionSheet, navCss, sheetCss, css`:host { display: block; }
     .pm-nav-list { display: contents; }
     @media (width < 40rem) { :host([mobile-variant='none'][data-native]) { display: none; } }
     :host([data-bar]) { position: fixed; z-index: var(--pm-z-sticky, 100); inset: auto 0 0 0; inline-size: auto !important; }
@@ -202,7 +202,7 @@ export interface PmNavItemEvents { 'pm-toggle': { expanded: boolean } }
  */
 export class PmNavItem extends PmElement<PmNavItemEvents> {
   static override componentName = 'nav-item';
-  static override styles = [...PmElement.styles, transitionCss, navCss, sheetCss, css`:host { display: block; }
+  static override styles = [...PmElement.styles, transitionSheet, navCss, sheetCss, css`:host { display: block; }
     :host([data-bar]) { flex: 1 1 0; min-inline-size: 0; }
     :host([data-overflow]) { display: none; }
     :host([data-top]) { flex: none; }

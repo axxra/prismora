@@ -11746,6 +11746,17 @@
             },
             {
               "kind": "field",
+              "name": "transition",
+              "privacy": "public",
+              "type": {
+                "text": "TransitionName | undefined | undefined"
+              },
+              "description": "How its popup opens and closes: the `transition` attribute.",
+              "attribute": "transition",
+              "reflects": true
+            },
+            {
+              "kind": "field",
               "name": "options",
               "privacy": "public",
               "type": {
@@ -12473,10 +12484,11 @@
           "attributes": [
             {
               "type": {
-                "text": "'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'"
+                "text": "TransitionName | undefined | undefined"
               },
-              "description": "How its panel opens and closes (default scale, from the field; a phone sheet slides up).",
-              "name": "transition"
+              "description": "How its popup opens and closes: the `transition` attribute.",
+              "name": "transition",
+              "fieldName": "transition"
             },
             {
               "name": "options",
@@ -14522,6 +14534,17 @@
             },
             {
               "kind": "field",
+              "name": "transition",
+              "privacy": "public",
+              "type": {
+                "text": "TransitionName | undefined | undefined"
+              },
+              "description": "How its popup opens and closes: the `transition` attribute.",
+              "attribute": "transition",
+              "reflects": true
+            },
+            {
+              "kind": "field",
               "name": "value",
               "privacy": "public",
               "type": {
@@ -14941,10 +14964,11 @@
           "attributes": [
             {
               "type": {
-                "text": "'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'"
+                "text": "TransitionName | undefined | undefined"
               },
-              "description": "How its mention list opens and closes (default scale, from the text).",
-              "name": "transition"
+              "description": "How its popup opens and closes: the `transition` attribute.",
+              "name": "transition",
+              "fieldName": "transition"
             },
             {
               "name": "value",
@@ -19697,6 +19721,17 @@
             },
             {
               "kind": "field",
+              "name": "transition",
+              "privacy": "public",
+              "type": {
+                "text": "TransitionName | undefined | undefined"
+              },
+              "description": "How its popup opens and closes: the `transition` attribute.",
+              "attribute": "transition",
+              "reflects": true
+            },
+            {
+              "kind": "field",
               "name": "mobile",
               "privacy": "public",
               "type": {
@@ -20644,10 +20679,11 @@
             },
             {
               "type": {
-                "text": "'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'"
+                "text": "TransitionName | undefined | undefined"
               },
-              "description": "How its panel opens and closes (default scale, from the field; a phone sheet slides up).",
-              "name": "transition"
+              "description": "How its popup opens and closes: the `transition` attribute.",
+              "name": "transition",
+              "fieldName": "transition"
             },
             {
               "name": "alpha",
@@ -26172,6 +26208,17 @@
             },
             {
               "kind": "field",
+              "name": "transition",
+              "privacy": "public",
+              "type": {
+                "text": "TransitionName | undefined | undefined"
+              },
+              "description": "How its popup opens and closes: the `transition` attribute.",
+              "attribute": "transition",
+              "reflects": true
+            },
+            {
+              "kind": "field",
               "name": "columns",
               "privacy": "public",
               "type": {
@@ -28104,10 +28151,11 @@
           "attributes": [
             {
               "type": {
-                "text": "'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'"
+                "text": "TransitionName | undefined | undefined"
               },
-              "description": "How its choice lists (filters, page size, cell choices) open and close (default scale, from the button; a phone sheet slides up).",
-              "name": "transition"
+              "description": "How its popup opens and closes: the `transition` attribute.",
+              "name": "transition",
+              "fieldName": "transition"
             },
             {
               "name": "columns",
@@ -28557,6 +28605,17 @@
                 "name": "PmElement",
                 "module": "src/base.ts"
               }
+            },
+            {
+              "kind": "field",
+              "name": "transition",
+              "privacy": "public",
+              "type": {
+                "text": "TransitionName | undefined | undefined"
+              },
+              "description": "How its popup opens and closes: the `transition` attribute.",
+              "attribute": "transition",
+              "reflects": true
             },
             {
               "kind": "field",
@@ -29638,10 +29697,11 @@
             },
             {
               "type": {
-                "text": "'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'"
+                "text": "TransitionName | undefined | undefined"
               },
-              "description": "How its calendar opens and closes (default scale, from the field; a phone sheet slides up).",
-              "name": "transition"
+              "description": "How its popup opens and closes: the `transition` attribute.",
+              "name": "transition",
+              "fieldName": "transition"
             },
             {
               "name": "min",
@@ -35045,6 +35105,17 @@
             },
             {
               "kind": "field",
+              "name": "transition",
+              "privacy": "public",
+              "type": {
+                "text": "TransitionName | undefined | undefined"
+              },
+              "description": "How its popup opens and closes: the `transition` attribute.",
+              "attribute": "transition",
+              "reflects": true
+            },
+            {
+              "kind": "field",
               "name": "crop",
               "privacy": "public",
               "type": {
@@ -36042,10 +36113,11 @@
           "attributes": [
             {
               "type": {
-                "text": "'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'"
+                "text": "TransitionName | undefined | undefined"
               },
-              "description": "How its crop dialog opens and closes (default scale).",
-              "name": "transition"
+              "description": "How its popup opens and closes: the `transition` attribute.",
+              "name": "transition",
+              "fieldName": "transition"
             },
             {
               "name": "name",
@@ -49759,6 +49831,17 @@
             },
             {
               "kind": "field",
+              "name": "transition",
+              "privacy": "public",
+              "type": {
+                "text": "TransitionName | undefined | undefined"
+              },
+              "description": "How its popup opens and closes: the `transition` attribute.",
+              "attribute": "transition",
+              "reflects": true
+            },
+            {
+              "kind": "field",
               "name": "country",
               "privacy": "public",
               "type": {
@@ -50667,10 +50750,11 @@
           "attributes": [
             {
               "type": {
-                "text": "'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'"
+                "text": "TransitionName | undefined | undefined"
               },
-              "description": "How its country list opens and closes (default scale, from the field; a phone sheet slides up).",
-              "name": "transition"
+              "description": "How its popup opens and closes: the `transition` attribute.",
+              "name": "transition",
+              "fieldName": "transition"
             },
             {
               "name": "country",
@@ -66055,9 +66139,21 @@
               "name": "size",
               "privacy": "public",
               "type": {
-                "text": "'sm' | 'md' | 'lg' | undefined | undefined"
+                "text": "'sm' | 'md' | 'lg' | 'xl' | undefined | undefined"
               },
+              "description": "Size of the value: sm to xl, one step of the type scale each.",
               "attribute": "size",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "align",
+              "privacy": "public",
+              "type": {
+                "text": "'start' | 'center' | undefined | undefined"
+              },
+              "description": "`center`: label, value and footer centred (a headline figure).",
+              "attribute": "align",
               "reflects": true
             },
             {
@@ -66318,9 +66414,18 @@
             {
               "name": "size",
               "type": {
-                "text": "'sm' | 'md' | 'lg' | undefined | undefined"
+                "text": "'sm' | 'md' | 'lg' | 'xl' | undefined | undefined"
               },
+              "description": "Size of the value: sm to xl, one step of the type scale each.",
               "fieldName": "size"
+            },
+            {
+              "name": "align",
+              "type": {
+                "text": "'start' | 'center' | undefined | undefined"
+              },
+              "description": "`center`: label, value and footer centred (a headline figure).",
+              "fieldName": "align"
             },
             {
               "name": "tone",
@@ -72802,6 +72907,17 @@
             },
             {
               "kind": "field",
+              "name": "transition",
+              "privacy": "public",
+              "type": {
+                "text": "TransitionName | undefined | undefined"
+              },
+              "description": "How its popup opens and closes: the `transition` attribute.",
+              "attribute": "transition",
+              "reflects": true
+            },
+            {
+              "kind": "field",
               "name": "mobile",
               "privacy": "public",
               "type": {
@@ -73779,10 +73895,11 @@
             },
             {
               "type": {
-                "text": "'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'"
+                "text": "TransitionName | undefined | undefined"
               },
-              "description": "How its list opens and closes (default scale, from the field; a phone sheet slides up).",
-              "name": "transition"
+              "description": "How its popup opens and closes: the `transition` attribute.",
+              "name": "transition",
+              "fieldName": "transition"
             },
             {
               "name": "min",
@@ -77727,6 +77844,17 @@
             },
             {
               "kind": "field",
+              "name": "transition",
+              "privacy": "public",
+              "type": {
+                "text": "TransitionName | undefined | undefined"
+              },
+              "description": "How its popup opens and closes: the `transition` attribute.",
+              "attribute": "transition",
+              "reflects": true
+            },
+            {
+              "kind": "field",
               "name": "options",
               "privacy": "public",
               "type": {
@@ -78542,10 +78670,11 @@
             },
             {
               "type": {
-                "text": "'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'"
+                "text": "TransitionName | undefined | undefined"
               },
-              "description": "How its tree opens and closes (default scale, from the field; a phone sheet slides up).",
-              "name": "transition"
+              "description": "How its popup opens and closes: the `transition` attribute.",
+              "name": "transition",
+              "fieldName": "transition"
             },
             {
               "name": "options",

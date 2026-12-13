@@ -1,6 +1,6 @@
 import { nextId } from './id';
 import { adoptDocumentStyles } from './register';
-import transitionCss from './styles/transition';
+import { transitionSheet } from './transition-sheet';
 import buttonCss from './styles/button';
 import overlayCss from './styles/overlay';
 import toastCss from './styles/toast';
@@ -52,7 +52,7 @@ const CLOSE = SVG('<path d="M18 6L6 18M6 6l12 12"/>');
 
 /** Region that holds toasts (created on demand; a `<pm-toaster>` element configures it). */
 function toaster(): HTMLElement {
-  adoptDocumentStyles([transitionCss, overlayCss, buttonCss, toastCss]);
+  adoptDocumentStyles([transitionSheet, overlayCss, buttonCss, toastCss]);
   let region = document.querySelector<HTMLElement>('pm-toaster, [data-pm-toaster]');
   if (!region) {
     region = document.createElement('div');

@@ -10,7 +10,7 @@ import {
   NOTIFICATION_STRINGS, groupByDay, timeLabel, timeOf, unreadCount,
   type NotificationItem, type NotificationStrings,
 } from '../notification-center/logic';
-import transitionCss from '../styles/transition';
+import { transitionSheet } from '../transition-sheet';
 import buttonCss from '../styles/button';
 import emptyStateCss from '../styles/empty-state';
 import indicatorCss from '../styles/indicator';
@@ -62,7 +62,7 @@ const CHECKS = icon(svg`<path d="M18 6 7 17l-5-5"></path><path d="m22 10-7.5 7.5
  */
 export class PmNotificationCenter extends PmElement<PmNotificationCenterEvents> {
   static override componentName = 'notification-center';
-  static override styles = [...PmElement.styles, transitionCss, buttonCss, indicatorCss, overlayCss, popoverCss, sheetCss, emptyStateCss, notifyCss, css`:host { display: inline-flex; vertical-align: middle; }`];
+  static override styles = [...PmElement.styles, transitionSheet, buttonCss, indicatorCss, overlayCss, popoverCss, sheetCss, emptyStateCss, notifyCss, css`:host { display: inline-flex; vertical-align: middle; }`];
   static override properties: PropertyDeclarations = {
     notifications: { type: Array }, open: { type: Boolean, reflect: true }, strings: { attribute: false }, transition: { reflect: true },
   };

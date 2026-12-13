@@ -1,6 +1,6 @@
 import { nextId } from './id';
 import { adoptDocumentStyles } from './register';
-import transitionCss from './styles/transition';
+import { transitionSheet } from './transition-sheet';
 import buttonCss from './styles/button';
 import dialogCss from './styles/dialog';
 import overlayCss from './styles/overlay';
@@ -28,7 +28,7 @@ export interface ConfirmOptions {
  */
 export function confirm(opts: ConfirmOptions | string): Promise<boolean> {
   const o: ConfirmOptions = typeof opts === 'string' ? { title: opts } : opts;
-  adoptDocumentStyles([transitionCss, overlayCss, buttonCss, dialogCss]);
+  adoptDocumentStyles([transitionSheet, overlayCss, buttonCss, dialogCss]);
   const d = document.createElement('dialog');
   const id = nextId('confirm');
   d.className = 'pm-dialog';
