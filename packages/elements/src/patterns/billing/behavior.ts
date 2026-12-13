@@ -11,6 +11,7 @@ import type { PmDataTable } from '../../components/data-table';
 import type { PmDialog } from '../../components/dialog';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
+import { downloadFile } from '../../utils/download';
 import { type BillingData, type Invoice, type Period, cost, invoiceText } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
 
@@ -26,14 +27,6 @@ function validCard(digits: string): boolean {
   });
   return sum % 10 === 0;
 }
-function save(name: string, content: string, type: string): void {
-  const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([content], { type })), download: name });
-  link.click();
-  // Kept for a minute: Firefox reads a download's blob after the click returns (late on a busy machine), and a
-  // URL revoked before then fails the download with an InvalidStateError.
-  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
-}
-
 export function setup(root: HTMLElement, data: BillingData): () => void {
   // The shell around the page: workspace switcher and command palette.
   const stopShell = setupShell(root);
@@ -179,7 +172,7 @@ export function setup(root: HTMLElement, data: BillingData): () => void {
       showInvoice();
       toast({ title: `${open.id} is paid`, description: `${money(open.amount)} charged to ${ref('card-text').textContent}.`, tone: 'success' });
     },
-    download: () => { if (open) save(`${open.id}.txt`, invoiceText(open, details), 'text/plain;charset=utf-8'); },
+    download: () => { if (open) downloadFile(`${open.id}.txt`, invoiceText(open, details)); },
     export: () => table.exportCsv('invoices.csv'),
   };
   root.addEventListener('click', (e) => {

@@ -15,7 +15,7 @@ const HELPERS: { file: string; title: string; note: string; names: string[] }[] 
       names: ['formatNumber', 'formatCurrency', 'formatPercent', 'formatCompact', 'formatBytes', 'formatDuration', 'formatDate', 'formatRelative', 'formatList', 'initials', 'pluralize'] },
     { file: 'collection', title: 'Lists', note: 'Sort the way people read ("item 2" before "item 10"), group, total, split into pages and search with typos forgiven.',
       names: ['sortBy', 'groupBy', 'uniqueBy', 'sumBy', 'chunk', 'fuzzyScore', 'fuzzyFilter'] },
-    { file: 'download', title: 'Files', note: 'Save rows as CSV (quoted properly, and safe against spreadsheet formulas in user input), JSON or any text.',
+    { file: 'download', title: 'Files', note: 'Save rows, or CSV text you made, as CSV (quoted properly, and safe against spreadsheet formulas in user input), JSON or any text.',
       names: ['toCsv', 'downloadCsv', 'downloadJson', 'downloadFile'] },
     { file: 'timing', title: 'Timing', note: 'Rate limiters for search fields, autosave, scroll and resize handlers.',
       names: ['debounce', 'throttle', 'sleep'] },

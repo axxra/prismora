@@ -218,12 +218,3 @@ export function zip(files: { name: string; content: string }[]): Blob {
   end.setUint32(12, size, true); end.setUint32(16, offset, true);
   return new Blob([...chunks, ...central, new Uint8Array(end.buffer)] as BlobPart[], { type: 'application/zip' });
 }
-
-export function download(name: string, data: Blob | string, type = 'text/plain') {
-  const blob = typeof data === 'string' ? new Blob([data], { type }) : data;
-  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
-  a.click();
-  // Kept for a minute: Firefox reads a download's blob after the click returns (late on a busy machine), and a
-  // URL revoked before then fails the download with an InvalidStateError.
-  setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
-}

@@ -207,6 +207,19 @@ test('downloadCsv saves a file Excel can read', async () => {
   expect(new TextDecoder().decode(bytes.slice(3))).toBe('id,customer,total\r\n#4812,Renée,120');
 });
 
+test('downloadCsv also saves CSV text made already, with the same byte-order mark', async () => {
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.evaluate(() => u.downloadCsv('made.csv', 'a,b\r\n1,2')),
+  ]);
+  expect(download.suggestedFilename()).toBe('made.csv');
+  const saved = await download.path();
+  if (!saved) throw new Error('the file was not saved');
+  const bytes = new Uint8Array(await Bun.file(saved).arrayBuffer());
+  expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+  expect(new TextDecoder().decode(bytes.slice(3))).toBe('a,b\r\n1,2');
+});
+
 test('no errors were logged', () => {
   expect(errors).toEqual([]);
 });

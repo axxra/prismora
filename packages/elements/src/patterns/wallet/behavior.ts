@@ -10,6 +10,7 @@
  */
 import type { PmDialog } from '../../components/dialog';
 import { toast } from '../../toast';
+import { downloadCsv } from '../../utils/download';
 import { type Transaction, type WalletData, kindOf, money, row, spending } from './data';
 
 type Field = HTMLElement & { value: string; error?: string; focus(): void };
@@ -140,16 +141,10 @@ export function setup(root: HTMLElement, data: WalletData): () => void {
 
   /* ---- Statements: the transactions as a CSV file ---- */
   const statement = () => {
-    const quote = (s: string) => `"${s.replace(/"/g, '""')}"`;
-    const lines = ['Day,Time,Description,Category,Amount', ...all.map((t) => [quote(t.day), t.time, quote(t.title), quote(t.category), t.amount.toFixed(2)].join(','))];
-    const url = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-    const link = Object.assign(document.createElement('a'), { href: url, download: 'statement-december.csv' });
-    document.body.append(link);
-    link.click();
-    link.remove();
-    // Kept for a minute: Firefox reads a download's blob after the click returns (late on a busy machine), and a
-    // URL revoked before then fails the download with an InvalidStateError.
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    downloadCsv('statement-december.csv', all, [
+      { key: 'day', label: 'Day' }, { key: 'time', label: 'Time' }, { key: 'title', label: 'Description' },
+      { key: 'category', label: 'Category' }, { key: 'amount', label: 'Amount' },
+    ]);
     toast({ title: 'Statement downloaded', description: `${all.length} transactions.` });
   };
 

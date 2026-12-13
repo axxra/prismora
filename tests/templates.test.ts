@@ -2082,6 +2082,14 @@ describe('feed and wallet: every control works', () => {
 
     const [file] = await Promise.all([page.waitForEvent('download'), page.locator('[data-action="statement"]').click()]);
     expect(file.suggestedFilename()).toBe('statement-december.csv');
+    // The shared CSV writer: a byte-order mark for Excel, quotes where a cell needs them, numbers as numbers.
+    const saved = await file.path();
+    if (!saved) throw new Error('the statement was not saved');
+    const bytes = new Uint8Array(await Bun.file(saved).arrayBuffer());
+    expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    const csv = new TextDecoder().decode(bytes.slice(3)).split('\r\n');
+    expect(csv[0]).toBe('Day,Time,Description,Category,Amount');
+    expect(csv).toContain('Monday 7 December,09:00,"Salary, Lumen Labs",Income,3200');
     await done(page);
   });
 

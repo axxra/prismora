@@ -7,6 +7,7 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * Replace `slotsFor` and `book` (in data.ts) with requests to your server.
  */
+import { downloadFile } from '../../utils/download';
 import { type BookingData, book, isWeekend, longDate, nextWorkday, slotsFor } from './data';
 
 type Field = HTMLElement & { value: string; error?: string; focus(): void };
@@ -93,11 +94,7 @@ export function setup(root: HTMLElement, data: BookingData): () => void {
       const pad = (n: number) => `${n}`.padStart(2, '0');
       const end = `${calendar.value.replaceAll('-', '')}T${pad(until.getHours())}${pad(until.getMinutes())}00`;
       const file = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lumen//Booking//EN', 'BEGIN:VEVENT', `UID:${reference}@lumen.example`, `DTSTART:${start}`, `DTEND:${end}`, `SUMMARY:${chosen().label} with Lumen`, `DESCRIPTION:Reference ${reference}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
-      const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([file], { type: 'text/calendar' })), download: `lumen-${reference}.ics` });
-      link.click();
-      // Kept for a minute: Firefox reads a download's blob after the click returns (late on a busy machine), and a
-      // URL revoked before then fails the download with an InvalidStateError.
-      setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+      downloadFile(`lumen-${reference}.ics`, file, 'text/calendar');
     }
   }, on);
 

@@ -8,6 +8,7 @@
  */
 import type { PmChart } from '../../components/chart';
 import { toast } from '../../toast';
+import { downloadCsv } from '../../utils/download';
 import type { DashboardData, PeriodId } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
 
@@ -85,15 +86,7 @@ export function setup(root: HTMLElement, data: DashboardData): () => void {
   /* ---- Export: the series on the chart as a CSV file ---- */
   const exportCsv = () => {
     const p = data.periods[period];
-    const lines = ['Period,Revenue,Orders', ...p.labels.map((label, i) => `${label},${p.revenue[i]},${p.orders[i]}`)];
-    const url = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-    const link = Object.assign(document.createElement('a'), { href: url, download: `overview-${period}.csv` });
-    document.body.append(link);
-    link.click();
-    link.remove();
-    // Kept for a minute: Firefox reads a download's blob after the click returns (late on a busy machine), and a
-    // URL revoked before then fails the download with an InvalidStateError.
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    downloadCsv(`overview-${period}.csv`, p.labels.map((label, i) => ({ Period: label, Revenue: p.revenue[i], Orders: p.orders[i] })));
     toast({ title: 'Export started', description: `${p.label}: ${p.labels.length} rows.` });
   };
 

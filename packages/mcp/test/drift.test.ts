@@ -368,3 +368,14 @@ describe('the site address', () => {
     expect(out ? out.split('\n') : [], 'Write https://www.prismora.design: the bare domain only redirects to it.').toEqual([]);
   });
 });
+
+describe('one helper for each job', () => {
+  /** Files (outside the tests) whose text matches `pattern`, a git grep regular expression. */
+  const filesWith = (pattern: string) => Bun.spawnSync(['git', 'grep', '-l', '-E', pattern, '--', 'packages', 'apps', 'tools', ':!*.test.ts', ':!**/test/**', ':!packages/elements/src/patterns/sources.ts'], { cwd: ROOT }).stdout.toString().trim().split('\n').filter(Boolean).sort();
+
+  test('a file is saved by utils/download', () => {
+    // file-upload makes object URLs for the previews of files it was given, not to save one.
+    expect(filesWith('createObjectURL'), 'Save a file with downloadFile / downloadCsv / downloadJson of packages/elements/src/utils/download.ts instead of making the link yourself.')
+      .toEqual(['packages/elements/src/components/file-upload.ts', 'packages/elements/src/utils/download.ts']);
+  });
+});

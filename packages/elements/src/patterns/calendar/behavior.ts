@@ -10,6 +10,7 @@ import type { PmDialog } from '../../components/dialog';
 import type { PmScheduler } from '../../components/scheduler';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
+import { downloadFile } from '../../utils/download';
 import { type CalendarData, type CalendarEvent, upcoming, when } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
 
@@ -109,11 +110,7 @@ export function setup(root: HTMLElement, data: CalendarData): () => void {
     const stamp = (iso: string) => iso.replace(/[-:]/g, '').slice(0, 13).padEnd(13, '0').concat('00');
     const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lumen//Calendar//EN', ...events.filter((e) => shown.has(e.calendar)).flatMap((e) => [
       'BEGIN:VEVENT', `UID:${e.id}@lumen.example`, `SUMMARY:${e.title}`, `DTSTART:${stamp(String(e.start))}`, `DTEND:${stamp(String(e.end))}`, ...(e.where ? [`LOCATION:${e.where}`] : []), 'END:VEVENT']), 'END:VCALENDAR'];
-    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/calendar' })), download: 'calendar.ics' });
-    link.click();
-    // Kept for a minute: Firefox reads a download's blob after the click returns (late on a busy machine), and a
-    // URL revoked before then fails the download with an InvalidStateError.
-    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+    downloadFile('calendar.ics', lines.join('\r\n'), 'text/calendar');
   };
 
   /* ---- Buttons ---- */

@@ -8,18 +8,11 @@
  */
 import type { PmDialog } from '../../components/dialog';
 import { toast } from '../../toast';
+import { downloadFile } from '../../utils/download';
 import { type InvoiceData, invoiceText } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
 
 type Field = HTMLElement & { value: string; error?: string; checked?: boolean; focus(): void };
-
-function save(name: string, content: string, type: string): void {
-  const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([content], { type })), download: name });
-  link.click();
-  // Kept for a minute: Firefox reads a download's blob after the click returns (late on a busy machine), and a
-  // URL revoked before then fails the download with an InvalidStateError.
-  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
-}
 
 export function setup(root: HTMLElement, data: InvoiceData): () => void {
   // The shell around the page: workspace switcher and command palette.
@@ -55,7 +48,7 @@ export function setup(root: HTMLElement, data: InvoiceData): () => void {
   /* ---- Buttons ---- */
   const actions: Record<string, () => void> = {
     print: () => window.print(),
-    download: () => save(`${data.invoice.number}.txt`, invoiceText(data, paid), 'text/plain;charset=utf-8'),
+    download: () => downloadFile(`${data.invoice.number}.txt`, invoiceText(data, paid)),
     send: () => dialog.show(),
     'close-send': () => void dialog.close(),
     'save-send': send,

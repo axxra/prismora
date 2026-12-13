@@ -15,6 +15,7 @@ import type { PmFilterBar } from '../../components/filter-bar';
 import type { PmTree } from '../../components/tree';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
+import { downloadFile } from '../../utils/download';
 import { type Entry, type FilesData, type Folder, type StoredFile, bytes, entries } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
 
@@ -144,11 +145,7 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
 
   /* ---- Opening: a folder opens, a file downloads ---- */
   const download = (file: StoredFile) => {
-    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([`${file.name}, ${bytes(file.size)}`], { type: 'text/plain' })), download: file.name });
-    link.click();
-    // Kept for a minute: Firefox reads a download's blob after the click returns (late on a busy machine), and a
-    // URL revoked before then fails the download with an InvalidStateError.
-    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+    downloadFile(file.name, `${file.name}, ${bytes(file.size)}`);
   };
   const open = (id: string) => { if (folderOf(id)) go(id); else { const f = files.find((x) => x.id === id); if (f) download(f); } };
   table.addEventListener('pm-row-click', (e) => open(e.detail.row.id), on);

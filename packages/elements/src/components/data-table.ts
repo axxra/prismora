@@ -23,6 +23,7 @@ import { ListPicker, type ListPickerConfig } from '../list-picker';
 import listboxCss from '../styles/listbox';
 import sheetCss from '../styles/sheet';
 import { elementLocale } from '../locale';
+import { downloadCsv } from '../utils/download';
 import type { TransitionName } from '../transition';
 
 export type { Row, SortState, SortDirection } from '../table-core';
@@ -783,14 +784,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     // Not silently: the toolbar says how many selected rows the file leaves out.
     this.#exportNote = missing.length ? this.#t('exportMissing', { n: missing.length }) : '';
     this.requestUpdate();
-    const url = URL.createObjectURL(new Blob(['\uFEFF', toCsv(this.visibleColumns, rows)], { type: 'text/csv;charset=utf-8' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    // Kept for a minute: Firefox reads a download's blob after the click returns (late on a busy machine), and a
-    // URL revoked before then fails the download with an InvalidStateError.
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    downloadCsv(filename, toCsv(this.visibleColumns, rows));
   }
 
   /* ---------------- Layout measurement (frozen columns, pinned rows) ---------------- */

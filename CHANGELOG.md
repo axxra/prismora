@@ -275,6 +275,12 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   the newest release; a place further down than that page is long could not be reached, the entry kept the place
   that could, and the page then restored that one (Firefox: 1548 px instead of 3321). The page now goes back to the
   place the entry had when Back was pressed.
+- Every download, in the elements, the templates and the theme generator, is saved by `downloadFile` /
+  `downloadCsv` of `@prismora/elements/utils/download`, which now also takes CSV text made already. So the wallet's
+  statement and the dashboard's export start with the byte-order mark Excel needs for accents, and the wallet's
+  cells go through the same formula guard as every other CSV (a description starting with `=` is not run as a
+  formula). `pm-data-table`'s `exportCsv()` puts its link in the document before clicking it, as browsers that
+  ignore a click on a detached link require, and adds `.csv` to a file name without it.
 
 ## 0.9.0 (2026-12-12)
 

@@ -41,9 +41,13 @@ export function downloadFile(name: string, content: string | Blob, type = 'text/
 /** Byte-order mark, written as a code so no editor can strip it from this file. */
 const BOM = String.fromCharCode(0xfeff);
 
-/** Save rows as a CSV file. A byte-order mark is added so Excel reads accents and non-Latin text correctly. */
-export function downloadCsv<T extends object>(name: string, rows: readonly T[], columns?: (keyof T | CsvColumn<T>)[]): boolean {
-  return downloadFile(name.endsWith('.csv') ? name : `${name}.csv`, `${BOM}${toCsv(rows, columns)}`, 'text/csv;charset=utf-8');
+/**
+ * Save rows, or CSV text made already, as a CSV file. A byte-order mark is added so Excel reads accents and
+ * non-Latin text correctly.
+ */
+export function downloadCsv<T extends object>(name: string, rows: readonly T[] | string, columns?: (keyof T | CsvColumn<T>)[]): boolean {
+  const text = typeof rows === 'string' ? rows : toCsv(rows, columns);
+  return downloadFile(name.endsWith('.csv') ? name : `${name}.csv`, `${BOM}${text}`, 'text/csv;charset=utf-8');
 }
 
 /** Save a value as an indented JSON file. */
