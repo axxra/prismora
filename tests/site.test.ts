@@ -1026,6 +1026,11 @@ describe('site', () => {
       expect(links).toContain('Attributes');
       // Only the page's own sections, never the title of a sheet or a popover.
       expect(links).not.toContain('Props');
+      // The section being read is the one a link to it lands on (Prismora's followHeadings), then the next one.
+      expect(await wide.page.locator('.site-doc-toc .pm-nav-link[aria-current="location"]').allInnerTexts()).toEqual([links[0] ?? '']);
+      await wide.page.evaluate(() => document.getElementById('attributes')?.scrollIntoView());
+      await wide.page.waitForFunction(() => document.querySelector('.site-doc-toc .pm-nav-link[aria-current="location"]')?.textContent?.trim() === 'Attributes');
+      expect(wide.errors).toEqual([]);
     } finally { await wide.close(); }
     const phone = await open('/components/button', true);
     try {

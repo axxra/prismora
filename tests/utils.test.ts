@@ -261,3 +261,25 @@ test('followHeadings: the link of the section being read is aria-current, by whe
   expect(await current()).toEqual(['Three:location']);
   await page.evaluate(() => scrollTo(0, 0));
 });
+
+test('followHeadings: inside a scrolling container, and onChange instead of marking the links', async () => {
+  const seen = await page.evaluate(async () => {
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;inset:0;overflow:auto;background:white';
+    box.innerHTML = '<nav id="box-toc"><a href="#b1">B1</a><a href="#b2">B2</a></nav><h2 id="b1">B1</h2><div style="height:900px"></div><h2 id="b2">B2</h2><div style="height:2000px"></div>';
+    document.body.append(box);
+    const toc = box.querySelector('nav')!;
+    const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const ids: string[] = [];
+    const offMark = u.followHeadings(toc);
+    const offTell = u.followHeadings(toc, { onChange: (id) => ids.push(id) });
+    const before = toc.querySelector('[aria-current]')?.textContent;
+    document.getElementById('b2')!.scrollIntoView();
+    await frames();
+    const after = toc.querySelector('[aria-current]')?.textContent;
+    offMark(); offTell(); box.remove();
+    return { before, after, ids };
+  });
+  // The page did not scroll, the container did: the mark still follows it, and onChange is told each change.
+  expect(seen).toEqual({ before: 'B1', after: 'B2', ids: ['b1', 'b2'] });
+});

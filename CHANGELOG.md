@@ -239,6 +239,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - `SIZES` and `VARIANTS` (`@prismora/elements/base`): the values of the shared `size` and `variant` attributes, as
   lists; `Size` and `Variant` are their types, and llms.txt and the AI docs write them from these lists.
   <!-- docs: none, the docs already list these values and now read them from here -->
+- `followHeadings` (`@prismora/elements/utils/dom`) also follows a scrolling container the page sits in, and takes
+  `onChange` to be told the id of the section being read instead of having the links marked (a framework that draws
+  `aria-current` itself). The article and docs templates use it, so their contents mark the section a link to it
+  lands on, as the docs site does.
 
 ### Page patterns without sizes of your own
 - Loading shapes for an article or a card: `.pm-skeleton` takes `data-shape="heading"` (a line at the title size,

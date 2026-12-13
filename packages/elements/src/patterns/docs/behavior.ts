@@ -9,6 +9,7 @@
  */
 import type { PmDrawer } from '../../components/drawer';
 import { toast } from '../../toast';
+import { followHeadings } from '../../utils/dom';
 import type { DocsData } from './data';
 
 type Field = HTMLElement & { value: string; error?: string; focus(): void };
@@ -44,20 +45,9 @@ export function setup(root: HTMLElement, data: DocsData): () => void {
   const menu = ref<PmDrawer>('menu');
   ref('menu-nav').addEventListener('click', (e) => { if ((e.target as Element).closest('pm-nav-item[href]')) void menu.close(); }, on);
 
-  /* ---- On this page follows the scroll position ---- */
+  /* ---- On this page follows the scroll position: the section scrolled up to where its link lands ---- */
   const body = ref('body');
-  const links = [...ref('toc').querySelectorAll<HTMLAnchorElement>('a[href^="#"]')];
-  const headings = data.sections.map((section) => body.querySelector<HTMLElement>(`#${section.id}`));
-  const follow = () => {
-    // The section being read is the last heading above the upper third of the screen.
-    let current = 0;
-    headings.forEach((heading, i) => { if (heading && heading.getBoundingClientRect().top < innerHeight / 3) current = i; });
-    links.forEach((link, i) => { if (i === current) link.setAttribute('aria-current', 'location'); else link.removeAttribute('aria-current'); });
-  };
-  // Capture, so it also follows a scrolling container the page may sit in.
-  document.addEventListener('scroll', follow, { passive: true, capture: true, signal: off.signal });
-  addEventListener('resize', follow, on);
-  follow();
+  const stopFollowing = followHeadings(ref('toc'));
 
   /* ---- Version: an older one is announced above the page ---- */
   const version = ref<Field>('version');
@@ -96,5 +86,5 @@ export function setup(root: HTMLElement, data: DocsData): () => void {
     if (button) actions[button.dataset['action']!]?.();
   }, on);
 
-  return () => off.abort();
+  return () => { stopFollowing(); off.abort(); };
 }

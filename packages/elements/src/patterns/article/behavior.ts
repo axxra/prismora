@@ -7,6 +7,7 @@
  * In a real site liking and subscribing are requests to your server.
  */
 import { toast } from '../../toast';
+import { followHeadings } from '../../utils/dom';
 import type { ArticleData } from './data';
 
 type Field = HTMLElement & { value: string; error?: string; focus(): void };
@@ -17,18 +18,14 @@ export function setup(root: HTMLElement, data: ArticleData): () => void {
   const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
 
   /* ---- Table of contents and reading progress follow the scroll position ---- */
+  // The section being read: the last heading scrolled up to where its link lands.
+  const stopFollowing = followHeadings(ref('toc'));
   const body = ref('body');
-  const links = [...ref('toc').querySelectorAll<HTMLAnchorElement>('a[href^="#"]')];
-  const headings = data.sections.map((section) => body.querySelector<HTMLElement>(`#${section.id}`));
   const progress = ref<HTMLElement & { value: number }>('progress');
   const follow = () => {
     const box = body.getBoundingClientRect();
     const read = Math.max(0, Math.min(1, (innerHeight * 0.5 - box.top) / Math.max(1, box.height)));
     progress.value = Math.round(read * 100);
-    // The section being read is the last heading above the upper third of the screen.
-    let current = 0;
-    headings.forEach((heading, i) => { if (heading && heading.getBoundingClientRect().top < innerHeight / 3) current = i; });
-    links.forEach((link, i) => { if (i === current) link.setAttribute('aria-current', 'location'); else link.removeAttribute('aria-current'); });
   };
   // Capture, so it also follows a scrolling container the page may sit in.
   document.addEventListener('scroll', follow, { passive: true, capture: true, signal: off.signal });
@@ -56,5 +53,5 @@ export function setup(root: HTMLElement, data: ArticleData): () => void {
   }, on);
   email.addEventListener('pm-input', () => { if (email.error) email.error = ''; }, on);
 
-  return () => off.abort();
+  return () => { stopFollowing(); off.abort(); };
 }

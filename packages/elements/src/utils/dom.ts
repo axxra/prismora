@@ -140,12 +140,17 @@ export function inView(el: Element, fn: (visible: boolean, entry: IntersectionOb
 export interface FollowHeadingsOptions {
   /** More room at the top, in pixels, on top of each heading's own `scroll-margin-top` (where a link to it lands). */
   offset?: number | undefined;
+  /**
+   * Called with the id of the section being read each time it changes. Given, the links are left as they are: draw
+   * the mark yourself (a framework that renders `aria-current` from state).
+   */
+  onChange?: ((id: string) => void) | undefined;
 }
 /**
  * Mark the link of a table of contents (`.pm-toc`) whose section is being read: `aria-current="location"` on the
  * `a[href="#id"]` of the last heading scrolled up to where a link to it lands (its `scroll-margin-top`), the first one
  * before that, and the last one the page can show once it can scroll no further. Links to ids the page lacks are
- * left alone.
+ * left alone. It follows the page and any scrolling container the page sits in.
  */
 export function followHeadings(toc: ParentNode, options: FollowHeadingsOptions = {}): () => void {
   if (!hasDom()) return noop;
@@ -171,6 +176,7 @@ export function followHeadings(toc: ParentNode, options: FollowHeadingsOptions =
     }
     if (!current || current.link === shown) return;
     shown = current.link;
+    if (options.onChange) { options.onChange(current.target.id); return; }
     for (const p of pairs) {
       if (p === current) p.link.setAttribute('aria-current', 'location');
       else p.link.removeAttribute('aria-current');
@@ -181,12 +187,13 @@ export function followHeadings(toc: ParentNode, options: FollowHeadingsOptions =
   const resized = () => { measure(); later(); };
   measure();
   mark();
-  addEventListener('scroll', later, { passive: true });
+  // In the capture phase: a scroll of the page reaches the document, and so does one of a container it sits in.
+  document.addEventListener('scroll', later, { passive: true, capture: true });
   addEventListener('resize', resized, { passive: true });
   addEventListener('hashchange', later);
   return () => {
     cancelAnimationFrame(frame);
-    removeEventListener('scroll', later);
+    document.removeEventListener('scroll', later, { capture: true });
     removeEventListener('resize', resized);
     removeEventListener('hashchange', later);
   };
