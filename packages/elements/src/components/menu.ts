@@ -17,6 +17,8 @@ export interface PmMenuEvents { 'pm-select': { item: HTMLElement; checked?: bool
  * A submenu is a nested `<pm-menu id="x">` opened by an item with `popovertarget="x"`: it opens on hover, click and
  * Arrow Right, and closes with Arrow Left or Escape. An item with `disabled` or `aria-disabled="true"` (the one a
  * link can carry) is passed by the keys and does nothing when pressed: a disabled link does not follow its address.
+ * A menu of links to places (versions, languages) marks the one you are in with `aria-current` on its link: accent
+ * text and a check mark after it, in the element and in the plain-HTML `.pm-menu`.
  * @attr {boolean} mobile - Native mobile pattern on phones: opens as a swipeable bottom sheet (inherits from ancestors such as `<html mobile>`; `mobile="false"` opts out).
  * @tag pm-menu
  * @slot - Menu items: `<button role="menuitem">`, `<a role="menuitem">`, `<hr>` separators, nested `<pm-menu>` submenus.

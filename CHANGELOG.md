@@ -6,6 +6,8 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 ## Unreleased
 
 ### Elements
+- `.pm-menu`: a link with `aria-current` (the version, language or workspace you are in) is drawn in the accent's
+  text with a check mark after it.
 - `.pm-docs`: a docs page's layout (page list from 50rem, the article, a table of contents from 72rem, the asides
   sticking under the header, `.pm-docs-open` for the phone's button); `.pm-prose[data-divided]` and `.pm-anchor`
   (heading links); `.pm-site-nav[data-current="accent"]`; a `.pm-nav` in a sheet gets rows for a thumb

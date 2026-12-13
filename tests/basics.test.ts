@@ -470,6 +470,10 @@ describe('basics', () => {
     const rule = await tab.evaluate(() => { const h = document.getElementById('two')!; const cs = getComputedStyle(h); return { width: cs.borderTopWidth, left: h.querySelector('.pm-anchor')!.getBoundingClientRect().right <= h.getBoundingClientRect().left + 1 }; });
     expect(rule).toEqual({ width: '1px', left: true });
     expect(await tab.evaluate(() => getComputedStyle(document.querySelector('.pm-site-nav [aria-current]')!).color)).toBe(await tab.evaluate(() => { const p = document.createElement('p'); p.style.color = 'var(--pm-color-accent-text)'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; }));
+    // A menu of places marks the one you are in: accent text and a check after it.
+    await tab.click('.pm-picker-trigger');
+    const marks = await tab.evaluate(() => ['v-now', 'v-old'].map((id) => getComputedStyle(document.getElementById(id)!, '::after').maskImage !== 'none'));
+    expect(marks).toEqual([true, false]);
     await ctx.close();
   });
 
