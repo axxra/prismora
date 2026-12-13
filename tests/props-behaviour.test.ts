@@ -26,6 +26,8 @@ const ELSEWHERE: Record<string, [file: string, title: string]> = {
   '*.mobile': ['props.test.ts', '`mobile="false"` keeps an element out of the phone patterns'],
   'pm-app.tablet-nav': ['app.test.ts', 'tablet-nav="sidebar" and "drawer" choose other navigation'],
   'pm-app.detail-open': ['app.test.ts', 'the detail pane is a third column and keeps focus where it was'],
+  'pm-app.transition': ['transitions.test.ts', 'a page change moves by the transition of the app, unless it names its own; none changes it at once'],
+  'pm-toaster.transition': ['transitions.test.ts', 'the transition of a toaster is that of every toast it shows, and the one a toast names wins'],
   'pm-carousel.autoplay': ['components.test.ts', 'carousel autoplay: moves on, Play / Pause with icons, stops on keyboard focus, Home / End, off with reduced motion'],
   'pm-carousel.paused': ['components.test.ts', 'carousel autoplay: moves on, Play / Pause with icons, stops on keyboard focus, Home / End, off with reduced motion'],
   'pm-carousel.pause-label': ['components.test.ts', 'carousel autoplay: moves on, Play / Pause with icons, stops on keyboard focus, Home / End, off with reduced motion'],

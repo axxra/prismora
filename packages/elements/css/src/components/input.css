@@ -1,5 +1,8 @@
 /* Input */
 @layer pm.components {
+  /* State and press (motion.css's words): colours change smoothly, and it gives a little when pressed. */
+  :where(.pm-input-action) { transition: var(--pm-transition-state), var(--pm-transition-press); }
+  :where(.pm-input-action):where(:active):where(:not(:disabled, [aria-disabled="true"])) { scale: var(--pm-press-scale); }
   /* ---------- Text inputs & textarea ---------- */
   :where(.pm-input, .pm-select) {
     --_h: var(--pm-control-height-md);

@@ -1,5 +1,6 @@
 import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
 import { byId } from '../id-ref';
+import transitionCss from '../styles/transition';
 import popoverCss from '../styles/popover';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
 
@@ -104,7 +105,7 @@ const MENUBAR_ATTRS = { label: String } as const;
 export interface PmMenubar extends AttributeProps<typeof MENUBAR_ATTRS>, ContextProps {}
 attributeProperties(PmMenubar, MENUBAR_ATTRS);
 contextAttributes(PmMenubar);
-defineElement('pm-menubar', PmMenubar, [popoverCss]);
+defineElement('pm-menubar', PmMenubar, [transitionCss, popoverCss]);
 
 declare global {
   interface HTMLElementTagNameMap {

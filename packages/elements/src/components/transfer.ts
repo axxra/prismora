@@ -2,6 +2,7 @@ import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { defineElement } from '../base';
 import { FieldValidity } from '../field-validity';
 import { PmFieldElement, toList } from './field-element';
+import transitionCss from '../styles/transition';
 import buttonCss from '../styles/button';
 import fieldCss from '../styles/field';
 import inputCss from '../styles/input';
@@ -26,7 +27,7 @@ export interface PmTransferEvents { 'pm-change': { value: string; values: string
  */
 export class PmTransfer extends PmFieldElement<PmTransferEvents> {
   static override componentName = 'transfer';
-  static override styles = [...PmFieldElement.styles, fieldCss, inputCss, buttonCss, listboxCss, pickersCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
+  static override styles = [...PmFieldElement.styles, transitionCss, fieldCss, inputCss, buttonCss, listboxCss, pickersCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
   static override properties: PropertyDeclarations = {
     options: { type: Array }, value: {}, name: { reflect: true }, label: {}, hint: {}, error: {},
     required: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true }, searchable: { type: Boolean },

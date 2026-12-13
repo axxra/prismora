@@ -38,4 +38,20 @@
     }
     &:where([data-fits]) :where(.pm-collapsible-trigger) { display: none; }
   }
+  /* A transition other than expand (motion.css): the height changes at once and the content moves in and out. */
+  :is(.pm-collapsible):is([data-transition]:not([data-transition="expand"]), [transition]:not([transition="expand"])) {
+    & :where(.pm-collapsible-body) { transition: none; }
+    /* Closing (data-closing): open until the content has left. */
+    &[data-closing] :where(.pm-collapsible-body) { grid-template-rows: 1fr; }
+    & :where(.pm-collapsible-inner) {
+      opacity: var(--_t-out-op); translate: var(--_t-out-tr); scale: var(--_t-out-sc);
+      transform-origin: var(--_t-origin, top);
+      transition: var(--_t-out-list), visibility 0s calc(max(var(--_t-d-out-f), var(--_t-d-out)) + var(--_t-hold));
+    }
+    &:where([data-open]:not([data-closing])) :where(.pm-collapsible-inner) {
+      opacity: 1; translate: 0 0; scale: 1;
+      transition: var(--_t-in-list), visibility 0s;
+      animation: pm-t-enter max(var(--_t-d-in-f), var(--_t-d-in)) var(--_t-e-in) backwards;
+    }
+  }
 }

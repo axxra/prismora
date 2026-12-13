@@ -5,6 +5,7 @@ import { defineElement } from '../base';
 import { deprecated } from '../deprecate';
 import { attachBelow, hidePopup, showPopup } from '../floating';
 import { enableSheetDrag } from '../sheet';
+import transitionCss from '../styles/transition';
 import sheetCss from '../styles/sheet';
 import colorPickerCss from '../styles/color-picker';
 import inputCss from '../styles/input';
@@ -65,7 +66,7 @@ type EyeDropperCtor = new () => { open(): Promise<{ sRGBHex: string }> };
  */
 export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
   static override componentName = 'color-picker';
-  static override styles = [...PmFormControl.styles, inputCss, listboxCss, sheetCss, colorPickerCss, css`
+  static override styles = [...PmFormControl.styles, transitionCss, inputCss, listboxCss, sheetCss, colorPickerCss, css`
     .pm-input-group > .pm-input { padding-inline-start: 2.75rem; font-family: var(--pm-font-mono); text-transform: lowercase; }
     .swatch-btn { position: absolute; inset-inline-start: .375rem; inline-size: 1.75rem; block-size: 1.75rem; }
     /* The swatch in the field stays small; its target grows to the touch size on touch screens. */

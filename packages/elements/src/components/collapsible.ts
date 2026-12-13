@@ -1,5 +1,6 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
+import transitionCss from '../styles/transition';
 import collapsibleCss from '../styles/collapsible';
 import { Presence, type TransitionEvents, type TransitionName } from '../transition';
 
@@ -28,7 +29,7 @@ export interface PmCollapsibleEvents extends TransitionEvents { 'pm-toggle': { o
  */
 export class PmCollapsible extends PmElement<PmCollapsibleEvents> {
   static override componentName = 'collapsible';
-  static override styles = [...PmElement.styles, collapsibleCss, css`:host { display: block; }`];
+  static override styles = [...PmElement.styles, transitionCss, collapsibleCss, css`:host { display: block; }`];
   static override properties: PropertyDeclarations = {
     open: { type: Boolean, reflect: true }, heading: {}, disabled: { type: Boolean, reflect: true },
     previewSize: { attribute: 'preview-size' }, moreLabel: { attribute: 'more-label' }, lessLabel: { attribute: 'less-label' },
@@ -116,7 +117,7 @@ export class PmCollapsible extends PmElement<PmCollapsibleEvents> {
         ? html`<span>${this.open ? (this.lessLabel ?? 'Show less') : (this.moreLabel ?? 'Show more')}</span>`
         : html`<slot name="trigger">${this.heading}</slot>`}<svg class="pm-collapsible-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>`;
     const body = html`<div class="pm-collapsible-body" id="body" part="content"><div class="pm-collapsible-inner" ?inert=${!preview && !this.open} @focusin=${this.#focusIn}><slot></slot></div></div>`;
-    return html`<div class="pm-collapsible" ?data-open=${this.open || this.#leaving} data-transition=${this.transition ?? nothing} ?data-preview=${preview} ?data-fits=${preview && this._fits}
+    return html`<div class="pm-collapsible" ?data-open=${this.open || this.#leaving} data-transition=${this.transition ?? 'expand'} ?data-preview=${preview} ?data-fits=${preview && this._fits}
       style=${preview ? `--_preview:${this.previewSize}` : nothing}>${preview ? [body, trigger] : [trigger, body]}</div>`;
   }
 }

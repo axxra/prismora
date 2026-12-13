@@ -95,6 +95,7 @@ export default function TransitionsPage() {
 <pm-accordion transition="fade">…</pm-accordion>        <!-- its items, unless one sets its own -->
 <pm-toaster transition="scale"></pm-toaster>          <!-- every toast; toast({ transition }) for one -->
 <details class="pm-details" data-transition="slide-down">…</details>`} />
+<p class="s-transitions-page">The choices are in <code>prismora.css</code> and <code>core.css</code>, and each element that opens and closes carries them. A page that loads <code>foundation.css</code> and single component sheets adds <code>components/transition.css</code> for plain markup.</p>
 <h2 class="s-transitions-page" id="tuning">Tuning one instance</h2>
 <table class="pm-table s-transitions-page"><thead><tr><th>Custom property</th><th>What it sets</th></tr></thead>
 <tbody>{each(PROPS, ([p, d]) => (<><tr><td><code>{p}</code></td><td>{d}</td></tr></>))}</tbody></table>

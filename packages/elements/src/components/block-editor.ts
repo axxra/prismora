@@ -1,5 +1,6 @@
 import { nextId, SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
+import transitionCss from '../styles/transition';
 import blockEditorCss from '../styles/block-editor';
 import buttonCss from '../styles/button';
 import fieldCss from '../styles/field';
@@ -1477,7 +1478,7 @@ export interface PmBlockEditor extends AttributeProps<typeof BLOCK_EDITOR_ATTRS>
 attributeProperties(PmBlockEditor, BLOCK_EDITOR_ATTRS);
 contextAttributes(PmBlockEditor);
 
-defineElement('pm-block-editor', PmBlockEditor, [fieldCss, inputCss, buttonCss, listboxCss, blockEditorCss]);
+defineElement('pm-block-editor', PmBlockEditor, [transitionCss, fieldCss, inputCss, buttonCss, listboxCss, blockEditorCss]);
 
 declare global {
   interface HTMLElementTagNameMap {

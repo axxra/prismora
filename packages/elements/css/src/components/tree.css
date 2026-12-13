@@ -1,5 +1,8 @@
 /* Tree view — <ul class="pm-tree" role="tree"><li role="treeitem" aria-expanded>…</li></ul> */
 @layer pm.components {
+  /* State and press (motion.css's words): colours change smoothly, and it gives a little when pressed. */
+  :where(.pm-tree-row) { transition: var(--pm-transition-state), var(--pm-transition-press); }
+  :where(.pm-tree-row):where(:active):where(:not(:disabled, [aria-disabled="true"])) { scale: var(--pm-press-scale-sm); }
   :where(.pm-tree) { margin: 0; padding: 0; list-style: none; font-size: var(--pm-font-size-sm); }
   :where(.pm-tree-row) {
     display: flex;

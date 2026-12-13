@@ -1,5 +1,8 @@
 /* Button — <button class="pm-button" data-variant="solid|soft|outline|ghost|link" data-tone data-size> */
 @layer pm.components {
+  /* State and press (motion.css's words): colours change smoothly, and it gives a little when pressed. */
+  :where(.pm-search-trigger) { transition: var(--pm-transition-state), var(--pm-transition-press); }
+  :where(.pm-search-trigger):where(:active):where(:not(:disabled, [aria-disabled="true"])) { scale: var(--pm-press-scale); }
   :where(.pm-button) {
     --_h: var(--pm-control-height-md);
     --_px: calc(var(--pm-space-4) * var(--pm-density, 1));

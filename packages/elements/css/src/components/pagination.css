@@ -3,6 +3,9 @@
    then landed on every page: the old name is deprecated and still drawn as a page button, but only inside a
    .pm-pagination, so a page that uses the layout class is left alone. Remove it in the next major. */
 @layer pm.components {
+  /* State and press (motion.css's words): colours change smoothly, and it gives a little when pressed. */
+  :where(.pm-page-btn) { transition: var(--pm-transition-state), var(--pm-transition-press); }
+  :where(.pm-page-btn):where(:active):where(:not(:disabled, [aria-disabled="true"])) { scale: var(--pm-press-scale); }
   :where(.pm-pagination) {
     display: flex;
     flex-wrap: wrap;

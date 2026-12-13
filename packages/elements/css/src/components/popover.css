@@ -1,5 +1,8 @@
 /* Popover */
 @layer pm.components {
+  /* State and press (motion.css's words): colours change smoothly, and it gives a little when pressed. */
+  :where(.pm-menu-item, .pm-menu :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"])) { transition: var(--pm-transition-state), var(--pm-transition-press); }
+  :where(.pm-menu-item, .pm-menu :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"])):where(:active):where(:not(:disabled, [aria-disabled="true"])) { scale: var(--pm-press-scale-sm); }
   /* ---------- Popover & menu ---------- */
   :where(.pm-popover, .pm-menu) {
     padding: var(--pm-space-3);

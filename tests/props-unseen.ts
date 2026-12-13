@@ -37,6 +37,8 @@ export const UNSEEN: [reason: string, attributes: string][] = [
     'code-block.variant code-block.sync'],
   ['Which countries the list offers: it shows in the list, which opens on a click.',
     'phone-input.countries'],
+  ['How toasts and page changes come and go: a still picture shows them before or after. tests/transitions.test.ts plays them.',
+    'toaster.transition app.transition'],
   ['The app shell at one width, or with a detail pane: tests/app.test.ts lays it out at phone, tablet and desktop widths.',
     'app.tablet-nav app.detail-open'],
 ];

@@ -51,6 +51,10 @@ const HOLDS = new Set(['display', 'overlay', 'content-visibility', 'visibility']
 /** Longest a close waits on the stylesheet or the app before it goes on. */
 const LIMIT = 10_000;
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** The property a CSS transition moves ('' for any other animation). */
+const propertyOf = (a: Animation): string => ('transitionProperty' in a ? String(a.transitionProperty) : '');
+
 const frame = () => new Promise<void>((r) => {
   // A hidden tab draws no frames: a timer stands in.
   const t = setTimeout(r, 50);
@@ -62,6 +66,8 @@ interface Options {
   surface: () => Element | null | undefined;
   /** How it moves now: the instance's choice, or the role's. */
   name: () => TransitionName;
+  /** How long it also moves where script cannot see it, in ms (a details' ::details-content: {@link regionTime}). */
+  more?: () => number;
   /** Other parts whose transitions are part of the movement (a region's content). */
   parts?: () => Iterable<Element>;
 }
@@ -87,37 +93,20 @@ export class Presence {
     this.host.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
   }
 
-  /** What moves on the surface and its parts now, once its styles are up to date. */
+  /**
+   * What moves on the surface, inside it and on its pseudo-elements (::backdrop, ::details-content) now, once its
+   * styles are up to date; and what the app hands to `waitUntil`.
+   */
   async #settle(waits: PromiseLike<unknown>[]): Promise<void> {
     await frame();
     const surface = this.o.surface();
-    const targets = new Set<Element>([...(surface ? [surface] : []), ...(this.o.parts?.() ?? [])]);
-    const moving: Promise<unknown>[] = [];
-    for (const t of targets) {
-      for (const a of t.getAnimations?.() ?? []) {
-        const timing = a.effect?.getComputedTiming();
-        if (!timing || timing.iterations === Infinity) continue;
-        const prop = (a as Animation & { transitionProperty?: string }).transitionProperty;
-        if (prop && HOLDS.has(prop)) continue;
-        moving.push(ended(a));
-      }
+    const moving = [...waits];
+    for (const a of surface?.getAnimations?.({ subtree: true }) ?? []) {
+      if (a.effect?.getComputedTiming().iterations !== Infinity && !HOLDS.has(propertyOf(a))) moving.push(ended(a));
     }
-    // Pseudo-elements (::backdrop, ::details-content) of the surface move with it.
-    if (surface) {
-      for (const a of surface.getAnimations?.({ subtree: true }) ?? []) {
-        const effect = a.effect as KeyframeEffect | null;
-        if (effect?.target !== surface || !effect.pseudoElement) continue;
-        const prop = (a as Animation & { transitionProperty?: string }).transitionProperty;
-        if (prop && HOLDS.has(prop)) continue;
-        moving.push(ended(a));
-      }
-    }
-    // A details' region (::details-content) moves where script cannot see it (no getAnimations): its duration.
-    if (surface instanceof HTMLDetailsElement) {
-      const ms = longest(getComputedStyle(surface, '::details-content'));
-      if (ms > 0) moving.push(new Promise((r) => setTimeout(r, ms)));
-    }
-    await Promise.race([Promise.allSettled([...moving, ...waits]), new Promise((r) => setTimeout(r, LIMIT))]);
+    const more = this.o.more?.();
+    if (more) moving.push(sleep(more));
+    await Promise.race([Promise.allSettled(moving), sleep(LIMIT)]);
   }
 
   /** Call when the element has just been shown: fires the start, waits, fires the end (unless a close came first). */
@@ -186,26 +175,26 @@ export class Presence {
     this.closing = false;
     this.o.surface()?.removeAttribute('data-closing');
   }
+}
 
-  /**
-   * Follow a native popover (opened and closed by `popovertarget`, light dismiss, Escape or `showPopover()`): the
-   * events around each toggle. Returns the cleanup.
-   */
-  watchPopover(popover: HTMLElement, onShown?: () => void): () => void {
-    const before = (e: Event) => {
-      const next = (e as ToggleEvent).newState;
-      if (next === 'open') {
-        this.cancel();
-        popover.removeAttribute('data-settled');
-        // Shown once showPopover() returns: the start fires then, so a custom animation can play on it.
-        queueMicrotask(() => { if (popover.matches(':popover-open')) { onShown?.(); void this.opened(); } });
-      } else if (!this.#own) {
-        void this.hidden();
-      }
-    };
-    popover.addEventListener('beforetoggle', before);
-    return () => popover.removeEventListener('beforetoggle', before);
-  }
+/**
+ * Follow a native popover (opened and closed by `popovertarget`, light dismiss, Escape or `showPopover()`): the
+ * events of `presence` around each toggle. Returns the cleanup.
+ */
+export function watchPopover(presence: Presence, popover: HTMLElement, onShown?: () => void): () => void {
+  const before = (e: Event) => {
+    if ('newState' in e && e.newState === 'open') {
+      presence.cancel();
+      popover.removeAttribute('data-settled');
+      // Shown once showPopover() returns: the start fires then, so a custom animation can play on it.
+      queueMicrotask(() => { if (popover.matches(':popover-open')) { onShown?.(); void presence.opened(); } });
+    } else {
+      // A close the presence runs itself (it hides the popover) is not a second one: hidden() knows it.
+      void presence.hidden();
+    }
+  };
+  popover.addEventListener('beforetoggle', before);
+  return () => popover.removeEventListener('beforetoggle', before);
 }
 
 /**
@@ -230,7 +219,7 @@ export function originFrom(el: HTMLElement, trigger: Element | null | undefined)
  */
 export function followPopover(el: HTMLElement, role: TransitionName, trigger?: () => Element | null | undefined): () => void {
   const presence = new Presence(el, { surface: () => el, name: () => transitionName(el.getAttribute('transition')) ?? role });
-  return presence.watchPopover(el, () => { if (!el.hasAttribute('data-sheet')) originFrom(el, trigger?.()); else el.style.removeProperty('--pm-transition-origin'); });
+  return watchPopover(presence, el, () => { if (!el.hasAttribute('data-sheet')) originFrom(el, trigger?.()); else el.style.removeProperty('--pm-transition-origin'); });
 }
 
 /**
@@ -240,8 +229,11 @@ export function followPopover(el: HTMLElement, role: TransitionName, trigger?: (
 function ended(a: Animation): Promise<unknown> {
   const timing = a.effect?.getComputedTiming();
   const left = Number(timing?.endTime ?? 0) - Number(a.currentTime ?? 0);
-  return Promise.race([a.finished, new Promise((r) => setTimeout(r, Math.max(0, left) + 100))]);
+  return Promise.race([a.finished, sleep(Math.max(0, left) + 100)]);
 }
+
+/** How long a details' region (::details-content, which getAnimations() does not show) takes to open or close, in ms. */
+export const regionTime = (details: Element): number => longest(getComputedStyle(details, '::details-content'));
 
 /** The longest transition of a style that moves something (not one that only holds it on screen), in ms. */
 function longest(style: CSSStyleDeclaration): number {
@@ -288,7 +280,7 @@ export class PanelPresence {
     if (panel === this.#panel) return;
     this.#off?.();
     this.#panel = panel;
-    this.#off = this.presence.watchPopover(panel);
+    this.#off = watchPopover(this.presence, panel);
   }
   /** Stop following. */
   disconnect(): void { this.#off?.(); this.#off = undefined; this.#panel = undefined; }
@@ -297,11 +289,8 @@ export class PanelPresence {
 /** Run `fn` once what moves on `el` now has finished (its exit), or at once when nothing does. */
 export function afterExit(el: Element, fn: () => void): void {
   void frame().then(async () => {
-    const moving = el.getAnimations().filter((a) => {
-      const prop = (a as Animation & { transitionProperty?: string }).transitionProperty;
-      return prop !== undefined && !HOLDS.has(prop);
-    });
-    await Promise.race([Promise.allSettled(moving.map((a) => a.finished)), new Promise((r) => setTimeout(r, LIMIT))]);
+    const moving = el.getAnimations().filter((a) => propertyOf(a) && !HOLDS.has(propertyOf(a)));
+    await Promise.race([Promise.allSettled(moving.map(ended)), sleep(LIMIT)]);
     fn();
   });
 }

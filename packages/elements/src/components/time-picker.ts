@@ -5,6 +5,7 @@ import { defineElement } from '../base';
 import { deprecated } from '../deprecate';
 import { attachBelow, hidePopup, showPopup } from '../floating';
 import { enableSheetDrag } from '../sheet';
+import transitionCss from '../styles/transition';
 import sheetCss from '../styles/sheet';
 import inputCss from '../styles/input';
 import listboxCss from '../styles/listbox';
@@ -42,7 +43,7 @@ export interface PmTimePickerEvents extends PmFormControlEvents { 'pm-input': ne
  */
 export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
   static override componentName = 'time-picker';
-  static override styles = [...PmFormControl.styles, inputCss, listboxCss, sheetCss, timePickerCss, css`
+  static override styles = [...PmFormControl.styles, transitionCss, inputCss, listboxCss, sheetCss, timePickerCss, css`
     .pm-input-group > .pm-input { padding-inline-end: var(--pm-control-height-md); }
     .trigger { position: absolute; inset-inline-end: var(--pm-space-1); }
     .popup { padding: var(--pm-space-2); }

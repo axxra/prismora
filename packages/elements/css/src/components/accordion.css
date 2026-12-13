@@ -44,11 +44,12 @@
     &::details-content {
       block-size: 0;
       overflow: clip;
-      transition: block-size var(--_t-d-out) var(--_t-e-out), content-visibility calc(var(--_t-d-out) + var(--_t-hold)) allow-discrete;
+      /* The transition properties of motion.css where the element draws it; the motion tokens in plain markup. */
+      transition: block-size var(--_t-d-out, var(--pm-duration-move)) var(--_t-e-out, var(--pm-ease-standard)), content-visibility calc(var(--_t-d-out, var(--pm-duration-move)) + var(--_t-hold, 0s)) allow-discrete;
     }
     &[open]::details-content {
       block-size: auto;
-      transition: block-size var(--_t-d-in) var(--pm-transition-easing, var(--pm-ease-standard)), content-visibility var(--_t-d-in) allow-discrete;
+      transition: block-size var(--_t-d-in, var(--pm-duration-move)) var(--pm-transition-easing, var(--pm-ease-standard)), content-visibility var(--_t-d-in, var(--pm-duration-move)) allow-discrete;
     }
     &[data-settled]::details-content { transition: none; }
     & > :where(:not(summary)) {

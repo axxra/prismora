@@ -24,6 +24,9 @@ export interface ViewTransitionOptions {
   animate?: (transition: VT) => unknown;
 }
 
+/** The last transition started: only its end clears the markers. */
+let latest = 0;
+
 /**
  * Run `update` (your router's navigation, or any DOM change) inside a view transition.
  * `push` for going deeper, `pop` for going back, `tab` for moving between top-level sections.
@@ -34,17 +37,21 @@ export async function viewTransition(update: () => void | Promise<void>, kind: N
   const chosen = options.transition ?? transitionName(doc?.querySelector('pm-app')?.getAttribute('transition'));
   if (!doc?.startViewTransition || reducedMotion() || chosen === 'none') { await update(); return; }
   const root = doc.documentElement;
+  const mine = ++latest;
   root.dataset.pmNav = kind;
   if (chosen) root.dataset.pmTransition = chosen;
+  else delete root.dataset.pmTransition;
   const transition = doc.startViewTransition(update);
   if (chosen === 'custom' && options.animate) {
     const animate = options.animate;
     void transition.ready.then(() => animate(transition)).catch(() => {});
   }
-  // The markers stay until the animation ends, then go even if the transition was skipped or failed.
+  // The markers stay until the animation ends, then go even if the transition was skipped or failed; those of a
+  // later transition stay.
   const clear = () => {
-    if (root.dataset.pmNav === kind) delete root.dataset.pmNav;
-    if (chosen && root.dataset.pmTransition === chosen) delete root.dataset.pmTransition;
+    if (mine !== latest) return;
+    delete root.dataset.pmNav;
+    delete root.dataset.pmTransition;
   };
   transition.finished.then(clear, clear);
   // Skipped (another transition started, the tab hidden): `ready` rejects, and nothing waits on it.

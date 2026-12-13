@@ -1,5 +1,8 @@
 /* List — rows with leading media, text and trailing meta/actions */
 @layer pm.components {
+  /* State and press (motion.css's words): colours change smoothly, and it gives a little when pressed. */
+  :where(.pm-list-item:is(a, button, [role="option"], [tabindex])) { transition: var(--pm-transition-state), var(--pm-transition-press); }
+  :where(.pm-list-item:is(a, button, [role="option"])):where(:active):where(:not(:disabled, [aria-disabled="true"])) { scale: var(--pm-press-scale-sm); }
   :where(.pm-list) { display: grid; }
   :where(.pm-list[data-bordered]) { border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-surface); background: var(--pm-sf-bg); box-shadow: var(--pm-sf-region-shadow); overflow: hidden; padding: var(--pm-space-1); }
   :where(.pm-list-item) {

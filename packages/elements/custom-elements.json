@@ -824,7 +824,7 @@
               "kind": "field",
               "name": "#presence",
               "privacy": "private",
-              "default": "new Presence(this, { surface: () => this.renderRoot?.querySelector('details'), name: () => this.#chosen ?? 'expand', parts: () => this.renderRoot?.querySelectorAll('details > [part=\"content\"]') ?? [], })"
+              "default": "new Presence(this, { surface: () => this.renderRoot?.querySelector('details'), name: () => this.#chosen ?? 'expand', parts: () => this.renderRoot?.querySelectorAll('details > [part=\"content\"]') ?? [], more: () => { const d = this.renderRoot?.querySelector('details'); return d ? regionTime(d) : 0; }, })"
             },
             {
               "kind": "field",

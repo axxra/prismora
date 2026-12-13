@@ -3,6 +3,7 @@ import { PmElement, defineElement, nextId } from '../base';
 import { attachBelow, hidePopup, showPopup } from '../floating';
 import { insertMention, matchMentions, mentionQuery, mentionedIds, type MentionCandidate } from '../mentions';
 import { reducedMotion } from '../reduced-motion';
+import transitionCss from '../styles/transition';
 import buttonCss from '../styles/button';
 import chatCss from '../styles/chat';
 import listboxCss from '../styles/listbox';
@@ -135,7 +136,7 @@ export interface PmComposerEvents {
 export class PmComposer extends PmElement<PmComposerEvents> {
   static override componentName = 'composer';
   static override shadowRootOptions = { ...PmElement.shadowRootOptions, delegatesFocus: true };
-  static override styles = [...PmElement.styles, buttonCss, chatCss, listboxCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
+  static override styles = [...PmElement.styles, transitionCss, buttonCss, chatCss, listboxCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
   static override properties: PropertyDeclarations = {
     value: {}, label: {}, placeholder: {}, disabled: { type: Boolean, reflect: true }, busy: { type: Boolean, reflect: true }, maxlength: { type: Number },
     sendLabel: { attribute: 'send-label' }, mentions: { type: Array }, mentionsLabel: { attribute: 'mentions-label' },

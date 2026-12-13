@@ -1,5 +1,8 @@
 /* Tag / chip — <span class="pm-tag" data-tone data-variant="soft|solid|outline">Label</span>; filter chips use aria-pressed */
 @layer pm.components {
+  /* State and press (motion.css's words) on a tag that is a link or a button. */
+  :where(a.pm-tag, button.pm-tag) { transition: var(--pm-transition-state), var(--pm-transition-press); }
+  :where(a.pm-tag, button.pm-tag):where(:active):where(:not(:disabled, [aria-disabled="true"])) { scale: var(--pm-press-scale); }
   :where(.pm-tag) {
     --_h: 1.75rem;
     display: inline-flex;

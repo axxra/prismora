@@ -5,6 +5,7 @@ import { defineElement } from '../base';
 import { deprecated } from '../deprecate';
 import { attachBelow, hidePopup, showPopup } from '../floating';
 import { enableSheetDrag } from '../sheet';
+import transitionCss from '../styles/transition';
 import sheetCss from '../styles/sheet';
 import inputCss from '../styles/input';
 import listboxCss from '../styles/listbox';
@@ -34,7 +35,7 @@ export interface PmDatePickerEvents extends PmFormControlEvents { 'pm-input': ne
  */
 export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
   static override componentName = 'date-picker';
-  static override styles = [...PmFormControl.styles, inputCss, listboxCss, sheetCss, css`
+  static override styles = [...PmFormControl.styles, transitionCss, inputCss, listboxCss, sheetCss, css`
     .popup { padding: var(--pm-space-3); }
     .popup[data-sheet] { padding: 1.75rem var(--pm-space-4) max(var(--pm-space-4), var(--pm-safe-bottom, 0px)); }
     .popup[data-sheet]:popover-open { display: grid; justify-items: center; }

@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit';
 import { OuterScrollController, fitShortOverflow, markScrolling } from '../scrolling';
 import { PmElement, defineElement } from '../base';
+import transitionCss from '../styles/transition';
 import checkboxCss from '../styles/checkbox';
 import dataTableCss from '../styles/data-table';
 import skeletonCss from '../styles/skeleton';
@@ -105,7 +106,7 @@ export interface PmDataTableEvents<R extends Row = Row> {
 export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvents<R>> {
   #outerScroll = new OuterScrollController(this);
   static override componentName = 'data-table';
-  static override styles = [...PmElement.styles, tableCss, badgeCss, checkboxCss, skeletonCss, chevronCss, listboxCss, sheetCss, dataTableCss, css`/* Tables fill their container: the card layout uses a size container, which has no natural width of its own. */
+  static override styles = [...PmElement.styles, transitionCss, tableCss, badgeCss, checkboxCss, skeletonCss, chevronCss, listboxCss, sheetCss, dataTableCss, css`/* Tables fill their container: the card layout uses a size container, which has no natural width of its own. */
     :host { display: block; inline-size: 100%; min-inline-size: 0; } :host([hidden]) { display: none; }
     tr[data-clickable] { cursor: pointer; } .count { font-variant-numeric: tabular-nums; }`];
   static override properties: PropertyDeclarations = {

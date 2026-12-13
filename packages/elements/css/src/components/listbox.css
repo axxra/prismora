@@ -1,5 +1,8 @@
 /* Listbox popup — options for combobox, command palette and select-like controls */
 @layer pm.components {
+  /* State and press (motion.css's words): colours change smoothly, and it gives a little when pressed. */
+  :where(.pm-option) { transition: var(--pm-transition-state), var(--pm-transition-press); }
+  :where(.pm-option):where(:active):where(:not(:disabled, [aria-disabled="true"])) { scale: var(--pm-press-scale-sm); }
   :where(.pm-listbox) {
     margin: 0;
     padding: var(--pm-space-1);

@@ -93,6 +93,11 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - Every choice keeps to the motion parameters: where motion is reduced (or with `data-motion="reduced"`) it is a fade
   at most, and at a duration scale of 0 it is at once.
 - `<pm-banner>` has `hide()` and `show()`: it leaves and comes back by its transition.
+- The choices are a sheet of their own, `components/transition.css`, in `prismora.css` and `core.css` and carried by
+  each element that opens and closes; an element that never opens anything (a button, a field) ships none of it.
+  A page that loads `foundation.css` and single component sheets adds `components/transition.css`
+  for plain-markup overlays and `data-transition`.
+- `toast()` on its own carries the transition sheet, so a toast moves by its transition without `prismora.css`.
 
 ### Elements
 - `.pm-site-split`: a section's text beside one visual on twelve columns, the visual never wider than half the

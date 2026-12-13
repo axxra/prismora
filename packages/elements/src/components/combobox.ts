@@ -4,6 +4,7 @@ import { live } from 'lit/directives/live.js';
 import { defineElement } from '../base';
 import { attachBelow, hidePopup, showPopup } from '../floating';
 import { RemoteRequest, buildUrl, fetchJson, field, pick, type Loader } from '../remote';
+import transitionCss from '../styles/transition';
 import comboboxCss from '../styles/combobox';
 import inputCss from '../styles/input';
 import listboxCss from '../styles/listbox';
@@ -68,7 +69,7 @@ export interface PmComboboxEvents extends PmFormControlEvents, TransitionEvents 
  */
 export class PmCombobox extends PmFormControl<PmComboboxEvents> {
   static override componentName = 'combobox';
-  static override styles = [...PmFormControl.styles, inputCss, tagCss, listboxCss, comboboxCss, css``];
+  static override styles = [...PmFormControl.styles, transitionCss, inputCss, tagCss, listboxCss, comboboxCss, css``];
   static override properties: PropertyDeclarations = {
     transition: { reflect: true },
     options: { attribute: false },

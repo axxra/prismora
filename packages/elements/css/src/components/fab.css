@@ -1,6 +1,9 @@
 /* Floating action button element with a speed dial: <pm-fab label="Create" icon="plus">actions…</pm-fab>.
    (The class .pm-fab in helpers.css makes any one button float; this is the element with a menu of actions.) */
 @layer pm.components {
+  /* State and press (motion.css's words): colours change smoothly, and it gives a little when pressed. */
+  :where(.pm-fab) { transition: var(--pm-transition-state), var(--pm-transition-press); }
+  :where(.pm-fab):where(:active):where(:not(:disabled, [aria-disabled="true"])) { scale: var(--pm-press-scale); }
   /* The host, in the page. */
   :where(pm-fab) {
     position: fixed; z-index: 30;

@@ -37,7 +37,7 @@ function toneCss(): string {
 
 /** Cascade order (all selectors are zero-specificity :where(), so source order matters). New files go here. */
 export const ORDER = [
-  'motion', 'button', 'surface', 'card', 'badge', 'avatar', 'alert', 'progress', 'spinner', 'skeleton', 'table',
+  'motion', 'transition', 'button', 'surface', 'card', 'badge', 'avatar', 'alert', 'progress', 'spinner', 'skeleton', 'table',
   'field', 'input', 'select', 'checkbox', 'switch', 'slider', 'tabs', 'accordion',
   'overlay', 'dialog', 'drawer', 'popover', 'tooltip', 'toast',
   'icon', 'kbd', 'separator', 'tag', 'empty-state', 'stat', 'timeline',

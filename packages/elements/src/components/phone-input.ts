@@ -3,6 +3,7 @@ import { html, nothing, type PropertyDeclarations, type PropertyValues } from 'l
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { defineElement } from '../base';
+import transitionCss from '../styles/transition';
 import inputCss from '../styles/input';
 import listboxCss from '../styles/listbox';
 import sheetCss from '../styles/sheet';
@@ -68,7 +69,7 @@ export interface PmPhoneInputEvents extends PmFormControlEvents {
  */
 export class PmPhoneInput extends PmFormControl<PmPhoneInputEvents> {
   static override componentName = 'phone-input';
-  static override styles = [...PmFormControl.styles, inputCss, listboxCss, sheetCss, phoneCss];
+  static override styles = [...PmFormControl.styles, transitionCss, inputCss, listboxCss, sheetCss, phoneCss];
   static override properties: PropertyDeclarations = {
     country: { reflect: true }, countries: {}, placeholder: {}, countryLabel: { attribute: 'country-label' }, autocomplete: {},
     _national: { state: true },

@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { SETTING_ATTRS, THEME_SETTINGS, THEME_STORAGE_KEY, THEME_TUNES, sameSettings, type ThemeSettingKey, type ThemeSettingsState } from '../theme-options';
+import transitionCss from '../styles/transition';
 import buttonCss from '../styles/button';
 import fieldCss from '../styles/field';
 import inputCss from '../styles/input';
@@ -45,7 +46,7 @@ const ICONS: Record<Mode, string> = {
  */
 export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
   static override componentName = 'theme-settings';
-  static override styles = [...PmElement.styles, buttonCss, fieldCss, inputCss, segmentedCss, selectCss, sliderCss, css`
+  static override styles = [...PmElement.styles, transitionCss, buttonCss, fieldCss, inputCss, segmentedCss, selectCss, sliderCss, css`
     :host { display: block; } :host([hidden]) { display: none; }
     [part='base'] { display: grid; gap: var(--pm-space-4); }
     .pm-segment { position: relative; } .pm-segment input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }

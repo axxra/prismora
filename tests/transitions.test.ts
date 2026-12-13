@@ -294,6 +294,55 @@ describe('transitions', () => {
     expect(problems).toEqual([]);
   });
 
+  test('the transition of a toaster is that of every toast it shows, and the one a toast names wins', async () => {
+    const page = await open();
+    const seen = await page.evaluate(async () => {
+      const P = (window as unknown as { Prismora: { toast(o: unknown): () => void } }).Prismora;
+      const names: string[] = [];
+      const on = (e: Event) => names.push((e as CustomEvent<{ transition: string }>).detail.transition);
+      document.addEventListener('pm-open-end', on);
+      const ended = () => new Promise((r) => document.addEventListener('pm-open-end', r, { once: true }));
+      let end = ended();
+      const first = P.toast({ title: 'One', duration: 0 });
+      await end;
+      document.querySelector('pm-toaster')!.setAttribute('transition', 'fade');
+      end = ended();
+      const second = P.toast({ title: 'Two', duration: 0 });
+      await end;
+      end = ended();
+      const third = P.toast({ title: 'Three', duration: 0, transition: 'scale' });
+      await end;
+      for (const d of [first, second, third]) d();
+      document.removeEventListener('pm-open-end', on);
+      return names;
+    });
+    // Unset: a slide from the edge they stack at (the bottom by default).
+    expect(seen).toEqual(['slide-up', 'fade', 'scale']);
+  });
+
+  test('a page change moves by the transition of the app, unless it names its own; none changes it at once', async () => {
+    const page = await open();
+    const seen = await page.evaluate(async () => {
+      const P = (window as unknown as { Prismora: { viewTransition(u: () => void, k?: string, o?: { transition?: string }): Promise<void> } }).Prismora;
+      const app = document.body.appendChild(document.createElement('pm-app'));
+      const during = async (o?: { transition?: string }) => {
+        let marks = '';
+        await P.viewTransition(() => { const r = document.documentElement.dataset; marks = `${r.pmNav ?? '-'} ${r.pmTransition ?? '-'}`; }, 'push', o);
+        // Until this change has finished moving (its markers go then).
+        while (document.documentElement.dataset.pmNav) await new Promise((r) => requestAnimationFrame(r));
+        return marks;
+      };
+      app.setAttribute('transition', 'slide-up');
+      const fromApp = await during();
+      const own = await during({ transition: 'fade' });
+      app.setAttribute('transition', 'none');
+      const none = await during();
+      app.remove();
+      return { fromApp, own, none };
+    });
+    expect(seen).toEqual({ fromApp: 'push slide-up', own: 'push fade', none: '- -' });
+  });
+
   test('a CSS-only pattern takes data-transition', async () => {
     const page = await open();
     const looks = await page.evaluate(() => {

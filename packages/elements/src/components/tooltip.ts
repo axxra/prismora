@@ -1,6 +1,7 @@
 import { nextId, SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
 import { byId } from '../id-ref';
 import { fallbackPosition } from '../position';
+import transitionCss from '../styles/transition';
 import overlayCss from '../styles/overlay';
 import popoverCss from '../styles/popover';
 import tooltipCss from '../styles/tooltip';
@@ -118,7 +119,7 @@ const TOOLTIP_ATTRS = { for: String, transition: TRANSITIONS } as const;
 export interface PmTooltip extends AttributeProps<typeof TOOLTIP_ATTRS>, ContextProps {}
 attributeProperties(PmTooltip, TOOLTIP_ATTRS);
 contextAttributes(PmTooltip);
-defineElement('pm-tooltip', PmTooltip, [overlayCss, popoverCss, tooltipCss]);
+defineElement('pm-tooltip', PmTooltip, [transitionCss, overlayCss, popoverCss, tooltipCss]);
 
 declare global {
   interface HTMLElementTagNameMap {

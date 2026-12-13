@@ -2,6 +2,7 @@ import { type PropertyDeclarations } from 'lit';
 import { defineElement } from '../base';
 import { deprecated } from '../deprecate';
 import { PmDialog } from './dialog';
+import transitionCss from '../styles/transition';
 import drawerCss from '../styles/drawer';
 
 /**
@@ -21,7 +22,7 @@ import drawerCss from '../styles/drawer';
  * @example <pm-drawer heading="Filters" side="end">…</pm-drawer>
  */
 export class PmDrawer extends PmDialog {
-  static override styles = [...PmDialog.styles, drawerCss];
+  static override styles = [...PmDialog.styles, transitionCss, drawerCss];
   static override componentName = 'drawer';
   static override properties: PropertyDeclarations = { side: { reflect: true } };
   /** Edge the drawer slides in from: `start`, `end` (default), `top`, or `bottom` (a bottom sheet). */
