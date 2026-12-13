@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import * as nodeModule from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
 import { parseColor } from '@prismora/elements/color';
-import { DEFAULT_THEME, STYLE_CONTROLS, SURFACES, buildThemeCss, noFlashScript, type Surface, type ThemeConfig } from '@prismora/elements/theme';
+import { DEFAULT_THEME, STYLE_CONTROLS, SURFACES, buildThemeCss, noFlashScript, type ModePreference, type Surface, type ThemeConfig } from '@prismora/elements/theme';
 import type { Framework } from '@prismora/elements/catalog';
 import { FONT_PAIRINGS, RADIUS_ALIASES, DENSITY_PRESETS, type Density, type RadiusPreset } from '@prismora/elements/tokens';
 import { type Choice, Prompter } from './prompt';
@@ -177,7 +177,7 @@ export interface InitOptions {
   /** Padding inside components and control heights, 1 as designed. */
   density: number;
   font: string;
-  mode: 'system' | 'light' | 'dark';
+  mode: ModePreference;
   mobile: 'native' | 'web';
   css: string;
   wire: boolean;
@@ -296,7 +296,7 @@ export async function ask(p: Project, given: Partial<InitOptions>, prompt: Promp
   const font = given.font ?? await prompt.select('Fonts', Object.entries(FONT_PAIRINGS).map(([id, f]) => ({ value: id, label: f.label, hint: f.description })), d.font);
   const mode = given.mode ?? await prompt.select('Default colour mode', [
     { value: 'system', label: 'Follow the system', hint: 'light or dark from the OS' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' },
-  ] as Choice<InitOptions['mode']>[], d.mode);
+  ] satisfies Choice<InitOptions['mode']>[], d.mode);
   const mobile = given.mobile ?? await prompt.select('On phones', [
     { value: 'native', label: 'Native feel', hint: 'bottom sheets, swipe actions, tab bar' },
     { value: 'web', label: 'Responsive web', hint: 'same components, web layout' },

@@ -222,6 +222,9 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   `max-lines`, and Copy copies its text. Code given as text is highlighted by the block as before.
 - `scriptJson` (`@prismora/elements/theme`): a value as JSON for a literal inside an inline `<script>`, with `<`, `>`
   and the line separators escaped so no value can end the script. `noFlashScript` is written with it. <!-- docs: none, a helper for inline scripts described by its JSDoc -->
+- `MODES` (`@prismora/elements/theme`): the colour modes a visitor can choose, `light`, `dark` and `system`, in the
+  order the switches show them; `ModePreference` is its type, and `pm-theme-switch`, `pm-theme-settings` and the CLI's
+  `--mode` read it. <!-- docs: none, a list that names what the docs already describe -->
 
 ### Page patterns without sizes of your own
 - Loading shapes for an article or a card: `.pm-skeleton` takes `data-shape="heading"` (a line at the title size,

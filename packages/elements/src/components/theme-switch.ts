@@ -2,8 +2,9 @@ import { css, html, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import buttonCss from '../styles/button';
 import segmentedCss from '../styles/segmented';
+import { MODES, type ModePreference, saveTheme } from '../theme-options';
 
-type Mode = 'light' | 'dark' | 'system';
+type Mode = ModePreference;
 export interface Controller { state: { mode: Mode }; set(patch: { mode: Mode }, origin?: { x: number; y: number }): unknown; subscribe(fn: (s: { mode: Mode }) => void): () => void }
 
 const ICONS: Record<Mode, string> = {
@@ -113,7 +114,7 @@ export class PmThemeSwitch extends PmElement<PmThemeSwitchEvents> {
     if (this.controller) void this.controller.set({ mode }, origin);
     else {
       if (mode === 'system') delete document.documentElement.dataset['mode']; else document.documentElement.dataset['mode'] = mode;
-      try { const s = JSON.parse(localStorage.getItem('pm-theme') ?? '{}'); localStorage.setItem('pm-theme', JSON.stringify({ ...s, mode })); } catch { /* storage blocked: applies for this visit */ }
+      saveTheme((saved) => ({ ...saved, mode }));
     }
     this.emit('pm-change', { mode });
   }
@@ -126,7 +127,7 @@ export class PmThemeSwitch extends PmElement<PmThemeSwitchEvents> {
       return html`<button type="button" part="base" class="pm-button" data-variant="ghost" data-tone="neutral" data-size=${this.size ?? 'md'} ?data-icon=${!this.showLabels}
         aria-label=${`Switch to ${next} mode`} @pointerdown=${this.#onPointer} @click=${(e: Event) => this.#set(next, e.currentTarget as Element)}>${icon(this.resolved)}${this.showLabels ? NAMES[this.resolved] : ''}</button>`;
     }
-    const offered = (['light', 'dark', 'system'] as Mode[]).filter((m) => !this.modes || this.modes.split(/\s+/).includes(m));
+    const offered = MODES.filter((m) => !this.modes || this.modes.split(/\s+/).includes(m));
     // Without System, the mode showing now is the one checked while the device's applies.
     const checked = offered.includes(this._mode) ? this._mode : this.resolved;
     return html`<div part="base" class="pm-segmented" data-animated data-size=${this.size ?? 'md'} role="radiogroup" aria-label=${this.label ?? 'Colour mode'}>

@@ -6,7 +6,9 @@ import type { Surface } from './surfaces';
 import { shared } from '../shared';
 import { reducedMotion } from '../reduced-motion';
 
-export type ModePreference = 'system' | 'light' | 'dark';
+import { MODES, type ModePreference, THEME_STORAGE_KEY, savedTheme } from '../theme-options';
+
+export { MODES, type ModePreference };
 
 /**
  * How a change of colours (mode or theme) plays out, as a View Transition: `fade` cross-fades, `circle` grows
@@ -48,7 +50,6 @@ export interface ThemeState {
   tune?: Tune | null | undefined;
 }
 
-const STORAGE_KEY = 'pm-theme';
 /** Preference → root attribute. */
 const PREFS = { font: 'data-font', surface: 'data-surface', radius: 'data-radius', density: 'data-density', motion: 'data-motion', textSize: 'data-text-size', transition: 'data-theme-transition' } as const;
 const TOKEN = /^[a-z0-9-]{1,32}$/;
@@ -77,7 +78,7 @@ const authored = (root: HTMLElement): Authored => {
  * Inline this in <head> before any stylesheet to apply the saved mode/theme before first paint
  * (prevents a flash of the wrong theme). Framework-agnostic string; safe for SSR templates.
  */
-export const noFlashScript = `(()=>{try{var s=JSON.parse(localStorage.getItem('${STORAGE_KEY}')||'{}'),d=document.documentElement,ok=function(v){return typeof v==='string'&&/^[a-z0-9-]{1,32}$/.test(v)},p=${scriptJson(PREFS)};if(s.mode==='light'||s.mode==='dark')d.dataset.mode=s.mode;if(ok(s.theme))d.dataset.theme=s.theme;for(var k in p)if(ok(s[k]))d.setAttribute(p[k],s[k]);var a=d.${AUTHORED}||(d.${AUTHORED}={tune:{}});if(s.mobile==='native'||s.mobile==='web'){if(!('mobile' in a))a.mobile=d.getAttribute('mobile');d.setAttribute('mobile',s.mobile==='web'?'false':'')}var t=s.tune;if(t&&typeof t==='object')for(var n in t)if(/^--pm-[a-z-]{1,40}$/.test(n)&&typeof t[n]==='string'&&/^-?\\d{1,4}(\\.\\d{1,4})?(deg|px|%|rem|em)?$/.test(t[n])){if(!(n in a.tune))a.tune[n]=d.style.getPropertyValue(n);d.style.setProperty(n,t[n])}}catch(e){}})();`;
+export const noFlashScript = `(()=>{try{var s=JSON.parse(localStorage.getItem('${THEME_STORAGE_KEY}')||'{}'),d=document.documentElement,ok=function(v){return typeof v==='string'&&/^[a-z0-9-]{1,32}$/.test(v)},p=${scriptJson(PREFS)};if(s.mode==='light'||s.mode==='dark')d.dataset.mode=s.mode;if(ok(s.theme))d.dataset.theme=s.theme;for(var k in p)if(ok(s[k]))d.setAttribute(p[k],s[k]);var a=d.${AUTHORED}||(d.${AUTHORED}={tune:{}});if(s.mobile==='native'||s.mobile==='web'){if(!('mobile' in a))a.mobile=d.getAttribute('mobile');d.setAttribute('mobile',s.mobile==='web'?'false':'')}var t=s.tune;if(t&&typeof t==='object')for(var n in t)if(/^--pm-[a-z-]{1,40}$/.test(n)&&typeof t[n]==='string'&&/^-?\\d{1,4}(\\.\\d{1,4})?(deg|px|%|rem|em)?$/.test(t[n])){if(!(n in a.tune))a.tune[n]=d.style.getPropertyValue(n);d.style.setProperty(n,t[n])}}catch(e){}})();`;
 
 /**
  * A theme's CSS for a shadow tree. `:root` is the document's element and matches nothing in a shadow tree: what the
@@ -215,7 +216,7 @@ export class ThemeController {
    * to the page's own defaults when nothing is saved any more, and tells its subscribers once.
    */
   #onStorage = (e: StorageEvent) => {
-    if (e.key === null ? e.storageArea !== localStorage : e.key !== STORAGE_KEY) return;
+    if (e.key === null ? e.storageArea !== localStorage : e.key !== THEME_STORAGE_KEY) return;
     this.#state = ThemeController.read();
     this.#apply();
     this.#emit();
@@ -240,14 +241,15 @@ export class ThemeController {
 
   static read(): ThemeState {
     try {
-      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<ThemeState>;
+      const raw = savedTheme();
       const tok = (v: unknown) => (typeof v === 'string' && TOKEN.test(v) ? v : null);
+      const { mode, mobile } = raw;
       return {
-        mode: raw.mode === 'light' || raw.mode === 'dark' ? raw.mode : 'system',
-        theme: tok(raw.theme),
+        mode: mode === 'light' || mode === 'dark' ? mode : 'system',
+        theme: tok(raw['theme']),
         ...prefs((k) => tok(raw[k])),
-        mobile: raw.mobile === 'native' || raw.mobile === 'web' ? raw.mobile : null,
-        tune: cleanTune(raw.tune),
+        mobile: mobile === 'native' || mobile === 'web' ? mobile : null,
+        tune: cleanTune(raw['tune']),
       };
     } catch {
       return { mode: 'system', theme: null };
@@ -278,7 +280,7 @@ export class ThemeController {
     const update = () => {
       this.#state = { ...this.#state, ...next };
       if ('tune' in next) this.#state.tune = cleanTune(next.tune);
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.#state)); } catch { /* storage full or blocked: apply anyway */ }
+      try { localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify(this.#state)); } catch { /* storage full or blocked: apply anyway */ }
       this.#apply();
       this.#emit();
       for (const follow of controllers()) if (follow !== this.#follow) follow(this.state);
@@ -327,9 +329,8 @@ export class ThemeController {
 
   /** Cycle system → light → dark. For a three-way control; use `flip()` for a two-state button. */
   toggle(origin?: { x: number; y: number }) {
-    const order: ModePreference[] = ['system', 'light', 'dark'];
-    const next = order[(order.indexOf(this.#state.mode) + 1) % order.length] as ModePreference;
-    return this.set({ mode: next }, origin);
+    // MODES in a ring: light → dark → system → light.
+    return this.set({ mode: MODES[(MODES.indexOf(this.#state.mode) + 1) % MODES.length] ?? 'system' }, origin);
   }
 
   /**

@@ -35,6 +35,21 @@ export const SETTING_ATTRS: Record<ThemeSettingKey | 'theme', string> = {
 /** Where the choices are kept: the same entry the no-flash script and `ThemeController` read. */
 export const THEME_STORAGE_KEY = 'pm-theme';
 
+/** The colour modes a visitor can choose, in the order the switches show them; `system` follows the device. */
+export const MODES = ['light', 'dark', 'system'] as const;
+export type ModePreference = (typeof MODES)[number];
+
+/** The saved choices as an object: empty when nothing (or something that is not an object) is saved. Throws where storage is blocked. */
+export function savedTheme(): Record<string, unknown> {
+  const raw: unknown = JSON.parse(localStorage.getItem(THEME_STORAGE_KEY) ?? '{}');
+  return typeof raw === 'object' && raw ? { ...raw } : {};
+}
+
+/** Change the saved choices: `change` gets what is saved and returns what to save. Where storage is blocked it only applies for this visit. */
+export function saveTheme(change: (saved: Record<string, unknown>) => Record<string, unknown>): void {
+  try { localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify(change(savedTheme()))); } catch { /* storage blocked or full */ }
+}
+
 /** What `pm-theme-settings` shows: the mode, the theme and one choice per setting (null or absent: the default). */
 export type ThemeSettingsState = Partial<Record<ThemeSettingKey | 'theme' | 'mode', string | null>> & { tune?: Tune | null | undefined };
 

@@ -14,7 +14,7 @@ import {
 import { VERSION } from './version';
 import { PromptCancelled, Prompter } from './prompt';
 import { MOVED, MOVED_PACKAGES } from './moved';
-import { DEFAULT_THEME, EXPORT_FORMATS, MOTION_LEVELS, MOTION_SCALE, STYLE_CONTROLS, SURFACES, buildThemeCss, exportTheme, type ExportFormat, type ThemeConfig } from '@prismora/elements/theme';
+import { DEFAULT_THEME, EXPORT_FORMATS, MODES, MOTION_LEVELS, MOTION_SCALE, STYLE_CONTROLS, SURFACES, buildThemeCss, exportTheme, type ExportFormat, type ThemeConfig } from '@prismora/elements/theme';
 import { HARMONIES } from '@prismora/elements/color';
 import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/elements/tokens';
 import {
@@ -26,7 +26,7 @@ import {
 const ENUMS = {
   surface: SURFACES,
   font: Object.keys(FONT_PAIRINGS),
-  mode: ['system', 'light', 'dark'],
+  mode: MODES,
   mobile: ['native', 'web'],
   mcp: ['none', 'claude', 'cursor', 'vscode'],
 } as const;

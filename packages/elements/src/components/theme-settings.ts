@@ -1,6 +1,6 @@
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
-import { SETTING_ATTRS, THEME_SETTINGS, THEME_STORAGE_KEY, THEME_TUNES, sameSettings, type ThemeSettingKey, type ThemeSettingsState } from '../theme-options';
+import { MODES, type ModePreference, SETTING_ATTRS, THEME_SETTINGS, THEME_TUNES, saveTheme, sameSettings, type ThemeSettingKey, type ThemeSettingsState } from '../theme-options';
 import { transitionSheet } from '../transition-sheet';
 import buttonCss from '../styles/button';
 import fieldCss from '../styles/field';
@@ -9,7 +9,7 @@ import segmentedCss from '../styles/segmented';
 import selectCss from '../styles/select';
 import sliderCss from '../styles/slider';
 
-type Mode = 'light' | 'dark' | 'system';
+type Mode = ModePreference;
 type Key = ThemeSettingKey | 'theme' | 'mode';
 type State = ThemeSettingsState;
 /** A `ThemeController` from @prismora/elements/theme, or anything with the same three members. */
@@ -122,10 +122,7 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
       const root = document.documentElement;
       if (key === 'mode') { if (v === 'light' || v === 'dark') root.dataset['mode'] = v; else delete root.dataset['mode']; }
       else if (v) root.setAttribute(SETTING_ATTRS[key], v); else root.removeAttribute(SETTING_ATTRS[key]);
-      try {
-        const saved = JSON.parse(localStorage.getItem(THEME_STORAGE_KEY) ?? '{}') as Record<string, unknown>;
-        localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ ...saved, [key]: key === 'mode' ? (v ?? 'system') : v }));
-      } catch { /* storage blocked: applies for this visit */ }
+      saveTheme((saved) => ({ ...saved, [key]: key === 'mode' ? (v ?? 'system') : v }));
     }
     this.emit('pm-change', { key, value: v });
   }
@@ -146,12 +143,12 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
     else {
       const root = document.documentElement;
       if (css === null) root.style.removeProperty(token); else root.style.setProperty(token, css);
-      try {
-        const saved = JSON.parse(localStorage.getItem(THEME_STORAGE_KEY) ?? '{}') as Record<string, unknown>;
-        const all = { ...(saved['tune'] as Record<string, string> | undefined) };
+      saveTheme((saved) => {
+        const was = saved['tune'];
+        const all: Record<string, unknown> = was && typeof was === 'object' ? { ...was } : {};
         if (css === null) delete all[token]; else all[token] = css;
-        localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ ...saved, tune: all }));
-      } catch { /* storage blocked: applies for this visit */ }
+        return { ...saved, tune: all };
+      });
     }
     this.emit('pm-change', { key: token, value: css });
   }
@@ -164,7 +161,7 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
 
   override render() {
     const themes = (this.themes ?? '').split(',').map((t) => t.trim()).filter(Boolean);
-    const mode = (this._s.mode ?? 'system') as Mode;
+    const mode: Mode = MODES.find((m) => m === this._s.mode) ?? 'system';
     const select = (key: Key, label: string, options: readonly string[], none: string) => html`<div class="pm-field">
       <label class="pm-label" for=${`ts-${key}`}>${label}</label>
       <select id=${`ts-${key}`} class="pm-select" data-size="sm" part=${`select ${key}`} @change=${(e: Event) => this.set(key, (e.target as HTMLSelectElement).value)}>
@@ -176,7 +173,7 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
       <div class="pm-field">
         <span class="pm-label" id="ts-mode">Colour mode</span>
         <div class="pm-segmented" data-size="sm" role="radiogroup" aria-labelledby="ts-mode">
-          ${(['light', 'dark', 'system'] as Mode[]).map((m) => html`<label class="pm-segment" ?data-checked=${mode === m}>
+          ${MODES.map((m) => html`<label class="pm-segment" ?data-checked=${mode === m}>
             <input type="radio" name="mode" value=${m} .checked=${mode === m} @change=${() => this.set('mode', m === 'system' ? null : m)} />
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[m]}></path></svg>${word(m)}</label>`)}
         </div>

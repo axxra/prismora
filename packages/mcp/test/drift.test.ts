@@ -401,4 +401,12 @@ describe('one helper for each job', () => {
     expect(rule(read('packages/elements/src/is-mac.ts')), 'The rule of is-mac.ts was not found: update this test.').toBeTruthy();
     expect(rule(read('apps/site/src/lib/head-scripts.ts')), 'Edit appleKeys in apps/site/src/lib/head-scripts.ts: it writes out the rule of packages/elements/src/is-mac.ts.').toBe(rule(read('packages/elements/src/is-mac.ts')));
   });
+
+  test('the saved theme has one key, THEME_STORAGE_KEY, and one way to change it', () => {
+    expect(filesWith("'pm-theme'"), 'Import THEME_STORAGE_KEY (and savedTheme / saveTheme to read and change what is saved) from packages/elements/src/theme-options.ts.').toEqual(['packages/elements/src/theme-options.ts']);
+  });
+
+  test("the colour modes are MODES of theme-options.ts", () => {
+    expect(filesWith("'light' \\| 'dark' \\| 'system'|'system' \\| 'light' \\| 'dark'|\\['light', 'dark', 'system'\\]|\\['system', 'light', 'dark'\\]"), 'Import MODES or ModePreference (packages/elements/src/theme-options.ts, re-exported by @prismora/elements/theme) instead of writing the modes out.').toEqual(['packages/elements/src/theme-options.ts']);
+  });
 });

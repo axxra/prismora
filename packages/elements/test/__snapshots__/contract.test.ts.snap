@@ -3838,6 +3838,7 @@ exports[`public API contract package exports 1`] = `
     "names": [
       "DEFAULT_THEME",
       "EXPORT_FORMATS",
+      "MODES",
       "MOTION_LEVELS",
       "MOTION_SCALE",
       "STYLE_COLORS",
@@ -3866,6 +3867,7 @@ exports[`public API contract package exports 1`] = `
       "noFlashScript",
       "parseColor",
       "resolveThemes",
+      "scriptJson",
       "shadowColorDeclarations",
       "styleDeclarations",
       "surfaceDeclarations",

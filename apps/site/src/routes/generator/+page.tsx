@@ -3,7 +3,7 @@ import { computed, onCleanup as onDestroy } from 'fyrqo'
 import { attach, each, snapshot, state, watch, onMount, bindTo } from '#lib/reactive.ts'
 import { Segmented } from '#lib/components/Segmented.tsx'
 import { extractColors, toHex, type Harmony } from '@prismora/elements/color'
-import { decodeTheme, encodeTheme, tuningOptions, type ThemeConfig } from '@prismora/elements/theme'
+import { decodeTheme, encodeTheme, tuningOptions, type ModePreference, type ThemeConfig } from '@prismora/elements/theme'
 import { FONT_PAIRINGS } from '@prismora/elements/tokens'
 import { EXAMPLES, type ExampleId } from '#lib/examples/index.ts'
 import { ColorField } from '#lib/generator/ColorField.tsx'
@@ -69,11 +69,11 @@ export default function GeneratorPage() {
      * The phone's preview mode is Prismora's theme switch (one toggle button), driving the preview instead of the page:
      * its `controller` is the preview's own light or dark.
      */
-    const listeners = new Set<(s: { mode: 'light' | 'dark' | 'system' }) => void>();
+    const listeners = new Set<(s: { mode: ModePreference }) => void>();
     const previewMode = {
       get state() { return { mode: view.value === 'dark' ? 'dark' as const : 'light' as const }; },
-      set({ mode }: { mode: 'light' | 'dark' | 'system' }) { view.value = mode === 'dark' ? 'dark' : 'light'; },
-      subscribe(fn: (s: { mode: 'light' | 'dark' | 'system' }) => void) { listeners.add(fn); return () => listeners.delete(fn); },
+      set({ mode }: { mode: ModePreference }) { view.value = mode === 'dark' ? 'dark' : 'light'; },
+      subscribe(fn: (s: { mode: ModePreference }) => void) { listeners.add(fn); return () => listeners.delete(fn); },
     };
     watch(() => { const state = { mode: view.value === 'dark' ? 'dark' as const : 'light' as const }; for (const fn of listeners) fn(state); });
     function drivePreviewMode(el: HTMLElement) {
