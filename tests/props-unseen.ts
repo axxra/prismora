@@ -13,7 +13,7 @@ export const UNSEEN: [reason: string, attributes: string][] = [
   ['Whether a phone gets the app patterns is decided when an element opens, so it cannot be switched under an open one: "`mobile=\"false\"` keeps an element out of the phone patterns" in props.test.ts opens each element both ways.',
     '*.mobile'],
   ['Where server data comes from and which fields of it are read (`remote.ts`): nothing to see without a server.',
-    `*.label-key *.value-key *.group-key *.description-key *.icon-key *.href-key *.children-key *.lazy-key *.options-path *.items-path *.children-path *.rows-path *.total-path
+    `*.label-key *.value-key *.group-key *.description-key *.icon-key *.image-key *.meta-key *.href-key *.children-key *.lazy-key *.options-path *.items-path *.children-path *.rows-path *.total-path
      *.debounce *.min-chars *.results-group select.src combobox.src command.src tree.src tree-item.lazy data-table.total`],
   ['How fast or how long something moves. The suite runs with reduced motion, where these elements stand still.',
     'typewriter.speed typewriter.delete-speed typewriter.hold typewriter.once typewriter.paused marquee.speed format-number.duration format-number.count-up carousel.autoplay carousel.paused carousel.pause-label carousel.play-label'],

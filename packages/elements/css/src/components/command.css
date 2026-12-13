@@ -27,7 +27,9 @@
       &::placeholder { color: var(--pm-color-fg-muted); }
     }
   }
-  :where(.pm-command) :where(.pm-listbox) { --pm-listbox-max: 22rem; padding: var(--pm-space-2); }
+  /* How tall the results may grow before they scroll: --pm-command-list-height on the palette (rows of two or three
+     lines want more than one-line actions). */
+  :where(.pm-command) :where(.pm-listbox) { --pm-listbox-max: var(--pm-command-list-height, 22rem); padding: var(--pm-space-2); }
   :where(.pm-command) :where(.pm-option) { min-block-size: 2.5rem; gap: var(--pm-space-3); }
   /* An item with a description: the label over a muted line or two (a page's description in a docs search). */
   :where(.pm-command-text) {
@@ -47,6 +49,45 @@
     font-size: var(--pm-font-size-xs);
     line-height: var(--pm-line-height-snug);
   }
+  /* With a description, the label is the line that is read first. */
+  :where(.pm-command-text) > :where(.pm-option-label) { font-weight: var(--pm-font-weight-medium); }
+  /* The item's group over its label (group-display="inline"): where it sits, in the accent's text colour. */
+  :where(.pm-command-group) {
+    color: var(--pm-color-accent-text);
+    font-size: var(--pm-font-size-xs);
+    font-weight: var(--pm-font-weight-semibold);
+    line-height: var(--pm-line-height-snug);
+  }
+  /* Before the text: an icon in a quiet tile, or an image or avatar of the same size. */
+  :where(.pm-command-icon) {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    inline-size: 1.25em;
+    block-size: 1.25em;
+    color: var(--pm-color-fg-muted);
+    & > :where(svg, img, pm-icon) { inline-size: 100%; block-size: 100%; }
+  }
+  :where(.pm-command-image) {
+    flex: none;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    border-radius: var(--pm-command-image-radius, 50%);
+    object-fit: cover;
+  }
+  /* After the text: muted text, then the shortcut and an end icon, pushed to the end of the row. */
+  :where(.pm-command-meta) {
+    flex: none;
+    max-inline-size: 40%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--pm-color-fg-muted);
+    font-size: var(--pm-font-size-xs);
+  }
+  :where(.pm-command) :where(.pm-option) > :where(.pm-option-label, .pm-command-text) { flex: 1; min-inline-size: 0; }
+  :where(.pm-command-end) { color: var(--pm-color-fg-muted); }
+  :where(.pm-command) :where(.pm-option[data-active]) :where(.pm-command-end, .pm-command-icon) { color: var(--pm-color-accent-text); }
   :where(.pm-command-foot) {
     display: flex;
     gap: var(--pm-space-4);

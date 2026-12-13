@@ -438,11 +438,13 @@ export const CATALOG: CatalogEntry[] = [
   { tag: 'pm-command', category: 'Actions',
     demo: `<pm-button variant="outline" tone="neutral" commandfor="demo-cmd" command="--toggle">Open command palette <pm-kbd>Ctrl K</pm-kbd></pm-button>
 <pm-command id="demo-cmd">
-  <pm-command-item value="new" group="Actions" shortcut="Ctrl N">New project</pm-command-item>
-  <pm-command-item value="invite" group="Actions" keywords="share team">Invite people</pm-command-item>
-  <pm-command-item value="theme" group="Actions" keywords="dark light">Toggle theme</pm-command-item>
-  <pm-command-item value="settings" group="Pages" description="Profile, notifications and the devices you are signed in on">Settings</pm-command-item>
-  <pm-command-item value="billing" group="Pages" description="Plan, invoices and payment method">Billing</pm-command-item>
+  <pm-command-item value="new" group="Actions" shortcut="Ctrl N" icon="plus">New project</pm-command-item>
+  <pm-command-item value="invite" group="Actions" keywords="share team" icon="users" badge="New">Invite people</pm-command-item>
+  <pm-command-item value="theme" group="Actions" keywords="dark light"><svg slot="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>Toggle theme</pm-command-item>
+  <pm-command-item value="settings" group="Pages" description="Profile, notifications and the devices you are signed in on" icon="settings" meta="/settings" icon-end="arrow-right">Settings</pm-command-item>
+  <pm-command-item value="billing" group="Pages" description="Plan, invoices and payment method" icon="credit-card" meta="/billing" icon-end="arrow-right">Billing</pm-command-item>
+  <pm-command-item value="ada" group="People" image="${IMG}" description="Owner · ada@example.com">Ada Lovelace</pm-command-item>
+  <pm-command-item value="status" group="People" label="Grace Hopper, away"><span style="inline-size: 0.6rem; block-size: 0.6rem; border-radius: 50%; background: var(--pm-color-warning-solid)"></span><span>Grace Hopper</span><span class="pm-badge" data-tone="warning">Away</span></pm-command-item>
 </pm-command>` },
   { tag: 'pm-command-item', category: 'Actions', childOf: 'pm-command', demo: `<pm-command-item value="new" group="Actions" shortcut="Ctrl N">New project</pm-command-item>` },
   { tag: 'pm-toolbar', category: 'Actions', playground: ['orientation'],

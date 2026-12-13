@@ -5,7 +5,7 @@ import type { EventDetail } from '@prismora/elements/base';
 import type { PmCommand } from '@prismora/elements/command';
 import '@prismora/elements/command';
 /** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
-const ATTR: Record<string, string> = { emptyText: 'empty-text', itemsPath: 'items-path', valueKey: 'value-key', labelKey: 'label-key', descriptionKey: 'description-key', groupKey: 'group-key', hrefKey: 'href-key', resultsGroup: 'results-group', minChars: 'min-chars' };
+const ATTR: Record<string, string> = { emptyText: 'empty-text', itemsPath: 'items-path', valueKey: 'value-key', labelKey: 'label-key', descriptionKey: 'description-key', groupKey: 'group-key', hrefKey: 'href-key', resultsGroup: 'results-group', iconKey: 'icon-key', imageKey: 'image-key', metaKey: 'meta-key', groupDisplay: 'group-display', minChars: 'min-chars' };
 
 /** Command palette (⌘K / Ctrl+K): a modal search over actions and pages, grouped, fuzzy-matched, keyboard driven. — `<pm-command>` */
 export const Command = /* @__PURE__ */ defineComponent({
@@ -25,6 +25,10 @@ export const Command = /* @__PURE__ */ defineComponent({
     groupKey: { type: String as PropType<string>, default: undefined },
     hrefKey: { type: String as PropType<string>, default: undefined },
     resultsGroup: { type: String as PropType<string>, default: undefined },
+    iconKey: { type: String as PropType<string>, default: undefined },
+    imageKey: { type: String as PropType<string>, default: undefined },
+    metaKey: { type: String as PropType<string>, default: undefined },
+    groupDisplay: { type: String as PropType<'heading' | 'inline'>, default: undefined },
     debounce: { type: Number as PropType<number>, default: undefined },
     minChars: { type: Number as PropType<number>, default: undefined },
     tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
@@ -36,6 +40,7 @@ export const Command = /* @__PURE__ */ defineComponent({
     items: { type: null as unknown as PropType<PmCommand['items']>, default: undefined },
     loader: { type: null as unknown as PropType<PmCommand['loader']>, default: undefined },
     mapItem: { type: null as unknown as PropType<PmCommand['mapItem']>, default: undefined },
+    renderItem: { type: null as unknown as PropType<PmCommand['renderItem']>, default: undefined },
   },
   emits: ['pm-select', 'pm-open', 'pm-close', 'pm-load', 'pm-load-error'] as unknown as {
     'pm-select': (event: CustomEvent<EventDetail<PmCommand, 'pm-select'>>) => true;
@@ -49,7 +54,7 @@ export const Command = /* @__PURE__ */ defineComponent({
       const p: Record<string, unknown> = { ...attrs };
       for (const [k, v] of Object.entries(props)) {
         if (v === undefined || k === 'modelValue') continue;
-        if (/^(?:items|loader|mapItem)$/.test(k)) p[`.${k}`] = v;
+        if (/^(?:items|loader|mapItem|renderItem)$/.test(k)) p[`.${k}`] = v;
         else p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = (v as unknown) === false ? undefined : v;
       }
       p['onPm-select'] = (ev: CustomEvent<EventDetail<PmCommand, 'pm-select'>>) => { emit('pm-select', ev); };

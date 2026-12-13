@@ -6,6 +6,16 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 ## Unreleased
 
 ### Elements
+- `pm-command` items are rows of their own: an icon (`icon`, a registered icon's name, or an `<svg slot="icon">` of the
+  item) or an image or avatar (`image`) before the text, a badge (`badge`), muted text such as a section or a path
+  (`meta`), the shortcut and an icon at the end (`icon-end`) after it, on `pm-command-item` and on a `CommandItem`
+  (with `icon-key`, `image-key` and `meta-key` for server results, and `data` for anything of the app's own).
+  Custom rows two ways: a `<pm-command-item>` holding markup of its own is shown as written (its `label`, or its
+  text, is what the search matches), and `renderItem(item, { active, query, index })` draws the inside of each row
+  of items given as data (a Lit template, a node or text; `undefined` keeps the palette's layout). Keyboard,
+  filtering, `aria-activedescendant` and links work the same with custom content. `group-display="inline"` keeps
+  results in the order of their score across groups, each with its group over its label (a docs search), and
+  `--pm-command-list-height` sets how tall the results grow before they scroll.
 - One control height per size: `.pm-search-trigger`, a button drawn as a search field (icon, placeholder text, the
   shortcut at the end) that opens a command palette, is as tall as a button, an input, a segmented control and a theme
   switch of its size (`data-size`, `data-icon` for the icon alone; in `.pm-site-header` it keeps its icon only on

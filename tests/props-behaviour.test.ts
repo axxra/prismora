@@ -107,7 +107,7 @@ const texts = (page: Page, selector: string) => page.locator(selector).allTextCo
 
 // What a server answers: the list is two levels down, and no field has the name an element looks for by itself.
 const LIST = [
-  { code: 'de', title2: 'Germany', area: 'Europe', note: 'Berlin', link: '#germany', more: true, glyph: 'folder', kids: [{ code: 'de-by', title2: 'Bavaria' }] },
+  { code: 'de', title2: 'Germany', area: 'Europe', note: 'Berlin', link: '#germany', more: true, glyph: 'folder', flag: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', capital: 'EU', kids: [{ code: 'de-by', title2: 'Bavaria' }] },
   { code: 'jp', title2: 'Japan', area: 'Asia', note: 'Tokyo', link: '#japan' },
 ];
 const ANSWER = { data: { list: LIST }, meta: { count: 57 } };
@@ -152,11 +152,14 @@ async function localCombobox(page: Page, extra: string, query: string) {
   return comboboxRead(page);
 }
 
-const COMMAND = { src: '/probe-api/search?q={query}', 'items-path': 'data.list', 'value-key': 'code', 'label-key': 'title2', 'description-key': 'note', 'group-key': 'area', 'href-key': 'link', debounce: '0' };
+const COMMAND = { src: '/probe-api/search?q={query}', 'items-path': 'data.list', 'value-key': 'code', 'label-key': 'title2', 'description-key': 'note', 'group-key': 'area', 'href-key': 'link', 'icon-key': 'glyph', 'image-key': 'flag', 'meta-key': 'capital', debounce: '0' };
 const commandInput = (page: Page) => page.locator('#probe pm-command input[role="combobox"]');
 const commandRead = async (page: Page) => ({
   labels: await texts(page, '#probe pm-command .pm-option-label'),
   descriptions: await texts(page, '#probe pm-command .pm-command-description'),
+  icons: await page.locator('#probe pm-command .pm-command-icon pm-icon').evaluateAll((els) => els.map((e) => e.getAttribute('name'))),
+  images: await page.locator('#probe pm-command img.pm-command-image').count(),
+  metas: await texts(page, '#probe pm-command .pm-command-meta'),
   groups: await texts(page, '#probe pm-command .pm-listbox-group'),
   status: (await texts(page, '#probe pm-command .pm-listbox-empty')).join(' '),
 });
@@ -376,6 +379,19 @@ const CHECKS: Record<string, Check> = {
   'pm-command.description-key': async (page) => {
     expect((await command(page)).descriptions).toEqual(['Berlin', 'Tokyo']);
     expect((await command(page, { drop: 'description-key' })).descriptions).toEqual([]);
+  },
+  'pm-command.icon-key': async (page) => {
+    // An image takes the place of an icon: Japan has neither, Germany's flag stands where its icon would.
+    expect((await command(page, { drop: 'image-key' })).icons).toEqual(['folder']);
+    expect((await command(page, { drop: 'icon-key' })).icons).toEqual([]);
+  },
+  'pm-command.image-key': async (page) => {
+    expect((await command(page)).images).toBe(1);
+    expect((await command(page, { drop: 'image-key' })).images).toBe(0);
+  },
+  'pm-command.meta-key': async (page) => {
+    expect((await command(page)).metas).toEqual(['EU']);
+    expect((await command(page, { drop: 'meta-key' })).metas).toEqual([]);
   },
   'pm-command.group-key': async (page) => {
     expect((await command(page)).groups).toEqual(['Europe', 'Asia']);

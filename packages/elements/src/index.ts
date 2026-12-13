@@ -24,7 +24,7 @@ export { PmCard } from './components/card';
 export { PmCarousel, type PmCarouselEvents } from './components/carousel';
 export { PmCheckbox, type PmCheckboxEvents } from './components/checkbox';
 export { PmCombobox, type ComboboxLoader, type ComboboxOption, type PmComboboxEvents } from './components/combobox';
-export { PmCommand, PmCommandItem, type CommandItem, type CommandLoader, type PmCommandEvents } from './components/command';
+export { PmCommand, PmCommandItem, type CommandItem, type CommandItemState, type CommandItemRenderer, type CommandGroupDisplay, type CommandLoader, type PmCommandEvents } from './components/command';
 export { PmCopyButton, type PmCopyButtonEvents } from './components/copy-button';
 export { PmDataTable, DATA_TABLE_STRINGS, type DataTableColumn, type DataTableLoader, type DataTableQuery, type DataTableResult, type DataTableState, type DataTableStrings, type PmDataTableEvents } from './components/data-table';
 export { PmTable, type PmTableEvents } from './components/table';

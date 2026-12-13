@@ -2,14 +2,23 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import '@prismora/elements/command';
-/** An action in a command palette (data only, not rendered itself). — `<pm-command-item>` */
+/** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
+const ATTR: Record<string, string> = { iconEnd: 'icon-end' };
+
+/** An action in a command palette: its attributes are drawn by the palette as a row, or its own markup is shown as — `<pm-command-item>` */
 export const CommandItem = /* @__PURE__ */ defineComponent({
   name: 'PmCommandItem',
   inheritAttrs: false,
   props: {
     value: { type: String as PropType<string>, default: undefined },
+    label: { type: String as PropType<string>, default: undefined },
     group: { type: String as PropType<string>, default: undefined },
     description: { type: String as PropType<string>, default: undefined },
+    icon: { type: String as PropType<string>, default: undefined },
+    image: { type: String as PropType<string>, default: undefined },
+    meta: { type: String as PropType<string>, default: undefined },
+    badge: { type: String as PropType<string>, default: undefined },
+    iconEnd: { type: String as PropType<string>, default: undefined },
     keywords: { type: String as PropType<string>, default: undefined },
     shortcut: { type: String as PropType<string>, default: undefined },
     href: { type: String as PropType<string>, default: undefined },
@@ -19,7 +28,7 @@ export const CommandItem = /* @__PURE__ */ defineComponent({
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[k] = (v as unknown) === false ? undefined : v;
+      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = (v as unknown) === false ? undefined : v;
       return h('pm-command-item', p, slots.default?.());
     };
   },

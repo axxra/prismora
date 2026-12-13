@@ -1594,6 +1594,169 @@ describe('components', () => {
     expect(out).toEqual({ followed: { clicks: ['#cmd-followed'], hash: true }, cancelled: { clicks: [], hash: true }, left: 0 });
   });
 
+  test('command palette: rich items: an icon or an image before the text, a badge, muted meta, the shortcut and an end icon after it, from attributes and from data', async () => {
+    const out = await page.evaluate(async () => {
+      const host = document.createElement('div');
+      const avatar = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect width='10' height='10' fill='%237c5cff'/%3E%3C/svg%3E";
+      host.innerHTML = `<pm-command id="cmd-rich" shortcut="">
+        <pm-command-item value="a" icon="star" badge="New" meta="Docs" shortcut="Ctrl A" icon-end="star" description="With everything">Starred</pm-command-item>
+        <pm-command-item value="b"><svg slot="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>Own icon</pm-command-item>
+      </pm-command>`;
+      document.body.append(host);
+      const el = host.querySelector('pm-command') as HTMLElement & { show(): void; hide(): void; items: unknown[]; updateComplete: Promise<unknown> };
+      const row = (o: Element) => [...o.children].map((c) => c.className.replace(/^pm-/, ''));
+      try {
+        el.show();
+        await el.updateComplete;
+        const root = el.shadowRoot!;
+        const [a, b] = [...root.querySelectorAll('[role="option"]')];
+        const fromAttributes = {
+          row: row(a!),
+          icon: a!.querySelector('.pm-command-icon pm-icon')?.getAttribute('name'),
+          drawn: a!.querySelector('.pm-command-icon')!.getBoundingClientRect().width > 0,
+          badge: a!.querySelector('.pm-badge')?.textContent, meta: a!.querySelector('.pm-command-meta')?.textContent,
+          // The text is what names the option; what stands around it is decorative.
+          hidden: [...a!.querySelectorAll('.pm-command-icon')].every((i) => i.getAttribute('aria-hidden') === 'true'),
+          ownIcon: b!.querySelector('.pm-command-icon circle') !== null,
+          ownIconLabel: b!.querySelector('.pm-option-label')?.textContent,
+        };
+        el.items = [{ value: 'ada', label: 'Ada Lovelace', image: avatar, meta: 'Owner' }];
+        await el.updateComplete;
+        const option = root.querySelector('[role="option"]')!;
+        const img = option.querySelector<HTMLImageElement>('img.pm-command-image')!;
+        await img.decode().catch(() => {});
+        const fromData = { row: row(option), alt: img.getAttribute('alt'), width: Math.round(img.getBoundingClientRect().width) > 0 };
+        return { fromAttributes, fromData };
+      } finally { el.hide(); host.remove(); }
+    });
+    expect(out).toEqual({
+      fromAttributes: {
+        row: ['command-icon', 'command-text', 'badge', 'command-meta', 'kbd', 'command-icon pm-command-end'],
+        icon: 'star', drawn: true, badge: 'New', meta: 'Docs', hidden: true, ownIcon: true, ownIconLabel: 'Own icon',
+      },
+      fromData: { row: ['command-image', 'option-label', 'command-meta'], alt: '', width: true },
+    });
+  });
+
+  test('command palette: group-display="inline" keeps results in score order across groups, each with its group over its label', async () => {
+    const out = await page.evaluate(async () => {
+      const host = document.createElement('div');
+      host.innerHTML = `<pm-command id="cmd-inline" shortcut="">
+        <pm-command-item value="setup" group="Getting started">Store setup</pm-command-item>
+        <pm-command-item value="intro" group="Getting started" description="Pages that hold a store">Introduction</pm-command-item>
+        <pm-command-item value="persist" group="State">Persisting stores</pm-command-item>
+      </pm-command>`;
+      document.body.append(host);
+      const el = host.querySelector('pm-command') as HTMLElement & { show(): void; hide(): void; groupDisplay?: string; updateComplete: Promise<unknown> };
+      const read = async () => {
+        const root = el.shadowRoot!;
+        const input = root.querySelector('input')!;
+        input.value = 'store';
+        input.dispatchEvent(new Event('input'));
+        await el.updateComplete;
+        return {
+          labels: [...root.querySelectorAll('.pm-option-label')].map((n) => n.textContent),
+          headings: root.querySelectorAll('.pm-listbox-group').length,
+          inline: [...root.querySelectorAll('.pm-command-group')].map((n) => n.textContent),
+        };
+      };
+      try {
+        el.show();
+        await el.updateComplete;
+        const headed = await read();
+        el.groupDisplay = 'inline';
+        await el.updateComplete;
+        return { headed, inline: await read() };
+      } finally { el.hide(); host.remove(); }
+    });
+    // Under headings a group's items stay together, a weak match before a better one of the next group; inline, every
+    // result takes the place of its score.
+    expect(out).toEqual({
+      headed: { labels: ['Store setup', 'Introduction', 'Persisting stores'], headings: 2, inline: [] },
+      inline: { labels: ['Store setup', 'Persisting stores', 'Introduction'], headings: 0, inline: ['Getting started', 'State', 'Getting started'] },
+    });
+  });
+
+  test('command palette: an item written as markup is shown as written, and searched, chosen and followed like any other', async () => {
+    const out = await page.evaluate(async () => {
+      const host = document.createElement('div');
+      host.innerHTML = `<pm-command id="cmd-written" shortcut="">
+        <pm-command-item value="plain">Plain</pm-command-item>
+        <pm-command-item value="grace" label="Grace Hopper" href="#cmd-grace"><b class="who">Grace</b> <i class="status">away</i></pm-command-item>
+      </pm-command>`;
+      document.body.append(host);
+      const el = host.querySelector('pm-command') as HTMLElement & { show(): void; hide(): void; open: boolean; updateComplete: Promise<unknown> };
+      const clicks: string[] = [];
+      const router = (e: MouseEvent) => {
+        const link = e.composedPath().find((n): n is HTMLAnchorElement => n instanceof HTMLAnchorElement && n.hasAttribute('href'));
+        if (link) { clicks.push(link.getAttribute('href')!); e.preventDefault(); }
+      };
+      document.addEventListener('click', router);
+      let chosen: unknown;
+      el.addEventListener('pm-select', (e) => { chosen = (e as CustomEvent<{ value: string }>).detail.value; });
+      try {
+        el.show();
+        await el.updateComplete;
+        const root = el.shadowRoot!;
+        const written = host.querySelector<HTMLElement>('pm-command-item[value="grace"]')!;
+        const options = [...root.querySelectorAll<HTMLElement>('[role="option"]')];
+        const slot = options[1]!.querySelector('slot');
+        const shown = {
+          // Its own markup, in its own row, drawn where the row is.
+          slotted: slot?.assignedElements()[0] === written,
+          inRow: (() => { const r = options[1]!.getBoundingClientRect(), w = host.querySelector('.who')!.getBoundingClientRect(); return w.top >= r.top - 1 && w.bottom <= r.bottom + 1 && w.width > 0; })(),
+          // The plain item is drawn by the palette, not slotted.
+          plainSlotted: host.querySelector('pm-command-item[value="plain"]')!.hasAttribute('slot'),
+        };
+        const input = root.querySelector('input')!;
+        input.value = 'hopper';
+        input.dispatchEvent(new Event('input'));
+        await el.updateComplete;
+        const found = root.querySelectorAll('[role="option"]').length;
+        const activeId = input.getAttribute('aria-activedescendant');
+        const active = root.getElementById(activeId ?? '')?.querySelector('slot')?.assignedElements()[0] === written;
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true }));
+        await el.updateComplete;
+        return { shown, found, active, chosen, clicks, open: el.open };
+      } finally { document.removeEventListener('click', router); el.hide(); host.remove(); }
+    });
+    expect(out).toEqual({ shown: { slotted: true, inRow: true, plainSlotted: false }, found: 1, active: true, chosen: 'grace', clicks: ['#cmd-grace'], open: false });
+  });
+
+  test('command palette: renderItem draws the inside of each row (a node or text), told which row is active; undefined keeps the palette\'s own layout', async () => {
+    const out = await page.evaluate(async () => {
+      const host = document.createElement('div');
+      host.innerHTML = '<pm-command id="cmd-render" shortcut=""></pm-command>';
+      document.body.append(host);
+      type Item = { value: string; label: string; data?: unknown };
+      const el = host.querySelector('pm-command') as HTMLElement & { show(): void; hide(): void; items: Item[]; renderItem?: (item: Item, state: { active: boolean; query: string; index: number }) => unknown; updateComplete: Promise<unknown> };
+      const seen: string[] = [];
+      el.items = [{ value: 'a', label: 'Alpha', data: { colour: 'red' } }, { value: 'b', label: 'Beta' }, { value: 'c', label: 'Gamma' }];
+      el.renderItem = (item, state) => {
+        seen.push(`${item.value}:${state.index}:${state.active}`);
+        if (item.value === 'c') return undefined;
+        if (item.value === 'b') return `Text for ${item.label}`;
+        const node = document.createElement('span');
+        node.className = 'swatch';
+        node.textContent = `${item.label} in ${(item.data as { colour: string }).colour}`;
+        return node;
+      };
+      try {
+        el.show();
+        await el.updateComplete;
+        const root = el.shadowRoot!;
+        const options = [...root.querySelectorAll('[role="option"]')];
+        return {
+          drawn: options.map((o) => o.textContent!.trim()),
+          node: options[0]!.querySelector('.swatch') !== null,
+          own: options[2]!.querySelector('.pm-option-label')?.textContent,
+          seen: seen.slice(-3),
+        };
+      } finally { el.hide(); host.remove(); }
+    });
+    expect(out).toEqual({ drawn: ['Alpha in red', 'Text for Beta', 'Gamma'], node: true, own: 'Gamma', seen: ['a:0:true', 'b:1:false', 'c:2:false'] });
+  });
+
   test('calendar: title drills into month and year views; picking returns to days', async () => {
     const cal = page.locator('#cal');
     await cal.locator('.pm-calendar-title').click();

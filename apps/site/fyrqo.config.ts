@@ -59,7 +59,11 @@ export default defineConfig({
   // 997.91 KB in five builds with the fixes (+2.9 at most).
   // 999 → 1001 (2026-12-12): Dependabot's dev tools (lucide-static 1.90.0 redraws two icons) measured 999.09 and
   // 999.19 KB in CI's builds of #54, and builds of one tree differ by up to 0.9 KB (above), so 999 left no margin.
-  budgets: { clientJs: 1001, css: 24 },
+  // 1001 → 1005 (2026-12-13): 1004.12 KB measured (+5.0): rich pm-command items (icons, images, badges, meta, custom
+  // rows) +1.3 KB, pm-tabs align +0.2 KB, the frameworks page's router table for the page progress bar +0.6 KB, and
+  // pm-code-block variants, their switch and Shiki's two themes the rest, net of the code block's styles moving to a
+  // sheet of their own (−0.7 KB).
+  budgets: { clientJs: 1005, css: 24 },
   app: {
     lang: 'en',
     head: [

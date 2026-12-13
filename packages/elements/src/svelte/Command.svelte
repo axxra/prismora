@@ -20,6 +20,10 @@
     groupKey?: string;
     hrefKey?: string;
     resultsGroup?: string;
+    iconKey?: string;
+    imageKey?: string;
+    metaKey?: string;
+    groupDisplay?: 'heading' | 'inline';
     debounce?: number;
     minChars?: number;
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
@@ -33,6 +37,8 @@
     loader?: PmCommand['loader'];
     /** Turn one server item into a command item. */
     mapItem?: PmCommand['mapItem'];
+    /** Draw the inside of each result row yourself: `(item, { active, query, index }) => template | Node | string | undefined`. */
+    renderItem?: PmCommand['renderItem'];
     onPmSelect?: (event: CustomEvent<EventDetail<PmCommand, 'pm-select'>>) => void;
     onPmOpen?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open'>>) => void;
     onPmClose?: (event: CustomEvent<EventDetail<PmCommand, 'pm-close'>>) => void;
@@ -50,7 +56,7 @@
   const handlePmLoad = (e: Event) => { onPmLoad?.(e as CustomEvent); };
   const handlePmLoadError = (e: Event) => { onPmLoadError?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { emptyText: 'empty-text', itemsPath: 'items-path', valueKey: 'value-key', labelKey: 'label-key', descriptionKey: 'description-key', groupKey: 'group-key', hrefKey: 'href-key', resultsGroup: 'results-group', minChars: 'min-chars' };
+  const ATTR: Record<string, string> = { emptyText: 'empty-text', itemsPath: 'items-path', valueKey: 'value-key', labelKey: 'label-key', descriptionKey: 'description-key', groupKey: 'group-key', hrefKey: 'href-key', resultsGroup: 'results-group', iconKey: 'icon-key', imageKey: 'image-key', metaKey: 'meta-key', groupDisplay: 'group-display', minChars: 'min-chars' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
   $effect(() => { if (element) Object.assign(element, out.props); });

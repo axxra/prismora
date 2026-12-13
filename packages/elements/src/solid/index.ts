@@ -118,7 +118,7 @@ import 'solid-js';
  */
 export const definePrismora = (): Promise<unknown> => import('@prismora/elements/define');
 export { toast, type ToastOptions } from '@prismora/elements/toast';
-export type { AppLayoutDetail, AppNav, CascaderOption, ChartPoint, ChartSeries, ChartType, CloseReason, ComboboxLoader, ComboboxOption, CommandLoader, Consent, ConsentCategory, CropStrings, DataTableColumn, DataTableLoader, DataTableQuery, DataTableResult, DataTableState, DataTableStrings, DocBlock, EventDetail, FormSubmitDetail, Hsva, IconDefinition, IconLoader, KanbanColumn, KanbanItem, KanbanMove, MentionCandidate, NavPresentation, NotificationItem, NotificationStrings, PmAccordionItemEvents, PmAiResponseEvents, PmAlertEvents, PmAppBarEvents, PmAppEvents, PmBannerEvents, PmBlockEditorEvents, PmBulkBarEvents, PmCalendarEvents, PmCarouselEvents, PmCascaderEvents, PmChartEvents, PmCheckboxEvents, PmCheckboxGroupEvents, PmCodeBlockEvents, PmCollapsibleEvents, PmColorPickerEvents, PmComboboxEvents, PmCommandEvents, PmCompareEvents, PmComposerEvents, PmContextMenuEvents, PmCookieConsentEvents, PmCopyButtonEvents, PmCountdownEvents, PmDataTableEvents, PmDatePickerEvents, PmDialogEvents, PmEditorEvents, PmFabEvents, PmFileUploadEvents, PmFilterBarEvents, PmFormControlEvents, PmFormEvents, PmImageEvents, PmInlineEditEvents, PmInputEvents, PmKanbanEvents, PmListItemEvents, PmMenuEvents, PmNavItemEvents, PmNotificationCenterEvents, PmPaginationEvents, PmPhoneInputEvents, PmPinInputEvents, PmPullRefreshEvents, PmRadioGroupEvents, PmRangeSliderEvents, PmRatingEvents, PmSchedulerEvents, PmScrollAreaEvents, PmSegmentedEvents, PmSelectEvents, PmShareButtonEvents, PmSignatureEvents, PmSortableEvents, PmSplitterEvents, PmStepsEvents, PmTableEvents, PmTabsEvents, PmTagEvents, PmThemeSettingsEvents, PmThemeSwitchEvents, PmTimePickerEvents, PmToggleEvents, PmToggleGroupEvents, PmTourEvents, PmTransferEvents, PmTreeEvents, PmTreeItemEvents, PmTreeSelectEvents, PmTypewriterEvents, PmVirtualListEvents, PmWizardEvents, PmZoomEvents, PullRefreshDetail, Row, SchedulerEvent, SchedulerView, SelectOption, SortDirection, SortState, TableColumn, ThemeSettingsController, ThemeSwitchController, TourStep, TransferOption, TreeItemData, TreeOption, UiActionDetail, WizardStrings } from '@prismora/elements';
+export type { AppLayoutDetail, AppNav, CascaderOption, ChartPoint, ChartSeries, ChartType, CloseReason, ComboboxLoader, ComboboxOption, CommandGroupDisplay, CommandItemRenderer, CommandItemState, CommandLoader, Consent, ConsentCategory, CropStrings, DataTableColumn, DataTableLoader, DataTableQuery, DataTableResult, DataTableState, DataTableStrings, DocBlock, EventDetail, FormSubmitDetail, Hsva, IconDefinition, IconLoader, KanbanColumn, KanbanItem, KanbanMove, MentionCandidate, NavPresentation, NotificationItem, NotificationStrings, PmAccordionItemEvents, PmAiResponseEvents, PmAlertEvents, PmAppBarEvents, PmAppEvents, PmBannerEvents, PmBlockEditorEvents, PmBulkBarEvents, PmCalendarEvents, PmCarouselEvents, PmCascaderEvents, PmChartEvents, PmCheckboxEvents, PmCheckboxGroupEvents, PmCodeBlockEvents, PmCollapsibleEvents, PmColorPickerEvents, PmComboboxEvents, PmCommandEvents, PmCompareEvents, PmComposerEvents, PmContextMenuEvents, PmCookieConsentEvents, PmCopyButtonEvents, PmCountdownEvents, PmDataTableEvents, PmDatePickerEvents, PmDialogEvents, PmEditorEvents, PmFabEvents, PmFileUploadEvents, PmFilterBarEvents, PmFormControlEvents, PmFormEvents, PmImageEvents, PmInlineEditEvents, PmInputEvents, PmKanbanEvents, PmListItemEvents, PmMenuEvents, PmNavItemEvents, PmNotificationCenterEvents, PmPaginationEvents, PmPhoneInputEvents, PmPinInputEvents, PmPullRefreshEvents, PmRadioGroupEvents, PmRangeSliderEvents, PmRatingEvents, PmSchedulerEvents, PmScrollAreaEvents, PmSegmentedEvents, PmSelectEvents, PmShareButtonEvents, PmSignatureEvents, PmSortableEvents, PmSplitterEvents, PmStepsEvents, PmTableEvents, PmTabsEvents, PmTagEvents, PmThemeSettingsEvents, PmThemeSwitchEvents, PmTimePickerEvents, PmToggleEvents, PmToggleGroupEvents, PmTourEvents, PmTransferEvents, PmTreeEvents, PmTreeItemEvents, PmTreeSelectEvents, PmTypewriterEvents, PmVirtualListEvents, PmWizardEvents, PmZoomEvents, PullRefreshDetail, Row, SchedulerEvent, SchedulerView, SelectOption, SortDirection, SortState, TableColumn, ThemeSettingsController, ThemeSwitchController, TourStep, TransferOption, TreeItemData, TreeOption, UiActionDetail, WizardStrings } from '@prismora/elements';
 
 declare module 'solid-js' {
   namespace JSX {
@@ -1118,6 +1118,10 @@ declare module 'solid-js' {
         'group-key'?: string;
         'href-key'?: string;
         'results-group'?: string;
+        'icon-key'?: string;
+        'image-key'?: string;
+        'meta-key'?: string;
+        'group-display'?: 'heading' | 'inline';
         'debounce'?: number | string;
         'min-chars'?: number | string;
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
@@ -1139,6 +1143,10 @@ declare module 'solid-js' {
         'prop:groupKey'?: string;
         'prop:hrefKey'?: string;
         'prop:resultsGroup'?: string;
+        'prop:iconKey'?: string;
+        'prop:imageKey'?: string;
+        'prop:metaKey'?: string;
+        'prop:groupDisplay'?: 'heading' | 'inline';
         'prop:debounce'?: number;
         'prop:minChars'?: number;
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
@@ -1150,6 +1158,7 @@ declare module 'solid-js' {
         'prop:items'?: PmCommand['items'];
         'prop:loader'?: PmCommand['loader'];
         'prop:mapItem'?: PmCommand['mapItem'];
+        'prop:renderItem'?: PmCommand['renderItem'];
         'onPm-select'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-select'>>) => void;
         'on:pm-select'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-select'>>) => void;
         'onPm-open'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open'>>) => void;
@@ -1163,15 +1172,27 @@ declare module 'solid-js' {
       };
       'pm-command-item': HTMLAttributes<PmCommandItem> & {
         'value'?: string;
+        'label'?: string;
         'group'?: string;
         'description'?: string;
+        'icon'?: string;
+        'image'?: string;
+        'meta'?: string;
+        'badge'?: string;
+        'icon-end'?: string;
         'keywords'?: string;
         'shortcut'?: string;
         'href'?: string;
         'disabled'?: boolean;
         'prop:value'?: string;
+        'prop:label'?: string;
         'prop:group'?: string;
         'prop:description'?: string;
+        'prop:icon'?: string;
+        'prop:image'?: string;
+        'prop:meta'?: string;
+        'prop:badge'?: string;
+        'prop:iconEnd'?: string;
         'prop:keywords'?: string;
         'prop:shortcut'?: string;
         'prop:href'?: string;
@@ -5257,6 +5278,10 @@ declare module '@solidjs/web/jsx-runtime' {
         'group-key'?: string;
         'href-key'?: string;
         'results-group'?: string;
+        'icon-key'?: string;
+        'image-key'?: string;
+        'meta-key'?: string;
+        'group-display'?: 'heading' | 'inline';
         'debounce'?: number | string;
         'min-chars'?: number | string;
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
@@ -5278,6 +5303,10 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:groupKey'?: string;
         'prop:hrefKey'?: string;
         'prop:resultsGroup'?: string;
+        'prop:iconKey'?: string;
+        'prop:imageKey'?: string;
+        'prop:metaKey'?: string;
+        'prop:groupDisplay'?: 'heading' | 'inline';
         'prop:debounce'?: number;
         'prop:minChars'?: number;
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
@@ -5289,6 +5318,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:items'?: PmCommand['items'];
         'prop:loader'?: PmCommand['loader'];
         'prop:mapItem'?: PmCommand['mapItem'];
+        'prop:renderItem'?: PmCommand['renderItem'];
         'onPm-select'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-select'>>) => void;
         'on:pm-select'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-select'>>) => void;
         'onPm-open'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open'>>) => void;
@@ -5302,15 +5332,27 @@ declare module '@solidjs/web/jsx-runtime' {
       };
       'pm-command-item': HTMLAttributes<PmCommandItem> & {
         'value'?: string;
+        'label'?: string;
         'group'?: string;
         'description'?: string;
+        'icon'?: string;
+        'image'?: string;
+        'meta'?: string;
+        'badge'?: string;
+        'icon-end'?: string;
         'keywords'?: string;
         'shortcut'?: string;
         'href'?: string;
         'disabled'?: boolean;
         'prop:value'?: string;
+        'prop:label'?: string;
         'prop:group'?: string;
         'prop:description'?: string;
+        'prop:icon'?: string;
+        'prop:image'?: string;
+        'prop:meta'?: string;
+        'prop:badge'?: string;
+        'prop:iconEnd'?: string;
         'prop:keywords'?: string;
         'prop:shortcut'?: string;
         'prop:href'?: string;

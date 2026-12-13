@@ -22226,8 +22226,42 @@
         },
         {
           "kind": "class",
-          "description": "Command palette (⌘K / Ctrl+K): a modal search over actions and pages, grouped, fuzzy-matched, keyboard driven.\n\nItems come from child `<pm-command-item>` elements or the `items` property. Open with the shortcut, `el.show()`,\nor an invoker: `<pm-button commandfor=\"cmd\" command=\"--open\">`.\n\nServer search: set `src` (`src=\"/api/search?q={query}\"`, with `items-path`, `value-key`, `label-key`,\n`description-key`, `group-key`, `href-key`) or the `loader` property (`async (query, { signal }) => items`, `mapItem` to format).\nLocal commands still match instantly; server results follow under their own group (`results-group`), debounced,\nwith loading and error (Retry) states.",
+          "description": "Command palette (⌘K / Ctrl+K): a modal search over actions and pages, grouped, fuzzy-matched, keyboard driven.\n\nItems come from child `<pm-command-item>` elements or the `items` property. Open with the shortcut, `el.show()`,\nor an invoker: `<pm-button commandfor=\"cmd\" command=\"--open\">`.\n\nEach item is a row: an icon (`icon`, a registered icon's name, or its own `<svg slot=\"icon\">`) or an image or avatar\n(`image`) before the text; the label, with a description under it (and its group over it with\n`group-display=\"inline\"`); then a badge (`badge`), muted text (`meta`: a section, a path), a shortcut and an icon at\nthe end (`icon-end`). Anything else is drawn two ways: a `<pm-command-item>` with markup of its own inside is shown\nas written (any markup; its `label`, or its text, is what the search matches), and items given as data are drawn by\nthe `renderItem` property, `(item, { active, query, index }) => template | Node | string`, which returns\n`undefined` for the palette's own layout. Keyboard, filtering, `aria-activedescendant` and links work the same\nwith custom content; the content must not hold links or buttons of its own.\n\nServer search: set `src` (`src=\"/api/search?q={query}\"`, with `items-path`, `value-key`, `label-key`,\n`description-key`, `group-key`, `href-key`, `icon-key`, `image-key`, `meta-key`) or the `loader` property\n(`async (query, { signal }) => items`, `mapItem` to format).\nLocal commands still match instantly; server results follow under their own group (`results-group`), debounced,\nwith loading and error (Retry) states.",
           "name": "PmCommand",
+          "cssParts": [
+            {
+              "description": "The palette's dialog.",
+              "name": "dialog"
+            },
+            {
+              "description": "The search field.",
+              "name": "input"
+            },
+            {
+              "description": "An item's icon before its text.",
+              "name": "icon"
+            },
+            {
+              "description": "An item's image or avatar.",
+              "name": "image"
+            },
+            {
+              "description": "An item's group over its label (`group-display=\"inline\"`).",
+              "name": "group"
+            },
+            {
+              "description": "An item's badge.",
+              "name": "badge"
+            },
+            {
+              "description": "An item's muted text at the end of its row.",
+              "name": "meta"
+            },
+            {
+              "description": "An item's icon at the end of its row.",
+              "name": "icon-end"
+            }
+          ],
           "members": [
             {
               "kind": "field",
@@ -22394,6 +22428,36 @@
             },
             {
               "kind": "field",
+              "name": "iconKey",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Item field for the name of a registered icon before the text (default `icon`).",
+              "attribute": "icon-key"
+            },
+            {
+              "kind": "field",
+              "name": "imageKey",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Item field for an image or avatar URL before the text (default `image`, then `avatar`).",
+              "attribute": "image-key"
+            },
+            {
+              "kind": "field",
+              "name": "metaKey",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Item field for muted text at the end of the row (default `meta`).",
+              "attribute": "meta-key"
+            },
+            {
+              "kind": "field",
               "name": "resultsGroup",
               "privacy": "public",
               "type": {
@@ -22402,6 +22466,26 @@
               "description": "Group heading for server results without their own group.",
               "default": "'Results'",
               "attribute": "results-group"
+            },
+            {
+              "kind": "field",
+              "name": "groupDisplay",
+              "privacy": "public",
+              "type": {
+                "text": "CommandGroupDisplay | undefined"
+              },
+              "description": "heading (default): each group under its heading. inline: results in the order of their score, each with its group as a small line over its label.",
+              "attribute": "group-display",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "renderItem",
+              "privacy": "public",
+              "type": {
+                "text": "CommandItemRenderer | undefined"
+              },
+              "description": "Draw the inside of each result row yourself: `(item, { active, query, index }) => template | Node | string | undefined`."
             },
             {
               "kind": "field",
@@ -22509,6 +22593,20 @@
               ]
             },
             {
+              "kind": "field",
+              "name": "#written",
+              "privacy": "private",
+              "default": "new WeakMap<CommandItem, string>()",
+              "description": "Light-DOM items drawn as written, by the item they stand for: the name of the slot each one is shown through."
+            },
+            {
+              "kind": "field",
+              "name": "#iconMarkup",
+              "privacy": "private",
+              "default": "new WeakMap<CommandItem, Node>()",
+              "description": "Light-DOM items with an icon of their own markup (`<svg slot=\"icon\">`): a copy drawn in the row, by item."
+            },
+            {
               "kind": "method",
               "name": "#read",
               "privacy": "private"
@@ -22596,6 +22694,26 @@
                   }
                 }
               ]
+            },
+            {
+              "kind": "method",
+              "name": "#content",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "it",
+                  "type": {
+                    "text": "CommandItem"
+                  }
+                },
+                {
+                  "name": "state",
+                  "type": {
+                    "text": "CommandItemState"
+                  }
+                }
+              ],
+              "description": "The inside of one result row: the app's `renderItem`, an item written as markup, or the palette's own layout."
             },
             {
               "kind": "field",
@@ -22938,6 +23056,38 @@
               "fieldName": "resultsGroup"
             },
             {
+              "name": "icon-key",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Item field for the name of a registered icon before the text (default `icon`).",
+              "fieldName": "iconKey"
+            },
+            {
+              "name": "image-key",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Item field for an image or avatar URL before the text (default `image`, then `avatar`).",
+              "fieldName": "imageKey"
+            },
+            {
+              "name": "meta-key",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Item field for muted text at the end of the row (default `meta`).",
+              "fieldName": "metaKey"
+            },
+            {
+              "name": "group-display",
+              "type": {
+                "text": "CommandGroupDisplay | undefined"
+              },
+              "description": "heading (default): each group under its heading. inline: results in the order of their score, each with its group as a small line over its label.",
+              "fieldName": "groupDisplay"
+            },
+            {
               "name": "debounce",
               "type": {
                 "text": "number"
@@ -23060,16 +23210,37 @@
           "customElement": true
         },
         {
+          "kind": "variable",
+          "name": "label"
+        },
+        {
           "kind": "class",
-          "description": "An action in a command palette (data only, not rendered itself).",
+          "description": "An action in a command palette: its attributes are drawn by the palette as a row, or its own markup is shown as\nwritten.\n\nText alone (with an optional `<svg slot=\"icon\">` or `<img slot=\"icon\">`) is the label, and the attributes add the\nrest of the row. Any other markup inside (an avatar and two lines, a colour swatch, a status) is shown as written,\nlaid out as a row; `label` is then what the search matches and what `pm-select` reports.",
           "name": "PmCommandItem",
+          "slots": [
+            {
+              "description": "The label as text, or any markup, shown as written.",
+              "name": ""
+            },
+            {
+              "description": "An icon of your own markup (`<svg>`, `<img>`), drawn before the label.",
+              "name": "icon"
+            }
+          ],
           "attributes": [
             {
               "type": {
                 "text": "string"
               },
-              "description": "Value reported in pm-select (defaults to the text).",
+              "description": "Value reported in pm-select (defaults to the label).",
               "name": "value"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The text the search matches, when the item holds markup of its own (defaults to its text).",
+              "name": "label"
             },
             {
               "type": {
@@ -23084,6 +23255,41 @@
               },
               "description": "A second line under the label, muted (at most two lines). The search matches it too.",
               "name": "description"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "A registered icon's name, drawn before the text (or put an `<svg slot=\"icon\">` inside).",
+              "name": "icon"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "An image or avatar URL, drawn before the text.",
+              "name": "image"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Muted text at the end of the row: a section, a path, a type.",
+              "name": "meta"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "A short badge after the label (\"New\", \"Beta\").",
+              "name": "badge"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "A registered icon's name, drawn at the end of the row.",
+              "name": "icon-end"
             },
             {
               "type": {
