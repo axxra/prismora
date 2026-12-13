@@ -41,7 +41,8 @@ export default function GeneratorPage() {
     const styles = (): Partial<Record<StyleGroup, Record<string, unknown>>> => {
       // The parameters as numbers, whatever form the config gives them in (a number, an object, an older name).
       const t = tuningOptions(config.value);
-      return { ...config.value, radius: t.radius, space: t.space, motion: t.motion, typography: t.typography, icon: t.icon };
+      const rec = (o: object | undefined): Record<string, unknown> | undefined => (o ? Object.fromEntries(Object.entries(o)) : undefined);
+      return { ...config.value, radius: rec(t.radius), space: rec(t.space), motion: rec(t.motion), typography: rec(t.typography), icon: rec(t.icon) };
     };
     const styleGet = (c: StyleControl) => { const v = styles()[c.group]?.[c.key]; return typeof v === 'number' ? v : undefined; };
     const styleColor = (c: StyleColor) => { const v = styles()[c.group]?.[c.key]; return typeof v === 'string' ? toHexSafe(v) : undefined; };
@@ -50,10 +51,10 @@ export default function GeneratorPage() {
       const group = { ...all[c.group] };
       if (value === null) delete group[c.key]; else group[c.key] = value;
       // Written back as the object form; the older single-value keys go (density is space.density now).
-      const next: Record<string, unknown> = { ...config.value, [c.group]: Object.keys(group).length ? group : undefined };
+      const next: ThemeConfig = Object.assign({}, config.value, { [c.group]: Object.keys(group).length ? group : undefined });
       if (c.group === 'space') delete next.density;
-      if (c.group === 'typography') next.typography = { ...config.value.typography, ...group, ...(value === null && { [c.key]: undefined }) };
-      config.value = next as ThemeConfig;
+      if (c.group === 'typography') Object.assign(next, { typography: { ...config.value.typography, ...group, ...(value === null && { [c.key]: undefined }) } });
+      config.value = next;
     };
     const snap = computed(() => clean(snapshot(config.value) as ThemeConfig));
     const css = computed(() => previewCss(snap.value));
