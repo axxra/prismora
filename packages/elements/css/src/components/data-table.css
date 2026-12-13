@@ -53,7 +53,7 @@
   :where(th:hover, th:focus-within) :where(.pm-dt-colmenu), :where(.pm-dt-colmenu[aria-expanded="true"]) { opacity: 1; }
   @media (hover: none) { :where(.pm-dt-colmenu) { opacity: 1; } }
   :where(.pm-dt-expand) {
-    & :where(svg) { @media (prefers-reduced-motion: no-preference) { transition: rotate var(--pm-duration-fast) var(--pm-ease-standard); } }
+    & :where(svg) { @media (prefers-reduced-motion: no-preference) { transition: rotate var(--pm-duration-move-fast) var(--pm-ease-standard); } }
     &[aria-expanded="true"] :where(svg) { rotate: 90deg; }
   }
   :where(.pm-dt-resizer) {
@@ -177,7 +177,7 @@
     color: var(--pm-color-fg);
     font: inherit;
     cursor: pointer;
-    & :where(svg) { @media (prefers-reduced-motion: no-preference) { transition: rotate var(--pm-duration-fast) var(--pm-ease-standard); } }
+    & :where(svg) { @media (prefers-reduced-motion: no-preference) { transition: rotate var(--pm-duration-move-fast) var(--pm-ease-standard); } }
     &[aria-expanded="true"] :where(svg) { rotate: 90deg; }
     @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
     &:focus-visible { outline: 2px solid var(--pm-color-ring); }

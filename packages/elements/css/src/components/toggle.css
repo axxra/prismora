@@ -36,9 +36,8 @@
     }
     &:is([data-disabled], :disabled) { opacity: 0.5; cursor: not-allowed; }
     &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
-    @media (prefers-reduced-motion: no-preference) {
-      transition: background-color var(--pm-duration-fast) var(--pm-ease-standard), color var(--pm-duration-fast) var(--pm-ease-standard), box-shadow var(--pm-duration-normal) var(--pm-ease-standard);
-    }
+    transition: var(--pm-transition-state), var(--pm-transition-press);
+    &:where(:active):where(:not([data-disabled], :disabled)) { scale: var(--pm-press-scale); }
   }
   @media (forced-colors: active) { :where(.pm-toggle:is([data-pressed], [aria-pressed="true"])) { outline: 2px solid Highlight; outline-offset: -3px; } }
   /* Read-only: the value shows and can be focused, but nothing invites a change. */

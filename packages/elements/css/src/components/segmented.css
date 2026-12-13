@@ -37,14 +37,56 @@
     white-space: nowrap;
     flex: none;
     cursor: pointer;
-    transition: color var(--pm-duration-fast) var(--pm-ease-standard), background-color var(--pm-duration-fast) var(--pm-ease-standard);
+    transition: var(--pm-transition-state), var(--pm-transition-press);
+    &:where(:active) { scale: var(--pm-press-scale); }
     /* An icon in a segment is on the icon scale, the small size. */
     & > :where(svg) { inline-size: var(--pm-icon-size, var(--pm-icon-sm)); block-size: var(--pm-icon-size, var(--pm-icon-sm)); flex: none; }
     @media (hover: hover) { &:hover:not([aria-checked="true"], [data-checked], :disabled, [data-disabled]) { color: var(--pm-color-fg); } }
-    &:is([aria-checked="true"], [data-checked]) { background: var(--pm-sf-raise-bg); color: var(--pm-color-fg); box-shadow: var(--pm-sf-raise), 0 0 0 1px var(--pm-sf-border); }
+    &:is([aria-checked="true"], [data-checked]) { background: var(--_seg-mark, var(--pm-sf-raise-bg)); color: var(--pm-color-fg); box-shadow: var(--_seg-mark, var(--pm-sf-raise), 0 0 0 1px var(--pm-sf-border)); }
     &:is(:disabled, [data-disabled]) { opacity: 0.5; cursor: not-allowed; }
   }
   @media (forced-colors: active) { :where(.pm-segment:is([aria-checked="true"], [data-checked])) { outline: 2px solid Highlight; } }
   /* Read-only: the value shows and can be focused, but nothing invites a change. */
   :where(.pm-segmented[data-readonly]) :where(*) { cursor: default; }
+}
+/* The moving indicator (motion: indicator): the raised mark slides to the chosen segment. pm-segmented places it
+   (src/indicator.ts); plain markup opts in with data-animated where anchor positioning exists. The segments' own
+   marks give way to it, and stay where colours are forced. */
+@layer pm.components {
+  :where(.pm-segmented[data-indicator]) {
+    &::before {
+      content: "";
+      position: absolute;
+      top: var(--_ind-y);
+      left: 0; /* the measured offset is physical, in either direction of text */
+      inline-size: var(--_ind-w);
+      block-size: var(--_ind-h);
+      translate: var(--_ind-x) 0;
+    }
+  }
+  @supports (anchor-scope: all) {
+    :where(.pm-segmented[data-animated]:not([data-indicator])) {
+      anchor-scope: --pm-segment;
+      & > :where([aria-checked="true"], [data-checked]) { anchor-name: --pm-segment; }
+      &::before {
+        content: "";
+        position: absolute;
+        position-anchor: --pm-segment;
+        inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+      }
+    }
+  }
+  :where(.pm-segmented[data-indicator], .pm-segmented[data-animated])::before {
+    z-index: -1; /* the row isolates: under the segments, over its own background */
+    border-radius: max(0px, calc(var(--_box) - 3px));
+    background: var(--pm-sf-raise-bg);
+    box-shadow: var(--pm-sf-raise), 0 0 0 1px var(--pm-sf-border);
+    pointer-events: none;
+    transition: var(--pm-transition-indicator);
+  }
+  @media not (forced-colors: active) {
+    :where(.pm-segmented[data-indicator]) { --_seg-mark: transparent; }
+    @supports (anchor-scope: all) { :where(.pm-segmented[data-animated]) { --_seg-mark: transparent; } }
+  }
+  @media (forced-colors: active) { :where(.pm-segmented[data-indicator], .pm-segmented[data-animated])::before { display: none; } }
 }

@@ -30,7 +30,7 @@
       background: var(--pm-color-border-strong);
     }
     @media (prefers-reduced-motion: no-preference) {
-      transition: translate var(--pm-duration-moderate) var(--pm-ease-emphasized, var(--pm-ease-standard)), overlay var(--pm-duration-moderate) allow-discrete, display var(--pm-duration-moderate) allow-discrete;
+      transition: translate var(--pm-duration-move) var(--pm-ease-emphasized, var(--pm-ease-standard)), overlay var(--pm-duration-moderate) allow-discrete, display var(--pm-duration-moderate) allow-discrete;
       @starting-style { translate: 0 100%; }
     }
   }

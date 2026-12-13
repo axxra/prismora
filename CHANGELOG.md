@@ -42,6 +42,30 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - The CLI's `--radius` and `--density` and the MCP server's `generate_theme` take numbers; the names still read,
   deprecated.
 
+### Motion
+
+- Motion has a second parameter, expressiveness (`--pm-motion-spring`, 0 to 1, 0.5 by default; `motion: { spring }`
+  in a theme config), beside the duration scale. The spring, bounce and gentle easings, how deep a press goes and how
+  far and from how small an overlay enters are worked out from it (`--pm-ease-spring`, `--pm-press-scale`,
+  `--pm-enter-distance`, `--pm-enter-scale`, `--pm-hover-lift`). The duration and easing names stay as they were.
+- One vocabulary every element moves by, five tokens: `--pm-transition-state` (colours, shadows, the focus ring),
+  `-press`, `-enter` (exit is its reverse), `-indicator` and `-expand`; and the classes `.pm-press`, `.pm-enter` and
+  `.pm-expand` to give your own markup the same motion.
+- Buttons, segments, toggles, tags, check boxes, switches, pager buttons, menu items, options and link cards give a
+  little when pressed; interactive cards lift under the pointer by expressiveness.
+- Every overlay (popover, menu, dialog, drawer, sheet, tooltip, toast, listbox, the select picker, the command palette)
+  enters and leaves with a fade and a small movement from `@starting-style`, `display` and `overlay` transitions; a
+  popover grows from the corner next to its trigger. Toasts make room for each other as one comes or goes.
+- Tabs and segmented controls have one indicator that slides to the chosen tab or segment (plain markup:
+  `data-animated` where anchor positioning exists).
+- Accordions, `.pm-details` and collapsibles open to their own height where the browser can interpolate to `auto`.
+- The tick of a check box pops in, the thumb of a switch stretches when pressed, the copy button draws its tick, and
+  kanban cards and sortable items glide to their new places (`flip()` from `@prismora/elements/motion` for your own
+  lists). The theme switch's reveal keeps time with the duration scale.
+- Reduced motion everywhere: where the visitor asks for it, with `data-motion="reduced"` or `"none"`, or at a duration
+  scale of 0, nothing moves (`--pm-motion-move` is 0): presses, indicators, heights and slides change at once and only
+  fades and colour changes remain. The skeleton's sweep stops there too.
+
 ### Elements
 - `.pm-site-split`: a section's text beside one visual on twelve columns, the visual never wider than half the
   content (`data-reverse` puts it first), and `.pm-site-points`, a list of points that are each one link and one

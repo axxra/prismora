@@ -64,10 +64,8 @@
   /* Open as a <dialog> (`open`) or as a native popover (`<nav popover class="pm-drawer">` shown by `popovertarget`, the
      drawer of a page without script). */
   :is(.pm-drawer[open], .pm-drawer:popover-open):where(:not([data-closing])) {
-    @media (prefers-reduced-motion: no-preference) {
-      translate: 0 0;
-      @starting-style { translate: var(--_from, 100% 0); }
-    }
+    translate: 0 0;
+    @starting-style { translate: var(--_from, 100% 0); }
   }
   :where(.pm-drawer[data-side="start"]) { --_from: -100% 0; }
   :where(.pm-drawer):dir(rtl) { --_from: -100% 0; }

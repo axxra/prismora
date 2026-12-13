@@ -22,7 +22,7 @@
     block-size: 1rem;
     flex: none;
     color: var(--pm-color-fg-muted);
-    transition: rotate var(--pm-duration-fast) var(--pm-ease-standard);
+    transition: rotate var(--pm-duration-move-fast) var(--pm-ease-standard);
     &[data-open] { rotate: 90deg; }
     &[data-leaf] { visibility: hidden; }
   }

@@ -14,8 +14,8 @@
   @media (width < 40rem) { :where([mobile]:not([mobile="false"], [mobile="off"], [mobile="web"])) :where(.pm-fab) { --pm-fab-offset: var(--pm-space-4); inset-block-end: calc(var(--pm-fab-offset) + max(var(--pm-bottom-inset, 4.75rem), env(safe-area-inset-bottom, 0px))); } }
 
   :where(.pm-back-to-top) {
-    transition: opacity var(--pm-duration-fast), translate var(--pm-duration-fast), visibility 0s;
-    &:where([data-hidden]) { opacity: 0; translate: 0 0.5rem; visibility: hidden; pointer-events: none; transition: opacity var(--pm-duration-fast), translate var(--pm-duration-fast), visibility 0s var(--pm-duration-fast); }
+    transition: opacity var(--pm-duration-fast), translate var(--pm-duration-move-fast), visibility 0s;
+    &:where([data-hidden]) { opacity: 0; translate: 0 0.5rem; visibility: hidden; pointer-events: none; transition: opacity var(--pm-duration-fast), translate var(--pm-duration-move-fast), visibility 0s var(--pm-duration-fast); }
     @media (prefers-reduced-motion: reduce) { transition: none; }
     /* Inside a scrolling panel: floats in the panel's bottom corner, over the last lines. */
     &:where([data-contained]) {
@@ -63,11 +63,12 @@
       cursor: pointer; list-style: none; font-weight: var(--pm-font-weight-medium); border-radius: inherit;
     }
     & > :where(summary)::-webkit-details-marker { display: none; }
-    & > :where(summary)::after { content: ""; flex: none; inline-size: 1em; block-size: 1em; background: currentColor; mask: var(--pm-chevron) center / contain no-repeat; transition: rotate var(--pm-duration-fast); }
+    & > :where(summary)::after { content: ""; flex: none; inline-size: 1em; block-size: 1em; background: currentColor; mask: var(--pm-chevron) center / contain no-repeat; transition: rotate var(--pm-duration-move-fast); }
     &:where([open]) > :where(summary)::after { rotate: 180deg; }
     & > :where(summary:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
     & > :where(:not(summary)) { padding: 0 var(--pm-space-4) var(--pm-space-4); }
-    &::details-content { @media (prefers-reduced-motion: no-preference) { transition: block-size var(--pm-duration-normal, 0.2s), content-visibility var(--pm-duration-normal, 0.2s) allow-discrete; block-size: 0; overflow: clip; } }
+    interpolate-size: allow-keywords;
+    &::details-content { transition: var(--pm-transition-expand); transition-behavior: allow-discrete; block-size: 0; overflow: clip; }
     &:where([open])::details-content { block-size: auto; }
   }
 

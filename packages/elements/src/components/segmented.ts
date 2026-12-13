@@ -5,6 +5,7 @@ import { PmFieldElement } from './field-element';
 import fieldCss from '../styles/field';
 import segmentedCss from '../styles/segmented';
 import { NO_OVERFLOW, overflowOf, overflowRowCss, revealInRow, rowArrow, sameOverflow, stepRow, type Overflow } from '../overflow-row';
+import { placeIndicator } from '../indicator';
 
 export interface PmSegmentedEvents { 'pm-change': { value: string } }
 
@@ -90,6 +91,7 @@ export class PmSegmented extends PmFieldElement<PmSegmentedEvents> {
     // The row's own size and its options' (a label that loads late): measured again, and the choice shown once laid out.
     this.#ro = new ResizeObserver(() => {
       this.#measure();
+      this.#place();
       if (!this.#revealed && row.clientWidth) { this.#revealed = true; this.#reveal(false); }
     });
     this.#ro.observe(row);
@@ -111,7 +113,10 @@ export class PmSegmented extends PmFieldElement<PmSegmentedEvents> {
       s.groupDisabled = this.off;
       s.tabIndex = s === focusable && !this.off ? 0 : -1;
     }
+    this.#place();
   };
+  /** The raised mark slides to the chosen segment. */
+  #place() { placeIndicator(this.#row(), this.#segments().find((s) => s.checked)); }
 
   #select(seg: PmSegment, focus = false) {
     if (seg.disabled || this.off) return;

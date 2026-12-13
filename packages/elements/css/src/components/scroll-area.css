@@ -42,7 +42,7 @@
       linear-gradient(var(--_sa-inline), transparent, #000 var(--_sa-start), #000 calc(100% - var(--_sa-end)), transparent);
     mask-composite: intersect;
     @media (prefers-reduced-motion: no-preference) {
-      transition: --_sa-top var(--pm-duration-fast), --_sa-bottom var(--pm-duration-fast), --_sa-start var(--pm-duration-fast), --_sa-end var(--pm-duration-fast);
+      transition: --_sa-top var(--pm-duration-move-fast), --_sa-bottom var(--pm-duration-fast), --_sa-start var(--pm-duration-fast), --_sa-end var(--pm-duration-fast);
     }
     &[data-more~="top"] { --_sa-top: var(--_sa-size); }
     &[data-more~="bottom"] { --_sa-bottom: var(--_sa-size); }

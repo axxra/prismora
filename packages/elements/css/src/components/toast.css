@@ -25,20 +25,15 @@
     border-radius: var(--pm-radius-surface);
     font-size: var(--pm-font-size-sm);
     &:is(:popover-open, .\:popover-open) { display: grid; }
-    @media (prefers-reduced-motion: no-preference) {
-      translate: 0 12px;
-      transition-timing-function: var(--pm-ease-spring);
-    }
+    translate: 0 var(--pm-enter-distance);
     & > :where(.pm-toast-icon) { color: var(--pm-tone-text); }
     & > :where(.pm-toast-title) { font-weight: var(--pm-font-weight-semibold); }
     & > :where(.pm-toast-body) { grid-column: 2; color: var(--pm-color-fg-muted); }
     & > :where(.pm-toast-close) { grid-column: 3; grid-row: 1; }
   }
   :is(.pm-toast):is(:popover-open, .\:popover-open):where(:not([data-closing])) {
-    @media (prefers-reduced-motion: no-preference) {
-      translate: 0 0;
-      @starting-style { translate: 0 12px; }
-    }
+    translate: 0 0;
+    @starting-style { translate: 0 var(--pm-enter-distance); }
   }
   /* Toast placed in the top layer: stacked by JS offsets (--pm-toast-offset) at the toaster's position. */
   :where(.pm-toast[popover]) {
@@ -48,16 +43,18 @@
     inline-size: min(24rem, 100vw - 2rem);
     touch-action: pan-y;
     user-select: none;
-    @media (prefers-reduced-motion: no-preference) { transition-property: translate, opacity, inset, display, overlay; }
+    /* The others make room (inset) as one comes or goes. */
+    transition: var(--pm-transition-enter), inset var(--pm-duration-move) var(--pm-ease-spring);
+    transition-behavior: allow-discrete;
   }
   :where(.pm-toast[data-position^="top"]) {
     inset-block: calc(var(--_gap) + var(--pm-safe-top, 0px) + var(--pm-toast-offset, 0px)) auto;
-    @media (prefers-reduced-motion: no-preference) { translate: 0 -12px; }
+    translate: 0 calc(-1 * var(--pm-enter-distance));
   }
   :where(.pm-toast[data-position$="start"]) { inset-inline: var(--_gap) auto; }
   :where(.pm-toast[data-position$="center"]) { inset-inline: 0; margin-inline: auto; }
   :is(.pm-toast[data-position^="top"]):is(:popover-open, .\:popover-open):where(:not([data-closing])) {
-    @media (prefers-reduced-motion: no-preference) { @starting-style { translate: 0 -12px; } }
+    @starting-style { translate: 0 calc(-1 * var(--pm-enter-distance)); }
   }
   :where(.pm-toast[data-swiping]) { transition: none; cursor: grabbing; }
   :where(.pm-toast) > :where(.pm-toast-action) { grid-column: 2; justify-self: start; }

@@ -26,7 +26,7 @@
     font-size: var(--pm-font-size-sm);
     font-weight: var(--pm-font-weight-medium);
     cursor: pointer;
-    transition: color var(--pm-duration-fast);
+    transition: var(--pm-transition-state);
     @media (hover: hover) { &:hover { color: var(--pm-color-fg); } }
     &:focus-visible { outline-offset: -2px; border-radius: var(--pm-radius-control); }
     /* Selected: colour + a border-drawn underline (survives forced colours). */
@@ -37,12 +37,14 @@
         position: absolute;
         inset: auto 0 calc(0px - var(--pm-border-width, 1px));
         border-block-end: 2px solid var(--pm-tone-solid);
+        opacity: var(--_tab-mark, 1);
       }
     }
   }
   /* Animated indicator: tether one underline to the selected tab where anchor positioning exists. */
   @supports (anchor-name: --a) {
-    :where(.pm-tablist[data-animated]) {
+    :where(.pm-tablist[data-animated]:not([data-indicator])) {
+      anchor-scope: --pm-selected-tab; /* one underline per row, however many rows a page has */
       & [aria-selected="true"] { anchor-name: --pm-selected-tab; &::after { display: none; } }
       &::after {
         content: "";
@@ -52,9 +54,7 @@
         inset-inline-end: anchor(end);
         inset-block-end: 0;
         border-block-end: 2px solid var(--pm-tone-solid);
-        @media (prefers-reduced-motion: no-preference) {
-          transition: inset-inline-start var(--pm-duration-moderate) var(--pm-ease-spring), inset-inline-end var(--pm-duration-moderate) var(--pm-ease-spring);
-        }
+        transition: var(--pm-transition-indicator);
       }
     }
   }
@@ -128,5 +128,45 @@
     @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); color: var(--pm-color-fg); } }
     @media (pointer: coarse) { inline-size: 1.75rem; block-size: 1.75rem; }
     & > :where(svg) { inline-size: var(--pm-icon-sm); block-size: var(--pm-icon-sm); }
+  }
+}
+/* The moving indicator (motion: indicator). pm-tabs places it over the chosen tab (src/indicator.ts); the tabs' own
+   marks give way to it, and stay where colours are forced. */
+@layer pm.components {
+  :where(.pm-tablist[data-indicator]) {
+    &::before {
+      content: "";
+      position: absolute;
+      inset-block-start: var(--_ind-y);
+      left: 0; /* the measured offset is physical, in either direction of text */
+      inline-size: var(--_ind-w);
+      block-size: calc(var(--_ind-h) + var(--pm-border-width, 1px)); /* over the row's line, as a tab's own mark */
+      translate: var(--_ind-x) 0;
+      box-sizing: border-box;
+      border-block-end: 2px solid var(--pm-tone-solid);
+      pointer-events: none;
+      z-index: 1;
+      transition: var(--pm-transition-indicator);
+    }
+    &:where([data-variant="pills"])::before {
+      z-index: auto; /* under the tabs, which come after it */
+      block-size: var(--_ind-h);
+      border: 0;
+      border-radius: max(0px, calc(var(--_box) - var(--pm-space-1))); /* a tab's corner inside the box, as the tabs' own */
+      background: var(--pm-sf-raise-bg);
+      box-shadow: var(--pm-sf-raise);
+      outline: 1px solid var(--pm-sf-border);
+    }
+    &:where([aria-orientation="vertical"]:not([data-variant="pills"]))::before {
+      block-size: var(--_ind-h);
+      inline-size: calc(var(--_ind-w) + var(--pm-border-width, 1px));
+      border-block-end: 0;
+      border-inline-end: 2px solid var(--pm-tone-solid);
+    }
+    @media not (forced-colors: active) {
+      --_tab-mark: 0;
+      --_tab-pill: transparent;
+    }
+    @media (forced-colors: active) { &::before { display: none; } }
   }
 }

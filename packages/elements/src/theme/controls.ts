@@ -109,6 +109,7 @@ export const STYLE_CONTROLS: readonly StyleControl[] = [
   control('icon', 'size', '--pm-icon-base', 'Icon size', 'The small icon, in rem; medium is 1.25 times it, large 1.5 times, an icon tile 2.5 times.', [0.75, 1.5, 0.0625, 'rem'], 1),
   control('icon', 'stroke', '--pm-icon-stroke', 'Icon stroke', 'The line width of the stroke icons (on their 24-unit grid).', [1, 3, 0.25, ''], 2),
   control('motion', 'speed', '--pm-motion-scale', 'Motion duration', 'Every duration: 1 as designed, 0 changes at once without movement, 2 twice as slow.', [0, 3, 0.05, ''], 1),
+  control('motion', 'spring', '--pm-motion-spring', 'Expressiveness', 'How much things move and spring: 0 plain fades and no overshoot, 1 lively (press, open, indicators).', [0, 1, 0.05, ''], 0.5),
 ];
 
 export const STYLE_COLORS: readonly StyleColor[] = [
@@ -143,7 +144,12 @@ export interface TypeOptions { base?: number; scale?: number; headingWeight?: nu
 /** Icons: `size` of the small icon in rem, `stroke` width on the 24-unit grid. */
 export interface IconOptions { size?: number; stroke?: number }
 /** Motion: `speed` multiplies every duration (0: changes at once). */
-export interface MotionOptions { speed?: number }
+export interface MotionOptions {
+  /** Every duration, 1 as designed: 0 changes at once without movement, 2 twice as slow. */
+  speed?: number;
+  /** How much things move and spring, 0 to 1 (0.5): press depth, the distance and scale things open from, overshoot. */
+  spring?: number;
+}
 
 /** The tunable parameters by group, as `styleDeclarations` reads them (the theme config takes the same, plus older names). */
 export interface TuningOptions { radius?: RadiusOptions; space?: SpaceOptions; typography?: TypeOptions; icon?: IconOptions; motion?: MotionOptions }

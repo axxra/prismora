@@ -21,7 +21,7 @@
     &[data-grabbed] { background: var(--pm-color-accent-soft); }
     @media (prefers-reduced-motion: no-preference) {
       &:is([data-grabbed], [data-dragging]) { scale: 1.015; }
-      transition: scale var(--pm-duration-fast) var(--pm-ease-standard), box-shadow var(--pm-duration-fast) var(--pm-ease-standard);
+      transition: scale var(--pm-duration-move-fast) var(--pm-ease-standard), box-shadow var(--pm-duration-fast) var(--pm-ease-standard);
     }
   }
   @media (forced-colors: active) { :where(.pm-sortable-item[data-grabbed]) { outline: 2px solid Highlight; } }

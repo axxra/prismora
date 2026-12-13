@@ -1,0 +1,55 @@
+/* Motion: the vocabulary every element moves by */
+@layer pm.components {
+  /* ---------- One vocabulary, five words ----------
+     The tokens come from two parameters, the duration scale (--pm-motion-scale) and expressiveness
+     (--pm-motion-spring), and stop all movement where motion is reduced (--pm-motion-move is 0 there):
+     - state:     colours, borders, shadows and the focus ring change smoothly   var(--pm-transition-state)
+     - press:     a control gives a little under the pointer                     var(--pm-transition-press), scale: var(--pm-press-scale)
+     - enter:     a part fades in from a little away and smaller; exit reverses  var(--pm-transition-enter), --pm-enter-distance, --pm-enter-scale
+     - indicator: the mark of the chosen tab or segment slides to the next one    var(--pm-transition-indicator)
+     - expand:    a region opens to its own height                               var(--pm-transition-expand)
+     Elements use them in their own sheets; the classes below are the same words for your own markup. */
+
+  /* Heights and widths can move to and from auto (a region opening to its content), where the browser can. */
+  :where(:root) { interpolate-size: allow-keywords; }
+
+  /* Links and disclosure summaries change colour smoothly; elements that draw their own motion override this. */
+  :where(a[href], summary) { transition: var(--pm-transition-state); }
+
+  /* ---------- State and press on the interactive parts that draw no motion of their own ---------- */
+  :where(
+    .pm-page-btn, .pm-nav-link, .pm-breadcrumb a, .pm-option, .pm-tree-row, .pm-list-item:is(a, button, [role="option"], [tabindex]),
+    .pm-menu-item, .pm-menu :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]), a.pm-tag, .pm-search-trigger,
+    .pm-app-bar-btn, .pm-steps-hit, .pm-fab, .pm-input-action, .pm-tab-close, .pm-chip
+  ) {
+    transition: var(--pm-transition-state), var(--pm-transition-press);
+  }
+  :where(
+    .pm-page-btn, .pm-search-trigger, .pm-app-bar-btn, .pm-fab, .pm-input-action, .pm-tab-close, a.pm-tag, button.pm-tag, .pm-chip, .pm-press
+  ):where(:active):where(:not(:disabled, [aria-disabled="true"])) {
+    scale: var(--pm-press-scale);
+  }
+  /* A row of a list or a menu presses in less: it is wide. */
+  :where(.pm-nav-link, .pm-option, .pm-tree-row, .pm-list-item:is(a, button, [role="option"]), .pm-menu-item, .pm-menu [role^="menuitem"]):where(:active):where(:not(:disabled, [aria-disabled="true"])) {
+    scale: var(--pm-press-scale-sm);
+  }
+
+  /* ---------- The same words for your own markup ---------- */
+  /* Press: <button class="pm-press">. */
+  :where(.pm-press) { transition: var(--pm-transition-state), var(--pm-transition-press); }
+  /* Enter: fades in from a little below as it is added or shown, and out the same way when hidden. */
+  :where(.pm-enter) {
+    transition: var(--pm-transition-enter);
+    transition-behavior: allow-discrete;
+    @starting-style { opacity: 0; translate: 0 var(--pm-enter-distance); scale: var(--pm-enter-scale); }
+    &:where([data-leaving]) { opacity: 0; translate: 0 var(--pm-enter-distance); scale: var(--pm-enter-scale); }
+  }
+  /* Expand: closed at no height, open (data-open or open) at the height of its content. */
+  :where(.pm-expand) {
+    overflow: clip;
+    block-size: 0;
+    transition: var(--pm-transition-expand);
+    transition-behavior: allow-discrete;
+    &:where([data-open], [open]) { block-size: auto; }
+  }
+}

@@ -20,6 +20,13 @@
     color: var(--pm-color-fg);
     box-shadow: var(--pm-sf-float-shadow);
     overflow: hidden;
+    /* Enter and exit (motion.css), from the edge next to the field. */
+    opacity: 0;
+    scale: var(--pm-enter-scale);
+    transform-origin: top;
+    transition: var(--pm-transition-enter);
+    transition-behavior: allow-discrete;
+    &:popover-open { opacity: 1; scale: 1; @starting-style { opacity: 0; scale: var(--pm-enter-scale); } }
   }
   :where(.pm-option) {
     display: flex;

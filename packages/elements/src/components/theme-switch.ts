@@ -129,7 +129,7 @@ export class PmThemeSwitch extends PmElement<PmThemeSwitchEvents> {
     const offered = (['light', 'dark', 'system'] as Mode[]).filter((m) => !this.modes || this.modes.split(/\s+/).includes(m));
     // Without System, the mode showing now is the one checked while the device's applies.
     const checked = offered.includes(this._mode) ? this._mode : this.resolved;
-    return html`<div part="base" class="pm-segmented" data-size=${this.size ?? 'md'} role="radiogroup" aria-label=${this.label ?? 'Colour mode'}>
+    return html`<div part="base" class="pm-segmented" data-animated data-size=${this.size ?? 'md'} role="radiogroup" aria-label=${this.label ?? 'Colour mode'}>
       ${offered.map((m) => html`<label class="pm-segment" ?data-checked=${checked === m} title=${NAMES[m]}>
         <input type="radio" name="mode" value=${m} .checked=${checked === m} aria-label=${NAMES[m]} @pointerdown=${this.#onPointer} @change=${(e: Event) => this.#set(m, (e.currentTarget as Element).parentElement!)} />${icon(m)}${this.showLabels ? NAMES[m] : ''}</label>`)}
     </div>`;

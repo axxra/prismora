@@ -21,6 +21,8 @@
       min-block-size: max(1.75rem, var(--pm-touch-min-sm, 0px)); padding-inline: var(--pm-space-2); border: 0; border-radius: var(--pm-radius-control); background: none; color: var(--_dim);
       box-shadow: var(--pm-sf-line-raise);
       font: inherit; font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); cursor: pointer;
+      transition: var(--pm-transition-state), var(--pm-transition-press);
+      &:active { scale: var(--pm-press-scale); }
       @media (hover: hover) { &:hover { color: var(--_fg); background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
       &[aria-pressed="true"] { color: var(--_fg); background: var(--pm-sf-active); box-shadow: var(--pm-sf-line-press); }
       &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
@@ -34,7 +36,8 @@
         min-block-size: 1.5rem; min-inline-size: 1.5rem; padding-inline: var(--pm-space-2-5, 0.625rem); border: 0; border-radius: var(--pm-radius-full);
         background: none; color: var(--_dim); font: inherit; font-family: var(--pm-font-mono); font-size: var(--pm-font-size-xs);
         font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.03em; line-height: 1; cursor: pointer;
-        transition: color var(--pm-duration-fast), background-color var(--pm-duration-fast);
+        transition: var(--pm-transition-state), var(--pm-transition-press);
+        &:active { scale: var(--pm-press-scale); }
         @media (hover: hover) { &:hover { color: var(--_fg); } }
         &[aria-pressed="true"] { background: var(--pm-sf-raise-bg); color: var(--pm-color-accent-text); box-shadow: var(--pm-sf-raise), 0 0 0 1px var(--pm-sf-border); }
         &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }

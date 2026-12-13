@@ -51,7 +51,7 @@
     /* A title that appears once the page heading has scrolled away. */
     &:where([data-collapsing]) { opacity: 0; translate: 0 0.375rem; }
     &:where([data-collapsing][data-shown]) { opacity: 1; translate: 0 0; }
-    @media (prefers-reduced-motion: no-preference) { transition: opacity var(--pm-duration-fast) var(--pm-ease-standard), translate var(--pm-duration-fast) var(--pm-ease-standard); }
+    @media (prefers-reduced-motion: no-preference) { transition: opacity var(--pm-duration-fast) var(--pm-ease-standard), translate var(--pm-duration-move-fast) var(--pm-ease-standard); }
   }
   :where(.pm-app-bar-search) { display: flex; flex: 0 1 22rem; min-inline-size: 0; }
   :where(.pm-app-bar-search[hidden]) { display: none; }

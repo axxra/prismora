@@ -31,7 +31,7 @@
     & :where(.pm-option) { padding-inline-start: calc(var(--pm-space-2) + var(--_depth, 0) * 1.25rem); }
     & :where(.pm-tree-twist) {
       flex: none; display: grid; place-items: center; inline-size: 1.25rem; block-size: 1.25rem; border: 0; padding: 0; background: none; color: var(--pm-color-fg-muted); cursor: pointer; border-radius: var(--pm-radius-control);
-      &::before { content: ""; inline-size: 0.4em; block-size: 0.4em; border-block-end: 1.5px solid currentColor; border-inline-end: 1.5px solid currentColor; rotate: -45deg; transition: rotate var(--pm-duration-fast) var(--pm-ease-standard); }
+      &::before { content: ""; inline-size: 0.4em; block-size: 0.4em; border-block-end: 1.5px solid currentColor; border-inline-end: 1.5px solid currentColor; rotate: -45deg; transition: rotate var(--pm-duration-move-fast) var(--pm-ease-standard); }
       &:where([data-open])::before { rotate: 45deg; }
       &:where([data-leaf]) { visibility: hidden; }
     }

@@ -74,13 +74,74 @@ export const easings = {
   gentle: spring({ stiffness: 120, damping: 18 }).easing,
 } as const;
 
-/** CSS declarations for motion tokens (scaled by --pm-motion-scale: 0 | 0.5 | 1). */
+/**
+ * CSS declarations for the motion tokens, derived from two parameters: the duration scale (`--pm-motion-scale`, 0 to
+ * 3) and expressiveness (`--pm-motion-spring`, 0 to 1). `--pm-motion-move` is 1 where things may move and 0 where
+ * they may only fade or change at once (a duration scale of 0, reduced motion, `data-motion="reduced"` or `"none"`).
+ * The `--pm-transition-*` tokens are the shared vocabulary every element uses: state (colours and shadows), press,
+ * enter (and exit, its reverse), indicator and expand.
+ */
 export function motionDeclarations(): string[] {
   const d: string[] = [];
-  for (const [k, v] of Object.entries(durations))
-    d.push(`--pm-duration-${k}: calc(${v}ms * var(--pm-motion-scale, 1));`);
-  for (const [k, v] of Object.entries(easings)) d.push(`--pm-ease-${k}: ${v};`);
+  const scale = 'var(--pm-motion-scale, 1)';
+  const s = 'var(--pm-motion-spring, 0.5)';
+  const move = 'var(--pm-motion-move)';
+  for (const [k, v] of Object.entries(durations)) d.push(`--pm-duration-${k}: calc(${v}ms * ${scale});`);
+  for (const [k, v] of Object.entries(easings)) if (!['spring', 'bounce', 'gentle'].includes(k)) d.push(`--pm-ease-${k}: ${v};`);
+  d.push(
+    `--pm-motion-move: calc(clamp(0, ${scale} * 100, 1) * var(--pm-motion-moves, 1));`,
+    // Overshoot grows with expressiveness (none at 0); no overshoot where nothing may move.
+    `--pm-ease-spring: cubic-bezier(0.3, calc(1 + 1.1 * ${s} * ${move}), 0.4, 1);`,
+    `--pm-ease-bounce: cubic-bezier(0.3, calc(1 + 2 * ${s} * ${move}), 0.35, 1);`,
+    `--pm-ease-gentle: cubic-bezier(0.25, calc(1 + 0.4 * ${s} * ${move}), 0.4, 1);`,
+    `--pm-press-scale: calc(1 - (0.015 + 0.03 * ${s}) * ${move});`,
+    `--pm-press-scale-sm: calc(1 - (0.004 + 0.012 * ${s}) * ${move});`,
+    `--pm-hover-lift: calc(-1px * (1 + 2 * ${s}) * ${move});`,
+    `--pm-enter-scale: calc(1 - (0.02 + 0.06 * ${s}) * ${move});`,
+    `--pm-enter-distance: calc((0.25rem + 0.5rem * ${s}) * ${move});`,
+    // Durations of movement: 0 where nothing may move, so a press, an indicator or a height changes at once there.
+    `--pm-duration-move-fast: calc(var(--pm-duration-fast) * ${move});`,
+    `--pm-duration-move: calc(var(--pm-duration-moderate) * ${move});`,
+    '--pm-transition-state: color var(--pm-duration-fast) var(--pm-ease-standard), background-color var(--pm-duration-fast) var(--pm-ease-standard), border-color var(--pm-duration-fast) var(--pm-ease-standard), box-shadow var(--pm-duration-fast) var(--pm-ease-standard), outline-color var(--pm-duration-fast) var(--pm-ease-standard), outline-offset var(--pm-duration-move-fast) var(--pm-ease-standard), text-decoration-color var(--pm-duration-fast) var(--pm-ease-standard), opacity var(--pm-duration-fast) var(--pm-ease-standard);',
+    '--pm-transition-press: scale var(--pm-duration-move-fast) var(--pm-ease-spring), translate var(--pm-duration-move) var(--pm-ease-spring);',
+    '--pm-transition-enter: opacity var(--pm-duration-normal) var(--pm-ease-decelerate), translate var(--pm-duration-move) var(--pm-ease-spring), scale var(--pm-duration-move) var(--pm-ease-spring), display var(--pm-duration-normal), overlay var(--pm-duration-normal);',
+    // An indicator travels far (across a row of tabs): the gentle overshoot, so it does not swing past its tab.
+    '--pm-transition-indicator: inset var(--pm-duration-move) var(--pm-ease-gentle), translate var(--pm-duration-move) var(--pm-ease-gentle), inline-size var(--pm-duration-move) var(--pm-ease-gentle), block-size var(--pm-duration-move) var(--pm-ease-gentle), opacity var(--pm-duration-fast) var(--pm-ease-standard);',
+    '--pm-transition-expand: block-size var(--pm-duration-move) var(--pm-ease-standard), opacity var(--pm-duration-normal) var(--pm-ease-standard), content-visibility var(--pm-duration-move), display var(--pm-duration-move);',
+  );
   return d;
+}
+
+/**
+ * Move elements to their new places and let each glide there from where it was (first, last, invert, play): `mutate`
+ * changes the DOM (or starts a render and resolves when it is drawn), and every element in `els` that moved slides
+ * from its old box. The speed and the distance follow the motion parameters where the elements are; where nothing
+ * may move (reduced motion, a duration scale of 0) they are simply in their new places.
+ */
+export async function flip(els: Iterable<Element>, mutate: () => void | Promise<void>): Promise<void> {
+  const list = [...els];
+  const before = new Map(list.map((el) => [el, el.getBoundingClientRect()]));
+  await mutate();
+  // The tokens are calc() text until something uses them: a probe beside the elements reads them as a browser would.
+  const parent = list[0]?.parentElement;
+  if (!parent) return;
+  const probe = document.createElement('span');
+  probe.style.cssText = 'position:absolute;transition-duration:var(--pm-duration-move,0s);transition-timing-function:var(--pm-ease-spring,ease-out)';
+  parent.append(probe);
+  const pcs = getComputedStyle(probe);
+  const ms = (Number.parseFloat(pcs.transitionDuration) || 0) * 1000;
+  const easing = pcs.transitionTimingFunction || 'ease-out';
+  probe.remove();
+  if (ms <= 0) return;
+  for (const el of list) {
+    const was = before.get(el);
+    if (!was || !el.isConnected || typeof (el as HTMLElement).animate !== 'function') continue;
+    const now = el.getBoundingClientRect();
+    const dx = was.left - now.left;
+    const dy = was.top - now.top;
+    if (!dx && !dy) continue;
+    (el as HTMLElement).animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: ms, easing });
+  }
 }
 
 export type MotionLevel = 'none' | 'reduced' | 'full';

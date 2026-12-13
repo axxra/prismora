@@ -58560,6 +58560,12 @@
             },
             {
               "kind": "method",
+              "name": "#place",
+              "privacy": "private",
+              "description": "The raised mark slides to the chosen segment."
+            },
+            {
+              "kind": "method",
               "name": "#select",
               "privacy": "private",
               "parameters": [
@@ -68994,6 +69000,12 @@
               "kind": "field",
               "name": "#sync",
               "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#place",
+              "privacy": "private",
+              "description": "The underline (or the raised pill) slides to the chosen tab."
             },
             {
               "kind": "field",

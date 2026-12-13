@@ -17,7 +17,12 @@ export interface PmCopyButtonEvents {
  */
 export class PmCopyButton extends PmElement<PmCopyButtonEvents> {
   static override componentName = 'copy-button';
-  static override styles = [...PmElement.styles, buttonCss, css`:host { display: inline-flex; vertical-align: middle; } .pm-button { gap: 0.4em; }`];
+  static override styles = [...PmElement.styles, buttonCss, css`:host { display: inline-flex; vertical-align: middle; } .pm-button { gap: 0.4em; }
+    /* Copied: the tick pops in and draws itself (motion: enter), where motion may move. */
+    .pm-copy-done { transition: scale var(--pm-duration-move) var(--pm-ease-bounce), opacity var(--pm-duration-fast);
+      @starting-style { scale: calc(1 - 0.5 * var(--pm-motion-move, 1)); opacity: 0; } }
+    .pm-copy-done path { stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset var(--pm-duration-move) var(--pm-ease-decelerate);
+      @starting-style { stroke-dashoffset: var(--pm-motion-move, 1); } }`];
   static override properties: PropertyDeclarations = {
     value: {},
     for: {},
@@ -56,7 +61,7 @@ export class PmCopyButton extends PmElement<PmCopyButtonEvents> {
   override render() {
     const text = this._copied ? this.copiedLabel : this.label;
     const icon = this._copied
-      ? html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`
+      ? html`<svg class="pm-copy-done" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg>`
       : html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></svg>`;
     return html`<button type="button" class="pm-button" part="base" data-variant=${this.variant ?? 'ghost'} data-tone=${this._copied ? 'success' : nothing}
       data-size=${this.size ?? 'sm'} ?data-icon=${!this.showLabel} ?disabled=${this.disabled} aria-label=${this.showLabel ? nothing : text} @click=${this.copy}>

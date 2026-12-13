@@ -124,7 +124,7 @@
     backdrop-filter: var(--pm-sf-float-backdrop);
     &::backdrop { background: var(--pm-color-overlay); }
     @media (prefers-reduced-motion: no-preference) {
-      transition: translate var(--pm-duration-moderate) var(--pm-ease-emphasized), display var(--pm-duration-moderate) allow-discrete, overlay var(--pm-duration-moderate) allow-discrete;
+      transition: translate var(--pm-duration-move) var(--pm-ease-emphasized), display var(--pm-duration-moderate) allow-discrete, overlay var(--pm-duration-moderate) allow-discrete;
       @starting-style { translate: -100% 0; }
       &:dir(rtl) { @starting-style { translate: 100% 0; } }
     }
@@ -198,7 +198,7 @@
     -webkit-backdrop-filter: var(--pm-sf-float-backdrop);
     backdrop-filter: var(--pm-sf-float-backdrop);
     @media (prefers-reduced-motion: no-preference) {
-      transition: translate var(--pm-duration-moderate) var(--pm-ease-emphasized), display var(--pm-duration-moderate) allow-discrete;
+      transition: translate var(--pm-duration-move) var(--pm-ease-emphasized), display var(--pm-duration-moderate) allow-discrete;
       @starting-style { translate: 100% 0; }
       &:dir(rtl) { @starting-style { translate: -100% 0; } }
     }

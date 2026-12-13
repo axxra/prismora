@@ -47,7 +47,7 @@
     & :where(.pm-chart-gauge) {
       fill: none; stroke-linecap: round;
       @media (prefers-reduced-motion: no-preference) {
-        transition: stroke-dasharray var(--pm-duration-slow) var(--pm-ease-standard);
+        transition: stroke-dasharray calc(var(--pm-duration-slow) * var(--pm-motion-move, 1)) var(--pm-ease-standard);
         animation: pm-chart-sweep var(--pm-duration-slower) var(--pm-ease-decelerate);
       }
     }

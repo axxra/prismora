@@ -27,7 +27,7 @@
   :where(.pm-tag[data-variant="outline"]) { background: transparent; border-color: var(--pm-tone-border-strong); }
   :where(button.pm-tag) {
     cursor: pointer;
-    transition: background-color var(--pm-duration-fast) var(--pm-ease-standard);
+    transition: var(--pm-transition-state), var(--pm-transition-press);
     @media (hover: hover) { &:hover { background: var(--pm-tone-soft-hover); } }
     &[aria-pressed="true"] { background: var(--pm-tone-solid); color: var(--pm-tone-on-solid); border-color: transparent; }
     &[aria-pressed="true"]::before { content: "✓"; content: "✓" / ""; }

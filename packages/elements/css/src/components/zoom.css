@@ -12,7 +12,7 @@
   :where(.pm-zoom-content) {
     transform-origin: 0 0; will-change: transform;
     @media (prefers-reduced-motion: no-preference) {
-      :where(.pm-zoom:not([data-gesture])) > & { transition: transform var(--pm-duration-fast) var(--pm-ease-standard); }
+      :where(.pm-zoom:not([data-gesture])) > & { transition: transform var(--pm-duration-move-fast) var(--pm-ease-standard); }
     }
     & ::slotted(img), & ::slotted(svg) { display: block; max-inline-size: 100%; block-size: auto; }
   }

@@ -56,8 +56,8 @@
     @media (prefers-reduced-motion: no-preference) {
       transition:
         opacity var(--pm-duration-slow) var(--pm-ease-standard),
-        translate var(--pm-duration-slow) var(--pm-ease-spring),
-        scale var(--pm-duration-slow) var(--pm-ease-spring),
+        translate calc(var(--pm-duration-slow) * var(--pm-motion-move, 1)) var(--pm-ease-spring),
+        scale calc(var(--pm-duration-slow) * var(--pm-motion-move, 1)) var(--pm-ease-spring),
         filter var(--pm-duration-slow) var(--pm-ease-standard);
     }
   }

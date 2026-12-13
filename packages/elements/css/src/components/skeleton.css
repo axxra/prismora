@@ -9,10 +9,11 @@
     /* A band of the text colour sweeps across: it shows on every fill and surface (a neumorphic or glass well is
        the page's own colour, where a lighter fill would not), darker in light mode and lighter in dark. */
     @media (prefers-reduced-motion: no-preference) {
-      background-image: linear-gradient(90deg in oklab, transparent, color-mix(in oklab, var(--pm-color-fg) 9%, transparent), transparent);
+      /* The band is there only where motion may move (none at a duration scale of 0 or data-motion="reduced"). */
+      background-image: linear-gradient(90deg in oklab, transparent, color-mix(in oklab, var(--pm-color-fg) calc(9% * var(--pm-motion-move, 1)), transparent), transparent);
       background-size: 50% 100%;
       background-repeat: no-repeat;
-      animation: pm-skeleton-sweep 1.6s var(--pm-ease-standard) infinite;
+      animation: pm-skeleton-sweep calc(1.6s * max(var(--pm-motion-scale, 1), 0.25)) var(--pm-ease-standard) infinite;
     }
   }
   :where(.pm-skeleton[data-shape="circle"]) { border-radius: 50%; aspect-ratio: 1; }

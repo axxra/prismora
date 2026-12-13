@@ -1,4 +1,5 @@
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { flip } from '../motion/index';
 import { repeat } from 'lit/directives/repeat.js';
 import { PmElement, defineElement, type Tone } from '../base';
 import badgeCss from '../styles/badge';
@@ -135,7 +136,8 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
     if (from.column === to.column && from.index === to.index) { this.items = before; return false; }
     const detail: KanbanMove = { id, item: to.item, from: { column: from.column, index: from.index }, to: { column: to.column, index: to.index }, items };
     if (!this.emit('pm-move', detail)) { this.items = before; return false; }
-    this.items = items;
+    // The other cards glide to their new places (none where motion is reduced).
+    void flip(this.renderRoot.querySelectorAll('.pm-kanban-card'), () => { this.items = items; return this.updateComplete.then(() => undefined); });
     return true;
   }
 

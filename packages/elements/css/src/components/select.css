@@ -32,7 +32,7 @@
         mask: var(--pm-chevron) center / contain no-repeat;
         @media (forced-colors: active) { forced-color-adjust: none; background: CanvasText; }
         @media (prefers-reduced-motion: no-preference) {
-          transition: rotate var(--pm-duration-normal) var(--pm-ease-standard);
+          transition: rotate var(--pm-duration-move) var(--pm-ease-standard);
         }
       }
       &:open::picker-icon { rotate: 180deg; }
@@ -47,9 +47,10 @@
       box-shadow: var(--pm-sf-float-shadow);
       color: var(--pm-color-fg);
       opacity: 1;
-      transition: opacity var(--pm-duration-normal), display var(--pm-duration-normal), overlay var(--pm-duration-normal);
+      transform-origin: top;
+      transition: var(--pm-transition-enter);
       transition-behavior: allow-discrete;
-      @starting-style { opacity: 0; }
+      @starting-style { opacity: 0; scale: var(--pm-enter-scale); }
     }
     :where(.pm-select) option {
       display: flex;

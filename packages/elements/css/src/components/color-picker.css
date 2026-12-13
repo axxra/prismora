@@ -67,7 +67,7 @@
     &[aria-pressed="true"] { outline: 2px solid var(--pm-color-fg); outline-offset: 2px; }
     &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
     &:disabled { cursor: not-allowed; opacity: 0.55; }
-    @media (prefers-reduced-motion: no-preference) { transition: scale var(--pm-duration-fast) var(--pm-ease-standard); }
+    @media (prefers-reduced-motion: no-preference) { transition: scale var(--pm-duration-move-fast) var(--pm-ease-standard); }
   }
   @media (forced-colors: active) {
     :where(.pm-color-swatch, .pm-color-preview, .pm-color-area) { forced-color-adjust: none; border: var(--pm-border-width, 1px) solid CanvasText; }

@@ -40,7 +40,7 @@
       background: var(--pm-sf-raise-bg);
       box-shadow: var(--pm-sf-raise);
       @media (prefers-reduced-motion: no-preference) {
-        transition: scale var(--pm-duration-normal) var(--pm-ease-spring);
+        transition: scale var(--pm-duration-move) var(--pm-ease-spring);
       }
     }
     &::-moz-range-thumb {

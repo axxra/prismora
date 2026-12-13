@@ -34,25 +34,13 @@
     user-select: none;
     -webkit-tap-highlight-color: transparent;
     corner-shape: var(--pm-corner-control, squircle);
-    transition:
-      background-color var(--pm-duration-fast) var(--pm-ease-standard),
-      border-color var(--pm-duration-fast) var(--pm-ease-standard),
-      color var(--pm-duration-fast) var(--pm-ease-standard),
-      box-shadow var(--pm-duration-normal) var(--pm-ease-standard);
-
-    @media (prefers-reduced-motion: no-preference) {
-      transition:
-        background-color var(--pm-duration-fast) var(--pm-ease-standard),
-        border-color var(--pm-duration-fast) var(--pm-ease-standard),
-        color var(--pm-duration-fast) var(--pm-ease-standard),
-        box-shadow var(--pm-duration-normal) var(--pm-ease-standard),
-        scale var(--pm-duration-normal) var(--pm-ease-spring);
-    }
+    /* State and press (motion.css): no movement where motion is reduced. */
+    transition: var(--pm-transition-state), var(--pm-transition-press);
 
     @media (hover: hover) { &:hover:not(:disabled, [aria-disabled="true"]) { --_bg: var(--_bg-hover); } }
     &:active:not(:disabled, [aria-disabled="true"]) {
       --_shadow: var(--_shadow-active);
-      @media (prefers-reduced-motion: no-preference) { scale: 0.97; }
+      scale: var(--pm-press-scale);
     }
     &:is(:disabled, [aria-disabled="true"]) {
       cursor: not-allowed;
@@ -204,7 +192,8 @@
     text-decoration: none;
     cursor: pointer;
     corner-shape: var(--pm-corner-control, squircle);
-    transition: border-color var(--pm-duration-fast) var(--pm-ease-standard), color var(--pm-duration-fast) var(--pm-ease-standard);
+    transition: var(--pm-transition-state), var(--pm-transition-press);
+    &:active:not(:disabled, [aria-disabled="true"]) { scale: var(--pm-press-scale); }
     --pm-icon-size: var(--pm-icon-sm);
     & > :where(svg, pm-icon) { flex: none; inline-size: var(--pm-icon-size); block-size: var(--pm-icon-size); }
     /* The shortcut sits at the end and is not taller than the field. */

@@ -6,11 +6,8 @@
     max-block-size: min(100dvh - 2rem, 48rem);
     border-radius: var(--pm-radius-surface);
     corner-shape: squircle;
-    @media (prefers-reduced-motion: no-preference) {
-      scale: 0.96;
-      translate: 0 8px;
-      transition-timing-function: var(--pm-ease-spring);
-    }
+    scale: var(--pm-enter-scale);
+    translate: 0 var(--pm-enter-distance);
   }
   /* Padding, header, body and footer are the same in a drawer (a dialog at an edge). */
   :where(.pm-dialog, .pm-drawer) {
@@ -46,24 +43,23 @@
   :where(.pm-dialog[data-size="lg"]) { --pm-dialog-width: 48rem; }
   :where(.pm-dialog[data-size="full"]) { --pm-dialog-width: 100vw; max-block-size: 100dvh; border-radius: 0; }
   :is(.pm-dialog[open]):where(:not([data-closing])) {
-    @media (prefers-reduced-motion: no-preference) {
-      scale: 1;
-      translate: 0 0;
-      @starting-style { scale: 0.96; translate: 0 8px; }
-    }
+    scale: 1;
+    translate: 0 0;
+    @starting-style { scale: var(--pm-enter-scale); translate: 0 var(--pm-enter-distance); }
   }
   /* Phones: bottom sheet (default) or full screen; same markup. */
   :is(.pm-dialog[open][data-sheet]):where(:not([data-closing])) {
-    @media (prefers-reduced-motion: no-preference) { scale: 1; @starting-style { scale: 1; translate: 0 100%; } }
+    scale: 1;
+    @starting-style { scale: 1; translate: 0 calc(100% * var(--pm-motion-move, 1)); }
   }
-  :where(.pm-dialog[data-sheet][data-closing]) { @media (prefers-reduced-motion: no-preference) { scale: 1; translate: 0 100%; } }
+  :where(.pm-dialog[data-sheet][data-closing]) { scale: 1; translate: 0 calc(100% * var(--pm-motion-move, 1)); }
   :where(.pm-dialog[data-fullscreen]) { inline-size: 100vw; max-inline-size: none; block-size: 100dvh; max-block-size: none; border-radius: 0; padding-block-start: max(var(--pm-space-6), var(--pm-safe-top, 0px)); }
   :where(.pm-dialog, .pm-drawer):modal { overscroll-behavior: contain; }
   :where(.pm-dialog, .pm-drawer)::backdrop {
     background: transparent;
     overflow: hidden;
     overscroll-behavior: contain;
-    transition: background-color var(--pm-duration-moderate), backdrop-filter var(--pm-duration-moderate), display var(--pm-duration-moderate), overlay var(--pm-duration-moderate);
+    transition: background-color var(--pm-duration-normal), backdrop-filter var(--pm-duration-normal), display var(--pm-duration-normal), overlay var(--pm-duration-normal);
     transition-behavior: allow-discrete;
   }
   :is(.pm-dialog[open], .pm-drawer:is([open], :popover-open)):where(:not([data-closing]))::backdrop {

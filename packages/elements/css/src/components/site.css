@@ -145,7 +145,7 @@
     color: var(--pm-color-fg); font-size: var(--pm-font-size-sm); text-decoration: none;
     & > :where(.pm-badge) { border-radius: var(--pm-radius-full); }
     & > :where(svg, pm-icon):last-child { flex: none; color: var(--pm-color-fg-muted); }
-    @media (prefers-reduced-motion: no-preference) { transition: border-color var(--pm-duration-fast); & > :where(svg, pm-icon):last-child { transition: translate var(--pm-duration-fast) var(--pm-ease-standard); } }
+    @media (prefers-reduced-motion: no-preference) { transition: border-color var(--pm-duration-fast); & > :where(svg, pm-icon):last-child { transition: translate var(--pm-duration-move-fast) var(--pm-ease-standard); } }
     @media (hover: hover) { &:hover { border-color: var(--pm-color-accent-border-strong); & > :where(svg, pm-icon):last-child { translate: 2px 0; color: var(--pm-color-accent-text); } } }
   }
 

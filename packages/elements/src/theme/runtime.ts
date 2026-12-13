@@ -143,6 +143,12 @@ function focusPoint(): { x: number; y: number } {
  * The transition's own movement, on the snapshots of the page before (`old`) and after (`new`). Script animations
  * win over the browser's default cross-fade, so each one says what both snapshots do.
  */
+/** The duration scale set on the page (--pm-motion-scale), 1 where it is not. */
+function motionScale(el: Element): number {
+  const n = Number.parseFloat(getComputedStyle(el).getPropertyValue('--pm-motion-scale'));
+  return Number.isFinite(n) && n >= 0 ? n : 1;
+}
+
 function playTransition(kind: Exclude<ThemeTransition, 'fade' | 'none'>, at: { x: number; y: number }) {
   const root = document.documentElement;
   const rtl = getComputedStyle(root).direction === 'rtl';
@@ -152,8 +158,10 @@ function playTransition(kind: Exclude<ThemeTransition, 'fade' | 'none'>, at: { x
   // A reveal draws the new picture over the old one as it is: Chrome's own animation would blend the two with
   // plus-lighter (right for its cross-fade), summing light and dark into a white page.
   const blend = kind === 'blur' ? {} : { mixBlendMode: ['normal', 'normal'] };
+  // The reveal keeps time with every other motion: the duration scale (--pm-motion-scale) stretches it.
+  const scale = motionScale(root);
   const play = (pseudoElement: string, keyframes: PropertyIndexedKeyframes, duration: number) =>
-    root.animate({ ...blend, ...keyframes } as PropertyIndexedKeyframes, { duration, easing: ease, pseudoElement });
+    root.animate({ ...blend, ...keyframes } as PropertyIndexedKeyframes, { duration: duration * scale, easing: ease, pseudoElement });
   const still = { opacity: [1, 1] };
   if (kind === 'circle') {
     const r = Math.hypot(Math.max(at.x, innerWidth - at.x), Math.max(at.y, innerHeight - at.y));
@@ -278,7 +286,8 @@ export class ThemeController {
     const doc = document as Document & { startViewTransition?: (cb: () => void) => VT };
     const motionOk =
       !matchMedia('(prefers-reduced-motion: reduce)').matches &&
-      !['none', 'reduced'].includes(this.#root.closest('[data-motion]')?.getAttribute('data-motion') ?? '');
+      !['none', 'reduced'].includes(this.#root.closest('[data-motion]')?.getAttribute('data-motion') ?? '') &&
+      motionScale(this.#root) > 0;
     // Only colour changes (mode, theme) are animated; every other preference applies at once, in this call.
     const changes = (k: 'mode' | 'theme') => k in next && next[k] !== this.#state[k];
     const recolour = changes('mode') || changes('theme');

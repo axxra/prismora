@@ -2,6 +2,7 @@ import { SafeHTMLElement, defineElement } from '../base';
 import { reducedMotion } from '../reduced-motion';
 import sortableCss from '../styles/sortable';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
+import { flip } from '../motion/index';
 
 export interface PmSortableEvents { 'pm-reorder': { order: string[]; from: number; to: number } }
 
@@ -90,7 +91,8 @@ export class PmSortable extends SafeHTMLElement<PmSortableEvents> {
     this.#moving = true;
     // moveBefore keeps focus and element state where supported.
     const host = this as unknown as { moveBefore?: (n: Node, r: Node | null) => void };
-    if (host.moveBefore) host.moveBefore(el, ref); else this.insertBefore(el, ref);
+    // The items it passes glide out of its way (none where motion is reduced).
+    void flip(this.items.filter((i) => i !== el), () => { if (host.moveBefore) host.moveBefore(el, ref); else this.insertBefore(el, ref); });
     if (hadFocus) el.focus();
     this.#moving = false;
   }

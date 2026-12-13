@@ -12,16 +12,16 @@
     }
     & :where(.pm-collapsible-chevron) {
       flex: none; inline-size: 1em; block-size: 1em;
-      transition: rotate var(--pm-duration-fast) var(--pm-ease-standard);
+      transition: rotate var(--pm-duration-move-fast) var(--pm-ease-standard);
     }
     &:where([data-open]) :where(.pm-collapsible-chevron) { rotate: 180deg; }
     /* Closed is a grid row of no height, so the content animates to its own height without measuring. */
     & :where(.pm-collapsible-body) {
       display: grid; grid-template-rows: 0fr;
-      @media (prefers-reduced-motion: no-preference) { transition: grid-template-rows var(--pm-duration-moderate) var(--pm-ease-standard); }
+      transition: grid-template-rows var(--pm-duration-move) var(--pm-ease-standard); /* expand; at once where motion is reduced */
     }
     &:where([data-open]) :where(.pm-collapsible-body) { grid-template-rows: 1fr; }
-    & :where(.pm-collapsible-inner) { min-block-size: 0; overflow: hidden; visibility: hidden; transition: visibility 0s var(--pm-duration-moderate); }
+    & :where(.pm-collapsible-inner) { min-block-size: 0; overflow: hidden; visibility: hidden; transition: visibility 0s var(--pm-duration-move); }
     &:where([data-open]) :where(.pm-collapsible-inner) { visibility: visible; transition-delay: 0s; }
   }
   /* Preview: the start of the content stays visible and fades out; the button comes after it. */

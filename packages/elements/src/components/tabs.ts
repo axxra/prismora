@@ -5,6 +5,7 @@ import { PmElement, nextId, SafeHTMLElement, defineElement } from '../base';
 import { countLabel, formatCount } from '../count';
 import tabsCss from '../styles/tabs';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
+import { placeIndicator } from '../indicator';
 
 /** Where the tabs of `pm-tabs` stand in their row. */
 export type TabsAlign = 'start' | 'center' | 'end' | 'stretch';
@@ -56,10 +57,10 @@ export class PmTabs extends PmElement<PmTabsEvents> {
       @media (prefers-reduced-motion: reduce) { .pm-tablist-wrap > .pm-tablist { scroll-behavior: auto; } }
       .pm-tablist[data-variant='pills'] ::slotted(pm-tab) { border-radius: var(--pm-radius-control); min-block-size: var(--pm-control-height-sm); }
       .pm-tablist[data-variant='pills'] ::slotted(pm-tab[aria-selected='true']) {
-        background: var(--pm-sf-raise-bg);
+        background: var(--_tab-pill, var(--pm-sf-raise-bg));
         color: var(--pm-color-fg);
-        box-shadow: var(--pm-sf-raise);
-        outline: 1px solid var(--pm-sf-border);
+        box-shadow: var(--_tab-pill, var(--pm-sf-raise));
+        outline: 1px solid var(--_tab-pill, var(--pm-sf-border));
       }
     `,
   ];
@@ -183,8 +184,9 @@ export class PmTabs extends PmElement<PmTabsEvents> {
     if (changed.has('selected')) this.#sync();
     const l = this.#list();
     if (l && !this.#ro && typeof ResizeObserver !== 'undefined') {
-      this.#ro = new ResizeObserver(() => this.#measure());
+      this.#ro = new ResizeObserver(() => { this.#measure(); this.#place(); });
       this.#ro.observe(l);
+      for (const t of this.tabs) this.#ro.observe(t);
     }
     this.#measure();
   }
@@ -245,7 +247,10 @@ export class PmTabs extends PmElement<PmTabsEvents> {
     });
     this.#slotted();
     requestAnimationFrame(this.#slotted);
+    this.#place();
   };
+  /** The underline (or the raised pill) slides to the chosen tab. */
+  #place = () => { placeIndicator(this.#list(), this.tabs[this.selected]); };
 
   /**
    * Chrome 158 leaves a panel out of the page when it is the only one hidden at the start: it is a child, the slot

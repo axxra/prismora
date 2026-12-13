@@ -84,7 +84,7 @@
   :where(.pm-nav-item[data-collapsed]) :where(.pm-nav-count) {
     position: absolute; inset-block-start: -0.2rem; inset-inline-end: -0.3rem; min-inline-size: 0.5rem; block-size: 0.5rem; padding: 0; font-size: 0; box-shadow: 0 0 0 2px var(--pm-sf-page);
   }
-  :where(.pm-nav-chevron) { flex: none; transition: rotate var(--pm-duration-fast) var(--pm-ease-standard); }
+  :where(.pm-nav-chevron) { flex: none; transition: rotate var(--pm-duration-move-fast) var(--pm-ease-standard); }
   :where(.pm-nav-link[aria-expanded="true"]) :where(.pm-nav-chevron) { rotate: 90deg; }
   @media (prefers-reduced-motion: reduce) { :where(.pm-nav-chevron) { transition: none; } }
   :where(.pm-nav-children) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin-block-start: 2px; }
@@ -166,7 +166,7 @@
       block-size: 1.75rem;
       border-radius: 999px;
       font-size: 1.35rem;
-      @media (prefers-reduced-motion: no-preference) { transition: background-color var(--pm-duration-fast) var(--pm-ease-standard), scale var(--pm-duration-fast) var(--pm-ease-standard); }
+      @media (prefers-reduced-motion: no-preference) { transition: background-color var(--pm-duration-fast) var(--pm-ease-standard), scale var(--pm-duration-move-fast) var(--pm-ease-standard); }
     }
     /* A press sinks the icon a little, as a native tab does. */
     &:active :where(.pm-nav-icon) { @media (prefers-reduced-motion: no-preference) { scale: 0.92; } }

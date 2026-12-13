@@ -241,6 +241,7 @@ export function tuningOptions(config: Pick<ThemeConfig, 'radius' | 'density' | '
   const r = isNumber(radius) ? { base: radius } : typeof radius === 'string' ? (RADIUS_ALIASES as Record<string, TuningOptions['radius']>)[radius] : radius;
   const dens = isNumber(density) ? density : typeof density === 'string' ? (DENSITY_PRESETS as Record<string, number>)[density] : undefined;
   const speed = isNumber(motion) ? motion : typeof motion === 'string' ? (MOTION_SCALE as Record<string, number>)[motion] : motion?.speed;
+  const spring = typeof motion === 'object' ? motion.spring : undefined;
   const { scale, base, headingWeight, bodyLeading, headingLeading, tracking, headingTracking, code } = config.typography ?? {};
   const out: TuningOptions = {
     space: { ...(dens !== undefined && { density: dens }), ...config.space },
@@ -248,7 +249,7 @@ export function tuningOptions(config: Pick<ThemeConfig, 'radius' | 'density' | '
   };
   if (r) out.radius = { ...r };
   if (config.icon) out.icon = config.icon;
-  if (speed !== undefined) out.motion = { speed };
+  if (speed !== undefined || spring !== undefined) out.motion = { ...(speed !== undefined && { speed }), ...(spring !== undefined && { spring }) };
   return out;
 }
 
@@ -259,7 +260,8 @@ function presetAttributesCss(): string {
   // The older preset attributes, each a set of parameters now. Deprecated: listed for removal in 1.0.
   const r = Object.entries(RADIUS_ALIASES).map(([k, v]) => `${attrSelector(`[data-radius="${k}"]`)} { ${paramDecls({ radius: v })} }`);
   const d = Object.entries(DENSITY_PRESETS).map(([k, v]) => `${attrSelector(`[data-density="${k}"]`)} { ${paramDecls({ space: { density: v } })} }`);
-  const m = Object.entries(MOTION_SCALE).map(([k, v]) => `${attrSelector(`[data-motion="${k}"]`)} { ${paramDecls({ motion: { speed: v } })} }`);
+  // data-motion is the visitor's own setting: reduced and none also stop movement (only fades remain, or nothing).
+  const m = Object.entries(MOTION_SCALE).map(([k, v]) => `${attrSelector(`[data-motion="${k}"]`)} { ${paramDecls({ motion: { speed: v } })} --pm-motion-moves: ${k === 'full' ? 1 : 0}; }`);
   // Font pairings: data-font on any element switches every family below it (and its own text).
   const f = Object.keys(FONT_PAIRINGS).map((k) => `${attrSelector(`[data-font="${k}"]`)} { ${pairingDeclarations(k as FontPairingId).join(' ')} }`);
   return [
@@ -268,7 +270,7 @@ function presetAttributesCss(): string {
     ...m,
     ...f,
     `${attrSelector('[data-font]')} { font-family: var(--pm-font-sans); }`,
-    '@media (prefers-reduced-motion: reduce) { :root:not([data-motion]) { --pm-motion-scale: 0.5; } }',
+    '@media (prefers-reduced-motion: reduce) { :root:not([data-motion]) { --pm-motion-scale: 0.5; --pm-motion-moves: 0; } }',
   ].join('\n');
 }
 

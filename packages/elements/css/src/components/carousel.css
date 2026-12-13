@@ -68,7 +68,7 @@
       background: var(--pm-color-border-strong);
       /* Pressed into the page on neumorphic, and the current one raised (none on other surfaces). */
       box-shadow: var(--pm-sf-line-press);
-      transition: inline-size var(--pm-duration-moderate) var(--pm-ease-standard), background-color var(--pm-duration-fast);
+      transition: inline-size var(--pm-duration-move) var(--pm-ease-standard), background-color var(--pm-duration-fast);
     }
     &[aria-current="true"]::before { inline-size: 1.5rem; background: var(--pm-tone-solid); box-shadow: var(--pm-sf-line-raise); }
     &:focus-visible { outline: 2px solid var(--pm-color-ring); }

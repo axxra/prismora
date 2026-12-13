@@ -43,7 +43,7 @@
 /* Upload progress and status */
 @layer pm.components {
   :where(.pm-file-progress) { display: block; block-size: 4px; border-radius: 999px; background: var(--pm-sf-active); overflow: hidden; }
-  :where(.pm-file-progress) > :where(span) { display: block; block-size: 100%; border-radius: inherit; background: var(--pm-color-accent-solid); @media (prefers-reduced-motion: no-preference) { transition: inline-size var(--pm-duration-moderate) var(--pm-ease-standard); } }
+  :where(.pm-file-progress) > :where(span) { display: block; block-size: 100%; border-radius: inherit; background: var(--pm-color-accent-solid); @media (prefers-reduced-motion: no-preference) { transition: inline-size var(--pm-duration-move) var(--pm-ease-standard); } }
   :where(.pm-file[data-status="done"]) :where(.pm-file-meta) { color: var(--pm-color-success-text); }
   :where(.pm-file-error) { color: var(--pm-color-danger-text); }
   :where(.pm-file[data-status="error"]) { border-color: var(--pm-color-danger-border, var(--pm-color-danger-solid)); }
