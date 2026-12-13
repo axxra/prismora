@@ -6,6 +6,8 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 ## Unreleased
 
 ### Elements
+- `.pm-page-progress`: a thin bar across the top of the window while the next page loads, fed by your router through
+  `--pm-progress` and `--pm-progress-visible`.
 - `.pm-alert` without a `.pm-alert-icon` starts its title and body at the same edge (the title sat in the icon's column),
   and an alert stretched by a grid row keeps its body right under the title.
 - The sticky header (`.pm-sticky`) has its own sheet (`css/components/sticky.css`): its scroll-state query stopped

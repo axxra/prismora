@@ -489,7 +489,7 @@ describe('basics', () => {
     await ctx.close();
   });
 
-  test('product site: split and full-screen heroes, announcement, shell command, facts, a sweeping gradient', async () => {
+  test('product site: split and full-screen heroes, announcement, shell command, facts, a sweeping gradient, page progress', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const tab = await ctx.newPage();
     // Before the elements are defined, then after: the copy button holds its box, so the command does not move.
@@ -502,6 +502,14 @@ describe('basics', () => {
     await tab.waitForFunction(() => customElements.get('pm-copy-button'));
     await tab.evaluate(() => (document.getElementById('copy-btn') as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete);
     expect(await copyBox()).toEqual(before);
+    // The page progress bar: hidden at 0, as long as the progress, and a separate switch to show it.
+    const bar = (style: string) => tab.evaluate((st) => {
+      const el = document.getElementById('progress')!; el.style.cssText = `${st}; transition: none`;
+      const cs = getComputedStyle(el); return { o: Number(cs.opacity), w: Math.round(el.getBoundingClientRect().width), top: Math.round(el.getBoundingClientRect().top) };
+    }, style);
+    expect(await bar('')).toMatchObject({ o: 0, w: 0, top: 0 });
+    expect(await bar('--pm-progress: 0.5')).toMatchObject({ o: 1, w: 720 });
+    expect(await bar('--pm-progress: 1; --pm-progress-visible: 0')).toMatchObject({ o: 0, w: 1440 });
     const look = () => tab.evaluate(() => {
       const r = (id: string) => document.getElementById(id)!.getBoundingClientRect();
       return { copyLeft: Math.round(r('copy').left), mediaLeft: Math.round(r('media').left), mediaTop: Math.round(r('media').top), copyTop: Math.round(r('copy').top), align: getComputedStyle(document.getElementById('copy')!).textAlign };

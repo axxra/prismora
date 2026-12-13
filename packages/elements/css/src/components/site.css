@@ -227,6 +227,25 @@
     &:not(:focus) { clip-path: inset(50%); inline-size: 1px; block-size: 1px; min-block-size: 0; padding: 0; overflow: hidden; white-space: nowrap; }
   }
 
+  /* ---------- Page progress: a thin bar across the top of the window while the next page loads ----------
+     <div class="pm-page-progress" aria-hidden="true"></div>, fed by your router: --pm-progress (0 to 1) is how far
+     it got, --pm-progress-visible (0 or 1) whether it shows; without it, the bar shows while the progress is above 0.
+     Set both on the element or an ancestor (a router's state as a class or attribute on <html>, or from script).
+     --pm-page-progress-end colours the end of the bar (the accent by default). Leaving, it stays full and fades. */
+  :where(.pm-page-progress) {
+    position: fixed; inset: 0 0 auto; z-index: var(--pm-z-toast, 1000);
+    block-size: var(--pm-page-progress-size, 3px);
+    background: linear-gradient(to right in oklch, var(--pm-color-accent-solid), var(--pm-page-progress-end, var(--pm-color-accent-solid)));
+    box-shadow: 0 0 12px color-mix(in oklab, var(--pm-color-accent-solid) 60%, transparent); /* surface: fixed, a glow on the bar, the same on every surface */
+    transform: scaleX(var(--pm-progress, 0)); transform-origin: left;
+    opacity: var(--pm-progress-visible, clamp(0, calc(var(--pm-progress, 0) * 1000), 1));
+    pointer-events: none;
+    transition: transform 0.3s var(--pm-ease-decelerate, ease-out), opacity 0.4s 0.2s;
+    &:dir(rtl) { transform-origin: right; }
+    @media (prefers-reduced-motion: reduce) { transition: opacity 0.2s; }
+    @media (forced-colors: active) { background: Highlight; }
+  }
+
   /* ---------- Pager: the previous and the next page of a sequence (docs, a course), as two cards ----------
      <nav class="pm-pager" aria-label="Pages">
        <a class="pm-card" data-size="sm" data-interactive rel="prev" href="/docs/a"><span class="pm-caption">Previous</span><span class="pm-card-title">Routing</span></a>
