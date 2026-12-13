@@ -14,7 +14,7 @@
   }
   :where(.pm-site-nav) { display: flex; align-items: center; gap: var(--pm-space-1); margin-inline: auto; }
   :where(.pm-site-nav) :where(a) {
-    padding: var(--pm-space-1-5, 0.375rem) var(--pm-space-3); border-radius: var(--pm-radius-control);
+    padding: var(--pm-space-1-5) var(--pm-space-3); border-radius: var(--pm-radius-control);
     color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium); text-decoration: none;
     @media (hover: hover) { &:hover { color: var(--pm-color-fg); background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
     &:where([aria-current="page"]) { color: var(--pm-color-fg); }
@@ -151,7 +151,7 @@
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border, var(--pm-color-border)); border-radius: var(--pm-radius-full);
     background: var(--pm-sf-raise-bg); box-shadow: var(--pm-sf-line-raise);
     color: var(--pm-color-fg); font-size: var(--pm-font-size-sm); text-decoration: none;
-    & > :where(.pm-badge) { border-radius: var(--pm-radius-full); }
+    & > :where(.pm-badge) { border-radius: var(--pm-radius-pill); }
     & > :where(svg, pm-icon):last-child { flex: none; color: var(--pm-color-fg-muted); }
     @media (prefers-reduced-motion: no-preference) { transition: border-color var(--pm-duration-fast); & > :where(svg, pm-icon):last-child { transition: translate var(--pm-duration-move-fast) var(--pm-ease-standard); } }
     @media (hover: hover) { &:hover { border-color: var(--pm-color-accent-border-strong); & > :where(svg, pm-icon):last-child { translate: 2px 0; color: var(--pm-color-accent-text); } } }
@@ -309,7 +309,7 @@
     transform: scaleX(var(--pm-progress, 0)); transform-origin: left;
     opacity: var(--pm-progress-visible, clamp(0, calc(var(--pm-progress, 0) * 1000), 1));
     pointer-events: none;
-    transition: transform var(--pm-duration-move) var(--pm-ease-decelerate, ease-out), opacity var(--pm-duration-slow) var(--pm-duration-normal);
+    transition: transform var(--pm-duration-move) var(--pm-ease-decelerate), opacity var(--pm-duration-slow) var(--pm-duration-normal);
     &:dir(rtl) { transform-origin: right; }
     @media (prefers-reduced-motion: reduce) { transition: opacity var(--pm-duration-normal); }
     @media (forced-colors: active) { background: Highlight; }

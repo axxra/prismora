@@ -20,7 +20,8 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - Three corner roles: a surface (`--pm-radius-surface`, cards, dialogs, popovers, panels, code blocks), a control
   (`--pm-radius-control`, buttons, inputs, menu items, tabs) and a chip (`--pm-radius-chip`, tags, kbd, inline code,
   tooltips). Every component uses one of them, so changing the radius changes every surface, control and chip
-  together. A control inside a box (a segment, a pill tab, a toolbar button) takes the box's radius less the gap
+  together. Badges and counts take `--pm-radius-pill`, four chips: round at the default corners, square with square
+  corners. A control inside a box (a segment, a pill tab, a toolbar button) takes the box's radius less the gap
   around it. A control ratio of 4 or more makes controls fully round: pill is no longer a separate setting. A
   control's squircle corner turns into a plain round end as its radius nears half its height
   (`--pm-corner-control`), so round controls are round.

@@ -6,7 +6,7 @@
     display: flex;
     align-items: center;
     gap: var(--pm-space-3);
-    padding: var(--pm-space-2-5, 0.625rem) var(--pm-space-3);
+    padding: var(--pm-space-2-5) var(--pm-space-3);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
     border-radius: var(--pm-radius-control);
     background: var(--pm-sf-bg);

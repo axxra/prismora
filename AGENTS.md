@@ -168,7 +168,7 @@ A rule with no check is a bug: add the check, or the rule does not hold.
   `tone`, `surface`, `radius`, `density` and `motion` have the same values on every element that draws; a form
   control has `label`, `hint`, `error` (its invalid state), `disabled` and `readonly`; `transition` has the same
   choices everywhere. Check: `test/common-props.test.ts` (each exception is listed with its reason).
-- **No raw values except the allowlist.** A corner is a role token (`--pm-radius-surface|control|chip|full`) or an
+- **No raw values except the allowlist.** A corner is a role token (`--pm-radius-surface|control|chip|pill|full`) or an
   allowed value with its reason; a transition takes its times from the duration tokens; an animation is a loop with its
   period, scroll-driven, or from the motion vocabulary. Check: `test/css/ratchet.test.ts`.
 - **Counts only fall.** Raw lengths per component file (`test/css/raw-lengths.json`), transitions written out by hand

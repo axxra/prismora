@@ -134,7 +134,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // Then the recipes layer (the focus ring's roles written once, with the list of what joins each) in place of the
   // copies in 49 sheets +0.5. Measured: 45.57 KB before, 52.79 with them.
   // +0.5 (Unreleased): the page shell (.pm-shell), page changes (data-page-transition), the busy state and its note,
-  // the docs article's rhythm, the empty table header and the xs art tile. Measured: 52.80 KB before, 53.18 with them.
+  // the docs article's rhythm, the empty table header and the xs art tile. Measured: 52.80 KB before, 53.12 with them (and badges
+  // and counts on the pill role, less the fallbacks of tokens the theme always declares).
   ['packages/elements/css/dist/prismora.css', 53.2],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
@@ -173,8 +174,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.1 (2026-12-12): the same field, pin, rating, transfer and calendar rules as prismora.css above. Measured: 38.02
   // KB before, 38.07 with them.
   // +0.1 (Unreleased): the same command item description as prismora.css above. Measured: 38.09 KB before, 38.16 with it.
-  // +6.9 (Unreleased): as prismora.css above, without the theme. Measured: 38.24 KB before, 45.11 with them.
-  ['packages/elements/css/dist/core.css', 45.2],
+  // +6.8 (Unreleased): as prismora.css above, without the theme. Measured: 38.24 KB before, 45.04 with them.
+  ['packages/elements/css/dist/core.css', 45.1],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/elements/css/dist/utilities.css', 3.1],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.

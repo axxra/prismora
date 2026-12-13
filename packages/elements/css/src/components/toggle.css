@@ -11,7 +11,7 @@
     gap: 0.4em;
     min-inline-size: var(--_h);
     min-block-size: var(--_h);
-    padding-inline: var(--pm-space-2-5, 0.625rem);
+    padding-inline: var(--pm-space-2-5);
     border: var(--pm-border-width, 1px) solid var(--pm-color-border-strong);
     border-radius: var(--pm-radius-control);
     background: var(--pm-sf-control-bg);

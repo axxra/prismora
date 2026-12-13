@@ -8,7 +8,7 @@
     gap: 0.35em;
     padding: 0.2em 0.6em;
     border: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-tone-border) var(--pm-sf-soft-line), transparent);
-    border-radius: var(--pm-radius-full);
+    border-radius: var(--pm-radius-pill);
     background: var(--pm-tone-soft);
     color: var(--pm-tone-text);
     font-size: var(--pm-font-size-xs);

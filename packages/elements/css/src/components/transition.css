@@ -23,16 +23,16 @@
     --_t-scale-in: calc(1 - (1 - var(--pm-enter-scale, 0.95)) * var(--_t-move));
     --_t-scale-out: calc(1 - (1 - var(--pm-exit-scale, var(--pm-enter-scale, 0.95))) * var(--_t-move));
     /* The role's own durations (a tooltip's are shorter). */
-    --_t-fade: var(--pm-duration-normal, 200ms);
-    --_t-span: var(--pm-duration-moderate, 280ms);
+    --_t-fade: var(--pm-duration-normal);
+    --_t-span: var(--pm-duration-moderate);
     --_t-d-in-f: calc(var(--pm-transition-duration, var(--_t-fade)) * var(--_t-on));
     --_t-d-in: calc(var(--pm-transition-duration, var(--_t-span)) * var(--_t-move) * var(--_t-on));
     --_t-d-out-f: calc(var(--pm-exit-duration, var(--pm-transition-duration, var(--_t-fade))) * var(--_t-on));
     --_t-d-out: calc(var(--pm-exit-duration, var(--pm-transition-duration, var(--_t-span))) * var(--_t-move) * var(--_t-on));
-    --_t-e-in-f: var(--pm-transition-easing, var(--pm-ease-decelerate, ease-out));
-    --_t-e-in: var(--pm-transition-easing, var(--pm-ease-spring, ease-out));
-    --_t-e-out-f: var(--pm-exit-easing, var(--pm-transition-easing, var(--pm-ease-accelerate, ease-in)));
-    --_t-e-out: var(--pm-exit-easing, var(--pm-transition-easing, var(--pm-ease-standard, ease)));
+    --_t-e-in-f: var(--pm-transition-easing, var(--pm-ease-decelerate));
+    --_t-e-in: var(--pm-transition-easing, var(--pm-ease-spring));
+    --_t-e-out-f: var(--pm-exit-easing, var(--pm-transition-easing, var(--pm-ease-accelerate)));
+    --_t-e-out: var(--pm-exit-easing, var(--pm-transition-easing, var(--pm-ease-standard)));
     /* Where it comes from and goes to; the open state is opacity 1, no offset, no scale. Fade by default. */
     --_t-in-op: 0;
     --_t-in-tr: 0 0;

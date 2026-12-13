@@ -23,7 +23,7 @@
     min-inline-size: var(--_s);
     block-size: var(--_s);
     padding-inline: 0.3em;
-    border-radius: var(--pm-radius-full);
+    border-radius: var(--pm-radius-pill);
     background: var(--pm-tone-solid);
     color: var(--pm-tone-on-solid);
     /* A ring in the page colour separates the badge from what it sits on. */
@@ -48,7 +48,7 @@
       inset: 0;
       border-radius: inherit;
       background: var(--pm-tone-solid);
-      animation: pm-indicator-pulse 1.6s var(--pm-ease-decelerate, ease-out) infinite;
+      animation: pm-indicator-pulse 1.6s var(--pm-ease-decelerate) infinite;
       z-index: -1;
     }
     @media (prefers-reduced-motion: reduce) { &[data-pulse]::after { animation: none; } }

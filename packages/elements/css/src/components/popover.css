@@ -63,7 +63,7 @@
       box-sizing: border-box; /* a link as an item is not border-box by default, a button is */
       inline-size: 100%;
       min-block-size: calc(var(--pm-control-height-sm) + 2px);
-      padding: 0 var(--pm-space-2-5, 0.625rem);
+      padding: 0 var(--pm-space-2-5);
       border: 0;
       border-radius: var(--pm-radius-control);
       background: transparent;
@@ -106,7 +106,7 @@
   /* ---------- Menubar: a row of buttons that each open a menu ---------- */
   }
   :where(.pm-menubar) {
-    display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-0-5, 0.125rem);
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-0-5);
     padding: var(--pm-space-1); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); --_box: var(--pm-radius-control); border-radius: var(--_box); background: var(--pm-sf-image), var(--pm-sf-bg); box-shadow: var(--pm-sf-region-shadow);
     & > :where(*) { --pm-radius-control: max(0px, calc(var(--_box) - var(--pm-space-1) - var(--pm-border-width, 1px))); }
     & > :where(button) {
@@ -131,6 +131,6 @@
   }
   :where(.pm-menu) {
     & :where([role="separator"], hr) { margin: var(--pm-space-1) calc(var(--pm-space-1) * -1); border: 0; border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border); }
-    & :where(.pm-menu-label) { padding: var(--pm-space-1-5) var(--pm-space-2-5, 0.625rem); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); }
+    & :where(.pm-menu-label) { padding: var(--pm-space-1-5) var(--pm-space-2-5); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); }
   }
 }

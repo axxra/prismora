@@ -37,7 +37,7 @@ describe('component CSS follows the foundation', () => {
     expect(copies).toEqual([]);
   });
 
-  // A corner is a role (surface, control, chip, full) or one of these, each for its reason.
+  // A corner is a role (surface, control, chip, pill, full) or one of these, each for its reason.
   const CORNERS: Record<string, string> = {
     '0': 'no corner (a seam between joined parts, a full-bleed part)',
     '50%': 'a circle (an avatar, a dot, a radio)',
@@ -51,7 +51,7 @@ describe('component CSS follows the foundation', () => {
     // property (`var(--pm-zoom-radius, var(--pm-radius-surface))`) is fine when it falls back to one.
     const ok = (value: string) => {
       const steps = [...value.matchAll(/--pm-radius-([a-z0-9-]+)/g)].map((m) => m[1]);
-      if (steps.some((r) => !['surface', 'control', 'chip', 'full'].includes(r ?? ''))) return false;
+      if (steps.some((r) => !['surface', 'control', 'chip', 'pill', 'full'].includes(r ?? ''))) return false;
       if (/^(?:max|min|calc|clamp)\(/.test(value) || /var\(--_/.test(value)) return true;
       let bare = value;
       while (/var\([^()]*\)/.test(bare)) bare = bare.replace(/var\(([^(),]*)(?:,\s*([^()]*))?\)/g, (_m, _n, fb) => fb ?? ' ');

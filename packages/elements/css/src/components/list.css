@@ -30,7 +30,7 @@
     display: flex;
     align-items: center;
     gap: var(--pm-space-3);
-    padding: calc(var(--pm-space-2-5, 0.625rem) * var(--pm-density, 1)) var(--pm-space-3);
+    padding: calc(var(--pm-space-2-5) * var(--pm-density, 1)) var(--pm-space-3);
     padding-inline-end: 0;
     border: 0;
     border-radius: inherit;
@@ -62,7 +62,7 @@
       z-index: 1;
       background: var(--pm-list-bg, var(--pm-sf-page));
       translate: var(--_x, 0px) 0;
-      transition: translate var(--pm-duration-move) var(--pm-ease-decelerate, ease-out);
+      transition: translate var(--pm-duration-move) var(--pm-ease-decelerate);
     }
     &[data-dragging] > :where(.pm-list-item) { transition: none; }
     &:dir(rtl) > :where(.pm-list-item) { translate: calc(var(--_x, 0px) * -1) 0; }

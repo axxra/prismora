@@ -34,11 +34,11 @@
     --_depth: 0;
     display: flex;
     align-items: center;
-    gap: var(--pm-space-2-5, 0.625rem);
+    gap: var(--pm-space-2-5);
     inline-size: 100%;
     min-block-size: 2.25rem;
     padding-block: var(--pm-space-1);
-    padding-inline: calc(var(--pm-space-3) + var(--_depth) * 1.75rem) var(--pm-space-2-5, 0.625rem);
+    padding-inline: calc(var(--pm-space-3) + var(--_depth) * 1.75rem) var(--pm-space-2-5);
     border: 0;
     border-radius: var(--pm-radius-control);
     background: none;
@@ -71,7 +71,7 @@
     min-inline-size: 1.25rem;
     block-size: 1.25rem;
     padding-inline: 0.35em;
-    border-radius: var(--pm-radius-full);
+    border-radius: var(--pm-radius-pill);
     background: var(--pm-tone-solid, var(--pm-color-accent-solid));
     color: var(--pm-tone-on-solid, var(--pm-color-accent-on-solid));
     font-size: var(--pm-font-size-xs);

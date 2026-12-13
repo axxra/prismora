@@ -56,7 +56,7 @@
       color: var(--pm-color-fg-muted);
       pointer-events: none;
       min-inline-size: var(--pm-control-height-md);
-      padding-inline: var(--pm-space-2-5, 0.625rem);
+      padding-inline: var(--pm-space-2-5);
       font-size: var(--pm-font-size-sm);
       white-space: nowrap;
     }

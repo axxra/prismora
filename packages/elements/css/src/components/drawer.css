@@ -17,7 +17,7 @@
     --_from: calc(100% * var(--_t-move)) 0;
     --_t-in-tr: var(--_from);
     --_t-in-sc: 1;
-    --_t-span: var(--pm-duration-slow, 400ms);
+    --_t-span: var(--pm-duration-slow);
     --_t-e-in: var(--pm-transition-easing, var(--pm-ease-emphasized, var(--pm-ease-decelerate)));
   }
   /* size: the width of a start or end drawer (md is the default above, or --pm-drawer-size). The attribute is the

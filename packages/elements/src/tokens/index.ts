@@ -329,6 +329,9 @@ export function tunedDeclarations(): string[] {
     `--pm-radius-surface: calc(${r} * ${controlVar('--pm-radius-surface-ratio')});`,
     `--pm-radius-control: calc(${r} * ${controlVar('--pm-radius-control-ratio')});`,
     `--pm-radius-chip: calc(${r} * ${controlVar('--pm-radius-chip-ratio')});`,
+    // A badge or a count: round at the default corners (four chips is more than half its height), square with
+    // square corners, and in between in step with every other corner.
+    `--pm-radius-pill: calc(${r} * ${controlVar('--pm-radius-chip-ratio')} * 4);`,
     // A control's corner is a squircle while it is small next to the control's height, and turns into a plain round
     // end as it reaches half the height (a pill): superellipse 2 at a quarter of the height or less, 1 at half.
     // tan(atan2(a, b)) is a / b as a number, for two lengths.

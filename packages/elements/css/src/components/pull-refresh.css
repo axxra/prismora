@@ -3,7 +3,7 @@
   :where(.pm-pull) { position: relative; }
   :where(.pm-pull-content) {
     translate: 0 var(--_pull, 0px);
-    transition: translate var(--pm-duration-move) var(--pm-ease-decelerate, ease-out);
+    transition: translate var(--pm-duration-move) var(--pm-ease-decelerate);
   }
   :where(.pm-pull[data-pulling]) > :where(.pm-pull-content) { transition: none; }
   :where(.pm-pull-indicator) {
@@ -23,7 +23,7 @@
     box-shadow: var(--pm-sf-raise);
     opacity: var(--_progress, 0);
     pointer-events: none; /* It is only shown, never pressed: at rest it must not cover what is above the list. */
-    transition: inset-block-start var(--pm-duration-move) var(--pm-ease-decelerate, ease-out), opacity var(--pm-duration-fast, 120ms);
+    transition: inset-block-start var(--pm-duration-move) var(--pm-ease-decelerate), opacity var(--pm-duration-fast);
   }
   :where(.pm-pull[data-pulling]) > :where(.pm-pull-indicator) { transition: none; }
   :where(.pm-pull[data-refreshing]) > :where(.pm-pull-indicator) { opacity: 1; }

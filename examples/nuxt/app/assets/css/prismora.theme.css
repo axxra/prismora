@@ -56,6 +56,7 @@
     --pm-radius-surface: calc(var(--pm-radius, 8px) * var(--pm-radius-surface-ratio, 2));
     --pm-radius-control: calc(var(--pm-radius, 8px) * var(--pm-radius-control-ratio, 1));
     --pm-radius-chip: calc(var(--pm-radius, 8px) * var(--pm-radius-chip-ratio, 0.5));
+    --pm-radius-pill: calc(var(--pm-radius, 8px) * var(--pm-radius-chip-ratio, 0.5) * 4);
     --pm-corner-control: superellipse(clamp(1, calc(3 - 4 * tan(atan2(var(--pm-radius-control), var(--pm-control-height-md)))), 2));
     --pm-space-1: calc(0.25rem * var(--pm-spacing, 1));
     --pm-space-2: calc(0.5rem * var(--pm-spacing, 1));
@@ -379,6 +380,7 @@
     --pm-radius-surface: calc(var(--pm-radius, 8px) * var(--pm-radius-surface-ratio, 2));
     --pm-radius-control: calc(var(--pm-radius, 8px) * var(--pm-radius-control-ratio, 1));
     --pm-radius-chip: calc(var(--pm-radius, 8px) * var(--pm-radius-chip-ratio, 0.5));
+    --pm-radius-pill: calc(var(--pm-radius, 8px) * var(--pm-radius-chip-ratio, 0.5) * 4);
     --pm-corner-control: superellipse(clamp(1, calc(3 - 4 * tan(atan2(var(--pm-radius-control), var(--pm-control-height-md)))), 2));
     --pm-space-1: calc(0.25rem * var(--pm-spacing, 1));
     --pm-space-2: calc(0.5rem * var(--pm-spacing, 1));

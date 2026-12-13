@@ -42,7 +42,7 @@
     touch-action: pan-y;
     user-select: none;
     /* The others make room (inset) as one comes or goes. */
-    --_t-extra: inset var(--pm-duration-move, 280ms) var(--pm-ease-spring, ease-out);
+    --_t-extra: inset var(--pm-duration-move) var(--pm-ease-spring);
   }
   :where(.pm-toast[data-position^="top"]) {
     inset-block: calc(var(--_gap) + var(--pm-safe-top, 0px) + var(--pm-toast-offset, 0px)) auto;

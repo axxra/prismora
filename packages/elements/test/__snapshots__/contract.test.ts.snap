@@ -4193,6 +4193,7 @@ exports[`public API contract design tokens 1`] = `
   "--pm-radius-full",
   "--pm-radius-lg",
   "--pm-radius-md",
+  "--pm-radius-pill",
   "--pm-radius-sm",
   "--pm-radius-surface",
   "--pm-radius-xl",
