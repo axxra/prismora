@@ -3,8 +3,12 @@ import foundationCss from './styles/foundation';
 import { attributeProperties } from './attribute-properties';
 
 export type Tone = 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
-export type Size = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-export type Variant = 'solid' | 'soft' | 'outline' | 'ghost' | 'link';
+/** The sizes every element that has a `size` takes, smallest first. */
+export const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
+export type Size = (typeof SIZES)[number];
+/** The looks of a button and of every element drawn like one (`variant`). */
+export const VARIANTS = ['solid', 'soft', 'outline', 'ghost', 'link'] as const;
+export type Variant = (typeof VARIANTS)[number];
 export type Surface = 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
 export type Radius = 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
 export type Density = 'compact' | 'comfortable' | 'spacious';

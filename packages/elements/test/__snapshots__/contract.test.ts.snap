@@ -3715,7 +3715,9 @@ exports[`public API contract package exports 1`] = `
     "names": [
       "base: CONTEXT_ATTRS",
       "base: PmElement",
+      "base: SIZES",
       "base: SafeHTMLElement",
+      "base: VARIANTS",
       "base: adoptDocumentStyles",
       "base: contextAttributes",
       "base: defineElement",

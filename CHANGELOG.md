@@ -236,6 +236,9 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   ISO string as that day wherever the reader is). The templates write every amount, date and count with
   `formatCurrency`, `formatDate` and `formatNumber`, one money format per template, so the code an app gets shows how
   ([utilities](https://www.prismora.design/components/utilities#h-format)).
+- `SIZES` and `VARIANTS` (`@prismora/elements/base`): the values of the shared `size` and `variant` attributes, as
+  lists; `Size` and `Variant` are their types, and llms.txt and the AI docs write them from these lists.
+  <!-- docs: none, the docs already list these values and now read them from here -->
 
 ### Page patterns without sizes of your own
 - Loading shapes for an article or a card: `.pm-skeleton` takes `data-shape="heading"` (a line at the title size,

@@ -1,4 +1,5 @@
 import { CATALOG, FRAMEWORKS, type Framework } from '@prismora/elements/catalog';
+import { SIZES, VARIANTS } from '@prismora/elements/base';
 import { MANIFEST } from '@prismora/elements/manifest';
 import { PATTERNS } from '@prismora/elements/patterns';
 import { STYLE_COLORS, STYLE_CONTROLS, STYLE_GROUPS } from '@prismora/elements/theme';
@@ -24,7 +25,7 @@ export const COMPONENT_WRAPPERS = ['react', 'vue', 'svelte'] as const satisfies 
 
 export const RULES = `## Rules for agents
 - Use Prismora components (<pm-*> or @prismora/<framework> wrappers) and tokens (--pm-*). Never hard-code colours, radii, shadows or durations.
-- Shared attributes: variant (solid|soft|outline|ghost|link), ${context('tone')}, size (xs|sm|md|lg|xl),
+- Shared attributes: variant (${VARIANTS.join('|')}), ${context('tone')}, size (${SIZES.join('|')}),
   ${context('surface')}, ${context('radius')}, ${context('density')}, ${context('motion')}.
 - Mobile: one markup for desktop, tablet and phone. Responsive by default; add mobile to <html> (or an area/component) for native app patterns on touch devices: tab bar and bottom sheets on phones, labelled rail on tablets, back button and collapsing title in <pm-app-bar>. Desktops are the same in both modes. mobile="false" opts out; autoNative() turns it on only when installed.
 - ${Object.keys(MANIFEST.contextAttributes).join('/')} are contextual: set data-tone, data-surface… on a container and descendants inherit them.

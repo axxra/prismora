@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { HARMONIES, ROLES } from '@prismora/elements/color';
 import { CATALOG, FRAMEWORKS } from '@prismora/elements/catalog';
 import { MANIFEST } from '@prismora/elements/manifest';
+import { SIZES, VARIANTS } from '@prismora/elements/base';
 import { PATTERNS } from '@prismora/elements/patterns';
 import { TONES } from '@prismora/elements/ai';
 import { ICON_GROUPS, ICON_WORDS } from '@prismora/icons/meta';
@@ -153,6 +154,12 @@ describe('continuous integration', () => {
 });
 
 describe('components', () => {
+  test("AGENTS.md's component API contract lists the values of SIZES, VARIANTS, the tones and SURFACES", () => {
+    const contract = read('AGENTS.md').split('## Component API contract')[1]?.split('\n## ')[0]?.replace(/\s+/g, ' ') ?? '';
+    const listed = (name: string) => /\(([a-z|]+)\)/.exec(contract.split(`\`${name}\``)[1] ?? '')?.[1]?.split('|');
+    const lists: [string, readonly string[]][] = [['variant', VARIANTS], ['size', SIZES], ['tone', MANIFEST.contextAttributes['tone'] ?? []], ['surface', SURFACES]];
+    for (const [name, values] of lists) expect(listed(name), `Edit "Component API contract" in AGENTS.md: \`${name}\` (${values.join('|')}).`).toEqual([...values]);
+  });
   test('the shared attributes of the manifest are the values of the tokens, the surfaces and the motion levels', () => {
     const expected: Record<string, readonly string[]> = { tone: ROLES, surface: SURFACES, radius: Object.keys(RADIUS_PRESETS), density: Object.keys(DENSITY_PRESETS), motion: MOTION_LEVELS };
     for (const [name, values] of Object.entries(expected)) {

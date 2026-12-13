@@ -1,4 +1,5 @@
 import { Code } from '#lib/components/Code.tsx'
+import { SIZES, VARIANTS } from '@prismora/elements/base'
 import { HARMONIES, ROLES } from '@prismora/elements/color'
 import { FRAMEWORKS } from '@prismora/elements/catalog'
 import { DEFAULT_THEME, EXPORT_FORMATS, MOTION_LEVELS, SURFACES } from '@prismora/elements/theme'
@@ -70,8 +71,8 @@ npx @prismora/cli doctor                      # versions, wiring, contrast audit
 <p>Paste this into your project's{' '}<code>AGENTS.md</code>{' '}or{' '}<code>CLAUDE.md</code>:</p>
 <Code code={`## UI: Prismora
 - Use Prismora components (<pm-*> / @prismora/<framework>) and tokens (--pm-*); never hard-code colours, radii or shadows.
-- Shared props on every component: variant (solid|soft|outline|ghost|link), tone (${ROLES.join('|')}),
-  size (xs–xl), surface (${SURFACES.join('|')}), radius, density, motion.
+- Shared props on every component: variant (${VARIANTS.join('|')}), tone (${ROLES.join('|')}),
+  size (${SIZES.join('|')}), surface (${SURFACES.join('|')}), radius, density, motion.
 - Every form control needs a label (label="…"); icon-only buttons need label="…".
 - Before writing a component, read its API: MCP get_component, or /llms-full.txt.
 - Validate generated markup with MCP validate_markup.`} /></>
