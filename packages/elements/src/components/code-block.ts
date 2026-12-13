@@ -2,7 +2,7 @@ import { css, html, nothing, type PropertyDeclarations, type PropertyValues } fr
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { PmElement, defineElement } from '../base';
 import { LANG_LABEL, type Lang, detectLang, highlight } from '../highlight';
-import extrasCss from '../styles/extras';
+import codeCss from '../styles/code';
 import { CODE_VARIANTS_KEY, readCodeVariant, saveCodeVariant } from '../utils/code-variants';
 
 /** Remove the indentation the markup around a snippet added, and blank lines at both ends. */
@@ -56,7 +56,7 @@ const VARIANT_EVENT = 'pm-code-variant';
 export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
   static override componentName = 'code-block';
   // A <pre> highlighted elsewhere sits in the block as its own <pre> would (the page's own rules for it still win).
-  static override styles = [...PmElement.styles, extrasCss, css`:host { display: block; min-inline-size: 0; } :host([hidden]) { display: none; }
+  static override styles = [...PmElement.styles, codeCss, css`:host { display: block; min-inline-size: 0; } :host([hidden]) { display: none; }
 ::slotted(pre) { margin: 0; padding: var(--pm-space-4); overflow: auto; tab-size: 2; font-family: var(--pm-font-mono); font-size: var(--pm-font-size-sm); line-height: 1.6; }
 ::slotted(pre:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
 [data-wrap] ::slotted(pre) { white-space: pre-wrap; overflow-wrap: anywhere; }
