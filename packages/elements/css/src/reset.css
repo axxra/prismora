@@ -24,16 +24,21 @@
   :where(pm-code-block):not(:defined) > :where(pre) { margin: 0; }
   /* A theme switch draws everything in its shadow root, so until it is defined it has no size, and a header around it
      moves when it gets one. It holds its box instead: the segmented default (three icon segments of 1.1em with
-     space-3 each side, 2px gaps, 3px padding) or the toggle (one square icon button). Other variants (labels, sizes,
-     fewer modes) differ, and keep the plain behaviour. */
-  :where(pm-theme-switch:not([variant], [size], [modes], [show-labels])):not(:defined) {
+     space-3 each side, 2px gaps, 3px padding) or the toggle (one square icon button), at the height of its size (the
+     control height every other control of that size has; sm also sets the segmented control's smaller type). Labels
+     and fewer modes differ in width, and keep the plain behaviour. */
+  :where(pm-theme-switch:not([variant], [modes], [show-labels])):not(:defined) {
+    --_h: var(--pm-control-height-md);
     display: inline-block; vertical-align: middle;
-    inline-size: calc(3 * (2 * var(--pm-space-3) + 1.1em) + 2 * 2px + 2 * 3px); block-size: var(--pm-control-height-md);
+    inline-size: calc(3 * (2 * var(--pm-space-3) + 1.1em) + 2 * 2px + 2 * 3px); block-size: var(--_h);
   }
-  :where(pm-theme-switch[variant="toggle"]:not([size], [show-labels])):not(:defined) {
+  :where(pm-theme-switch[variant="toggle"]:not([show-labels])):not(:defined) {
+    --_h: var(--pm-control-height-md);
     display: inline-block; vertical-align: middle;
-    inline-size: var(--pm-control-height-md); block-size: var(--pm-control-height-md);
+    inline-size: var(--_h); block-size: var(--_h);
   }
+  :where(pm-theme-switch[size="sm"]):not(:defined) { --_h: var(--pm-control-height-sm); font-size: var(--pm-font-size-sm); }
+  :where(pm-theme-switch[size="lg"]):not(:defined) { --_h: var(--pm-control-height-lg); }
   /* A segmented control keeps its segments as children: laid out as the defined control lays them out (the .pm-segmented
      well's padding and gaps, each segment's padding and height), so it is the same size before and after. */
   :where(pm-segmented:not([full])):not(:defined) {

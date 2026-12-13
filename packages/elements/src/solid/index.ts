@@ -3656,7 +3656,7 @@ declare module 'solid-js' {
       };
       'pm-theme-switch': HTMLAttributes<PmThemeSwitch> & {
         'variant'?: 'segmented' | 'toggle';
-        'size'?: 'sm' | 'md';
+        'size'?: 'sm' | 'md' | 'lg';
         'label'?: string;
         'show-labels'?: boolean;
         'modes'?: string;
@@ -3667,7 +3667,7 @@ declare module 'solid-js' {
         'motion'?: 'none' | 'reduced' | 'full';
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'prop:variant'?: 'segmented' | 'toggle';
-        'prop:size'?: 'sm' | 'md';
+        'prop:size'?: 'sm' | 'md' | 'lg';
         'prop:label'?: string;
         'prop:showLabels'?: boolean;
         'prop:modes'?: string;
@@ -7795,7 +7795,7 @@ declare module '@solidjs/web/jsx-runtime' {
       };
       'pm-theme-switch': HTMLAttributes<PmThemeSwitch> & {
         'variant'?: 'segmented' | 'toggle';
-        'size'?: 'sm' | 'md';
+        'size'?: 'sm' | 'md' | 'lg';
         'label'?: string;
         'show-labels'?: boolean;
         'modes'?: string;
@@ -7806,7 +7806,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'motion'?: 'none' | 'reduced' | 'full';
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'prop:variant'?: 'segmented' | 'toggle';
-        'prop:size'?: 'sm' | 'md';
+        'prop:size'?: 'sm' | 'md' | 'lg';
         'prop:label'?: string;
         'prop:showLabels'?: boolean;
         'prop:modes'?: string;

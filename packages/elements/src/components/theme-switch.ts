@@ -28,7 +28,7 @@ export interface PmThemeSwitchEvents { 'pm-change': { mode: Mode } }
  */
 export class PmThemeSwitch extends PmElement<PmThemeSwitchEvents> {
   static override componentName = 'theme-switch';
-  static override styles = [...PmElement.styles, buttonCss, segmentedCss, css`:host { display: inline-block; } :host([hidden]) { display: none; }
+  static override styles = [...PmElement.styles, buttonCss, segmentedCss, css`:host { display: inline-block; vertical-align: middle; } :host([hidden]) { display: none; }
     .pm-segment { position: relative; } input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
     .pm-segment:has(:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }`];
   static override properties: PropertyDeclarations = { variant: { reflect: true }, size: { reflect: true }, label: {}, showLabels: { type: Boolean, attribute: 'show-labels' }, modes: {},
@@ -36,8 +36,8 @@ export class PmThemeSwitch extends PmElement<PmThemeSwitchEvents> {
     controller: { attribute: false, noAccessor: true }, _mode: { state: true } };
   /** segmented (default: light, dark, system) or toggle (one button, light ↔ dark). */
   declare variant?: 'segmented' | 'toggle';
-  /** sm or md (default): the height of a button of the same size, in both variants. */
-  declare size?: 'sm' | 'md';
+  /** sm, md (default) or lg: the height of every other control of the same size (a button, an input, a search trigger), in both variants. */
+  declare size?: 'sm' | 'md' | 'lg';
   /** Accessible name (default "Colour mode"). */
   declare label?: string;
   /** Show the words next to the icons. */

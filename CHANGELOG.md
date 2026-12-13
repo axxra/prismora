@@ -6,6 +6,13 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 ## Unreleased
 
 ### Elements
+- One control height per size: `.pm-search-trigger`, a button drawn as a search field (icon, placeholder text, the
+  shortcut at the end) that opens a command palette, is as tall as a button, an input, a segmented control and a theme
+  switch of its size (`data-size`, `data-icon` for the icon alone; in `.pm-site-header` it keeps its icon only on
+  narrow screens), so a header of a search trigger, a theme switch and icon buttons lines up with no app CSS.
+  `pm-theme-switch` takes `size="lg"`, and holds the box of every size before it is defined. A browser test renders
+  every control at sm, md and lg, with and without touch and before definition, and fails on one that is off
+  ([tokens](https://www.prismora.design/docs/tokens#control-height)).
 - `pm-command` items take a description: a muted line or two under the label (a page's description in a docs
   search), matched by the search too. `description` on `pm-command-item`, `description` on a `CommandItem`, and
   `description-key` for server results (default `description`).

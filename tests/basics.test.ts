@@ -1,6 +1,6 @@
 /**
  * Behaviour of the simplest elements in a real browser: checkbox, switch, dialog, tooltip, card, button group,
- * skeleton and spinner. They are used everywhere, so what users and assistive technology rely on is pinned here.
+ * skeleton, spinner, and one control height for every control of a size. They are used everywhere, so what users and assistive technology rely on is pinned here.
  */
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -285,6 +285,65 @@ describe('basics', () => {
   test('prose hyphenates its text and never its code', async () => {
     const hyphens = await page.evaluate(() => Object.fromEntries(['p', 'code', 'kbd', 'pre'].map((t) => [t, getComputedStyle(document.querySelector(`#prose ${t}`)!).hyphens])));
     expect(hyphens).toEqual({ p: 'auto', code: 'manual', kbd: 'manual', pre: 'manual' });
+  });
+
+  /**
+   * Heights of every control of `/tests/fixtures/heights.html`, by size row, and of the site header's actions. The page
+   * is opened by itself (its own tab), so a row of controls measured there is what an app's row is.
+   */
+  const heights = async (options: { touch?: boolean; script?: boolean } = {}) => {
+    const ctx = await browser.newContext(options.touch ? { viewport: { width: 412, height: 900 }, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 900 } });
+    const tab = await ctx.newPage();
+    // Before the elements are defined: the server's markup, drawn by Prismora's CSS alone.
+    if (options.script === false) await tab.route(/prismora\.standalone\.js$/, (route) => route.abort());
+    await tab.goto(`http://localhost:${server.port}/tests/fixtures/heights.html`);
+    await tab.waitForFunction(() => document.querySelectorAll('#rows .row').length === 3);
+    if (options.script !== false) await tab.waitForFunction(() => [...document.querySelectorAll('#rows *')].every((el) => !el.localName.startsWith('pm-') || customElements.get(el.localName)));
+    await rendering(tab);
+    const measured = await tab.evaluate(() => {
+      const box = (el: Element) => Math.round(el.getBoundingClientRect().height * 100) / 100;
+      const rows: Record<string, Record<string, number>> = {};
+      for (const row of document.querySelectorAll<HTMLElement>('#rows .row')) {
+        rows[row.dataset.size!] = Object.fromEntries([...row.querySelectorAll<HTMLElement>('[data-control]')].map((c) => [c.dataset.control!, box(c.firstElementChild!)]));
+      }
+      const header = [...document.querySelectorAll('#header .pm-site-actions > *')].map(box);
+      return { rows, header };
+    });
+    await ctx.close();
+    return measured;
+  };
+  const sameHeight = (row: Record<string, number>) => {
+    const [first] = Object.values(row);
+    return Object.fromEntries(Object.entries(row).filter(([, h]) => Math.abs(h - first!) > 0.5));
+  };
+
+  test('one control height per size: buttons, icon buttons, segmented, theme switch, inputs, selects and the search trigger line up', async () => {
+    for (const touch of [false, true]) {
+      const { rows, header } = await heights({ touch });
+      expect(Object.keys(rows)).toEqual(['sm', 'md', 'lg']);
+      for (const [size, row] of Object.entries(rows)) {
+        expect(Object.keys(row).length).toBeGreaterThan(12);
+        // Every control of the row as tall as the first: nothing listed is off.
+        expect({ size, touch, off: sameHeight(row) }).toEqual({ size, touch, off: {} });
+      }
+      // Each size is taller than the one before (the tokens are used, not one fixed height).
+      expect(rows.sm!['pm-button']!).toBeLessThan(rows.md!['pm-button']!);
+      expect(rows.md!['pm-button']!).toBeLessThan(rows.lg!['pm-button']!);
+      // A site header: search trigger, theme switch, an icon link and an icon button, one height with no app CSS.
+      expect(header.length).toBe(4);
+      expect(new Set(header).size).toBe(1);
+      expect(header[0]).toBe(rows.md!['pm-button']!);
+    }
+  });
+
+  test('before the elements are defined, the controls that hold their box are already the height of their size', async () => {
+    const { rows, header } = await heights({ script: false });
+    for (const row of Object.values(rows)) {
+      // Plain-HTML controls and the elements that reserve their box before they start.
+      const held = ['pm-button', 'pm-button icon', '.pm-button', '.pm-button icon', '.pm-segmented', 'pm-segmented', 'pm-theme-switch', 'pm-theme-switch toggle', 'pm-input', '.pm-input', '.pm-select', '.pm-search-trigger', '.pm-toggle'];
+      expect(sameHeight(Object.fromEntries(held.map((k) => [k, row[k]!])))).toEqual({});
+    }
+    expect(new Set(header).size).toBe(1);
   });
 
   test('no console errors', () => { expect(errors).toEqual([]); });

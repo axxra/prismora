@@ -71225,9 +71225,9 @@
               "name": "size",
               "privacy": "public",
               "type": {
-                "text": "'sm' | 'md' | undefined"
+                "text": "'sm' | 'md' | 'lg' | undefined"
               },
-              "description": "sm or md (default): the height of a button of the same size, in both variants.",
+              "description": "sm, md (default) or lg: the height of every other control of the same size (a button, an input, a search trigger), in both variants.",
               "attribute": "size",
               "reflects": true
             },
@@ -71607,9 +71607,9 @@
             {
               "name": "size",
               "type": {
-                "text": "'sm' | 'md' | undefined"
+                "text": "'sm' | 'md' | 'lg' | undefined"
               },
-              "description": "sm or md (default): the height of a button of the same size, in both variants.",
+              "description": "sm, md (default) or lg: the height of every other control of the same size (a button, an input, a search trigger), in both variants.",
               "fieldName": "size"
             },
             {

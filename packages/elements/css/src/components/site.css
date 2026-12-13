@@ -26,6 +26,12 @@
     :where(.pm-site-nav, .pm-site-wide) { display: none; }
     :where(.pm-site-nav) + :where(.pm-site-actions) { margin-inline-start: auto; }
     :where(.pm-site-menu) { display: inline-flex; }
+    /* A search trigger in the bar keeps its icon only, square: the bar's other buttons are icons by now too. */
+    :where(.pm-site-actions) :where(.pm-search-trigger) {
+      justify-content: center; inline-size: var(--_h); padding-inline: 0;
+      & > :where(svg, pm-icon) { inline-size: 1.3em; block-size: 1.3em; }
+      & > :where(.pm-search-trigger-text, .pm-kbd, kbd) { display: none; }
+    }
   }
 
   /* ---------- Section: page width, generous space above and below; .pm-site-intro is its centred heading block ---------- */

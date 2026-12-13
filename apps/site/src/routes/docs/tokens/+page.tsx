@@ -1,6 +1,6 @@
 import './TokensPage.css'
 import { each } from '#lib/reactive.ts'
-import { space, radiusBase, elevation, typeScale, width, fluidSpace, VIEWPORT, ROOT_GROWTH } from '@prismora/elements/tokens'
+import { space, radiusBase, controlHeight, elevation, typeScale, width, fluidSpace, VIEWPORT, ROOT_GROWTH } from '@prismora/elements/tokens'
 
 export default function TokensPage() {
   const type = typeScale(1.2);
@@ -18,6 +18,10 @@ export default function TokensPage() {
 <table class="pm-table s-tokens-page"><tbody>{each(Object.entries(space), ([k, v]) => (<><tr><td><code>--pm-space-{k}</code></td><td>{v}</td><td><span class="space-bar" style={{ "inline-size": `var(--pm-space-${k})` }}></span></td></tr></>))}</tbody></table>
 <h2 class="s-tokens-page" id="radius">Radius</h2>
 <div class="pm-cluster s-tokens-page">{each(Object.keys(radiusBase), (k) => (<><div class="radius pm-text-xs" style={{ "border-radius": `var(--pm-radius-${k})` }}>{k}</div></>))}</div>
+<h2 class="s-tokens-page" id="control-height">Control height</h2>
+<p class="s-tokens-page">One height per size for every control: buttons and icon buttons, segmented controls, the theme switch, inputs, selects, toggles and the search trigger (<code>.pm-search-trigger</code>, a button drawn as a search field) all read{' '}<code>--pm-control-height-&lt;size&gt;</code>, so a row of controls of one size lines up in a header or a toolbar with no CSS of your own. <code>--pm-density</code>{' '}scales them; on touch screens md and up are at least 44 px and xs and sm 36 px (<code>--pm-touch-min</code>, <code>--pm-touch-min-sm</code>; set them to <code>0px</code> to opt out).</p>
+<table class="pm-table s-tokens-page"><tbody>{each(Object.entries(controlHeight), ([k, v]) => (<><tr><td><code>--pm-control-height-{k}</code></td><td>{v}rem</td></tr></>))}</tbody></table>
+<div class="pm-cluster s-tokens-page" role="group" aria-label="Controls of one size"><button type="button" class="pm-search-trigger" data-size="sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="pm-search-trigger-text">Search docs</span><kbd class="pm-kbd">⌘K</kbd></button><button type="button" class="pm-button" data-size="sm">Save</button><input class="pm-input" data-size="sm" aria-label="Name" placeholder="Name" style={{ "inline-size": "10rem" }} /><div class="pm-segmented" data-size="sm" role="radiogroup" aria-label="View"><button type="button" class="pm-segment" role="radio" aria-checked="true">List</button><button type="button" class="pm-segment" role="radio" aria-checked="false">Grid</button></div></div>
 <h2 class="s-tokens-page" id="type-scale-fluid">Type scale (fluid)</h2>
 <div class="pm-stack type-scale s-tokens-page">{each(Object.entries(type), ([k, v]) => (<><div style={{ "font-size": `var(--pm-font-size-${k})` }}>{k}{' '}— The quick brown fox{' '}<code class="pm-text-xs pm-muted">{v}</code></div></>))}</div>
 <h2 class="s-tokens-page" id="layout">Layout and screen size</h2>
