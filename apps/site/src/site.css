@@ -91,7 +91,7 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 .site-settings .site-look { display: grid; gap: var(--pm-space-3); margin: 0; padding: 0; border: 0; min-inline-size: 0; }
 .site-settings .site-look > legend { padding: 0; margin-block-end: var(--pm-space-2); font-size: var(--pm-font-size-label); font-weight: var(--pm-font-weight-heading); letter-spacing: var(--pm-tracking-wide); text-transform: uppercase; color: var(--pm-color-fg-muted); }
 /* Reset and Export, the panel's two actions, side by side in the footer, set off from the fields that scroll above. */
-.site-settings::part(footer) { margin-block-start: var(--pm-space-3); padding-block-start: var(--pm-space-4); border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border); }
+.site-settings::part(footer) { margin-block-start: var(--pm-space-3); padding-block-start: var(--pm-space-4); border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
 .site-settings .site-settings-foot { display: flex; flex-wrap: wrap; gap: var(--pm-space-2); inline-size: 100%; }
 .site-settings .site-export-pop { inline-size: min(22rem, calc(100vw - 2 * var(--pm-space-4))); }
 .site-settings .site-export-body { display: grid; gap: var(--pm-space-3); }
