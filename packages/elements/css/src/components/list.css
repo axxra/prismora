@@ -11,11 +11,10 @@
     align-items: center;
     gap: var(--pm-space-3);
     padding-inline-end: var(--pm-space-3);
-    border-radius: var(--pm-radius-control);
     color: var(--pm-color-fg);
     &[data-divided] { border-radius: 0; }
-    @media (hover: hover) { &[data-interactive]:hover:not([data-disabled]) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
-    &[data-selected] { background: var(--pm-color-accent-soft); box-shadow: var(--pm-sf-line-press); }
+    @media (hover: hover) { &[data-interactive]:hover:not([data-disabled]) { background: var(--pm-sf-hover); } }
+    &[data-selected] { background: var(--pm-color-accent-soft); }
     /* On outline the selection is drawn by its line too (the focus ring takes its place while focused). */
     &[data-selected]:not(:focus-visible) { outline: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-color-accent-border) var(--pm-sf-soft-line), transparent); outline-offset: calc(-1 * var(--pm-border-width, 1px)); }
     &[data-selected] :where(.pm-list-heading) { color: var(--pm-color-accent-text); }
@@ -47,14 +46,13 @@
   :where(.pm-list-end) { flex: 0 1 auto; max-inline-size: 100%; margin-inline-start: auto; padding-block: var(--pm-space-1); font-size: var(--pm-font-size-sm); }
   :where(.pm-list-body) { display: grid; gap: 2px; min-inline-size: 0; flex: 1; }
   :where(.pm-list-heading) { font-weight: var(--pm-font-weight-medium); overflow-wrap: anywhere; }
-  :where(.pm-list-desc) { color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :where(.pm-list-desc) { color: var(--pm-color-fg-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* Swipe actions: the row slides over action buttons on touch screens. */
   :where(.pm-list[data-bordered]) { --pm-list-bg: var(--pm-sf-bg); }
   :where(.pm-list-swipe) {
     position: relative;
     display: grid;
     overflow: hidden;
-    border-radius: var(--pm-radius-control);
     touch-action: pan-y;
     &[data-divided] { border-radius: 0; }
     & > :where(.pm-list-item) {

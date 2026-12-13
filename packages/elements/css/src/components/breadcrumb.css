@@ -10,7 +10,6 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: var(--pm-font-size-sm);
     color: var(--pm-color-fg-muted);
     & > :where(li) { display: inline-flex; align-items: center; gap: var(--pm-space-1-5); }
     & > :where(li + li)::before { content: var(--pm-breadcrumb-separator, "/"); content: var(--pm-breadcrumb-separator, "/") / ""; color: var(--pm-color-border-strong); }
@@ -18,7 +17,6 @@
   :where(.pm-breadcrumb-link) {
     color: var(--pm-color-fg-muted);
     text-decoration: none;
-    border-radius: var(--pm-radius-control);
     @media (hover: hover) { &:is(a):hover { color: var(--pm-color-fg); text-decoration: underline; } }
     &[aria-current="page"] { color: var(--pm-color-fg); font-weight: var(--pm-font-weight-medium); }
   }
@@ -26,11 +24,9 @@
     padding: 0.1em 0.4em;
     min-block-size: 1.5rem;
     border: 0;
-    border-radius: var(--pm-radius-control);
     background: transparent;
     color: inherit;
     font: inherit;
-    cursor: pointer;
-    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); color: var(--pm-color-fg); } }
+    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); color: var(--pm-color-fg); } }
   }
 }

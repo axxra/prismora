@@ -3,7 +3,7 @@
   /* State and press (motion.css's words): colours change smoothly, and it gives a little when pressed. */
   :where(.pm-tree-row) { transition: var(--pm-transition-state), var(--pm-transition-press); }
   :where(.pm-tree-row):where(:active):where(:not(:disabled, [aria-disabled="true"])) { scale: var(--pm-press-scale-sm); }
-  :where(.pm-tree) { margin: 0; padding: 0; list-style: none; font-size: var(--pm-font-size-sm); }
+  :where(.pm-tree) { margin: 0; padding: 0; list-style: none; }
   :where(.pm-tree-row) {
     display: flex;
     align-items: center;
@@ -14,7 +14,7 @@
     color: var(--pm-color-fg);
     cursor: pointer;
     user-select: none;
-    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
+    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); } }
     &[aria-selected="true"], &[data-selected] { box-shadow: var(--pm-sf-line-press); background: var(--pm-tone-soft); color: var(--pm-tone-text); font-weight: var(--pm-font-weight-medium); }
     &:is([aria-selected="true"], [data-selected]):not(:focus-visible) { outline: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-tone-border) var(--pm-sf-soft-line), transparent); outline-offset: calc(-1 * var(--pm-border-width, 1px)); }
   }
@@ -42,7 +42,6 @@
     border: 1.5px solid var(--pm-sf-control-border);
     border-radius: var(--pm-radius-xs); /* radius: a check box (see checkbox.css) */
     background: var(--pm-sf-control-bg);
-    box-shadow: var(--pm-sf-control-shadow);
     color: var(--pm-color-accent-on-solid, white);
     &:is([data-state="checked"], [data-state="mixed"]) { background: var(--pm-color-accent-solid); border-color: var(--pm-color-accent-solid); }
     @media (forced-colors: active) { &:is([data-state="checked"], [data-state="mixed"]) { background: Highlight; color: HighlightText; } }
@@ -53,7 +52,6 @@
     block-size: 0.8em;
     border: 2px solid color-mix(in oklab, currentColor 25%, transparent);
     border-block-start-color: currentColor;
-    border-radius: 50%;
     animation: pm-tree-spin 0.8s linear infinite;
     @media (prefers-reduced-motion: reduce) { animation-duration: 2.4s; }
   }

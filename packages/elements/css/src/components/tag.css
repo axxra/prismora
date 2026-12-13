@@ -11,9 +11,7 @@
     block-size: var(--_h);
     padding-inline: 0.65em;
     border: var(--pm-border-width, 1px) solid var(--pm-tone-border);
-    border-radius: var(--pm-radius-chip);
     background: var(--pm-tone-soft);
-    box-shadow: var(--pm-sf-line-raise);
     color: var(--pm-tone-text);
     font: inherit;
     font-size: var(--pm-font-size-sm);
@@ -24,13 +22,11 @@
     max-inline-size: 100%;
     & > :where(.pm-tag-label) { overflow: hidden; text-overflow: ellipsis; }
   }
-  :where(.pm-tag[data-size="sm"]) { --_h: 1.375rem; font-size: var(--pm-font-size-xs); }
+  :where(.pm-tag[data-size="sm"]) { --_h: 1.375rem; }
   :where(.pm-tag[data-size="lg"]) { --_h: 2.125rem; }
   :where(.pm-tag[data-variant="solid"]) { background: var(--pm-tone-solid); border-color: transparent; color: var(--pm-tone-on-solid); }
   :where(.pm-tag[data-variant="outline"]) { background: transparent; border-color: var(--pm-tone-border-strong); }
   :where(button.pm-tag) {
-    cursor: pointer;
-    transition: var(--pm-transition-state), var(--pm-transition-press);
     @media (hover: hover) { &:hover { background: var(--pm-tone-soft-hover); } }
     &[aria-pressed="true"] { background: var(--pm-tone-solid); color: var(--pm-tone-on-solid); border-color: transparent; }
     &[aria-pressed="true"]::before { content: "✓"; content: "✓" / ""; }
@@ -43,12 +39,10 @@
     margin-inline-end: -0.3em;
     padding: 0;
     border: 0;
-    border-radius: 50%;
     background: transparent;
     color: inherit;
     font: inherit;
     line-height: 1;
-    cursor: pointer;
     /* 24px minimum target (WCAG 2.5.8) without growing the chip. */
     position: relative;
     &::after { content: ""; position: absolute; inset: min(-0.3rem, (1.25em - 24px) / 2); }

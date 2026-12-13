@@ -5,7 +5,6 @@
     inline-size: 100%;
     border-collapse: separate;
     border-spacing: 0;
-    font-size: var(--pm-font-size-sm);
     font-variant-numeric: tabular-nums;
     & :where(th, td) {
       padding: calc(var(--pm-space-2) * var(--pm-density, 1)) var(--pm-space-3);
@@ -13,7 +12,7 @@
       text-align: start;
       vertical-align: middle;
     }
-    & :where(th) { color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-semibold); font-size: var(--pm-font-size-xs); }
+    & :where(th) { color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-semibold); }
     & :where(th[data-align="end"], td[data-align="end"]) { text-align: end; }
     & :where(th[data-align="center"], td[data-align="center"]) { text-align: center; }
     & :where(td[data-nowrap]) { white-space: nowrap; }
@@ -26,8 +25,8 @@
     &:where([data-striped]) :where(tbody tr:nth-child(even)) { --_row: var(--pm-sf-subtle); }
     @media (hover: hover) { /* Not while the rows scroll: a browser moves :hover only when the scroll pauses, so the hovered row would ride
        along with the content and then jump (most visible where the hover rises, on neumorphic). */
-    &:where([data-hover]):not(:where([data-scrolling]) *) :where(tbody tr:hover) { --_row: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
-    & :where(tbody tr[aria-selected="true"]) { --_row: var(--pm-tone-soft); box-shadow: var(--pm-sf-line-press); }
+    &:where([data-hover]):not(:where([data-scrolling]) *) :where(tbody tr:hover) { --_row: var(--pm-sf-hover); } }
+    & :where(tbody tr[aria-selected="true"]) { --_row: var(--pm-tone-soft); }
     & :where(.pm-table-empty) { padding: var(--pm-space-10) var(--pm-space-4); text-align: center; color: var(--pm-color-fg-muted); }
   }
 
@@ -35,9 +34,7 @@
   :where(.pm-table-wrap) {
     position: relative;
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
-    border-radius: var(--pm-radius-surface);
     background: var(--pm-sf-image), var(--pm-sf-bg);
-    box-shadow: var(--pm-sf-region-shadow);
     overflow: hidden;
   }
   :where(.pm-table-scroll) {
@@ -75,12 +72,10 @@
     margin-inline: calc(var(--pm-space-1) * -1);
     padding: 2px var(--pm-space-1);
     border: 0;
-    border-radius: var(--pm-radius-control);
     background: none;
     color: inherit;
     font: inherit;
-    cursor: pointer;
-    @media (hover: hover) { &:hover { color: var(--pm-color-fg); background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
+    @media (hover: hover) { &:hover { color: var(--pm-color-fg); background: var(--pm-sf-hover); } }
     & :where(svg) { opacity: 0.35; }
     &[data-dir] :where(svg) { opacity: 1; color: var(--pm-tone-text); }
   }
@@ -116,7 +111,7 @@
         position: static;
         background: none;
       }
-      & :where(td[data-label])::before { content: attr(data-label); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); align-self: center; }
+      & :where(td[data-label])::before { content: attr(data-label); color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-semibold); align-self: center; }
       /* Column option `stack`: the card's heading, or a cell the card leaves out. */
       & :where(td[data-stack="hide"]) { display: none; }
       & :where(td[data-stack="title"]) { order: -1; grid-template-columns: 1fr; font-weight: var(--pm-font-weight-semibold); &::before { content: none; } }

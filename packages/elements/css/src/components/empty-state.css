@@ -8,7 +8,6 @@
     text-align: center;
     color: var(--pm-color-fg);
     & :where(.pm-empty-state-icon) {
-    box-shadow: var(--pm-sf-line-raise);
       display: grid;
       place-items: center;
       inline-size: 3rem;
@@ -20,10 +19,10 @@
       color: var(--pm-tone-text);
       font-size: 1.5rem;
     }
-    & :where(.pm-empty-state-title) { font-size: var(--pm-font-size-lg); font-weight: var(--pm-font-weight-semibold); }
-    & :where(.pm-empty-state-description) { max-inline-size: 36ch; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); }
+    & :where(.pm-empty-state-title) { font-weight: var(--pm-font-weight-semibold); }
+    & :where(.pm-empty-state-description) { max-inline-size: 36ch; color: var(--pm-color-fg-muted); }
     & :where(.pm-empty-state-actions) { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--pm-space-2); margin-block-start: var(--pm-space-3); }
     & :where(.pm-empty-state-actions:empty) { display: none; }
   }
-  :where(.pm-empty-state[data-bordered]) { border: var(--pm-border-width, 1px) dashed var(--pm-color-border-strong); border-radius: var(--pm-radius-surface); box-shadow: var(--pm-sf-control-shadow); }
+  :where(.pm-empty-state[data-bordered]) { border: var(--pm-border-width, 1px) dashed var(--pm-color-border-strong); }
 }

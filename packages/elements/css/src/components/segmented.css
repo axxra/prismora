@@ -18,7 +18,7 @@
     overflow-x: auto;
     scrollbar-width: none;
   }
-  :where(.pm-segmented[data-size="sm"]) { --_h: var(--pm-control-height-sm); font-size: var(--pm-font-size-sm); }
+  :where(.pm-segmented[data-size="sm"]) { --_h: var(--pm-control-height-sm); }
   :where(.pm-segmented[data-size="lg"]) { --_h: var(--pm-control-height-lg); }
   :where(.pm-segmented[data-full]) { display: flex; & > * { flex: 1; } }
   :where(.pm-segment) {
@@ -29,15 +29,12 @@
     min-block-size: calc(var(--_h) - 6px);
     padding-inline: var(--pm-space-3);
     border: 0;
-    border-radius: var(--pm-radius-control);
     background: transparent;
     color: var(--pm-color-fg-muted);
     font: inherit;
     font-weight: var(--pm-font-weight-medium);
     white-space: nowrap;
     flex: none;
-    cursor: pointer;
-    transition: var(--pm-transition-state), var(--pm-transition-press);
     &:where(:active) { scale: var(--pm-press-scale); }
     /* An icon in a segment is on the icon scale, the small size. */
     & > :where(svg) { inline-size: var(--pm-icon-size, var(--pm-icon-sm)); block-size: var(--pm-icon-size, var(--pm-icon-sm)); flex: none; }

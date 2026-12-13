@@ -10,7 +10,7 @@
     & > :where(header) { display: grid; gap: var(--pm-space-1); }
     /* A card's title is an h3 by look, whatever element it is. */
     & :where(.pm-card-title) { font-family: var(--pm-font-display); font-size: var(--pm-font-size-h3); font-weight: var(--pm-font-weight-heading); line-height: var(--pm-line-height-snug); letter-spacing: var(--pm-tracking-tight); }
-    & :where(.pm-card-description) { color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); }
+    & :where(.pm-card-description) { color: var(--pm-color-fg-muted); }
     & > :where(footer) { display: flex; gap: var(--pm-space-2); justify-content: flex-end; align-items: center; flex-wrap: wrap; }
     /* Body: takes the height that is left (the footer sits at the bottom of a stretched card) and scrolls in a card
        with a limited height. It reaches the card's edges and half of the gaps, so the scrollbar is at the edge and
@@ -40,11 +40,9 @@
   :where(.pm-card[data-size="sm"]) { --_pad: calc(var(--pm-space-4) * var(--pm-density, 1)); }
   /* A card that is a link, or holds one that opens it, lifts under the pointer and gives a little when pressed. */
   :where(.pm-card[data-interactive], a.pm-card, .pm-card:has(.pm-card-link)) {
-    transition: var(--pm-transition-state), var(--pm-transition-press);
     &:where(:active) { scale: var(--pm-press-scale-sm); }
   }
   :where(.pm-card[data-interactive]) {
-    cursor: pointer;
     @media (hover: hover) { &:hover { translate: 0 var(--pm-hover-lift); box-shadow: var(--pm-sf-lift-3); } }
   }
   /* A card that is itself a link reads as a card: its text keeps its colours and is not underlined. */

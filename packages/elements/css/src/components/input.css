@@ -38,10 +38,10 @@
     min-block-size: 5lh;
   }
   :where(.pm-input, .pm-select)[data-size="sm"] { --_h: var(--pm-control-height-sm); --_px: var(--pm-space-2); }
-  :where(.pm-input, .pm-select)[data-size="lg"] { --_h: var(--pm-control-height-lg); --_px: var(--pm-space-4); font-size: var(--pm-font-size-md); }
+  :where(.pm-input, .pm-select)[data-size="lg"] { --_h: var(--pm-control-height-lg); --_px: var(--pm-space-4); }
   /* The ends of the scale, the same heights as a button of that size. */
-  :where(.pm-input, .pm-select)[data-size="xs"] { --_h: var(--pm-control-height-xs); --_px: var(--pm-space-1-5); font-size: var(--pm-font-size-xs); }
-  :where(.pm-input, .pm-select)[data-size="xl"] { --_h: var(--pm-control-height-xl); --_px: var(--pm-space-5); font-size: var(--pm-font-size-lg); }
+  :where(.pm-input, .pm-select)[data-size="xs"] { --_h: var(--pm-control-height-xs); --_px: var(--pm-space-1-5); }
+  :where(.pm-input, .pm-select)[data-size="xl"] { --_h: var(--pm-control-height-xl); --_px: var(--pm-space-5); }
 
   /* Input group with leading/trailing adornments */
   :where(.pm-input-group) {
@@ -57,7 +57,6 @@
       pointer-events: none;
       min-inline-size: var(--pm-control-height-md);
       padding-inline: var(--pm-space-2-5);
-      font-size: var(--pm-font-size-sm);
       white-space: nowrap;
     }
     & > :where([data-slot="start"]) { inset-inline-start: 0; }
@@ -86,13 +85,12 @@
     color: var(--pm-color-fg-muted);
     font: inherit;
     cursor: pointer;
-    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); color: var(--pm-color-fg); } }
+    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); color: var(--pm-color-fg); } }
   }
   :where(.pm-input-counter) {
     justify-self: end;
     margin-block-start: calc(var(--pm-space-1) * -0.5);
     color: var(--pm-color-fg-muted);
-    font-size: var(--pm-font-size-xs);
     font-variant-numeric: tabular-nums;
     &[data-over] { color: var(--pm-color-danger-text); font-weight: var(--pm-font-weight-semibold); }
   }

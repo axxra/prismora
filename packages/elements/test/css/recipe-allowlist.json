@@ -1,0 +1,860 @@
+{
+ "accordion.css": {
+  "box-shadow": {
+   "own value": 1
+  },
+  "transition": {
+   "own value": 3
+  }
+ },
+ "ai-response.css": {
+  "border-radius": {
+   "keeps its rule": 1,
+   "own value": 1
+  }
+ },
+ "app-bar.css": {
+  "transition": {
+   "shared selector": 1
+  },
+  "border-radius": {
+   "shared selector": 1
+  },
+  "font-size": {
+   "own value": 1
+  },
+  "cursor": {
+   "shared selector": 1
+  }
+ },
+ "app.css": {
+  "box-shadow": {
+   "own value": 1
+  }
+ },
+ "avatar.css": {
+  "font-size": {
+   "own value": 1
+  },
+  "border-radius": {
+   "own value": 1
+  },
+  "box-shadow": {
+   "own value": 1
+  }
+ },
+ "badge.css": {
+  "font-size": {
+   "keeps its rule": 1
+  }
+ },
+ "banner.css": {
+  "transition": {
+   "own value": 2
+  }
+ },
+ "block-editor.css": {
+  "box-shadow": {
+   "own value": 6
+  },
+  "font-size": {
+   "kept in order": 1,
+   "own value": 3
+  },
+  "border-radius": {
+   "own value": 3,
+   "keeps its rule": 1
+  },
+  "cursor": {
+   "keeps its rule": 2
+  },
+  "transition": {
+   "own value": 1
+  }
+ },
+ "breadcrumb.css": {
+  "transition": {
+   "keeps its rule": 1
+  }
+ },
+ "bulk-bar.css": {
+  "min-block-size": {
+   "own value": 1
+  }
+ },
+ "button.css": {
+  "border-radius": {
+   "kept in order": 1,
+   "after a nested rule": 1,
+   "own value": 1
+  },
+  "box-shadow": {
+   "own value": 3,
+   "after a nested rule": 1
+  },
+  "font-size": {
+   "own value": 1
+  }
+ },
+ "calendar.css": {
+  "box-shadow": {
+   "keeps its rule": 1
+  },
+  "border-radius": {
+   "own value": 1,
+   "keeps its rule": 1
+  }
+ },
+ "card.css": {
+  "font-size": {
+   "own value": 1
+  },
+  "box-shadow": {
+   "own value": 1
+  },
+  "border-radius": {
+   "own value": 1
+  }
+ },
+ "carousel.css": {
+  "box-shadow": {
+   "own value": 1
+  },
+  "transition": {
+   "own value": 1
+  }
+ },
+ "chart.css": {
+  "font-size": {
+   "own value": 3
+  },
+  "transition": {
+   "own value": 1
+  },
+  "border-radius": {
+   "own value": 1
+  }
+ },
+ "chat.css": {
+  "border-radius": {
+   "kept in order": 1,
+   "own value": 2
+  },
+  "box-shadow": {
+   "own value": 1
+  }
+ },
+ "checkbox.css": {
+  "border-radius": {
+   "own value": 1,
+   "shared selector": 2
+  },
+  "box-shadow": {
+   "shared selector": 1
+  },
+  "cursor": {
+   "shared selector": 1,
+   "selector list": 1
+  },
+  "transition": {
+   "shared selector": 1,
+   "own value": 1
+  },
+  "font-size": {
+   "shared selector": 4
+  }
+ },
+ "code.css": {
+  "font-size": {
+   "kept in order": 2
+  },
+  "box-shadow": {
+   "own value": 2
+  },
+  "border-radius": {
+   "own value": 2
+  }
+ },
+ "collapsible.css": {
+  "transition": {
+   "own value": 7
+  }
+ },
+ "color-picker.css": {
+  "box-shadow": {
+   "own value": 7
+  },
+  "border-radius": {
+   "shared selector": 3
+  },
+  "cursor": {
+   "shared selector": 2
+  }
+ },
+ "combobox.css": {
+  "min-block-size": {
+   "own value": 1
+  },
+  "block-size": {
+   "own value": 1
+  }
+ },
+ "command.css": {
+  "font-size": {
+   "kept in order": 1
+  },
+  "border-radius": {
+   "own value": 2
+  }
+ },
+ "compare.css": {
+  "border-radius": {
+   "own value": 1
+  },
+  "box-shadow": {
+   "own value": 1
+  }
+ },
+ "crop.css": {
+  "cursor": {
+   "keeps its rule": 1
+  },
+  "border-radius": {
+   "own value": 1
+  },
+  "box-shadow": {
+   "own value": 2
+  }
+ },
+ "data-table.css": {
+  "font-size": {
+   "own value": 1,
+   "kept in order": 2
+  },
+  "border-radius": {
+   "own value": 1
+  },
+  "box-shadow": {
+   "own value": 9,
+   "selector list": 1
+  },
+  "cursor": {
+   "after a nested rule": 1,
+   "keeps its rule": 1
+  }
+ },
+ "description-list.css": {
+  "font-size": {
+   "keeps its rule": 1
+  }
+ },
+ "dialog.css": {
+  "border-radius": {
+   "kept in order": 1,
+   "own value": 2
+  },
+  "transition": {
+   "own value": 1
+  }
+ },
+ "drawer.css": {
+  "border-radius": {
+   "own value": 3
+  }
+ },
+ "editor.css": {
+  "box-shadow": {
+   "own value": 3
+  },
+  "font-size": {
+   "kept in order": 1,
+   "own value": 2
+  }
+ },
+ "empty-state.css": {
+  "border-radius": {
+   "own value": 1
+  },
+  "font-size": {
+   "own value": 1
+  }
+ },
+ "extras.css": {
+  "cursor": {
+   "keeps its rule": 1
+  },
+  "border-radius": {
+   "own value": 1
+  },
+  "box-shadow": {
+   "own value": 1
+  }
+ },
+ "fab.css": {
+  "transition": {
+   "shared selector": 1,
+   "own value": 1
+  },
+  "font-size": {
+   "own value": 1
+  }
+ },
+ "field.css": {
+  "font-size": {
+   "selector list": 1
+  }
+ },
+ "file-upload.css": {
+  "transition": {
+   "own value": 1
+  },
+  "font-size": {
+   "own value": 1
+  },
+  "border-radius": {
+   "own value": 1
+  }
+ },
+ "helpers.css": {
+  "border-radius": {
+   "shared selector": 1,
+   "own value": 1
+  },
+  "box-shadow": {
+   "shared selector": 1,
+   "own value": 2
+  },
+  "transition": {
+   "own value": 7
+  },
+  "font-size": {
+   "keeps its rule": 1
+  }
+ },
+ "image.css": {
+  "transition": {
+   "own value": 1
+  },
+  "border-radius": {
+   "own value": 1
+  },
+  "cursor": {
+   "own value": 2
+  }
+ },
+ "indicator.css": {
+  "box-shadow": {
+   "own value": 1
+  },
+  "font-size": {
+   "own value": 1
+  },
+  "border-radius": {
+   "own value": 1
+  }
+ },
+ "input.css": {
+  "transition": {
+   "shared selector": 1,
+   "own value": 1
+  },
+  "border-radius": {
+   "kept in order": 1,
+   "shared selector": 1
+  },
+  "box-shadow": {
+   "shared selector": 1
+  },
+  "font-size": {
+   "kept in order": 1,
+   "own value": 1
+  },
+  "cursor": {
+   "shared selector": 1
+  }
+ },
+ "kanban.css": {
+  "transition": {
+   "own value": 1
+  },
+  "box-shadow": {
+   "own value": 2,
+   "keeps its rule": 1
+  },
+  "cursor": {
+   "keeps its rule": 1
+  },
+  "font-size": {
+   "own value": 1
+  }
+ },
+ "kbd.css": {
+  "font-size": {
+   "own value": 1,
+   "keeps its rule": 1
+  }
+ },
+ "list.css": {
+  "transition": {
+   "keeps its rule": 1,
+   "own value": 3
+  },
+  "border-radius": {
+   "shared selector": 1,
+   "own value": 3
+  },
+  "box-shadow": {
+   "shared selector": 1
+  },
+  "cursor": {
+   "keeps its rule": 2
+  },
+  "font-size": {
+   "shared selector": 1
+  }
+ },
+ "listbox.css": {
+  "transition": {
+   "shared selector": 1,
+   "own value": 2
+  },
+  "min-block-size": {
+   "own value": 1
+  },
+  "border-radius": {
+   "shared selector": 1
+  },
+  "font-size": {
+   "shared selector": 1,
+   "own value": 1
+  },
+  "cursor": {
+   "shared selector": 1
+  }
+ },
+ "meter.css": {
+  "border-radius": {
+   "own value": 3
+  },
+  "transition": {
+   "own value": 1
+  },
+  "box-shadow": {
+   "own value": 1
+  },
+  "font-size": {
+   "own value": 1
+  }
+ },
+ "motion.css": {
+  "transition": {
+   "keeps its rule": 2,
+   "own value": 2
+  }
+ },
+ "nav.css": {
+  "transition": {
+   "shared selector": 1,
+   "own value": 2
+  },
+  "font-size": {
+   "own value": 6
+  },
+  "box-shadow": {
+   "own value": 5
+  },
+  "border-radius": {
+   "shared selector": 1,
+   "own value": 2,
+   "kept in order": 1
+  },
+  "cursor": {
+   "shared selector": 1
+  }
+ },
+ "notification-center.css": {
+  "box-shadow": {
+   "own value": 3
+  },
+  "font-size": {
+   "own value": 1
+  }
+ },
+ "number-input.css": {
+  "font-size": {
+   "own value": 1
+  },
+  "box-shadow": {
+   "own value": 2
+  }
+ },
+ "overlay.css": {
+  "box-shadow": {
+   "shared selector": 1,
+   "own value": 1
+  },
+  "transition": {
+   "own value": 3
+  }
+ },
+ "pagination.css": {
+  "transition": {
+   "keeps its rule": 1
+  },
+  "block-size": {
+   "own value": 1
+  }
+ },
+ "phone-input.css": {
+  "font-size": {
+   "kept in order": 1,
+   "own value": 2
+  },
+  "cursor": {
+   "keeps its rule": 1
+  },
+  "min-block-size": {
+   "keeps its rule": 1,
+   "own value": 3
+  }
+ },
+ "pickers.css": {
+  "transition": {
+   "own value": 1
+  },
+  "border-radius": {
+   "own value": 1
+  },
+  "box-shadow": {
+   "own value": 2
+  },
+  "cursor": {
+   "keeps its rule": 1
+  }
+ },
+ "pin-input.css": {
+  "block-size": {
+   "own value": 1
+  }
+ },
+ "popover.css": {
+  "transition": {
+   "keeps its rule": 1
+  },
+  "border-radius": {
+   "shared selector": 1,
+   "own value": 2
+  },
+  "min-block-size": {
+   "own value": 1
+  },
+  "font-size": {
+   "kept in order": 2
+  },
+  "box-shadow": {
+   "own value": 2
+  }
+ },
+ "pull-refresh.css": {
+  "transition": {
+   "own value": 6
+  }
+ },
+ "range-slider.css": {
+  "border-radius": {
+   "own value": 1
+  },
+  "cursor": {
+   "keeps its rule": 3
+  }
+ },
+ "scheduler.css": {
+  "border-radius": {
+   "own value": 1
+  },
+  "font-size": {
+   "kept in order": 3
+  },
+  "cursor": {
+   "own value": 2
+  },
+  "box-shadow": {
+   "own value": 1
+  }
+ },
+ "search-trigger.css": {
+  "border-radius": {
+   "kept in order": 1
+  },
+  "font-size": {
+   "kept in order": 1
+  }
+ },
+ "segmented.css": {
+  "border-radius": {
+   "own value": 2
+  },
+  "box-shadow": {
+   "after a nested rule": 1,
+   "own value": 2
+  },
+  "cursor": {
+   "keeps its rule": 1
+  },
+  "transition": {
+   "own value": 1
+  }
+ },
+ "select.css": {
+  "cursor": {
+   "shared selector": 1
+  },
+  "transition": {
+   "own value": 2
+  }
+ },
+ "separator.css": {
+  "box-shadow": {
+   "own value": 2
+  }
+ },
+ "sheet.css": {
+  "border-radius": {
+   "own value": 1
+  },
+  "transition": {
+   "own value": 1
+  }
+ },
+ "site.css": {
+  "font-size": {
+   "own value": 9
+  },
+  "border-radius": {
+   "keeps its rule": 2,
+   "own value": 3
+  },
+  "transition": {
+   "own value": 4
+  },
+  "box-shadow": {
+   "own value": 5
+  },
+  "min-block-size": {
+   "own value": 1
+  },
+  "cursor": {
+   "own value": 1
+  }
+ },
+ "skeleton.css": {
+  "font-size": {
+   "own value": 2,
+   "keeps its rule": 1
+  }
+ },
+ "slider.css": {
+  "cursor": {
+   "after a nested rule": 1
+  }
+ },
+ "splitter.css": {
+  "border-radius": {
+   "own value": 1
+  },
+  "cursor": {
+   "keeps its rule": 1
+  }
+ },
+ "stat.css": {
+  "font-size": {
+   "keeps its rule": 1,
+   "own value": 1
+  }
+ },
+ "status.css": {
+  "box-shadow": {
+   "own value": 1
+  },
+  "font-size": {
+   "keeps its rule": 1,
+   "own value": 1
+  },
+  "border-radius": {
+   "own value": 1
+  }
+ },
+ "steps.css": {
+  "border-radius": {
+   "own value": 1,
+   "kept in order": 1
+  },
+  "font-size": {
+   "keeps its rule": 1
+  },
+  "cursor": {
+   "kept in order": 1
+  },
+  "box-shadow": {
+   "own value": 1
+  }
+ },
+ "sticky-stuck.css": {
+  "box-shadow": {
+   "opt-in sheet": 2
+  }
+ },
+ "surface.css": {
+  "border-radius": {
+   "kept in order": 1
+  },
+  "box-shadow": {
+   "shared selector": 1
+  }
+ },
+ "switch.css": {
+  "box-shadow": {
+   "own value": 1
+  },
+  "transition": {
+   "own value": 1
+  }
+ },
+ "table.css": {
+  "box-shadow": {
+   "own value": 1
+  }
+ },
+ "tabs.css": {
+  "transition": {
+   "shared selector": 1,
+   "own value": 2
+  },
+  "font-size": {
+   "kept in order": 1
+  },
+  "border-radius": {
+   "keeps its rule": 3,
+   "own value": 2,
+   "shared selector": 1
+  },
+  "box-shadow": {
+   "after a nested rule": 1
+  }
+ },
+ "tag.css": {
+  "transition": {
+   "keeps its rule": 1
+  },
+  "font-size": {
+   "kept in order": 1
+  }
+ },
+ "timeline.css": {
+  "border-radius": {
+   "own value": 1
+  },
+  "box-shadow": {
+   "own value": 1
+  },
+  "font-size": {
+   "own value": 1
+  }
+ },
+ "toast.css": {
+  "border-radius": {
+   "shared selector": 1
+  },
+  "font-size": {
+   "shared selector": 1
+  },
+  "transition": {
+   "own value": 1
+  }
+ },
+ "toggle.css": {
+  "font-size": {
+   "kept in order": 1
+  },
+  "transition": {
+   "after a nested rule": 1
+  },
+  "box-shadow": {
+   "own value": 1
+  },
+  "cursor": {
+   "keeps its rule": 1
+  }
+ },
+ "toolbar.css": {
+  "border-radius": {
+   "own value": 1
+  },
+  "box-shadow": {
+   "after a nested rule": 1,
+   "own value": 1
+  }
+ },
+ "tooltip.css": {
+  "border-radius": {
+   "shared selector": 1
+  },
+  "font-size": {
+   "shared selector": 1
+  },
+  "box-shadow": {
+   "own value": 1
+  }
+ },
+ "transition-region.css": {
+  "transition": {
+   "own value": 4
+  }
+ },
+ "transition.css": {
+  "transition": {
+   "own value": 1
+  }
+ },
+ "tree.css": {
+  "transition": {
+   "shared selector": 1,
+   "own value": 1
+  },
+  "min-block-size": {
+   "own value": 1
+  },
+  "border-radius": {
+   "shared selector": 1,
+   "own value": 2
+  },
+  "cursor": {
+   "shared selector": 1
+  },
+  "box-shadow": {
+   "selector list": 1
+  }
+ },
+ "wizard.css": {
+  "box-shadow": {
+   "own value": 1
+  },
+  "min-block-size": {
+   "own value": 1
+  }
+ },
+ "zoom.css": {
+  "border-radius": {
+   "own value": 1
+  },
+  "cursor": {
+   "keeps its rule": 1
+  },
+  "transition": {
+   "own value": 1
+  },
+  "box-shadow": {
+   "own value": 1
+  }
+ }
+}

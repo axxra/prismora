@@ -9,12 +9,9 @@
     align-content: start; /* stretched to a taller neighbour in a grid, it keeps the title on top of the body */
     padding: calc(var(--pm-space-4) * var(--pm-density, 1));
     border: var(--pm-border-width, 1px) solid var(--pm-tone-border);
-    border-radius: var(--pm-radius-surface);
     background: color-mix(in oklab, var(--pm-tone-soft) var(--pm-sf-soft-mix), transparent);
-    box-shadow: var(--pm-sf-region-shadow);
     backdrop-filter: var(--pm-sf-backdrop);
     color: var(--pm-color-fg);
-    font-size: var(--pm-font-size-sm);
     & > :where(.pm-alert-icon) { color: var(--pm-tone-text); grid-row: span 2; display: grid; place-items: center; block-size: 1.5em; }
     & > :where(.pm-alert-title) { font-weight: var(--pm-font-weight-semibold); color: var(--pm-tone-text-strong); }
     & > :where(.pm-alert-body) { grid-column: 2; color: var(--pm-color-fg); }

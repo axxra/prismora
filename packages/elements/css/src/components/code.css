@@ -9,33 +9,29 @@
     /* One column no wider than the block: an auto column grows with the longest line, so a long line was cut off by
        `overflow: hidden` instead of scrolling inside the <pre>. */
     position: relative; display: grid; grid-template-columns: minmax(0, 1fr); min-inline-size: 0;
-    border-radius: var(--pm-radius-surface); overflow: hidden;
+ overflow: hidden;
     background: var(--pm-sf-well); color: var(--_fg);
-    box-shadow: var(--pm-sf-well-shadow);
     & :where(.pm-code-bar) {
       display: flex; align-items: center; gap: var(--pm-space-1); min-block-size: 2.25rem; padding-inline: var(--pm-space-4) var(--pm-space-2);
       border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border); background: var(--pm-sf-subtle);
     }
-    & :where(.pm-code-label) { margin-inline-end: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--_dim); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.04em; }
+    & :where(.pm-code-label) { margin-inline-end: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--_dim); font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.04em; }
     & :where(.pm-code-btn) {
-      min-block-size: max(1.75rem, var(--pm-touch-min-sm, 0px)); padding-inline: var(--pm-space-2); border: 0; border-radius: var(--pm-radius-control); background: none; color: var(--_dim);
-      box-shadow: var(--pm-sf-line-raise);
-      font: inherit; font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); cursor: pointer;
-      transition: var(--pm-transition-state), var(--pm-transition-press);
+      min-block-size: max(1.75rem, var(--pm-touch-min-sm, 0px)); padding-inline: var(--pm-space-2); border: 0; background: none; color: var(--_dim);
+      font: inherit; font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold);
       &:active { scale: var(--pm-press-scale); }
-      @media (hover: hover) { &:hover { color: var(--_fg); background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
-      &[aria-pressed="true"] { color: var(--_fg); background: var(--pm-sf-active); box-shadow: var(--pm-sf-line-press); }
+      @media (hover: hover) { &:hover { color: var(--_fg); background: var(--pm-sf-hover); } }
+      &[aria-pressed="true"] { color: var(--_fg); background: var(--pm-sf-active); }
     }
     /* Versions of one snippet (TSX / JSX, npm / pnpm / bun): a small switch in the bar, the one shown raised in the
        accent's text colour, in the code's own type. */
     & :where(.pm-code-switch) {
       display: inline-flex; gap: 2px; padding: 2px; margin-inline-end: var(--pm-space-1);
-      border-radius: var(--pm-radius-full); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow);
+ background: var(--pm-sf-well);
       & > :where(button) {
-        min-block-size: 1.5rem; min-inline-size: 1.5rem; padding-inline: var(--pm-space-2-5); border: 0; border-radius: var(--pm-radius-full);
+        min-block-size: 1.5rem; min-inline-size: 1.5rem; padding-inline: var(--pm-space-2-5); border: 0;
         background: none; color: var(--_dim); font: inherit; font-family: var(--pm-font-mono); font-size: var(--pm-font-size-xs);
-        font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.03em; line-height: 1; cursor: pointer;
-        transition: var(--pm-transition-state), var(--pm-transition-press);
+        font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.03em; line-height: 1;
         &:active { scale: var(--pm-press-scale); }
         @media (hover: hover) { &:hover { color: var(--_fg); } }
         &[aria-pressed="true"] { background: var(--pm-sf-raise-bg); color: var(--pm-color-accent-text); box-shadow: var(--pm-sf-raise), 0 0 0 1px var(--pm-sf-border); }
@@ -44,7 +40,7 @@
     }
     & :where(pre) {
       margin: 0; padding: var(--pm-space-4); overflow: auto; border-radius: 0; background: none; box-shadow: none; color: inherit; tab-size: 2;
-      font-family: var(--pm-font-mono); font-size: var(--pm-font-size-sm); line-height: 1.6;
+      font-family: var(--pm-font-mono); line-height: 1.6;
     }
     & :where(code) { font: inherit; background: none; padding: 0; color: inherit; }
     &:where([data-wrap]) :where(pre) { white-space: pre-wrap; overflow-wrap: anywhere; }

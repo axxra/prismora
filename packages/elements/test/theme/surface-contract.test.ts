@@ -6,6 +6,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { joiner } from '../../../../tools/css-joined';
 import { SURFACES, SURFACE_TOKENS, type SurfaceToken, buildThemeCss, surfaceTokens } from '../../src/theme';
 
 const ROOT = join(import.meta.dir, '../../../..');
@@ -26,7 +27,14 @@ function block(css: string, start: string): string {
   return '';
 }
 
-const load = (files: string[]) => files.map((file) => ({ file: file.slice(ROOT.length + 1), text: readFileSync(file, 'utf8') }));
+const COMPONENTS = join(CSS, 'components');
+// A component sheet as it ships: with what the joined recipes of recipes.css write into its rules.
+const joined = joiner(CSS, readdirSync(COMPONENTS).filter((f) => f.endsWith('.css')));
+const text = (file: string) => {
+  const css = readFileSync(file, 'utf8');
+  return file.startsWith(`${COMPONENTS}/`) ? joined(file.slice(COMPONENTS.length + 1, -4), css) : css;
+};
+const load = (files: string[]) => files.map((file) => ({ file: file.slice(ROOT.length + 1), text: text(file) }));
 /** Every stylesheet and every component file (components carry a little CSS of their own). */
 const sources = load([
   ...readdirSync(CSS).filter((f) => f.endsWith('.css')).map((f) => join(CSS, f)),

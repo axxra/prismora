@@ -45,7 +45,7 @@ const BUDGETS: [file: string, kb: number][] = [
   // expand) +0.7; the transition choices moved to their own sheet (components/transition.css), so they are not here.
   // Then the focus ring as a parameter (its width and gap, one rule) and the page-level helpers moved here from the
   // utilities every element carries. Measured: 13.77 KB before, 15.34 with them.
-  ['packages/elements/css/dist/foundation.css', 15.4], // +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
+  ['packages/elements/css/dist/foundation.css', 15.2], // -0.2 (Unreleased): Lightning CSS minifies what ships. +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
   // +0.4 KB (0.2.0): style controls. Shadows, glass, gradient and neumorphic surfaces are no longer fixed values: each
   // is worked out from the light direction, shadow depth, softness, strength and colour, and the surface's own
   // controls (packages/elements/src/theme/controls.ts), and worked out again wherever a surface is set.
@@ -133,10 +133,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // grids that scroll sideways on a narrow screen, a scope's own text settings and a footer that stays whole +0.1.
   // Then the recipes layer (the focus ring's roles written once, with the list of what joins each) in place of the
   // copies in 49 sheets +0.5. Measured: 45.57 KB before, 52.79 with them.
-  // +0.5 (Unreleased): the page shell (.pm-shell), page changes (data-page-transition), the busy state and its note,
-  // the docs article's rhythm, the empty table header and the xs art tile. Measured: 52.80 KB before, 53.12 with them (and badges
-  // and counts on the pill role, less the fallbacks of tokens the theme always declares).
-  ['packages/elements/css/dist/prismora.css', 53.2],
+  // The page shell, page changes, the busy state, the docs article's rhythm, the empty table header and the xs art
+  // tile came in at +0.4 (Unreleased); Lightning CSS minifying what ships took 0.4 off. Measured: 52.70 KB.
+  ['packages/elements/css/dist/prismora.css', 52.8],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -174,8 +173,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.1 (2026-12-12): the same field, pin, rating, transfer and calendar rules as prismora.css above. Measured: 38.02
   // KB before, 38.07 with them.
   // +0.1 (Unreleased): the same command item description as prismora.css above. Measured: 38.09 KB before, 38.16 with it.
-  // +6.8 (Unreleased): as prismora.css above, without the theme. Measured: 38.24 KB before, 45.04 with them.
-  ['packages/elements/css/dist/core.css', 45.1],
+  // +6.5 (Unreleased): as prismora.css above, without the theme. Measured: 38.24 KB before, 44.65 now.
+  ['packages/elements/css/dist/core.css', 44.7],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/elements/css/dist/utilities.css', 3.1],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.

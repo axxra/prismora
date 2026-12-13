@@ -19,26 +19,20 @@
 
     &::-webkit-slider-runnable-track {
       block-size: var(--_tr);
-      border-radius: 999px;
       background: linear-gradient(to right, var(--pm-tone-solid) var(--_fill), var(--pm-sf-active) var(--_fill));
-      box-shadow: var(--pm-sf-well-shadow);
     }
     &::-moz-range-track {
       block-size: var(--_tr);
-      border-radius: 999px;
       background: var(--pm-sf-active);
-      box-shadow: var(--pm-sf-well-shadow);
     }
-    &::-moz-range-progress { block-size: var(--_tr); border-radius: 999px; background: var(--pm-tone-solid); }
+    &::-moz-range-progress { block-size: var(--_tr); background: var(--pm-tone-solid); }
     &::-webkit-slider-thumb {
       appearance: none;
       inline-size: var(--_thumb);
       block-size: var(--_thumb);
       margin-block-start: calc((var(--_tr) - var(--_thumb)) / 2);
       border: 2px solid var(--pm-tone-solid);
-      border-radius: 50%;
       background: var(--pm-sf-raise-bg);
-      box-shadow: var(--pm-sf-raise);
       @media (prefers-reduced-motion: no-preference) {
         transition: scale var(--pm-duration-move) var(--pm-ease-spring);
       }
@@ -47,7 +41,6 @@
       inline-size: var(--_thumb);
       block-size: var(--_thumb);
       border: 2px solid var(--pm-tone-solid);
-      border-radius: 50%;
       background: var(--pm-sf-raise-bg);
     }
     &:active::-webkit-slider-thumb { scale: 1.15; }

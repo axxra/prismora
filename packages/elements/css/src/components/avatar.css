@@ -2,7 +2,6 @@
 @layer pm.components {
   /* ---------- Avatar ---------- */
   :where(.pm-avatar) {
-    box-shadow: var(--pm-sf-line-raise);
     --_size: 2.5rem;
     position: relative;
     display: inline-grid;
@@ -10,7 +9,6 @@
     flex: none;
     inline-size: var(--_size);
     block-size: var(--_size);
-    border-radius: 50%;
     background: var(--pm-tone-soft);
     outline: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-tone-border) var(--pm-sf-soft-line), transparent); outline-offset: calc(-1 * var(--pm-border-width, 1px));
     /* Initials are small and often sit on a fill inside another fill (an avatar in a tag or a button): a step toward

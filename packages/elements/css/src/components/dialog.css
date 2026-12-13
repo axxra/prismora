@@ -18,8 +18,8 @@
     /* The close button in the corner; in a sheet, level with the title under the grab handle. */
     & > :where(.pm-dialog-close) { position: absolute; inset-block-start: var(--pm-space-3); inset-inline-end: var(--pm-space-3); }
     &:where([data-sheet]) > :where(.pm-dialog-close) { inset-block-start: calc(var(--pm-sheet-top, 1.75rem) - var(--pm-space-1)); }
-    & :where(h1, h2, .pm-dialog-title) { font-size: var(--pm-font-size-xl); font-weight: var(--pm-font-weight-semibold); }
-    & :where(.pm-dialog-description) { color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); }
+    & :where(h1, h2, .pm-dialog-title) { font-weight: var(--pm-font-weight-semibold); }
+    & :where(.pm-dialog-description) { color: var(--pm-color-fg-muted); }
     /* The footer never gives up height to the body and stays above what the body scrolls (a positioned part inside
        it, a slider's thumb or a raised control, would otherwise paint over the actions). */
     & > :where(footer, form[method="dialog"]:last-child) {

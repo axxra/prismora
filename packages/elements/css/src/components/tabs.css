@@ -20,7 +20,6 @@
     display: inline-flex;
     align-items: center;
     gap: var(--pm-space-2);
-    min-block-size: var(--pm-control-height-md);
     padding: 0 var(--pm-space-3);
     border: 0;
     background: transparent;
@@ -28,8 +27,6 @@
     font: inherit;
     font-size: var(--pm-font-size-sm);
     font-weight: var(--pm-font-weight-medium);
-    cursor: pointer;
-    transition: var(--pm-transition-state);
     @media (hover: hover) { &:hover { color: var(--pm-color-fg); } }
     &:focus-visible { border-radius: var(--pm-radius-control); }
     /* Selected: colour + a border-drawn underline (survives forced colours). */
@@ -72,11 +69,10 @@
     background: var(--pm-sf-well);
     box-shadow: var(--pm-sf-well-shadow);
     inline-size: fit-content;
-    & [role="tab"] { border-radius: var(--pm-radius-control); min-block-size: var(--pm-control-height-sm); }
+    & [role="tab"] { border-radius: var(--pm-radius-control); }
     & [role="tab"][aria-selected="true"] {
       background: var(--pm-sf-raise-bg);
       color: var(--pm-color-fg);
-      box-shadow: var(--pm-sf-raise);
       outline: 1px solid var(--pm-sf-border);
       &::after { display: none; }
     }
@@ -103,17 +99,14 @@
   }
   /* Count after a tab label: <span class="pm-tab-count">3</span> (pm-tab count="3" adds it). */
   :where(.pm-tab-count) {
-    box-shadow: var(--pm-sf-line-raise);
     display: inline-grid;
     place-items: center;
     min-inline-size: 1.25rem;
     block-size: 1.25rem;
     padding-inline: 0.35em;
-    border-radius: var(--pm-radius-pill);
     background: var(--pm-sf-neutral);
     outline: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-sf-border) var(--pm-sf-soft-line), transparent); outline-offset: calc(-1 * var(--pm-border-width, 1px));
     color: var(--pm-color-fg-muted);
-    font-size: var(--pm-font-size-xs);
     font-weight: var(--pm-font-weight-semibold);
     font-variant-numeric: tabular-nums;
     line-height: 1;
@@ -127,7 +120,7 @@
     margin-inline-end: calc(var(--pm-space-1) * -1);
     border-radius: var(--pm-radius-control);
     color: var(--pm-color-fg-muted);
-    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); color: var(--pm-color-fg); } }
+    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); color: var(--pm-color-fg); } }
     @media (pointer: coarse) { inline-size: 1.75rem; block-size: 1.75rem; }
     & > :where(svg) { inline-size: var(--pm-icon-sm); block-size: var(--pm-icon-sm); }
   }
@@ -156,7 +149,6 @@
       border: 0;
       border-radius: max(0px, calc(var(--_box) - var(--pm-space-1))); /* a tab's corner inside the box, as the tabs' own */
       background: var(--pm-sf-raise-bg);
-      box-shadow: var(--pm-sf-raise);
       outline: 1px solid var(--pm-sf-border);
     }
     &:where([aria-orientation="vertical"]:not([data-variant="pills"]))::before {

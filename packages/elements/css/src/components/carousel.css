@@ -13,7 +13,6 @@
     overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
-    border-radius: var(--pm-radius-surface);
     &::-webkit-scrollbar { display: none; }
     @media (prefers-reduced-motion: no-preference) { scroll-behavior: smooth; }
     & > :where(*) { scroll-snap-align: start; min-inline-size: 0; }
@@ -27,12 +26,9 @@
     inline-size: 2.5rem;
     block-size: 2.5rem;
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
-    border-radius: 50%;
     background: var(--pm-sf-raise-bg);
     backdrop-filter: blur(8px);
     color: var(--pm-color-fg);
-    box-shadow: var(--pm-sf-raise);
-    cursor: pointer;
     &:disabled { opacity: 0; pointer-events: none; }
     &[data-dir="prev"] { inset-inline-start: var(--pm-space-2); }
     &[data-dir="next"] { inset-inline-end: var(--pm-space-2); }
@@ -43,8 +39,8 @@
   :where(.pm-carousel-pause) {
     grid-column: 1; grid-row: 1; justify-self: start;
     display: grid; place-items: center; inline-size: 2rem; block-size: 2rem; padding: 0;
-    border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: 50%;
-    background: var(--pm-sf-raise-bg); color: var(--pm-color-fg); box-shadow: var(--pm-sf-raise); cursor: pointer;
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
+    background: var(--pm-sf-raise-bg); color: var(--pm-color-fg);
     &:active { box-shadow: var(--pm-sf-press); }
   }
   :where(.pm-carousel-dots) { display: flex; justify-content: center; }
@@ -56,20 +52,16 @@
     block-size: max(24px, var(--pm-touch-min-sm, 0px));
     padding: 0 2px;
     border: 0;
-    border-radius: var(--pm-radius-control);
     background: none;
-    cursor: pointer;
     &::before {
       content: "";
       inline-size: 0.5rem;
       block-size: 0.5rem;
-      border-radius: 999px;
       background: var(--pm-color-border-strong);
       /* Pressed into the page on neumorphic, and the current one raised (none on other surfaces). */
-      box-shadow: var(--pm-sf-line-press);
       transition: inline-size var(--pm-duration-move) var(--pm-ease-standard), background-color var(--pm-duration-fast);
     }
-    &[aria-current="true"]::before { inline-size: 1.5rem; background: var(--pm-tone-solid); box-shadow: var(--pm-sf-line-raise); }
+    &[aria-current="true"]::before { inline-size: 1.5rem; background: var(--pm-tone-solid); }
   }
   @media (forced-colors: active) {
     :where(.pm-carousel-dot)::before { background: ButtonText; }

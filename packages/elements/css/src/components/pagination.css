@@ -11,7 +11,6 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--pm-space-1);
-    font-size: var(--pm-font-size-sm);
     font-variant-numeric: tabular-nums;
   }
   :where(.pm-page-btn, .pm-pagination > .pm-page) {
@@ -20,21 +19,17 @@
     justify-content: center;
     gap: 0.3em;
     min-inline-size: var(--pm-control-height-sm);
-    block-size: var(--pm-control-height-sm);
     padding-inline: var(--pm-space-2);
     border: var(--pm-border-width, 1px) solid transparent;
-    border-radius: var(--pm-radius-control);
     background: transparent;
-    box-shadow: var(--pm-sf-line-raise);
     color: var(--pm-color-fg);
     font: inherit;
     text-decoration: none;
-    cursor: pointer;
-    @media (hover: hover) { &:hover:not(:disabled, [aria-current="page"]) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
-    &[aria-current="page"] { background: var(--pm-tone-solid); color: var(--pm-tone-on-solid); font-weight: var(--pm-font-weight-semibold); box-shadow: var(--pm-sf-line-press); cursor: default; }
+    @media (hover: hover) { &:hover:not(:disabled, [aria-current="page"]) { background: var(--pm-sf-hover); } }
+    &[aria-current="page"] { background: var(--pm-tone-solid); color: var(--pm-tone-on-solid); font-weight: var(--pm-font-weight-semibold); }
   }
-  :where(.pm-pagination[data-size="sm"]) { font-size: var(--pm-font-size-xs); & :where(.pm-page-btn, .pm-pagination > .pm-page) { min-inline-size: var(--pm-control-height-xs); block-size: var(--pm-control-height-xs); padding-inline: var(--pm-space-1); } }
-  :where(.pm-pagination[data-size="lg"]) { font-size: var(--pm-font-size-md); & :where(.pm-page-btn, .pm-pagination > .pm-page) { min-inline-size: var(--pm-control-height-md); block-size: var(--pm-control-height-md); } }
+  :where(.pm-pagination[data-size="sm"]) { & :where(.pm-page-btn, .pm-pagination > .pm-page) { min-inline-size: var(--pm-control-height-xs); block-size: var(--pm-control-height-xs); padding-inline: var(--pm-space-1); } }
+  :where(.pm-pagination[data-size="lg"]) { & :where(.pm-page-btn, .pm-pagination > .pm-page) { min-inline-size: var(--pm-control-height-md); } }
   :where(.pm-page-gap) { min-inline-size: 1.5rem; text-align: center; color: var(--pm-color-fg-muted); }
   :where(.pm-page-status) { padding-inline: var(--pm-space-2); color: var(--pm-color-fg-muted); }
   @media (forced-colors: active) { :where(.pm-page-btn[aria-current="page"], .pm-pagination > .pm-page[aria-current="page"]) { border-color: Highlight; } }

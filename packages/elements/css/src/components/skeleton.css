@@ -4,8 +4,7 @@
   :where(.pm-skeleton) {
     display: block;
     min-block-size: 1em;
-    border-radius: var(--pm-radius-chip);
-    background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow);
+    background: var(--pm-sf-well);
     /* A band of the text colour sweeps across: it shows on every fill and surface (a neumorphic or glass well is
        the page's own colour, where a lighter fill would not), darker in light mode and lighter in dark. */
     @media (prefers-reduced-motion: no-preference) {
@@ -16,7 +15,7 @@
       animation: pm-skeleton-sweep calc(1.6s * max(var(--pm-motion-scale, 1), 0.25)) var(--pm-ease-standard) infinite;
     }
   }
-  :where(.pm-skeleton[data-shape="circle"]) { border-radius: 50%; aspect-ratio: 1; }
+  :where(.pm-skeleton[data-shape="circle"]) { aspect-ratio: 1; }
   :where(.pm-skeleton[data-shape="text"]) { block-size: 0.8em; margin-block: 0.25em; }
   /* The lines of an article or a card, each the height of the text it stands for, so the page keeps its shape when
      the content arrives: a heading at the title size, an eyebrow at the label size, a lead at the large size. */
@@ -25,7 +24,7 @@
   :where(.pm-skeleton[data-shape="eyebrow"]) { font-size: var(--pm-font-size-label); inline-size: min(100%, 7rem); }
   :where(.pm-skeleton[data-shape="lead"]) { font-size: var(--pm-font-size-lg); }
   /* An image, a chart or a code block: a surface's corner. */
-  :where(.pm-skeleton[data-shape="block"]) { block-size: 12rem; border-radius: var(--pm-radius-surface); }
+  :where(.pm-skeleton[data-shape="block"]) { block-size: 12rem; }
   /* Lines of different lengths, as text has. */
   :where(.pm-skeleton[data-width="short"]) { inline-size: 35%; }
   :where(.pm-skeleton[data-width="half"]) { inline-size: 50%; }

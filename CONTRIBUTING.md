@@ -90,7 +90,10 @@ Prismora's styles rest on a few rules, each enforced by a test (AGENTS.md, "Foun
 
 - **One parameter spec** (`packages/elements/src/theme/params.ts`): a tunable number is added there, not in CSS.
 - **Recipes instead of copies** (`packages/elements/css/src/recipes.css`): a look shared by many elements, such as the
-  focus ring, is written once; an element joins it by its class.
+  focus ring, is written once; an element joins it by its class. Corners, shadows, transitions, cursors, control
+  heights and font sizes are joined recipes: `recipes.css` lists the element rules that take each value and the build
+  writes it into them, so an element sheet does not write it (`test/css/recipes.test.ts`; what a sheet still writes
+  is counted with its reason in `recipe-allowlist.json`, and the count only falls).
 - **Common props**: the same attribute name takes the same values on every element.
 - **No raw values except the allowlist**: corners, times and lengths come from tokens; the exceptions are listed with
   their reasons.

@@ -45,7 +45,6 @@
     line-clamp: 2;
     overflow: hidden;
     color: var(--pm-color-fg-muted);
-    font-size: var(--pm-font-size-xs);
     line-height: var(--pm-line-height-snug);
   }
   /* With a description, the label is the line that is read first. */
@@ -53,7 +52,6 @@
   /* The item's group over its label (group-display="inline"): where it sits, in the accent's text colour. */
   :where(.pm-command-group) {
     color: var(--pm-color-accent-text);
-    font-size: var(--pm-font-size-xs);
     font-weight: var(--pm-font-weight-semibold);
     line-height: var(--pm-line-height-snug);
   }
@@ -82,7 +80,6 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--pm-color-fg-muted);
-    font-size: var(--pm-font-size-xs);
   }
   :where(.pm-command) :where(.pm-option) > :where(.pm-option-label, .pm-command-text) { flex: 1; min-inline-size: 0; }
   :where(.pm-command-end) { color: var(--pm-color-fg-muted); }
@@ -94,7 +91,6 @@
     border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border);
     background: var(--pm-sf-subtle);
     color: var(--pm-color-fg-muted);
-    font-size: var(--pm-font-size-xs);
   }
   /* Phones: a top sheet, so the on-screen keyboard never covers results. */
   @media (width < 40rem) {

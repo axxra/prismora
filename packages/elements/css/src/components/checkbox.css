@@ -54,9 +54,7 @@
     gap: var(--pm-space-2);
     /* The whole label is the target: as tall as the touch size on touch screens. */
     min-block-size: var(--pm-touch-min-sm, auto);
-    font-size: var(--pm-font-size-sm);
-    cursor: pointer;
-    &:has(:disabled) { cursor: not-allowed; color: var(--pm-color-fg-muted); }
+    &:has(:disabled) { color: var(--pm-color-fg-muted); }
   }
   /* Read-only: the choice shows and cannot be changed. */
   :where([data-readonly]) :where(.pm-check-label), :where(.pm-checkbox, .pm-radio, .pm-switch)[aria-readonly="true"] { cursor: default; }
@@ -70,7 +68,7 @@
   :where(.pm-check-label)[data-size="xs"] { gap: var(--pm-space-1); font-size: var(--pm-font-size-xs); }
   :where(.pm-check-label)[data-size="xl"] { gap: var(--pm-space-3); font-size: var(--pm-font-size-lg); }
   /* The hint under a checkbox or switch (outside a .pm-field, which styles its own). */
-  :where(.pm-hint) { margin-block-start: var(--pm-space-1); font-size: var(--pm-font-size-xs); color: var(--pm-color-fg-muted); }
+  :where(.pm-hint) { margin-block-start: var(--pm-space-1); color: var(--pm-color-fg-muted); }
   @media (forced-colors: active) {
     :where(.pm-checkbox, .pm-radio):checked { background: Highlight; border-color: Highlight; }
   }

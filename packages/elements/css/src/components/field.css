@@ -13,12 +13,11 @@
       font-size: var(--pm-font-size-sm);
       font-weight: var(--pm-font-weight-medium);
     }
-    & :where(.pm-hint) { font-size: var(--pm-font-size-xs); color: var(--pm-color-fg-muted); }
+    & :where(.pm-hint) { color: var(--pm-color-fg-muted); }
     & :where(.pm-error) {
       display: flex;
       gap: 0.4em;
       align-items: center;
-      font-size: var(--pm-font-size-xs);
       color: var(--pm-color-danger-text);
       /* Not colour alone: an icon marks the error (WCAG 1.4.1). */
       &::before {
@@ -36,7 +35,7 @@
   }
   /* A group of choices: the fieldset is the field and its legend the label. */
   :where(fieldset.pm-field) { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
-  :where(fieldset.pm-field) > :where(legend) { padding: 0; margin-block-end: var(--pm-space-1-5); font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium); }
+  :where(fieldset.pm-field) > :where(legend) { padding: 0; margin-block-end: var(--pm-space-1-5); font-weight: var(--pm-font-weight-medium); }
   :where(.pm-label[data-required])::after,
   :where(.pm-field:has(:required) > label)::after { content: " *"; content: " *" / ""; color: var(--pm-color-danger-text); }
 }

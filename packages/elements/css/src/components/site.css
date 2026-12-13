@@ -14,9 +14,9 @@
   }
   :where(.pm-site-nav) { display: flex; align-items: center; gap: var(--pm-space-1); margin-inline: auto; }
   :where(.pm-site-nav) :where(a) {
-    padding: var(--pm-space-1-5) var(--pm-space-3); border-radius: var(--pm-radius-control);
-    color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium); text-decoration: none;
-    @media (hover: hover) { &:hover { color: var(--pm-color-fg); background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
+    padding: var(--pm-space-1-5) var(--pm-space-3);
+    color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-medium); text-decoration: none;
+    @media (hover: hover) { &:hover { color: var(--pm-color-fg); background: var(--pm-sf-hover); } }
     &:where([aria-current="page"]) { color: var(--pm-color-fg); }
   }
   /* data-current="accent": the current page's link in the accent's text colour, for a bar whose links are all muted. */
@@ -103,7 +103,7 @@
       &:focus-visible { border-radius: var(--pm-radius-chip); }
     }
     & > :where(li):has(> a:hover, > a:focus-visible) { border-inline-start-color: var(--pm-color-accent-solid); }
-    & > :where(li) > :where(p) { margin: 0; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); line-height: var(--pm-line-height-relaxed); }
+    & > :where(li) > :where(p) { margin: 0; color: var(--pm-color-fg-muted); line-height: var(--pm-line-height-relaxed); }
     @media (prefers-reduced-motion: no-preference) { & > :where(li) { transition: border-color var(--pm-duration-fast); } }
   }
 
@@ -139,7 +139,7 @@
     display: grid; justify-items: start; align-content: start; gap: var(--pm-space-5); min-inline-size: 0;
     & > :where(h1, .pm-hero-title) { margin: 0; font-family: var(--pm-font-display); font-size: var(--pm-font-size-hero); font-weight: var(--pm-font-weight-heading); line-height: 1.02; letter-spacing: var(--pm-tracking-tighter); }
     /* A step under a section lead: beside a headline this large, the lead supports it rather than competing on a phone. */
-    & > :where(.pm-lead) { margin: 0; max-inline-size: 36rem; font-size: var(--pm-font-size-lg); }
+    & > :where(.pm-lead) { margin: 0; max-inline-size: 36rem; }
   }
   @media (width < 62rem) { :where(.pm-hero[data-layout="split"][data-center]) :where(.pm-hero-copy) { justify-items: center; text-align: center; } }
 
@@ -148,9 +148,9 @@
   :where(.pm-announce) {
     display: inline-flex; align-items: center; gap: var(--pm-space-2); max-inline-size: 100%;
     padding: var(--pm-space-1) var(--pm-space-3) var(--pm-space-1) var(--pm-space-1);
-    border: var(--pm-border-width, 1px) solid var(--pm-sf-border, var(--pm-color-border)); border-radius: var(--pm-radius-full);
-    background: var(--pm-sf-raise-bg); box-shadow: var(--pm-sf-line-raise);
-    color: var(--pm-color-fg); font-size: var(--pm-font-size-sm); text-decoration: none;
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-border, var(--pm-color-border));
+    background: var(--pm-sf-raise-bg);
+    color: var(--pm-color-fg); text-decoration: none;
     & > :where(.pm-badge) { border-radius: var(--pm-radius-pill); }
     & > :where(svg, pm-icon):last-child { flex: none; color: var(--pm-color-fg-muted); }
     @media (prefers-reduced-motion: no-preference) { transition: border-color var(--pm-duration-fast); & > :where(svg, pm-icon):last-child { transition: translate var(--pm-duration-move-fast) var(--pm-ease-standard); } }
@@ -164,8 +164,8 @@
   :where(.pm-shell-command) {
     display: inline-flex; align-items: center; gap: var(--pm-space-3); max-inline-size: 100%; box-sizing: border-box;
     padding: var(--pm-space-1) var(--pm-space-1) var(--pm-space-1) var(--pm-space-4);
-    border-radius: var(--pm-radius-control); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow);
-    font-family: var(--pm-font-mono); font-size: var(--pm-font-size-sm);
+ background: var(--pm-sf-well);
+    font-family: var(--pm-font-mono);
     &[data-prompt]::before { content: attr(data-prompt) / ""; color: var(--pm-color-accent-text); user-select: none; }
     & > :where(code) { flex: 1; min-inline-size: 0; overflow-x: auto; padding: 0; background: none; box-shadow: none; white-space: nowrap; scrollbar-width: none; }
   }
@@ -174,9 +174,9 @@
      <ul class="pm-facts"><li><strong>99.9%</strong> uptime</li><li><strong>12k</strong> teams</li></ul> */
   :where(.pm-facts) {
     display: flex; flex-wrap: wrap; gap: var(--pm-space-2) var(--pm-space-6); margin: 0; padding: 0; list-style: none;
-    color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm);
+    color: var(--pm-color-fg-muted);
     /* The figure leads: in the display face, a step above the label, so a row of facts reads as numbers first. */
-    & :where(strong) { margin-inline-end: 0.25em; color: var(--pm-color-fg); font-family: var(--pm-font-display); font-size: var(--pm-font-size-lg); font-weight: var(--pm-font-weight-semibold); font-variant-numeric: tabular-nums; }
+    & :where(strong) { margin-inline-end: 0.25em; color: var(--pm-color-fg); font-family: var(--pm-font-display); font-weight: var(--pm-font-weight-semibold); font-variant-numeric: tabular-nums; }
   }
 
   /* The glow, shared with the brand panel of sign-in pages. */
@@ -189,16 +189,16 @@
   }
   :where(.pm-hero-media) {
     box-sizing: border-box; inline-size: min(100%, var(--pm-container, var(--pm-width-media))); margin-block-start: var(--pm-space-6); text-align: start;
-    border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-surface); background: var(--pm-sf-page);
-    box-shadow: var(--pm-sf-float-shadow); overflow: clip;
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-border); background: var(--pm-sf-page);
+ overflow: clip;
   }
   /* Title bar of the frame: three dots and an optional label. */
   :where(.pm-window-bar) {
     display: flex; align-items: center; gap: var(--pm-space-3); padding: var(--pm-space-2) var(--pm-space-4);
     border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border); background: var(--pm-sf-subtle);
-    color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs);
+    color: var(--pm-color-fg-muted);
     &::before {
-      content: ""; flex: none; inline-size: 0.625rem; block-size: 0.625rem; margin-inline-end: 2rem; border-radius: 50%;
+      content: ""; flex: none; inline-size: 0.625rem; block-size: 0.625rem; margin-inline-end: 2rem;
       background: var(--pm-color-border-strong); box-shadow: 1rem 0 0 var(--pm-color-border-strong), 2rem 0 0 var(--pm-color-border-strong);
     }
     &:dir(rtl)::before { box-shadow: -1rem 0 0 var(--pm-color-border-strong), -2rem 0 0 var(--pm-color-border-strong); }
@@ -228,13 +228,13 @@
 
   /* ---------- On this page: links to the sections of an article; mark the one being read with aria-current ---------- */
   :where(.pm-toc) {
-    display: grid; gap: var(--pm-space-2); font-size: var(--pm-font-size-sm);
+    display: grid; gap: var(--pm-space-2);
     & :where(a) {
       padding-inline-start: var(--pm-space-3); border-inline-start: 2px solid var(--pm-color-border); color: var(--pm-color-fg-muted); text-decoration: none;
       @media (hover: hover) { &:hover { color: var(--pm-color-fg); } }
       &[aria-current] { border-color: var(--pm-color-accent-solid); color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-medium); }
       /* A subsection (an h3 under an h2): further in, a step smaller. */
-      &:where([data-level="3"]) { padding-inline-start: var(--pm-space-6); font-size: var(--pm-font-size-xs); }
+      &:where([data-level="3"]) { padding-inline-start: var(--pm-space-6); }
     }
     @media (prefers-reduced-motion: no-preference) { & :where(a) { transition: color var(--pm-duration-fast), border-color var(--pm-duration-fast); } }
   }
@@ -243,7 +243,7 @@
      <div class="pm-docs">
        <aside class="pm-docs-nav" aria-label="Documentation"><nav class="pm-nav">…</nav></aside>
        <article class="pm-docs-main">…</article>
-       <aside class="pm-docs-toc" aria-label="On this page"><nav class="pm-toc">…</nav></aside>
+       <aside class="pm-docs-toc" aria-label="On this page"><p class="pm-eyebrow">On this page</p><nav class="pm-toc">…</nav></aside>
      </div>
      The page list is a column from 50rem and the contents from 72rem; below that, `.pm-docs-open` (a button that opens
      the list in a .pm-drawer, say) shows instead, and the article leaves room under it for a floating one.
@@ -291,7 +291,7 @@
   :where(.pm-skip-link) {
     position: fixed; z-index: var(--pm-z-toast, 1000); inset-block-start: var(--pm-space-2); inset-inline-start: var(--pm-space-2);
     display: inline-flex; align-items: center; min-block-size: var(--pm-control-height-md, 2.5rem); padding-inline: var(--pm-space-4);
-    border-radius: var(--pm-radius-control); background: var(--pm-color-accent-solid); color: var(--pm-color-accent-on-solid);
+ background: var(--pm-color-accent-solid); color: var(--pm-color-accent-on-solid);
     font-weight: var(--pm-font-weight-medium); text-decoration: none; box-shadow: var(--pm-sf-lift-3, none);
     &:not(:focus) { clip-path: inset(50%); inline-size: 1px; block-size: 1px; min-block-size: 0; padding: 0; overflow: hidden; white-space: nowrap; }
   }
@@ -342,18 +342,18 @@
   /* ---------- Art: stands in for a product photo until yours is there; data-tone picks the colour ----------
      <div class="pm-art" data-tone="accent" role="img" aria-label="Backpack, front"><pm-icon name="backpack"></pm-icon></div> */
   :where(.pm-art) {
-    display: grid; place-items: center; aspect-ratio: 4 / 3; border-radius: var(--pm-radius-surface);
+    display: grid; place-items: center; aspect-ratio: 4 / 3;
     background: linear-gradient(135deg in oklch, var(--pm-tone-soft, var(--pm-color-accent-soft)), color-mix(in oklab, var(--pm-tone-solid, var(--pm-color-accent-solid)) 30%, var(--pm-sf-opaque)));
     color: var(--pm-tone-text, var(--pm-color-accent-text)); font-size: 5rem;
     &:where([data-size="sm"]) { flex: none; inline-size: 4rem; aspect-ratio: 1; border-radius: var(--pm-radius-md); /* radius: a tile */ font-size: 1.5rem; }
-    &:where([data-size="xs"]) { flex: none; inline-size: var(--pm-control-height-md); aspect-ratio: 1; border-radius: var(--pm-radius-sm); /* radius: a small tile, as tall as a control */ font-size: var(--pm-font-size-md); }
+    &:where([data-size="xs"]) { flex: none; inline-size: var(--pm-control-height-md); aspect-ratio: 1; border-radius: var(--pm-radius-sm); /* radius: a small tile, as tall as a control */ }
   }
 
   /* ---------- Logos: muted wordmarks in a row (or inside pm-marquee) ---------- */
   :where(.pm-logo) {
     display: inline-flex; align-items: center; gap: var(--pm-space-2); padding-inline: var(--pm-space-5);
     /* Body size with a larger mark: a strip of names stays a quiet supporting row under a hero, not a second headline. */
-    color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-md); font-weight: var(--pm-font-weight-semibold); white-space: nowrap;
+    color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-semibold); white-space: nowrap;
     & :where(svg, img) { inline-size: var(--pm-icon-lg); block-size: var(--pm-icon-lg); flex: none; }
   }
 
@@ -361,7 +361,7 @@
   :where(.pm-feature) {
     display: grid; align-content: start; gap: var(--pm-space-2);
     & :where(h3) { margin: 0; }
-    & :where(p) { margin: 0; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); line-height: var(--pm-line-height-relaxed); }
+    & :where(p) { margin: 0; color: var(--pm-color-fg-muted); line-height: var(--pm-line-height-relaxed); }
   }
   :where(.pm-feature-icon) {
     /* The tile is on the icon scale too (--pm-icon-tile), its icon the medium size; its corner is in proportion to it. */
@@ -395,12 +395,12 @@
       &::before {
         /* A count, so round like a badge; on the icon scale like a feature's tile. */
         content: counter(pm-step); display: grid; place-items: center; inline-size: var(--pm-icon-tile); block-size: var(--pm-icon-tile);
-        margin-block-end: var(--pm-space-1); border-radius: var(--pm-radius-full); background: var(--pm-tone-soft); color: var(--pm-tone-text);
+        margin-block-end: var(--pm-space-1); background: var(--pm-tone-soft); color: var(--pm-tone-text);
         font-family: var(--pm-font-display); font-weight: var(--pm-font-weight-heading); font-variant-numeric: tabular-nums;
       }
     }
     & :where(h3) { margin: 0; }
-    & :where(p) { margin: 0; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); line-height: var(--pm-line-height-relaxed); }
+    & :where(p) { margin: 0; color: var(--pm-color-fg-muted); line-height: var(--pm-line-height-relaxed); }
   }
 
   /* ---------- Stats: large figures with a label under each, in a row ----------
@@ -409,7 +409,7 @@
     display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--pm-stats-min, 10rem)), 1fr));
     gap: var(--pm-space-6); margin: 0; padding: 0; text-align: center;
     & > :where(div) { display: flex; flex-direction: column-reverse; gap: var(--pm-space-1); }
-    & :where(dt) { color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); }
+    & :where(dt) { color: var(--pm-color-fg-muted); }
     & :where(dd) {
       margin: 0; color: var(--pm-color-fg); font-family: var(--pm-font-display); font-size: var(--pm-font-size-section);
       font-weight: var(--pm-font-weight-heading); line-height: var(--pm-line-height-tight); letter-spacing: var(--pm-tracking-tight);
@@ -421,7 +421,7 @@
   :where(.pm-quote) {
     display: grid; align-content: space-between; gap: var(--pm-space-5); margin: 0; block-size: 100%;
     & :where(blockquote) { margin: 0; line-height: var(--pm-line-height-relaxed); text-wrap: pretty; }
-    & :where(figcaption) { display: flex; align-items: center; gap: var(--pm-space-3); font-size: var(--pm-font-size-sm); }
+    & :where(figcaption) { display: flex; align-items: center; gap: var(--pm-space-3); }
   }
   /* In the sign-in brand panel the quote keeps its own height, between the brand and the list. */
   :where(.pm-auth-aside) :where(.pm-quote) { block-size: auto; }
@@ -432,7 +432,7 @@
     position: relative; isolation: isolate; overflow: clip;
     display: grid; justify-items: center; gap: var(--pm-space-4); text-align: center;
     padding: clamp(2rem, 6vw, 4rem) var(--pm-space-6);
-    border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-surface);
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
     background:
       radial-gradient(60% 120% at 50% 0%, color-mix(in oklab, var(--pm-color-accent-solid) 14%, transparent), transparent 70%),
       var(--pm-sf-opaque);
@@ -444,7 +444,7 @@
   :where(.pm-site-footer) {
     display: grid; gap: var(--pm-space-8);
     padding: var(--pm-space-12) max(var(--pm-gutter), (100% - var(--pm-container, var(--pm-width-page))) / 2) var(--pm-space-8);
-    border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border); background: var(--pm-sf-subtle); font-size: var(--pm-font-size-sm);
+    border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border); background: var(--pm-sf-subtle);
     /* A column's heading names a group of links: a label heading (the size of an eyebrow, the weight of every heading). */
     & :where(h2, h3) { margin: 0; font-family: inherit; font-size: var(--pm-font-size-label); font-weight: var(--pm-font-weight-heading); letter-spacing: var(--pm-tracking-wide); }
     & :where(nav) { display: grid; align-content: start; gap: var(--pm-space-2); }
@@ -499,8 +499,7 @@
   :where(:root[data-busy]) { cursor: progress; }
   :where(:root[data-busy]:not([data-busy=""]))::after {
     content: attr(data-busy); position: fixed; inset: auto var(--pm-space-4) var(--pm-space-4) auto; z-index: var(--pm-z-toast);
-    padding: var(--pm-space-2) var(--pm-space-3); border-radius: var(--pm-radius-chip); background: var(--pm-sf-float-bg);
-    box-shadow: var(--pm-sf-float-shadow); font-size: var(--pm-font-size-sm);
+    padding: var(--pm-space-2) var(--pm-space-3); background: var(--pm-sf-float-bg);
     animation: pm-busy-note 0s calc(var(--pm-duration-slower) * 4) both;
   }
   @keyframes pm-busy-note { from { visibility: hidden; } }

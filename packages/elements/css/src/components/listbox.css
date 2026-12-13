@@ -17,11 +17,9 @@
     margin: 0;
     padding: 0;
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
-    border-radius: var(--pm-radius-surface);
     background: var(--pm-sf-image), var(--pm-sf-float-bg);
     backdrop-filter: var(--pm-sf-float-backdrop);
     color: var(--pm-color-fg);
-    box-shadow: var(--pm-sf-float-shadow);
     overflow: hidden;
     /* Role: scales in from the edge next to its field. Its states are drawn here, as overlay.css draws the other
        top-layer surfaces (the controls that open it do not load overlay.css). */
@@ -55,9 +53,9 @@
     user-select: none;
     & :where(.pm-option-check) { inline-size: 1rem; flex: none; color: var(--pm-tone-text); visibility: hidden; }
     & :where(.pm-option-label) { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    & :where(.pm-option-hint) { color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); }
+    & :where(.pm-option-hint) { color: var(--pm-color-fg-muted); }
     & :where(mark) { background: none; color: var(--pm-tone-text); font-weight: var(--pm-font-weight-semibold); }
-    &[data-active] { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
+    &[data-active] { background: var(--pm-sf-hover); }
     &[aria-selected="true"] :where(.pm-option-check) { visibility: visible; }
   }
   /* The list a select-like control opens (pm-phone-input's countries, pm-data-table's choices): as wide as its
@@ -68,14 +66,14 @@
   }
   :where(.pm-listbox-search) { padding: var(--pm-space-2); border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
   :where(.pm-option) :where(.pm-option-lead) { flex: none; font-size: 1.125em; line-height: 1; }
-  :where(.pm-listbox-group) { padding: var(--pm-space-2) var(--pm-space-2-5) var(--pm-space-1); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); }
-  :where(.pm-listbox-empty) { padding: var(--pm-space-6) var(--pm-space-3); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); text-align: center; }
+  :where(.pm-listbox-group) { padding: var(--pm-space-2) var(--pm-space-2-5) var(--pm-space-1); color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-semibold); }
+  :where(.pm-listbox-empty) { padding: var(--pm-space-6) var(--pm-space-3); color: var(--pm-color-fg-muted); text-align: center; }
   :where(.pm-listbox-empty[data-error]) { color: var(--pm-color-danger-text); }
   :where(.pm-listbox-retry) {
     margin-inline-start: var(--pm-space-1); min-block-size: 1.5rem; padding: 0 var(--pm-space-2);
-    border: var(--pm-border-width, 1px) solid var(--pm-color-border-strong); border-radius: var(--pm-radius-control); background: none; color: var(--pm-color-fg);
-    font: inherit; cursor: pointer;
-    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
+    border: var(--pm-border-width, 1px) solid var(--pm-color-border-strong); background: none; color: var(--pm-color-fg);
+    font: inherit;
+    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); } }
   }
   @media (forced-colors: active) { :where(.pm-option[data-active]) { outline: 2px solid Highlight; outline-offset: -2px; } }
   /* The list's name: shown as the heading of a bottom sheet (sheet.css), not over an anchored dropdown. */

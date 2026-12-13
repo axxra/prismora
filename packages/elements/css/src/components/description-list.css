@@ -3,7 +3,7 @@
   :where(.pm-dl) {
     --pm-dl-label: 11rem;
     display: grid; grid-template-columns: repeat(var(--pm-dl-columns, 1), minmax(0, 1fr)); gap: 0 var(--pm-space-8);
-    margin: 0; min-inline-size: 0; font-size: var(--pm-font-size-sm); container-type: inline-size;
+    margin: 0; min-inline-size: 0; container-type: inline-size;
   }
   :where(.pm-dl > div, .pm-dl-item) {
     display: grid; grid-template-columns: min(var(--pm-dl-label), 42%) minmax(0, 1fr); gap: var(--pm-space-1) var(--pm-space-4); align-items: baseline;

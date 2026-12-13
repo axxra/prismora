@@ -74,3 +74,312 @@
     .pm-accordion-item > summary, .pm-option, .pm-tab, .pm-tablist [role="tab"], .pm-signature
   ):is(:disabled, [aria-disabled="true"], [data-disabled]) { opacity: 0.55; cursor: not-allowed; }
 }
+
+/* ---------- Joined recipes ----------
+   Each rule below lists the element rules that take one declaration: `:where(.pm-a, .pm-b)[data-open] { … }` is the rule
+   `:where(.pm-a)[data-open]` in an element sheet, and the one of `.pm-b`. The declaration is decided here and the element
+   sheets do not write it; the build writes it into each element's own rule, so the cascade and the shipped size are
+   what they were (tools/build-css.ts, JOINED). Each item names exactly one element rule, or the build fails. An
+   element joins by being listed; to leave a recipe, take it out of the list and write its own value in its sheet,
+   with the reason (test/css/ratchet.test.ts keeps those few). */
+@layer pm.components {
+  /* ---------- Control: buttons, toggles, segments, steppers and every other thing pressed, at one height and corner ---------- */
+  :where(:where(.pm-pagination[data-size="lg"]) :where(.pm-page-btn, .pm-pagination > .pm-page),
+    :where(.pm-pin[data-size="sm"]) :where(.pm-pin-cell)) { block-size: var(--pm-control-height-md); }
+  :where(:where(.pm-page-btn, .pm-pagination > .pm-page), .pm-dt-input,
+    :where(.pm-dt-search) > :where(.pm-dt-input)) { block-size: var(--pm-control-height-sm); }
+  :where(.pm-sort, :where(.pm-menu) :where([role^="menuitem"], .pm-menu-item), :where(.pm-menubar) > :where(button),
+    :where(.pm-popover.pm-mega) :where(.pm-mega-group a), .pm-breadcrumb-link, .pm-breadcrumb-more,
+    :where(.pm-page-btn, .pm-pagination > .pm-page), .pm-segment, .pm-carousel-dot, .pm-rating-star, .pm-file,
+    .pm-listbox-retry, .pm-day, .pm-calendar-cell, .pm-dt-icon, .pm-dt-input, .pm-dt-group-toggle, .pm-dt-btn,
+    .pm-dt-menuitem, .pm-dt-check, .pm-color-area, .pm-toggle, .pm-list-item, .pm-list-swipe, .pm-sortable-item,
+    :where(.pm-chart) :where(.pm-chart-plot), :where(.pm-chart) :where(.pm-chart-empty),
+    :where(.pm-chart) :where(.pm-chart-loading), :where(.pm-code) :where(.pm-code-btn), .pm-signature,
+    :where(.pm-tree-panel) :where(.pm-tree-twist), :where(.pm-scheduler) :where(.pm-scheduler-views button),
+    :where(.pm-scheduler) :where(.pm-scheduler-add), :where(.pm-scheduler) :where(.pm-scheduler-more),
+    .pm-editor-box, :where(.pm-editor-toolbar) > :where(button), .pm-be, .pm-be-tool, .pm-be-handle, .pm-composer,
+    :where(.pm-marquee-view) :where(.pm-marquee-toggle), :where(.pm-collapsible) :where(.pm-collapsible-trigger),
+    :where(.pm-consent) :where(.pm-consent-item), :where(.pm-kanban) :where(.pm-kanban-add),
+    :where(.pm-site-nav) :where(a), .pm-shell-command, .pm-skip-link, .pm-wizard-title,
+    .pm-notify-hit) { border-radius: var(--pm-radius-control); }
+  @supports (appearance: base-select) { :where(:where(.pm-select) option) { border-radius: var(--pm-radius-control); } }
+  :where(.pm-search-trigger, .pm-switch, :where(.pm-empty-state[data-bordered]), .pm-tree-check, .pm-dropzone,
+    .pm-dt-input, .pm-dt-btn, .pm-signature, .pm-editor-box, .pm-be, .pm-composer,
+    :where(.pm-phone) :where(.pm-phone-country)) { box-shadow: var(--pm-sf-control-shadow); }
+  @media (hover: hover) { :where(.pm-dt-btn):hover { box-shadow: var(--pm-sf-control-shadow); } }
+  :where(:where(.pm-menu) :where([role="menuitem"][aria-expanded="true"])) { box-shadow: var(--pm-sf-hover-shadow); }
+  :where(.pm-option)[data-active] { box-shadow: var(--pm-sf-hover-shadow); }
+  @media (hover: hover) { :where(:where(.pm-table):where([data-hover]):not(:where([data-scrolling]) *) :where(tbody tr:hover),
+    :is(:where(.pm-accordion-item) > summary):hover, :is(:where(.pm-menu) :where([role^="menuitem"],
+    .pm-menu-item)):is(:hover, :focus-visible), :is(:where(.pm-menubar) > :where(button)):is(:hover,
+    [aria-expanded="true"]), :is(:where(.pm-popover.pm-mega) :where(.pm-mega-group a)):is(:hover, :focus-visible),
+    :where(.pm-page-btn, .pm-pagination > .pm-page):hover:not(:disabled, [aria-current="page"]),
+    :where(.pm-time-col) :where([role="option"]):hover:not([aria-selected="true"], [aria-disabled="true"]),
+    :is(:where(.pm-code) :where(.pm-code-btn)):hover, :is(:where(.pm-scheduler) :where(.pm-scheduler-add)):hover,
+    :is(:where(.pm-scheduler) :where(.pm-scheduler-date, .pm-scheduler-more)):hover,
+    :is(:where(.pm-editor-toolbar) > :where(button)):hover:not(:disabled, [aria-pressed="true"]),
+    :is(:where(.pm-phone) :where(.pm-phone-country)):where(button:hover:not(:disabled)),
+    :is(:where(.pm-kanban) :where(.pm-kanban-add)):hover,
+    :is(:where(.pm-site-nav) :where(a)):hover) { box-shadow: var(--pm-sf-hover-shadow); } }
+  @media (hover: hover) { :where(.pm-sort, .pm-input-action, .pm-tab-close, .pm-breadcrumb-more, .pm-tree-row,
+    .pm-listbox-retry, .pm-dt-icon, .pm-dt-group-toggle, .pm-dt-check, .pm-be-handle, .pm-app-bar-btn,
+    .pm-notify-hit):hover { box-shadow: var(--pm-sf-hover-shadow); } }
+  @media (hover: hover) { :where(.pm-zoom-btn):hover:not(:disabled) { box-shadow: var(--pm-sf-hover-shadow); } }
+  @media (hover: hover) { :where(.pm-be-tool):hover:not(:disabled, [aria-pressed="true"],
+    [aria-expanded="true"]) { box-shadow: var(--pm-sf-hover-shadow); } }
+  @media (hover: hover) { :where(.pm-nav-link):hover:not([aria-disabled="true"],
+    :disabled) { box-shadow: var(--pm-sf-hover-shadow); } }
+  @media (hover: hover) { :where(.pm-day, .pm-calendar-cell):hover:not([aria-disabled="true"],
+    [aria-selected="true"]) { box-shadow: var(--pm-sf-hover-shadow); } }
+  @media (hover: hover) { :where(.pm-toggle):hover:not([data-pressed], [aria-pressed="true"], [data-disabled],
+    :disabled) { box-shadow: var(--pm-sf-hover-shadow); } }
+  @media (hover: hover) { :where(.pm-list-item)[data-interactive]:hover:not([data-disabled]) { box-shadow: var(--pm-sf-hover-shadow); } }
+  @media (hover: hover) { @media (hover: hover) { :where(:where(.pm-nav-link:is([data-bar],
+    [data-rail])):hover:not([aria-current], [aria-disabled="true"],
+    :disabled) :where(.pm-nav-icon)) { box-shadow: var(--pm-sf-hover-shadow); } } }
+  @supports (appearance: base-select) { @media (hover: hover) { :where(:is(:where(.pm-select) option):is(:hover,
+    :focus-visible)) { box-shadow: var(--pm-sf-hover-shadow); } } }
+  :where(:where(.pm-table) :where(tbody tr[aria-selected="true"]), :where(.pm-page-btn,
+    .pm-pagination > .pm-page)[aria-current="page"],
+    :where(.pm-time-col) :where([role="option"][aria-selected="true"]),
+    :is(:where(.pm-code) :where(.pm-code-btn))[aria-pressed="true"],
+    :where(.pm-cascader-panel) :where(.pm-option[data-open]),
+    :is(:where(.pm-editor-toolbar) > :where(button)):where([aria-pressed="true"]),
+    :is(:where(.pm-phone) :where(.pm-phone-country)):where(button[aria-expanded="true"]),
+    :where(.pm-kanban) :where(.pm-kanban-column)) { box-shadow: var(--pm-sf-line-press); }
+  :where(.pm-carousel-dot)::before { box-shadow: var(--pm-sf-line-press); }
+  :where(.pm-toggle):is([data-pressed], [aria-pressed="true"]) { box-shadow: var(--pm-sf-line-press); }
+  :where(.pm-be-tool):where([aria-pressed="true"], [aria-expanded="true"]) { box-shadow: var(--pm-sf-line-press); }
+  :where(.pm-nav-link)[aria-current="page"] { box-shadow: var(--pm-sf-line-press); }
+  :where(.pm-nav-link)[aria-current]:not([aria-current="false"]) { box-shadow: var(--pm-sf-line-press); }
+  :where(.pm-day, .pm-calendar-cell)[aria-selected="true"] { box-shadow: var(--pm-sf-line-press); }
+  :where(.pm-list-item)[data-selected] { box-shadow: var(--pm-sf-line-press); }
+  :where(.pm-badge, :where(.pm-badge[data-variant="outline"]), .pm-avatar, .pm-tab-count, .pm-kbd, .pm-tag,
+    :where(.pm-empty-state) :where(.pm-empty-state-icon), :where(.pm-stat) :where(.pm-stat-delta),
+    :where(.pm-timeline-item) :where(.pm-timeline-dot), :where(.pm-page-btn, .pm-pagination > .pm-page),
+    :where(.pm-step) :where(.pm-step-marker), :where(.pm-dropzone) :where(.pm-dropzone-icon), .pm-toggle,
+    .pm-nav-count, :where(.pm-code) :where(.pm-code-btn), .pm-picker-count,
+    :where(.pm-scheduler) :where(.pm-scheduler-event), .pm-chat-day, :where(.pm-message) :where(.pm-message-bubble),
+    :where(.pm-result) :where(.pm-result-icon), :where(.pm-kanban) :where(.pm-kanban-count),
+    :where(.pm-kanban-card) :where(.pm-kanban-avatar), .pm-announce,
+    .pm-notify-icon) { box-shadow: var(--pm-sf-line-raise); }
+  :where(.pm-carousel-dot)[aria-current="true"]::before { box-shadow: var(--pm-sf-line-raise); }
+  :where(.pm-calendar-cell)[data-today] { box-shadow: var(--pm-sf-line-raise); }
+  :where(:where(.pm-tablist[data-variant="pills"]) [role="tab"][aria-selected="true"],
+    :where(.pm-tablist[data-indicator]):where([data-variant="pills"])::before, .pm-carousel-nav, .pm-carousel-pause,
+    .pm-pull-indicator, :is(:where(.pm-scheduler) :where(.pm-scheduler-views button)):where([aria-pressed="true"]),
+    :where(.pm-compare) :where(.pm-compare-handle), .pm-kanban-card,
+    .pm-zoom-bar) { box-shadow: var(--pm-sf-raise); }
+  :where(.pm-slider, .pm-range-input)::-webkit-slider-thumb { box-shadow: var(--pm-sf-raise); }
+  :where(.pm-switch):checked::before { box-shadow: var(--pm-sf-raise); }
+  :where(.pm-button, .pm-search-trigger, .pm-toggle) { min-block-size: var(--_h); }
+  :where(:where(.pm-tablist [role="tab"], .pm-tab),
+    :where(.pm-phone) :where(.pm-phone-country)) { min-block-size: var(--pm-control-height-md); }
+  :where(:where(.pm-tablist[data-variant="pills"]) [role="tab"], :where(.pm-menubar) > :where(button), .pm-dt-btn,
+    .pm-dt-menuitem, .pm-dt-check) { min-block-size: var(--pm-control-height-sm); }
+  :where(:where(.pm-tablist [role="tab"], .pm-tab),
+    :where(.pm-accordion-item) > summary) { transition: var(--pm-transition-state); }
+  :where(.pm-button, .pm-search-trigger, :where(.pm-card[data-interactive], a.pm-card, .pm-card:has(.pm-card-link)),
+    .pm-switch, :where(button.pm-tag), .pm-segment, :where(.pm-code) :where(.pm-code-btn),
+    :is(:where(.pm-code) :where(.pm-code-switch)) > :where(button)) { transition: var(--pm-transition-state),
+    var(--pm-transition-press); }
+
+  /* ---------- Field: what takes text or a choice sits in a well ---------- */
+  :where(.pm-progress, .pm-skeleton, :where(.pm-file) :where(.pm-file-thumb), .pm-range-track,
+    :where(.pm-chart) :where(.pm-chart-loading), .pm-image, :where(.pm-meter) :where(.pm-meter-track), .pm-code,
+    :where(.pm-code) :where(.pm-code-switch), :where(.pm-scheduler) :where(.pm-scheduler-views),
+    :where(.pm-editor-area) :where(code), :where(.pm-editor-area) :where(pre), :where(.pm-be-doc) :where(code),
+    :where(.pm-be-doc) :where(pre), .pm-shell-command, .pm-crop-frame) { box-shadow: var(--pm-sf-well-shadow); }
+  :where(.pm-slider)::-moz-range-track { box-shadow: var(--pm-sf-well-shadow); }
+  :where(.pm-slider)::-webkit-slider-runnable-track { box-shadow: var(--pm-sf-well-shadow); }
+
+  /* ---------- Surface: cards, panels and regions take the surface corner and the region shadow ---------- */
+  :where(.pm-alert, :where(.pm-skeleton[data-shape="block"]), .pm-table-wrap, .pm-accordion,
+    :where(.pm-empty-state[data-bordered]), .pm-carousel-track, .pm-dropzone, .pm-listbox-popup, .pm-dt-alert,
+    .pm-dt-pop, .pm-splitter, .pm-nav-flyout, .pm-image, :where(.pm-lightbox) :where(img), .pm-code,
+    :where(.pm-qr) :where(svg), :where(.pm-qr) :where(.pm-qr-error), .pm-vlist, .pm-tour-card,
+    :where(.pm-transfer) :where(.pm-transfer-pane), .pm-scheduler, :where(.pm-editor-area) :where(pre),
+    :where(.pm-be-doc) :where(aside), :where(.pm-be-doc) :where(pre),
+    :is(:where(.pm-be-doc) :where(figure)) :where(img), :is(:where(.pm-be-doc) :where(figure)) :where(iframe),
+    .pm-be-bubble, .pm-be-ask, .pm-details, :where(.pm-check-label[data-card]), .pm-form-summary, .pm-bulk-bar,
+    .pm-consent, :where(.pm-kanban) :where(.pm-kanban-column), :where(.pm-kanban) :where(.pm-kanban-drop),
+    .pm-kanban-card, .pm-hero-media, .pm-art, .pm-cta, .pm-crop-frame) { border-radius: var(--pm-radius-surface); }
+  @supports (appearance: base-select) { :where(.pm-select)::picker(select) { border-radius: var(--pm-radius-surface); } }
+  :where(.pm-alert, .pm-table-wrap, .pm-accordion, .pm-menubar, .pm-file, .pm-splitter, .pm-banner, .pm-vlist,
+    :where(.pm-transfer) :where(.pm-transfer-pane), .pm-scheduler, .pm-details, :where(.pm-check-label[data-card]),
+    .pm-app-side, .pm-app-detail, .pm-app-bar,
+    :where(.pm-consent) :where(.pm-consent-item)) { box-shadow: var(--pm-sf-region-shadow); }
+  @media (hover: hover) { :where(:where(.pm-check-label[data-card]):hover) { box-shadow: var(--pm-sf-region-shadow); } }
+  :where(.pm-sortable-item) { box-shadow: var(--pm-sf-shadow); }
+
+  /* ---------- Item: rows, options and links that are chosen with the pointer ---------- */
+  :where(.pm-dt-resizer, .pm-splitter-bar) { cursor: col-resize; }
+  :where(.pm-color-area, :where(.pm-signature) :where(canvas)) { cursor: crosshair; }
+  :where(:where(.pm-page-btn, .pm-pagination > .pm-page)[aria-current="page"],
+    :where(.pm-rating[data-readonly]) :where(.pm-rating-star), :where(.pm-dropzone[data-readonly]),
+    :where(.pm-signature[data-readonly]) :where(canvas, *), :where(.pm-be-doc) :where(hr),
+    :where(.pm-be-doc) :where(figure)) { cursor: default; }
+  :where(.pm-dt-menuitem, .pm-zoom-btn):disabled { cursor: default; }
+  :where(.pm-sortable-item):has([data-handle]) { cursor: default; }
+  :where(.pm-compare) { cursor: ew-resize; }
+  :where(.pm-sortable-item, :where(.pm-sortable-item) :where([data-handle]), .pm-be-handle, .pm-kanban-card,
+    .pm-crop-frame) { cursor: grab; }
+  :where(.pm-range-input)::-moz-range-thumb { cursor: grab; }
+  :where(.pm-range-input)::-webkit-slider-thumb { cursor: grab; }
+  :where(.pm-zoom)[data-zoomed] { cursor: grab; }
+  :where(:where(.pm-toast[data-swiping]), :where(.pm-kanban-ghost) > :where(.pm-kanban-card)) { cursor: grabbing; }
+  :where(.pm-sortable-item):is([data-grabbed], [data-dragging]) { cursor: grabbing; }
+  :where(.pm-kanban-card):where([data-grabbed]) { cursor: grabbing; }
+  :where(:where(.pm-compare) :where(.pm-compare-range)) { cursor: inherit; }
+  :where(.pm-check-label):has(:disabled) { cursor: not-allowed; }
+  :where(.pm-day, .pm-calendar-cell)[aria-disabled="true"] { cursor: not-allowed; }
+  :where(.pm-button, .pm-search-trigger, :where(.pm-card[data-interactive]), .pm-sort, .pm-check-label, .pm-switch,
+    :where(.pm-tablist [role="tab"], .pm-tab), :where(.pm-accordion-item) > summary,
+    :where(.pm-menu) :where([role^="menuitem"], .pm-menu-item), :where(.pm-menubar) > :where(button),
+    :where(button.pm-tag), .pm-tag-remove, .pm-breadcrumb-more, :where(.pm-page-btn, .pm-pagination > .pm-page),
+    .pm-segment, .pm-carousel-nav, .pm-carousel-pause, .pm-carousel-dot, .pm-number-step, .pm-rating-star,
+    .pm-dropzone, .pm-listbox-retry, .pm-day, .pm-calendar-cell,
+    :is(:where(.pm-data-table) :where(.pm-table)) :where(.pm-dt-hit), .pm-dt-icon, .pm-dt-group-toggle, .pm-dt-btn,
+    .pm-dt-menuitem, .pm-dt-check, .pm-toggle, :where(.pm-chart) :where(.pm-chart-mark),
+    :where(.pm-code) :where(.pm-code-btn), :is(:where(.pm-code) :where(.pm-code-switch)) > :where(button),
+    .pm-picker-trigger, :where(.pm-tree-panel) :where(.pm-tree-twist),
+    :where(.pm-scheduler) :where(.pm-scheduler-views button), :where(.pm-scheduler) :where(.pm-scheduler-add),
+    :where(.pm-scheduler) :where(.pm-scheduler-event), :where(.pm-scheduler) :where(.pm-scheduler-date,
+    .pm-scheduler-more), :where(.pm-editor-toolbar) > :where(button), .pm-be-tool,
+    :is(:where(.pm-be-doc) :where(ul[data-checklist])) :where(li)::before, :where(.pm-details) > :where(summary),
+    :where(.pm-marquee-view) :where(.pm-marquee-toggle), :where(.pm-collapsible) :where(.pm-collapsible-trigger),
+    :where(.pm-phone) :where(.pm-phone-country), :where(.pm-phone) :where(.pm-phone-select),
+    :where(.pm-consent) :where(.pm-consent-item label), :where(.pm-kanban) :where(.pm-kanban-add), .pm-notify-hit,
+    .pm-zoom-btn) { cursor: pointer; }
+  @supports (appearance: base-select) { :where(:where(.pm-select) option) { cursor: pointer; } }
+  :where(:where(.pm-splitter[data-orientation="vertical"] > .pm-splitter-bar)) { cursor: row-resize; }
+  :where(.pm-combobox, :is(:where(.pm-be-doc) :where(figure)) :where(figcaption)) { cursor: text; }
+  :where(:where(.pm-image) :where(.pm-image-zoom)) { cursor: zoom-in; }
+
+  /* ---------- Chip: tags, badges, counts and keys take the chip corner (badges and counts the pill) ---------- */
+  :where(.pm-skeleton, .pm-kbd, .pm-tag, :where(.pm-stat) :where(.pm-stat-delta),
+    :where(.pm-file) :where(.pm-file-thumb), .pm-chart-tip, :where(.pm-scheduler) :where(.pm-scheduler-event),
+    :where(.pm-editor-area) :where(code), :where(.pm-be-doc) :where(code),
+    :where(.pm-be-menu) :where(.pm-option-lead), :where(.pm-compare) :where(.pm-compare-tag),
+    :where(:root[data-busy]:not([data-busy=""]))::after) { border-radius: var(--pm-radius-chip); }
+  :where(.pm-badge, .pm-tab-count, .pm-dt-count, .pm-nav-count, .pm-indicator-badge, .pm-picker-count,
+    :where(.pm-scheduler) :where(.pm-scheduler-date, .pm-scheduler-more),
+    :is(:where(.pm-scheduler) :where(.pm-scheduler-month[data-narrow])) :where(.pm-scheduler-more),
+    :where(.pm-kanban) :where(.pm-kanban-count),
+    :where(.pm-kanban-card) :where(.pm-kanban-avatar)) { border-radius: var(--pm-radius-pill); }
+
+  /* ---------- Overlay: what floats over the page (menus, popovers, tooltips, toasts) takes the float shadow ---------- */
+  :where(.pm-listbox-popup, .pm-dt-pop, :where(.pm-nav[data-bar]), .pm-nav-flyout, .pm-chart-tip, .pm-tour-card,
+    .pm-be-bubble, .pm-be-ask, .pm-chat-latest, .pm-bulk-bar, :where(.pm-app-side:popover-open), :where(pm-app,
+    .pm-app):where([data-size="phone"], [data-size="tablet"]:not([data-native])) > :where(.pm-app-detail),
+    :where(.pm-fab-dial) :where(.pm-fab-main), .pm-consent, :where(.pm-kanban-ghost) > :where(.pm-kanban-card),
+    .pm-hero-media, :where(:root[data-busy]:not([data-busy=""]))::after) { box-shadow: var(--pm-sf-float-shadow); }
+  :where(.pm-sortable-item):is([data-grabbed], [data-dragging]) { box-shadow: var(--pm-sf-float-shadow); }
+  @supports (appearance: base-select) { :where(.pm-select)::picker(select) { box-shadow: var(--pm-sf-float-shadow); } }
+
+  /* ---------- Indicator: dots, thumbs, handles and avatars are round ---------- */
+  :where(:where(.pm-button[data-loading])::after, :where(.pm-badge) > :where(.pm-badge-dot), .pm-avatar, .pm-spinner,
+    :where(.pm-skeleton[data-shape="circle"]), :where(.pm-menu) :where([role="menuitemradio"])::before,
+    .pm-toast-spinner, .pm-tag-remove, :where(.pm-timeline-item) :where(.pm-timeline-dot),
+    :where(.pm-timeline-item) :where(.pm-timeline-dot:empty, .pm-timeline-dot[data-empty])::after,
+    :where(.pm-step) :where(.pm-step-marker), .pm-tree-spinner, .pm-carousel-nav, .pm-carousel-pause,
+    :where(.pm-dropzone) :where(.pm-dropzone-icon), .pm-color-area-thumb, .pm-pull-indicator,
+    :where(.pm-score) > :where(.pm-score-value), :is(:where(.pm-score) > :where(.pm-score-value))::before,
+    :where(.pm-scheduler) :where(.pm-scheduler-now)::before, :where(.pm-message-typing > span), .pm-notify-icon,
+    .pm-notify-dot, .pm-zoom-btn) { border-radius: 50%; }
+  :where(.pm-slider, .pm-color-hue, .pm-color-alpha, .pm-range-input)::-moz-range-thumb { border-radius: 50%; }
+  :where(.pm-slider, .pm-color-hue, .pm-color-alpha, .pm-range-input)::-webkit-slider-thumb { border-radius: 50%; }
+  :where(.pm-switch, .pm-window-bar)::before { border-radius: 50%; }
+  :where(.pm-day)[data-today]::after { border-radius: 50%; }
+  :where(.pm-progress, .pm-switch, .pm-file-progress, .pm-dt-group-count, :where(.pm-nav-link:is([data-bar],
+    [data-rail])) :where(.pm-nav-icon), .pm-range-track, :where([data-sheet])::before,
+    :where(.pm-meter) :where(.pm-meter-track), :where(.pm-code) :where(.pm-code-switch),
+    :is(:where(.pm-code) :where(.pm-code-switch)) > :where(button), .pm-be-drop, .pm-chat-day,
+    :where(.pm-compare) :where(.pm-compare-handle), :where(.pm-status) :where(.pm-status-dot),
+    :where(.pm-result) :where(.pm-result-icon), :where(.pm-fab-dial) :where(.pm-fab-main),
+    :where(.pm-kanban) :where(.pm-kanban-dot), .pm-announce, :is(:where(.pm-site-steps) > :where(li))::before,
+    .pm-ai-pending, .pm-zoom-bar) { border-radius: var(--pm-radius-full); }
+  :where(.pm-progress)::-moz-progress-bar { border-radius: var(--pm-radius-full); }
+  :where(.pm-slider)::-moz-range-progress { border-radius: var(--pm-radius-full); }
+  :where(.pm-slider)::-moz-range-track { border-radius: var(--pm-radius-full); }
+  :where(.pm-progress)::-webkit-progress-value { border-radius: var(--pm-radius-full); }
+  :where(.pm-slider)::-webkit-slider-runnable-track { border-radius: var(--pm-radius-full); }
+  :where(.pm-carousel-dot)::before { border-radius: var(--pm-radius-full); }
+
+  /* ---------- Type: the size of text, by its role (caption, small, body, lead, title) ---------- */
+  :where(:is(:where(.pm-be-doc) :where(pre)) :where(code),
+    :where(.pm-countdown):where([data-variant="inline"]) :where(.pm-countdown-label)) { font-size: inherit; }
+  :where(:where(.pm-result) :where(.pm-result-title)) { font-size: var(--pm-font-size-2xl); }
+  :where(:where(.pm-stat) :where(.pm-stat-value),
+    :where(.pm-countdown) :where(.pm-countdown-value)) { font-size: var(--pm-font-size-3xl); }
+  :where(:where(.pm-search-trigger[data-size="xl"]), :where(.pm-empty-state) :where(.pm-empty-state-title),
+    :is(:where(.pm-scheduler) :where(.pm-scheduler-day-head)) > :where(h3 b), :where(.pm-editor-area) :where(h3),
+    :where(.pm-be-doc) :where(h4), :where(.pm-hero-copy) > :where(.pm-lead), :where(.pm-facts) :where(strong),
+    .pm-wizard-title) { font-size: var(--pm-font-size-lg); }
+  :where(.pm-input, .pm-select)[data-size="xl"] { font-size: var(--pm-font-size-lg); }
+  :where(:where(.pm-search-trigger[data-size="lg"]), :where(.pm-pagination[data-size="lg"]),
+    :where(.pm-pin[data-size="sm"]) :where(.pm-pin-cell), :where(.pm-menu[data-sheet]) :where([role^="menuitem"],
+    .pm-menu-item), :where([data-sheet]) :where(.pm-nav-link),
+    :where(.pm-listbox-popup[data-sheet]) :where(.pm-option),
+    :where(.pm-listbox-popup[data-sheet]) > :where(.pm-listbox-title), :where(.pm-tour-card) :where(.pm-tour-title),
+    :where(.pm-scheduler) :where(.pm-scheduler-title), .pm-be-doc, .pm-app-bar-title,
+    :where(.pm-phone):where([data-size="xl"]) :where(.pm-phone-country),
+    :where(.pm-consent) :where(.pm-consent-title), .pm-logo, .pm-notify-title) { font-size: var(--pm-font-size-md); }
+  :where(.pm-art):where([data-size="xs"]) { font-size: var(--pm-font-size-md); }
+  :where(.pm-input, .pm-select, .pm-toggle)[data-size="lg"] { font-size: var(--pm-font-size-md); }
+  :where(:where(.pm-card) :where(.pm-card-description), .pm-alert, .pm-table,
+    :where(fieldset.pm-field) > :where(legend), :where(.pm-input-group) > :where([data-slot="start"],
+    [data-slot="end"]), .pm-check-label, :where(.pm-dialog, .pm-drawer) :where(.pm-dialog-description),
+    :where(.pm-popover.pm-mega) :where(.pm-mega-group a),
+    :where(.pm-empty-state) :where(.pm-empty-state-description), :where(.pm-stat) :where(.pm-stat-label),
+    :where(.pm-stat) :where(.pm-stat-footer), :where(.pm-timeline-item) :where(.pm-timeline-content), .pm-breadcrumb,
+    .pm-pagination, :where(.pm-step) :where(.pm-step-marker), :where(.pm-step) :where(.pm-step-label),
+    :where(.pm-segmented[data-size="sm"]), .pm-tree, .pm-dropzone, .pm-file, .pm-listbox-empty, .pm-calendar,
+    .pm-data-table-bar, .pm-dt-alert, .pm-dt-pop, .pm-list-desc, .pm-nav, .pm-range-label, .pm-range-value,
+    .pm-chart, .pm-banner, .pm-dl, .pm-meter, :where(.pm-score) > :where(.pm-score-label),
+    :where(.pm-code) :where(pre), :where(.pm-vlist) :where(.pm-vlist-row), :where(.pm-vlist) :where(.pm-vlist-empty),
+    :where(.pm-tour-card) :where(.pm-tour-text), :where(.pm-transfer) :where(.pm-transfer-head), .pm-editor-area,
+    :where(.pm-be-doc) :where(pre), :is(:where(.pm-be-doc) :where(figure)) :where(figcaption),
+    :where(.pm-be-doc) :where(table), .pm-message, .pm-composer, .pm-form-summary, .pm-bulk-count, .pm-status,
+    :where(.pm-result) :where(.pm-result-code),
+    :where(.pm-collapsible[data-preview]) :where(.pm-collapsible-trigger), .pm-consent,
+    :where(.pm-kanban) :where(.pm-kanban-heading), .pm-kanban-card, :where(.pm-site-nav) :where(a),
+    :where(.pm-site-points) > :where(li) > :where(p), .pm-announce, .pm-shell-command, .pm-facts, .pm-toc,
+    :where(.pm-feature) :where(p), :where(.pm-site-steps) :where(p), :where(.pm-stats) :where(dt),
+    :where(.pm-quote) :where(figcaption), .pm-site-footer, :where(:root[data-busy]:not([data-busy=""]))::after,
+    :where(.pm-ai-figure > figcaption), .pm-notify-item-title, .pm-notify-body,
+    .pm-crop-zoom) { font-size: var(--pm-font-size-sm); }
+  :where(:where(.pm-dialog, .pm-drawer) :where(h1, h2, .pm-dialog-title), .pm-pin-cell,
+    :where(.pm-editor-area) :where(h2), :where(.pm-be-doc) :where(h3)) { font-size: var(--pm-font-size-xl); }
+  :where(:where(.pm-search-trigger[data-size="xs"]), .pm-badge, :where(.pm-table) :where(th),
+    :where(.pm-field) :where(.pm-hint), :where(.pm-field) :where(.pm-error), .pm-input-counter, .pm-hint,
+    .pm-tab-count, :is(:where(.pm-menu) :where([role^="menuitem"], .pm-menu-item)) > :where(kbd, .pm-shortcut),
+    :where(.pm-popover.pm-mega) :where(.pm-mega-title),
+    :is(:where(.pm-popover.pm-mega) :where(.pm-mega-group a)) > :where(small),
+    :where(.pm-menu) :where(.pm-menu-label), .pm-kbd, .pm-separator, :where(.pm-tag[data-size="sm"]),
+    :where(.pm-timeline-item) :where(time, .pm-timeline-time), :where(.pm-pagination[data-size="sm"]),
+    :where(.pm-file) :where(.pm-file-meta), :where(.pm-option) :where(.pm-option-hint), .pm-listbox-group,
+    :where(.pm-calendar-grid th), .pm-command-description, .pm-command-group, .pm-command-meta, .pm-command-foot,
+    .pm-dt-group-count, .pm-dt-group-agg, .pm-dt-count, .pm-nav-count, .pm-chart-legend, .pm-chart-tip,
+    :where(.pm-image) :where(.pm-image-fallback), :where(.pm-code) :where(.pm-code-label),
+    :where(.pm-qr) :where(figcaption), :where(.pm-qr) :where(.pm-qr-error),
+    :where(.pm-signature) :where(.pm-signature-hint), :where(.pm-tour-card) :where(.pm-tour-count), .pm-picker-count,
+    :where(.pm-transfer) :where(.pm-transfer-count),
+    :is(:where(.pm-scheduler) :where(.pm-scheduler-day-head)) > :where(h3),
+    :where(.pm-scheduler) :where(.pm-scheduler-times > span),
+    :is(:where(.pm-scheduler) :where(.pm-scheduler-month)) > :where(.pm-scheduler-weekday),
+    :where(.pm-scheduler) :where(.pm-scheduler-more), :where(.pm-scheduler) :where(.pm-scheduler-empty),
+    :is(:where(.pm-be-doc) :where(pre)):where([data-lang])::after, .pm-be-foot, .pm-chat-day,
+    :where(.pm-message) :where(.pm-message-meta), :where(.pm-message) :where(.pm-message-status),
+    :where(.pm-countdown) :where(.pm-countdown-label), .pm-check-desc,
+    :where(.pm-marquee-view) :where(.pm-marquee-toggle), :where(.pm-compare) :where(.pm-compare-tag),
+    :where(.pm-phone):where([data-size="xs"]) :where(.pm-phone-country),
+    :where(.pm-consent) :where(.pm-consent-item p), :where(.pm-kanban) :where(.pm-kanban-count),
+    :where(.pm-kanban) :where(.pm-kanban-empty), :where(.pm-kanban-card) :where(.pm-kanban-text),
+    :where(.pm-kanban-card) :where(.pm-kanban-meta), .pm-window-bar,
+    :is(:where(.pm-toc) :where(a)):where([data-level="3"]), .pm-wizard-count, .pm-notify-day, .pm-notify-time,
+    .pm-crop-hint, .pm-zoom-bar) { font-size: var(--pm-font-size-xs); }
+  :where(.pm-status):where([data-size="sm"]) { font-size: var(--pm-font-size-xs); }
+  :where(.pm-input, .pm-select)[data-size="xs"] { font-size: var(--pm-font-size-xs); }
+  @container pm-table (width < 36rem) { :where(:is(:where(.pm-table-wrap) :where(.pm-table)) :where(td[data-label])::before) { font-size: var(--pm-font-size-xs); } }
+}

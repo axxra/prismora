@@ -23,7 +23,6 @@
     min-inline-size: var(--_s);
     block-size: var(--_s);
     padding-inline: 0.3em;
-    border-radius: var(--pm-radius-pill);
     background: var(--pm-tone-solid);
     color: var(--pm-tone-on-solid);
     /* A ring in the page colour separates the badge from what it sits on. */

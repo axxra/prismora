@@ -5,20 +5,17 @@
     --_hue: 0;
     position: relative;
     aspect-ratio: 4 / 3;
-    border-radius: var(--pm-radius-control);
     background:
       linear-gradient(to top, #000, transparent),
       linear-gradient(to right, #fff, hsl(calc(var(--_hue) * 1deg) 100% 50%));
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--pm-color-fg) 15%, transparent);
     touch-action: none;
-    cursor: crosshair;
   }
   :where(.pm-color-area-thumb) {
     position: absolute;
     inline-size: 1.125rem;
     block-size: 1.125rem;
     border: 2px solid #fff;
-    border-radius: 50%;
     box-shadow: 0 0 0 1px rgb(0 0 0 / 0.45), 0 1px 3px rgb(0 0 0 / 0.4);
     translate: -50% -50%;
     &:focus-visible { box-shadow: 0 0 0 1px rgb(0 0 0 / 0.45), 0 0 0 4px var(--pm-color-ring); }
@@ -30,11 +27,11 @@
     inline-size: 100%;
     block-size: 0.875rem;
     margin: 0;
-    border-radius: 999px;
+    border-radius: var(--pm-radius-full);
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--pm-color-fg) 15%, transparent);
     cursor: pointer;
-    &::-webkit-slider-thumb { appearance: none; inline-size: 1.125rem; block-size: 1.125rem; border: 2px solid #fff; border-radius: 50%; background: transparent; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.45), 0 1px 3px rgb(0 0 0 / 0.35); }
-    &::-moz-range-thumb { inline-size: 0.875rem; block-size: 0.875rem; border: 2px solid #fff; border-radius: 50%; background: transparent; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.45); }
+    &::-webkit-slider-thumb { appearance: none; inline-size: 1.125rem; block-size: 1.125rem; border: 2px solid #fff; background: transparent; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.45), 0 1px 3px rgb(0 0 0 / 0.35); }
+    &::-moz-range-thumb { inline-size: 0.875rem; block-size: 0.875rem; border: 2px solid #fff; background: transparent; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.45); }
   }
   :where(.pm-color-hue) { background: linear-gradient(to right in hsl longer hue, hsl(0 100% 50%), hsl(0 100% 50%)); }
   @supports not (background: linear-gradient(in hsl longer hue, red, red)) {

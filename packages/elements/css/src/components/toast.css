@@ -51,7 +51,7 @@
   }
   :where(.pm-toast[data-position$="start"]) { inset-inline: var(--_gap) auto; }
   :where(.pm-toast[data-position$="center"]) { inset-inline: 0; margin-inline: auto; }
-  :where(.pm-toast[data-swiping]) { transition: none; cursor: grabbing; }
+  :where(.pm-toast[data-swiping]) { transition: none; }
   :where(.pm-toast) > :where(.pm-toast-action) { grid-column: 2; justify-self: start; }
   :where(.pm-toast) > :where(.pm-toast-body[hidden]) { display: none; }
   :where(.pm-toast-spinner) {
@@ -60,7 +60,6 @@
     block-size: 1.05em;
     border: 2px solid color-mix(in oklab, currentColor 25%, transparent);
     border-block-start-color: currentColor;
-    border-radius: 50%;
     vertical-align: -0.15em;
     @media (prefers-reduced-motion: no-preference) { animation: pm-toast-spin 0.8s linear infinite; }
     @media (prefers-reduced-motion: reduce) { animation: pm-toast-spin 2.4s linear infinite; }

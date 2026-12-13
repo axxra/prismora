@@ -76,6 +76,14 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   a rule moved out of imports the sheet it moved to (`button.css` and `site.css` import `search-trigger.css`,
   `extras.css` imports `code.css`, `helpers.css` imports `sticky.css`), so importing the old path keeps styling every
   class it styled; a test holds every per-component sheet to what it styled at the last release.
+- Corners, shadows, transitions, cursors, control heights and font sizes are decided in `recipes.css` as well: each
+  recipe (control, field, surface, item, chip, overlay, indicator, type) lists the element rules that take its value,
+  and the build writes that value into each element's own rule, so an element's styles, their cascade and their size
+  stay what they were. A test keeps element sheets from writing one of these values a recipe gives; what they still
+  write of their own is counted, with the reason, and the count only falls. Round tracks and handles use
+  `--pm-radius-full` (as wide as before).
+- The shipped stylesheets are minified with Lightning CSS (no browser targets, so nothing is rewritten for older
+  browsers): `prismora.css` 52.7 KB and `core.css` 44.7 KB gzip, about 0.4 KB less each.
 - The types work in an app with the strictest settings (`exactOptionalPropertyTypes`,
   `noPropertyAccessFromIndexSignature`, `noUnusedLocals`, …): every optional property also takes `undefined`.
 

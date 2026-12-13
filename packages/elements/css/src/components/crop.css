@@ -5,9 +5,8 @@
   :where(.pm-crop-stage) { display: grid; place-items: center; min-block-size: 0; }
   :where(.pm-crop-frame) {
     position: relative; overflow: hidden; max-inline-size: 100%;
-    border-radius: var(--pm-radius-surface);
-    background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow);
-    cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+    background: var(--pm-sf-well);
+ touch-action: none; user-select: none; -webkit-user-select: none;
     &:active { cursor: grabbing; }
   }
   /* Physical left and top: the crop maths is in screen coordinates, the same in a right-to-left page. */
@@ -23,10 +22,10 @@
   }
   :where(.pm-crop-zoom) {
     display: flex; align-items: center; gap: var(--pm-space-3); margin-block-start: var(--pm-space-4);
-    font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium);
+ font-weight: var(--pm-font-weight-medium);
     & > :where(input) { flex: 1; min-inline-size: 0; }
   }
-  :where(.pm-crop-hint) { margin: var(--pm-space-2) 0 0; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); }
+  :where(.pm-crop-hint) { margin: var(--pm-space-2) 0 0; color: var(--pm-color-fg-muted); }
   /* The Crop button on a picture in the list. */
   :where(.pm-file-crop) { min-block-size: max(2rem, var(--pm-touch-min-sm, 0px)); }
   @media (forced-colors: active) { :where(.pm-crop-grid) { box-shadow: inset 0 0 0 2px CanvasText; background: none; } }

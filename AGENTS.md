@@ -162,6 +162,15 @@ A rule with no check is a bug: add the check, or the rule does not hold.
   declarations. `tools/build-css.ts` gives each element sheet only the recipe parts for its own classes, and fails on a
   part that no sheet has every class of. Check: `test/css/ratchet.test.ts` (the focus ring is declared only in
   `recipes.css`).
+- **Joined recipes for corners, shadows, transitions, cursors, control heights and font sizes.** The
+  `@layer pm.components` block of `recipes.css` lists, per value, the element rules that take it
+  (`:where(.pm-a, .pm-b)[data-open] { box-shadow: … }` is `:where(.pm-a)[data-open]` and `:where(.pm-b)[data-open]`);
+  the element sheets do not write it, and `tools/css-joined.ts` writes it at the start of each listed rule when the
+  build reads the sheet, so cascade and size are unchanged. An item that names no element rule, or more than one, fails
+  the build. Write such a value in an element sheet only for a reason the test knows (its own value, order with a
+  shorthand, after a nested rule, the first of a rule that has nothing else, a selector list, a shared selector, a comment with the
+  reason, an opt-in sheet). Check: `test/css/recipes.test.ts` (nothing joinable is written outside `recipes.css`; the
+  counts per sheet, property and reason in `recipe-allowlist.json` only fall).
 - **Token math lives in the document.** Shadow sheets read `var(--pm-…)` and never declare a parameter or a token
   worked out from one (custom properties inherit into shadow roots). Check: `test/budget/sheets.test.ts`.
 - **Common props.** `size` is a run of xs, sm, md, lg, xl; `variant` is the button's looks or a named layout;

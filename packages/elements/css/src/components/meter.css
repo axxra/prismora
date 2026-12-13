@@ -4,12 +4,12 @@
 @layer pm.components {
   :where(.pm-meter) {
     --_h: 0.5rem;
-    display: grid; gap: var(--pm-space-2); min-inline-size: 0; font-size: var(--pm-font-size-sm);
+    display: grid; gap: var(--pm-space-2); min-inline-size: 0;
     &:where([data-size="sm"]) { --_h: 0.25rem; }
     &:where([data-size="lg"]) { --_h: 0.75rem; }
     & :where(.pm-meter-head) { display: flex; justify-content: space-between; gap: var(--pm-space-3); color: var(--pm-color-fg); }
     & :where(.pm-meter-value) { color: var(--pm-color-fg-muted); font-variant-numeric: tabular-nums; }
-    & :where(.pm-meter-track) { position: relative; block-size: max(var(--_h), var(--pm-sf-track-min)); border-radius: 999px; background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); overflow: hidden; }
+    & :where(.pm-meter-track) { position: relative; block-size: max(var(--_h), var(--pm-sf-track-min)); background: var(--pm-sf-well); overflow: hidden; }
     & :where(.pm-meter-fill) {
       block-size: 100%; inline-size: var(--_pct, calc(var(--pm-value, 0) * 1%)); border-radius: inherit; background: var(--_fill, var(--pm-tone-solid));
       transition: inline-size var(--pm-duration-move) var(--pm-ease-standard);
@@ -55,15 +55,15 @@
     &:where([data-size="lg"]) { --_s: 7rem; }
     & > :where(.pm-score-value) {
       --pm-score-fill: var(--pm-value, 0);
-      position: relative; display: grid; place-items: center; inline-size: var(--_s); aspect-ratio: 1; border-radius: 50%;
+      position: relative; display: grid; place-items: center; inline-size: var(--_s); aspect-ratio: 1;
       color: var(--pm-tone-text); font-family: var(--pm-font-display); font-size: calc(var(--_s) * 0.29); font-weight: var(--pm-font-weight-bold); font-variant-numeric: tabular-nums;
       &::before {
-        content: ""; position: absolute; inset: 0; border-radius: 50%;
+        content: ""; position: absolute; inset: 0;
         background: conic-gradient(var(--pm-tone-solid) calc(var(--pm-score-fill) * 1%), var(--pm-sf-active) 0);
         mask: radial-gradient(farthest-side, transparent 78%, #000 80%);
       }
     }
-    & > :where(.pm-score-label) { color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); }
+    & > :where(.pm-score-label) { color: var(--pm-color-fg-muted); }
     @media (forced-colors: active) { & > :where(.pm-score-value)::before { background: conic-gradient(Highlight calc(var(--pm-score-fill) * 1%), Canvas 0); } }
   }
   @supports (animation-timeline: view()) {

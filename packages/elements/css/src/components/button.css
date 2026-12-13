@@ -17,7 +17,6 @@
     align-items: center;
     justify-content: center;
     gap: 0.5em;
-    min-block-size: var(--_h);
     min-inline-size: var(--_h);
     padding-inline: var(--_px);
     border: var(--pm-border-width, 1px) solid var(--_border);
@@ -31,12 +30,9 @@
     line-height: 1;
     white-space: nowrap;
     text-decoration: none;
-    cursor: pointer;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
     corner-shape: var(--pm-corner-control, squircle);
-    /* State and press (motion.css): no movement where motion is reduced. */
-    transition: var(--pm-transition-state), var(--pm-transition-press);
 
     @media (hover: hover) { &:hover:not(:disabled, [aria-disabled="true"]) { --_bg: var(--_bg-hover); } }
     &:active:not(:disabled, [aria-disabled="true"]) {
@@ -119,7 +115,6 @@
       block-size: 1.1em;
       border: 2px solid var(--_fg);
       border-inline-end-color: transparent;
-      border-radius: 50%;
       @media (prefers-reduced-motion: no-preference) {
         animation: pm-spin 0.7s linear infinite;
       }

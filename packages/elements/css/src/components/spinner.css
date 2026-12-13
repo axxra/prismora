@@ -6,7 +6,6 @@
     display: inline-block;
     inline-size: var(--_size);
     block-size: var(--_size);
-    border-radius: 50%;
     border: 2.5px solid color-mix(in oklab, var(--pm-tone-solid) 25%, transparent);
     border-block-start-color: var(--pm-tone-solid);
     animation: pm-spin 0.75s linear infinite;
