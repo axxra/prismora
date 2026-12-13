@@ -1,0 +1,30 @@
+/**
+ * Docs pages drawn from a file of the repository (CONTRIBUTING.md on /docs/contributing): every part of the file is
+ * drawn, and nothing of its Markdown is left as text.
+ */
+import { expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { MARKDOWN_PAGES, markdownBlocks } from '../src/lib/server/markdown';
+
+for (const [path, file] of Object.entries(MARKDOWN_PAGES)) {
+  test(`${path} is ${file}, with nothing of its Markdown left as text`, () => {
+    const markdown = readFileSync(join(import.meta.dir, '../../..', file), 'utf8');
+    const blocks = markdownBlocks(markdown);
+    const html = blocks.map((b) => (b.kind === 'html' ? b.html : '')).join('\n');
+    const code = blocks.flatMap((b) => (b.kind === 'code' ? [b.code] : []));
+    expect(html.match(/<h1>/g)?.length).toBe(1);
+    // Every heading, fence and table of the file is drawn as one.
+    expect(html.match(/<h[2-4] id="[a-z0-9-]+">/g)?.length).toBe(markdown.match(/^#{2,4} /gm)?.length);
+    expect(code.length * 2).toBe(markdown.match(/^```/gm)?.length);
+    expect(html.match(/<table/g)?.length ?? 0).toBe(markdown.match(/^\|[-| ]+\|$/gm)?.length ?? 0);
+    // Outside code, no Markdown is left: bold marks, links, fences, table rows.
+    const text = html.replace(/<code>[^<]*<\/code>/g, '');
+    expect(text).not.toMatch(/\*\*|\]\(|```|^\|/m);
+  });
+}
+
+test('the contributing page says what CI runs before a push', () => {
+  const code = markdownBlocks(readFileSync(join(import.meta.dir, '../../../CONTRIBUTING.md'), 'utf8')).flatMap((b) => (b.kind === 'code' ? [b.code] : []));
+  expect(code.join('\n')).toContain('bun run preflight');
+});

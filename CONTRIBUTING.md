@@ -7,11 +7,16 @@ Thank you for helping. This page is the short version; [AGENTS.md](AGENTS.md) is
 
 - **Report a bug**: open an [issue](https://github.com/axxra/prismora/issues/new/choose) with the smallest markup
   that shows it, the framework and the browser.
-- **Ask or propose**: use [Discussions](https://github.com/axxra/prismora/discussions). Questions go to Q&A, ideas
-  to Ideas. An idea that is accepted becomes an issue and a line in [ROADMAP.md](ROADMAP.md).
+- **Ask or propose**: use [Discussions](https://github.com/axxra/prismora/discussions). Questions go to
+  [Q&A](https://github.com/axxra/prismora/discussions/categories/q-a), ideas for an element, a template or an icon to
+  [Ideas](https://github.com/axxra/prismora/discussions/categories/ideas). An idea that is accepted becomes an issue
+  and a line in [ROADMAP.md](ROADMAP.md).
+- **Show what you built**: [Show and tell](https://github.com/axxra/prismora/discussions/categories/show-and-tell).
 - **Send a change**: small fixes can go straight to a pull request. For a new element, a new template or a change
   to a public API, open an issue first so the design is agreed before you write it.
-- **Security problems**: do not open an issue. See [SECURITY.md](SECURITY.md).
+- **Security problems**: never a public issue. Use the private
+  [advisory form](https://github.com/axxra/prismora/security/advisories/new); [SECURITY.md](SECURITY.md) has the
+  details.
 
 ## Set-up
 
@@ -80,8 +85,9 @@ A pull request is ready when:
   README, llms.txt or the element's JSDoc and demo), and a Migration note with its section in the
   [upgrade guide](apps/site/src/routes/docs/upgrading/+page.tsx). CI checks it; a line that needs no docs says why:
   `<!-- docs: none, <reason> -->`;
-- a size budget in `tests/budget.test.ts` or `tests/treeshake.test.ts` is only raised with a comment that names
-  what was added;
+- no recorded count or size budget (`tests/budget.test.ts`, `tests/treeshake.test.ts` and the others AGENTS.md
+  lists under "Counts only fall") was raised to make the change pass: make the change smaller. A lower number is
+  written down in the same pull request;
 - new elements follow "Component API contract" and "Tree-shaking architecture" in AGENTS.md.
 
 ## The foundation
@@ -116,6 +122,8 @@ A rule with no check is a bug: when you add a rule, add the test that fails with
 - **Every framework.** Elements are web components; nothing may depend on one framework. Wrappers are generated.
 - **Pay for what you use.** One element per module, no new runtime dependencies, shared code out of the base class.
 - **Plain words.** Documentation, messages and comments are written for a reader in a hurry.
+- **The platform first.** Native `<dialog>`, popover, form association and CSS before script; see
+  [browser support](https://www.prismora.design/docs/browser-support).
 
 ## Commits and releases
 
