@@ -35,3 +35,8 @@ describe(`per-component sheets keep what they styled at ${recorded.ref}`, () => 
     });
   }
 });
+
+test('a sheet is read as the build reads it: a brace in a string and a @position-try rule do not hide the classes after them', () => {
+  const css = '.pm-a::before { content: "{"; } @position-try --below { top: anchor(bottom); } .pm-b { color: red; } .pm-c { & .pm-d { color: red; } }';
+  expect(Object.fromEntries(classReach(css))).toEqual({ 'pm-a': 'own', 'pm-b': 'own', 'pm-c': 'own', 'pm-d': 'part' });
+});

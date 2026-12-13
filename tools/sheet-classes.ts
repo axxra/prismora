@@ -6,6 +6,7 @@
  * sheets against it.
  */
 import { $ } from 'bun';
+import { splitList, styleRules } from './css-rules';
 
 /**
  * How a sheet reaches a class: `own` when a rule is about the class alone (`.pm-x`, `:where(.pm-x):hover`), `part`
@@ -13,20 +14,6 @@ import { $ } from 'bun';
  */
 export type Reach = 'own' | 'part' | 'named';
 const RANK: Record<Reach, number> = { named: 0, part: 1, own: 2 };
-
-/** Split at top-level commas (not inside parentheses or brackets). */
-function splitList(s: string): string[] {
-  const out: string[] = [];
-  let depth = 0;
-  let cur = '';
-  for (const ch of s) {
-    if (ch === '(' || ch === '[') depth++;
-    else if (ch === ')' || ch === ']') depth--;
-    if (ch === ',' && depth === 0) { out.push(cur.trim()); cur = ''; } else cur += ch;
-  }
-  if (cur.trim()) out.push(cur.trim());
-  return out;
-}
 
 /** The compounds of a selector: split at combinators outside parentheses and brackets. */
 function compounds(s: string): string[] {
@@ -42,34 +29,11 @@ function compounds(s: string): string[] {
   return out;
 }
 
-/** Every style rule's selectors, nesting resolved (`&` and implicit descendants), at-rules passed through. */
-export function selectors(css: string): string[] {
-  const src = css.replace(/\/\*[\s\S]*?\*\//g, '');
-  const out: string[] = [];
-  const stack: (string[] | null)[] = [];
-  let buf = '';
-  let skip = 0;
-  for (const ch of src) {
-    if (ch === '{') {
-      const head = buf.trim();
-      buf = '';
-      if (skip || /^@(?:keyframes|font-face|property|counter-style|page)/.test(head)) { skip++; continue; }
-      if (head.startsWith('@')) { stack.push(stack.at(-1) ?? null); continue; }
-      const parent = stack.findLast((s) => s !== null) ?? null;
-      const items = splitList(head).flatMap((item) => {
-        if (!parent) return [item];
-        return parent.map((p) => (item.includes('&') ? item.replaceAll('&', `:is(${p})`) : `${p} ${item}`));
-      });
-      out.push(...items);
-      stack.push(items);
-    } else if (ch === '}') {
-      if (skip) skip--; else stack.pop();
-      buf = '';
-    } else if (ch === ';') buf = '';
-    else buf += ch;
-  }
-  return out;
-}
+/**
+ * Every style rule's selectors, nesting resolved (`&` and implicit descendants), at-rules passed through: the rules
+ * of css-rules.ts, which the build reads too (strings, comments and `@position-try` included).
+ */
+export const selectors = (css: string): string[] => styleRules(css).flatMap((r) => splitList(r.selector));
 
 /** The classes a stylesheet reaches, each with the strongest way it does. */
 export function classReach(css: string): Map<string, Reach> {

@@ -409,4 +409,8 @@ describe('one helper for each job', () => {
   test("the colour modes are MODES of theme-options.ts", () => {
     expect(filesWith("'light' \\| 'dark' \\| 'system'|'system' \\| 'light' \\| 'dark'|\\['light', 'dark', 'system'\\]|\\['system', 'light', 'dark'\\]"), 'Import MODES or ModePreference (packages/elements/src/theme-options.ts, re-exported by @prismora/elements/theme) instead of writing the modes out.').toEqual(['packages/elements/src/theme-options.ts']);
   });
+
+  test('stylesheets are read by tools/css-rules.ts', () => {
+    expect(filesWith('function splitList|function styleRules'), 'Import splitList / styleRules from tools/css-rules.ts instead of walking a stylesheet again.').toEqual(['tools/css-rules.ts']);
+  });
 });
