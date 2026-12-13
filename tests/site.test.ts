@@ -1650,7 +1650,7 @@ describe('docs navigation', () => {
     // A window short enough for the menu to scroll.
     const { page, errors, close } = await docs('/docs', { viewport: { width: 1440, height: 640 } });
     try {
-      expect((await menu(page)).groups.map((g) => g.length)).toEqual([2, 7, 8, 4]);
+      expect((await menu(page)).groups.map((g) => g.length)).toEqual([2, 8, 8, 4]);
       await page.evaluate(() => {
         const nav = document.getElementById('doc-menu')!;
         const count = { added: 0, removed: 0 };
@@ -1672,7 +1672,7 @@ describe('docs navigation', () => {
         const now = await menu(page);
         expect(new URL(page.url()).pathname).toBe(to);
         expect(now.current, `after ${to}: one current page`).toEqual([to]);
-        expect(now.groups.map((g) => g.length), `after ${to}`).toEqual([2, 7, 8, 4]);
+        expect(now.groups.map((g) => g.length), `after ${to}`).toEqual([2, 8, 8, 4]);
         expect(now.scrollTop, `after ${to}: the menu stays where it was`).toBe(96);
       }
       const rows = await page.evaluate(() => {
@@ -1680,7 +1680,7 @@ describe('docs navigation', () => {
         const now = [...document.querySelectorAll('#doc-menu .pm-nav-item')];
         return { ...(Reflect.get(window, '__rows') as { added: number; removed: number }), same: now.length === first.length && now.every((row, i) => row === first[i]), count: now.length };
       });
-      expect(rows, 'five navigations between docs pages').toEqual({ added: 0, removed: 0, same: true, count: 21 });
+      expect(rows, 'five navigations between docs pages').toEqual({ added: 0, removed: 0, same: true, count: 22 });
       const seen = await seenOn(page);
       expect(seen.starts, 'one navigation per click').toBe(5);
       expect(seen.mismatches).toEqual([]);
@@ -1837,8 +1837,8 @@ describe('docs navigation', () => {
         await frames(page);
         const now = await menu(page);
         expect(new URL(page.url()).pathname).toBe(to);
-        expect(now.groups.map((g) => g.length), `${to}: rows in each group`).toEqual([2, 7, 8, 4]);
-        expect(now.groups.map((g) => new Set(g).size), `${to}: destinations in each group`).toEqual([2, 7, 8, 4]);
+        expect(now.groups.map((g) => g.length), `${to}: rows in each group`).toEqual([2, 8, 8, 4]);
+        expect(now.groups.map((g) => new Set(g).size), `${to}: destinations in each group`).toEqual([2, 8, 8, 4]);
         expect(now.current, `${to}: one current page link`).toEqual([to]);
         expect((await seenOn(page)).starts, `${to}: one navigation per click`).toBe(n);
         // The islands that came with the page (the menu stays from page to page) were started once each too.
