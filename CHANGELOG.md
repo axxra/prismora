@@ -232,6 +232,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - `isCardNumber` (`@prismora/elements/utils/validate`): whether a card number can be one, by its Luhn check digit,
   13 to 19 digits with spaces or dashes between them. The checkout and billing templates check their card field with
   it ([utilities](https://www.prismora.design/components/utilities#h-validate)).
+- `formatDate` takes `Intl.DateTimeFormat` options as a fifth argument (`{ timeZone: 'UTC' }` writes a date-only
+  ISO string as that day wherever the reader is). The templates write every amount, date and count with
+  `formatCurrency`, `formatDate` and `formatNumber`, one money format per template, so the code an app gets shows how
+  ([utilities](https://www.prismora.design/components/utilities#h-format)).
 
 ### Page patterns without sizes of your own
 - Loading shapes for an article or a card: `.pm-skeleton` takes `data-shape="heading"` (a line at the title size,

@@ -2,6 +2,7 @@
  * Plans and prices of the pricing page. Replace `plans` with your own: the cards, the totals for a team size and
  * the comparison table are worked out from it, and the page and `behavior.ts` read nothing else.
  */
+import { formatCurrency } from '../../utils/format';
 export type Period = 'monthly' | 'yearly';
 
 export interface Plan {
@@ -39,7 +40,7 @@ export const plans: Plan[] = [
   },
 ];
 
-const money = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
+const money = (n: number) => formatCurrency(n, 'USD', 'en-US', { maximumFractionDigits: 0 });
 
 /** What a plan card shows for a billing period and a team size. */
 export function quote(plan: Plan, period: Period, seats: number): { price: string; unit: string; total: string } {

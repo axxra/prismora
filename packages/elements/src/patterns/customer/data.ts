@@ -3,6 +3,7 @@
  * the statistics, tab counts and filters are worked out from them, and the page and `behavior.ts` read nothing else.
  */
 import type { DataTableColumn } from '../../data-table/types';
+import { formatCurrency } from '../../utils/format';
 
 export type OrderStatus = 'Paid' | 'Shipped' | 'Pending' | 'Refunded';
 /** A type alias, not an interface: table rows must be assignable to a plain record. */
@@ -23,7 +24,7 @@ export const customer = {
   owner: 'Ada Lovelace',
 };
 
-const money = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
+const money = (n: number) => formatCurrency(n, 'USD', 'en-US', { maximumFractionDigits: 0 });
 
 const O = (n: number, date: string, status: OrderStatus, items: number, total: number): CustomerOrder => ({ id: `#${n}`, date, status, items, total });
 export const orders: CustomerOrder[] = [

@@ -430,4 +430,10 @@ describe('one helper for each job', () => {
   test('a card number is checked by isCardNumber of utils/validate', () => {
     expect(filesWith('n > 9 \\? n - 9'), 'Import isCardNumber from packages/elements/src/utils/validate.ts instead of a Luhn check of your own.').toEqual(['packages/elements/src/utils/validate.ts']);
   });
+
+  test('templates write money, dates and numbers with utils/format', () => {
+    const inTemplates = (pattern: string) => filesWith(pattern).filter((f) => f.startsWith('packages/elements/src/patterns/'));
+    // A data table's column formats its own cells (`formatOptions`); the settings page previews a reader's own choice.
+    expect(inTemplates("style: 'currency'|Intl\\.DateTimeFormat\\('en-[A-Z]+', \\{ dateStyle|toLocaleString\\("), 'Write money with formatCurrency, a date with formatDate and a number with formatNumber (packages/elements/src/utils/format.ts), once per template in its data.ts.').toEqual([]);
+  });
 });

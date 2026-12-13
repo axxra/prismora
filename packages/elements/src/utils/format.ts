@@ -37,11 +37,15 @@ export function formatDuration(seconds: number): string {
   if (first < 0) return '0s';
   return parts.slice(first, first + 2).filter(([n]) => n > 0).map(([n, u]) => `${n}${u}`).join(' ');
 }
-/** A date as "Dec 4, 2026" (`style`: `short`, `medium`, `long` or `full`; `time` adds the time). */
-export function formatDate(date: Date | string | number, style: 'short' | 'medium' | 'long' | 'full' = 'medium', locale?: string, time = false): string {
+/**
+ * A date as "Dec 4, 2026" (`style`: `short`, `medium`, `long` or `full`; `time` adds the time). `options` go to
+ * `Intl.DateTimeFormat` as well: `{ timeZone: 'UTC' }` writes a date-only ISO string (`'2026-12-04'`) as that day
+ * wherever the reader is.
+ */
+export function formatDate(date: Date | string | number, style: 'short' | 'medium' | 'long' | 'full' = 'medium', locale?: string, time = false, options: Intl.DateTimeFormatOptions = {}): string {
   const d = date instanceof Date ? date : new Date(date);
   if (Number.isNaN(d.getTime())) return '';
-  return new Intl.DateTimeFormat(loc(locale), time ? { dateStyle: style, timeStyle: 'short' } : { dateStyle: style }).format(d);
+  return new Intl.DateTimeFormat(loc(locale), { ...options, dateStyle: style, ...(time ? { timeStyle: 'short' } : {}) }).format(d);
 }
 /**
  * A moment as "3 minutes ago", "in 2 days", "yesterday" (`numeric: 'always'` says "1 day ago"). An invalid date

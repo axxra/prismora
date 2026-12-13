@@ -11,8 +11,9 @@ import type { PmFilterBar } from '../../components/filter-bar';
 import { toast } from '../../toast';
 import type { AuditEntry, AuditLogData } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
+import { formatDate } from '../../utils/format';
 
-const when = (iso: string) => new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(iso));
+const when = (iso: string) => formatDate(iso, 'medium', 'en-US', true, { timeZone: 'UTC' });
 
 export function setup(root: HTMLElement, data: AuditLogData): () => void {
   // The shell around the page: workspace switcher and command palette.

@@ -11,12 +11,10 @@ import type { PmDataTable } from '../../components/data-table';
 import type { PmDialog } from '../../components/dialog';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
-import type { Order, OrdersData } from './data';
+import { type Order, type OrdersData, day, money } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
 
 const TONES: Record<Order['status'], string> = { Paid: 'success', Shipped: 'info', Pending: 'warning', Refunded: 'neutral', Cancelled: 'danger' };
-const money = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
-const day = (iso: string) => new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(iso));
 
 export function setup(root: HTMLElement, data: OrdersData): () => void {
   // The shell around the page: workspace switcher and command palette.

@@ -2,6 +2,7 @@
  * Settings of the coming-soon page. Replace `join` with a request to your server and `launch` with your date:
  * the page and `behavior.ts` read nothing else.
  */
+import { formatNumber } from '../../utils/format';
 
 export const platforms = [
   { value: 'ios', label: 'iPhone' },
@@ -26,7 +27,7 @@ export const data = {
   launchText: 'Launching 1 March 2027',
   platforms,
   platform: 'both',
-  waiting: `${WAITING.toLocaleString('en-US')} people are on the list`,
+  waiting: `${formatNumber(WAITING, {}, 'en-US')} people are on the list`,
   points: [
     { icon: 'wifi-off', title: 'Works offline', text: 'Read and edit on a plane. It syncs when you land.' },
     { icon: 'bell', title: 'Only what matters', text: 'Mentions and due dates, not every change.' },

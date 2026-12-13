@@ -8,6 +8,7 @@
  */
 import { toast } from '../../toast';
 import { type ComingSoonData, join } from './data';
+import { formatNumber } from '../../utils/format';
 
 type Field = HTMLElement & { value: string; error?: string; focus(): void };
 
@@ -30,9 +31,9 @@ export function setup(root: HTMLElement, data: ComingSoonData): () => void {
     submit.loading = false;
     if (!ok) { email.error = `${address} is already on the list.`; email.focus(); return; }
     const phone = data.platforms.find((p) => p.value === (ref<Field>('platform').value || data.platform))?.label ?? '';
-    (ref('done') as HTMLElement & { description?: string }).description = `You are number ${place.toLocaleString('en-US')}. We write to ${address} when the ${phone === 'Both' ? 'apps are' : `${phone} app is`} ready.`;
+    ref<HTMLElement & { description?: string }>('done').description = `You are number ${formatNumber(place, {}, 'en-US')}. We write to ${address} when the ${phone === 'Both' ? 'apps are' : `${phone} app is`} ready.`;
     (ref('invite') as HTMLElement & { value: string }).value = `https://lumen.example/mobile?invite=${place}`;
-    ref('waiting').textContent = `${place.toLocaleString('en-US')} people are on the list`;
+    ref('waiting').textContent = `${formatNumber(place, {}, 'en-US')} people are on the list`;
     form.hidden = true;
     ref('done').hidden = false;
   }, on);

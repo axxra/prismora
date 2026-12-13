@@ -14,11 +14,12 @@ import { confirm } from '../../confirm';
 import { toast } from '../../toast';
 import { type BoardData, STAGE_LABEL, type Priority, type Stage, type TaskRow, rows, task } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
+import { formatDate } from '../../utils/format';
 
 type Task = BoardData['tasks'][number];
 type Valued = HTMLElement & { value: string };
 const PRIORITY_TONE: Record<Priority, string> = { High: 'danger', Medium: 'warning', Low: 'neutral' };
-const day = (iso: string) => new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(iso));
+const day = (iso: string) => formatDate(iso, 'medium', 'en-US', false, { timeZone: 'UTC' });
 
 export function setup(root: HTMLElement, data: BoardData): () => void {
   // The shell around the page: workspace switcher and command palette.

@@ -3,6 +3,7 @@
  * the period switch. The page and `behavior.ts` read nothing else.
  */
 import type { DataTableColumn } from '../../data-table/types';
+import { formatNumber } from '../../utils/format';
 
 export type PeriodId = '24h' | '7d' | '30d';
 export type Source = 'Search' | 'Direct' | 'Social' | 'Referral';
@@ -48,7 +49,7 @@ const series = (count: number, from: number, to: number, wobble: number, seed: n
     const noise = Math.sin((i + 1) * 12.9898 * seed) * 43758.5453;
     return Math.max(0, Math.round(from + (to - from) * t + (noise - Math.floor(noise) - 0.5) * wobble));
   });
-const number = (n: number) => new Intl.NumberFormat('en-US').format(Math.round(n));
+const number = (n: number) => formatNumber(Math.round(n), {}, 'en-US');
 
 const PAGES: [page: string, title: string, source: Source, weight: number, time: string, bounce: number][] = [
   ['/pricing', 'Pricing', 'Search', 100, '2m 40s', 31], ['/docs/getting-started', 'Getting started', 'Search', 73, '4m 05s', 22],

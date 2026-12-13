@@ -11,12 +11,11 @@ import type { PmDataTable } from '../../components/data-table';
 import type { PmDialog } from '../../components/dialog';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
-import { type ApiKey, type ApiKeysData, type Scope, keyRow } from './data';
+import { type ApiKey, type ApiKeysData, type Scope, day, keyRow } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
 
 type Field = HTMLElement & { value: string; error: string };
 const TONES: Record<ApiKey['status'], string> = { Active: 'success', 'Expires soon': 'warning', Expired: 'danger' };
-const day = (iso: string) => new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(iso));
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 
 /** A new secret: a readable prefix and 32 random hex characters. */

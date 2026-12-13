@@ -9,7 +9,7 @@
 import type { PmDialog } from '../../components/dialog';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
-import type { OrderDetailData } from './data';
+import { type OrderDetailData, money } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
 
 type Field = HTMLElement & { value: string; error?: string; checked?: boolean; focus(): void };
@@ -20,7 +20,6 @@ export function setup(root: HTMLElement, data: OrderDetailData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
   const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
-  const money = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
   const region = ref('region');
   const dialog = ref<PmDialog>('ship-dialog');
   let timer: ReturnType<typeof setTimeout> | undefined;

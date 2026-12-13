@@ -3,6 +3,7 @@
  * worked out from it, and the page and `behavior.ts` read nothing else.
  */
 import type { DataTableColumn } from '../../data-table/types';
+import { formatCurrency, formatDate } from '../../utils/format';
 
 export type OrderStatus = 'Paid' | 'Pending' | 'Shipped' | 'Refunded' | 'Cancelled';
 export type Channel = 'Web' | 'App' | 'Store';
@@ -53,7 +54,8 @@ function sampleOrders(count: number): Order[] {
 
 export const orders: Order[] = sampleOrders(48);
 
-const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+export const money = (n: number, digits = 2) => formatCurrency(n, 'USD', 'en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+export const day = (iso: string) => formatDate(iso, 'medium', 'en-US', false, { timeZone: 'UTC' });
 const count = (status: OrderStatus) => orders.filter((o) => o.status === status).length;
 const revenue = orders.filter((o) => o.status === 'Paid' || o.status === 'Shipped').reduce((sum, o) => sum + o.total, 0);
 
@@ -69,7 +71,7 @@ const columns: DataTableColumn<Order>[] = [
 
 const stats: Stat[] = [
   { label: 'Orders', value: String(orders.length), delta: '+8.1%', trend: 'up', icon: 'box', note: 'last 60 days', inverse: false },
-  { label: 'Revenue', value: money(revenue), delta: '+12.4%', trend: 'up', icon: 'wallet', note: 'paid and shipped', inverse: false },
+  { label: 'Revenue', value: money(revenue, 0), delta: '+12.4%', trend: 'up', icon: 'wallet', note: 'paid and shipped', inverse: false },
   { label: 'To fulfil', value: String(count('Pending') + count('Paid')), delta: `${count('Pending')} unpaid`, trend: 'neutral', icon: 'clock', note: 'waiting for you', inverse: false },
   { label: 'Refund rate', value: `${((count('Refunded') / orders.length) * 100).toFixed(1)}%`, delta: '-0.3 pt', trend: 'down', icon: 'rotate-ccw', note: 'of all orders', inverse: true },
 ];

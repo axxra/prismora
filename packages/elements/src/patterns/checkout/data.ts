@@ -3,6 +3,7 @@
  * and `pay` with your payment provider: the page and `behavior.ts` read nothing else. Card numbers never belong
  * in your own code: use your provider's fields in a real store.
  */
+import { formatCurrency } from '../../utils/format';
 
 export const lines = [
   { id: 'backpack', name: 'Field backpack', variant: 'Violet, 24 L, 1 piece', price: 129, quantity: 1, icon: 'backpack', tone: 'accent' },
@@ -22,7 +23,7 @@ export const countries = [
   { value: 'US', label: 'United States' },
 ];
 
-export const money = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
+export const money = (n: number) => formatCurrency(n, 'USD', 'en-US');
 const subtotal = lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
 
 /** What the summary shows for a delivery choice. */

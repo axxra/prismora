@@ -3,6 +3,7 @@
  * days, the spending by category and every amount on the page are worked out from them, and the page and
  * `behavior.ts` read nothing else. Amounts are numbers (negative: money out); `money()` writes them.
  */
+import { formatCurrency } from '../../utils/format';
 
 export type Tone = 'accent' | 'secondary' | 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 
@@ -21,9 +22,8 @@ export interface Transaction {
 }
 
 export const CURRENCY = 'USD';
-const formatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: CURRENCY });
 /** An amount as text, with its sign for money in and out ("+$12.00", "−$4.50"). */
-export const money = (n: number, signed = false) => `${signed ? (n < 0 ? '−' : '+') : ''}${formatter.format(Math.abs(n))}`;
+export const money = (n: number, signed = false) => `${signed ? (n < 0 ? '−' : '+') : ''}${formatCurrency(Math.abs(n), CURRENCY, 'en-US')}`;
 
 export const cards: PayCard[] = [
   { id: 'everyday', name: 'Everyday', last4: '4821', expires: '09/29', network: 'Visa', frozen: false },

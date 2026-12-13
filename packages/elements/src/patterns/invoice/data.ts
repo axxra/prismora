@@ -3,6 +3,7 @@
  * downloaded copy are worked out from it, and the page and `behavior.ts` read nothing else.
  */
 import type { TableColumn } from '../../table-core';
+import { formatCurrency } from '../../utils/format';
 
 /** One line of the invoice. A type alias, not an interface: table rows must be assignable to a plain record. */
 export type Line = { description: string; quantity: number; unit: number; amount: number };
@@ -20,7 +21,7 @@ const taxRate = 0.2;
 const subtotal = lines.reduce((sum, l) => sum + l.amount, 0);
 const tax = Math.round(subtotal * taxRate * 100) / 100;
 const total = subtotal + tax;
-const money = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
+export const money = (n: number) => formatCurrency(n, 'USD', 'en-US');
 
 const columns: TableColumn<Line>[] = [
   { key: 'description', label: 'Description', stack: 'title' },

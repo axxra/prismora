@@ -11,10 +11,11 @@ import type { PmDataTable } from '../../components/data-table';
 import { toast } from '../../toast';
 import { type Message, type Ticket, type TicketsData, threadOf } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
+import { formatDate } from '../../utils/format';
 
 type Field = HTMLElement & { value: string };
 const clock = () => new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(new Date());
-const when = (iso: string) => new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
+const when = (iso: string) => formatDate(iso, 'medium', 'en-US', true);
 const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
 export function setup(root: HTMLElement, data: TicketsData): () => void {

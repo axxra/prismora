@@ -30,6 +30,9 @@ describe('format', () => {
   test('dates, relative time and lists; a bad date is empty text, not "Invalid Date"', () => {
     expect(formatDate('2026-12-04T10:00:00Z', 'medium', 'en-US')).toBe('Dec 4, 2026');
     expect(formatDate('nope')).toBe('');
+    // A date-only ISO string is that day wherever the reader is, with the time zone it was written in.
+    expect(formatDate('2026-12-04', 'medium', 'en-US', false, { timeZone: 'UTC' })).toBe('Dec 4, 2026');
+    expect(formatDate('2026-12-04T10:00:00Z', 'medium', 'en-US', true, { timeZone: 'UTC' })).toBe('Dec 4, 2026, 10:00 AM');
     const now = new Date('2026-12-04T12:00:00Z');
     expect(formatRelative('2026-12-04T11:57:00Z', now, 'en-US')).toBe('3 minutes ago');
     expect(formatRelative('2026-12-06T12:00:00Z', now, 'en-US')).toBe('in 2 days');

@@ -13,8 +13,9 @@ import type { PmDialog } from '../../components/dialog';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
 import { downloadFile } from '../../utils/download';
-import { type BillingData, type Invoice, type Period, cost, invoiceText } from './data';
+import { type BillingData, type Invoice, type Period, cost, invoiceText, money } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
+import { formatDate } from '../../utils/format';
 
 type Field = HTMLElement & { value: string; error?: string; focus(): void };
 
@@ -25,7 +26,6 @@ export function setup(root: HTMLElement, data: BillingData): () => void {
   const on = { signal: off.signal };
   const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
   const dialog = (name: string) => ref<PmDialog>(`${name}-dialog`);
-  const money = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
 
   /* ---- Plan: the price follows the plan, the period and the seats ---- */
   let plan = data.plans.find((p) => p.value === data.subscription.plan)!;
@@ -107,7 +107,7 @@ export function setup(root: HTMLElement, data: BillingData): () => void {
   const showInvoice = () => {
     if (!open) return;
     ref('invoice-id').textContent = open.id;
-    ref('invoice-date').textContent = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long' }).format(new Date(`${open.date}T00:00:00`));
+    ref('invoice-date').textContent = formatDate(`${open.date}T00:00:00`, 'long', 'en-GB');
     ref('invoice-period').textContent = open.period;
     ref('invoice-amount').textContent = money(open.amount);
     Object.assign(ref('invoice-status'), { tone: open.status === 'Paid' ? 'success' : open.status === 'Due' ? 'warning' : 'neutral', textContent: open.status });

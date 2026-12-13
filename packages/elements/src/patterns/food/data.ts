@@ -3,6 +3,7 @@
  * returns: the cart, the totals and the delivery time are worked out from them by `totals`, and the page and
  * `behavior.ts` read nothing else. Replace the `.pm-art` placeholders with photos of the dishes.
  */
+import { formatCurrency } from '../../utils/format';
 
 export interface Dish {
   id: string;
@@ -38,7 +39,7 @@ export const sections: Section[] = [
 /** Delivery fee, service share, smallest order and the time each way of getting the food takes. */
 export const fees = { delivery: 2.99, service: 0.05, minimum: 12, deliveryTime: '25–35 min', pickupTime: '15 min' };
 
-export const money = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
+export const money = (n: number) => formatCurrency(n, 'USD', 'en-US');
 export const dishById = (id: string) => sections.flatMap((s) => s.dishes).find((d) => d.id === id);
 
 /** Everything the cart sheet and the cart button show, from the quantities and the way of getting the food. */

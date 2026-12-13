@@ -9,7 +9,7 @@
 import type { PmDialog } from '../../components/dialog';
 import { toast } from '../../toast';
 import { downloadFile } from '../../utils/download';
-import { type InvoiceData, invoiceText } from './data';
+import { type InvoiceData, invoiceText, money } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
 
 type Field = HTMLElement & { value: string; error?: string; checked?: boolean; focus(): void };
@@ -56,7 +56,7 @@ export function setup(root: HTMLElement, data: InvoiceData): () => void {
       paid = true;
       ref('status').textContent = 'Paid';
       ref('status').setAttribute('tone', 'success');
-      ref('due').textContent = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(0);
+      ref('due').textContent = money(0);
       ref('paid').hidden = false;
       ref('mark-paid').hidden = true;
       toast({ title: `Invoice ${data.invoice.number} marked as paid`, tone: 'success' });

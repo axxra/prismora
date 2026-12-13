@@ -3,6 +3,7 @@
  * each choice of the period switch: the page and `behavior.ts` read nothing else.
  */
 import type { ChartSeries } from '../../chart/types';
+import { formatCurrency, formatNumber } from '../../utils/format';
 
 export type PeriodId = '30d' | '90d' | '12m';
 
@@ -31,7 +32,7 @@ export const HOURS = ['0–4', '4–8', '8–12', '12–16', '16–20', '20–24
 export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export const CHANNELS = ['Web', 'App', 'Marketplace', 'Store'];
 
-const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+const money = (n: number) => formatCurrency(n, 'USD', 'en-US', { maximumFractionDigits: 0 });
 /** A week of orders by time of day, scaled for the period: the same shape (busy at lunch and in the evening). */
 const heat = (scale: number) => [
   [2, 5, 18, 22, 19, 9], [2, 6, 20, 24, 21, 10], [1, 5, 19, 23, 22, 11], [2, 6, 21, 25, 24, 12],
@@ -45,7 +46,7 @@ function period(label: string, summary: string, labels: string[], revenue: numbe
   const orders = funnel[4]!;
   const kpis: Kpi[] = [
     { id: 'revenue', label: 'Revenue', value: money(total), delta: deltas[0], trend: 'up', icon: 'wallet', note: label.toLowerCase(), inverse: false },
-    { id: 'orders', label: 'Orders', value: orders.toLocaleString('en-US'), delta: deltas[1], trend: 'up', icon: 'box', note: 'paid', inverse: false },
+    { id: 'orders', label: 'Orders', value: formatNumber(orders, {}, 'en-US'), delta: deltas[1], trend: 'up', icon: 'box', note: 'paid', inverse: false },
     { id: 'conversion', label: 'Conversion', value: `${((orders / visits) * 100).toFixed(1)}%`, delta: deltas[2], trend: deltas[2].startsWith('-') ? 'down' : 'up', icon: 'target', note: 'visit to payment', inverse: false },
     { id: 'aov', label: 'Average order', value: money(total / orders), delta: deltas[3], trend: deltas[3].startsWith('-') ? 'down' : 'up', icon: 'shopping-cart', note: 'per paid order', inverse: false },
   ];

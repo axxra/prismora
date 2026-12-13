@@ -3,6 +3,7 @@
  * the storage meter and both views are worked out from them, and the page and `behavior.ts` read nothing else.
  */
 import type { DataTableColumn } from '../../data-table/types';
+import { formatDate } from '../../utils/format';
 
 export type FileKind = 'Folder' | 'Document' | 'Image' | 'Spreadsheet' | 'Video' | 'PDF';
 
@@ -54,7 +55,7 @@ export function bytes(n: number): string {
   while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
   return i ? `${n.toFixed(n < 10 ? 1 : 0)} ${units[i]}` : `${n} ${units[0]}`;
 }
-const day = (iso: string) => new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(iso));
+const day = (iso: string) => formatDate(iso, 'medium', 'en-US', false, { timeZone: 'UTC' });
 
 /** What one folder holds, folders first, each group by name. */
 export function entries(folder: string, allFolders: Folder[], allFiles: StoredFile[]): Entry[] {
