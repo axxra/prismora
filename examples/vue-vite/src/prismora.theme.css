@@ -108,6 +108,8 @@
     --pm-icon-md: calc(var(--pm-icon-base, 1rem) * 1.25);
     --pm-icon-lg: calc(var(--pm-icon-base, 1rem) * 1.5);
     --pm-icon-tile: calc(var(--pm-icon-base, 1rem) * 2.5);
+    --pm-ring: var(--pm-ring-width, 2px) solid var(--pm-color-ring);
+    --pm-ring-inset: calc(-1 * var(--pm-ring-width, 2px));
     --pm-duration-instant: calc(50ms * var(--pm-motion-scale, 1));
     --pm-duration-fast: calc(120ms * var(--pm-motion-scale, 1));
     --pm-duration-normal: calc(200ms * var(--pm-motion-scale, 1));
@@ -430,6 +432,8 @@
     --pm-icon-md: calc(var(--pm-icon-base, 1rem) * 1.25);
     --pm-icon-lg: calc(var(--pm-icon-base, 1rem) * 1.5);
     --pm-icon-tile: calc(var(--pm-icon-base, 1rem) * 2.5);
+    --pm-ring: var(--pm-ring-width, 2px) solid var(--pm-color-ring);
+    --pm-ring-inset: calc(-1 * var(--pm-ring-width, 2px));
     --pm-duration-instant: calc(50ms * var(--pm-motion-scale, 1));
     --pm-duration-fast: calc(120ms * var(--pm-motion-scale, 1));
     --pm-duration-normal: calc(200ms * var(--pm-motion-scale, 1));

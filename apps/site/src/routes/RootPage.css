@@ -13,7 +13,7 @@
   @media (hover: hover) { :is(:scope, :scope *):is(.chip:hover) { background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); } }
   :is(:scope, :scope *):is(.sizes td:last-child) { text-align: end; font-variant-numeric: tabular-nums; }
   :is(:scope, :scope *):is(.icon-wall) { --pm-grid-min: 3.25rem; --pm-gap: var(--pm-space-2); }
-  :is(:scope, :scope *):is(.icon-wall li) { display: grid; place-items: center; aspect-ratio: 1; border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-md); color: var(--pm-color-fg); background: var(--pm-sf-raise-bg); box-shadow: var(--pm-sf-raise); }
+  :is(:scope, :scope *):is(.icon-wall li) { --pm-icon-size: var(--pm-icon-md); display: grid; place-items: center; aspect-ratio: 1; border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-md); color: var(--pm-color-fg); background: var(--pm-sf-raise-bg); box-shadow: var(--pm-sf-raise); }
   :is(:scope, :scope *):is(.icon-wall li:hover) { color: var(--pm-color-accent-text); border-color: var(--pm-color-accent-border); }
   :is(:scope, :scope *):is(.hero) { padding-block: var(--pm-space-20) var(--pm-space-16); overflow: clip; }
   :is(:scope, :scope *):is(.hero-grid) { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: var(--pm-space-10); align-items: center; }

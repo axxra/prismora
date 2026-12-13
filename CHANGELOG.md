@@ -210,6 +210,17 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - An icon written as the svg itself (`<svg class="pm-icon">`, as `icon()` from `@prismora/icons` writes it) is on the
   icon scale and reads `--pm-icon-stroke`, whatever its `width`, `height` and `stroke-width` attributes say. A `size`
   given to `icon()` holds over the scale (it writes `--pm-icon-size`).
+- `.pm-shell` on `<body>`: the page is a column, `main` takes the rest of the window and never scrolls sideways, and a
+  link to an id lands below a sticky header (`--pm-header-height`).
+- `data-page-transition` on `<html>`: on a page change `main` fades out and the new one rises in, with the motion
+  vocabulary's times and easing, while the site header and the docs' or app's side list stay where they are. Nothing
+  moves when reduced motion is asked for.
+- Busy: `aria-busy="true"` on `main` or on a `[data-busy-region]`, or `data-busy` on `<html>`, dims what is loading after
+  a short wait and keeps the pointer off it; `data-busy="Still loading…"` adds a note in the corner if the wait is long.
+- Docs: the article's head block, an alert under it, the pager and a button after the pager keep one rhythm, and the
+  version picker at the top of the page list is as wide as the list. A `.pm-table` header row with nothing in it (a
+  Markdown table without titles) is not drawn.
+- `.pm-art[data-size="xs"]`: a small tile as tall as a control.
 
 ### Fixes
 - A dialog's or drawer's footer never gives up height to a long body and stays above what the body scrolls, so its

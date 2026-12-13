@@ -59,7 +59,8 @@ export interface SavedTheme { name: string; config: ThemeConfig }
 /** A theme a change replaced, and when (History). */
 export interface PastTheme { at: number; config: ThemeConfig }
 
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+/** A plain object (not null, not an array). */
+export const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 /** A theme config as the generator stores it: an object of options (each is optional). */
 export const isThemeConfig = (v: unknown): v is ThemeConfig => isRecord(v);
 export const isSavedTheme = (v: unknown): v is SavedTheme => isRecord(v) && typeof v.name === 'string' && isThemeConfig(v.config);

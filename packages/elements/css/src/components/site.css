@@ -257,6 +257,17 @@
     & :where(.pm-docs-nav, .pm-docs-toc) { display: none; }
     & :where(.pm-docs-main) { min-inline-size: 0; max-inline-size: var(--pm-docs-measure, 48rem); }
   }
+  /* The article's own parts keep one rhythm: the head block, an alert under it, the pager at the end and a button
+     after the pager. The version picker at the top of the page list is as wide as the list. */
+  :where(.pm-docs-main) {
+    & > :where(.pm-page-header, header) { margin-block-end: var(--pm-space-8); }
+    & > :where(.pm-alert) { margin-block: var(--pm-space-6); }
+    & > :where(.pm-pager) { margin-block-start: var(--pm-space-12); }
+    & > :where(.pm-pager) + :where(.pm-button, pm-button, .pm-cluster) { margin-block-start: var(--pm-space-6); }
+  }
+  :where(.pm-docs-nav) > :where(.pm-select, select, pm-select, .pm-field) {
+    display: block; inline-size: 100%; margin-block-end: var(--pm-space-4);
+  }
   @media (width < 50rem) {
     :where(.pm-docs):has(.pm-fab.pm-docs-open) { padding-block-end: calc(var(--pm-space-16) + var(--pm-space-8)); }
   }
@@ -335,6 +346,7 @@
     background: linear-gradient(135deg in oklch, var(--pm-tone-soft, var(--pm-color-accent-soft)), color-mix(in oklab, var(--pm-tone-solid, var(--pm-color-accent-solid)) 30%, var(--pm-sf-opaque)));
     color: var(--pm-tone-text, var(--pm-color-accent-text)); font-size: 5rem;
     &:where([data-size="sm"]) { flex: none; inline-size: 4rem; aspect-ratio: 1; border-radius: var(--pm-radius-md); /* radius: a tile */ font-size: 1.5rem; }
+    &:where([data-size="xs"]) { flex: none; inline-size: var(--pm-control-height-md); aspect-ratio: 1; border-radius: var(--pm-radius-sm); /* radius: a small tile, as tall as a control */ font-size: var(--pm-font-size-md); }
   }
 
   /* ---------- Logos: muted wordmarks in a row (or inside pm-marquee) ---------- */
@@ -445,4 +457,51 @@
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pm-space-3);
     padding-block-start: var(--pm-space-6); border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border); color: var(--pm-color-fg-muted);
   }
+
+  /* ---------- Page shell: the page is a column, main takes the rest of the window ----------
+     <body class="pm-shell"><header class="pm-site-header">…</header><main>…</main><footer>…</footer></body>
+     The footer sits at the bottom of a short page, main never scrolls sideways (a wide table or code block scrolls
+     inside itself), and a link to an id lands below a sticky header: set --pm-header-height to its height. */
+  :where(.pm-shell) { display: flex; flex-direction: column; min-block-size: 100dvh; margin: 0; }
+  :where(.pm-shell) > :where(main) { flex: 1 0 auto; min-inline-size: 0; overflow-x: clip; }
+  :where(:root:has(> .pm-shell)) { scroll-padding-block-start: calc(var(--pm-header-height, 4rem) + var(--pm-space-4)); }
+
+  /* ---------- Page changes: main moves, the header and a side list stay where they are ----------
+     <html data-page-transition> names main, the site header and the docs' or app's side list for view transitions
+     (your router's document.startViewTransition, viewTransition(), or @view-transition { navigation: auto } between
+     documents). The old main fades out and the new one rises in with the motion vocabulary's times and easing;
+     the header and the side list do not move. Nothing moves when reduced motion is asked for. */
+  @media (prefers-reduced-motion: no-preference) {
+    :where(:root[data-page-transition]) {
+      & :where(main) { view-transition-name: pm-main; }
+      & :where(.pm-site-header) { view-transition-name: pm-header; }
+      & :where(.pm-docs-nav, .pm-app-side) { view-transition-name: pm-side; }
+    }
+    ::view-transition-group(pm-header), ::view-transition-group(pm-side) { animation: none; }
+    :root:where([data-page-transition])::view-transition-old(pm-main) {
+      animation: pm-page-out var(--pm-duration-normal) var(--pm-ease-accelerate) both;
+    }
+    :root:where([data-page-transition])::view-transition-new(pm-main) {
+      --pm-page-from: 0 var(--pm-enter-distance, 0.5rem);
+      animation: pm-page-in var(--pm-duration-moderate) var(--pm-ease-decelerate) both;
+    }
+  }
+
+  /* ---------- Busy: the page or a region is loading what comes next ----------
+     aria-busy="true" on main or on a [data-busy-region] dims it after a short wait (a quick load does not flicker)
+     and keeps the pointer off it; data-busy on <html> does that to main and shows the progress cursor. A value
+     (data-busy="Still loading…") is a note in the corner, shown only if the wait is long. */
+  :where(main[aria-busy="true"], [data-busy-region][aria-busy="true"], :root[data-busy] main) {
+    pointer-events: none;
+    animation: pm-busy-dim var(--pm-duration-normal) var(--pm-ease-standard) var(--pm-duration-slow) both;
+  }
+  @keyframes pm-busy-dim { to { opacity: 0.6; } }
+  :where(:root[data-busy]) { cursor: progress; }
+  :where(:root[data-busy]:not([data-busy=""]))::after {
+    content: attr(data-busy); position: fixed; inset: auto var(--pm-space-4) var(--pm-space-4) auto; z-index: var(--pm-z-toast);
+    padding: var(--pm-space-2) var(--pm-space-3); border-radius: var(--pm-radius-chip); background: var(--pm-sf-float-bg);
+    box-shadow: var(--pm-sf-float-shadow); font-size: var(--pm-font-size-sm);
+    animation: pm-busy-note 0s calc(var(--pm-duration-slower) * 4) both;
+  }
+  @keyframes pm-busy-note { from { visibility: hidden; } }
 }

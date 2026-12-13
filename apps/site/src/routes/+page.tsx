@@ -38,7 +38,7 @@ export const loader = () => ({
   components: top.length,
   byCategory: CATEGORIES.map((c) => ({ c: c as string, items: top.filter((e) => e.category === c).map((e) => e.tag) })),
   icons: ICON_NAMES.length,
-  showcase: SHOWCASE_ICONS.map((name) => ({ name, svg: icon(iconByName(name), { label: name, size: 22 }) })),
+  showcase: SHOWCASE_ICONS.map((name) => ({ name, svg: icon(iconByName(name), { label: name }) })),
 });
 
 type PageData = ReturnType<typeof loader>

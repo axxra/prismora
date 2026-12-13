@@ -52,6 +52,7 @@
   }
   :where(.pm-table-wrap) :where(.pm-table) {
     & :where(thead) { position: sticky; inset-block-start: 0; z-index: 3; }
+    & :where(thead tr:not(:has(> :not(:empty)))) { display: none; }
     /* Opaque under the quiet fill: rows scroll under a sticky header, and that fill is see-through on some surfaces.
        The fill reaches under the cell's borders too: a see-through border (the engraved line on neumorphic) would
        otherwise show the rows passing beneath as a 1px line while they scroll. */

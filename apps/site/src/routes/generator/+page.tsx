@@ -20,7 +20,7 @@ import { bookmarkPlus, link as linkIcon, palette, sparkles, undo2, x } from '#li
 import type { StyleColor, StyleControl, StyleGroup } from '@prismora/elements/theme'
 import {
     COMPONENT_DEFAULTS, DEFAULT_CONFIG, FONT_STACKS, HARMONIES, PIN_ROLES, PRESETS, STATUS, SURFACES, radiusLabel,
-    aiPrompt, audit, autoFix, clean, previewCss, randomize, toHexSafe, type Locks,
+    aiPrompt, audit, autoFix, clean, isRecord, previewCss, randomize, toHexSafe, type Locks,
     type PastTheme, type SavedTheme, isPastTheme, isSavedTheme, isThemeConfig, storedJson,
   } from '#lib/generator/model.ts'
 import { Raw } from '#lib/components/Raw.tsx'
@@ -183,10 +183,19 @@ export default function GeneratorPage() {
       config.value.status ??= {};
       setPath(config.value.status as Record<string, unknown>, role, v);
     }
+    // The panel offers every element's props by name, so it reads and writes the typed defaults as records.
     function setDefault(component: string, prop: string, v: string) {
-      config.value.components ??= {};
-      config.value.components[component] ??= {};
-      setPath(config.value.components[component] as Record<string, unknown>, prop, v);
+      const all: Record<string, unknown> = (config.value.components ??= {});
+      const own = all[component];
+      const props: Record<string, unknown> = isRecord(own) ? own : {};
+      all[component] = props;
+      setPath(props, prop, v);
+    }
+    function defaultValue(component: string, prop: string): string {
+      const all: Record<string, unknown> = config.value.components ?? {};
+      const own = all[component];
+      const v = isRecord(own) ? own[prop] : undefined;
+      return typeof v === 'string' ? v : '';
     }
 
     // Named themes
@@ -393,7 +402,7 @@ Apply to{' '}
 <details class="pm-accordion-item"><summary>Component defaults</summary>
 <div class="sec"><p class="pm-text-xs pm-muted">Default props for every instance; explicit attributes still win.</p>
 {each(COMPONENT_DEFAULTS, (d) => (<><div class="pm-field"><label for={`cd-${d.component}-${d.prop}`}>{d.component}{' '}·{' '}{d.prop}</label>
-<select class="pm-select" id={`cd-${d.component}-${d.prop}`} data-size="sm" value={config.value.components?.[d.component]?.[d.prop] ?? ''} onChange={(e) => setDefault(d.component, d.prop, (e.currentTarget as HTMLInputElement).value)}><option value="">default</option>{each(d.values, (v) => (<><option value={v}>{v}</option></>))}</select></div></>))}</div></details>
+<select class="pm-select" id={`cd-${d.component}-${d.prop}`} data-size="sm" value={defaultValue(d.component, d.prop)} onChange={(e) => setDefault(d.component, d.prop, (e.currentTarget as HTMLInputElement).value)}><option value="">default</option>{each(d.values, (v) => (<><option value={v}>{v}</option></>))}</select></div></>))}</div></details>
 <details class="pm-accordion-item"><summary>Presets</summary>
 <div class="sec"><div class="presets">{each(PRESETS, (p) => (<><button class="pm-card preset" type="button" data-size="sm" data-interactive onClick={() => loadPreset(p.config)}><span class="dots"><i style={`background: ${toHexSafe(p.config.seed)}`}></i><i style={`background: ${toHexSafe(p.config.secondary as string | undefined, toHexSafe(p.config.seed))}`}></i></span>{' '}
 {p.name}<span class="pm-text-xs pm-muted">{p.config.surface}</span></button></>))}</div>
