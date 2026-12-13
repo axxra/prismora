@@ -16,4 +16,10 @@
   :is(:scope, :scope *):is(.color-row .back) { margin-block-end: var(--pm-space-2); }
   :is(:scope, :scope *):is(.style-controls + .style-controls) { margin-block-start: var(--pm-space-2); }
   :is(:scope, :scope *):is(.back) { flex: none; }
+  /* The owner's own rows (a switch beside the sliders): the same type as a slider's label. */
+  :is(:scope, :scope *):is(.tune-toggle) { display: flex; align-items: center; gap: var(--pm-space-3); font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium); }
+  :is(:scope, :scope *):is(.tune-toggle > span) { display: grid; gap: var(--pm-space-0-5); }
+  :is(:scope, :scope *):is(.tune-toggle small) { font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-regular, 400); }
+  /* A reset that is not needed keeps its place, so the value does not move when it comes. */
+  :is(:scope, :scope *):is(.tune-head .back[hidden]) { display: inline-flex; visibility: hidden; }
 }

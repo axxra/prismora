@@ -74,7 +74,11 @@ export default defineConfig({
   // every element that opens and closes shares: its four events, the close that waits for the exit, an open that
   // turns a close back), the transition properties in the styles of every overlay and region, the Transitions page
   // with every choice live on every element, and the choice in the tuning panel.
-  budgets: { clientJs: 1025, css: 24 },
+  // 1025 → 1028 (2026-12-13): 1024.74 KB measured (+3.2 over 1021.56): Display settings as one panel (the choices
+  // that are a list, then every parameter as a slider with its value and its reset, the page scale and Follow the
+  // device beside the sliders they belong to, one Reset and one Export), the transition sheet carried by each element
+  // that opens and closes, and the transition follow-ups (page changes in a row, the region of an accordion item).
+  budgets: { clientJs: 1028, css: 24 },
   app: {
     lang: 'en',
     head: [

@@ -163,7 +163,7 @@ describe('site', () => {
         const at = () => [root.querySelector('.pm-dialog-title')!, reset].map((node) => Math.round(node.getBoundingClientRect().top));
         const before = at();
         body.scrollTop = body.scrollHeight;
-        const out = { title: root.querySelector('.pm-dialog-title')!.textContent, slot: reset.assignedSlot?.name, scrolled: body.scrollTop, before, after: at(), resetBottom: reset.getBoundingClientRect().bottom, height: innerHeight };
+        const out = { title: root.querySelector('.pm-dialog-title')!.textContent, slot: (reset.closest('[slot]') ?? reset).assignedSlot?.name, scrolled: body.scrollTop, before, after: at(), resetBottom: reset.getBoundingClientRect().bottom, height: innerHeight };
         body.scrollTop = 0;
         return out;
       });
@@ -177,18 +177,23 @@ describe('site', () => {
       // Compared to a tenth of a pixel: Firefox keeps font sizes in sixtieths of a pixel.
       const root = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
       expect(root).toBeGreaterThan(16);
-      const want = { font: 'editorial', theme: 'ocean', surface: 'glass', textSize: 'lg', motion: 'reduced', transition: 'prism', mobile: 'native' };
-      for (const [k, v] of Object.entries(want)) await panel.locator(['font', 'mobile'].includes(k) ? `#set-${k}` : `#ts-${k}`).selectOption(v);
-      // Corners and density are numbers, on sliders.
-      await panel.locator('#ts-radius').fill('24');
-      await panel.locator('#ts-density').fill('0.8');
-      await panel.getByRole('radio', { name: 'Dark' }).check();
+      // One panel: the discrete choices are lists or segments, every parameter a slider.
+      for (const [id, v] of [['#set-font', 'editorial'], ['#ts-theme', 'ocean'], ['#ts-surface', 'glass'], ['#ts-transition', 'prism']]) await panel.locator(id!).selectOption(v!);
+      // Sliders are set the way a keyboard user sets them: the value, then the input event the page listens to.
+      const slide = (sel: string, value: number) => panel.locator(sel).evaluate((el, v) => { (el as HTMLInputElement).value = String(v); el.dispatchEvent(new Event('input', { bubbles: true })); }, value);
+      await slide('#ts-textSize', 2);
+      await slide('[data-control="radius.base"]', 24);
+      await slide('[data-control="space.density"]', 0.8);
+      // Motion always moves once it no longer follows the device.
+      await panel.locator('#ts-motion-follow').uncheck();
+      await panel.locator('pm-segmented[name="set-mobile"] pm-segment[value="native"]').click();
+      await panel.locator('pm-segmented[name="ts-mode"] pm-segment[value="dark"]').click();
       const attrs = () => page.evaluate(() => {
         const d = document.documentElement;
         return { font: d.dataset.font, mode: d.dataset.mode, theme: d.dataset.theme, surface: d.dataset.surface, radius: d.style.getPropertyValue('--pm-radius') || undefined, density: d.style.getPropertyValue('--pm-density') || undefined,
           textSize: d.dataset.textSize, motion: d.dataset.motion, transition: d.dataset.themeTransition, mobile: d.getAttribute('mobile'), size: Math.round(parseFloat(getComputedStyle(d).fontSize) * 10) / 10 };
       });
-      const applied = { font: 'editorial', mode: 'dark', theme: 'ocean', surface: 'glass', radius: '24px', density: '0.8', textSize: 'lg', motion: 'reduced', transition: 'prism', mobile: '', size: Math.round(root * 1.125 * 10) / 10 };
+      const applied = { font: 'editorial', mode: 'dark', theme: 'ocean', surface: 'glass', radius: '24px', density: '0.8', textSize: 'lg', motion: 'full', transition: 'prism', mobile: '', size: Math.round(root * 1.125 * 10) / 10 };
       // Each choice is applied in a view transition, which ends a frame or more after the choice.
       await eventually(async () => expect(await attrs()).toEqual(applied));
       // The site's own panels follow the chosen surface (glass blurs what is behind them) and corner style.
@@ -204,7 +209,8 @@ describe('site', () => {
       // The drawer is an element: it opens once the page has started up.
       await hydrated(page);
       await page.getByRole('button', { name: 'Display settings' }).click();
-      expect(await page.locator('#ts-radius').inputValue()).toBe('24');
+      expect(await page.locator('#site-settings [data-control="radius.base"]').inputValue()).toBe('24');
+      expect(await page.locator('#ts-textSize').inputValue()).toBe('2');
       expect(await page.locator('#ts-theme').inputValue()).toBe('ocean');
       await page.getByRole('button', { name: 'Reset to defaults' }).click();
       await eventually(async () => expect(await attrs()).toEqual({ font: undefined, mode: undefined, theme: undefined, surface: undefined, radius: undefined, density: undefined, textSize: undefined, motion: undefined, transition: undefined, mobile: null, size: Math.round(root * 10) / 10 }));
@@ -264,8 +270,8 @@ describe('site', () => {
         expect(await next('fade')).toEqual(['vt']);
       }
       expect(await next('none')).toEqual([]);
-      // Reduced motion: no transition, whatever was chosen.
-      await panel.locator('#ts-motion').selectOption('reduced');
+      // Reduced motion on the device (followed by default): no transition, whatever was chosen.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       expect(await next('prism')).toEqual([]);
       await page.getByRole('button', { name: 'Reset to defaults' }).click();
       expect(errors).toEqual([]);
@@ -322,7 +328,6 @@ describe('site', () => {
       const usual = await shadow();
       await page.getByRole('button', { name: 'Display settings' }).click();
       const panel = page.locator('#site-settings');
-      await panel.locator('summary', { hasText: 'Fine-tune' }).click();
       // Sliders are set the way a keyboard user sets them: the value, then the input event the page listens to.
       const slide = (id: string, value: number) => panel.locator(`[data-control="${id}"]`).evaluate((el, v) => { (el as HTMLInputElement).value = String(v); el.dispatchEvent(new Event('input', { bubbles: true })); }, value);
       await slide('shadow.depth', 2.5);
@@ -334,11 +339,13 @@ describe('site', () => {
       expect(await panel.locator('output[for="tune-shadow-depth"]').textContent()).toBe('2.5×');
       // The surface's own controls follow the surface in use: the site's default (neumorphic), then the chosen one.
       expect(await panel.locator('#ts-surface option').first().textContent()).toBe('Theme default (neumorphic)');
-      expect(await panel.locator('[data-control^="neumorphic."]').count()).toBe(2);
+      expect(await panel.locator('input[data-control^="neumorphic."]').count()).toBe(2);
+      // And its colours, as colour fields: every parameter is a slider or a colour.
+      expect(await panel.locator('pm-color-picker[data-control^="neumorphic."]').count()).toBe(2);
       await panel.locator('#ts-surface').selectOption('flat');
-      expect(await panel.locator('[data-control^="neumorphic."]').count()).toBe(0);
+      expect(await panel.locator('input[data-control^="neumorphic."]').count()).toBe(0);
       await panel.locator('#ts-surface').selectOption('neumorphic');
-      expect(await panel.locator('[data-control^="neumorphic."]').count()).toBe(2);
+      expect(await panel.locator('input[data-control^="neumorphic."]').count()).toBe(2);
       expect(await panel.locator('output[for="tune-shadow-angle"]').textContent()).toBe('315°');
       // Reload: the inline head script puts them back before the app loads.
       await page.goto(base + '/docs', { waitUntil: 'commit' });
