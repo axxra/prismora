@@ -13,6 +13,7 @@ import { HARMONIES, ROLES } from '@prismora/elements/color';
 import { CATALOG, FRAMEWORKS } from '@prismora/elements/catalog';
 import { MANIFEST } from '@prismora/elements/manifest';
 import { SIZES, VARIANTS } from '@prismora/elements/base';
+import { compareVersions, versionLine } from '@prismora/elements/version';
 import { PATTERNS } from '@prismora/elements/patterns';
 import { TONES } from '@prismora/elements/ai';
 import { ICON_GROUPS, ICON_WORDS } from '@prismora/icons/meta';
@@ -322,6 +323,15 @@ describe('numbers in prose', () => {
       }
       expect(new Set(said.map(([, size]) => size)).size, `The size of ${what} differs between ${said.map(([f, size]) => `${f} (≈${size} KB)`).join(', ')}.`).toBe(1);
     }
+  });
+});
+
+describe('roadmap', () => {
+  test('ROADMAP.md plans only releases that have not shipped (what shipped is in CHANGELOG.md)', () => {
+    const released = /^## (\d+\.\d+\.\d+)/m.exec(read('CHANGELOG.md'))?.[1] ?? '';
+    expect(released, 'No released version found in CHANGELOG.md: update this test.').not.toBe('');
+    const planned = [...read('ROADMAP.md').matchAll(/^## (\d+\.\d+)\b/gm)].map((m) => m[1] ?? '');
+    expect(planned.filter((line) => compareVersions(line, versionLine(released)) <= 0), `Edit ROADMAP.md: ${released} has shipped. Remove the sections of released lines (what shipped is in CHANGELOG.md) and move what did not ship to a coming release.`).toEqual([]);
   });
 });
 

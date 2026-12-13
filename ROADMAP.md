@@ -3,22 +3,13 @@
 What Prismora is working towards, in order. Dates are not promised; scope per release is. What already shipped is in
 [CHANGELOG.md](CHANGELOG.md). Suggest or vote on items in [Discussions](https://github.com/axxra/prismora/discussions).
 
-## 0.9: app shell and templates
-
-- **App shell**: a workspace switcher and a ⌘K command palette in the shell template; native-phone layouts for pages
-  that do not use the shell (pinned action bar, plans as a snap lane, "Step 2 of 4").
-- **Templates**: order detail, calendar and scheduler, file manager, audit log, API keys, integrations, support
-  tickets, reports, printable invoice, two-factor set-up, invitation, storefront home and catalogue with filters,
-  order tracking, features, about, careers, blog index, docs page, status page, and phone-first screens (feed,
-  wallet, food order, grouped settings). A template without the app shell for projects that already have one.
-- **Site**: filters by tag in the template gallery.
-
 ## 0.10: platform
 
 - Server rendering of element markup (declarative shadow DOM) for the frameworks that can use it.
 - Localisation: one place to set the strings of every element, with shipped translations.
-- **Site**: a CLI reference page, and a Content Security Policy that also limits styles (scripts are limited to the
-  site's own files and hashed inline scripts already; styles still allow inline ones).
+- **Site**: a CLI reference page, filters by tag in the template gallery (planned for 0.9, which shipped search and
+  categories), and a Content Security Policy that also limits styles (scripts are limited to the site's own files and
+  hashed inline scripts already; styles still allow inline ones).
 - **Tests**: the "add a template and use its controls" step in `tools/test-apps.ts` for all 17 frameworks (it runs
   for the reference template today), every overlay in the phone suite, and visual regression tests in CI.
 - **Generated code**: brand-mark imports in the framework snippets of templates.
