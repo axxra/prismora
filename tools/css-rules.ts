@@ -6,6 +6,26 @@
  * a list), a nested rule without `&` is a descendant of its parent, and white space is one space.
  */
 
+/**
+ * CSS without its comments. Quoted strings are left alone: a `/*` in a `content` value is not a comment.
+ * `keepPlace`: each comment becomes spaces and keeps its line breaks, so offsets and line numbers stay the same.
+ */
+export function withoutComments(css: string, keepPlace = false): string {
+  let out = '';
+  let from = 0;
+  for (let i = 0; i < css.length; i++) {
+    const ch = css[i];
+    if (ch === '"' || ch === "'") { let j = i + 1; while (j < css.length && css[j] !== ch) j += css[j] === '\\' ? 2 : 1; i = j; continue; }
+    if (ch !== '/' || css[i + 1] !== '*') continue;
+    const close = css.indexOf('*/', i + 2);
+    const end = close < 0 ? css.length : close + 2;
+    out += css.slice(from, i) + (keepPlace ? css.slice(i, end).replace(/[^\n]/g, ' ') : '');
+    from = end;
+    i = end - 1;
+  }
+  return out + css.slice(from);
+}
+
 /** A style rule: its selector written out whole, the at-rules around it (not @layer), and where its body starts. */
 export interface StyleRule {
   selector: string;
@@ -85,7 +105,7 @@ export function styleRules(css: string): StyleRule[] {
     if (ch === '(' || ch === '[') depth++;
     else if (ch === ')' || ch === ']') depth--;
     else if (depth === 0 && ch === '{') {
-      const head = css.slice(seg, i).replace(/\/\*[\s\S]*?\*\//g, '').trim();
+      const head = withoutComments(css.slice(seg, i)).trim();
       if (stack.some((f) => f.kind === 'skip') || /^@(?:keyframes|font-face|property|counter-style|page|position-try)/.test(head)) stack.push({ kind: 'skip' });
       else if (head.startsWith('@')) {
         const parent = current();
@@ -103,7 +123,7 @@ export function styleRules(css: string): StyleRule[] {
       seg = i + 1;
     } else if (depth === 0 && (ch === ';' || ch === '}')) {
       const written = css.slice(seg, i);
-      const text = written.replace(/\/\*[\s\S]*?\*\//g, '').trim();
+      const text = withoutComments(written).trim();
       const colon = text.indexOf(':');
       const rule = current();
       if (rule && colon > 0 && !text.startsWith('@')) {

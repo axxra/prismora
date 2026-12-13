@@ -8,7 +8,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { type StyleRule, isCompound, splitList, styleRules } from '../../../../tools/css-rules';
+import { type StyleRule, isCompound, splitList, styleRules, withoutComments } from '../../../../tools/css-rules';
 import { OPT_IN } from '../../../../tools/css-sheets';
 import recorded from './recipe-allowlist.json' with { type: 'json' };
 
@@ -135,4 +135,14 @@ describe('recipes decide corners, shadows, transitions, cursors, control heights
     const used = Object.values(recorded as Counts).flatMap((byProp) => Object.values(byProp).flatMap((r) => Object.keys(r)));
     expect(used.filter((r) => !known.has(r))).toEqual([]);
   });
+});
+
+test('withoutComments: comments go, a "/*" in a string stays, and keepPlace keeps offsets and lines', () => {
+  const css = '/* a\n b */ .x { content: "/* not */"; } /* c */ .y{}';
+  expect(withoutComments(css)).toBe(' .x { content: "/* not */"; }  .y{}');
+  const kept = withoutComments(css, true);
+  expect(kept.length).toBe(css.length);
+  expect(kept.split('\n').length).toBe(2);
+  expect(kept.indexOf('.y')).toBe(css.indexOf('.y'));
+  expect(withoutComments('.a{} /* open')).toBe('.a{} ');
 });

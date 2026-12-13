@@ -471,6 +471,7 @@ describe('one helper for each job', () => {
 
   test('stylesheets are read by tools/css-rules.ts', () => {
     expect(filesWith('function splitList|function styleRules'), 'Import splitList / styleRules from tools/css-rules.ts instead of walking a stylesheet again.').toEqual(['tools/css-rules.ts']);
+    expect(filesWith('replace\\(/\\\\/\\\\\\*\\[\\\\s\\\\S\\]'), 'Import withoutComments from tools/css-rules.ts: it leaves a "/*" inside a string alone.').toEqual([]);
   });
 
   test('versions are compared by compareVersions of packages/elements/src/version.ts', () => {

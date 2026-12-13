@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { isCompound, splitList, styleRules } from './css-rules';
+import { isCompound, splitList, styleRules, withoutComments } from './css-rules';
 
 /**
  * Joined recipes: the `@layer pm.components` block of recipes.css. Each of its rules lists the element rules that take
@@ -46,7 +46,7 @@ export function joiner(src: string, componentFiles: readonly string[]): (sheet: 
     const block = css.slice(span[0], span[1]);
     return styleRules(block).map((r) => {
       const end = block.indexOf('}', r.bodyStart);
-      return { at: r.at, ...whereItems(r.selector), body: block.slice(r.bodyStart, end).replace(/\/\*[\s\S]*?\*\//g, '').trim().replace(/;?$/, ';') };
+      return { at: r.at, ...whereItems(r.selector), body: withoutComments(block.slice(r.bodyStart, end)).trim().replace(/;?$/, ';') };
     });
   })();
   const JOINED = (() => {

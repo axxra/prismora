@@ -6,11 +6,12 @@ import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import recorded from './raw-lengths.json' with { type: 'json' };
+import { withoutComments } from '../../../../tools/css-rules';
 
 const dir = join(import.meta.dir, '../../css/src/components');
 /** Transitions still written out by hand rather than named in the motion vocabulary. Only lower it. */
 const HAND_TRANSITIONS = 56;
-const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
+const strip = (css: string) => withoutComments(css, true);
 const files = readdirSync(dir).filter((f) => f.endsWith('.css')).sort().map((f) => {
   const raw = readFileSync(join(dir, f), 'utf8');
   return { f, raw, css: strip(raw) };

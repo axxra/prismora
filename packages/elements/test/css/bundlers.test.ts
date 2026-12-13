@@ -8,6 +8,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { bundle } from 'lightningcss';
 import { OPT_IN } from '../../../../tools/css-sheets';
+import { withoutComments } from '../../../../tools/css-rules';
 
 const dist = join(import.meta.dir, '../../css/dist');
 const sheets = [
@@ -19,7 +20,7 @@ const defaults = sheets.filter((f) => !optIn(f));
 
 /** Where an @property is not at the top level of the sheet (inside @layer, @media or a nested rule). */
 function nestedProperties(css: string): number[] {
-  const src = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const src = withoutComments(css);
   const at: number[] = [];
   let depth = 0;
   for (let i = 0; i < src.length; i++) {
