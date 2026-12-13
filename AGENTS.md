@@ -23,7 +23,7 @@ needs no docs says why, inside it: `<!-- docs: none, <reason> -->` (hidden on th
 | `packages/elements/src/color` | `@prismora/elements/color` | OKLCH palette engine, gamut mapping, contrast (pure TS, zero deps) |
 | `packages/elements/src/tokens` | `@prismora/elements/tokens` | 4-tier tokens (DTCG source) → CSS / TS / JSON / Tailwind |
 | `packages/elements/src/motion` | `@prismora/elements/motion` | Motion tokens, spring `linear()` easings, presets |
-| `packages/elements/src/theme` | `@prismora/elements/theme` | `defineTheme()` / `createTheme()`, `ThemeController`, `noFlashScript`; `./theme/browser` is a 3 KB build of the runtime for pages without a bundler |
+| `packages/elements/src/theme` | `@prismora/elements/theme` | `defineTheme()` / `createTheme()`, `ThemeController`, `noFlashScript`; `./theme/browser` is a ≈4 KB build of the runtime for pages without a bundler |
 | `packages/elements/src/{react,vue,svelte,solid,angular}` | `@prismora/elements/<fw>` | **Generated** wrappers (`bun run codegen`); never edit by hand. Each framework is an optional peer dependency; each has its own `tsconfig.<fw>.json` |
 | `packages/icons` | `@prismora/icons` | 24×24 stroke icons, one named export each (`icon(check)`); `./all` for lookup by name, `./brands` for brand marks, `./meta` for categories and search words. `src/icons.ts`, `brands.ts` and `meta.ts` are **generated** by `bun run icons` from `icons.list.ts` (Lucide and Simple Icons): add names there, never rename or remove one |
 | `packages/fonts` | `@prismora/fonts` | Self-hosted OFL variable fonts (`./<font>`, `./pairing-<id>`, `./all.css`); pairings live in `@prismora/elements/tokens` `FONT_PAIRINGS` (applied with `data-font`) |

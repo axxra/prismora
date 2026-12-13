@@ -311,6 +311,13 @@ describe('numbers in prose', () => {
         ['README.md', kb(/one button ≈ ?([\d.]+) KB gzip/.exec(readme))],
         ['apps/site/src/routes/+page.tsx', kb(/<code>@prismora\/elements\/button<\/code><\/td><td>≈ ?([\d.]+) KB/.exec(home))],
       ]],
+      ['the theme runtime without a bundler', kb(/\['packages\/elements\/dist\/theme\/browser\.js', ([\d.]+)\]/.exec(budgets)), [
+        ['AGENTS.md', kb(/`\.\/theme\/browser` is a ≈([\d.]+) KB build/.exec(read('AGENTS.md')))],
+        ['packages/elements/README.md', kb(/no-flash script, ≈([\d.]+) KB gzip\)/.exec(read('packages/elements/README.md')))],
+        ['apps/site/src/routes/docs/cdn/+page.tsx', kb(/The ≈([\d.]+) KB\s+browser runtime/.exec(read('apps/site/src/routes/docs/cdn/+page.tsx')))],
+        ['examples/html/README.md', kb(/uses the ≈([\d.]+) KB `@prismora\/elements\/dist\/theme/.exec(read('examples/html/README.md')))],
+        ['examples/html/index.html', kb(/with the ≈([\d.]+) KB browser runtime/.exec(read('examples/html/index.html')))],
+      ]],
       ['the React button', kb(/entry: 'react-button',[^}]*maxGzipKB: ([\d.]+)/.exec(treeshake)), [
         ['apps/site/src/routes/+page.tsx', kb(/<code>Button<\/code> from <code>@prismora\/elements\/react<\/code><\/td><td>≈ ?([\d.]+) KB/.exec(home))],
       ]],
@@ -319,7 +326,8 @@ describe('numbers in prose', () => {
       expect(budget, `The budget of ${what} was not found in tests/budget.test.ts or tests/treeshake.test.ts: update this test.`).toBeGreaterThan(0);
       for (const [file, size] of said) {
         expect(size, `Edit ${file}: the size of ${what} ("≈N KB") was not found where this test looks for it.`).toBeGreaterThan(0);
-        expect(Math.abs(size - budget), `Edit ${file}: it says ${what} is ≈${size} KB, and its budget is ${budget} KB. Write the measured size, rounded, in ${said.map(([f]) => f).join(', ')}.`).toBeLessThanOrEqual(1);
+        // The budget rounded to whole kilobytes (or exactly): "3 KB" for a 3.8 KB budget is off by most of a kilobyte.
+        expect(Math.abs(size - budget), `Edit ${file}: it says ${what} is ≈${size} KB, and its budget is ${budget} KB. Write the measured size, rounded, in ${said.map(([f]) => f).join(', ')}.`).toBeLessThanOrEqual(0.5);
       }
       expect(new Set(said.map(([, size]) => size)).size, `The size of ${what} differs between ${said.map(([f, size]) => `${f} (≈${size} KB)`).join(', ')}.`).toBe(1);
     }

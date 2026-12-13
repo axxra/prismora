@@ -65,7 +65,7 @@ The addresses above name an exact version ({VERSION}). Without one, a CDN serves
 <h2 id="theme">Your theme and dark mode</h2>
 <p>
 Design a theme in the{' '}<a href="/generator">generator</a>, export it as CSS and load it after{' '}<code>prismora.css</code>{' '}
-(or build it once with{' '}<code>npx @prismora/cli theme import "&lt;link&gt;" -o prismora.theme.css</code>). The 3 KB
+(or build it once with{' '}<code>npx @prismora/cli theme import "&lt;link&gt;" -o prismora.theme.css</code>). The ≈4 KB
   browser runtime switches light and dark and remembers the choice:
 </p>
 <Code lang="markup" code={theme} />
