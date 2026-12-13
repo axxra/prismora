@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Browser, type Page } from 'playwright-core';
+import { codeVariantScript } from '../packages/elements/src/utils/code-variants';
 import { launch, rendering, serve } from './serve';
 
 setDefaultTimeout(20_000);
@@ -370,6 +371,42 @@ describe('basics', () => {
       expect({ script, stretch: stretch!.before <= 8 && stretch!.after <= 8 && stretch!.widths > 600 }).toEqual({ script, stretch: true });
       expect({ script, start: start!.before <= 8 && start!.after > 100 }).toEqual({ script, start: true });
     }
+  });
+
+  test('code block versions before definition: the first shows under a bar as tall as the defined one, or the saved choice when the head script ran', async () => {
+    const look = async (saved?: Record<string, string>, script = false) => {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const tab = await ctx.newPage();
+      if (!script) await tab.route(/prismora\.standalone\.js$/, (route) => route.abort());
+      if (saved) await tab.addInitScript((s) => localStorage.setItem('pm-code-variants', s), JSON.stringify(saved));
+      // The script a page puts in its <head>, as an app would (in its root layout or its framework's head setting).
+      await tab.route(/heights\.html$/, async (route) => {
+        const res = await route.fetch();
+        route.fulfill({ response: res, body: (await res.text()).replace('</head>', `<script>${codeVariantScript}</script></head>`) });
+      });
+      await tab.goto(`http://localhost:${server.port}/tests/fixtures/heights.html`);
+      if (script) await tab.waitForFunction(() => [...document.querySelectorAll('#variants pm-code-block')].every((b) => b.shadowRoot?.querySelector('.pm-code-bar')));
+      await rendering(tab);
+      const out = await tab.evaluate(() => [...document.querySelectorAll('#variants pm-code-block')].map((b) => {
+        const pre = [...b.querySelectorAll(':scope > pre')].find((p) => p.getBoundingClientRect().height > 0)!;
+        return {
+          shown: [...b.querySelectorAll(':scope > pre')].filter((p) => p.getBoundingClientRect().height > 0).map((p) => (p as HTMLElement).dataset.variant),
+          // Where the code starts in the block: under the bar, the same before and after definition.
+          top: Math.round(pre.getBoundingClientRect().top - b.getBoundingClientRect().top),
+          action: (b.querySelector('[slot="actions"]') as HTMLElement | null)?.getBoundingClientRect().height ?? 0,
+        };
+      }));
+      await ctx.close();
+      return out;
+    };
+    const plain = await look();
+    expect(plain.map((b) => b.shown)).toEqual([['TSX'], ['npm']]);
+    // Its button waits for the bar it belongs in.
+    expect(plain[0]!.action).toBe(0);
+    expect((await look({ lang: 'JSX' })).map((b) => b.shown)).toEqual([['JSX'], ['npm']]);
+    const defined = await look({ lang: 'JSX' }, true);
+    expect(defined.map((b) => b.shown)).toEqual([['JSX'], ['npm']]);
+    expect(defined.map((b) => b.top)).toEqual(plain.map((b) => b.top));
   });
 
   test('no console errors', () => { expect(errors).toEqual([]); });

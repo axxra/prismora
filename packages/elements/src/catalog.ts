@@ -634,7 +634,7 @@ export const CATALOG: CatalogEntry[] = [
   { tag: 'pm-share-button', category: 'Actions', playground: ['variant', 'icon-only', 'disabled'],
     demo: `<pm-share-button share-title="Prismora" text="One seed, every theme." url="https://www.prismora.design"></pm-share-button>
 <pm-share-button icon-only variant="ghost" label="Share this page"></pm-share-button>` },
-  { tag: 'pm-code-block', category: 'Display', playground: ['line-numbers', 'wrap', 'hide-copy'],
+  { tag: 'pm-code-block', category: 'Display', playground: ['line-numbers', 'wrap', 'hide-copy', 'hide-wrap'],
     demo: `<pm-code-block label="theme.ts" line-numbers style="inline-size: min(100%, 34rem)">import { defineTheme } from '@prismora/elements/theme';
 
 // One seed colour makes the whole palette.
@@ -643,6 +643,7 @@ export default defineTheme({
   surface: 'glass',
   radius: 'rounded',
 });</pm-code-block>
+<pm-code-block label="Install" sync="package-manager" hide-wrap style="inline-size: min(100%, 34rem)"><pre data-variant="npm">npm install @prismora/elements</pre><pre data-variant="pnpm">pnpm add @prismora/elements</pre><pre data-variant="bun">bun add @prismora/elements</pre><button slot="actions" type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="xs">Run</button></pm-code-block>
 <pm-code-block label="Highlighted at build time" style="inline-size: min(100%, 34rem)"><pre><code><span style="color: color-mix(in oklab, var(--pm-color-accent-text) 78%, var(--pm-color-fg))">import</span> { defineTheme } <span style="color: color-mix(in oklab, var(--pm-color-accent-text) 78%, var(--pm-color-fg))">from</span> <span style="color: color-mix(in oklab, var(--pm-color-success-text) 78%, var(--pm-color-fg))">'@prismora/elements/theme'</span>;</code></pre></pm-code-block>` },
   { tag: 'pm-qr-code', category: 'Display', playground: ['size', 'error-correction'],
     demo: `<pm-qr-code value="https://www.prismora.design" label="Open www.prismora.design">www.prismora.design</pm-qr-code>` },

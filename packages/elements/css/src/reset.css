@@ -111,6 +111,23 @@
   :where(pm-tabs[align="center"]):not(:defined) { justify-content: center; }
   :where(pm-tabs[align="end"]):not(:defined) { justify-content: flex-end; }
   :where(pm-tabs[align="stretch"]):not(:defined) > :where(pm-tab) { flex: 1 1 0; justify-content: center; }
+  /* A code block of highlighted <pre> children draws its well and bar in its shadow root: until it is defined (and
+     without JavaScript) the server's <pre> is drawn as the block will draw it, in the well under a bar of the same
+     height that shows the label, so the code does not move when it starts. Of several versions (<pre data-variant>)
+     the first shows; the reader's saved choice is shown instead by the stylesheet codeVariantScript writes. Buttons
+     for the bar (slot="actions") wait for it. */
+  :where(pm-code-block:has(> pre)):not(:defined) {
+    /* Not the text block's room above the lines (above): the bar is drawn here, and the <pre> keeps its own padding. */
+    display: grid; grid-template-columns: minmax(0, 1fr); padding: 0; overflow: hidden; white-space: normal;
+    &::before {
+      content: attr(label); display: flex; align-items: center; box-sizing: border-box; min-block-size: 2.25rem; padding-inline: var(--pm-space-4) var(--pm-space-2);
+      border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border); background: var(--pm-sf-subtle);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.04em;
+    }
+    & > :where(pre) { margin: 0; padding: var(--pm-space-4); overflow: auto; tab-size: 2; font-family: var(--pm-font-mono); font-size: var(--pm-font-size-sm); line-height: 1.6; }
+    & > :where(pre[data-variant] ~ pre[data-variant], [slot]) { display: none; }
+  }
   /* A select's and a combobox's options are its children: until it is defined they would show as a list. */
   :where(pm-select, pm-combobox):not(:defined) > * { display: none; }
   :where(h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd) { margin-block: 0; }

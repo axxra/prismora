@@ -19,6 +19,8 @@ const HELPERS: { file: string; title: string; note: string; names: string[] }[] 
       names: ['toCsv', 'downloadCsv', 'downloadJson', 'downloadFile'] },
     { file: 'timing', title: 'Timing', note: 'Rate limiters for search fields, autosave, scroll and resize handlers.',
       names: ['debounce', 'throttle', 'sleep'] },
+    { file: 'code-variants', title: 'Code variants', note: 'The version of a snippet a reader chose (TSX or JSX, npm or bun), shared by every `<pm-code-block sync="…">` of that key and kept for the next visit. Put `codeVariantScript` in the page\'s `<head>` (as an inline script) and server-rendered blocks show the choice before first paint.',
+      names: ['codeVariantScript', 'codeVariants', 'readCodeVariant', 'saveCodeVariant', 'codeVariantCss', 'CODE_VARIANTS_KEY', 'CODE_VARIANTS_STYLE'] },
   ];
 
 export default function UtilitiesPage(props: { url: URL }) {

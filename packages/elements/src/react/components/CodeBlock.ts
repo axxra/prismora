@@ -22,6 +22,12 @@ export interface CodeBlockProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   maxLines?: number;
   /** Hide the copy button. */
   hideCopy?: boolean;
+  /** Hide the Wrap button. */
+  hideWrap?: boolean;
+  /** The variant shown, by its `data-variant` name (default: the saved choice of `sync`, else the first). */
+  variant?: string;
+  /** A key shared by blocks that show the same choice of variant, kept across pages and visits ("code-lang"). */
+  sync?: string;
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
@@ -35,6 +41,7 @@ export interface CodeBlockProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
   onPmCopy?: (event: CustomEvent<EventDetail<PmCodeBlock, 'pm-copy'>>) => void;
+  onPmChange?: (event: CustomEvent<EventDetail<PmCodeBlock, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const CodeBlock = /* @__PURE__ */ createComponent<PmCodeBlock, CodeBlockProps>('pm-code-block', { onPmCopy: 'pm-copy' }, () => import('@prismora/elements/code-block'), 'lineNumbers maxLines hideCopy');
+export const CodeBlock = /* @__PURE__ */ createComponent<PmCodeBlock, CodeBlockProps>('pm-code-block', { onPmCopy: 'pm-copy', onPmChange: 'pm-change' }, () => import('@prismora/elements/code-block'), 'lineNumbers maxLines hideCopy hideWrap');

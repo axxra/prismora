@@ -918,6 +918,9 @@ declare module 'solid-js' {
         'wrap'?: boolean;
         'max-lines'?: number | string;
         'hide-copy'?: boolean;
+        'hide-wrap'?: boolean;
+        'variant'?: string;
+        'sync'?: string;
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -931,6 +934,9 @@ declare module 'solid-js' {
         'prop:wrap'?: boolean;
         'prop:maxLines'?: number;
         'prop:hideCopy'?: boolean;
+        'prop:hideWrap'?: boolean;
+        'prop:variant'?: string;
+        'prop:sync'?: string;
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -939,6 +945,8 @@ declare module 'solid-js' {
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'onPm-copy'?: (event: CustomEvent<EventDetail<PmCodeBlock, 'pm-copy'>>) => void;
         'on:pm-copy'?: (event: CustomEvent<EventDetail<PmCodeBlock, 'pm-copy'>>) => void;
+        'onPm-change'?: (event: CustomEvent<EventDetail<PmCodeBlock, 'pm-change'>>) => void;
+        'on:pm-change'?: (event: CustomEvent<EventDetail<PmCodeBlock, 'pm-change'>>) => void;
       };
       'pm-collapsible': HTMLAttributes<PmCollapsible> & {
         'open'?: boolean;
@@ -5080,6 +5088,9 @@ declare module '@solidjs/web/jsx-runtime' {
         'wrap'?: boolean;
         'max-lines'?: number | string;
         'hide-copy'?: boolean;
+        'hide-wrap'?: boolean;
+        'variant'?: string;
+        'sync'?: string;
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -5093,6 +5104,9 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:wrap'?: boolean;
         'prop:maxLines'?: number;
         'prop:hideCopy'?: boolean;
+        'prop:hideWrap'?: boolean;
+        'prop:variant'?: string;
+        'prop:sync'?: string;
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -5101,6 +5115,8 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'onPm-copy'?: (event: CustomEvent<EventDetail<PmCodeBlock, 'pm-copy'>>) => void;
         'on:pm-copy'?: (event: CustomEvent<EventDetail<PmCodeBlock, 'pm-copy'>>) => void;
+        'onPm-change'?: (event: CustomEvent<EventDetail<PmCodeBlock, 'pm-change'>>) => void;
+        'on:pm-change'?: (event: CustomEvent<EventDetail<PmCodeBlock, 'pm-change'>>) => void;
       };
       'pm-collapsible': HTMLAttributes<PmCollapsible> & {
         'open'?: boolean;

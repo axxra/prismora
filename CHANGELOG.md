@@ -6,6 +6,14 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 ## Unreleased
 
 ### Elements
+- `pm-code-block` shows several versions of one snippet (TSX and JSX, npm, pnpm and bun): one `<pre data-variant="…">`
+  each (with its own `data-label`, a file name), a switch in the bar, and Copy copies the one shown. `sync="key"`
+  shows one choice in every block of that key, on the page, on the next page and the next visit; with
+  `codeVariantScript` from `@prismora/elements/utils` in the page's `<head>`, server-rendered blocks show the saved
+  choice before first paint, with no flash. Without JavaScript the first version shows. Also `variant`, `choose()`,
+  `pm-change`, `hide-wrap`, and an `actions` slot for buttons of your own in the bar. Before it is defined, a block of
+  highlighted `<pre>` is drawn in its well under a bar of the same height, so the code does not move when it starts
+  ([utilities](https://www.prismora.design/components/utilities#h-code-variants)).
 - `pm-tabs` `align="start|center|end|stretch"`: where the tabs stand in their row (start by default; stretch shares
   the row out between them), also before the element is defined, so a centred row of server-rendered tabs does not
   move when the element starts. A row too narrow for its tabs still scrolls from its start.

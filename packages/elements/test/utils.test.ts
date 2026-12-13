@@ -1,5 +1,6 @@
 /** The helpers that need no browser: formatters, list helpers, rate limiters and CSV. */
 import { describe, expect, test } from 'bun:test';
+import { CODE_VARIANTS_KEY, CODE_VARIANTS_STYLE, codeVariantCss, codeVariantScript } from '../src/utils/code-variants';
 import { chunk, fuzzyFilter, fuzzyScore, groupBy, sortBy, sumBy, uniqueBy } from '../src/utils/collection';
 import { toCsv } from '../src/utils/download';
 import { formatBytes, formatCompact, formatCurrency, formatDate, formatDuration, formatList, formatNumber, formatPercent, formatRelative, initials, pluralize } from '../src/utils/format';
@@ -134,5 +135,34 @@ describe('csv and storage', () => {
     expect(all.lockScroll()()).toBeUndefined();
     expect(all.breakpoint()).toBe('desktop');
     expect(all.downloadFile('a.txt', 'x')).toBe(false);
+  });
+});
+
+describe('code variants', () => {
+  /** Runs the head script against a stand-in storage and document; returns the stylesheet it wrote. */
+  const run = (saved: string | null) => {
+    const styles: { id: string; textContent: string }[] = [];
+    const scope = {
+      localStorage: { getItem: (key: string) => (key === CODE_VARIANTS_KEY ? saved : null) },
+      document: { createElement: () => ({ id: '', textContent: '' }), head: { appendChild: (el: { id: string; textContent: string }) => styles.push(el) } },
+    };
+    new Function('localStorage', 'document', codeVariantScript)(scope.localStorage, scope.document);
+    return styles;
+  };
+
+  test('the head script writes the same rules as codeVariantCss, for the saved choices only', () => {
+    const choices = { 'code-lang': 'JSX', pm: 'pnpm' };
+    const [style, more] = run(JSON.stringify(choices));
+    expect(more).toBeUndefined();
+    expect(style!.id).toBe(CODE_VARIANTS_STYLE);
+    expect(style!.textContent).toBe(codeVariantCss(choices));
+    expect(style!.textContent).toContain('pm-code-block[sync="code-lang"]:not(:defined):has(>pre[data-variant="JSX"])>pre[data-variant="JSX"]{display:block}');
+  });
+
+  test('nothing saved, broken storage or names that could leave a selector write nothing', () => {
+    expect(run(null)).toEqual([]);
+    expect(run('not json')).toEqual([]);
+    expect(run(JSON.stringify({ 'a"b': 'x', lang: 'J"]{}*{color:red' }))).toEqual([]);
+    expect(codeVariantCss({ 'a"b': 'x', lang: 'J"]{}' })).toBe('');
   });
 });

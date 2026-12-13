@@ -14,6 +14,9 @@
     wrap?: boolean;
     maxLines?: number;
     hideCopy?: boolean;
+    hideWrap?: boolean;
+    variant?: string;
+    sync?: string;
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
     surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
     radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -21,15 +24,18 @@
     motion?: 'none' | 'reduced' | 'full';
     elevation?: '0' | '1' | '2' | '3' | '4' | '5';
     onPmCopy?: (event: CustomEvent<EventDetail<PmCodeBlock, 'pm-copy'>>) => void;
-
+    onPmChange?: (event: CustomEvent<EventDetail<PmCodeBlock, 'pm-change'>>) => void;
+    /** Snippet for the `actions` slot — Buttons of your own in the bar, before Wrap and Copy (run, open in a playground). */
+    actions?: Snippet;
     children?: Snippet;
     [key: string]: unknown;
   }
 
-  let {  children, onPmCopy, ...rest }: Props = $props();
+  let {  children, onPmCopy, onPmChange, actions, ...rest }: Props = $props();
   const handlePmCopy = (e: Event) => { onPmCopy?.(e as CustomEvent); };
+  const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { lineNumbers: 'line-numbers', maxLines: 'max-lines', hideCopy: 'hide-copy' };
+  const ATTR: Record<string, string> = { lineNumbers: 'line-numbers', maxLines: 'max-lines', hideCopy: 'hide-copy', hideWrap: 'hide-wrap' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
   $effect(() => { if (element) Object.assign(element, out.props); });
@@ -37,4 +43,5 @@
 
 <pm-code-block bind:this={element} {...out.attrs}
   onpm-copy={handlePmCopy}
->{@render children?.()}</pm-code-block>
+  onpm-change={handlePmChange}
+>{@render children?.()}{#if actions}<div slot="actions" style="display: contents">{@render actions()}</div>{/if}</pm-code-block>

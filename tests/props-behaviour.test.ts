@@ -451,6 +451,36 @@ const CHECKS: Record<string, Check> = {
     await page.waitForFunction(() => location.hash === '#probe-went');
   },
 
+  'pm-code-block.variant': async (page) => {
+    const shown = () => page.locator('#probe pm-code-block > pre').evaluateAll((pres) => pres.filter((p) => p.getBoundingClientRect().height > 0).map((p) => (p as HTMLElement).dataset.variant));
+    const pres = '<pre data-variant="npm">npm i x</pre><pre data-variant="bun">bun add x</pre>';
+    await mount(page, `<pm-code-block variant="bun">${pres}</pm-code-block>`);
+    expect(await shown()).toEqual(['bun']);
+    await mount(page, `<pm-code-block>${pres}</pm-code-block>`);
+    expect(await shown()).toEqual(['npm']);
+  },
+  'pm-code-block.sync': async (page) => {
+    const pres = '<pre data-variant="npm">npm i x</pre><pre data-variant="bun">bun add x</pre>';
+    const shown = () => page.locator('#probe pm-code-block').evaluateAll((blocks) => blocks.map((b) => [...b.querySelectorAll(':scope > pre')].filter((p) => p.getBoundingClientRect().height > 0).map((p) => (p as HTMLElement).dataset.variant).join()));
+    const choose = () => page.locator('#probe pm-code-block').first().evaluate(async (el) => {
+      (el.shadowRoot!.querySelectorAll('.pm-code-switch button')[1] as HTMLElement).click();
+      await new Promise(requestAnimationFrame);
+    });
+    await page.evaluate(() => localStorage.removeItem('pm-code-variants'));
+    await mount(page, `<pm-code-block sync="pm">${pres}</pm-code-block><pm-code-block sync="pm">${pres}</pm-code-block>`);
+    await choose();
+    expect(await shown()).toEqual(['bun', 'bun']);
+    // The next visit shows it too.
+    expect(await stored(page, 'pm-code-variants')).toBe('{"pm":"bun"}');
+    await mount(page, `<pm-code-block sync="pm">${pres}</pm-code-block>`);
+    expect(await shown()).toEqual(['bun']);
+    // Without a key each block keeps its own choice.
+    await page.evaluate(() => localStorage.removeItem('pm-code-variants'));
+    await mount(page, `<pm-code-block>${pres}</pm-code-block><pm-code-block>${pres}</pm-code-block>`);
+    await choose();
+    expect(await shown()).toEqual(['bun', 'npm']);
+    expect(await stored(page, 'pm-code-variants')).toBeNull();
+  },
   'pm-tree.src': async (page) => {
     const got = await tree(page);
     expect(got.calls).toEqual(['/probe-api/children/root']);

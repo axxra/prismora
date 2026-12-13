@@ -18153,12 +18153,16 @@
         },
         {
           "kind": "class",
-          "description": "Code snippet with syntax colours, Wrap and Copy buttons, and optional line numbers. It sits in the page as a well\nof the surface in use, in the page's text colours, as on www.prismora.design.\n\nPut the code in the `code` property, or as text inside the element (escape `<` as `&lt;` in HTML). The language\nis detected when not given. Long snippets can start collapsed with `max-lines`.\n\nCode highlighted before it reaches the page (at build time or on the server, by Shiki or any highlighter) goes in\nas its `<pre>`: `<pm-code-block label=\"app.ts\"><pre>…highlighted markup…</pre></pm-code-block>`. That `<pre>` is\nshown as it is (its own colours, never highlighted again), with the bar (label, Wrap, Copy) and `max-lines`; Copy\ncopies its text. `line-numbers` applies to text only.",
+          "description": "Code snippet with syntax colours, Wrap and Copy buttons, and optional line numbers. It sits in the page as a well\nof the surface in use, in the page's text colours, as on www.prismora.design.\n\nPut the code in the `code` property, or as text inside the element (escape `<` as `&lt;` in HTML). The language\nis detected when not given. Long snippets can start collapsed with `max-lines`.\n\nCode highlighted before it reaches the page (at build time or on the server, by Shiki or any highlighter) goes in\nas its `<pre>`: `<pm-code-block label=\"app.ts\"><pre>…highlighted markup…</pre></pm-code-block>`. That `<pre>` is\nshown as it is (its own colours, never highlighted again), with the bar (label, Wrap, Copy) and `max-lines`; Copy\ncopies its text. `line-numbers` applies to text only.\n\nSeveral versions of one snippet (TSX and JSX, npm, pnpm and bun) go in one block as several `<pre data-variant=\"…\">`\n(each may name its own `data-label`, a file name): a switch in the bar shows one at a time, and Copy copies it. With\n`sync=\"key\"` every block of that key shows the same choice: on the page, on the next page and the next visit (it is\nkept in `localStorage`), and before first paint when `codeVariantScript` from `@prismora/elements/utils` is in the\npage's `<head>`. Without JavaScript the first version shows.",
           "name": "PmCodeBlock",
           "slots": [
             {
-              "description": "The code, as text (used when `code` is not set), or a `<pre>` of code highlighted elsewhere, shown as it is.",
+              "description": "The code, as text (used when `code` is not set), or a `<pre>` of code highlighted elsewhere, shown as it is, or several `<pre data-variant>`, one shown at a time.",
               "name": ""
+            },
+            {
+              "description": "Buttons of your own in the bar, before Wrap and Copy (run, open in a playground).",
+              "name": "actions"
             }
           ],
           "members": [
@@ -18252,6 +18256,48 @@
             },
             {
               "kind": "field",
+              "name": "hideWrap",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Hide the Wrap button.",
+              "default": "false",
+              "attribute": "hide-wrap"
+            },
+            {
+              "kind": "field",
+              "name": "variant",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "The variant shown, by its `data-variant` name (default: the saved choice of `sync`, else the first).",
+              "attribute": "variant",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "sync",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "A key shared by blocks that show the same choice of variant, kept across pages and visits (\"code-lang\").",
+              "attribute": "sync"
+            },
+            {
+              "kind": "field",
+              "name": "_variants",
+              "privacy": "public",
+              "type": {
+                "text": "Variant[]"
+              },
+              "default": "[]",
+              "attribute": "_variants"
+            },
+            {
+              "kind": "field",
               "name": "_copied",
               "privacy": "public",
               "type": {
@@ -18312,6 +18358,48 @@
               "kind": "method",
               "name": "#read",
               "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#shown",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "Variant | undefined"
+                }
+              },
+              "description": "The variant shown: the one named by `variant`, else the saved choice of `sync`, else the first."
+            },
+            {
+              "kind": "method",
+              "name": "#hide",
+              "privacy": "private",
+              "description": "Every `<pre>` but the one shown is hidden (by the block, in the light DOM: the page's own rules still see it)."
+            },
+            {
+              "kind": "field",
+              "name": "#onVariant",
+              "privacy": "private",
+              "description": "Another block of the same key, or the app (`saveCodeVariant`), chose a variant."
+            },
+            {
+              "kind": "field",
+              "name": "#onStorage",
+              "privacy": "private",
+              "description": "Another tab chose one."
+            },
+            {
+              "kind": "method",
+              "name": "choose",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Show a variant, as the switch in the bar does: kept and shown by every block of the same `sync` key."
             },
             {
               "kind": "field",
@@ -18539,6 +18627,10 @@
               "name": "pm-copy"
             },
             {
+              "description": "The reader chose another variant (not fired in the other blocks that follow it with `sync`).",
+              "name": "pm-change"
+            },
+            {
               "name": "name",
               "type": {
                 "text": "CustomEvent"
@@ -18610,6 +18702,31 @@
               "fieldName": "hideCopy"
             },
             {
+              "name": "hide-wrap",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Hide the Wrap button.",
+              "default": "false",
+              "fieldName": "hideWrap"
+            },
+            {
+              "name": "variant",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "The variant shown, by its `data-variant` name (default: the saved choice of `sync`, else the first).",
+              "fieldName": "variant"
+            },
+            {
+              "name": "sync",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "A key shared by blocks that show the same choice of variant, kept across pages and visits (\"code-lang\").",
+              "fieldName": "sync"
+            },
+            {
               "name": "_copied",
               "type": {
                 "text": "boolean"
@@ -18641,6 +18758,14 @@
               "description": "The element holds a `<pre>` of code highlighted elsewhere, shown as it is.",
               "default": "false",
               "fieldName": "_pre"
+            },
+            {
+              "name": "_variants",
+              "type": {
+                "text": "Variant[]"
+              },
+              "default": "[]",
+              "fieldName": "_variants"
             },
             {
               "name": "tone",

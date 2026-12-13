@@ -2418,7 +2418,7 @@ describe('components', () => {
       const el = document.getElementById('cb-pre')!;
       const root = el.shadowRoot!;
       const pre = el.querySelector('pre')!;
-      const slot = root.querySelector('slot');
+      const slot = root.querySelector<HTMLSlotElement>('slot:not([name])');
       return {
         own: !!root.querySelector('[part="pre"]'),
         slotted: slot ? slot.assignedElements().map((n) => n.localName) : [],
@@ -2458,9 +2458,61 @@ describe('components', () => {
       });
       expect(await page.evaluate(() => {
         const root = document.getElementById('cb-pre')!.shadowRoot!;
-        return [!!root.querySelector('[part="pre"] .t-k'), !!root.querySelector('slot')];
+        return [!!root.querySelector('[part="pre"] .t-k'), !!root.querySelector<HTMLSlotElement>('slot:not([name])')];
       })).toEqual([true, false]);
     } finally { await page.evaluate(() => document.getElementById('cb-pre-box')?.remove()); }
+  });
+
+  test('code block: versions of one snippet (<pre data-variant>) behind a switch in the bar; a sync key shows one choice in every block, kept for the next page', async () => {
+    await page.evaluate(() => localStorage.removeItem('pm-code-variants'));
+    const block = (id: string, extra = '') => `<pm-code-block id="${id}" label="app.tsx" sync="lang-test" ${extra}><pre data-variant="TSX"><code>const a: number = 1</code></pre><pre data-variant="JSX" data-label="app.jsx"><code>const a = 1</code></pre></pm-code-block>`;
+    const read = (id: string) => page.evaluate((id) => {
+      const el = document.getElementById(id) as HTMLElement & { variant?: string; value: string };
+      const root = el.shadowRoot!;
+      return {
+        switch: [...root.querySelectorAll('.pm-code-switch button')].map((b) => `${b.textContent}${b.getAttribute('aria-pressed') === 'true' ? '*' : ''}`),
+        shown: [...el.querySelectorAll(':scope > pre')].filter((p) => p.getBoundingClientRect().height > 0).map((p) => (p as HTMLElement).dataset.variant),
+        label: root.querySelector('.pm-code-label')!.textContent,
+        value: el.value,
+        wrap: !!root.querySelector('[part="wrap"]'),
+        action: (root.querySelector('slot[name="actions"]') as HTMLSlotElement | null)?.assignedElements().map((a) => a.textContent) ?? [],
+      };
+    }, id);
+    await page.evaluate(async (html) => {
+      const box = document.createElement('div');
+      box.id = 'cb-var-box';
+      box.innerHTML = html;
+      document.body.append(box);
+      await Promise.all([...box.querySelectorAll('pm-code-block')].map((b) => (b as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete));
+    }, block('cb-v1', 'hide-wrap') + block('cb-v2').replace('</pm-code-block>', '<button slot="actions" type="button">Run</button></pm-code-block>') + '<pm-code-block id="cb-v3" sync="other"><pre data-variant="npm">npm i x</pre><pre data-variant="bun">bun add x</pre></pm-code-block>');
+    try {
+      expect(await read('cb-v1')).toEqual({ switch: ['TSX*', 'JSX'], shown: ['TSX'], label: 'app.tsx', value: 'const a: number = 1', wrap: false, action: [] });
+      expect((await read('cb-v2')).action).toEqual(['Run']);
+      await page.evaluate(() => {
+        const w = window as unknown as { cbChanges: string[] };
+        w.cbChanges = [];
+        for (const id of ['cb-v1', 'cb-v2']) document.getElementById(id)!.addEventListener('pm-change', (e) => w.cbChanges.push(`${id}:${(e as CustomEvent<{ variant: string }>).detail.variant}`));
+      });
+      await page.evaluate(() => (document.getElementById('cb-v1')!.shadowRoot!.querySelectorAll('.pm-code-switch button')[1] as HTMLElement).click());
+      await eventually(async () => expect((await read('cb-v2')).shown).toEqual(['JSX']));
+      // The chosen one fires, the one that follows it does not.
+      expect(await page.evaluate(() => (window as unknown as { cbChanges: string[] }).cbChanges)).toEqual(['cb-v1:JSX']);
+      expect(await page.evaluate(() => document.getElementById('cb-v2')!.getAttribute('variant'))).toBe('JSX');
+      expect(await read('cb-v1')).toEqual({ switch: ['TSX', 'JSX*'], shown: ['JSX'], label: 'app.jsx', value: 'const a = 1', wrap: false, action: [] });
+      // Another key keeps its own choice.
+      expect((await read('cb-v3')).shown).toEqual(['npm']);
+      // Kept for the next page (and the stylesheet for blocks a client router brings in before they are defined).
+      expect(await page.evaluate(() => [localStorage.getItem('pm-code-variants'), document.getElementById('pm-code-variants')?.textContent?.includes('data-variant="JSX"')])).toEqual(['{"lang-test":"JSX"}', true]);
+      await page.evaluate(async (html) => {
+        const box = document.getElementById('cb-var-box')!;
+        box.insertAdjacentHTML('beforeend', html);
+        await (box.lastElementChild as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
+      }, block('cb-v4'));
+      expect((await read('cb-v4')).shown).toEqual(['JSX']);
+      // Copy copies the version shown.
+      await page.evaluate(() => (document.getElementById('cb-v4')!.shadowRoot!.querySelector('[part="copy"]') as HTMLElement).click());
+      await eventually(async () => expect(await clipboardText(page)).toBe('const a = 1'));
+    } finally { await page.evaluate(() => { document.getElementById('cb-var-box')?.remove(); document.getElementById('pm-code-variants')?.remove(); localStorage.removeItem('pm-code-variants'); }); }
   });
 
   test('qr code: draws a 29-module symbol with a quiet zone, names it, and explains an empty value', async () => {

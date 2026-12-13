@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="icon" href="data:," />
-  <title>Prismora control heights and tab alignment</title>
+  <title>Prismora control heights, tab alignment and code variants</title>
   <link rel="stylesheet" href="/packages/elements/css/dist/prismora.css" />
   <script type="module" src="/packages/elements/dist/prismora.standalone.js"></script>
   <style>body { padding: 2rem; display: grid; gap: 1.5rem; } .row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }</style>
@@ -21,6 +21,11 @@
       <pm-tabs align="end" label="At the end"><pm-tab>One</pm-tab><pm-tab>Two</pm-tab><pm-tab-panel>First</pm-tab-panel><pm-tab-panel>Second</pm-tab-panel></pm-tabs>
       <pm-tabs align="stretch" label="Stretched"><pm-tab>One</pm-tab><pm-tab>Two</pm-tab><pm-tab-panel>First</pm-tab-panel><pm-tab-panel>Second</pm-tab-panel></pm-tabs>
       <pm-tabs label="At the start"><pm-tab>One</pm-tab><pm-tab>Two</pm-tab><pm-tab-panel>First</pm-tab-panel><pm-tab-panel>Second</pm-tab-panel></pm-tabs>
+    </div>
+    <!-- Code blocks with versions of one snippet: before definition the first shows, or the reader's saved choice. -->
+    <div id="variants">
+      <pm-code-block label="app.tsx" sync="lang"><pre data-variant="TSX"><code>const a: number = 1</code></pre><pre data-variant="JSX"><code>const a = 1</code></pre><button slot="actions" type="button">Run</button></pm-code-block>
+      <pm-code-block label="install" sync="pm"><pre data-variant="npm"><code>npm i x</code></pre><pre data-variant="bun"><code>bun add x</code></pre></pm-code-block>
     </div>
     <header class="pm-site-header" id="header">
       <a href="#" class="pm-site-brand">Brand</a>

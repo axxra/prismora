@@ -25,6 +25,22 @@
       &[aria-pressed="true"] { color: var(--_fg); background: var(--pm-sf-active); box-shadow: var(--pm-sf-line-press); }
       &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
     }
+    /* Versions of one snippet (TSX / JSX, npm / pnpm / bun): a small switch in the bar, the one shown raised in the
+       accent's text colour, in the code's own type. */
+    & :where(.pm-code-switch) {
+      display: inline-flex; gap: 2px; padding: 2px; margin-inline-end: var(--pm-space-1);
+      border-radius: var(--pm-radius-full); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow);
+      & > :where(button) {
+        min-block-size: 1.5rem; min-inline-size: 1.5rem; padding-inline: var(--pm-space-2-5, 0.625rem); border: 0; border-radius: var(--pm-radius-full);
+        background: none; color: var(--_dim); font: inherit; font-family: var(--pm-font-mono); font-size: var(--pm-font-size-xs);
+        font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.03em; line-height: 1; cursor: pointer;
+        transition: color var(--pm-duration-fast), background-color var(--pm-duration-fast);
+        @media (hover: hover) { &:hover { color: var(--_fg); } }
+        &[aria-pressed="true"] { background: var(--pm-sf-raise-bg); color: var(--pm-color-accent-text); box-shadow: var(--pm-sf-raise), 0 0 0 1px var(--pm-sf-border); }
+        &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
+      }
+      @media (forced-colors: active) { & > :where([aria-pressed="true"]) { outline: 2px solid Highlight; } }
+    }
     & :where(pre) {
       margin: 0; padding: var(--pm-space-4); overflow: auto; border-radius: 0; background: none; box-shadow: none; color: inherit; tab-size: 2;
       font-family: var(--pm-font-mono); font-size: var(--pm-font-size-sm); line-height: 1.6;
