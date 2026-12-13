@@ -375,6 +375,27 @@ describe('transitions', () => {
     expect(seen).toEqual({ fromApp: 'push slide-up', own: 'push fade', none: '- -' });
   });
 
+  test('a popup in an element of its own (a date picker) moves as the element\'s transition says', async () => {
+    const page = await open();
+    const looks = await page.evaluate(async () => {
+      const picker = document.createElement('pm-date-picker');
+      picker.setAttribute('label', 'Due');
+      picker.setAttribute('transition', 'slide-down');
+      document.body.append(picker);
+      await customElements.whenDefined('pm-date-picker');
+      await picker.updateComplete;
+      picker.show();
+      const popup = picker.shadowRoot!.querySelector<HTMLElement>('[popover]')!;
+      await new Promise((r) => requestAnimationFrame(r));
+      const out = { open: popup.matches(':popover-open'), chosen: popup.dataset.transition, tr: getComputedStyle(popup).getPropertyValue('--_t-in-tr').trim() };
+      picker.remove();
+      return out;
+    });
+    expect(looks.open).toBe(true);
+    expect(looks.chosen).toBe('slide-down');
+    expect(looks.tr).toMatch(/^0 calc\(-1/);
+  });
+
   test('a CSS-only pattern takes data-transition', async () => {
     const page = await open();
     const looks = await page.evaluate(() => {

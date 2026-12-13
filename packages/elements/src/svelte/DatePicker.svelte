@@ -8,6 +8,7 @@
 
   interface Props {
     mobile?: boolean;
+    transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
     min?: string;
     max?: string;
     locale?: string;

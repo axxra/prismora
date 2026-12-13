@@ -8,6 +8,8 @@ import { createComponent } from '../create-component';
 
 /** Advanced data table for business apps: search, filters, sorting, frozen columns, selection, grouping, editing — `<pm-data-table>` */
 export interface DataTableProps<R extends object = object> extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+  /** How its choice lists (filters, page size, cell choices) open and close (default scale, from the button; a phone sheet slides up). */
+  transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** Column definitions: key, label, type, sorting, filters, pinning, grouping, merging, editing and rendering. */
   columns?: NonNullable<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['columns']>;
   /** Row objects (or a JSON string). In `manual` mode, the current page from your server. */

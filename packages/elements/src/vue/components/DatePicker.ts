@@ -13,6 +13,7 @@ export const DatePicker = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   props: {
     mobile: { type: Boolean as PropType<boolean>, default: undefined },
+    transition: { type: String as PropType<'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'>, default: undefined },
     min: { type: String as PropType<string>, default: undefined },
     max: { type: String as PropType<string>, default: undefined },
     locale: { type: String as PropType<string>, default: undefined },

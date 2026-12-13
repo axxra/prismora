@@ -295,6 +295,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "toolbar: full | minimal",
+      "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
       "value: string",
     ],
     "events": [
@@ -547,6 +548,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "size: sm | md | lg",
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
+      "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
       "value: string",
     ],
     "events": [
@@ -813,6 +815,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "swatches: json",
       "tone: accent | secondary | neutral | success | warning | danger | info",
+      "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
       "value: string",
     ],
     "events": [
@@ -1015,6 +1018,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "send-label: string",
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
+      "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
       "value: string",
     ],
     "events": [
@@ -1181,6 +1185,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "tone: accent | secondary | neutral | success | warning | danger | info",
       "total-path: string",
       "total: number",
+      "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
     ],
     "events": [
       "pm-cell-edit",
@@ -1246,6 +1251,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "surface: flat | outline | gradient | glass | neumorphic",
       "today-label: string",
       "tone: accent | secondary | neutral | success | warning | danger | info",
+      "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
       "value: string",
     ],
     "events": [
@@ -1526,6 +1532,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "required: boolean",
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
+      "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
     ],
     "events": [
       "pm-change",
@@ -2196,6 +2203,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "size: xs | sm | md | lg | xl",
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
+      "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
       "value: string",
     ],
     "events": [
@@ -3205,6 +3213,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "step: number",
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
+      "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
       "value: string",
     ],
     "events": [
@@ -3537,6 +3546,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "size: sm | md | lg",
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
+      "transition: none | fade | scale | slide-up | slide-down | slide-start | slide-end | expand | custom",
       "value: string",
       "values: string",
     ],

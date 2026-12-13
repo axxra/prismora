@@ -34,6 +34,7 @@ export interface PmCascaderEvents { 'pm-change': { value: string; path: string[]
  * @tag pm-cascader
  * @fires pm-change - A value was chosen or cleared.
  * @example <pm-cascader label="Location" name="city" options='[{"value":"de","label":"Germany","children":[{"value":"ber","label":"Berlin"}]}]'></pm-cascader>
+ * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How its panel opens and closes (default scale, from the field; a phone sheet slides up).
  */
 export class PmCascader extends PmFieldElement<PmCascaderEvents> {
   static override componentName = 'cascader';

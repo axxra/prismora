@@ -1899,6 +1899,23 @@
           "description": "`full` (default), `minimal` (formatting bar and slash menu only)."
         },
         {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How its slash-command and mention lists open and close (default scale, from the text)."
+        },
+        {
           "name": "tone",
           "property": "tone",
           "type": "enum",
@@ -3324,6 +3341,23 @@
       "description": "Cascader: choose one item from nested lists, one column per level (country, region, city; category, subcategory).\n\nUp and Down move within a column, Right opens the next level, Left goes back, Enter chooses. By default only\nthe last level can be chosen; `any-level` lets a parent be the answer. Form-associated: submits the chosen value.",
       "formAssociated": true,
       "attributes": [
+        {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How its panel opens and closes (default scale, from the field; a phone sheet slides up)."
+        },
         {
           "name": "options",
           "property": "options",
@@ -4912,6 +4946,23 @@
           "inherited": true
         },
         {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How its panel opens and closes (default scale, from the field; a phone sheet slides up)."
+        },
+        {
           "name": "alpha",
           "property": "alpha",
           "type": "boolean",
@@ -6134,6 +6185,23 @@
       "formAssociated": false,
       "attributes": [
         {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How its mention list opens and closes (default scale, from the text)."
+        },
+        {
           "name": "value",
           "property": "value",
           "type": "string",
@@ -6999,6 +7067,23 @@
       "formAssociated": false,
       "attributes": [
         {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How its choice lists (filters, page size, cell choices) open and close (default scale, from the button; a phone sheet slides up)."
+        },
+        {
           "name": "columns",
           "property": "columns",
           "type": "json",
@@ -7453,6 +7538,23 @@
           "type": "boolean",
           "description": "Native mobile pattern on phones; not set means as the ancestors say, `false` opts out.",
           "inherited": true
+        },
+        {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How its calendar opens and closes (default scale, from the field; a phone sheet slides up)."
         },
         {
           "name": "min",
@@ -9155,6 +9257,23 @@
       "description": "File upload: drag-and-drop zone, file picker and paste (Ctrl/⌘+V on the focused zone), with type/size/count\nchecks, image previews and a removable file list.\n\nShow upload progress per file with `setProgress(file, %)` and `setStatus(file, 'done' | 'error', message)`.\n`capture` opens the camera on phones. Form-associated: submits the chosen files under `name`.\n\n`crop` adds a crop step for pictures: each one opens in a dialog with a frame of the shape asked for (`crop=\"1\"`\nsquare, `\"16/9\"`, `\"4:3\"`; empty for the picture's own shape). The picture is dragged, zoomed (slider, wheel,\npinch) and moved with the arrow keys under the frame; Apply keeps the cropped picture (drawn on a canvas, in the\npicture's own type) instead of the original, Cancel leaves it out. A cropped picture in the list can be cropped\nagain from the original. The dialog's text is in `strings` (`CROP_STRINGS`).",
       "formAssociated": true,
       "attributes": [
+        {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How its crop dialog opens and closes (default scale)."
+        },
         {
           "name": "name",
           "property": "name",
@@ -13161,6 +13280,23 @@
       "description": "Phone input: a country picker and a telephone field that give one international number.\n\n`value` is the number in international form (`+14155550123`), which is what the form submits; the reader types\nthe national number as they know it, with spaces or dashes if they like. Pasting a number that starts with `+`\nsets the country. The country list is Prismora's own (themed, searchable by name or code, a sheet on phones). Country names come from the browser in the page's language. It checks the length (8 to 15\ndigits with the country code); it does not know each country's numbering plan, so verify the number on your\nserver or by sending a code.",
       "formAssociated": true,
       "attributes": [
+        {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How its country list opens and closes (default scale, from the field; a phone sheet slides up)."
+        },
         {
           "name": "country",
           "property": "country",
@@ -19343,6 +19479,23 @@
           "inherited": true
         },
         {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How its list opens and closes (default scale, from the field; a phone sheet slides up)."
+        },
+        {
           "name": "min",
           "property": "min",
           "type": "string",
@@ -21394,6 +21547,23 @@
           "property": "values",
           "type": "string",
           "description": "The chosen values as a list: the ticked items with `multiple`, otherwise the one choice (or none). Setting it\nsets `value` (joined with commas); read `values` when an option's value can hold a comma. The\n`values='[\"a\",\"b\"]'` attribute of 0.2.0 still works; prefer `value=\"a,b\"`."
+        },
+        {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How its tree opens and closes (default scale, from the field; a phone sheet slides up)."
         },
         {
           "name": "options",

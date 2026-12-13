@@ -8,6 +8,8 @@ import { createComponent } from '../create-component';
 
 /** Message composer: a text box that grows with its content and a send button. — `<pm-composer>` */
 export interface ComposerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+  /** How its mention list opens and closes (default scale, from the text). */
+  transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** Current value. */
   value?: string;
   /** Accessible name of the text box. */

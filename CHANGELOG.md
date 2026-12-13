@@ -141,6 +141,9 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   closes (at once when one has a `transition` of its own, so a custom animation starts with the opening), not with
   the element: about 0.45 KB (gzip) less up front for each element that opens and closes, 1.2 KB loaded once on
   the first opening.
+- The date, time and colour pickers, the cascader, the tree select, the phone input, the data table's choice lists,
+  the file upload's crop dialog, and the composer's and block editor's lists take `transition` too: their popup or
+  sheet moves as the element's attribute says.
 
 ### Elements
 - `.pm-site-split`: a section's text beside one visual on twelve columns, the visual never wider than half the

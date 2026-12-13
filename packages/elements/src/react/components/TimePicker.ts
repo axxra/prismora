@@ -10,6 +10,8 @@ import { createComponent } from '../create-component';
 export interface TimePickerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** Native mobile pattern on phones; not set means as the ancestors say, `false` opts out. */
   mobile?: boolean;
+  /** How its list opens and closes (default scale, from the field; a phone sheet slides up). */
+  transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** Earliest time, "HH:MM". */
   min?: string;
   /** Latest time, "HH:MM". */

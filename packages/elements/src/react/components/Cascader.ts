@@ -8,6 +8,8 @@ import { createComponent } from '../create-component';
 
 /** Cascader: choose one item from nested lists, one column per level (country, region, city; category, subcategory). — `<pm-cascader>` */
 export interface CascaderProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+  /** How its panel opens and closes (default scale, from the field; a phone sheet slides up). */
+  transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** Nested options: `{ value, label, children? }`. Values must be unique across all levels. */
   options?: NonNullable<PmCascader['options']>;
   /** Value of the chosen option. */

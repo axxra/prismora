@@ -66,6 +66,7 @@ export interface PmPhoneInputEvents extends PmFormControlEvents {
  * @csspart country - The country button.
  * @csspart popup - The list of countries.
  * @example <pm-phone-input label="Mobile number" name="phone" country="GB" required></pm-phone-input>
+ * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How its country list opens and closes (default scale, from the field; a phone sheet slides up).
  */
 export class PmPhoneInput extends PmFormControl<PmPhoneInputEvents> {
   static override componentName = 'phone-input';

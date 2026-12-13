@@ -97,6 +97,7 @@ type Saved = { a: Node; ao: number; f: Node; fo: number };
  * @fires pm-change - The content changed and the editor lost focus.
  * @fires pm-upload-error - A picture could not be uploaded. `detail.file`, `detail.error`.
  * @example <pm-block-editor label="Article" name="body" stats></pm-block-editor>
+ * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How its slash-command and mention lists open and close (default scale, from the text).
  */
 export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
   /**

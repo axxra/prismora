@@ -7,6 +7,7 @@
   import { split } from './props';
 
   interface Props {
+    transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
     name?: string;
     label?: string;
     hint?: string;

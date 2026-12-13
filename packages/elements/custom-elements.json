@@ -7088,6 +7088,13 @@
                 "text": "'full' | 'minimal'"
               },
               "description": "`full` (default), `minimal` (formatting bar and slash menu only)."
+            },
+            {
+              "type": {
+                "text": "'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'"
+              },
+              "description": "How its slash-command and mention lists open and close (default scale, from the text).",
+              "name": "transition"
             }
           ],
           "superclass": {
@@ -12465,6 +12472,13 @@
           ],
           "attributes": [
             {
+              "type": {
+                "text": "'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'"
+              },
+              "description": "How its panel opens and closes (default scale, from the field; a phone sheet slides up).",
+              "name": "transition"
+            },
+            {
               "name": "options",
               "type": {
                 "text": "CascaderOption[]"
@@ -14925,6 +14939,13 @@
             }
           ],
           "attributes": [
+            {
+              "type": {
+                "text": "'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'"
+              },
+              "description": "How its mention list opens and closes (default scale, from the text).",
+              "name": "transition"
+            },
             {
               "name": "value",
               "type": {
@@ -20620,6 +20641,13 @@
               "description": "Native mobile pattern on phones; not set means as the ancestors say, `false` opts out.",
               "name": "mobile",
               "fieldName": "mobile"
+            },
+            {
+              "type": {
+                "text": "'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'"
+              },
+              "description": "How its panel opens and closes (default scale, from the field; a phone sheet slides up).",
+              "name": "transition"
             },
             {
               "name": "alpha",
@@ -28075,6 +28103,13 @@
           ],
           "attributes": [
             {
+              "type": {
+                "text": "'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'"
+              },
+              "description": "How its choice lists (filters, page size, cell choices) open and close (default scale, from the button; a phone sheet slides up).",
+              "name": "transition"
+            },
+            {
               "name": "columns",
               "type": {
                 "text": "DataTableColumn<R>[]"
@@ -29600,6 +29635,13 @@
               "description": "Native mobile pattern on phones; not set means as the ancestors say, `false` opts out.",
               "name": "mobile",
               "fieldName": "mobile"
+            },
+            {
+              "type": {
+                "text": "'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'"
+              },
+              "description": "How its calendar opens and closes (default scale, from the field; a phone sheet slides up).",
+              "name": "transition"
             },
             {
               "name": "min",
@@ -35998,6 +36040,13 @@
             }
           ],
           "attributes": [
+            {
+              "type": {
+                "text": "'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'"
+              },
+              "description": "How its crop dialog opens and closes (default scale).",
+              "name": "transition"
+            },
             {
               "name": "name",
               "type": {
@@ -50616,6 +50665,13 @@
             }
           ],
           "attributes": [
+            {
+              "type": {
+                "text": "'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'"
+              },
+              "description": "How its country list opens and closes (default scale, from the field; a phone sheet slides up).",
+              "name": "transition"
+            },
             {
               "name": "country",
               "type": {
@@ -73722,6 +73778,13 @@
               "fieldName": "mobile"
             },
             {
+              "type": {
+                "text": "'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'"
+              },
+              "description": "How its list opens and closes (default scale, from the field; a phone sheet slides up).",
+              "name": "transition"
+            },
+            {
               "name": "min",
               "type": {
                 "text": "string | undefined | undefined"
@@ -78476,6 +78539,13 @@
           "attributes": [
             {
               "name": "values"
+            },
+            {
+              "type": {
+                "text": "'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'"
+              },
+              "description": "How its tree opens and closes (default scale, from the field; a phone sheet slides up).",
+              "name": "transition"
             },
             {
               "name": "options",

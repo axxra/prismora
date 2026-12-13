@@ -32,6 +32,7 @@ export interface PmDatePickerEvents extends PmFormControlEvents { 'pm-input': ne
  * @fires pm-open - The popup opened.
  * @fires pm-close - The popup closed.
  * @example <pm-date-picker label="Due date" min="2026-01-01"></pm-date-picker>
+ * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How its calendar opens and closes (default scale, from the field; a phone sheet slides up).
  */
 export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
   static override componentName = 'date-picker';

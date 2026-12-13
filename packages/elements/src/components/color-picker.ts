@@ -63,6 +63,7 @@ type EyeDropperCtor = new () => { open(): Promise<{ sRGBHex: string }> };
  * @fires pm-open - The popup opened.
  * @fires pm-close - The popup closed.
  * @example <pm-color-picker label="Brand colour" value="#7c5cff" swatches="#7c5cff,#0ea5e9,#22c55e,#f59e0b,#ef4444"></pm-color-picker>
+ * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How its panel opens and closes (default scale, from the field; a phone sheet slides up).
  */
 export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
   static override componentName = 'color-picker';

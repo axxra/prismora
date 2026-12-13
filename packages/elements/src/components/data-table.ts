@@ -102,6 +102,7 @@ export interface PmDataTableEvents<R extends Row = Row> {
  * @fires pm-load-error - A server request failed.
  * @fires pm-end-reached - Scrolled near the bottom (load more rows). `detail.rows` is how many are loaded.
  * @example <pm-data-table label="Invoices" page-size="10" selectable searchable column-picker exportable></pm-data-table>
+ * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How its choice lists (filters, page size, cell choices) open and close (default scale, from the button; a phone sheet slides up).
  */
 export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvents<R>> {
   static override componentName = 'data-table';

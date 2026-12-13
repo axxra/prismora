@@ -10,6 +10,8 @@ import { createComponent } from '../create-component';
 export interface ColorPickerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** Native mobile pattern on phones; not set means as the ancestors say, `false` opts out. */
   mobile?: boolean;
+  /** How its panel opens and closes (default scale, from the field; a phone sheet slides up). */
+  transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** Allow transparency (adds an alpha slider; value becomes #rrggbbaa when not opaque). */
   alpha?: boolean;
   /** Render the panel inline instead of in a popup. */

@@ -12,6 +12,7 @@ export const Cascader = /* @__PURE__ */ defineComponent({
   name: 'PmCascader',
   inheritAttrs: false,
   props: {
+    transition: { type: String as PropType<'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'>, default: undefined },
     options: { type: [Array, Object, String] as PropType<NonNullable<PmCascader['options']>>, default: undefined },
     value: { type: String as PropType<string>, default: undefined },
     name: { type: String as PropType<string>, default: undefined },

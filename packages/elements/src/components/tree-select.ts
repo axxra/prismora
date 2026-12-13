@@ -29,6 +29,7 @@ export interface PmTreeSelectEvents { 'pm-change': { value: string; values: stri
  * @tag pm-tree-select
  * @fires pm-change - The selection changed. `detail.value` is `detail.values` joined with commas.
  * @example <pm-tree-select label="Folder" name="folder" options='[{"value":"docs","label":"Documents","children":[{"value":"inv","label":"Invoices"}]}]'></pm-tree-select>
+ * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How its tree opens and closes (default scale, from the field; a phone sheet slides up).
  */
 export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
   static override componentName = 'tree-select';

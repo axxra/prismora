@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import manifest from '../components.json' with { type: 'json' };
 
 interface Attr { name: string; type?: string; values?: string[] }
-interface Component { tag: string; formAssociated?: boolean; attributes: Attr[] }
+interface Component { tag: string; module: string; formAssociated?: boolean; attributes: Attr[] }
 const components: Component[] = manifest.components;
 const attr = (c: Component, name: string) => c.attributes.find((a) => a.name === name);
 const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'];
@@ -78,18 +78,20 @@ describe('common props', () => {
     expect(new Set(values.map((v) => JSON.stringify(v))).size).toBe(1);
   });
 
-  // Elements that move by the transition machinery (src/transition.ts) but do not yet take a `transition` of their
-  // own: their popups take the default. Only shorten this list.
-  const NO_TRANSITION_YET = ['block-editor', 'cascader', 'chat', 'color-picker', 'data-table', 'date-picker', 'file-upload',
-    'menubar', 'nav', 'phone-input', 'theme-settings', 'time-picker', 'transfer', 'tree-select'];
-  test('an element that opens and closes takes a transition, or is listed as not yet', () => {
+  // A module whose elements move by the transition machinery (src/transition.ts), or open a popup, sheet or dialog in
+  // their shadow root (floating.ts, list-picker.ts, which give it the element's `transition`), has an element that
+  // takes `transition` (where a module defines several, such as the chat's, the one that opens something).
+  test('an element that opens and closes takes a transition', () => {
     const src = join(import.meta.dir, '../src/components');
-    const moving = components.filter((c) => {
-      try { return /from '\.\.\/transition'/.test(readFileSync(join(src, `${c.tag.slice(3)}.ts`), 'utf8')); } catch { return false; }
+    const byModule = new Map<string, Component[]>();
+    for (const c of components) {
+      const m = c.module.split('/').pop() ?? '';
+      byModule.set(m, [...(byModule.get(m) ?? []), c]);
+    }
+    const moving = [...byModule.keys()].filter((m) => {
+      try { return /from '\.\.\/(?:transition|floating|list-picker)'/.test(readFileSync(join(src, `${m}.ts`), 'utf8')); } catch { return false; }
     });
-    const missing = moving.filter((c) => !attr(c, 'transition') && !NO_TRANSITION_YET.includes(c.tag.slice(3))).map((c) => c.tag);
-    expect(missing).toEqual([]);
-    const listed = NO_TRANSITION_YET.filter((n) => components.some((c) => c.tag === `pm-${n}` && attr(c, 'transition')));
-    expect(listed, 'These take a transition now: remove them from NO_TRANSITION_YET').toEqual([]);
+    expect(moving.length).toBeGreaterThan(20);
+    expect(moving.filter((m) => !byModule.get(m)?.some((c) => attr(c, 'transition')))).toEqual([]);
   });
 });

@@ -12,6 +12,7 @@ export const DataTable = /* @__PURE__ */ defineComponent({
   name: 'PmDataTable',
   inheritAttrs: false,
   props: {
+    transition: { type: String as PropType<'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'>, default: undefined },
     columns: { type: [Array, Object, String] as PropType<NonNullable<PmDataTable<any>['columns']>>, default: undefined },
     rows: { type: [Array, Object, String] as PropType<NonNullable<PmDataTable<any>['rows']>>, default: undefined },
     label: { type: String as PropType<string>, default: undefined },
@@ -102,6 +103,7 @@ export const DataTable = /* @__PURE__ */ defineComponent({
 /** The props and events of `DataTable` for one row type. Only the type is used, by `dataTableOf`: what runs is `DataTable`. */
 const typed = <R extends object = object>() => defineComponent({
   props: {
+    transition: { type: String as PropType<'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'>, default: undefined },
     columns: { type: [Array, Object, String] as PropType<NonNullable<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['columns']>>, default: undefined },
     rows: { type: [Array, Object, String] as PropType<NonNullable<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['rows']>>, default: undefined },
     label: { type: String as PropType<string>, default: undefined },

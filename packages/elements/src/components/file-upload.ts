@@ -15,6 +15,7 @@ import dialogCss from '../styles/dialog';
 import fieldCss from '../styles/field';
 import fileCss from '../styles/file-upload';
 import overlayCss from '../styles/overlay';
+import { takeTransition } from '../floating';
 import sliderCss from '../styles/slider';
 
 /** Text of the crop step; override any of it with the `strings` property (e.g. for translations). `{name}` is filled in. */
@@ -67,6 +68,7 @@ const croppable = (f: File) => f.type.startsWith('image/') && f.type !== 'image/
  * @fires pm-reject - A file was refused: wrong type, too large, or more files than allowed.
  * @fires pm-crop - A picture was cropped: the cropped `file` and the `original`.
  * @example <pm-file-upload label="Attachments" accept="image/*,.pdf" multiple max-size="5242880"></pm-file-upload>
+ * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How its crop dialog opens and closes (default scale).
  */
 export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
   static override componentName = 'file-upload';
@@ -180,6 +182,7 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
     await this.updateComplete;
     const dialog = this.#dialog;
     if (!dialog) return;
+    takeTransition(dialog);
     if (!dialog.open) dialog.showModal();
     this.#fit();
     dialog.querySelector<HTMLElement>('.pm-crop-frame')?.focus();

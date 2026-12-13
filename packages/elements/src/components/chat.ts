@@ -132,6 +132,7 @@ export interface PmComposerEvents {
  * @fires pm-input - The text changed.
  * @fires pm-mention - Someone was chosen from the mention list and written into the text.
  * @example <pm-composer label="Message Ada" placeholder="Write a message"></pm-composer>
+ * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How its mention list opens and closes (default scale, from the text).
  */
 export class PmComposer extends PmElement<PmComposerEvents> {
   static override componentName = 'composer';

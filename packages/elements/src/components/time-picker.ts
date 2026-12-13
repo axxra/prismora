@@ -40,6 +40,7 @@ export interface PmTimePickerEvents extends PmFormControlEvents { 'pm-input': ne
  * @fires pm-open - The popup opened.
  * @fires pm-close - The popup closed.
  * @example <pm-time-picker label="Start time" value="09:30" step="15"></pm-time-picker>
+ * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How its list opens and closes (default scale, from the field; a phone sheet slides up).
  */
 export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
   static override componentName = 'time-picker';

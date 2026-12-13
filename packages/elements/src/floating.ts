@@ -69,8 +69,15 @@ export function attachBelow(popup: HTMLElement, anchor: HTMLElement, opts: {
   };
 }
 
-/** showPopover/hidePopover that tolerate unsupported browsers and repeated calls. */
+/** A popup in an element's shadow root moves as the element's `transition` says (data-transition, transition.css). */
+export function takeTransition(el: HTMLElement) {
+  const root = el.getRootNode();
+  const chosen = root instanceof ShadowRoot && root.host.getAttribute('transition');
+  if (chosen) el.dataset['transition'] = chosen;
+}
+/** showPopover/hidePopover that tolerate unsupported browsers and repeated calls, in the element's transition. */
 export function showPopup(el: HTMLElement) {
+  takeTransition(el);
   try { if (!el.matches(':popover-open')) el.showPopover(); } catch { el.style.display = 'block'; }
 }
 export function hidePopup(el: HTMLElement) {
