@@ -792,3 +792,19 @@ describe.skipIf(!NODE)('bundled CLI on Node', () => {
     expect(read(dir, 'src/prismora.theme.css')).toContain('--pm-color-accent-solid');
   });
 });
+
+describe('prismora.json and package.json are read as data', () => {
+  test('settingsOf keeps the settings it knows, each of its type', async () => {
+    const { settingsOf } = await import('../src/init');
+    expect(settingsOf({ theme: 'a.ts', css: 4, mode: 'dark', mobile: 'tablet', version: 1, extra: true })).toEqual({ theme: 'a.ts', mode: 'dark', version: 1 });
+    expect([settingsOf(null), settingsOf([1]), settingsOf('x')]).toEqual([{}, {}, {}]);
+  });
+  test('init writes prismora.json back with the keys it does not know', () => {
+    const d = join(root, 'settings-kept');
+    mkdirSync(d, { recursive: true });
+    writeFileSync(join(d, 'package.json'), pkg({ vite: '7', react: '19' }));
+    writeFileSync(join(d, 'prismora.json'), JSON.stringify({ version: 1, team: 'web' }));
+    init(d);
+    expect(JSON.parse(read(d, 'prismora.json')).team).toBe('web');
+  });
+});

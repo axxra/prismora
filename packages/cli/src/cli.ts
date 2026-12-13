@@ -9,7 +9,7 @@ import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import {
   type Change, type InitOptions, type Settings, CLI_PACKAGE, CONFIG_FILES, KINDS, apply, ask, defaultOptions, detectProject, devInstallCommand, install, installCommand, isKind,
-  packagesFor, plan, runCommand, themeSource, tunableFlag, validSeed, wiringGaps,
+  packagesFor, plan, runCommand, settingsOf, themeSource, tunableFlag, validSeed, wiringGaps,
 } from './init';
 import { VERSION } from './version';
 import { PromptCancelled, Prompter } from './prompt';
@@ -248,7 +248,9 @@ async function loadConfig(file: string): Promise<ThemeConfig> {
 function settings(): Settings {
   const f = resolve('prismora.json');
   if (!existsSync(f)) return {};
-  try { return JSON.parse(readFileSync(f, 'utf8')); } catch { throw new CliError('prismora.json is not valid JSON.'); }
+  let json: unknown;
+  try { json = JSON.parse(readFileSync(f, 'utf8')); } catch { throw new CliError('prismora.json is not valid JSON.'); }
+  return settingsOf(json);
 }
 const configPath = (arg?: string) => arg ?? settings().theme ?? CONFIG_FILES.find((f) => existsSync(f)) ?? 'prismora.theme.ts';
 
