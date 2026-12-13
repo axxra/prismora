@@ -4,6 +4,7 @@
  * labelled rail, and a desktop a sidebar beside a page the width of a reading column.
  */
 import { displayControls, displayDrawer } from './display-settings';
+import { indent } from '../indent';
 
 export type PhonePage = 'feed' | 'wallet' | 'food' | 'account';
 
@@ -23,8 +24,6 @@ export interface PhoneOptions {
   after?: string;
 }
 
-const pad = (text: string, by: string) => text.split('\n').map((l) => (l ? by + l : l)).join('\n');
-
 /** Wrap page content (markup inside `<main>`) in the phone-first app frame, with the tab of `current` marked. */
 export function phoneApp(current: PhonePage, content: string, opts: PhoneOptions = {}): string {
   const tab = ([page, href, label, icon, count]: (typeof TABS)[number]) =>
@@ -41,7 +40,7 @@ export function phoneApp(current: PhonePage, content: string, opts: PhoneOptions
       ${opts.actions ? `${opts.actions}\n      ` : ''}${displayControls('end', 'md')}
     </pm-app-bar>
     <main class="pm-app-content" style="--pm-container: var(--pm-width-prose)">
-${pad(content, '      ')}
+${indent(content, '      ')}
     </main>
   </div>
 </pm-app>

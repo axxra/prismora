@@ -4,6 +4,7 @@
  */
 
 import { COMPONENTS, type ApiAttributeType } from './manifest';
+import { indent } from './indent';
 
 const ATTR_TYPES = new Map<string, ApiAttributeType>();
 const PROPS = new Map<string, string>();
@@ -18,7 +19,7 @@ export const moduleFor = (tag: string) => MODULES.get(tag);
 export const attrType = (tag: string, attr: string) => ATTR_TYPES.get(`${tag}|${attr}`);
 
 /** `import { A, B } from '<pkg>';` and a line break, or nothing when the snippet uses no wrapper. */
-const importLine = (names: string, pkg: string, indent = '') => (names ? `${indent}import { ${names} } from '${pkg}';\n` : '');
+const importLine = (names: string, pkg: string, by = '') => (names ? `${by}import { ${names} } from '${pkg}';\n` : '');
 
 /** `path` without its trailing slashes (a loop: a regex here is quadratic on many slashes). */
 function trimSlashes(path: string): string {
@@ -1214,7 +1215,7 @@ export function snippet(html: string, fw: Framework, name = 'Demo', opts: Snippe
   // Named icons render only once registered; register exactly the ones used (the rest stay out of the bundle).
   const iconImports = iconNames.length ? [`import { registerIcons } from '@prismora/elements/icon';`, `import { ${iconNames.join(', ')} } from '@prismora/icons';`] : [];
   const iconCall = iconNames.length ? `registerIcons([${iconNames.join(', ')}]);` : '';
-  const iconBlock = (indent = '') => (iconNames.length ? `${[...iconImports, '', iconCall].map((l) => (l ? indent + l : l)).join('\n')}\n` : '');
+  const iconBlock = (by = '') => (iconNames.length ? `${indent([...iconImports, '', iconCall].join('\n'), by)}\n` : '');
   const tags = [...usedTags(nodes)];
   const names = [...new Set(tags.map(pascalName))].sort().join(', ');
   // Import only the elements used, so bundles contain nothing else.
@@ -1286,7 +1287,6 @@ function boundSnippet(source: string, fw: Framework, name: string, opts: Snippet
   const ctx: BindCtx = { scope: data, vars: [], used: new Set() };
   const plain = resolve(nodes, data);
   const body = fw === 'html' ? render(plain, 'html') : render(nodes, fw, 0, ctx);
-  const indent = (code: string, by: string) => code.split('\n').map((l) => (l ? by + l : l)).join('\n');
   // Icon names can come from the data, so they are read from the filled-in markup.
   // An icon whose export has the name of a data field (`user`) is imported under another name.
   const taken = new Set(Object.keys(data));
