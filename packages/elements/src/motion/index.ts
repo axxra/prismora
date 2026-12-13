@@ -2,6 +2,7 @@
  * @prismora/elements/motion — motion tokens, physics-based CSS `linear()` easings and small helpers.
  * All helpers respect `prefers-reduced-motion` and the `data-motion` attribute.
  */
+import { type MotionChoice, motionChoice, reducedMotion } from '../reduced-motion';
 
 export interface SpringOptions {
   /** Stiffness (k). Higher = snappier. */
@@ -144,13 +145,14 @@ export async function flip(els: Iterable<Element>, mutate: () => void | Promise<
   }
 }
 
-export type MotionLevel = 'none' | 'reduced' | 'full';
+export type MotionLevel = MotionChoice;
 
-/** Effective motion level for an element (data-motion attribute wins, then OS preference). */
+/**
+ * Effective motion level for an element: the nearest `data-motion` (across shadow roots, as `reducedMotion` reads
+ * it) wins, then the system setting.
+ */
 export function motionLevel(el: Element = document.documentElement): MotionLevel {
-  const attr = el.closest('[data-motion]')?.getAttribute('data-motion');
-  if (attr === 'none' || attr === 'reduced' || attr === 'full') return attr;
-  return matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'full';
+  return motionChoice(el) ?? (reducedMotion(el) ? 'reduced' : 'full');
 }
 
 /**

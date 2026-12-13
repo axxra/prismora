@@ -46,6 +46,7 @@ afterAll(async () => { await browser?.close(); server?.stop(true); rmSync(dir, {
 
 type U = typeof import('../packages/elements/src/utils');
 declare const u: U;
+declare const m: typeof import('../packages/elements/src/motion');
 const log = () => page.evaluate(() => (window as unknown as { log: string[] }).log);
 
 test('hotkey: modifier shortcuts, sequences, symbols; plain keys wait while typing; the returned function removes it', async () => {
@@ -218,6 +219,21 @@ test('downloadCsv also saves CSV text made already, with the same byte-order mar
   const bytes = new Uint8Array(await Bun.file(saved).arrayBuffer());
   expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
   expect(new TextDecoder().decode(bytes.slice(3))).toBe('a,b\r\n1,2');
+});
+
+test('motionLevel reads the motion of the component a part is drawn in, across its shadow root, as reducedMotion does', async () => {
+  expect(await page.evaluate(() => {
+    const host = document.createElement('div');
+    host.dataset['motion'] = 'reduced';
+    const inner = document.createElement('span');
+    host.attachShadow({ mode: 'open' }).append(inner);
+    document.body.append(host);
+    const level = [m.motionLevel(inner), u.prefersReducedMotion()];
+    host.dataset['motion'] = 'none';
+    level.push(m.motionLevel(inner));
+    host.remove();
+    return level;
+  })).toEqual(['reduced', false, 'none']);
 });
 
 test('no errors were logged', () => {

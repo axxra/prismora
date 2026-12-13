@@ -287,6 +287,11 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   `formatRelative` of `@prismora/elements/utils/format` with its arguments in that order, so the two say the same
   thing: an invalid date gives empty text instead of throwing a `RangeError`. The utils one takes `numeric` as a
   fourth argument (`'always'` says "1 day ago").
+- One rule decides whether something moves, everywhere: the nearest `data-motion` (a component's `motion`, or what
+  the theme set), across shadow roots, then the reader's system setting. `motionLevel()` and `animate()` of
+  `@prismora/elements/motion` now see the `motion` of the component a part is drawn in (they stopped at its shadow
+  root), and the theme controller's colour transition plays under `data-motion="full"` even when the system asks
+  for less motion, as every element already did. The templates and the site read the same rule.
 
 ## 0.9.0 (2026-12-12)
 

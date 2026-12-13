@@ -386,4 +386,10 @@ describe('one helper for each job', () => {
   test('JSON for an inline script is escaped by scriptJson of the theme module', () => {
     expect(filesWith('u2028'), 'Import scriptJson from packages/elements/src/theme/runtime.ts (`@prismora/elements/theme`) instead of escaping JSON for a script yourself.').toEqual(['packages/elements/src/theme/runtime.ts']);
   });
+
+  test('whether to move is decided by reduced-motion.ts', () => {
+    // Elements that follow the setting as it changes keep a MediaQueryList of their own; nothing reads it once.
+    expect(filesWith("prefers-reduced-motion: reduce\\)'\\)\\.matches"), 'Call reducedMotion (packages/elements/src/reduced-motion.ts) or prefersReducedMotion (utils/dom): data-motion on the page or a component decides first, across shadow roots.')
+      .toEqual(['packages/elements/src/reduced-motion.ts']);
+  });
 });

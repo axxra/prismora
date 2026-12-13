@@ -2,6 +2,7 @@ import './AiResponsesPage.css'
 import { onCleanup as onDestroy } from 'fyrqo'
 import { attach, each, state, watch, onMount, refTo } from '#lib/reactive.ts'
 import { scrollable } from '#lib/scrollable.ts'
+import { prefersReducedMotion } from '@prismora/elements/utils/dom'
 import { UI_CATALOG, UI_TYPES, type UiComponent, uiPrompt } from '@prismora/elements/ai'
 import { Code } from '#lib/components/Code.tsx'
 
@@ -83,7 +84,7 @@ export default function AiResponsesPage() {
     function stream(text: string, asked: string) {
       clearInterval(timer);
       question.value = asked;
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { source.value = text; streaming.value = false; return; }
+      if (prefersReducedMotion()) { source.value = text; streaming.value = false; return; }
       source.value = '';
       streaming.value = true;
       let at = 0;

@@ -19,6 +19,7 @@ import { samePrefs } from '#lib/prefs.ts'
 import { registerAll, registerElements } from '#lib/elements.ts'
 import { watchPairingFonts } from '#lib/other-fonts.ts'
 import { Raw } from '#lib/components/Raw.tsx'
+import { prefersReducedMotion } from '@prismora/elements/utils/dom'
 
 /** Every user-adjustable option. `''` means "the theme's default". Saved in this browser and restored before first paint. */
   const OPTIONS = [
@@ -125,7 +126,7 @@ export function SiteChrome(props: { archive: boolean; bare: boolean }) {
       const root = document.documentElement;
       const start = (e: Event) => {
         const { from, to } = (e as CustomEvent<{ from: URL; to: URL }>).detail;
-        const still = matchMedia('(prefers-reduced-motion: reduce)').matches || ['none', 'reduced'].includes(root.dataset.motion ?? '');
+        const still = prefersReducedMotion();
         if (still || props.bare || from.pathname === to.pathname) return;
         root.setAttribute('data-site-nav', '');
       };

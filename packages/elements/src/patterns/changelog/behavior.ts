@@ -6,6 +6,7 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * In a real site subscribing is a request to your server.
  */
+import { prefersReducedMotion } from '../../utils/dom';
 import type { ChangelogData } from './data';
 
 type Field = HTMLElement & { value: string; error?: string; focus(): void };
@@ -71,7 +72,7 @@ export function setup(root: HTMLElement, data: ChangelogData): () => void {
       search.value = '';
       show();
       const heading = root.querySelector<HTMLElement>(`[data-version="${jump.dataset['jump']}"]`);
-      heading?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      heading?.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
     }
   }, on);
 

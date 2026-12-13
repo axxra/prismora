@@ -4,6 +4,7 @@ import type { MotionLevel, ThemeConfig } from './config';
 import { PARAMS, type Tune, type TuneInput, cleanTune } from './params';
 import type { Surface } from './surfaces';
 import { shared } from '../shared';
+import { reducedMotion } from '../reduced-motion';
 
 export type ModePreference = 'system' | 'light' | 'dark';
 
@@ -284,10 +285,7 @@ export class ThemeController {
     };
     type VT = { ready: Promise<void>; finished: Promise<void>; updateCallbackDone: Promise<void> };
     const doc = document as Document & { startViewTransition?: (cb: () => void) => VT };
-    const motionOk =
-      !matchMedia('(prefers-reduced-motion: reduce)').matches &&
-      !['none', 'reduced'].includes(this.#root.closest('[data-motion]')?.getAttribute('data-motion') ?? '') &&
-      motionScale(this.#root) > 0;
+    const motionOk = !reducedMotion(this.#root) && motionScale(this.#root) > 0;
     // Only colour changes (mode, theme) are animated; every other preference applies at once, in this call.
     const changes = (k: 'mode' | 'theme') => k in next && next[k] !== this.#state[k];
     const recolour = changes('mode') || changes('theme');

@@ -9,6 +9,7 @@
  */
 import type { PmDrawer } from '../../components/drawer';
 import { toast } from '../../toast';
+import { prefersReducedMotion } from '../../utils/dom';
 import { type FoodData, dishById, fees, money, totals } from './data';
 
 type Field = HTMLElement & { value: string };
@@ -91,7 +92,7 @@ export function setup(root: HTMLElement, data: FoodData): () => void {
   /* ---- The section switch jumps to its part of the menu ---- */
   const jump = ref<Field>('jump');
   jump.addEventListener('pm-change', () => {
-    root.querySelector(`[data-section="${jump.value}"]`)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    root.querySelector(`[data-section="${jump.value}"]`)?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
   }, on);
 
   /* ---- Search narrows the menu; nothing found is the empty state ---- */
