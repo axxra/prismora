@@ -64,6 +64,63 @@
     /* A control under the headline (a slider, a search field) gets a comfortable width. */
     & > :where(.pm-measure) { inline-size: min(100%, 26rem); }
   }
+  /* data-fill: the hero fills the screen under the header, its content centred in it (a 404, an error, a launch page).
+     --pm-hero-offset is the height of what is above and below it (header, footer peek). */
+  :where(.pm-hero[data-fill]) { align-content: center; min-block-size: calc(100dvh - var(--pm-hero-offset, 9rem)); }
+  /* data-layout="split": the copy at the start, aligned to it, and the product (art, a screenshot, a demo) beside it from
+     62rem; under it before that. <section class="pm-hero" data-layout="split"><div class="pm-hero-copy">…</div><div>…</div></section>
+     The hero is page width here, and the glow sits behind the product side. */
+  :where(.pm-hero[data-layout="split"]) {
+    justify-items: stretch; align-items: center; gap: var(--pm-space-10); text-align: start; box-sizing: border-box;
+    inline-size: min(100% - 2 * var(--pm-gutter), var(--pm-container, var(--pm-width-page))); margin-inline: auto; padding-inline: 0;
+    overflow: visible;
+    &::before { inset: -10% -15% auto; block-size: 40rem; background:
+      radial-gradient(30% 40% at 72% 45%, color-mix(in oklab, var(--pm-color-accent-solid) 22%, transparent), transparent 70%),
+      radial-gradient(28% 36% at 88% 20%, color-mix(in oklab, var(--pm-color-secondary-solid) 16%, transparent), transparent 70%),
+      radial-gradient(30% 40% at 10% 10%, color-mix(in oklab, var(--pm-color-accent-solid) 10%, transparent), transparent 70%); filter: blur(70px); }
+  }
+  @media (width >= 62rem) { :where(.pm-hero[data-layout="split"]) { grid-template-columns: 1.05fr 1fr; } }
+  :where(.pm-hero-copy) {
+    display: grid; justify-items: start; align-content: start; gap: var(--pm-space-5); min-inline-size: 0;
+    & > :where(h1) { margin: 0; font-family: var(--pm-font-display); font-size: clamp(var(--pm-font-size-4xl), 7vw, 4.75rem); font-weight: var(--pm-font-weight-bold); line-height: 1; letter-spacing: -0.04em; }
+    & > :where(.pm-lead) { margin: 0; max-inline-size: 36rem; }
+  }
+  @media (width < 62rem) { :where(.pm-hero[data-layout="split"][data-center]) :where(.pm-hero-copy) { justify-items: center; text-align: center; } }
+
+  /* ---------- Announcement: a pill link to what is new, above a hero's headline ----------
+     <a class="pm-announce" href="/blog/2-0"><span class="pm-badge" data-variant="solid">2.0</span>Typed routes<svg …/></a> */
+  :where(.pm-announce) {
+    display: inline-flex; align-items: center; gap: var(--pm-space-2); max-inline-size: 100%;
+    padding: var(--pm-space-1) var(--pm-space-3) var(--pm-space-1) var(--pm-space-1);
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-border, var(--pm-color-border)); border-radius: var(--pm-radius-full);
+    background: var(--pm-sf-raise-bg, var(--pm-color-bg-surface)); box-shadow: var(--pm-sf-line-raise);
+    color: var(--pm-color-fg); font-size: var(--pm-font-size-sm); text-decoration: none;
+    & > :where(.pm-badge) { border-radius: var(--pm-radius-full); }
+    & > :where(svg, pm-icon):last-child { flex: none; color: var(--pm-color-fg-muted); }
+    @media (prefers-reduced-motion: no-preference) { transition: border-color var(--pm-duration-fast); & > :where(svg, pm-icon):last-child { transition: translate var(--pm-duration-fast) var(--pm-ease-standard); } }
+    @media (hover: hover) { &:hover { border-color: var(--pm-color-accent-border-strong); & > :where(svg, pm-icon):last-child { translate: 2px 0; color: var(--pm-color-accent-text); } } }
+  }
+
+  /* ---------- Shell command: a command to copy, with its prompt and a copy button ----------
+     <div class="pm-shell-command"><code>bun create acme</code><pm-copy-button value="bun create acme"></pm-copy-button></div>
+     The prompt ($) is drawn, not text: it is not copied with a selection. */
+  :where(.pm-shell-command) {
+    display: inline-flex; align-items: center; gap: var(--pm-space-3); max-inline-size: 100%; box-sizing: border-box;
+    padding: var(--pm-space-1) var(--pm-space-1) var(--pm-space-1) var(--pm-space-4);
+    border-radius: var(--pm-radius-lg); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow);
+    font-family: var(--pm-font-mono); font-size: var(--pm-font-size-sm);
+    &::before { content: "$" / ""; color: var(--pm-color-accent-text); user-select: none; }
+    & > :where(code) { flex: 1; min-inline-size: 0; overflow-x: auto; padding: 0; background: none; box-shadow: none; white-space: nowrap; scrollbar-width: none; }
+  }
+
+  /* ---------- Facts: a few figures in a row, the value strong and its label muted ----------
+     <ul class="pm-facts"><li><strong>0 KB</strong> static pages</li><li><strong>100</strong> Lighthouse</li></ul> */
+  :where(.pm-facts) {
+    display: flex; flex-wrap: wrap; gap: var(--pm-space-2) var(--pm-space-7, 1.75rem); margin: 0; padding: 0; list-style: none;
+    color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm);
+    & :where(strong) { color: var(--pm-color-fg); font-weight: var(--pm-font-weight-semibold); font-variant-numeric: tabular-nums; }
+  }
+
   /* The glow, shared with the brand panel of sign-in pages. */
   :where(.pm-hero, .pm-auth-aside)::before {
     content: ""; position: absolute; z-index: -1; inset: -10% 0 auto; block-size: 34rem; pointer-events: none;

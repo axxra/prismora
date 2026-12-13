@@ -477,5 +477,52 @@ describe('basics', () => {
     await ctx.close();
   });
 
+  test('product site: split and full-screen heroes, announcement, shell command, facts, a sweeping gradient', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const tab = await ctx.newPage();
+    // Before the elements are defined, then after: the copy button holds its box, so the command does not move.
+    await tab.route(/prismora\.standalone\.js$/, (route) => route.abort());
+    await tab.goto(`http://localhost:${server.port}/tests/fixtures/site.html`);
+    const copyBox = () => tab.evaluate(() => { const r = document.getElementById('copy-btn')!.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
+    const before = await copyBox();
+    await tab.unroute(/prismora\.standalone\.js$/);
+    await tab.goto(`http://localhost:${server.port}/tests/fixtures/site.html`);
+    await tab.waitForFunction(() => customElements.get('pm-copy-button'));
+    await tab.evaluate(() => (document.getElementById('copy-btn') as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete);
+    expect(await copyBox()).toEqual(before);
+    const look = () => tab.evaluate(() => {
+      const r = (id: string) => document.getElementById(id)!.getBoundingClientRect();
+      return { copyLeft: Math.round(r('copy').left), mediaLeft: Math.round(r('media').left), mediaTop: Math.round(r('media').top), copyTop: Math.round(r('copy').top), align: getComputedStyle(document.getElementById('copy')!).textAlign };
+    });
+    const wide = await look();
+    expect(wide.mediaLeft).toBeGreaterThan(wide.copyLeft + 400);
+    expect(wide.align).toBe('start');
+    await tab.setViewportSize({ width: 600, height: 900 });
+    const narrow = await look();
+    expect(narrow.mediaLeft).toBe(narrow.copyLeft);
+    expect(narrow.mediaTop).toBeGreaterThan(narrow.copyTop);
+    await tab.setViewportSize({ width: 1440, height: 900 });
+    const details = await tab.evaluate(() => {
+      const fill = document.getElementById('fill')!;
+      const shell = document.getElementById('shell')!;
+      const code = shell.querySelector('code')!;
+      return {
+        fill: Math.round(fill.getBoundingClientRect().height) >= innerHeight - 9 * Number.parseFloat(getComputedStyle(document.documentElement).fontSize) - 1,
+        prompt: getComputedStyle(shell, '::before').content,
+        oneLine: code.getBoundingClientRect().height < 30,
+        announce: getComputedStyle(document.getElementById('announce')!).borderRadius,
+        facts: getComputedStyle(document.getElementById('facts')!).listStyleType,
+        sweep: getComputedStyle(document.getElementById('sweep')!).animationName,
+      };
+    });
+    expect(details).toEqual({ fill: true, prompt: '"$" / ""', oneLine: true, announce: '9999px', facts: 'none', sweep: 'pm-gradient-sweep' });
+    await ctx.close();
+    const still = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+    const quiet = await still.newPage();
+    await quiet.goto(`http://localhost:${server.port}/tests/fixtures/site.html`);
+    expect(await quiet.evaluate(() => getComputedStyle(document.getElementById('sweep')!).animationName)).toBe('none');
+    await still.close();
+  });
+
   test('no console errors', () => { expect(errors).toEqual([]); });
 });

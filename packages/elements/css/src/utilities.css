@@ -22,6 +22,13 @@
     color: transparent;
     @media (forced-colors: active) { background: none; color: CanvasText; }
   }
+  /* data-motion="sweep": the colours move slowly through the text (a headline's few words); still with reduced motion. */
+  .pm-gradient-text[data-motion="sweep"] {
+    background-image: linear-gradient(100deg in oklch, var(--pm-color-accent-text), var(--pm-color-accent-solid) 30%, var(--pm-color-secondary-text) 60%, var(--pm-color-accent-text));
+    background-size: 200% auto;
+    @media (prefers-reduced-motion: no-preference) { animation: pm-gradient-sweep 8s linear infinite; }
+  }
+  @keyframes pm-gradient-sweep { to { background-position: -200% 0; } }
 
   /* ---------- Accessibility ---------- */
   .pm-visually-hidden:not(:focus, :active) {

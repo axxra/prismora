@@ -22,6 +22,13 @@
   }
   /* Code highlighted elsewhere is its own <pre>: where the lines are, without the browser's margins around it. */
   :where(pm-code-block):not(:defined) > :where(pre) { margin: 0; }
+  /* A copy button draws its button in its shadow root: until it is defined it holds the box of that button (an icon
+     button of its size, sm by default), so the command or code beside it does not move when it starts. */
+  :where(pm-copy-button):not(:defined) { display: inline-block; vertical-align: middle; inline-size: var(--pm-control-height-sm); block-size: var(--pm-control-height-sm); }
+  :where(pm-copy-button[size="xs"]):not(:defined) { inline-size: var(--pm-control-height-xs); block-size: var(--pm-control-height-xs); }
+  :where(pm-copy-button[size="md"]):not(:defined) { inline-size: var(--pm-control-height-md); block-size: var(--pm-control-height-md); }
+  :where(pm-copy-button[size="lg"]):not(:defined) { inline-size: var(--pm-control-height-lg); block-size: var(--pm-control-height-lg); }
+  :where(pm-copy-button[show-label]):not(:defined) { inline-size: auto; min-inline-size: 5em; }
   /* A theme switch draws everything in its shadow root, so until it is defined it has no size, and a header around it
      moves when it gets one. It holds its box instead: the segmented default (three icon segments of 1.1em with
      space-3 each side, 2px gaps, 3px padding) or the toggle (one square icon button), at the height of its size (the

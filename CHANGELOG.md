@@ -6,6 +6,9 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 ## Unreleased
 
 ### Elements
+- A product site's front page without page CSS: `.pm-hero[data-layout="split"]` with `.pm-hero-copy`,
+  `.pm-hero[data-fill]`, `.pm-announce`, `.pm-shell-command`, `.pm-facts` and `.pm-gradient-text[data-motion="sweep"]`;
+  an undefined `pm-copy-button` holds its box ([utilities](https://www.prismora.design/components/utilities#hero-split)).
 - `.pm-menu`: a link with `aria-current` (the version, language or workspace you are in) is drawn in the accent's
   text with a check mark after it.
 - `.pm-docs`: a docs page's layout (page list from 50rem, the article, a table of contents from 72rem, the asides
