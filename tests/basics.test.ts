@@ -479,6 +479,9 @@ describe('basics', () => {
     // An alert without an icon starts its title and body at the same edge.
     const alertX = await tab.evaluate(() => ['plain-alert-title', 'plain-alert-body'].map((id) => document.getElementById(id)!.getBoundingClientRect().left));
     expect(alertX[0]).toBe(alertX[1]!);
+    // Taller than its content (a grid row stretches it), the body still follows the title.
+    const alertGap = await tab.evaluate(() => document.getElementById('plain-alert-body')!.getBoundingClientRect().top - document.getElementById('plain-alert-title')!.getBoundingClientRect().bottom);
+    expect(alertGap).toBeLessThan(12);
     // A menu of places marks the one you are in: accent text and a check after it.
     await tab.click('.pm-picker-trigger');
     const marks = await tab.evaluate(() => ['v-now', 'v-old'].map((id) => getComputedStyle(document.getElementById(id)!, '::after').maskImage !== 'none'));

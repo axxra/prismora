@@ -6,6 +6,7 @@
     grid-template-columns: auto 1fr auto;
     gap: var(--pm-space-1) var(--pm-space-3);
     align-items: start;
+    align-content: start; /* stretched to a taller neighbour in a grid, it keeps the title on top of the body */
     padding: calc(var(--pm-space-4) * var(--pm-density, 1));
     border: var(--pm-border-width, 1px) solid var(--pm-tone-border);
     border-radius: var(--pm-radius-lg);
