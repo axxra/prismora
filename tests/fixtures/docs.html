@@ -9,7 +9,7 @@
 </head>
 <body>
   <a class="pm-skip-link" href="#main">Skip to content</a>
-  <header class="pm-site-header"><a class="pm-brand" href="#">Acme</a><nav class="pm-site-nav" data-current="accent" aria-label="Main"><a href="#" aria-current="page">Docs</a><a href="#">Blog</a></nav></header>
+  <header class="pm-site-header"><a class="pm-brand" href="#" id="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15"/></svg><span class="pm-brand-name">Acme</span></a><nav class="pm-site-nav" data-current="accent" aria-label="Main"><a href="#" aria-current="page">Docs</a><a href="#">Blog</a></nav></header>
   <div class="pm-docs" id="docs">
     <button type="button" class="pm-button pm-fab pm-docs-open" data-position="center" popovertarget="docs-sheet">Docs</button>
     <nav class="pm-drawer" id="docs-sheet" data-side="bottom" data-sheet popover="auto" aria-label="Pages"><div class="pm-nav"><div class="pm-nav-group" role="list"><div class="pm-nav-item" role="listitem"><a class="pm-nav-link" href="#one"><span class="pm-nav-label">One</span></a></div></div></div></nav>
@@ -19,6 +19,8 @@
       <h1>Routing</h1>
       <div class="pm-prose" data-divided id="prose">
         <p>Text.</p>
+        <pm-code-block label="a.ts" id="prose-code"><pre><code>const a = 1</code></pre></pm-code-block>
+        <pre id="bare-pre">plain</pre>
         <h2 id="one"><a class="pm-anchor" href="#one" aria-label="Link to this section">#</a>One</h2>
         <p style="block-size: 120vh">Long text.</p>
         <h2 id="two"><a class="pm-anchor" href="#two" aria-label="Link to this section">#</a>Two</h2>

@@ -138,6 +138,8 @@
   /* Brand lockup: a mark and a name (<a class="pm-brand"><pm-icon></pm-icon><span class="pm-brand-name">Acme</span></a>). */
   .pm-brand { display: inline-flex; align-items: center; gap: var(--pm-space-2); min-block-size: 2.5rem; padding-inline: var(--pm-space-2); color: inherit; font-size: var(--pm-font-size-lg); font-weight: var(--pm-font-weight-bold); letter-spacing: -0.01em; text-decoration: none; }
   .pm-brand > :where(pm-icon, svg, img):first-child { flex: none; color: var(--pm-color-accent-text); }
+  /* A logo as an <svg> or <img> without a size of its own: the mark's height, its width from its aspect ratio. */
+  .pm-brand > :where(svg:not([height]), img:not([height])):first-child { block-size: var(--pm-brand-mark, 1.65em); inline-size: auto; }
   /* The page's main actions. In the flow on wide screens; in native mode on phones it is pinned to the bottom edge,
      above the tab bar, so the primary action is always in reach of a thumb. data-pinned pins it in web mode too. */
   .pm-action-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-2); }

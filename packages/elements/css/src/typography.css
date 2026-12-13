@@ -61,7 +61,8 @@
       font-family: var(--pm-font-mono);
       font-size: 0.88em;
     }
-    & :where(pre) {
+    /* A bare <pre>; one inside a code block is the block's to draw (its well and bar), not the prose's. */
+    & :where(pre:not(pm-code-block > pre, .pm-code pre)) {
       padding: 1em 1.2em;
       border: var(--pm-border-width, 1px) solid var(--pm-color-border);
       border-radius: var(--pm-radius-lg);
