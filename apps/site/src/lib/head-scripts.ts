@@ -1,4 +1,4 @@
-import { noFlashScript } from '@prismora/elements/theme';
+import { noFlashScript, scriptJson } from '@prismora/elements/theme';
 import { PAIRING_FONTS_HREF } from '#lib/generated/assets.ts';
 import { FIELD_KEY } from '#lib/hero/field.ts';
 import { pairingFontsLink } from '#lib/other-fonts.ts';
@@ -7,9 +7,6 @@ import { pairingFontsLink } from '#lib/other-fonts.ts';
  * The inline scripts src/hooks.ts writes into every page. They are the same on every page, so fyrqo.config.ts lists
  * their hashes in the Content Security Policy (Fyrqo hashes its own inline scripts and those in `app.head`).
  */
-
-/** JSON for a literal inside an inline <script>: `<`, `>` and the line separators escaped, so no value can end the script. */
-const scriptJson = (value: unknown) => JSON.stringify(value).replace(/[<>\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
 
 /** The pairings a page's markup shows (`data-font="…"`, the typography docs), as links its first paint waits for. */
 export function shownPairingLinks(html: string): string {

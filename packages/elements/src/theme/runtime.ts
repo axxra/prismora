@@ -56,7 +56,7 @@ type Pref = keyof typeof PREFS;
 const prefs = (value: (key: Pref) => string | null) => Object.fromEntries((Object.keys(PREFS) as Pref[]).map((k) => [k, value(k)])) as Record<Pref, string | null>;
 
 /** JSON for a literal inside an inline <script>: `<`, `>` and the line separators escaped, so no value can end the script. */
-const scriptJson = (value: unknown) => JSON.stringify(value).replace(/[<>\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+export const scriptJson = (value: unknown) => JSON.stringify(value).replace(/[<>\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
 
 /**
  * What a root was written with where a saved choice went over it: its `mobile` attribute and its inline style

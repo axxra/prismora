@@ -382,4 +382,8 @@ describe('one helper for each job', () => {
   test('relative time is written by utils/format', () => {
     expect(filesWith('RelativeTimeFormat\\('), 'Call formatRelative of packages/elements/src/utils/format.ts instead of a RelativeTimeFormat of your own.').toEqual(['packages/elements/src/utils/format.ts']);
   });
+
+  test('JSON for an inline script is escaped by scriptJson of the theme module', () => {
+    expect(filesWith('u2028'), 'Import scriptJson from packages/elements/src/theme/runtime.ts (`@prismora/elements/theme`) instead of escaping JSON for a script yourself.').toEqual(['packages/elements/src/theme/runtime.ts']);
+  });
 });
