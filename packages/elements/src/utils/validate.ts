@@ -1,4 +1,7 @@
-/** Checks of what a person typed, before it goes to a server. */
+/** Checks of what a person typed, before it goes to a server, and of data read from outside (JSON, messages). */
+
+/** Whether a value is an object with keys (not null, not a list): parsed JSON, a message, saved settings. */
+export const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /**
  * Whether a card number can be one: 13 to 19 digits (spaces and dashes between them are allowed) whose last digit

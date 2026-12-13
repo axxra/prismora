@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import { CODE_VARIANTS_KEY, CODE_VARIANTS_STYLE, codeVariantCss, codeVariantScript } from '../src/utils/code-variants';
 import { chunk, fuzzyFilter, fuzzyScore, groupBy, sortBy, sumBy, uniqueBy } from '../src/utils/collection';
 import { toCsv } from '../src/utils/download';
-import { isCardNumber } from '../src/utils/validate';
+import { isCardNumber, isRecord } from '../src/utils/validate';
 import { formatRelative as elementRelative } from '../src/components/relative-time';
 import { formatBytes, formatCompact, formatCurrency, formatDate, formatDuration, formatList, formatNumber, formatPercent, formatRelative, initials, pluralize } from '../src/utils/format';
 import { persisted } from '../src/utils/storage';
@@ -186,4 +186,9 @@ test('isCardNumber: the Luhn check digit, 13 to 19 digits, spaces and dashes all
   expect(isCardNumber('424242424242')).toBe(false);
   expect(isCardNumber('4242 4242 4242 424a')).toBe(false);
   expect(isCardNumber('')).toBe(false);
+});
+
+test('isRecord: objects with keys, never null, a list or a primitive', () => {
+  expect([{}, { a: 1 }, Object.create(null)].map(isRecord)).toEqual([true, true, true]);
+  expect([null, undefined, [], [1], 'x', 1, true].map(isRecord)).toEqual([false, false, false, false, false, false, false]);
 });

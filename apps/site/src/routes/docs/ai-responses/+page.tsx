@@ -338,6 +338,7 @@ The fenced block is the default because it works with every model, streams with 
 <tbody><tr><td><code>uiPrompt({'{ actions?, types? }'})</code></td><td>The instructions for the model.</td></tr>
 <tr><td><code>uiSchema(options)</code>,{' '}<code>uiTool(options)</code></td><td>JSON Schema of the components, and the{' '}<code>show_ui</code>{' '}tool that carries it.</td></tr>
 <tr><td><code>checkUi(value, limits?)</code></td><td>Cleans what a model wrote:{' '}<code>{'{ nodes, problems }'}</code>.</td></tr>
+<tr><td><code>uiOf(value)</code></td><td>The components of an answer: a{' '}<code>ui</code>{' '}block as it is, the{' '}<code>show_ui</code>{' '}tool's input without its{' '}<code>{'{ ui }'}</code>.</td></tr>
 <tr><td><code>renderMarkdown(text, options?)</code>,{' '}<code>renderUi(ui, options?)</code></td><td>Draw without the element; return a fragment.</td></tr>
 <tr><td><code>watchActions(root, report)</code></td><td>Reports the actions used inside what you drew.</td></tr>
 <tr><td><code>parseMarkdown</code>,{' '}<code>parsePartial</code>,{' '}<code>safeUrl</code></td><td>The parts, for your own renderer.</td></tr>

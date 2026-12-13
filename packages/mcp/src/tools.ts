@@ -6,7 +6,7 @@ import { COMPONENTS, type ApiComponent } from '@prismora/elements/manifest';
 import { CATALOG, CHILDREN, FRAMEWORKS, catalogEntry, layoutSnippet, pascalName, snippet, type Framework } from '@prismora/elements/catalog';
 import { PATTERNS, shellLayout } from '@prismora/elements/patterns';
 import { PATTERN_SOURCES } from '@prismora/elements/patterns/sources';
-import { UI_TYPES, type UiAction, type UiType, checkUi, uiPrompt, uiTool } from '@prismora/elements/ai';
+import { UI_TYPES, type UiAction, type UiType, checkUi, uiOf, uiPrompt, uiTool } from '@prismora/elements/ai';
 import { ROLES } from '@prismora/elements/color';
 import {
   DEFAULT_THEME, STYLE_COLORS, STYLE_CONTROLS, TONE_KEYS, auditTheme, buildThemeCss, decodeTheme, encodeTheme, themeParamFromUrl, type ThemeConfig,
@@ -389,8 +389,7 @@ export function aiUiKit(opts: AiUiOptions = {}) {
 export function validateAiUi(ui: unknown) {
   let value = ui;
   if (typeof ui === 'string') { try { value = JSON.parse(ui); } catch (e) { return { valid: false, components: 0, problems: [`Not valid JSON: ${(e as Error).message}`] }; } }
-  if (typeof value === 'object' && value !== null && !Array.isArray(value) && !('type' in value) && 'ui' in value) value = (value as { ui: unknown }).ui;
-  const { nodes, problems } = checkUi(value);
+  const { nodes, problems } = checkUi(uiOf(value));
   return { valid: problems.length === 0, components: nodes.length, problems };
 }
 

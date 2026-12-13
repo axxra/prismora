@@ -485,6 +485,11 @@ describe('one helper for each job', () => {
     expect(filesWith('n > 9 \\? n - 9'), 'Import isCardNumber from packages/elements/src/utils/validate.ts instead of a Luhn check of your own.').toEqual(['packages/elements/src/utils/validate.ts']);
   });
 
+  test('"an object with keys" is isRecord of utils/validate, and an answer\'s components are uiOf of the AI module', () => {
+    expect(filesWith("=== 'object' && [a-z]+ !== null && !Array\\.isArray"), 'Import isRecord from @prismora/elements/utils/validate instead of a guard of your own.').toEqual(['packages/elements/src/utils/validate.ts']);
+    expect(filesWith("'ui' in value"), 'Read an answer with uiOf from @prismora/elements/ai.').toEqual(['packages/elements/src/ai/check.ts']);
+  });
+
   test('templates write money, dates and numbers with utils/format', () => {
     const inTemplates = (pattern: string) => filesWith(pattern).filter((f) => f.startsWith('packages/elements/src/patterns/'));
     // A data table's column formats its own cells (`formatOptions`); the settings page previews a reader's own choice.

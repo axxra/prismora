@@ -231,7 +231,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   pre-release is never offered as newer than its release. <!-- docs: none, helpers described by their JSDoc -->
 - `isCardNumber` (`@prismora/elements/utils/validate`): whether a card number can be one, by its Luhn check digit,
   13 to 19 digits with spaces or dashes between them. The checkout and billing templates check their card field with
-  it ([utilities](https://www.prismora.design/components/utilities#h-validate)).
+  it ([utilities](https://www.prismora.design/components/utilities#h-validate)). `isRecord`, beside it: whether a
+  value read from outside (parsed JSON, a message) is an object with keys, not null or a list.
+- `uiOf` (`@prismora/elements/ai`): the components of a model's answer, from a ```ui block or the `{ ui }` input of
+  the `show_ui` tool; `pm-ai-response` and the MCP server's check read answers with it.
 - `formatDate` takes `Intl.DateTimeFormat` options as a fifth argument (`{ timeZone: 'UTC' }` writes a date-only
   ISO string as that day wherever the reader is). The templates write every amount, date and count with
   `formatCurrency`, `formatDate` and `formatNumber`, one money format per template, so the code an app gets shows how

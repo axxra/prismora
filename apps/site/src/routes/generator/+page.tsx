@@ -20,9 +20,10 @@ import { bookmarkPlus, link as linkIcon, palette, sparkles, undo2, x } from '#li
 import type { StyleColor, StyleControl, StyleGroup } from '@prismora/elements/theme'
 import {
     COMPONENT_DEFAULTS, DEFAULT_CONFIG, FONT_STACKS, HARMONIES, PIN_ROLES, PRESETS, STATUS, SURFACES, radiusLabel,
-    aiPrompt, audit, autoFix, clean, isRecord, previewCss, randomize, toHexSafe, type Locks,
+    aiPrompt, audit, autoFix, clean, previewCss, randomize, toHexSafe, type Locks,
     type PastTheme, type SavedTheme, isPastTheme, isSavedTheme, isThemeConfig, storedJson,
   } from '#lib/generator/model.ts'
+import { isRecord } from '@prismora/elements/utils/validate'
 import { Raw } from '#lib/components/Raw.tsx'
 
 

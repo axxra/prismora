@@ -3,6 +3,7 @@
  * the declared kind, links and images of a safe kind. What does not fit is left out and reported, never drawn.
  * No DOM: a server can run the same check and ask the model to correct itself.
  */
+import { isRecord as isObject } from '../utils/validate';
 import { type UiComponent, type UiField, type UiFields, type UiKind, type UiNode, type UiType, component } from './catalog';
 
 /** The limits `checkUi` keeps to when it is given none: nesting depth and components in one answer block. */
@@ -42,8 +43,10 @@ export function safeUrl(value: unknown, kind: 'link' | 'image' = 'link'): string
   return /^data:image\/(png|jpeg|gif|webp);base64,[a-z0-9+/=]+$/i.test(url) ? url : undefined;
 }
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const describe = (kind: UiKind): string => (typeof kind === 'string' ? kind : Array.isArray(kind) ? `one of ${kind.join(', ')}` : 'a list');
+
+/** What `checkUi` reads from a model's answer: the input of the `show_ui` tool is `{ ui: [...] }`, a ```ui block the components themselves. */
+export const uiOf = (value: unknown): unknown => (isObject(value) && !('type' in value) && 'ui' in value ? value['ui'] : value);
 
 /** Clean and check one answer block: a component, or a list of them. */
 export function checkUi(value: unknown, limits: UiLimits = {}): UiCheck {

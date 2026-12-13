@@ -1,6 +1,7 @@
 import { HARMONIES as ALL_HARMONIES, ROLES, STATUS_SEEDS, parseColor, toHex, type Harmony, type Oklch, type StatusRole } from '@prismora/elements/color';
 import { COMPONENTS } from '@prismora/elements/manifest';
 import { DEFAULT_THEME, SURFACES, auditTheme, buildThemeCss, tuningOptions, type ThemeConfig } from '@prismora/elements/theme';
+import { isRecord } from '@prismora/elements/utils/validate';
 
 // Every option list comes from the package that owns it; only the order shown is chosen here.
 /** The harmonies with a second hue first, one colour last. */
@@ -60,7 +61,6 @@ export interface SavedTheme { name: string; config: ThemeConfig }
 export interface PastTheme { at: number; config: ThemeConfig }
 
 /** A plain object (not null, not an array). */
-export const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 /** A theme config as the generator stores it: an object of options (each is optional). */
 export const isThemeConfig = (v: unknown): v is ThemeConfig => isRecord(v);
 export const isSavedTheme = (v: unknown): v is SavedTheme => isRecord(v) && typeof v.name === 'string' && isThemeConfig(v.config);

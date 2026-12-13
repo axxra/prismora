@@ -6,7 +6,7 @@
  * The document is touched only inside these functions, so the module can be imported on a server.
  */
 import { type UiNode, type UiType } from './catalog';
-import { type UiLimits, checkUi, isOpen, safeUrl } from './check';
+import { type UiLimits, checkUi, isOpen, safeUrl, uiOf } from './check';
 import { type MdBlock, type MdInline, inlineText, parseInline, parseMarkdown } from './markdown';
 import { parsePartial } from './partial';
 
@@ -46,8 +46,6 @@ const ACTIONS = new WeakMap<Element, Stored>();
 /** The built-in checks plus the page's own origin: an address of another site opens in a new tab. */
 const isExternal = (url: string) => /^https?:/i.test(url) && (typeof location === 'undefined' || !url.startsWith(`${location.origin}/`));
 
-/** The input of the `show_ui` tool is `{ ui: [...] }`; a block holds the components themselves. Both are accepted. */
-const unwrap = (value: unknown): unknown => (typeof value === 'object' && value !== null && !Array.isArray(value) && !('type' in value) && 'ui' in value ? (value as { ui: unknown }).ui : value);
 
 const LANGS: Record<string, string> = {
   js: 'js', jsx: 'js', ts: 'js', tsx: 'js', mjs: 'js', cjs: 'js', javascript: 'js', typescript: 'js',
@@ -151,7 +149,7 @@ class Renderer {
   uiBlock(json: string, open = false): HTMLElement {
     const box = this.h('div', { class: 'pm-ai-ui' });
     const parsed = parsePartial(json);
-    const check = checkUi(unwrap(parsed.value) ?? [], this.o);
+    const check = checkUi(uiOf(parsed.value) ?? [], this.o);
     box.append(...check.nodes.map((n) => this.node(n)));
     if (open) box.append(this.h('div', { class: 'pm-ai-pending', role: 'status' }, this.h('span', { class: 'pm-visually-hidden' }, 'Preparing')));
     else {
@@ -277,7 +275,7 @@ export const renderBlock = (block: MdBlock, options: UiRenderOptions = {}): Node
  * The input is checked first; what is not in the catalogue is left out and listed in `options.problems`.
  */
 export function renderUi(ui: unknown, options: UiRenderOptions = {}): DocumentFragment {
-  const check = checkUi(unwrap(ui) ?? [], options);
+  const check = checkUi(uiOf(ui) ?? [], options);
   options.problems?.push(...check.problems);
   const renderer = new Renderer(options);
   const out = document.createDocumentFragment();

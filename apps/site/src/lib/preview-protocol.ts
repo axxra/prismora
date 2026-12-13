@@ -3,6 +3,7 @@
  * the frame sends the display options and the playground's props, the preview says when it is ready for them. Only
  * same-origin messages from the expected window count, and only ones of these shapes.
  */
+import { isRecord } from '@prismora/elements/utils/validate'
 import type { IncomingOptions, PreviewOptions, PropValues } from './preview.ts';
 
 export type PreviewMessage =
@@ -10,7 +11,6 @@ export type PreviewMessage =
   | { type: 'pm-preview-props'; props: Record<string, unknown> }
   | { type: 'pm-preview-ready' };
 
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isOptions = (v: unknown): v is IncomingOptions =>
   isRecord(v) && Object.values(v).every((x) => x === undefined || x === null || typeof x === 'string');
 
