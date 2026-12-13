@@ -24,8 +24,11 @@ export function inline(text: string): string {
     });
 }
 
-/** A part of a page: markup, or a code block (drawn by the site's code block, with Copy). */
-export type Block = { kind: 'html'; html: string } | { kind: 'code'; code: string; lang: Lang | undefined };
+/**
+ * A part of a page: markup, a code block (drawn by the site's code block, with Copy), or a table (drawn in a region that
+ * scrolls sideways on a narrow screen, named by its columns).
+ */
+export type Block = { kind: 'html'; html: string } | { kind: 'code'; code: string; lang: Lang | undefined } | { kind: 'table'; html: string; label: string };
 
 /** The language a fence names, as the highlighter knows it (none: the code block guesses). */
 const LANGS: Record<string, Lang> = { sh: 'shell', bash: 'shell', shell: 'shell', html: 'markup', js: 'js', ts: 'js', css: 'css', json: 'json' };
@@ -58,8 +61,10 @@ export function markdownBlocks(markdown: string): Block[] {
     if (paragraph.length) { html.push(`<p>${inline(paragraph.join(' '))}</p>`); paragraph = []; }
     if (table.length) {
       const [head = '', , ...body] = table;
-      html.push(`<table class="pm-table"><thead><tr>${cells(head).map((c) => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${body.map((r) => `<tr>${cells(r).map((c) => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`);
+      const columns = cells(head);
       table = [];
+      endHtml();
+      blocks.push({ kind: 'table', label: `Table: ${columns.map((c) => c.replace(/[`*]/g, '')).join(', ')}`, html: `<table class="pm-table"><thead><tr>${columns.map((c) => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${body.map((r) => `<tr>${cells(r).map((c) => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>` });
     }
   };
   const endList = () => { flush(); if (inList) { html.push('</ul>'); inList = false; } };
