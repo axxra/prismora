@@ -13,7 +13,7 @@
     overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
-    border-radius: var(--pm-radius-lg);
+    border-radius: var(--pm-radius-surface);
     &::-webkit-scrollbar { display: none; }
     @media (prefers-reduced-motion: no-preference) { scroll-behavior: smooth; }
     & > :where(*) { scroll-snap-align: start; min-inline-size: 0; }
@@ -57,7 +57,7 @@
     block-size: max(24px, var(--pm-touch-min-sm, 0px));
     padding: 0 2px;
     border: 0;
-    border-radius: var(--pm-radius-sm);
+    border-radius: var(--pm-radius-control);
     background: none;
     cursor: pointer;
     &::before {

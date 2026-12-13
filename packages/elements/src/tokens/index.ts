@@ -3,6 +3,9 @@
  * Colour primitives & semantics are generated per theme by @prismora/elements/theme + @prismora/elements/color.
  */
 
+import { controlVar } from '../theme/controls';
+import { motionDeclarations } from '../motion/index';
+
 export type TokenGroup = Record<string, string>;
 
 /** 4px base grid. */
@@ -26,13 +29,53 @@ export const space: TokenGroup = {
   '24': '6rem',
 };
 
-/** Radius scale is multiplied by `--pm-radius-factor` (set by data-radius / theme). */
-export const radiusBase: Record<string, number> = { xs: 2, sm: 4, md: 8, lg: 12, xl: 16, '2xl': 24 };
+/**
+ * The radius scale as multiples of the base radius (`--pm-radius`, a style control, 8 px when not set). Every step is
+ * worked out in CSS from it, so one number moves every corner evenly.
+ */
+export const radiusSteps: Record<string, number> = { xs: 0.25, sm: 0.5, md: 1, lg: 1.5, xl: 2, '2xl': 3 };
 
+/** The scale in pixels at the default base radius (8 px). */
+export const radiusBase: Record<string, number> = Object.fromEntries(Object.entries(radiusSteps).map(([k, v]) => [k, v * 8]));
+
+/**
+ * The radius roles: what each kind of part is rounded with, as a multiple of the base radius. Each ratio is a style
+ * control (`--pm-radius-surface-ratio`, …); these are the defaults.
+ * - `surface`: cards of every size, panels, accordions, call-to-action bands, code blocks, alerts, dialogs, drawers,
+ *   popovers, menus, the command palette, table wrappers and media frames;
+ * - `control`: buttons, fields, selects, tabs, segmented controls, search triggers, toggles, pagination, menu and list
+ *   items (10 or more rounds them fully: pills);
+ * - `chip`: keys, small tags, tooltips and inline code. Badges are pills by design.
+ * A part inside another follows the outer radius less the space between them, never less than the control radius.
+ */
+export const RADIUS_ROLES = { surface: 2, control: 1, chip: 0.5 } as const;
+
+/**
+ * Older names of corner settings, each now a set of numbers (`radius: 'soft'` is `radius: { base: 12 }`).
+ * @deprecated Since 0.10: set `radius` to a number (the base radius in pixels) or `{ base, surface, control, chip }`.
+ * `data-radius="<name>"` keeps working until 1.0.
+ */
+export const RADIUS_ALIASES = {
+  none: { base: 0 },
+  sharp: { base: 4 },
+  rounded: { base: 8 },
+  soft: { base: 12 },
+  pill: { base: 8, control: 10 },
+} as const satisfies Record<string, { base: number; control?: number }>;
+/** @deprecated Since 0.10, removed in 1.0: a name of `RADIUS_ALIASES`. Use a number. */
+export type RadiusPreset = keyof typeof RADIUS_ALIASES;
+/**
+ * The factor each old corner setting multiplied the scale by.
+ * @deprecated Since 0.10, removed in 1.0: corners are numbers (`RADIUS_ALIASES` for the old names).
+ */
 export const RADIUS_PRESETS = { none: 0, sharp: 0.5, rounded: 1, soft: 1.5, pill: 1 } as const;
-export type RadiusPreset = keyof typeof RADIUS_PRESETS;
 
+/**
+ * Older names of density settings, each now a number (`--pm-density`).
+ * @deprecated Since 0.10, removed in 1.0: set `density` to a number (1 as designed). `data-density="<name>"` keeps working until then.
+ */
 export const DENSITY_PRESETS = { compact: 0.85, comfortable: 1, spacious: 1.18 } as const;
+/** @deprecated Since 0.10, removed in 1.0: a name of `DENSITY_PRESETS`. Use a number. */
 export type Density = keyof typeof DENSITY_PRESETS;
 
 /**
@@ -61,11 +104,21 @@ export const width: TokenGroup = { form: '24rem', dialog: '26rem', narrow: '32re
 /** Space that grows with the screen: the gutter at the page's edges, the space around page sections and the hero. */
 export const fluidSpace: TokenGroup = { gutter: fluid(1, 2), 'section-space': fluid(3, 5.5), 'section-space-sm': fluid(1.5, 2.5), 'hero-space': fluid(3, 6.5) };
 
-/** Fluid type scale: min at `VIEWPORT.min`, max at `VIEWPORT.base`. */
+/** The steps of the type scale: how many times the ratio each is above the body size (md). */
+export const TYPE_STEPS: Record<string, number> = { xs: -2, sm: -1, md: 0, lg: 1, xl: 2, '2xl': 3, '3xl': 4, '4xl': 5, '5xl': 6 };
+
+/**
+ * The size of each kind of heading, as a step of the type scale. One size per level: every page title (docs or app)
+ * is `title`; `h2` is a heading in running text and `section` the larger heading of a page section's intro (they
+ * share the weight, `--pm-font-weight-heading`); `h3` is never the body size; `label` is a heading that names a group
+ * of links (a footer column, a navigation group); `hero` is the one larger headline.
+ */
+export const HEADING_STEPS = { hero: 8, section: 5, title: 4, h2: 3, h3: 1, h4: 0, label: -2 } as const;
+
+/** Fluid type scale: min at `VIEWPORT.min`, max at `VIEWPORT.base` (the defaults, as numbers: `tunedDeclarations` writes the CSS). */
 export function typeScale(ratio = 1.2, base = 1): TokenGroup {
-  const steps: Record<string, number> = { xs: -2, sm: -1, md: 0, lg: 1, xl: 2, '2xl': 3, '3xl': 4, '4xl': 5, '5xl': 6 };
   const out: TokenGroup = {};
-  for (const [name, step] of Object.entries(steps)) {
+  for (const [name, step] of Object.entries(TYPE_STEPS)) {
     const max = base * ratio ** step;
     // Small steps stay fixed; larger ones shrink up to ~15% on small screens.
     const min = step <= 0 ? max : max * (1 - Math.min(0.06 * step, 0.3));
@@ -89,6 +142,7 @@ export const fontWeight: TokenGroup = {
   bold: '700',
 };
 
+/** Line heights at the defaults: tight and snug from the heading line height, normal and relaxed from the body's. */
 export const lineHeight: TokenGroup = { tight: '1.15', snug: '1.3', normal: '1.5', relaxed: '1.65' };
 
 /** System fallbacks: used as-is by the zero-download `system` pairing and appended to every web font. */
@@ -106,7 +160,7 @@ export const fontFamily: TokenGroup = {
   mono: `'JetBrains Mono Variable', 'JetBrains Mono', ${SYSTEM_STACKS.mono}`,
 };
 
-/** Letter spacing. */
+/** Letter spacing at the defaults: tight and tighter from the heading letter spacing, the others from the body's. */
 export const tracking: TokenGroup = { tighter: '-0.03em', tight: '-0.015em', normal: '0', wide: '0.025em', wider: '0.06em', widest: '0.12em' };
 
 /** Comfortable line lengths for running text. */
@@ -216,26 +270,27 @@ export const zIndex: TokenGroup = {
 
 export const breakpoints: TokenGroup = { sm: '40rem', md: '48rem', lg: '64rem', xl: '80rem', '2xl': '96rem' };
 
-export const controlHeight: Record<string, number> = { xs: 1.5, sm: 2, md: 2.5, lg: 3, xl: 3.5 };
+/** Control heights as multiples of the medium height (`--pm-control-height`, 2.5rem when not set). */
+export const controlSteps: Record<string, number> = { xs: 0.6, sm: 0.8, md: 1, lg: 1.2, xl: 1.4 };
+/** The control heights in rem at the defaults. */
+export const controlHeight: Record<string, number> = Object.fromEntries(Object.entries(controlSteps).map(([k, v]) => [k, v * 2.5]));
+
+/** Icon sizes as multiples of the small icon (`--pm-icon-base`, 1rem when not set): 16, 20 and 24 px, and the tile an icon sits on in a feature. */
+export const ICON_STEPS = { sm: 1, md: 1.25, lg: 1.5, tile: 2.5 } as const;
 
 export const blur: TokenGroup = { sm: '6px', md: '12px', lg: '20px', xl: '32px' };
 
-/** Emit primitive (non-colour) tokens as CSS declarations (without selector). */
-export function primitiveDeclarations(opts: { typeRatio?: number; rootGrowth?: number; fontSans?: string; fontDisplay?: string; fontMono?: string; fontSerif?: string; fontBody?: 'sans' | 'serif' } = {}): string[] {
+/** Emit primitive (non-colour) tokens as CSS declarations (without selector): what no parameter changes. */
+export function primitiveDeclarations(opts: { rootGrowth?: number; fontSans?: string; fontDisplay?: string; fontMono?: string; fontSerif?: string; fontBody?: 'sans' | 'serif' } = {}): string[] {
   const d: string[] = [];
-  for (const [k, v] of Object.entries(space)) d.push(`--pm-space-${k}: ${v};`);
-  for (const [k, v] of Object.entries(radiusBase))
-    d.push(`--pm-radius-${k}: calc(${v}px * var(--pm-radius-factor, 1));`);
+  d.push('--pm-space-0: 0;', '--pm-space-px: 1px;');
   d.push('--pm-radius-full: 9999px;');
-  for (const [k, v] of Object.entries(typeScale(opts.typeRatio))) d.push(`--pm-font-size-${k}: ${v};`);
   for (const [k, v] of Object.entries(fontWeight)) d.push(`--pm-font-weight-${k}: ${v};`);
-  for (const [k, v] of Object.entries(lineHeight)) d.push(`--pm-line-height-${k}: ${v};`);
   d.push(`--pm-font-sans: ${opts.fontSans ?? fontFamily.sans};`);
   d.push(`--pm-font-display: ${opts.fontDisplay ?? fontFamily.display};`);
   d.push(`--pm-font-mono: ${opts.fontMono ?? fontFamily.mono};`);
   d.push(`--pm-font-serif: ${opts.fontSerif ?? fontFamily.serif};`);
   d.push(`--pm-font-body: var(--pm-font-${opts.fontBody ?? 'sans'});`);
-  for (const [k, v] of Object.entries(tracking)) d.push(`--pm-tracking-${k}: ${v};`);
   for (const [k, v] of Object.entries(measure)) d.push(`--pm-measure-${k}: ${v};`);
   for (const [k, v] of Object.entries(width)) d.push(`--pm-width-${k}: ${v};`);
   for (const [k, v] of Object.entries(fluidSpace)) d.push(`--pm-${k}: ${v};`);
@@ -243,10 +298,62 @@ export function primitiveDeclarations(opts: { typeRatio?: number; rootGrowth?: n
   d.push(...shadowDeclarations());
   for (const [k, v] of Object.entries(zIndex)) d.push(`--pm-z-${k}: ${v};`);
   for (const [k, v] of Object.entries(blur)) d.push(`--pm-blur-${k}: ${v};`);
+  return d;
+}
+
+const num = (v: number) => `${Math.round(v * 10000) / 10000}`;
+
+/** One step of the type scale, worked out in CSS from the text size and the ratio, fluid between the design widths. */
+function typeStep(step: number): string {
+  const size = `${controlVar('--pm-type-base')} * pow(${controlVar('--pm-type-ratio')}, ${step})`;
+  // Small steps stay fixed; larger ones shrink up to 30% on small screens, growing back linearly up to VIEWPORT.base.
+  const d = step <= 0 ? 0 : Math.min(0.06 * step, 0.3);
+  if (!d) return `calc(${size} * 1rem)`;
+  const span = rem(VIEWPORT.base) - rem(VIEWPORT.min);
+  return `clamp(calc(${size} * ${num(1 - d)}rem), calc(${size} * (${num(1 - d)}rem + ${num(d)} * (100vw - ${num(rem(VIEWPORT.min))}rem) / ${num(span)})), calc(${size} * 1rem))`;
+}
+
+/**
+ * The tokens worked out from the parameters (the style controls of the groups radius, space, typography, icon and
+ * motion): the radius scale and roles, the spacing scale, control heights, the type scale and heading sizes, weights,
+ * line heights, letter spacing, icon sizes and durations. Every value is a calc() of a parameter, never a value looked up
+ * in a table, so a parameter set anywhere (a theme, a `style`, a visitor's tuning) moves every token built from it.
+ * A custom property is worked out where it is declared: the theme declares these again wherever a parameter may be
+ * set (a named theme, a surface, `data-tune`).
+ */
+export function tunedDeclarations(): string[] {
+  const d: string[] = [];
+  const r = controlVar('--pm-radius');
+  for (const [k, v] of Object.entries(radiusSteps)) d.push(`--pm-radius-${k}: calc(${r} * ${v});`);
+  d.push(
+    `--pm-radius-surface: calc(${r} * ${controlVar('--pm-radius-surface-ratio')});`,
+    `--pm-radius-control: calc(${r} * ${controlVar('--pm-radius-control-ratio')});`,
+    `--pm-radius-chip: calc(${r} * ${controlVar('--pm-radius-chip-ratio')});`,
+    // A control's corner is a squircle while it is small next to the control's height, and turns into a plain round
+    // end as it reaches half the height (a pill): superellipse 2 at a quarter of the height or less, 1 at half.
+    // tan(atan2(a, b)) is a / b as a number, for two lengths.
+    '--pm-corner-control: superellipse(clamp(1, calc(3 - 4 * tan(atan2(var(--pm-radius-control), var(--pm-control-height-md)))), 2));',
+  );
+  for (const [k, v] of Object.entries(space)) if (k !== '0' && k !== 'px') d.push(`--pm-space-${k}: calc(${v} * ${controlVar('--pm-spacing')});`);
+  for (const k of Object.keys(TYPE_STEPS)) d.push(`--pm-font-size-${k}: ${typeStep(TYPE_STEPS[k] ?? 0)};`);
+  for (const [k, step] of Object.entries(HEADING_STEPS)) {
+    const named = Object.entries(TYPE_STEPS).find(([, s]) => s === step)?.[0];
+    d.push(`--pm-font-size-${k}: ${named ? `var(--pm-font-size-${named})` : typeStep(step)};`);
+  }
+  d.push(`--pm-font-weight-heading: ${controlVar('--pm-heading-weight')};`);
+  const heading = controlVar('--pm-heading-leading');
+  const body = controlVar('--pm-body-leading');
+  d.push(`--pm-line-height-tight: ${heading};`, `--pm-line-height-snug: calc(${heading} + 0.15);`, `--pm-line-height-normal: ${body};`, `--pm-line-height-relaxed: calc(${body} + 0.15);`);
+  const ht = controlVar('--pm-heading-tracking');
+  const bt = controlVar('--pm-body-tracking');
+  d.push(`--pm-tracking-tighter: calc(${ht} * 2);`, `--pm-tracking-tight: ${ht};`, `--pm-tracking-normal: ${bt};`);
+  for (const k of ['wide', 'wider', 'widest'] as const) d.push(`--pm-tracking-${k}: calc(${bt} + ${tracking[k]});`);
   // On touch screens (pointer: coarse) base.css sets --pm-touch-min / --pm-touch-min-sm so controls meet native
   // 44 px (md+) / 36 px (xs, sm) hit targets; set them to 0px to opt out.
-  for (const [k, v] of Object.entries(controlHeight))
-    d.push(`--pm-control-height-${k}: max(calc(${v}rem * var(--pm-density, 1)), var(${v < 2.5 ? '--pm-touch-min-sm' : '--pm-touch-min'}, 0px));`);
+  for (const [k, v] of Object.entries(controlSteps))
+    d.push(`--pm-control-height-${k}: max(calc(${controlVar('--pm-control-height')} * ${v} * var(--pm-density, 1)), var(${v < 1 ? '--pm-touch-min-sm' : '--pm-touch-min'}, 0px));`);
+  for (const [k, v] of Object.entries(ICON_STEPS)) d.push(`--pm-icon-${k}: calc(${controlVar('--pm-icon-base')} * ${v});`);
+  d.push(...motionDeclarations());
   return d;
 }
 export { VERSION } from '../version';

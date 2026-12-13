@@ -41,7 +41,10 @@ describe('style controls', () => {
 
   test('the system never declares a control: one that is set always wins', () => {
     // The shadow ink is the theme's own colour (it is declared, per theme); the accessibility fallbacks set the glass opacity.
-    const declared = new Set([...theme.matchAll(/(--pm-[a-z0-9-]+)\s*:/g)].map((m) => m[1]!));
+    // The older preset attributes (data-radius="soft", data-density, data-motion) are a page's own choice of values,
+    // deprecated aliases that set controls on purpose: what is left is what the theme declares by itself.
+    const own = theme.replace(/[^{}]*\[data-(radius|density|motion)="[a-z]+"\][^{]*\{[^}]*\}/g, '').replace(/@media \(prefers-reduced-motion: reduce\) \{[^{]*\{[^}]*\} *\}/g, '');
+    const declared = new Set([...own.matchAll(/(--pm-[a-z0-9-]+)\s*:/g)].map((m) => m[1]!));
     for (const c of ALL) if (c.token !== '--pm-shadow-ink' && c.token !== '--pm-glass-opacity') expect(declared.has(c.token), c.token).toBe(false);
   });
 
@@ -90,7 +93,7 @@ describe('style controls', () => {
       .toEqual({ '--pm-shadow-depth': '1.5', '--pm-light-angle': '315deg', '--pm-glass-blur': '60px' });
     expect(cleanTune({})).toBeNull();
     expect(cleanTune('x')).toBeNull();
-    expect(controlValue(STYLE_CONTROLS[1]!, 0.123456)).toBe('0.123');
+    expect(controlValue(STYLE_CONTROLS[1]!, 0.123456)).toBe('0.1235');
   });
 
   test('the no-flash script applies saved fine-tuning before first paint, and nothing that is not a number', () => {

@@ -8,7 +8,7 @@
     /* Lists of an answer are short: a task list has boxes instead of bullets. */
     & :where(.pm-ai-tasks) { list-style: none; padding-inline-start: 0.2em; }
     & :where(.pm-ai-tasks > li > input) { margin-inline-end: 0.5em; accent-color: var(--pm-color-accent-solid); }
-    & :where(.pm-scroll-x) { border-radius: var(--pm-radius-md); }
+    & :where(.pm-scroll-x) { border-radius: var(--pm-radius-surface); }
     & :where(.pm-scroll-x:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
   }
   /* The caret after the text that is still being written. */

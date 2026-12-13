@@ -30,7 +30,7 @@ export function firstDayOf(locale: string): number {
   return /^en-(US|CA)|^(ja|ko|zh-TW|he|pt-BR)/.test(locale) ? 0 : 1;
 }
 
-const ARROW = (flip: boolean) => html`<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style=${flip ? 'scale: -1 1' : ''}><path d="M15 6l-6 6 6 6"/></svg>`;
+const ARROW = (flip: boolean) => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style=${flip ? 'scale: -1 1' : ''}><path d="M15 6l-6 6 6 6"/></svg>`;
 
 export interface PmCalendarEvents { 'pm-change': { value: string } }
 
@@ -47,7 +47,7 @@ export interface PmCalendarEvents { 'pm-change': { value: string } }
 export class PmCalendar extends PmElement<PmCalendarEvents> {
   static override componentName = 'calendar';
   static override styles = [...PmElement.styles, calendarCss, css`:host { display: inline-block; max-inline-size: 100%; } .nav { display: flex; gap: 2px; }
-    .nav button, .pm-calendar-title { display: grid; place-items: center; min-inline-size: 2rem; block-size: 2rem; padding: 0; border: 0; border-radius: var(--pm-radius-md); background: none; color: inherit; font: inherit; cursor: pointer; }
+    .nav button, .pm-calendar-title { display: grid; place-items: center; min-inline-size: 2rem; block-size: 2rem; padding: 0; border: 0; border-radius: var(--pm-radius-control); background: none; color: inherit; font: inherit; cursor: pointer; }
     .pm-calendar-title { display: inline-flex; gap: .25rem; padding-inline: .5rem; margin-inline-start: -.5rem; }
     .pm-calendar-title[disabled] { cursor: default; }
     @media (hover: hover) { :is(.nav button, .pm-calendar-title):hover:not(:disabled) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } } .nav button:disabled { opacity: .35; cursor: not-allowed; }
@@ -244,7 +244,7 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
     const minY = this.min ? +this.min.slice(0, 4) : -Infinity;
     const maxY = this.max ? +this.max.slice(0, 4) : Infinity;
     const id = `cal-${this._start}`;
-    const chevron = html`<svg viewBox="0 0 24 24" width=".9em" height=".9em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style=${this.view === 'days' ? '' : 'rotate: 180deg'}><path d="M6 9l6 6 6-6"/></svg>`;
+    const chevron = html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style=${this.view === 'days' ? '' : 'rotate: 180deg'}><path d="M6 9l6 6 6-6"/></svg>`;
 
     if (this.view === 'months' || this.view === 'years') {
       const years = this.view === 'years';

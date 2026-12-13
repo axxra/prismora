@@ -1,7 +1,7 @@
 import type { ColorInput, Harmony, StatusRole } from '../color/index';
 import type { Density, RadiusPreset } from '../tokens/index';
 import type { Surface } from './surfaces';
-import type { StyleOptions } from './controls';
+import type { IconOptions, MotionOptions, RadiusOptions, SpaceOptions, StyleOptions, TypeOptions } from './controls';
 
 import type { MotionLevel } from '../motion/index';
 
@@ -28,7 +28,7 @@ export interface NamedTheme extends PaletteOptions, StyleOptions {
   surface?: Surface;
 }
 
-export interface Typography {
+export interface Typography extends TypeOptions {
   /** Font pairing id from FONT_PAIRINGS (system, inter, figtree, jakarta, manrope, grotesk, friendly, editorial). */
   font?: string;
   /** Explicit CSS font-family values (override the pairing). */
@@ -38,7 +38,7 @@ export interface Typography {
   mono?: string;
   /** Running text in the sans (default) or the serif family. */
   body?: 'sans' | 'serif';
-  /** Modular type-scale ratio (1.125 – 1.5). */
+  /** Modular type-scale ratio (1.05 – 1.6, default 1.2): how much larger each step is than the one below. */
   scale?: number;
   /** How much everything in rem grows from a 1280px to a 1920px wide screen (default 1.125; 1 keeps it fixed). */
   growth?: number;
@@ -56,9 +56,19 @@ export interface ThemeConfig extends PaletteOptions, StyleOptions {
   themes?: Record<string, NamedTheme>;
   /** The surface style. Its shadows, borders and make-up are the style options: `shadow`, `border`, `glass`, `gradient`, `neumorphic`. */
   surface?: Surface;
-  radius?: RadiusPreset;
-  density?: Density;
-  motion?: MotionLevel;
+  /**
+   * Corners: the base radius in pixels (`radius: 12`), or `{ base, surface, control, chip }` (the roles as multiples of
+   * the base). The names `none`, `sharp`, `rounded`, `soft` and `pill` are deprecated and removed in 1.0.
+   */
+  radius?: number | RadiusOptions | RadiusPreset;
+  /** Padding inside components and control heights: a number (1 as designed). The names are deprecated (removed in 1.0). */
+  density?: number | Density;
+  /** Spacing: `{ density, scale, control }` (control height in rem). */
+  space?: SpaceOptions;
+  /** Icons: `{ size, stroke }` (the small icon in rem, the stroke on the 24-unit grid). */
+  icon?: IconOptions;
+  /** Motion: a duration scale (`motion: 0.5`), or `{ speed }`. The names `none`, `reduced`, `full` are deprecated (removed in 1.0). */
+  motion?: number | MotionOptions | MotionLevel;
   typography?: Typography;
   /** Default props per component, e.g. `{ button: { variant: 'soft' } }`. */
   components?: ComponentDefaults;
@@ -69,10 +79,8 @@ export const DEFAULT_THEME: ThemeConfig = {
   seed: '#7c5cff',
   harmony: 'analogous',
   surface: 'flat',
-  radius: 'rounded',
-  density: 'comfortable',
-  motion: 'full',
-  typography: { scale: 1.2 },
+  // Corners, density, type, icons and motion are left to the parameters' own defaults (the style controls): a theme
+  // that sets none of them declares none, so a value set later anywhere wins.
 };
 
 /** Identity helper that gives editors full type-checking & autocomplete. */

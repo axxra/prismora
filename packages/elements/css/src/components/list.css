@@ -1,14 +1,14 @@
 /* List — rows with leading media, text and trailing meta/actions */
 @layer pm.components {
   :where(.pm-list) { display: grid; }
-  :where(.pm-list[data-bordered]) { border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-lg); background: var(--pm-sf-bg); box-shadow: var(--pm-sf-region-shadow); overflow: hidden; padding: var(--pm-space-1); }
+  :where(.pm-list[data-bordered]) { border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-surface); background: var(--pm-sf-bg); box-shadow: var(--pm-sf-region-shadow); overflow: hidden; padding: var(--pm-space-1); }
   :where(.pm-list-item) {
     display: flex;
     flex-wrap: wrap; /* wide trailing content (two switches, a button group) goes under the text instead of squeezing it */
     align-items: center;
     gap: var(--pm-space-3);
     padding-inline-end: var(--pm-space-3);
-    border-radius: var(--pm-radius-md);
+    border-radius: var(--pm-radius-control);
     color: var(--pm-color-fg);
     &[data-divided] { border-radius: 0; }
     @media (hover: hover) { &[data-interactive]:hover:not([data-disabled]) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
@@ -52,7 +52,7 @@
     position: relative;
     display: grid;
     overflow: hidden;
-    border-radius: var(--pm-radius-md);
+    border-radius: var(--pm-radius-control);
     touch-action: pan-y;
     &[data-divided] { border-radius: 0; }
     & > :where(.pm-list-item) {

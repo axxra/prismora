@@ -8,7 +8,7 @@ export interface PmZoomEvents {
 }
 
 // The paths are `svg` templates: an `html` one would make them HTML elements, which draw nothing inside an <svg>.
-const icon = (body: SVGTemplateResult) => html`<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+const icon = (body: SVGTemplateResult) => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 const MINUS = icon(svg`<path d="M5 12h14"/>`);
 const PLUS = icon(svg`<path d="M5 12h14"/><path d="M12 5v14"/>`);
 const RESET = icon(svg`<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>`);

@@ -28,7 +28,7 @@
     cursor: pointer;
     transition: color var(--pm-duration-fast);
     @media (hover: hover) { &:hover { color: var(--pm-color-fg); } }
-    &:focus-visible { outline-offset: -2px; border-radius: var(--pm-radius-sm); }
+    &:focus-visible { outline-offset: -2px; border-radius: var(--pm-radius-control); }
     /* Selected: colour + a border-drawn underline (survives forced colours). */
     &[aria-selected="true"] {
       color: var(--pm-tone-text);
@@ -62,11 +62,14 @@
   :where(.pm-tablist[data-variant="pills"]) {
     border: 0;
     padding: var(--pm-space-1);
-    border-radius: var(--pm-radius-lg);
+    /* The box takes the control radius; what is inside it takes that less the space between them (concentric corners). */
+    --_box: var(--pm-radius-control);
+    border-radius: var(--_box);
+    & > * { --pm-radius-control: max(0px, calc(var(--_box) - var(--pm-space-1))); }
     background: var(--pm-sf-well);
     box-shadow: var(--pm-sf-well-shadow);
     inline-size: fit-content;
-    & [role="tab"] { border-radius: var(--pm-radius-md); min-block-size: var(--pm-control-height-sm); }
+    & [role="tab"] { border-radius: var(--pm-radius-control); min-block-size: var(--pm-control-height-sm); }
     & [role="tab"][aria-selected="true"] {
       background: var(--pm-sf-raise-bg);
       color: var(--pm-color-fg);
@@ -79,7 +82,7 @@
   :where(pm-tabs[align="stretch"] > pm-tab) { flex: 1 1 0; justify-content: center; }
   /* Web-component tabs in pills mode: no underline */
   :where(pm-tabs[variant="pills"] > pm-tab[aria-selected="true"])::after { display: none; }
-  :where(.pm-tabpanel):focus-visible { outline-offset: 4px; border-radius: var(--pm-radius-sm); }
+  :where(.pm-tabpanel):focus-visible { outline-offset: 4px; border-radius: var(--pm-radius-chip); }
 }
 /* Vertical tabs, closable and disabled tabs */
 @layer pm.components {
@@ -120,9 +123,10 @@
     inline-size: 1.25rem;
     block-size: 1.25rem;
     margin-inline-end: calc(var(--pm-space-1) * -1);
-    border-radius: var(--pm-radius-sm);
+    border-radius: var(--pm-radius-control);
     color: var(--pm-color-fg-muted);
     @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); color: var(--pm-color-fg); } }
     @media (pointer: coarse) { inline-size: 1.75rem; block-size: 1.75rem; }
+    & > :where(svg) { inline-size: var(--pm-icon-sm); block-size: var(--pm-icon-sm); }
   }
 }

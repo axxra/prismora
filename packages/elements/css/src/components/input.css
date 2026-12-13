@@ -10,13 +10,13 @@
     min-block-size: var(--_h);
     padding: 0 var(--_px);
     border: var(--pm-border-width, 1px) solid var(--_border);
-    border-radius: var(--pm-radius-control, var(--pm-radius-md));
+    border-radius: var(--pm-radius-control);
     background: var(--pm-sf-control-bg);
     box-shadow: var(--pm-sf-control-shadow);
     color: var(--pm-color-fg);
     font: inherit;
     font-size: var(--pm-font-size-sm);
-    corner-shape: squircle;
+    corner-shape: var(--pm-corner-control, squircle);
     transition:
       border-color var(--pm-duration-fast) var(--pm-ease-standard),
       box-shadow var(--pm-duration-fast) var(--pm-ease-standard);
@@ -84,7 +84,7 @@
     block-size: max(1.75rem, var(--pm-touch-min-sm, 0px));
     padding: 0;
     border: 0;
-    border-radius: var(--pm-radius-sm);
+    border-radius: var(--pm-radius-control);
     background: transparent;
     color: var(--pm-color-fg-muted);
     font: inherit;

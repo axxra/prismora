@@ -42,7 +42,7 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
     .trigger { position: absolute; inset-inline-end: var(--pm-space-1); }
     .body { display: flex; gap: var(--pm-space-3); }
     .presets { display: grid; align-content: start; gap: 2px; padding-inline-end: var(--pm-space-3); border-inline-end: 1px solid var(--pm-color-border); min-inline-size: 9rem; }
-    .presets button, .foot button { padding: .4rem .6rem; min-block-size: 2rem; border: 0; border-radius: var(--pm-radius-md); background: none; color: inherit; font: inherit; font-size: var(--pm-font-size-sm); text-align: start; cursor: pointer; }
+    .presets button, .foot button { padding: .4rem .6rem; min-block-size: 2rem; border: 0; border-radius: var(--pm-radius-control); background: none; color: inherit; font: inherit; font-size: var(--pm-font-size-sm); text-align: start; cursor: pointer; }
     @media (hover: hover) { .presets button:hover, .foot button:hover:not(:disabled) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
     .presets button[aria-pressed="true"] { background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-semibold); }
     .presets button:focus-visible, .foot button:focus-visible { outline: 2px solid var(--pm-color-ring); }
@@ -278,7 +278,7 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
           @keydown=${(e: KeyboardEvent) => { if (e.key === 'ArrowDown' && e.altKey || e.key === 'ArrowDown' && this.range) { e.preventDefault(); this.show(); } else if (e.key === 'Enter') this.#commitText(); }} />
         <button type="button" class="pm-input-action trigger" part="trigger" aria-label="Choose date" ?disabled=${this.off || this.readonly}
           @click=${() => this.toggle()}>
-          <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
         </button>
       </div>
       <div class="pm-listbox-popup popup" popover="manual" part="popup" role="dialog" aria-modal="false" aria-label=${this.label ? `Choose ${this.label}` : 'Choose date'}

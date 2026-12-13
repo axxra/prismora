@@ -238,7 +238,7 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
           @keydown=${(e: KeyboardEvent) => { if (e.key === 'ArrowDown' && e.altKey) { e.preventDefault(); this.show(); } else if (e.key === 'Enter') this.#commitText(); }} />
         <button type="button" class="pm-input-action trigger" part="trigger" aria-label="Choose time" ?disabled=${this.off || this.readonly}
           @click=${() => this.toggle()}>
-          <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
         </button>
       </div>
       <div class="pm-listbox-popup popup" popover="manual" part="popup" role="dialog" aria-label=${this.label ? `Choose ${this.label}` : 'Choose time'}

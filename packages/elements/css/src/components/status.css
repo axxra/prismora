@@ -38,7 +38,7 @@
       outline: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-tone-border) var(--pm-sf-soft-line), transparent); outline-offset: calc(-1 * var(--pm-border-width, 1px));
       font-size: 2rem; /* the size of an icon put in the slot (it is 1em) */
     }
-    & :where(.pm-result-icon svg) { inline-size: 2rem; block-size: 2rem; }
+    & :where(.pm-result-icon svg) { inline-size: var(--pm-icon-lg); block-size: var(--pm-icon-lg); }
     & :where(.pm-result-code) { color: var(--pm-tone-text); font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.08em; text-transform: uppercase; }
     & :where(.pm-result-title) { margin: 0; font-family: var(--pm-font-display); font-size: var(--pm-font-size-2xl); font-weight: var(--pm-font-weight-bold); line-height: 1.2; text-wrap: balance; }
     & :where(.pm-result-text) { margin: 0; color: var(--pm-color-fg-muted); text-wrap: pretty; }

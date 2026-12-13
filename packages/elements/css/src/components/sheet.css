@@ -11,7 +11,7 @@
        and nothing scrolls past above it. */
     padding-block-start: var(--pm-sheet-top, 1.75rem);
     padding-block-end: max(var(--pm-space-4), var(--pm-safe-bottom, 0px));
-    border-radius: var(--pm-radius-2xl) var(--pm-radius-2xl) 0 0;
+    border-radius: var(--pm-radius-surface) var(--pm-radius-surface) 0 0;
     border-block-end: 0;
     border-inline: 0;
     overflow-y: auto;

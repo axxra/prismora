@@ -18606,7 +18606,7 @@
       "tag": "pm-theme-settings",
       "className": "PmThemeSettings",
       "module": "@prismora/elements/theme-settings",
-      "description": "Display settings for the people using your app: colour mode, theme, surface, corners, density, text size, motion\nand theme transition.\n\nIt has a Reset button. Put it in a drawer or on a settings page.\n\nOn its own it sets the attributes on `<html>` and saves the choices where the no-flash script and\n`ThemeController` read them, so they apply before the first paint on the next visit. Give it a `controller`\n(a `ThemeController`) to drive that instead, with its view transitions, in sync with the rest of your app.",
+      "description": "Display settings for the people using your app: colour mode, theme, surface, corners and density (sliders, any\nvalue), text size, motion and theme transition.\n\nIt has a Reset button. Put it in a drawer or on a settings page.\n\nOn its own it sets the attributes on `<html>` and saves the choices where the no-flash script and\n`ThemeController` read them, so they apply before the first paint on the next visit. Give it a `controller`\n(a `ThemeController`) to drive that instead, with its view transitions, in sync with the rest of your app.",
       "formAssociated": false,
       "attributes": [
         {
@@ -18712,14 +18712,15 @@
       "events": [
         {
           "name": "pm-change",
-          "description": "A setting changed (`key`, and `value`, or null for the default).",
-          "detail": "{ key: Key; value: string | null }"
+          "description": "A setting changed (`key`, and `value`, or null for the default; a slider's key is its custom property).",
+          "detail": "{ key: Key | string; value: string | null }"
         }
       ],
       "slots": [],
       "parts": [],
       "methods": [
         "set",
+        "tune",
         "reset"
       ],
       "types": [

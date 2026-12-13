@@ -35,7 +35,7 @@
   :where(.pm-table-wrap) {
     position: relative;
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
-    border-radius: var(--pm-radius-lg);
+    border-radius: var(--pm-radius-surface);
     background: var(--pm-sf-image), var(--pm-sf-bg);
     box-shadow: var(--pm-sf-region-shadow);
     overflow: hidden;
@@ -75,7 +75,7 @@
     margin-inline: calc(var(--pm-space-1) * -1);
     padding: 2px var(--pm-space-1);
     border: 0;
-    border-radius: var(--pm-radius-sm);
+    border-radius: var(--pm-radius-control);
     background: none;
     color: inherit;
     font: inherit;

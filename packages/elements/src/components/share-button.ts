@@ -65,8 +65,8 @@ export class PmShareButton extends PmElement<PmShareButtonEvents> {
   override render() {
     const text = this._copied ? 'Link copied' : this.label;
     const icon = this._copied
-      ? html`<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`
-      : html`<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>`;
+      ? html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`
+      : html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>`;
     return html`<button type="button" class="pm-button" part="base" data-variant=${this.variant ?? 'outline'} data-tone=${this._copied ? 'success' : 'neutral'}
       data-size=${this.size ?? nothing} ?data-icon=${this.iconOnly} ?disabled=${this.disabled} aria-label=${this.iconOnly ? text : nothing} @click=${this.share}>
       ${icon}${this.iconOnly ? nothing : html`<span>${text}</span>`}

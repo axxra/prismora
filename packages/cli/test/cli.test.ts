@@ -314,12 +314,12 @@ describe('prismora init', () => {
   test('interactive answers from piped input', () => {
     const dir = project('interactive', { 'package.json': pkg({ react: '19' }), 'tsconfig.json': '{}', 'index.html': HTML, 'src/main.tsx': '\n' });
     // framework, colour (invalid then valid), surface, corners, density, fonts, mode, phones, css path, wire, install, agents, mcp, confirm
-    const answers = ['', 'not-a-colour', '#e11d48', 'glass', '4', 'compact', 'system', 'dark', '2', '', 'y', 'n', 'y', 'cursor', 'y'].join('\n');
+    const answers = ['', 'not-a-colour', '#e11d48', 'glass', '12', '0.85', 'system', 'dark', '2', '', 'y', 'n', 'y', 'cursor', 'y'].join('\n');
     const r = cli(dir, ['init'], { input: `${answers}\n`, env: { PRISMORA_INTERACTIVE: '1' } });
     expect(r.code, r.err).toBe(0);
     expect(r.err).toContain('Enter a colour');
     const theme = read(dir, 'prismora.theme.ts');
-    for (const v of ['"#e11d48"', '"glass"', '"soft"', '"compact"']) expect(theme).toContain(v);
+    for (const v of ['"#e11d48"', '"glass"', '"radius": 12', '"density": 0.85']) expect(theme).toContain(v);
     expect(theme).not.toContain('typography');
     expect(read(dir, 'index.html')).toContain('<html lang="en" data-mode="dark">');
     expect(JSON.parse(read(dir, '.cursor/mcp.json')).mcpServers.prismora.args).toEqual(['-y', '@prismora/mcp']);
@@ -351,9 +351,9 @@ describe('prismora init', () => {
     const dir = project('bad-theme', {});
     for (const [args, msg] of [
       [['--surface', 'shiny'], '--surface must be one of flat, outline, gradient, glass, neumorphic'],
-      [['--radius', 'huge'], '--radius must be one of'],
-      [['--density', 'tiny'], '--density must be one of'],
-      [['--motion', 'wild'], '--motion must be one of'],
+      [['--radius', 'huge'], '--radius must be a number of pixels'],
+      [['--density', 'tiny'], '--density must be a number'],
+      [['--motion', 'wild'], '--motion must be a duration scale'],
       [['--harmony', 'jazz'], '--harmony must be one of'],
       [['--contrast', 'most'], '--contrast must be one of normal, more'],
       [['--secondary', 'nope'], '--secondary: Enter a colour'],

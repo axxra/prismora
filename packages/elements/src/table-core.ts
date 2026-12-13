@@ -183,7 +183,7 @@ export const noWrap = <R extends Row>(c: TableColumn<R>) => c.wrap === false || 
 export const isNumeric = <R extends Row>(c: TableColumn<R>) => c.type === 'number' || c.type === 'currency' || c.type === 'percent' || c.type === 'bytes';
 export const alignOf = <R extends Row>(c: TableColumn<R>) => c.align ?? (isNumeric(c) ? 'end' : undefined);
 
-export const SORT_ICON = (dir?: SortDirection) => html`<svg viewBox="0 0 24 24" width="0.9em" height="0.9em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${
+export const SORT_ICON = (dir?: SortDirection) => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${
   dir === 'asc' ? html`<path d="M12 19V5M6 11l6-6 6 6"/>` : dir === 'desc' ? html`<path d="M12 5v14M6 13l6 6 6-6"/>` : html`<path d="M8 9l4-4 4 4M8 15l4 4 4-4"/>`}</svg>`;
 
 /** Accept JSON strings for array properties (attribute-style values passed as properties by some frameworks). */

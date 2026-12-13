@@ -30,7 +30,7 @@
     & :where(.pm-tree-search) { padding: var(--pm-space-2); border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border); }
     & :where(.pm-option) { padding-inline-start: calc(var(--pm-space-2) + var(--_depth, 0) * 1.25rem); }
     & :where(.pm-tree-twist) {
-      flex: none; display: grid; place-items: center; inline-size: 1.25rem; block-size: 1.25rem; border: 0; padding: 0; background: none; color: var(--pm-color-fg-muted); cursor: pointer; border-radius: var(--pm-radius-sm);
+      flex: none; display: grid; place-items: center; inline-size: 1.25rem; block-size: 1.25rem; border: 0; padding: 0; background: none; color: var(--pm-color-fg-muted); cursor: pointer; border-radius: var(--pm-radius-control);
       &::before { content: ""; inline-size: 0.4em; block-size: 0.4em; border-block-end: 1.5px solid currentColor; border-inline-end: 1.5px solid currentColor; rotate: -45deg; transition: rotate var(--pm-duration-fast) var(--pm-ease-standard); }
       &:where([data-open])::before { rotate: 45deg; }
       &:where([data-leaf]) { visibility: hidden; }
@@ -38,7 +38,7 @@
     & :where(.pm-tree-twist):dir(rtl)::before { rotate: 135deg; }
     & :where(.pm-tree-twist[data-open]):dir(rtl)::before { rotate: 45deg; }
     & :where(.pm-tree-box) {
-      flex: none; display: grid; place-items: center; inline-size: 1rem; block-size: 1rem; border: 1.5px solid var(--pm-color-border-strong); border-radius: var(--pm-radius-xs);
+      flex: none; display: grid; place-items: center; inline-size: 1rem; block-size: 1rem; border: 1.5px solid var(--pm-color-border-strong); border-radius: var(--pm-radius-xs); /* radius: a check box (see checkbox.css) */
       &::before { content: ""; inline-size: 0.7rem; block-size: 0.7rem; background: var(--pm-color-accent-on-solid); mask: var(--pm-check-mask) center / contain no-repeat; opacity: 0; }
     }
     & :where(.pm-option[aria-checked="true"], .pm-option[aria-checked="mixed"]) :where(.pm-tree-box) { background: var(--pm-color-accent-solid); border-color: var(--pm-color-accent-solid); &::before { opacity: 1; } }
@@ -49,7 +49,7 @@
   /* ---------- Transfer list ---------- */
   :where(.pm-transfer) {
     display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--pm-space-3); align-items: stretch;
-    & :where(.pm-transfer-pane) { display: grid; grid-template-rows: auto auto 1fr; min-inline-size: 0; border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-md); background: var(--pm-sf-image), var(--pm-sf-bg); box-shadow: var(--pm-sf-region-shadow); overflow: hidden; }
+    & :where(.pm-transfer-pane) { display: grid; grid-template-rows: auto auto 1fr; min-inline-size: 0; border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-surface); background: var(--pm-sf-image), var(--pm-sf-bg); box-shadow: var(--pm-sf-region-shadow); overflow: hidden; }
     &:where([data-invalid]) :where(.pm-transfer-pane:last-child) { border-color: var(--pm-color-danger-border-strong); }
     & :where(.pm-transfer-head) { display: flex; align-items: center; gap: var(--pm-space-2); padding: var(--pm-space-2) var(--pm-space-3); border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-groove); box-shadow: 0 1px 0 var(--pm-sf-groove-lit); background: var(--pm-sf-subtle); font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-semibold); }
     & :where(.pm-transfer-count) { margin-inline-start: auto; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-regular, 400); font-variant-numeric: tabular-nums; }

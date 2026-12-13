@@ -251,7 +251,7 @@ export class PmComposer extends PmElement<PmComposerEvents> {
   }
 
   override render() {
-    const icon = (d: string) => html`<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${d}></path></svg>`;
+    const icon = (d: string) => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${d}></path></svg>`;
     const mentionOpen = !!this._mention && this.#people.length > 0;
     return html`<div class="pm-composer" part="base" ?data-disabled=${!!this.disabled}>
       <div class="pm-composer-top" hidden><slot name="top" @slotchange=${showFilled}></slot></div>

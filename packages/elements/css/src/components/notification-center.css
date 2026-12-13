@@ -28,7 +28,7 @@
   :where(.pm-notify-hit) {
     box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--pm-space-3);
     inline-size: 100%; min-block-size: var(--pm-touch-min, 2.75rem); padding: var(--pm-space-2);
-    border: 0; border-radius: var(--pm-radius-md); background: transparent; color: inherit; font: inherit; text-align: start; text-decoration: none; cursor: pointer;
+    border: 0; border-radius: var(--pm-radius-control); background: transparent; color: inherit; font: inherit; text-align: start; text-decoration: none; cursor: pointer;
     @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
     &:active { background: var(--pm-sf-active); }
     &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }

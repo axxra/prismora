@@ -19,7 +19,7 @@
     & :where(.pm-message-bubble) {
       grid-column: 2; justify-self: start; min-inline-size: 0; max-inline-size: 100%;
       padding: var(--pm-space-2) var(--pm-space-3);
-      border-radius: var(--pm-radius-lg); border-end-start-radius: var(--pm-radius-xs, 4px);
+      border-radius: var(--pm-radius-surface); border-end-start-radius: var(--pm-radius-surface);
       background: var(--pm-sf-neutral); color: var(--pm-color-fg);
       outline: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-sf-border) var(--pm-sf-soft-line), transparent); outline-offset: calc(-1 * var(--pm-border-width, 1px));
       box-shadow: var(--pm-sf-line-raise);
@@ -34,7 +34,7 @@
     align-self: flex-end; grid-template-columns: minmax(0, 1fr) auto;
     & :where(.pm-message-avatar) { grid-column: 2; }
     & :where(.pm-message-meta, .pm-message-bubble, .pm-message-status, .pm-message-actions) { grid-column: 1; justify-self: end; }
-    & :where(.pm-message-bubble) { background: var(--pm-tone-solid); color: var(--pm-tone-on-solid); border-end-start-radius: var(--pm-radius-lg); border-end-end-radius: var(--pm-radius-xs, 4px); }
+    & :where(.pm-message-bubble) { background: var(--pm-tone-solid); color: var(--pm-tone-on-solid); border-end-start-radius: var(--pm-radius-surface); border-end-end-radius: var(--pm-radius-surface); }
   }
   /* Plain variant: no bubble, full width (AI answers, long text). */
   :where(.pm-message[data-variant="plain"]) { max-inline-size: 100%; }
@@ -49,7 +49,7 @@
 
   :where(.pm-composer) {
     display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: var(--pm-space-2);
-    padding: var(--pm-space-2); border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border); border-radius: var(--pm-radius-lg);
+    padding: var(--pm-space-2); border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border); border-radius: var(--pm-radius-control);
     background: var(--pm-sf-control-bg); box-shadow: var(--pm-sf-control-shadow); font-size: var(--pm-font-size-sm);
     &:focus-within { border-color: var(--pm-tone-solid); outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
     &:where([data-disabled]) { opacity: 0.6; }

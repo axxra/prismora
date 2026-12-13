@@ -414,7 +414,7 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     return html`<dialog class="pm-surface pm-dialog pm-command" part="dialog" aria-label=${this.label} @close=${this.#onClose}
         @click=${(e: MouseEvent) => { if (e.target === e.currentTarget) this.hide(); }}>
       <div class="pm-command-search">
-        <svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
         <input part="input" type="text" role="combobox" aria-expanded="true" aria-controls="cmd-list" aria-autocomplete="list" autocomplete="off" spellcheck="false"
           aria-label=${this.label} placeholder=${this.placeholder} .value=${this._query} aria-activedescendant=${activeId ?? nothing}
           @input=${(e: Event) => this.#onQuery((e.target as HTMLInputElement).value)} @keydown=${this.#onKey} />

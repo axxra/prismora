@@ -6,7 +6,7 @@ import type { EventDetail } from '@prismora/elements/base';
 import type { PmThemeSettings } from '@prismora/elements/theme-settings';
 import { createComponent } from '../create-component';
 
-/** Display settings for the people using your app: colour mode, theme, surface, corners, density, text size, motion — `<pm-theme-settings>` */
+/** Display settings for the people using your app: colour mode, theme, surface, corners and density (sliders, any — `<pm-theme-settings>` */
 export interface ThemeSettingsProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** Theme names to offer (comma separated), besides the default one. Without it there is no theme choice. */
   themes?: string;

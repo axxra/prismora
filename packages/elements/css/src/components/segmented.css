@@ -6,7 +6,10 @@
     display: inline-flex;
     gap: 2px;
     padding: 3px;
-    border-radius: calc(var(--pm-radius-control, var(--pm-radius-md)) + 3px);
+    /* The box takes the control radius; what is inside it takes that less the space between them (concentric corners). */
+    --_box: var(--pm-radius-control);
+    border-radius: var(--_box);
+    & > * { --pm-radius-control: max(0px, calc(var(--_box) - 3px)); }
     background: var(--pm-sf-well);
     box-shadow: var(--pm-sf-well-shadow);
     isolation: isolate;
@@ -26,7 +29,7 @@
     min-block-size: calc(var(--_h) - 6px);
     padding-inline: var(--pm-space-3);
     border: 0;
-    border-radius: var(--pm-radius-control, var(--pm-radius-md));
+    border-radius: var(--pm-radius-control);
     background: transparent;
     color: var(--pm-color-fg-muted);
     font: inherit;
@@ -35,6 +38,8 @@
     flex: none;
     cursor: pointer;
     transition: color var(--pm-duration-fast) var(--pm-ease-standard), background-color var(--pm-duration-fast) var(--pm-ease-standard);
+    /* An icon in a segment is on the icon scale, the small size. */
+    & > :where(svg) { inline-size: var(--pm-icon-size, var(--pm-icon-sm)); block-size: var(--pm-icon-size, var(--pm-icon-sm)); flex: none; }
     @media (hover: hover) { &:hover:not([aria-checked="true"], [data-checked], :disabled, [data-disabled]) { color: var(--pm-color-fg); } }
     &:is([aria-checked="true"], [data-checked]) { background: var(--pm-sf-raise-bg); color: var(--pm-color-fg); box-shadow: var(--pm-sf-raise), 0 0 0 1px var(--pm-sf-border); }
     &:is(:disabled, [data-disabled]) { opacity: 0.5; cursor: not-allowed; }

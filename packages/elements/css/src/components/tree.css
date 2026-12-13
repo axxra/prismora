@@ -7,7 +7,7 @@
     gap: var(--pm-space-1-5);
     min-block-size: calc(var(--pm-control-height-sm) - 2px);
     padding-inline: calc(var(--pm-space-2) + var(--_depth, 0) * var(--pm-tree-indent, 1.25rem)) var(--pm-space-2);
-    border-radius: var(--pm-radius-sm);
+    border-radius: var(--pm-radius-control);
     color: var(--pm-color-fg);
     cursor: pointer;
     user-select: none;
@@ -37,7 +37,7 @@
     inline-size: 1rem;
     block-size: 1rem;
     border: 1.5px solid var(--pm-sf-control-border);
-    border-radius: var(--pm-radius-xs, 3px);
+    border-radius: var(--pm-radius-xs); /* radius: a check box (see checkbox.css) */
     background: var(--pm-sf-control-bg);
     box-shadow: var(--pm-sf-control-shadow);
     color: var(--pm-color-accent-on-solid, white);

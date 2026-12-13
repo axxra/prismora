@@ -16,7 +16,7 @@
   :where(.pm-breadcrumb-link) {
     color: var(--pm-color-fg-muted);
     text-decoration: none;
-    border-radius: var(--pm-radius-xs);
+    border-radius: var(--pm-radius-control);
     @media (hover: hover) { &:is(a):hover { color: var(--pm-color-fg); text-decoration: underline; } }
     &[aria-current="page"] { color: var(--pm-color-fg); font-weight: var(--pm-font-weight-medium); }
   }
@@ -24,7 +24,7 @@
     padding: 0.1em 0.4em;
     min-block-size: 1.5rem;
     border: 0;
-    border-radius: var(--pm-radius-sm);
+    border-radius: var(--pm-radius-control);
     background: transparent;
     color: inherit;
     font: inherit;

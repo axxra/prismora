@@ -10,9 +10,10 @@
     gap: var(--pm-space-2);
     padding: var(--pm-space-1) var(--pm-space-3);
     color: var(--pm-color-fg);
-    font-size: var(--pm-font-size-xs);
-    font-weight: var(--pm-font-weight-semibold);
-    letter-spacing: 0.06em;
+    /* A label heading: the label size and the heading weight, like a footer column's. */
+    font-size: var(--pm-font-size-label);
+    font-weight: var(--pm-font-weight-heading);
+    letter-spacing: var(--pm-tracking-wider);
     text-transform: uppercase;
     &::after { content: ""; flex: 1; border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-border); box-shadow: 0 1px 0 var(--pm-sf-groove-lit); }
     &[data-collapsed] { block-size: 1px; padding: 0; margin-block: var(--pm-space-2); overflow: hidden; color: transparent; background: var(--pm-color-border); &::after { display: none; } }
@@ -36,7 +37,7 @@
     padding-block: var(--pm-space-1);
     padding-inline: calc(var(--pm-space-3) + var(--_depth) * 1.75rem) var(--pm-space-2-5, 0.625rem);
     border: 0;
-    border-radius: var(--pm-radius-md);
+    border-radius: var(--pm-radius-control);
     background: none;
     color: var(--pm-color-fg-muted);
     font: inherit;
@@ -123,7 +124,7 @@
     margin: 0 auto max(var(--pm-space-2), var(--pm-safe-bottom, 0px));
     padding: var(--pm-space-1);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
-    border-radius: var(--pm-radius-2xl);
+    border-radius: var(--pm-radius-surface);
     corner-shape: squircle;
     background: var(--pm-sf-image), color-mix(in oklab, var(--pm-sf-float-bg), var(--pm-sf-opaque) 80%);
     box-shadow: var(--pm-sf-float-shadow);
@@ -158,7 +159,7 @@
     @media (hover: hover) {
       @media (hover: hover) { &:hover:not([aria-current], [aria-disabled="true"], :disabled) :where(.pm-nav-icon) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
     }
-    &:focus-visible { outline-offset: -1px; border-radius: var(--pm-radius-xl); }
+    &:focus-visible { outline-offset: -1px; border-radius: max(var(--pm-radius-control), calc(var(--pm-radius-surface) - var(--pm-space-1) - var(--pm-border-width, 1px))); }
     & :where(.pm-nav-icon) {
       position: relative;
       inline-size: 3.5rem;
@@ -195,7 +196,7 @@
     max-inline-size: min(20rem, 100vw - 1rem);
     padding: var(--pm-space-1);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
-    border-radius: var(--pm-radius-lg);
+    border-radius: var(--pm-radius-surface);
     background: var(--pm-sf-image), var(--pm-sf-float-bg);
     backdrop-filter: var(--pm-sf-float-backdrop);
     color: var(--pm-color-fg);

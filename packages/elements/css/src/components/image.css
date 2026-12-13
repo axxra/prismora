@@ -5,7 +5,7 @@
   :where(.pm-image) {
     position: relative; display: block; overflow: hidden; inline-size: 100%;
     aspect-ratio: var(--pm-ratio, auto);
-    border-radius: var(--pm-radius-md); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); color: var(--pm-color-fg-muted);
+    border-radius: var(--pm-radius-surface); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); color: var(--pm-color-fg-muted);
     & :where(img) { display: block; inline-size: 100%; block-size: 100%; object-fit: var(--pm-image-fit, cover); transition: opacity var(--pm-duration-normal, 0.2s); }
     &:where([data-state="loading"]) :where(img) { opacity: 0; }
     &:where([data-state="loading"]) { @media (prefers-reduced-motion: no-preference) { animation: pm-image-pulse 1.4s ease-in-out infinite; } }
@@ -18,8 +18,8 @@
     background: transparent; cursor: zoom-out;
     &:where([open]) { display: grid; place-items: center; }
     &::backdrop { background: rgb(0 0 0 / 0.85); }
-    & :where(img) { max-inline-size: 100%; max-block-size: calc(100dvh - var(--pm-space-8)); object-fit: contain; border-radius: var(--pm-radius-md); }
-    & :where(pm-zoom) { cursor: auto; --pm-zoom-radius: var(--pm-radius-md); }
+    & :where(img) { max-inline-size: 100%; max-block-size: calc(100dvh - var(--pm-space-8)); object-fit: contain; border-radius: var(--pm-radius-surface); }
+    & :where(pm-zoom) { cursor: auto; --pm-zoom-radius: var(--pm-radius-surface); }
     & :where(.pm-lightbox-close) { position: fixed; inset-block-start: var(--pm-space-3); inset-inline-end: var(--pm-space-3); color: #fff; }
   }
   @keyframes pm-image-pulse { 50% { opacity: 0.55; } }

@@ -151,7 +151,7 @@ export class PmSegmented extends PmFieldElement<PmSegmentedEvents> {
  */
 export class PmSegment extends PmElement {
   static override componentName = 'segment';
-  static override styles = [...PmFieldElement.styles, segmentedCss, css`:host { display: inline-flex; border-radius: var(--pm-radius-control, var(--pm-radius-md)); outline: none; } :host(:focus-visible) .pm-segment { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; } .pm-segment { inline-size: 100%; }`];
+  static override styles = [...PmFieldElement.styles, segmentedCss, css`:host { display: inline-flex; border-radius: var(--pm-radius-control); outline: none; } :host(:focus-visible) .pm-segment { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; } .pm-segment { inline-size: 100%; }`];
   static override properties: PropertyDeclarations = {
     value: { reflect: true }, disabled: { type: Boolean, reflect: true }, label: {},
     checked: { attribute: false }, groupDisabled: { attribute: false },

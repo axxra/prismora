@@ -391,7 +391,7 @@ export const CATALOG: CatalogEntry[] = [
 <pm-button variant="outline" tone="neutral" data-toast='{"title":"Message archived","tone":"info","duration":6000}'>Info</pm-button>` },
   { tag: 'pm-context-menu', category: 'Overlays',
     demo: `<pm-context-menu menu="demo-ctx">
-  <div tabindex="0" style="box-sizing:border-box;display:grid;place-items:center;inline-size:min(100%,22rem);block-size:9rem;border:2px dashed var(--pm-color-border-strong);border-radius:var(--pm-radius-lg);padding:var(--pm-space-4);text-align:center;color:var(--pm-color-fg-muted)">Right-click, long-press or Shift+F10 here</div>
+  <div tabindex="0" style="box-sizing:border-box;display:grid;place-items:center;inline-size:min(100%,22rem);block-size:9rem;border:2px dashed var(--pm-color-border-strong);border-radius:var(--pm-radius-surface);padding:var(--pm-space-4);text-align:center;color:var(--pm-color-fg-muted)">Right-click, long-press or Shift+F10 here</div>
 </pm-context-menu>
 <pm-menu id="demo-ctx">
   <button role="menuitem">Open</button>
@@ -641,7 +641,7 @@ export const CATALOG: CatalogEntry[] = [
 export default defineTheme({
   seed: '#7c5cff',
   surface: 'glass',
-  radius: 'rounded',
+  radius: 12,
 });</pm-code-block>
 <pm-code-block label="Install" sync="package-manager" hide-wrap style="inline-size: min(100%, 34rem)"><pre data-variant="npm">npm install @prismora/elements</pre><pre data-variant="pnpm">pnpm add @prismora/elements</pre><pre data-variant="bun">bun add @prismora/elements</pre><button slot="actions" type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="xs">Run</button></pm-code-block>
 <pm-code-block label="Highlighted at build time" style="inline-size: min(100%, 34rem)"><pre><code><span style="color: color-mix(in oklab, var(--pm-color-accent-text) 78%, var(--pm-color-fg))">import</span> { defineTheme } <span style="color: color-mix(in oklab, var(--pm-color-accent-text) 78%, var(--pm-color-fg))">from</span> <span style="color: color-mix(in oklab, var(--pm-color-success-text) 78%, var(--pm-color-fg))">'@prismora/elements/theme'</span>;</code></pre></pm-code-block>` },
@@ -816,7 +816,7 @@ export default defineTheme({
   </pm-nav-group>
 </pm-nav>` },
   { tag: 'pm-app', category: 'Navigation', playground: ['layout', 'collapsible', 'collapsed', 'tablet-nav', 'mobile-nav'],
-    demo: `<pm-app collapsible style="min-block-size: 26rem; --pm-app-side: 13rem; border: 1px solid var(--pm-sf-border); box-shadow: var(--pm-sf-shadow); border-radius: var(--pm-radius-lg); overflow: clip">
+    demo: `<pm-app collapsible style="min-block-size: 26rem; --pm-app-side: 13rem; border: 1px solid var(--pm-sf-border); box-shadow: var(--pm-sf-shadow); border-radius: var(--pm-radius-surface); overflow: clip">
   <aside class="pm-app-side" aria-label="Workspace" style="block-size: 26rem">
     <span class="pm-brand"><pm-icon name="zap"></pm-icon><span class="pm-brand-name">Lumen</span></span>
     <pm-nav label="Main">
@@ -839,12 +839,12 @@ export default defineTheme({
   </div>
 </pm-app>` },
   { tag: 'pm-app-bar', category: 'Navigation', playground: ['heading', 'title-mode', 'show-back', 'nav-toggle'],
-    demo: `<pm-app-bar heading="Order 1042" back="#orders" show-back="always" data-static style="inline-size: min(100%, 36rem); border: 1px solid var(--pm-sf-border); box-shadow: var(--pm-sf-shadow); border-radius: var(--pm-radius-lg); overflow: clip">
+    demo: `<pm-app-bar heading="Order 1042" back="#orders" show-back="always" data-static style="inline-size: min(100%, 36rem); border: 1px solid var(--pm-sf-border); box-shadow: var(--pm-sf-shadow); border-radius: var(--pm-radius-surface); overflow: clip">
   <pm-badge tone="success" variant="soft">Paid</pm-badge>
   <pm-button slot="end" variant="ghost" tone="neutral" icon icon-start="share" label="Share"></pm-button>
   <pm-button slot="end" variant="ghost" tone="neutral" icon icon-start="more-horizontal" label="More actions"></pm-button>
 </pm-app-bar>
-<pm-app-bar data-static style="inline-size: min(100%, 36rem); border: 1px solid var(--pm-sf-border); box-shadow: var(--pm-sf-shadow); border-radius: var(--pm-radius-lg); overflow: clip">
+<pm-app-bar data-static style="inline-size: min(100%, 36rem); border: 1px solid var(--pm-sf-border); box-shadow: var(--pm-sf-shadow); border-radius: var(--pm-radius-surface); overflow: clip">
   <span slot="start" class="pm-brand"><pm-icon name="zap"></pm-icon><span class="pm-brand-name">Lumen</span></span>
   <pm-input slot="search" type="search" label="Search orders" hide-label placeholder="Search orders" icon-start="search"></pm-input>
   <pm-avatar slot="end" name="Ada Lovelace" size="sm"></pm-avatar>

@@ -22,7 +22,7 @@
     align-items: start;
     inline-size: 100%;
     padding: var(--pm-space-4);
-    border-radius: var(--pm-radius-lg);
+    border-radius: var(--pm-radius-surface);
     font-size: var(--pm-font-size-sm);
     &:is(:popover-open, .\:popover-open) { display: grid; }
     @media (prefers-reduced-motion: no-preference) {

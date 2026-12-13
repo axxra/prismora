@@ -5,7 +5,7 @@
   :where(.pm-crop-stage) { display: grid; place-items: center; min-block-size: 0; }
   :where(.pm-crop-frame) {
     position: relative; overflow: hidden; max-inline-size: 100%;
-    border-radius: var(--pm-radius-md);
+    border-radius: var(--pm-radius-surface);
     background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow);
     cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
     &:active { cursor: grabbing; }

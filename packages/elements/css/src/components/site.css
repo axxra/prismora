@@ -14,7 +14,7 @@
   }
   :where(.pm-site-nav) { display: flex; align-items: center; gap: var(--pm-space-1); margin-inline: auto; }
   :where(.pm-site-nav) :where(a) {
-    padding: var(--pm-space-1-5, 0.375rem) var(--pm-space-3); border-radius: var(--pm-radius-md);
+    padding: var(--pm-space-1-5, 0.375rem) var(--pm-space-3); border-radius: var(--pm-radius-control);
     color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium); text-decoration: none;
     @media (hover: hover) { &:hover { color: var(--pm-color-fg); background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
     &:where([aria-current="page"]) { color: var(--pm-color-fg); }
@@ -31,7 +31,7 @@
     /* A search trigger in the bar keeps its icon only, square: the bar's other buttons are icons by now too. */
     :where(.pm-site-actions) :where(.pm-search-trigger) {
       justify-content: center; inline-size: var(--_h); padding-inline: 0;
-      & > :where(svg, pm-icon) { inline-size: 1.3em; block-size: 1.3em; }
+      --pm-icon-size: var(--pm-icon-md);
       & > :where(.pm-search-trigger-text, .pm-kbd, kbd) { display: none; }
     }
   }
@@ -50,7 +50,7 @@
   }
   :where(.pm-site-intro) {
     display: grid; gap: var(--pm-space-3); justify-items: center; text-align: center; max-inline-size: 44rem; margin-inline: auto;
-    & :where(h2) { margin: 0; font-family: var(--pm-font-display); font-size: var(--pm-font-size-3xl); line-height: 1.15; letter-spacing: var(--pm-tracking-tight); text-wrap: balance; }
+    & :where(h2) { margin: 0; font-family: var(--pm-font-display); font-size: var(--pm-font-size-section); font-weight: var(--pm-font-weight-heading); line-height: var(--pm-line-height-tight); letter-spacing: var(--pm-tracking-tight); text-wrap: balance; }
     & :where(p) { margin: 0; }
   }
 
@@ -73,7 +73,7 @@
   }
   :where(.pm-site-split-copy) {
     display: grid; gap: var(--pm-space-4); align-content: start; min-inline-size: 0;
-    & > :where(h2) { margin: 0; font-family: var(--pm-font-display); font-size: var(--pm-site-heading-size, var(--pm-font-size-4xl)); line-height: 1.1; letter-spacing: var(--pm-tracking-tight); text-wrap: balance; }
+    & > :where(h2) { margin: 0; font-family: var(--pm-font-display); font-size: var(--pm-font-size-section); font-weight: var(--pm-font-weight-heading); line-height: var(--pm-line-height-tight); letter-spacing: var(--pm-tracking-tight); text-wrap: balance; }
     & > :where(p) { margin: 0; }
     & > :where(.pm-eyebrow) + :where(h2) { margin-block-start: calc(var(--pm-space-1) * -1); }
     & > :where(.pm-lead) + :where(*) { margin-block-start: var(--pm-space-4); }
@@ -92,7 +92,7 @@
       inline-size: fit-content; color: var(--pm-color-fg); font-weight: var(--pm-font-weight-semibold);
       text-decoration: underline 1px var(--pm-color-border); text-underline-offset: 0.25em;
       @media (hover: hover) { &:hover { color: var(--pm-color-accent-text); text-decoration-color: currentColor; } }
-      &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; border-radius: var(--pm-radius-xs); }
+      &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; border-radius: var(--pm-radius-chip); }
     }
     & > :where(li):has(> a:hover, > a:focus-visible) { border-inline-start-color: var(--pm-color-accent-solid); }
     & > :where(li) > :where(p) { margin: 0; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); line-height: var(--pm-line-height-relaxed); }
@@ -104,7 +104,8 @@
     position: relative; isolation: isolate; overflow: clip;
     display: grid; justify-items: center; gap: var(--pm-space-6); text-align: center;
     padding: var(--pm-hero-space) var(--pm-gutter) var(--pm-space-10);
-    & > :where(h1) { margin: 0; max-inline-size: 18ch; }
+    /* The one larger headline of the page, in the heading weight (as .pm-display). */
+    & > :where(h1) { margin: 0; max-inline-size: 18ch; font-size: var(--pm-font-size-hero); line-height: 1.02; letter-spacing: var(--pm-tracking-tighter); }
     & > :where(.pm-lead) { margin: 0; max-inline-size: 40rem; }
     /* A control under the headline (a slider, a search field) gets a comfortable width. */
     & > :where(.pm-measure) { inline-size: min(100%, 26rem); }
@@ -115,7 +116,7 @@
   /* data-layout="split": the copy at the start, aligned to it, and the product (art, a screenshot, a demo) beside it from
      62rem; under it before that. <section class="pm-hero" data-layout="split"><div class="pm-hero-copy">…</div><div>…</div></section>
      The hero is page width here, and the glow sits behind the product side. --pm-hero-columns sets the two columns
-     (equal by default), --pm-hero-title-size the headline's size. */
+     (equal by default). The headline is --pm-font-size-hero, the one size larger than a section heading. */
   :where(.pm-hero[data-layout="split"]) {
     justify-items: stretch; align-items: center; gap: var(--pm-space-10); text-align: start; box-sizing: border-box;
     inline-size: min(100% - 2 * var(--pm-gutter), var(--pm-container, var(--pm-width-page))); margin-inline: auto; padding-inline: 0;
@@ -128,7 +129,7 @@
   @media (width >= 62rem) { :where(.pm-hero[data-layout="split"]) { grid-template-columns: var(--pm-hero-columns, 1fr 1fr); } }
   :where(.pm-hero-copy) {
     display: grid; justify-items: start; align-content: start; gap: var(--pm-space-5); min-inline-size: 0;
-    & > :where(h1) { margin: 0; font-family: var(--pm-font-display); font-size: var(--pm-hero-title-size, clamp(2.75rem, 7vw, 4.75rem)); font-weight: var(--pm-font-weight-bold); line-height: 1; letter-spacing: -0.04em; }
+    & > :where(h1) { margin: 0; font-family: var(--pm-font-display); font-size: var(--pm-font-size-hero); font-weight: var(--pm-font-weight-heading); line-height: 1.02; letter-spacing: var(--pm-tracking-tighter); }
     /* A step under a section lead: beside a headline this large, the lead supports it rather than competing on a phone. */
     & > :where(.pm-lead) { margin: 0; max-inline-size: 36rem; font-size: var(--pm-font-size-lg); }
   }
@@ -155,7 +156,7 @@
   :where(.pm-shell-command) {
     display: inline-flex; align-items: center; gap: var(--pm-space-3); max-inline-size: 100%; box-sizing: border-box;
     padding: var(--pm-space-1) var(--pm-space-1) var(--pm-space-1) var(--pm-space-4);
-    border-radius: var(--pm-radius-lg); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow);
+    border-radius: var(--pm-radius-control); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow);
     font-family: var(--pm-font-mono); font-size: var(--pm-font-size-sm);
     &[data-prompt]::before { content: attr(data-prompt) / ""; color: var(--pm-color-accent-text); user-select: none; }
     & > :where(code) { flex: 1; min-inline-size: 0; overflow-x: auto; padding: 0; background: none; box-shadow: none; white-space: nowrap; scrollbar-width: none; }
@@ -180,7 +181,7 @@
   }
   :where(.pm-hero-media) {
     box-sizing: border-box; inline-size: min(100%, var(--pm-container, var(--pm-width-media))); margin-block-start: var(--pm-space-6); text-align: start;
-    border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-xl); background: var(--pm-sf-page);
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-surface); background: var(--pm-sf-page);
     box-shadow: var(--pm-sf-float-shadow); overflow: clip;
   }
   /* Title bar of the frame: three dots and an optional label. */
@@ -271,7 +272,7 @@
   :where(.pm-skip-link) {
     position: fixed; z-index: var(--pm-z-toast, 1000); inset-block-start: var(--pm-space-2); inset-inline-start: var(--pm-space-2);
     display: inline-flex; align-items: center; min-block-size: var(--pm-control-height-md, 2.5rem); padding-inline: var(--pm-space-4);
-    border-radius: var(--pm-radius-control, var(--pm-radius-md)); background: var(--pm-color-accent-solid); color: var(--pm-color-accent-on-solid);
+    border-radius: var(--pm-radius-control); background: var(--pm-color-accent-solid); color: var(--pm-color-accent-on-solid);
     font-weight: var(--pm-font-weight-medium); text-decoration: none; box-shadow: var(--pm-sf-lift-3, none);
     &:not(:focus) { clip-path: inset(50%); inline-size: 1px; block-size: 1px; min-block-size: 0; padding: 0; overflow: hidden; white-space: nowrap; }
   }
@@ -305,7 +306,6 @@
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--pm-space-4); container-type: inline-size;
     & > :where(a) {
       gap: var(--pm-space-1); color: var(--pm-color-fg); text-decoration: none;
-      & :where(.pm-card-title) { font-size: var(--pm-font-size-md); }
       & :where(.pm-caption) { display: inline-flex; align-items: center; gap: var(--pm-space-1); }
       @media (hover: hover) { &:hover :where(.pm-card-title) { color: var(--pm-color-accent-text); } }
     }
@@ -323,10 +323,10 @@
   /* ---------- Art: stands in for a product photo until yours is there; data-tone picks the colour ----------
      <div class="pm-art" data-tone="accent" role="img" aria-label="Backpack, front"><pm-icon name="backpack"></pm-icon></div> */
   :where(.pm-art) {
-    display: grid; place-items: center; aspect-ratio: 4 / 3; border-radius: var(--pm-radius-lg);
+    display: grid; place-items: center; aspect-ratio: 4 / 3; border-radius: var(--pm-radius-surface);
     background: linear-gradient(135deg in oklch, var(--pm-tone-soft, var(--pm-color-accent-soft)), color-mix(in oklab, var(--pm-tone-solid, var(--pm-color-accent-solid)) 30%, var(--pm-sf-opaque)));
     color: var(--pm-tone-text, var(--pm-color-accent-text)); font-size: 5rem;
-    &:where([data-size="sm"]) { flex: none; inline-size: 4rem; aspect-ratio: 1; border-radius: var(--pm-radius-md); font-size: 1.5rem; }
+    &:where([data-size="sm"]) { flex: none; inline-size: 4rem; aspect-ratio: 1; border-radius: var(--pm-radius-md); /* radius: a tile */ font-size: 1.5rem; }
   }
 
   /* ---------- Logos: muted wordmarks in a row (or inside pm-marquee) ---------- */
@@ -334,18 +334,66 @@
     display: inline-flex; align-items: center; gap: var(--pm-space-2); padding-inline: var(--pm-space-5);
     /* Body size with a larger mark: a strip of names stays a quiet supporting row under a hero, not a second headline. */
     color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-md); font-weight: var(--pm-font-weight-semibold); white-space: nowrap;
-    & :where(svg, img) { inline-size: 1.5em; block-size: 1.5em; flex: none; }
+    & :where(svg, img) { inline-size: var(--pm-icon-lg); block-size: var(--pm-icon-lg); flex: none; }
   }
 
   /* ---------- Feature: an icon tile, a title and a sentence ---------- */
   :where(.pm-feature) {
     display: grid; align-content: start; gap: var(--pm-space-2);
-    & :where(h3) { margin: 0; font-size: var(--pm-font-size-md); font-weight: var(--pm-font-weight-semibold); }
+    & :where(h3) { margin: 0; }
     & :where(p) { margin: 0; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); line-height: var(--pm-line-height-relaxed); }
   }
   :where(.pm-feature-icon) {
-    display: grid; place-items: center; inline-size: 2.5rem; block-size: 2.5rem; margin-block-end: var(--pm-space-1);
-    border-radius: var(--pm-radius-md); background: var(--pm-tone-soft); color: var(--pm-tone-text); font-size: 1.25rem;
+    /* The tile is on the icon scale too (--pm-icon-tile), its icon the medium size; its corner is in proportion to it. */
+    display: grid; place-items: center; inline-size: var(--pm-icon-tile); block-size: var(--pm-icon-tile); margin-block-end: var(--pm-space-1);
+    border-radius: var(--pm-radius-md); background: var(--pm-tone-soft); color: var(--pm-tone-text); --pm-icon-size: var(--pm-icon-md);
+    & > :where(svg) { inline-size: var(--pm-icon-size); block-size: var(--pm-icon-size); }
+  }
+
+  /* ---------- Features: features in a grid, as many columns as fit ----------
+     <ul class="pm-features"><li class="pm-feature">…</li></ul>; --pm-features-min is the narrowest column. */
+  :where(.pm-features) {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--pm-features-min, 16rem)), 1fr));
+    gap: var(--pm-space-8) var(--pm-space-6); margin: 0; padding: 0; list-style: none;
+  }
+
+  /* ---------- Logo strip: a row of .pm-logo, centred, wrapping on narrow screens ----------
+     <ul class="pm-logos" aria-label="Used by"><li class="pm-logo">…</li></ul> */
+  :where(.pm-logos) {
+    display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--pm-space-3) 0;
+    margin: 0; padding: 0; list-style: none;
+  }
+
+  /* ---------- Steps: numbered steps of a how-to, in a row when there is room ----------
+     <ol class="pm-site-steps"><li><h3>Install</h3><p>One command.</p></li></ol>. The number is drawn, from the list. */
+  :where(.pm-site-steps) {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--pm-steps-min, 14rem)), 1fr));
+    gap: var(--pm-space-8) var(--pm-space-6); margin: 0; padding: 0; list-style: none; counter-reset: pm-step;
+    & > :where(li) {
+      display: grid; align-content: start; gap: var(--pm-space-2); counter-increment: pm-step;
+      &::before {
+        /* A count, so round like a badge; on the icon scale like a feature's tile. */
+        content: counter(pm-step); display: grid; place-items: center; inline-size: var(--pm-icon-tile); block-size: var(--pm-icon-tile);
+        margin-block-end: var(--pm-space-1); border-radius: var(--pm-radius-full); background: var(--pm-tone-soft); color: var(--pm-tone-text);
+        font-family: var(--pm-font-display); font-weight: var(--pm-font-weight-heading); font-variant-numeric: tabular-nums;
+      }
+    }
+    & :where(h3) { margin: 0; }
+    & :where(p) { margin: 0; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); line-height: var(--pm-line-height-relaxed); }
+  }
+
+  /* ---------- Stats: large figures with a label under each, in a row ----------
+     <dl class="pm-stats"><div><dt>Teams</dt><dd>12k</dd></div></dl>. For figures inline with text, .pm-facts. */
+  :where(.pm-stats) {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--pm-stats-min, 10rem)), 1fr));
+    gap: var(--pm-space-6); margin: 0; padding: 0; text-align: center;
+    & > :where(div) { display: flex; flex-direction: column-reverse; gap: var(--pm-space-1); }
+    & :where(dt) { color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); }
+    & :where(dd) {
+      margin: 0; color: var(--pm-color-fg); font-family: var(--pm-font-display); font-size: var(--pm-font-size-section);
+      font-weight: var(--pm-font-weight-heading); line-height: var(--pm-line-height-tight); letter-spacing: var(--pm-tracking-tight);
+      font-variant-numeric: tabular-nums;
+    }
   }
 
   /* ---------- Quote: <figure class="pm-quote"><blockquote>…</blockquote><figcaption>avatar, name, role</figcaption></figure> ---------- */
@@ -359,13 +407,15 @@
 
   /* ---------- Call to action: a band that closes the page ---------- */
   :where(.pm-cta) {
+    /* Its own layer for a decoration drawn behind the text (an absolutely placed field or picture), cut at the corners. */
+    position: relative; isolation: isolate; overflow: clip;
     display: grid; justify-items: center; gap: var(--pm-space-4); text-align: center;
     padding: clamp(2rem, 6vw, 4rem) var(--pm-space-6);
-    border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-2xl);
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-surface);
     background:
       radial-gradient(60% 120% at 50% 0%, color-mix(in oklab, var(--pm-color-accent-solid) 14%, transparent), transparent 70%),
       var(--pm-sf-opaque);
-    & :where(h2) { margin: 0; font-family: var(--pm-font-display); font-size: var(--pm-font-size-3xl); line-height: 1.15; letter-spacing: var(--pm-tracking-tight); text-wrap: balance; }
+    & :where(h2) { margin: 0; font-family: var(--pm-font-display); font-size: var(--pm-font-size-section); font-weight: var(--pm-font-weight-heading); line-height: var(--pm-line-height-tight); letter-spacing: var(--pm-tracking-tight); text-wrap: balance; }
     & :where(p) { margin: 0; }
   }
 
@@ -374,7 +424,8 @@
     display: grid; gap: var(--pm-space-8);
     padding: var(--pm-space-12) max(var(--pm-gutter), (100% - var(--pm-container, var(--pm-width-page))) / 2) var(--pm-space-8);
     border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border); background: var(--pm-sf-subtle); font-size: var(--pm-font-size-sm);
-    & :where(h3) { margin: 0; font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-semibold); }
+    /* A column's heading names a group of links: a label heading (the size of an eyebrow, the weight of every heading). */
+    & :where(h2, h3) { margin: 0; font-family: inherit; font-size: var(--pm-font-size-label); font-weight: var(--pm-font-weight-heading); letter-spacing: var(--pm-tracking-wide); }
     & :where(nav) { display: grid; align-content: start; gap: var(--pm-space-2); }
     & :where(nav a) { color: var(--pm-color-fg-muted); text-decoration: none; @media (hover: hover) { &:hover { color: var(--pm-color-fg); text-decoration: underline; } } }
   }

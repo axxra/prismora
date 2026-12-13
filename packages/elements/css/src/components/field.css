@@ -8,7 +8,8 @@
        wraps inside the control instead of making the field, and the page, wider than the screen. */
     grid-template-columns: minmax(0, 1fr);
     gap: var(--pm-space-1-5);
-    & > :where(label, .pm-label) {
+    /* A .pm-label anywhere in the field (beside a value, in a row of its own) is drawn the same. */
+    & > :where(label), & :where(.pm-label) {
       font-size: var(--pm-font-size-sm);
       font-weight: var(--pm-font-weight-medium);
     }

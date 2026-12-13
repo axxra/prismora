@@ -105,7 +105,7 @@
       margin: 0;
       margin-block-start: 0;
       padding-block-start: var(--pm-safe-top, 0px);
-      border-radius: 0 0 var(--pm-radius-2xl) var(--pm-radius-2xl);
+      border-radius: 0 0 var(--pm-radius-surface) var(--pm-radius-surface);
       max-block-size: 85dvh;
     }
     :where(.pm-command) :where(.pm-listbox) { --pm-listbox-max: 60dvh; }

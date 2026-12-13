@@ -3,10 +3,10 @@ import { PmElement, defineElement } from '../base';
 import { reducedMotion } from '../reduced-motion';
 import carouselCss from '../styles/carousel';
 
-const icon = (d: string) => html`<svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d=${d}/></svg>`;
+const icon = (d: string) => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d=${d}/></svg>`;
 const PAUSE = 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z';
 const PLAY = 'M8 5.5v13l10.5-6.5z';
-const chevron = (flip = false) => html`<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style=${flip ? 'scale: -1 1' : ''}><path d="M15 6l-6 6 6 6"/></svg>`;
+const chevron = (flip = false) => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style=${flip ? 'scale: -1 1' : ''}><path d="M15 6l-6 6 6 6"/></svg>`;
 
 export interface PmCarouselEvents { 'pm-change': { index: number }; 'pm-toggle': { paused: boolean } }
 

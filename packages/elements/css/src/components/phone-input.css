@@ -9,7 +9,7 @@
       display: inline-flex; align-items: center; gap: var(--pm-space-1-5);
       min-block-size: var(--pm-control-height-md); padding-inline: calc(var(--pm-space-3) * var(--pm-density, 1)) var(--pm-space-2);
       border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border); border-inline-end: 0;
-      border-start-start-radius: var(--pm-radius-control, var(--pm-radius-md)); border-end-start-radius: var(--pm-radius-control, var(--pm-radius-md));
+      border-start-start-radius: var(--pm-radius-control); border-end-start-radius: var(--pm-radius-control);
       background: var(--pm-sf-subtle); color: var(--pm-color-fg); box-shadow: var(--pm-sf-control-shadow);
       font: inherit; font-size: var(--pm-font-size-sm); font-variant-numeric: tabular-nums; white-space: nowrap;
       cursor: pointer;
@@ -19,7 +19,7 @@
       &:where(button[aria-expanded="true"]) { background: var(--pm-sf-active); box-shadow: var(--pm-sf-line-press); }
       &:where(button:disabled) { opacity: 0.6; cursor: not-allowed; }
     }
-    & :where(.pm-phone-country svg) { inline-size: 0.875rem; block-size: 0.875rem; color: var(--pm-color-fg-muted); }
+    & :where(.pm-phone-country svg) { inline-size: var(--pm-icon-sm); block-size: var(--pm-icon-sm); color: var(--pm-color-fg-muted); }
     & :where(.pm-phone-flag) { font-size: 1.125em; line-height: 1; }
     & :where(.pm-phone-select) {
       position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0;

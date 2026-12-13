@@ -9,7 +9,7 @@
     /* One column no wider than the block: an auto column grows with the longest line, so a long line was cut off by
        `overflow: hidden` instead of scrolling inside the <pre>. */
     position: relative; display: grid; grid-template-columns: minmax(0, 1fr); min-inline-size: 0;
-    border-radius: var(--pm-radius-lg); overflow: hidden;
+    border-radius: var(--pm-radius-surface); overflow: hidden;
     background: var(--pm-sf-well); color: var(--_fg);
     box-shadow: var(--pm-sf-well-shadow);
     & :where(.pm-code-bar) {
@@ -18,7 +18,7 @@
     }
     & :where(.pm-code-label) { margin-inline-end: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--_dim); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.04em; }
     & :where(.pm-code-btn) {
-      min-block-size: max(1.75rem, var(--pm-touch-min-sm, 0px)); padding-inline: var(--pm-space-2); border: 0; border-radius: var(--pm-radius-sm); background: none; color: var(--_dim);
+      min-block-size: max(1.75rem, var(--pm-touch-min-sm, 0px)); padding-inline: var(--pm-space-2); border: 0; border-radius: var(--pm-radius-control); background: none; color: var(--_dim);
       box-shadow: var(--pm-sf-line-raise);
       font: inherit; font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); cursor: pointer;
       @media (hover: hover) { &:hover { color: var(--_fg); background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }

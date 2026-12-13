@@ -50,10 +50,11 @@ export class PmTabs extends PmElement<PmTabsEvents> {
         background: none; color: var(--pm-color-fg-muted); cursor: pointer; }
       @media (hover: hover) { .pm-tab-scroll:hover { color: var(--pm-color-fg); } }
       .pm-tab-scroll[hidden] { display: none; }
+      .pm-tab-scroll svg { inline-size: var(--pm-icon-sm); block-size: var(--pm-icon-sm); }
       /* On touch the row is swiped (its edges fade where it goes on): arrows only where there is a mouse. */
       @media not ((hover: hover) and (pointer: fine)) { .pm-tab-scroll { display: none; } }
       @media (prefers-reduced-motion: reduce) { .pm-tablist-wrap > .pm-tablist { scroll-behavior: auto; } }
-      .pm-tablist[data-variant='pills'] ::slotted(pm-tab) { border-radius: var(--pm-radius-md); min-block-size: var(--pm-control-height-sm); }
+      .pm-tablist[data-variant='pills'] ::slotted(pm-tab) { border-radius: var(--pm-radius-control); min-block-size: var(--pm-control-height-sm); }
       .pm-tablist[data-variant='pills'] ::slotted(pm-tab[aria-selected='true']) {
         background: var(--pm-sf-raise-bg);
         color: var(--pm-color-fg);
@@ -161,7 +162,7 @@ export class PmTabs extends PmElement<PmTabsEvents> {
 
   override render() {
     const arrow = (d: -1 | 1) => html`<button type="button" class="pm-tab-scroll" part="scroll-button" tabindex="-1" aria-hidden="true" ?hidden=${d < 0 ? !this._over.start : !this._over.end}
-      @click=${() => this.#scrollBy(d)}><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style=${d > 0 ? 'scale:-1 1' : ''}><path d="M15 6l-6 6 6 6"/></svg></button>`;
+      @click=${() => this.#scrollBy(d)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style=${d > 0 ? 'scale:-1 1' : ''}><path d="M15 6l-6 6 6 6"/></svg></button>`;
     return html`<div class="pm-tabs" data-orientation=${this.#vertical ? 'vertical' : 'horizontal'}>
       <div class="pm-tablist-wrap">
         ${arrow(-1)}
@@ -221,7 +222,7 @@ export class PmTabs extends PmElement<PmTabsEvents> {
         x = document.createElement('span');
         x.className = 'pm-tab-close';
         x.setAttribute('aria-hidden', 'true');
-        x.innerHTML = '<svg viewBox="0 0 24 24" width="0.9em" height="0.9em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M17 7L7 17M7 7l10 10"/></svg>';
+        x.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M17 7L7 17M7 7l10 10"/></svg>';
         tab.append(x);
         tab.setAttribute('aria-keyshortcuts', 'Delete');
       } else if (!closable && x) { x.remove(); tab.removeAttribute('aria-keyshortcuts'); }

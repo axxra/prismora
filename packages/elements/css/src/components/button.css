@@ -20,7 +20,7 @@
     min-inline-size: var(--_h);
     padding-inline: var(--_px);
     border: var(--pm-border-width, 1px) solid var(--_border);
-    border-radius: var(--pm-radius-control, var(--pm-radius-md));
+    border-radius: var(--pm-radius-control);
     background: var(--_image), var(--_bg);
     color: var(--_fg);
     box-shadow: var(--_shadow);
@@ -33,7 +33,7 @@
     cursor: pointer;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
-    corner-shape: squircle;
+    corner-shape: var(--pm-corner-control, squircle);
     transition:
       background-color var(--pm-duration-fast) var(--pm-ease-standard),
       border-color var(--pm-duration-fast) var(--pm-ease-standard),
@@ -59,7 +59,9 @@
       opacity: 0.55;
       box-shadow: none;
     }
-    & > svg { inline-size: 1.15em; block-size: 1.15em; flex: none; }
+    /* Icons on the icon scale: small in xs to md buttons, medium in lg and xl ones (a pm-icon slotted in reads the same). */
+    --pm-icon-size: var(--_icon, var(--pm-icon-sm));
+    & > svg { inline-size: var(--pm-icon-size); block-size: var(--pm-icon-size); flex: none; }
   }
 
   /* Variants */
@@ -105,16 +107,17 @@
   /* Sizes */
   :where(.pm-button[data-size="xs"]) { --_h: var(--pm-control-height-xs); --_px: calc(var(--pm-space-2) * var(--pm-density, 1)); --_fs: var(--pm-font-size-xs); }
   :where(.pm-button[data-size="sm"]) { --_h: var(--pm-control-height-sm); --_px: calc(var(--pm-space-3) * var(--pm-density, 1)); --_fs: var(--pm-font-size-sm); }
-  :where(.pm-button[data-size="lg"]) { --_h: var(--pm-control-height-lg); --_px: calc(var(--pm-space-5) * var(--pm-density, 1)); --_fs: var(--pm-font-size-md); }
-  :where(.pm-button[data-size="xl"]) { --_h: var(--pm-control-height-xl); --_px: calc(var(--pm-space-6) * var(--pm-density, 1)); --_fs: var(--pm-font-size-lg); }
+  :where(.pm-button[data-size="lg"]) { --_icon: var(--pm-icon-md); --_h: var(--pm-control-height-lg); --_px: calc(var(--pm-space-5) * var(--pm-density, 1)); --_fs: var(--pm-font-size-md); }
+  :where(.pm-button[data-size="xl"]) { --_icon: var(--pm-icon-md); --_h: var(--pm-control-height-xl); --_px: calc(var(--pm-space-6) * var(--pm-density, 1)); --_fs: var(--pm-font-size-lg); }
 
   /* Icon-only button: square, needs aria-label */
   :where(.pm-button[data-icon]) {
     --_px: 0;
     inline-size: var(--_h);
-    /* The glyph is the whole label: a little larger than in a text button. */
-    --pm-icon-size: 1.3em;
-    & > svg { inline-size: 1.3em; block-size: 1.3em; }
+    /* The glyph is the whole label: a step larger than in a text button from md up. */
+    --_icon: var(--pm-icon-md);
+    &:where([data-size="xs"], [data-size="sm"]) { --_icon: var(--pm-icon-sm); }
+    &:where([data-size="lg"], [data-size="xl"]) { --_icon: var(--pm-icon-lg); }
   }
 
   /* Loading: keep width, show spinner, block interaction */
@@ -144,18 +147,18 @@
     isolation: isolate;
     & > :where(.pm-button) { border-radius: 0; }
     & > :where(.pm-button:first-child) {
-      border-start-start-radius: var(--pm-radius-control, var(--pm-radius-md));
-      border-end-start-radius: var(--pm-radius-control, var(--pm-radius-md));
+      border-start-start-radius: var(--pm-radius-control);
+      border-end-start-radius: var(--pm-radius-control);
     }
     & > :where(.pm-button:last-child) {
-      border-start-end-radius: var(--pm-radius-control, var(--pm-radius-md));
-      border-end-end-radius: var(--pm-radius-control, var(--pm-radius-md));
+      border-start-end-radius: var(--pm-radius-control);
+      border-end-end-radius: var(--pm-radius-control);
     }
     & > :where(.pm-button:not(:first-child)) { margin-inline-start: calc(0px - var(--pm-border-width, 1px)); }
     & > :where(.pm-button:focus-visible) { z-index: 1; }
     /* Joined: on neumorphic the group rises as one and its buttons sit flat in it, so no seam casts a shadow on the
        next button (pressed, a button still goes in). Other surfaces keep each button's own shadow. */
-    border-radius: var(--pm-radius-control, var(--pm-radius-md));
+    border-radius: var(--pm-radius-control);
     box-shadow: var(--pm-sf-line-raise);
     & > :where(.pm-button:not(:active)) { box-shadow: var(--pm-sf-joined-shadow, var(--_shadow)); }
     /* A seam between joined buttons that have no border of their own (soft, ghost, solid; outline shows its border):
@@ -190,7 +193,7 @@
     min-inline-size: var(--_h);
     padding-inline: calc(var(--pm-space-3) * var(--pm-density, 1)) calc(var(--pm-space-1-5) * var(--pm-density, 1));
     border: var(--pm-border-width, 1px) solid var(--_border);
-    border-radius: var(--pm-radius-control, var(--pm-radius-md));
+    border-radius: var(--pm-radius-control);
     background: var(--pm-sf-control-bg);
     box-shadow: var(--pm-sf-control-shadow);
     color: var(--pm-color-fg-muted);
@@ -200,9 +203,10 @@
     white-space: nowrap;
     text-decoration: none;
     cursor: pointer;
-    corner-shape: squircle;
+    corner-shape: var(--pm-corner-control, squircle);
     transition: border-color var(--pm-duration-fast) var(--pm-ease-standard), color var(--pm-duration-fast) var(--pm-ease-standard);
-    & > :where(svg, pm-icon) { flex: none; inline-size: 1.1em; block-size: 1.1em; }
+    --pm-icon-size: var(--pm-icon-sm);
+    & > :where(svg, pm-icon) { flex: none; inline-size: var(--pm-icon-size); block-size: var(--pm-icon-size); }
     /* The shortcut sits at the end and is not taller than the field. */
     & > :where(.pm-kbd, kbd) { margin-inline-start: auto; }
     @media (hover: hover) { &:hover { --_border: var(--pm-color-accent-border-strong); color: var(--pm-color-fg); } }
@@ -217,7 +221,7 @@
     justify-content: center;
     inline-size: var(--_h);
     padding-inline: 0;
-    & > :where(svg, pm-icon) { inline-size: 1.3em; block-size: 1.3em; }
+    --pm-icon-size: var(--pm-icon-md);
     & > :where(.pm-search-trigger-text, .pm-kbd, kbd) { display: none; }
   }
 

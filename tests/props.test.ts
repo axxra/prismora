@@ -277,7 +277,7 @@ async function probe(args: { tag: string; selector?: string; parent?: string; se
     if (a.html !== b.html) { let i = 0; while (a.html[i] === b.html[i]) i++; return `html: …${a.html.slice(Math.max(0, i - 30), i + 40)} → …${b.html.slice(Math.max(0, i - 30), i + 40)}`; }
     return '';
   };
-  const TOKENS: Record<string, string[]> = { tone: ['--pm-tone-solid'], surface: ['--pm-surface'], radius: ['--pm-radius-factor', '--pm-radius-control'], density: ['--pm-density'], motion: ['--pm-motion-scale'], elevation: ['--pm-sf-shadow'] };
+  const TOKENS: Record<string, string[]> = { tone: ['--pm-tone-solid'], surface: ['--pm-surface'], radius: ['--pm-radius', '--pm-radius-control'], density: ['--pm-density'], motion: ['--pm-motion-scale'], elevation: ['--pm-sf-shadow'] };
   const tokens = (name: string) => (TOKENS[name] ?? []).map((t) => getComputedStyle(el).getPropertyValue(t)).join('|');
   const STRINGS = ['Probe text', 'star', '2', 'de-DE', '#probe', 'EUR', 'bottom', 'end', 'vertical', '2031-03-14', '14:30', '#336699'];
   const results = [];

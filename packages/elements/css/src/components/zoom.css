@@ -2,7 +2,7 @@
 @layer pm.components {
   :where(.pm-zoom) {
     position: relative; display: block; overflow: hidden; min-inline-size: 0;
-    border-radius: var(--pm-zoom-radius, var(--pm-radius-lg)); background: var(--pm-zoom-bg, transparent);
+    border-radius: var(--pm-zoom-radius, var(--pm-radius-surface)); background: var(--pm-zoom-bg, transparent);
     /* At its smallest a swipe scrolls the page; zoomed in, a drag pans the content. Pinching is always the view's. */
     touch-action: pan-x pan-y;
     &[data-zoomed] { touch-action: none; cursor: grab; }

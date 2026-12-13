@@ -30,7 +30,7 @@ export interface ToastOptions {
   onDismiss?: () => void;
 }
 
-const SVG = (d: string) => `<svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const SVG = (d: string) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const TOAST_ICONS: Record<string, string> = {
   success: SVG('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/>'),
   warning: SVG('<path d="M12 3.5L2.5 20h19z"/><path d="M12 10v4M12 17h.01"/>'),

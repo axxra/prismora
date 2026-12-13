@@ -1,0 +1,138 @@
+/**
+ * One look everywhere: on the docs site and the catalog, at the default parameters, at their extremes and at random
+ * values, every part takes its value from its role, and nothing else.
+ * - every surface's corner is `--pm-radius-surface`;
+ * - every control's is `--pm-radius-control` or fully round, and a control inside a box (a segment, a pill tab, a
+ *   toolbar button) has the box's radius less the space around it, or less;
+ * - every chip's is `--pm-radius-chip` (or round);
+ * - every heading has `--pm-font-weight-heading` and the size of its level, every label heading the label size;
+ * - every icon is 16, 20 or 24 px at the default (`--pm-icon-sm`, `-md`, `-lg`), a feature tile `--pm-icon-tile`;
+ * - inline code is one size over its text, `--pm-code-size`;
+ * - a card's padding is the default or the small one.
+ * A failure names the part (its tag, classes and host) and the page. Parts inside `data-specimen` (a page that shows
+ * each step of a scale on purpose) are left out.
+ */
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { join } from 'node:path';
+import type { Browser, Page } from 'playwright-core';
+import { STYLE_CONTROLS } from '../packages/elements/src/theme';
+import { type Part, ROLES, collect } from './consistency';
+import { SITE_BUILD, launch, serve } from './serve';
+
+setDefaultTimeout(240_000);
+
+/** The pages measured: the docs site's kinds of page, and the catalog of every element. */
+const PAGES: [server: 'site' | 'repo', path: string][] = [
+  ['site', '/'], ['site', '/docs'], ['site', '/docs/theming'], ['site', '/docs/typography'], ['site', '/docs/tokens'],
+  ['site', '/components'], ['site', '/components/card'], ['site', '/components/button'], ['site', '/components/tabs'],
+  ['site', '/components/segmented'], ['site', '/components/menu'], ['site', '/components/table'], ['site', '/components/utilities'],
+  ['repo', '/playgrounds/html/index.html'], ['repo', '/playgrounds/html/elements.html'],
+];
+
+/** A random value of a control, on its step: the same each run (a seeded generator), so a failure can be repeated. */
+function randomSet(seed: number): Record<string, string> {
+  let x = seed;
+  const next = () => { x = (x * 1103515245 + 12345) % 2 ** 31; return x / 2 ** 31; };
+  const out: Record<string, string> = {};
+  for (const c of STYLE_CONTROLS) {
+    if (!['radius', 'space', 'typography', 'icon'].includes(c.group)) continue;
+    const steps = Math.round((c.max - c.min) / c.step);
+    out[c.token] = `${+(c.min + Math.round(next() * steps) * c.step).toFixed(4)}${c.unit}`;
+  }
+  return out;
+}
+
+/** The parameter sets: the defaults, each end of the corners and the density, and two random sets. */
+const SETS: [name: string, style: Record<string, string>][] = [
+  ['the defaults', {}],
+  ['square corners', { '--pm-radius': '0px' }],
+  ['very round corners', { '--pm-radius': '40px', '--pm-radius-control-ratio': '10' }],
+  ['the least density', { '--pm-density': '0.6' }],
+  ['the most density', { '--pm-density': '1.6' }],
+  ['random set 1', randomSet(7)],
+  ['random set 2', randomSet(1234)],
+];
+
+let browser: Browser;
+let page: Page;
+let site: ReturnType<typeof serve>;
+let repo: ReturnType<typeof serve>;
+
+beforeAll(async () => {
+  site = serve(SITE_BUILD);
+  repo = serve(join(import.meta.dir, '..'));
+  browser = await launch();
+  // Reduced motion: every part is measured where it rests, not part way through a transition.
+  page = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' })).newPage();
+}, 60_000);
+afterAll(async () => { await browser?.close(); site?.stop(true); repo?.stop(true); });
+
+/** Measure a page with a set of parameters on its root. */
+async function measure(server: 'site' | 'repo', path: string, style: Record<string, string>) {
+  const port = (server === 'site' ? site : repo).port;
+  await page.goto(`http://localhost:${port}${path}`, { waitUntil: 'load' });
+  await page.waitForFunction(() => document.fonts.status === 'loaded');
+  await page.evaluate((style) => { for (const [k, v] of Object.entries(style)) document.documentElement.style.setProperty(k, v); }, style);
+  // Two frames: the parameters drawn.
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  return page.evaluate(collect, ROLES);
+}
+
+/** Within half a pixel (sizes from calc() and rem round differently in different properties). */
+const near = (a: number, b: number) => Math.abs(a - b) <= 0.5;
+const FULL = 999;
+
+/** What is wrong with a part, or nothing. Each part carries what its role allows where it is (`collect`). */
+function check(p: Part): string | undefined {
+  const one = (v: number) => p.allowed.some((a) => near(v, a));
+  const list = p.allowed.map((a) => `${Math.round(a * 100) / 100}`).join(' or ');
+  switch (p.role) {
+    case 'surface': return one(p.value) ? undefined : `corner ${p.value}px, not the surface's ${list}px`;
+    // A control's corner can be fully round (a pill button, an icon button); never anything else.
+    case 'control': return one(p.value) || p.value >= FULL ? undefined : `corner ${p.value}px, not the control's ${list}px or round`;
+    // Less than its box allows is fine (a pill box holds round segments); more would stick out of the box's corner.
+    case 'inner': return p.extra === undefined || p.value <= p.extra + 0.5 || p.value >= FULL ? undefined : `corner ${p.value}px, more than its box allows (${p.extra}px)`;
+    case 'chip': return one(p.value) || p.value >= FULL ? undefined : `corner ${p.value}px, not the chip's ${list}px`;
+    case 'label':
+    case 'heading': {
+      if (p.extra !== p.weight) return `weight ${p.extra}, not the heading weight ${p.weight}`;
+      return !p.allowed.length || one(p.value) ? undefined : `${p.level} ${p.value}px, not ${list}px`;
+    }
+    case 'icon': return one(p.value) ? undefined : `${p.value}px, not ${list}px`;
+    case 'tile': return one(p.value) ? undefined : `${p.value}px, not the tile's ${list}px`;
+    case 'code': return p.extra === undefined || p.allowed.some((a) => Math.abs((p.extra ?? 0) - a) <= 0.02) ? undefined : `${p.extra} of its text, not ${list}`;
+    case 'card': return one(p.value) ? undefined : `padding ${p.value}px, not ${list}px`;
+  }
+}
+
+describe('one look everywhere', () => {
+  for (const [name, style] of SETS) {
+    test(`at ${name}`, async () => {
+      const problems: string[] = [];
+      for (const [server, path] of PAGES) {
+        const { parts, tokens } = await measure(server, path, style);
+        expect(tokens.surface, 'the surface radius token').toBeGreaterThanOrEqual(0);
+        for (const p of parts) {
+          const wrong = check(p);
+          if (wrong) problems.push(`${path}: ${p.role} ${p.where}: ${wrong}`);
+        }
+      }
+      // The same part repeated on a page is one problem.
+      expect([...new Set(problems)]).toEqual([]);
+    });
+  }
+
+  test('the defaults are the designed values: icons 16, 20 and 24 px, headings one weight', async () => {
+    const { tokens } = await measure('repo', '/playgrounds/html/elements.html', {});
+    expect(tokens.icons).toEqual([16, 20, 24]);
+    expect(tokens.headingWeight).toBe(600);
+    expect([tokens.surface, tokens.control, tokens.chip]).toEqual([16, 8, 4]);
+  });
+
+  test('the corner roles move together with the base radius', async () => {
+    const a = (await measure('repo', '/playgrounds/html/elements.html', { '--pm-radius': '4px' })).tokens;
+    const b = (await measure('repo', '/playgrounds/html/elements.html', { '--pm-radius': '12px' })).tokens;
+    expect([a.surface, a.control, a.chip]).toEqual([8, 4, 2]);
+    expect([b.surface, b.control, b.chip]).toEqual([24, 12, 6]);
+  });
+});

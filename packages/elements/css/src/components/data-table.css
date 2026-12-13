@@ -42,7 +42,7 @@
     block-size: 1.5rem;
     padding: 0;
     border: 0;
-    border-radius: var(--pm-radius-sm);
+    border-radius: var(--pm-radius-control);
     background: none;
     color: var(--pm-color-fg-muted);
     cursor: pointer;
@@ -130,7 +130,7 @@
     block-size: var(--pm-control-height-sm);
     padding: 0 var(--pm-space-2);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border);
-    border-radius: var(--pm-radius-sm);
+    border-radius: var(--pm-radius-control);
     background: var(--pm-sf-control-bg);
     box-shadow: var(--pm-sf-control-shadow);
     color: var(--pm-color-fg);
@@ -172,7 +172,7 @@
     gap: var(--pm-space-1-5, 0.375rem);
     padding: 2px var(--pm-space-1);
     border: 0;
-    border-radius: var(--pm-radius-sm);
+    border-radius: var(--pm-radius-control);
     background: none;
     color: var(--pm-color-fg);
     font: inherit;
@@ -226,7 +226,7 @@
     min-block-size: var(--pm-control-height-sm);
     padding: 0 var(--pm-space-2-5, 0.625rem);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border);
-    border-radius: var(--pm-radius-md);
+    border-radius: var(--pm-radius-control);
     background: var(--pm-sf-control-bg);
     box-shadow: var(--pm-sf-control-shadow);
     color: var(--pm-color-fg);
@@ -240,7 +240,7 @@
   :where(.pm-dt-alert) {
     display: flex; align-items: center; justify-content: space-between; gap: var(--pm-space-3);
     margin-block-end: var(--pm-space-2); padding: var(--pm-space-2) var(--pm-space-3);
-    border: var(--pm-border-width, 1px) solid var(--pm-color-danger-border, var(--pm-color-border)); border-radius: var(--pm-radius-md);
+    border: var(--pm-border-width, 1px) solid var(--pm-color-danger-border, var(--pm-color-border)); border-radius: var(--pm-radius-surface);
     background: var(--pm-color-danger-soft); color: var(--pm-color-danger-text); font-size: var(--pm-font-size-sm);
   }
   :where(.pm-dt-progress) {
@@ -272,7 +272,7 @@
     overflow: auto;
     padding: var(--pm-space-1);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
-    border-radius: var(--pm-radius-lg);
+    border-radius: var(--pm-radius-surface);
     background: var(--pm-sf-image), var(--pm-sf-float-bg);
     backdrop-filter: var(--pm-sf-float-backdrop);
     color: var(--pm-color-fg);
@@ -288,7 +288,7 @@
     min-block-size: var(--pm-control-height-sm);
     padding: 0 var(--pm-space-2-5, 0.625rem);
     border: 0;
-    border-radius: var(--pm-radius-sm);
+    border-radius: var(--pm-radius-control);
     background: none;
     color: inherit;
     font: inherit;
@@ -305,7 +305,7 @@
     gap: var(--pm-space-2);
     min-block-size: var(--pm-control-height-sm);
     padding: 0 var(--pm-space-2);
-    border-radius: var(--pm-radius-sm);
+    border-radius: var(--pm-radius-control);
     cursor: pointer;
     @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
   }

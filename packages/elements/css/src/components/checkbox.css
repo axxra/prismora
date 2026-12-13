@@ -11,7 +11,7 @@
     block-size: var(--_size);
     margin: 0;
     border: 1.5px solid var(--pm-sf-control-border);
-    border-radius: var(--pm-radius-xs);
+    border-radius: var(--pm-radius-xs); /* radius: a 1rem box; the control radius would make a check box read as a radio */
     background: var(--pm-sf-control-bg);
     box-shadow: var(--pm-sf-control-shadow);
     color: var(--pm-tone-on-solid);

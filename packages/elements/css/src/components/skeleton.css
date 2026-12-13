@@ -4,7 +4,7 @@
   :where(.pm-skeleton) {
     display: block;
     min-block-size: 1em;
-    border-radius: var(--pm-radius-sm);
+    border-radius: var(--pm-radius-chip);
     background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow);
     /* A band of the text colour sweeps across: it shows on every fill and surface (a neumorphic or glass well is
        the page's own colour, where a lighter fill would not), darker in light mode and lighter in dark. */

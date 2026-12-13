@@ -14,7 +14,7 @@
     margin: 0;
     padding: 0;
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
-    border-radius: var(--pm-radius-lg);
+    border-radius: var(--pm-radius-surface);
     background: var(--pm-sf-image), var(--pm-sf-float-bg);
     backdrop-filter: var(--pm-sf-float-backdrop);
     color: var(--pm-color-fg);
@@ -27,7 +27,7 @@
     gap: var(--pm-space-2);
     min-block-size: calc(var(--pm-control-height-sm) + 2px);
     padding: 0 var(--pm-space-2-5, 0.625rem);
-    border-radius: var(--pm-radius-sm);
+    border-radius: var(--pm-radius-control);
     color: var(--pm-color-fg);
     font-size: var(--pm-font-size-sm);
     cursor: pointer;
@@ -53,7 +53,7 @@
   :where(.pm-listbox-empty[data-error]) { color: var(--pm-color-danger-text); }
   :where(.pm-listbox-retry) {
     margin-inline-start: var(--pm-space-1); min-block-size: 1.5rem; padding: 0 var(--pm-space-2);
-    border: var(--pm-border-width, 1px) solid var(--pm-color-border-strong); border-radius: var(--pm-radius-sm); background: none; color: var(--pm-color-fg);
+    border: var(--pm-border-width, 1px) solid var(--pm-color-border-strong); border-radius: var(--pm-radius-control); background: none; color: var(--pm-color-fg);
     font: inherit; cursor: pointer;
     @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
     &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }

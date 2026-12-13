@@ -30,7 +30,7 @@
     }
     &:where([data-size="sm"]) :where(.pm-fab-main) { min-inline-size: 2.75rem; min-block-size: 2.75rem; padding-inline: var(--pm-space-3); }
     & :where(.pm-fab-icon) { display: inline-grid; place-items: center; font-size: 1.375rem; transition: rotate var(--pm-duration-normal) var(--pm-ease-standard); }
-    & :where(.pm-fab-icon svg) { inline-size: 1.375rem; block-size: 1.375rem; }
+    & :where(.pm-fab-icon) { --pm-icon-size: var(--pm-icon-lg); } & :where(.pm-fab-icon svg) { inline-size: var(--pm-icon-lg); block-size: var(--pm-icon-lg); }
     /* A plus turns into a close mark. */
     &:where([data-open]) :where(.pm-fab-icon[data-turn]) { rotate: 45deg; }
     & :where(.pm-fab-actions) {

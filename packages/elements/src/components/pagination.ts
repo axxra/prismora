@@ -107,7 +107,7 @@ export class PmPagination extends PmElement<PmPaginationEvents> {
   override render() {
     const n = this.pageCount;
     const page = Math.min(n, Math.max(1, this.page));
-    const arrow = (d: 'prev' | 'next') => html`<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style=${d === 'prev' ? '' : 'scale: -1 1'}><path d="M15 6l-6 6 6 6"/></svg>`;
+    const arrow = (d: 'prev' | 'next') => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style=${d === 'prev' ? '' : 'scale: -1 1'}><path d="M15 6l-6 6 6 6"/></svg>`;
     const prev = this.#item(page - 1, html`${arrow('prev')}<span>${this.prevLabel ?? 'Previous'}</span>`, { label: this.prevLabel ?? 'Previous page', disabled: page <= 1 });
     const next = this.#item(page + 1, html`<span>${this.nextLabel ?? 'Next'}</span>${arrow('next')}`, { label: this.nextLabel ?? 'Next page', disabled: page >= n });
     const middle = this.variant === 'simple'

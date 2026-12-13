@@ -86,7 +86,7 @@ export { PmCodeBlock, type PmCodeBlockEvents } from './components/code-block';
 export { PmMenubar } from './components/menubar';
 export { PmThemeSwitch, type Controller as ThemeSwitchController, type PmThemeSwitchEvents } from './components/theme-switch';
 export { PmThemeSettings, type ThemeSettingsController, type PmThemeSettingsEvents } from './components/theme-settings';
-export { THEME_SETTINGS, type ThemeSettingKey } from './theme-options';
+export { THEME_SETTINGS, THEME_TUNES, type ThemeSettingKey } from './theme-options';
 export { PmBackToTop } from './components/back-to-top';
 export { PmChat, PmChatMessage, PmComposer, type MentionCandidate, type PmComposerEvents } from './components/chat';
 export { PmCheckboxGroup, PmChoice, type PmCheckboxGroupEvents } from './components/checkbox-group';

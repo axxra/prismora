@@ -5,6 +5,43 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 
 ## Unreleased
 
+### Parameters instead of presets
+- Corners, space, type, icons and motion are numbers you can set to any value, at build time or at runtime: the base
+  radius (`--pm-radius`) and the ratio of each corner role, density, spacing, control height, the type base size and
+  scale ratio, heading weight, body and heading line height, letter spacing, inline code size, icon size and stroke,
+  and the duration scale. Each is a custom property Prismora never declares, read with its default, and the theme
+  config takes it as a number (`radius: 12`, `space: { density: 0.9 }`, `typography: { headingWeight: 700 }`,
+  `icon: { size: 1 }`, `motion: { speed: 1.2 }`). Every token derived from them is a calculation, so any value in
+  between works and a section can be tuned on its own
+  ([parameters](https://www.prismora.design/docs/theming#parameters)). **Migration:** none needed: the named choices
+  still read as numbers. They are deprecated, to be removed in 1.0 (see the
+  [upgrade guide](https://www.prismora.design/docs/upgrading#v0-10-parameters)).
+- Three corner roles: a surface (`--pm-radius-surface`, cards, dialogs, popovers, panels, code blocks), a control
+  (`--pm-radius-control`, buttons, inputs, menu items, tabs) and a chip (`--pm-radius-chip`, tags, kbd, inline code,
+  tooltips). Every component uses one of them, so changing the radius changes every surface, control and chip
+  together. A control inside a box (a segment, a pill tab, a toolbar button) takes the box's radius less the gap
+  around it. A control ratio of 4 or more makes controls fully round: pill is no longer a separate setting. A
+  control's squircle corner turns into a plain round end as its radius nears half its height
+  (`--pm-corner-control`), so round controls are round.
+- Headings have one weight (`--pm-font-weight-heading`) and one size per level (`--pm-font-size-title`, `-h2`, `-h3`,
+  `-h4`; `-section` for a section's intro, `-hero` for a hero; `-label` for the small headings of a nav or footer),
+  in prose, in pages and in the site patterns.
+- Icons come in three sizes (`--pm-icon-sm`, `-md`, `-lg`, 16, 20 and 24 px at the default) and a feature tile
+  (`--pm-icon-tile`). An icon's `size` of `xs` draws as `sm` and `xl` as `lg`.
+- Inline code is one size relative to the text around it (`--pm-code-size`, 0.9em), in prose, in the editors and
+  anywhere else.
+- A card with `data-size="sm"` has less padding and the same corners as any card.
+- `pm-theme-settings` offers corners and density as sliders, saved with the visitor's tuning.
+- A `.pm-label` anywhere in a `.pm-field` is drawn as the field's label (beside a value, in a row of its own).
+- The site patterns' `.pm-cta` holds a decoration drawn behind its text (it is positioned and clips it), and the
+  pager's card titles are the size of any card title.
+- `.pm-features`, `.pm-site-steps`, `.pm-logos` and `.pm-stats`: a grid of features, numbered steps, a strip of
+  logos and a row of large figures, with every value from tokens
+  ([utilities](https://www.prismora.design/components/utilities#features)).
+- `--pm-radius-factor` is gone: set `--pm-radius`. **Migration:** `--pm-radius-factor: 1.5` is `--pm-radius: 12px`.
+- The CLI's `--radius` and `--density` and the MCP server's `generate_theme` take numbers; the names still read,
+  deprecated.
+
 ### Elements
 - `.pm-site-split`: a section's text beside one visual on twelve columns, the visual never wider than half the
   content (`data-reverse` puts it first), and `.pm-site-points`, a list of points that are each one link and one
@@ -23,7 +60,7 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   `data-fill="gradient"`; both fill as they scroll into view with `data-reveal`
   ([utilities](https://www.prismora.design/components/utilities#score)).
 - A product site's front page without page CSS: `.pm-hero[data-layout="split"]` with `.pm-hero-copy`
-  (`--pm-hero-columns`, `--pm-hero-title-size`), `.pm-hero[data-fill]`, `.pm-announce`, `.pm-shell-command` (with the
+  (`--pm-hero-columns`; the headline is `--pm-font-size-hero`), `.pm-hero[data-fill]`, `.pm-announce`, `.pm-shell-command` (with the
   prompt you name in `data-prompt`, drawn and not copied), `.pm-facts` and `.pm-gradient-text[data-motion="sweep"]`
   (`--pm-gradient-sweep-duration`); an undefined `pm-copy-button` holds its box
   ([utilities](https://www.prismora.design/components/utilities#hero-split)).

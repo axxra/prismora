@@ -4,7 +4,7 @@
   :where(.pm-dialog) {
     inline-size: min(100% - 2rem, var(--pm-dialog-width, 32rem));
     max-block-size: min(100dvh - 2rem, 48rem);
-    border-radius: var(--pm-radius-2xl);
+    border-radius: var(--pm-radius-surface);
     corner-shape: squircle;
     @media (prefers-reduced-motion: no-preference) {
       scale: 0.96;

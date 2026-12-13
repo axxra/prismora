@@ -14,7 +14,7 @@ export class PmButtonGroup extends PmElement {
     /* On neumorphic the group rises as one piece and its buttons sit flat in it (button.ts, sf-joined-shadow). When
        the buttons do not fit in the width there is (large text on a phone), the last ones go to the next line; in a
        row of other things it does not shrink for them (it did not before it could wrap), only to that width. */
-    [part='base'] { display: inline-flex; flex-wrap: wrap; max-inline-size: 100%; border-radius: var(--pm-radius-control, var(--pm-radius-md)); box-shadow: var(--pm-sf-line-raise); }`];
+    [part='base'] { display: inline-flex; flex-wrap: wrap; max-inline-size: 100%; border-radius: var(--pm-radius-control); box-shadow: var(--pm-sf-line-raise); }`];
 
   override render() {
     return html`<div part="base" role="group" aria-label=${ifDefined(this.label)}>

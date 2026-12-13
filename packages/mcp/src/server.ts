@@ -82,10 +82,11 @@ Shared attributes on every component: variant, tone, size, surface, radius, dens
       neutralChroma: z.number().min(0).max(0.05).optional(),
       contrast: z.enum(['normal', 'more']).optional(),
       surface: z.enum(SURFACES).optional(),
-      radius: context('radius').optional(),
-      density: context('density').optional(),
-      motion: context('motion').optional(),
       ...styleSchema,
+      // Numbers (the parameters); the older names still read, deprecated.
+      radius: z.union([z.number().describe('The base corner radius in pixels.'), styleSchema.radius!.unwrap(), context('radius')]).optional(),
+      density: z.union([z.number().describe('Density, 1 as designed.'), context('density')]).optional(),
+      motion: z.union([z.number().describe('Duration scale, 0 (no movement) to 3.'), styleSchema.motion!.unwrap(), context('motion')]).optional(),
       themes: z.record(z.string(), z.object({ seed: z.string().optional(), scheme: z.enum(['both', 'light', 'dark']).optional() }).passthrough()).optional()
         .describe('Extra named themes, e.g. { "midnight": { "seed": "#8b5cf6", "scheme": "dark" } }'),
       includeCss: z.boolean().default(true),

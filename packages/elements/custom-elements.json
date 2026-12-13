@@ -71078,7 +71078,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Display settings for the people using your app: colour mode, theme, surface, corners, density, text size, motion\nand theme transition.\n\nIt has a Reset button. Put it in a drawer or on a settings page.\n\nOn its own it sets the attributes on `<html>` and saves the choices where the no-flash script and\n`ThemeController` read them, so they apply before the first paint on the next visit. Give it a `controller`\n(a `ThemeController`) to drive that instead, with its view transitions, in sync with the rest of your app.",
+          "description": "Display settings for the people using your app: colour mode, theme, surface, corners and density (sliders, any\nvalue), text size, motion and theme transition.\n\nIt has a Reset button. Put it in a drawer or on a settings page.\n\nOn its own it sets the attributes on `<html>` and saves the choices where the no-flash script and\n`ThemeController` read them, so they apply before the first paint on the next visit. Give it a `controller`\n(a `ThemeController`) to drive that instead, with its view transitions, in sync with the rest of your app.",
           "name": "PmThemeSettings",
           "members": [
             {
@@ -71204,6 +71204,25 @@
                 }
               ],
               "description": "Change one setting; null (or an empty string) goes back to the theme's own."
+            },
+            {
+              "kind": "method",
+              "name": "tune",
+              "parameters": [
+                {
+                  "name": "token",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "number | null"
+                  }
+                }
+              ],
+              "description": "Set a parameter of the sliders (`--pm-radius`, `--pm-density`) to a number in its unit, or null for the theme's\nown. Saved with the visitor's other tuning."
             },
             {
               "kind": "method",
@@ -71413,7 +71432,7 @@
           ],
           "events": [
             {
-              "description": "A setting changed (`key`, and `value`, or null for the default).",
+              "description": "A setting changed (`key`, and `value`, or null for the default; a slider's key is its custom property).",
               "name": "pm-change"
             },
             {

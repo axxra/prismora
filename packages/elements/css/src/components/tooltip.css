@@ -5,7 +5,7 @@
     max-inline-size: 18rem;
     padding: var(--pm-space-1-5) var(--pm-space-2-5, 0.625rem);
     border: 0;
-    border-radius: var(--pm-radius-sm);
+    border-radius: var(--pm-radius-chip);
     background: var(--pm-color-bg-inverse);
     color: var(--pm-color-fg-inverse);
     font-size: var(--pm-font-size-xs);

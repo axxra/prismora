@@ -140,7 +140,11 @@ export interface PmElement<E extends object = Record<never, never>> {
  */
 export class PmElement<E extends object = Record<never, never>> extends LitElement {
   // `hidden` must win over each element's own :host display (the browser's [hidden] rule loses to :host styles).
-  static override styles = [foundationCss, css`:host([hidden]) { display: none !important; }`];
+  static override styles = [foundationCss, css`:host([hidden]) { display: none !important; }
+    /* An element's own icons are on the icon scale (16 and 20 px at the default, following --pm-icon-base); a
+       component's CSS that sizes them wins (no specificity here). */
+    :where(svg[viewBox="0 0 24 24"][width="16"]) { inline-size: var(--pm-icon-sm); block-size: var(--pm-icon-sm); }
+    :where(svg[viewBox="0 0 24 24"][width="20"]) { inline-size: var(--pm-icon-md); block-size: var(--pm-icon-md); }`];
   /** Component name used for `--pm-default-<name>-<prop>` lookups. */
   static componentName = '';
 

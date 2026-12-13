@@ -202,9 +202,10 @@ describe('command line', () => {
   });
 
   test('the theme a new project starts from sets what init asks for', () => {
-    // init.ts reads these four from DEFAULT_THEME as a string and three choices.
+    // init.ts reads the colour and the surface from DEFAULT_THEME; corners and density start from the parameters' own
+    // defaults (STYLE_CONTROLS), which a theme does not declare.
     expect(typeof DEFAULT_THEME.seed, 'DEFAULT_THEME.seed in packages/elements/src/theme/config.ts must be a colour string: the CLI prints it in its help and writes it to new projects.').toBe('string');
-    for (const key of ['surface', 'radius', 'density'] as const) expect(DEFAULT_THEME[key], `DEFAULT_THEME.${key} in packages/elements/src/theme/config.ts must be set: \`prismora init\` starts from it.`).toBeDefined();
+    for (const key of ['surface'] as const) expect(DEFAULT_THEME[key], `DEFAULT_THEME.${key} in packages/elements/src/theme/config.ts must be set: \`prismora init\` starts from it.`).toBeDefined();
   });
 
   test('the home page and llms.txt name every kind `prismora init` sets up', () => {
@@ -333,9 +334,8 @@ describe('docs site', () => {
     expect(sorted(scriptOnly), 'Edit SCRIPT_ONLY in apps/site/src/routes/docs/motion/+page.tsx: the presets of PRESETS (packages/elements/src/motion) without a [data-animate="…"] rule in packages/elements/css/src/utilities.css.').toEqual(sorted(PRESETS.filter((p) => !inCss.has(p))));
   });
 
-  test('the generator shows every harmony and every motion level, and starts from the default theme', () => {
+  test('the generator shows every harmony, and starts from the default theme', () => {
     expect(sorted(generator.HARMONIES)).toEqual(sorted(HARMONIES));
-    expect(sorted(generator.MOTIONS)).toEqual(sorted(MOTION_LEVELS));
     // Component defaults: each one is an attribute of that element, with values to choose from.
     expect(generator.COMPONENT_DEFAULTS.filter((d) => !d.values.length).map((d) => `${d.component}.${d.prop}`), 'Edit COMPONENT_DEFAULTS in apps/site/src/lib/generator/model.ts: these are not enum attributes in the manifest.').toEqual([]);
     expect(generator.DEFAULT_CONFIG).toMatchObject({ ...DEFAULT_THEME, name: generator.DEFAULT_CONFIG.name });
