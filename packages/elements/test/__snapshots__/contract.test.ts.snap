@@ -2020,6 +2020,37 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "",
     ],
   },
+  "pm-nav-filter": {
+    "attributes": [
+      "count-label: string",
+      "density: compact | comfortable | spacious",
+      "elevation: 0 | 1 | 2 | 3 | 4 | 5",
+      "empty-label: string",
+      "label: string",
+      "motion: none | reduced | full",
+      "placeholder: string",
+      "radius: none | sharp | rounded | soft | pill",
+      "shortcut: string",
+      "surface: flat | outline | gradient | glass | neumorphic",
+      "tone: accent | secondary | neutral | success | warning | danger | info",
+      "value: string",
+    ],
+    "events": [
+      "pm-filter",
+    ],
+    "methods": [
+      "clear",
+      "focus",
+    ],
+    "parts": [
+      "clear",
+      "input",
+      "status",
+    ],
+    "slots": [
+      "",
+    ],
+  },
   "pm-nav-group": {
     "attributes": [
       "density: compact | comfortable | spacious",
@@ -3293,6 +3324,33 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "parts": [],
     "slots": [],
+  },
+  "pm-toc": {
+    "attributes": [
+      "collapse: string",
+      "density: compact | comfortable | spacious",
+      "elevation: 0 | 1 | 2 | 3 | 4 | 5",
+      "label: string",
+      "motion: none | reduced | full",
+      "offset: number",
+      "open: boolean",
+      "radius: none | sharp | rounded | soft | pill",
+      "surface: flat | outline | gradient | glass | neumorphic",
+      "tone: accent | secondary | neutral | success | warning | danger | info",
+    ],
+    "events": [
+      "pm-change",
+    ],
+    "methods": [
+      "toggle",
+    ],
+    "parts": [
+      "list",
+      "toggle",
+    ],
+    "slots": [
+      "",
+    ],
   },
   "pm-toggle": {
     "attributes": [

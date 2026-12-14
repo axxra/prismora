@@ -218,6 +218,117 @@ describe('components', () => {
     await page.evaluate(() => { history.replaceState(null, '', location.pathname); });
   });
 
+  test('toc: marks the section being read, slides its indicator, follows rewritten links, and collapses to a disclosure', async () => {
+    await page.evaluate(() => {
+      const box = document.createElement('section');
+      box.id = 'toc-box';
+      box.innerHTML = `<pm-toc id="toc" label="On this page"><nav class="pm-toc" aria-label="On this page"><a href="#toc-a">Alpha</a><a href="#toc-b">Beta</a><a href="#toc-c" data-level="3">Gamma</a></nav></pm-toc>
+        <h2 id="toc-a" style="block-size: 120vh">Alpha</h2><h2 id="toc-b" style="block-size: 120vh">Beta</h2><h2 id="toc-c" style="block-size: 120vh">Gamma</h2>`;
+      document.body.append(box);
+    });
+    const current = () => page.evaluate(() => [...document.querySelectorAll('#toc a[aria-current]')].map((a) => `${a.getAttribute('href')} ${a.getAttribute('aria-current')}`));
+    await listen('toc', 'pm-change');
+    await page.evaluate(() => document.getElementById('toc-b')!.scrollIntoView());
+    await page.waitForFunction(() => document.querySelector('#toc a[href="#toc-b"]')?.getAttribute('aria-current') === 'location');
+    expect(await current()).toEqual(['#toc-b location']);
+    expect(await got('pm-change')).toEqual({ id: 'toc-b' });
+    // The indicator is drawn at the current link: the list says where, with the link's offset and height.
+    const ind = await page.evaluate(() => {
+      const list = document.getElementById('toc')!.shadowRoot!.querySelector<HTMLElement>('.pm-toc-list')!;
+      const link = document.querySelector<HTMLElement>('#toc a[href="#toc-b"]')!;
+      return { on: list.hasAttribute('data-indicator'), y: list.style.getPropertyValue('--_ind-y'), top: `${link.offsetTop}px`, h: list.style.getPropertyValue('--_ind-h') };
+    });
+    expect(ind.on).toBe(true);
+    expect(ind.h).not.toBe('');
+    // A router rewrites the list (the next article): the new links are followed and the section in view marked.
+    await page.evaluate(() => {
+      document.querySelector('#toc nav')!.innerHTML = '<a href="#toc-b">Beta again</a><a href="#toc-c">Gamma again</a>';
+    });
+    await page.waitForFunction(() => document.querySelector('#toc a[href="#toc-b"]')?.getAttribute('aria-current') === 'location');
+    // Collapsed: one button names the list and the section being read; it opens the links, and a link closes it.
+    await page.evaluate(() => document.getElementById('toc')!.setAttribute('collapse', ''));
+    const toggle = page.locator('#toc').locator('button[part="toggle"]');
+    await toggle.waitFor();
+    expect(await toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(await toggle.locator('.pm-toc-toggle-label').textContent()).toBe('On this page');
+    expect(await toggle.locator('.pm-toc-toggle-current').textContent()).toBe('Beta again');
+    expect(await page.evaluate(() => document.getElementById('toc')!.matches(':state(collapsed)'))).toBe(true);
+    expect(await page.locator('#toc a[href="#toc-c"]').isVisible()).toBe(false);
+    await toggle.click();
+    expect(await toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(await prop('toc', 'open')).toBe(true);
+    await page.locator('#toc a[href="#toc-c"]').click();
+    expect(await prop('toc', 'open')).toBe(false);
+    // A media query that does not match: the list again.
+    await page.evaluate(() => document.getElementById('toc')!.setAttribute('collapse', '(width < 1px)'));
+    await page.locator('#toc a[href="#toc-b"]').waitFor();
+    expect(await page.locator('#toc').locator('button[part="toggle"]').count()).toBe(0);
+    await page.evaluate(() => { document.getElementById('toc-box')!.remove(); history.replaceState(null, '', location.pathname); scrollTo(0, 0); });
+  });
+
+  test('nav filter: narrows links by their text and group, hides empty groups, says how many, and takes the keys', async () => {
+    await page.evaluate(() => {
+      const box = document.createElement('section');
+      box.id = 'nf-box';
+      box.innerHTML = `<pm-nav-filter id="nf" label="Filter pages" shortcut="/" count-label="{count} of {total} pages" empty-label="No pages match"><nav class="pm-nav" aria-label="Pages">
+        <div class="pm-nav-group" data-labelled><p class="pm-nav-heading">Start</p><ul class="pm-nav-list" role="list">
+          <li class="pm-nav-item"><a class="pm-nav-link" href="#nf-install">Install</a></li><li class="pm-nav-item"><a class="pm-nav-link" href="#nf-first">First page</a></li></ul></div>
+        <div class="pm-nav-group" data-labelled><p class="pm-nav-heading">Data</p><ul class="pm-nav-list" role="list">
+          <li class="pm-nav-item"><a class="pm-nav-link" href="#nf-forms">Forms</a></li><li class="pm-nav-item" hidden><a class="pm-nav-link" href="#nf-secret">Hidden by the page</a></li><li class="pm-nav-item"><a class="pm-nav-link" href="#nf-load">Loading pages</a></li></ul></div>
+      </nav></pm-nav-filter>`;
+      document.body.prepend(box);
+    });
+    const shown = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#nf a')].filter((a) => a.checkVisibility()).map((a) => a.textContent));
+    const input = page.locator('#nf input');
+    const status = page.locator('#nf [part="status"]');
+    expect(await shown()).toEqual(['Install', 'First page', 'Forms', 'Loading pages']);
+    await listen('nf', 'pm-filter');
+    await input.fill('page');
+    expect(await got('pm-filter')).toEqual({ value: 'page', count: 2, total: 4 });
+    expect(await shown()).toEqual(['First page', 'Loading pages']);
+    expect(await status.textContent()).toBe('2 of 4 pages');
+    // The words are marked where the browser has the highlight API.
+    expect(await page.evaluate(() => !('highlights' in CSS) || CSS.highlights.has('pm-nav-filter'))).toBe(true);
+    // A group's name finds all its links; a group with none left is hidden.
+    await input.fill('data');
+    expect(await shown()).toEqual(['Forms', 'Loading pages']);
+    expect(await page.locator('#nf .pm-nav-group').first().isVisible()).toBe(false);
+    // Every word must match, in the link or its group.
+    await input.fill('start inst');
+    expect(await shown()).toEqual(['Install']);
+    await input.fill('zzz');
+    expect(await status.textContent()).toBe('No pages match');
+    await page.locator('#nf').locator('button[part="clear"]').click();
+    expect(await input.inputValue()).toBe('');
+    expect(await shown()).toEqual(['Install', 'First page', 'Forms', 'Loading pages']);
+    // What the page hid itself stays hidden when the filter lets go.
+    expect(await page.locator('#nf a[href="#nf-secret"]').isVisible()).toBe(false);
+    // A rewritten list (a router morphing the next page) is filtered again at once.
+    await input.fill('forms');
+    await page.evaluate(() => { document.querySelector('#nf a[href="#nf-install"]')!.closest('li')!.removeAttribute('hidden'); });
+    await page.waitForFunction(() => !document.querySelector<HTMLElement>('#nf a[href="#nf-install"]')!.checkVisibility());
+    // Keys: Down to the first link left, Escape back to the field and again to empty it.
+    await input.focus();
+    await input.fill('page');
+    await page.keyboard.press('ArrowDown');
+    expect(await page.evaluate(() => document.activeElement?.textContent)).toBe('First page');
+    await page.keyboard.press('ArrowDown');
+    expect(await page.evaluate(() => document.activeElement?.textContent)).toBe('Loading pages');
+    await page.keyboard.press('Escape');
+    expect(await page.evaluate(() => document.getElementById('nf')!.shadowRoot!.activeElement?.localName)).toBe('input');
+    await page.keyboard.press('Escape');
+    expect(await input.inputValue()).toBe('');
+    // Enter opens the first link left; the shortcut focuses the field unless one is being typed in.
+    await input.fill('forms');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => location.hash === '#nf-forms');
+    await page.locator('#nf a[href="#nf-forms"]').focus();
+    await page.keyboard.press('/');
+    expect(await page.evaluate(() => document.getElementById('nf')!.shadowRoot!.activeElement?.localName)).toBe('input');
+    await page.evaluate(() => { document.getElementById('nf-box')!.remove(); history.replaceState(null, '', location.pathname); });
+    expect(await page.evaluate(() => !('highlights' in CSS) || !CSS.highlights.has('pm-nav-filter'))).toBe(true);
+  });
+
   test('calendar: grid keyboard, month paging, Monday start for en-GB', async () => {
     expect(await page.locator('#cal th').first().getAttribute('abbr')).toBe('Monday');
     await page.locator('#cal .pm-day[tabindex="0"]').focus();

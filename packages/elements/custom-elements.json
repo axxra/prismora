@@ -21031,7 +21031,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Combobox / autocomplete: a searchable select.\n\nSingle or `multiple` (selections become tags; `value` joins them with commas, `values` lists them), `creatable` entries, `clearable` and grouped options. Options come\nfrom child `<option>` / `<optgroup>` elements or the `options` property. Keyboard: ↓/↑ move, Enter selects, Esc\ncloses, Backspace removes the last tag.\n\nServer-side search: set `src` to a URL template (`src=\"/api/users?q={query}\"`) and say where the list is in the\nJSON (`options-path=\"data\"`) and which fields to use (`value-key=\"id\" label-key=\"name\"`), or set the `loader`\nproperty to your own `async (query, { signal }) => items` and optionally `mapOption` to format each item.\nRequests are debounced (`debounce`, default 250 ms), start after `min-chars` characters, cancel when superseded,\nand show loading, empty and error (with Retry) states. Selected values keep their labels across searches.\nWithout either, you can still filter yourself: `filter=\"none\"`, listen for `pm-search` and set `options`.",
+          "description": "Combobox / autocomplete: a searchable select.\n\nSingle or `multiple` (selections become tags; `value` joins them with commas, `values` lists them), `creatable` entries, `clearable` and grouped options. Options come\nfrom child `<option>` / `<optgroup>` elements or the `options` property. Keyboard: ↓/↑ move, Enter selects, Esc\ncloses, Backspace removes the last tag.\n\nServer-side search: set `src` to a URL template (`src=\"/api/users?q={query}\"`) and say where the list is in the\nJSON (`options-path=\"data\"`) and which fields to use (`value-key=\"id\" label-key=\"name\"`), or set the `loader`\nproperty to your own `async (query, { signal }) => items` and optionally `mapOption` to format each item.\nRequests are debounced (`debounce`, default 250 ms), start after `min-chars` characters, cancel when superseded,\nand show loading, empty and error (with Retry) states. Selected values keep their labels across searches.\nWithout either, you can still filter yourself: `filter=\"none\"`, listen for `pm-search` and set `options`.\n\nLinks: `<a href>` children are options that open their link when chosen (a version switcher, \"jump to page\"). The\ntext is the label, `data-description` the hint at the end of the row and `data-value` the value (default the\n`href`); without a `value`, the link marked `aria-current` is the chosen one. Choosing one fires `pm-change` and\nthen clicks the link, so a client router takes it without a full page load; cancel `pm-change` to open it yourself.\nUntil the element is defined the current link stands in the field, and with no script at all every link shows as a\nlist, so the choice works without JavaScript. An option given by `options` with an `href` opens it the same way.",
           "name": "PmCombobox",
           "members": [
             {
@@ -21501,6 +21501,20 @@
                   }
                 }
               ]
+            },
+            {
+              "kind": "method",
+              "name": "#follow",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "href",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Opens a link option: its own `<a>` child when it has one (so its `target` and `download` hold), else a link made for it."
             },
             {
               "kind": "method",
@@ -22223,6 +22237,14 @@
           ],
           "events": [
             {
+              "description": "An option was chosen (or the value cleared). Cancel it to keep a link option from opening.",
+              "name": "pm-change",
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
               "description": "The query changed.",
               "name": "pm-search"
             },
@@ -22257,14 +22279,6 @@
             {
               "description": "On every value change while editing.",
               "name": "pm-input",
-              "inheritedFrom": {
-                "name": "PmFormControl",
-                "module": "src/components/form-control.ts"
-              }
-            },
-            {
-              "description": "When the value is committed.",
-              "name": "pm-change",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -23152,20 +23166,6 @@
                   }
                 }
               ]
-            },
-            {
-              "kind": "method",
-              "name": "#follow",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "href",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ],
-              "description": "Follows a link as a click on a real `<a href>`, not `location.assign()`: a client router (Fyrqo, Next, SvelteKit…)\nlistens for link clicks and takes it without a full page load, and one that calls `preventDefault()` keeps the\npage. It is put in the body (not inside the palette, whose children are its items, and which may be in a shadow\nroot where a router would see only the host), hidden, and removed at once."
             },
             {
               "kind": "method",
@@ -45852,6 +45852,679 @@
           "declaration": {
             "name": "PmMeter",
             "module": "src/components/meter.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/nav-filter.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "Nav filter: a field above a navigation that narrows its links to the ones whose text matches what you type.\n\nWrap the navigation the server writes (`.pm-nav` markup, a `pm-nav`, or any list of links): it works on those links\nas they are, and without JavaScript the whole list shows. A link matches when every word typed is in its text or in\nthe heading of its group, so a group's name finds all of its links; a group with no link left is hidden, and the\nwords are marked in the text where the browser can (the CSS highlight API, `::highlight(pm-nav-filter)`). Under the\nfield a status says how many are left, out of how many (`count-label`), or that none are (`empty-label`, with a\nbutton that clears the field). Keys: Enter opens the first link left, Down moves to it and Up and Down move between\nthe links left, Escape empties the field (from a link, it goes back to the field). `shortcut` names a key that\nfocuses the field from anywhere on the page but another field (`shortcut=\"/\"`), shown in the empty field. A list\nthat is drawn again (a framework, a client router) is filtered again at once.",
+          "name": "PmNavFilter",
+          "cssParts": [
+            {
+              "description": "The text field.",
+              "name": "input"
+            },
+            {
+              "description": "The line under the field that says how many links are left.",
+              "name": "status"
+            },
+            {
+              "description": "The button that empties the field when nothing matches.",
+              "name": "clear"
+            }
+          ],
+          "slots": [
+            {
+              "description": "The navigation: links in groups (`.pm-nav-group` with a `.pm-nav-heading`, `pm-nav-group`, `[role=\"group\"]`).",
+              "name": ""
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "componentName",
+              "type": {
+                "text": "string"
+              },
+              "static": true,
+              "default": "'nav-filter'",
+              "description": "Component name used for `--pm-default-<name>-<prop>` lookups.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "value",
+              "privacy": "public",
+              "type": {
+                "text": "string"
+              },
+              "description": "The text the links are filtered by.",
+              "default": "''",
+              "attribute": "value"
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined | undefined"
+              },
+              "description": "Accessible name of the field (default \"Filter\"); also its placeholder unless `placeholder` is set.",
+              "attribute": "label"
+            },
+            {
+              "kind": "field",
+              "name": "placeholder",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined | undefined"
+              },
+              "description": "Text in the empty field (default: the label).",
+              "attribute": "placeholder"
+            },
+            {
+              "kind": "field",
+              "name": "shortcut",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined | undefined"
+              },
+              "description": "A key that focuses the field from anywhere but another field (`/`), shown in the empty field.",
+              "attribute": "shortcut"
+            },
+            {
+              "kind": "field",
+              "name": "countLabel",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined | undefined"
+              },
+              "description": "The status while filtering, with `{count}` and `{total}` (default \"{count} of {total}\").",
+              "attribute": "count-label"
+            },
+            {
+              "kind": "field",
+              "name": "emptyLabel",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined | undefined"
+              },
+              "description": "The status when no link matches (default \"No matches\").",
+              "attribute": "empty-label"
+            },
+            {
+              "kind": "field",
+              "name": "_count",
+              "privacy": "public",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "attribute": "_count"
+            },
+            {
+              "kind": "field",
+              "name": "_total",
+              "privacy": "public",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "attribute": "_total"
+            },
+            {
+              "kind": "field",
+              "name": "#hid",
+              "privacy": "private",
+              "default": "new Set<Element>()",
+              "description": "Elements this filter hid, and only those: one the page hid itself stays hidden."
+            },
+            {
+              "kind": "field",
+              "name": "#observer",
+              "privacy": "private",
+              "type": {
+                "text": "MutationObserver | undefined | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#queued",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "method",
+              "name": "clear",
+              "description": "Empties the field and shows every link."
+            },
+            {
+              "kind": "method",
+              "name": "focus",
+              "parameters": [
+                {
+                  "name": "options",
+                  "optional": true,
+                  "type": {
+                    "text": "FocusOptions"
+                  }
+                }
+              ],
+              "description": "Puts the cursor in the field."
+            },
+            {
+              "kind": "field",
+              "name": "#items",
+              "privacy": "private",
+              "type": {
+                "text": "{ el: Element; text: string }[]"
+              },
+              "description": "The items, in order, with the text each is found by.",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#hiddenByPage",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "el",
+                  "type": {
+                    "text": "Element"
+                  }
+                }
+              ],
+              "description": "An item the page hid itself (not this filter): it is not one of the links, found or counted."
+            },
+            {
+              "kind": "method",
+              "name": "#heading",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "Element | null"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "group",
+                  "type": {
+                    "text": "Element"
+                  }
+                }
+              ],
+              "description": "The heading of a group: its `.pm-nav-heading` or first heading element."
+            },
+            {
+              "kind": "field",
+              "name": "#shown",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement[]"
+              },
+              "description": "The links left, in order.",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#later",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#apply",
+              "privacy": "private",
+              "description": "Hides what does not match, shows the rest, and marks the words."
+            },
+            {
+              "kind": "method",
+              "name": "#input",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#emit",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#onInput",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "Event"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#open",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "el",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                }
+              ],
+              "description": "Opens an item as a click on its link, so a client router takes it."
+            },
+            {
+              "kind": "method",
+              "name": "#onFieldKey",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "KeyboardEvent"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#onItemKey",
+              "privacy": "private",
+              "description": "Up and Down move between the links left; Escape goes back to the field."
+            },
+            {
+              "kind": "field",
+              "name": "#onShortcut",
+              "privacy": "private",
+              "description": "The shortcut focuses the field of a filter on screen, unless the reader is typing somewhere."
+            },
+            {
+              "kind": "field",
+              "name": "tone",
+              "privacy": "public",
+              "type": {
+                "text": "Tone | undefined | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "attribute": "tone",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "surface",
+              "privacy": "public",
+              "type": {
+                "text": "Surface | undefined | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "attribute": "surface",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "radius",
+              "privacy": "public",
+              "type": {
+                "text": "Radius | undefined | undefined"
+              },
+              "description": "Corner radius override for this component (and its descendants).",
+              "attribute": "radius",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "density",
+              "privacy": "public",
+              "type": {
+                "text": "Density | undefined | undefined"
+              },
+              "description": "Spacing density override for this component (and its descendants).",
+              "attribute": "density",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "motion",
+              "privacy": "public",
+              "type": {
+                "text": "Motion | undefined | undefined"
+              },
+              "description": "Motion override for this component (and its descendants).",
+              "attribute": "motion",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "elevation",
+              "privacy": "public",
+              "type": {
+                "text": "Elevation | undefined | undefined"
+              },
+              "description": "Shadow depth override for this component (and its descendants).",
+              "attribute": "elevation",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "True while Lit reflects properties to attributes (the first half of `update`).",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultFor",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "string | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "prop",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "style",
+                  "optional": true,
+                  "type": {
+                    "text": "CSSStyleDeclaration"
+                  }
+                }
+              ],
+              "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "default": "{}",
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "Dispatch a composed, bubbling custom event.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "description": "The text changed: what it is, and how many links it leaves.",
+              "name": "pm-filter"
+            },
+            {
+              "name": "name",
+              "type": {
+                "text": "CustomEvent"
+              },
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "name": "value",
+              "type": {
+                "text": "string"
+              },
+              "description": "The text the links are filtered by.",
+              "default": "''",
+              "fieldName": "value"
+            },
+            {
+              "name": "label",
+              "type": {
+                "text": "string | undefined | undefined"
+              },
+              "description": "Accessible name of the field (default \"Filter\"); also its placeholder unless `placeholder` is set.",
+              "fieldName": "label"
+            },
+            {
+              "name": "placeholder",
+              "type": {
+                "text": "string | undefined | undefined"
+              },
+              "description": "Text in the empty field (default: the label).",
+              "fieldName": "placeholder"
+            },
+            {
+              "name": "shortcut",
+              "type": {
+                "text": "string | undefined | undefined"
+              },
+              "description": "A key that focuses the field from anywhere but another field (`/`), shown in the empty field.",
+              "fieldName": "shortcut"
+            },
+            {
+              "name": "count-label",
+              "type": {
+                "text": "string | undefined | undefined"
+              },
+              "description": "The status while filtering, with `{count}` and `{total}` (default \"{count} of {total}\").",
+              "fieldName": "countLabel"
+            },
+            {
+              "name": "empty-label",
+              "type": {
+                "text": "string | undefined | undefined"
+              },
+              "description": "The status when no link matches (default \"No matches\").",
+              "fieldName": "emptyLabel"
+            },
+            {
+              "name": "_count",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "fieldName": "_count"
+            },
+            {
+              "name": "_total",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "fieldName": "_total"
+            },
+            {
+              "name": "tone",
+              "type": {
+                "text": "Tone | undefined | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "fieldName": "tone",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "surface",
+              "type": {
+                "text": "Surface | undefined | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "fieldName": "surface",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "radius",
+              "type": {
+                "text": "Radius | undefined | undefined"
+              },
+              "description": "Corner radius override for this component (and its descendants).",
+              "fieldName": "radius",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "density",
+              "type": {
+                "text": "Density | undefined | undefined"
+              },
+              "description": "Spacing density override for this component (and its descendants).",
+              "fieldName": "density",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "motion",
+              "type": {
+                "text": "Motion | undefined | undefined"
+              },
+              "description": "Motion override for this component (and its descendants).",
+              "fieldName": "motion",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "elevation",
+              "type": {
+                "text": "Elevation | undefined | undefined"
+              },
+              "description": "Shadow depth override for this component (and its descendants).",
+              "fieldName": "elevation",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "superclass": {
+            "name": "PmElement",
+            "module": "/src/base"
+          },
+          "tagName": "pm-nav-filter",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "PmNavFilter",
+          "declaration": {
+            "name": "PmNavFilter",
+            "module": "src/components/nav-filter.ts"
           }
         }
       ]
@@ -75079,6 +75752,620 @@
           "declaration": {
             "name": "PmToaster",
             "module": "src/components/toaster.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/toc.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "On this page: the links to an article's sections, with the section being read marked as the page scrolls.\n\nIt wraps the plain-HTML list the server writes (`<nav class=\"pm-toc\">` of `<a href=\"#id\">` links), which works and\nis drawn without JavaScript. Once defined it marks the link of the section in view with `aria-current=\"location\"`,\nslides an indicator to it with the motion vocabulary, and scrolls the box it scrolls in (never the page) to keep\nthat link in sight in a long list. A subsection's link takes `data-level=\"3\"`.\n\n`collapse` makes it a disclosure: one button naming the list and the section being read, which opens the links\nunder it; choosing a link closes it. Give it a media query to collapse on narrow screens only\n(`collapse=\"(width < 72rem)\"`), or no value to collapse everywhere. A page that rewrites the links (a client\nrouter moving to the next article) is followed: the element marks the new links as soon as they are in.",
+          "name": "PmToc",
+          "cssParts": [
+            {
+              "description": "The disclosure's button (with `collapse`).",
+              "name": "toggle"
+            },
+            {
+              "description": "The box of the links, which draws the indicator.",
+              "name": "list"
+            }
+          ],
+          "slots": [
+            {
+              "description": "The list: a `<nav class=\"pm-toc\">` of `<a href=\"#id\">` links.",
+              "name": ""
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "componentName",
+              "type": {
+                "text": "string"
+              },
+              "static": true,
+              "default": "'toc'",
+              "description": "Component name used for `--pm-default-<name>-<prop>` lookups.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined | undefined"
+              },
+              "description": "Text of the disclosure's button, before the section being read (default \"On this page\").",
+              "attribute": "label"
+            },
+            {
+              "kind": "field",
+              "name": "collapse",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined | undefined"
+              },
+              "description": "A disclosure instead of a list: a media query to do so only where it matches, or empty for always.",
+              "attribute": "collapse"
+            },
+            {
+              "kind": "field",
+              "name": "offset",
+              "privacy": "public",
+              "type": {
+                "text": "number"
+              },
+              "description": "Pixels below a heading's own scroll margin where its section counts as being read (default 0).",
+              "default": "0",
+              "attribute": "offset"
+            },
+            {
+              "kind": "field",
+              "name": "open",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The disclosure is open (with `collapse`).",
+              "default": "false",
+              "attribute": "open",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "_collapsed",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "attribute": "_collapsed"
+            },
+            {
+              "kind": "field",
+              "name": "_current",
+              "privacy": "public",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "attribute": "_current"
+            },
+            {
+              "kind": "field",
+              "name": "#internals",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#currentId",
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "''"
+            },
+            {
+              "kind": "field",
+              "name": "#hrefs",
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "''"
+            },
+            {
+              "kind": "field",
+              "name": "#stopFollow",
+              "privacy": "private",
+              "type": {
+                "text": "(() => void) | undefined | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#stopMedia",
+              "privacy": "private",
+              "type": {
+                "text": "(() => void) | undefined | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#observer",
+              "privacy": "private",
+              "type": {
+                "text": "MutationObserver | undefined | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#resize",
+              "privacy": "private",
+              "type": {
+                "text": "ResizeObserver | undefined | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#queued",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "links",
+              "type": {
+                "text": "HTMLAnchorElement[]"
+              },
+              "description": "The links, in order.",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "toggle",
+              "parameters": [
+                {
+                  "name": "open",
+                  "default": "!this.open"
+                }
+              ],
+              "description": "Opens or closes the disclosure (with `collapse`)."
+            },
+            {
+              "kind": "method",
+              "name": "#later",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#follow",
+              "privacy": "private",
+              "description": "(Re)starts following the headings when the links point elsewhere than before."
+            },
+            {
+              "kind": "method",
+              "name": "#watchMedia",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#mark",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "moved",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ],
+              "description": "Marks the link of section `id`; `moved` when the reader got there (not a re-mark after the links changed)."
+            },
+            {
+              "kind": "method",
+              "name": "#place",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#reveal",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "link",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                }
+              ],
+              "description": "Scrolls the box the list scrolls in, not the page, so the current link is in sight with a line around it."
+            },
+            {
+              "kind": "method",
+              "name": "#onClick",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "Event"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "tone",
+              "privacy": "public",
+              "type": {
+                "text": "Tone | undefined | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "attribute": "tone",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "surface",
+              "privacy": "public",
+              "type": {
+                "text": "Surface | undefined | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "attribute": "surface",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "radius",
+              "privacy": "public",
+              "type": {
+                "text": "Radius | undefined | undefined"
+              },
+              "description": "Corner radius override for this component (and its descendants).",
+              "attribute": "radius",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "density",
+              "privacy": "public",
+              "type": {
+                "text": "Density | undefined | undefined"
+              },
+              "description": "Spacing density override for this component (and its descendants).",
+              "attribute": "density",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "motion",
+              "privacy": "public",
+              "type": {
+                "text": "Motion | undefined | undefined"
+              },
+              "description": "Motion override for this component (and its descendants).",
+              "attribute": "motion",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "elevation",
+              "privacy": "public",
+              "type": {
+                "text": "Elevation | undefined | undefined"
+              },
+              "description": "Shadow depth override for this component (and its descendants).",
+              "attribute": "elevation",
+              "reflects": true,
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "True while Lit reflects properties to attributes (the first half of `update`).",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultFor",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "string | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "prop",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "style",
+                  "optional": true,
+                  "type": {
+                    "text": "CSSStyleDeclaration"
+                  }
+                }
+              ],
+              "description": "Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updating",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "An update is being worked out: asking for it from inside one would start it again.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "settle",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Draw a waiting change now, not after this task: what the element tells the page (a form value, its validity)\nis then of the properties it has at this moment. Nothing happens when nothing waits or before the first draw.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "emit",
+              "privacy": "protected",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "K"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "optional": true,
+                  "type": {
+                    "text": "E[K]"
+                  }
+                },
+                {
+                  "name": "opts",
+                  "default": "{}",
+                  "type": {
+                    "text": "EventInit"
+                  }
+                }
+              ],
+              "description": "Dispatch a composed, bubbling custom event.",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "description": "The section being read changed.",
+              "name": "pm-change"
+            },
+            {
+              "name": "name",
+              "type": {
+                "text": "CustomEvent"
+              },
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "name": "label",
+              "type": {
+                "text": "string | undefined | undefined"
+              },
+              "description": "Text of the disclosure's button, before the section being read (default \"On this page\").",
+              "fieldName": "label"
+            },
+            {
+              "name": "collapse",
+              "type": {
+                "text": "string | undefined | undefined"
+              },
+              "description": "A disclosure instead of a list: a media query to do so only where it matches, or empty for always.",
+              "fieldName": "collapse"
+            },
+            {
+              "name": "offset",
+              "type": {
+                "text": "number"
+              },
+              "description": "Pixels below a heading's own scroll margin where its section counts as being read (default 0).",
+              "default": "0",
+              "fieldName": "offset"
+            },
+            {
+              "name": "open",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The disclosure is open (with `collapse`).",
+              "default": "false",
+              "fieldName": "open"
+            },
+            {
+              "name": "_collapsed",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "fieldName": "_collapsed"
+            },
+            {
+              "name": "_current",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "fieldName": "_current"
+            },
+            {
+              "name": "tone",
+              "type": {
+                "text": "Tone | undefined | undefined"
+              },
+              "description": "Colour role. Inherited by descendants unless they set their own.",
+              "fieldName": "tone",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "surface",
+              "type": {
+                "text": "Surface | undefined | undefined"
+              },
+              "description": "Surface style override for this component (and its descendants).",
+              "fieldName": "surface",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "radius",
+              "type": {
+                "text": "Radius | undefined | undefined"
+              },
+              "description": "Corner radius override for this component (and its descendants).",
+              "fieldName": "radius",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "density",
+              "type": {
+                "text": "Density | undefined | undefined"
+              },
+              "description": "Spacing density override for this component (and its descendants).",
+              "fieldName": "density",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "motion",
+              "type": {
+                "text": "Motion | undefined | undefined"
+              },
+              "description": "Motion override for this component (and its descendants).",
+              "fieldName": "motion",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            },
+            {
+              "name": "elevation",
+              "type": {
+                "text": "Elevation | undefined | undefined"
+              },
+              "description": "Shadow depth override for this component (and its descendants).",
+              "fieldName": "elevation",
+              "inheritedFrom": {
+                "name": "PmElement",
+                "module": "src/base.ts"
+              }
+            }
+          ],
+          "superclass": {
+            "name": "PmElement",
+            "module": "/src/base"
+          },
+          "tagName": "pm-toc",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "PmToc",
+          "declaration": {
+            "name": "PmToc",
+            "module": "src/components/toc.ts"
           }
         }
       ]

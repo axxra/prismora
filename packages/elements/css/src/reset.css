@@ -119,6 +119,14 @@
   @media (scripting: enabled) {
     :where(pm-combobox:has(> a[href])):not(:defined) > :where(a:not([aria-current]), a[aria-current="false"]) { display: none; }
   }
+  /* A nav filter draws its field above the navigation it wraps: until it is defined the navigation keeps the room
+     the field will take (a field and the gap under it), so the links do not move down when it starts. With no
+     script there is no field, and no room for one. A table of contents with `collapse` keeps its links in view
+     until it is defined, so a page without script still has them. */
+  :where(pm-nav-filter) { display: block; }
+  @media (scripting: enabled) {
+    :where(pm-nav-filter):not(:defined) { padding-block-start: calc(var(--pm-control-height-md) + var(--pm-space-3)); }
+  }
   /* Tabs keep their tabs and panels as children: until the element is defined the labels ran together as one line of
      text ("ProfileBillingTeam") with the panels inline after them. The tabs stand in a row as the defined tab list
      draws them (its gap, each tab's height, padding and type, the line under the row: the row is the same height, so

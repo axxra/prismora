@@ -267,6 +267,21 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   `pm-change` and clicks the link, so a client router takes it; cancel the event to open it yourself. An option given
   by `options` takes `href` too. Until the element is defined the current link stands in the field, and with no script
   every link shows, so the choice works without JavaScript.
+- `pm-toc` marks the section being read in an article's contents as the page scrolls. It wraps the plain
+  `<nav class="pm-toc">` the server writes (which works without it), sets `aria-current="location"` on the link of the
+  section in view, slides an indicator to it with the motion vocabulary, and keeps that link in sight in a long list by
+  scrolling the box the list scrolls in, never the page. `collapse` (a media query, or empty for always) makes it a
+  disclosure: a button naming the list and the section being read, which opens the links; choosing one closes it.
+  `offset` moves the line where a section counts as read; `pm-change` says which section it is now. Links that a
+  client router rewrites are followed at once. The `.pm-docs` pattern shows a collapsing contents above the article on
+  narrow screens instead of hiding it.
+- `pm-nav-filter` puts a field above a navigation that narrows its links as you type. It works on the links the page
+  already has (`.pm-nav` markup, `pm-nav`, any list of links), so without JavaScript the whole list shows. A link
+  matches when every word typed is in its text or its group's heading; a group with none left is hidden, links the
+  page hid itself stay hidden, and the words are marked with the CSS highlight API where the browser has it. A status
+  under the field says how many are left (`count-label`, "{count} of {total}") or that none are (`empty-label`, with a
+  button that clears). Enter opens the first link left, Down and Up move through them, Escape clears, and `shortcut`
+  names a key that focuses the field from anywhere but another field. `pm-filter` reports the text and the count.
 
 ### Page patterns without sizes of your own
 - Loading shapes for an article or a card: `.pm-skeleton` takes `data-shape="heading"` (a line at the title size,

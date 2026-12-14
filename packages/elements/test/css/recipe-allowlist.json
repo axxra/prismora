@@ -635,7 +635,7 @@
    "own value": 3
   },
   "transition": {
-   "own value": 4
+   "own value": 3
   },
   "box-shadow": {
    "own value": 5
@@ -769,6 +769,14 @@
   },
   "transition": {
    "own value": 1
+  }
+ },
+ "toc.css": {
+  "font-size": {
+   "kept in order": 1
+  },
+  "transition": {
+   "own value": 2
   }
  },
  "toggle.css": {

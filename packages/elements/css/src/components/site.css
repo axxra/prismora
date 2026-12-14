@@ -226,19 +226,6 @@
     .pm-auth-main > .pm-brand { display: none !important; }
   }
 
-  /* ---------- On this page: links to the sections of an article; mark the one being read with aria-current ---------- */
-  :where(.pm-toc) {
-    display: grid; gap: var(--pm-space-2);
-    & :where(a) {
-      padding-inline-start: var(--pm-space-3); border-inline-start: 2px solid var(--pm-color-border); color: var(--pm-color-fg-muted); text-decoration: none;
-      @media (hover: hover) { &:hover { color: var(--pm-color-fg); } }
-      &[aria-current] { border-color: var(--pm-color-accent-solid); color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-medium); }
-      /* A subsection (an h3 under an h2): further in, a step smaller. */
-      &:where([data-level="3"]) { padding-inline-start: var(--pm-space-6); }
-    }
-    @media (prefers-reduced-motion: no-preference) { & :where(a) { transition: color var(--pm-duration-fast), border-color var(--pm-duration-fast); } }
-  }
-
   /* ---------- Docs: the page list, the article and its table of contents, the asides sticking under the header ----------
      <div class="pm-docs">
        <aside class="pm-docs-nav" aria-label="Documentation"><nav class="pm-nav">…</nav></aside>
@@ -246,7 +233,9 @@
        <aside class="pm-docs-toc" aria-label="On this page"><p class="pm-eyebrow">On this page</p><nav class="pm-toc">…</nav></aside>
      </div>
      The page list is a column from 50rem and the contents from 72rem; below that, `.pm-docs-open` (a button that opens
-     the list in a .pm-drawer, say) shows instead, and the article leaves room under it for a floating one.
+     the list in a .pm-drawer, say) shows instead, and the article leaves room under it for a floating one. Contents in
+     a <pm-toc collapse="(width < 72rem)"> stay on narrower screens too, as one button above the article that opens
+     them (the eyebrow then gives way to the button's own label; with no script, the links show under it). The page list may sit in a <pm-nav-filter>.
      --pm-docs-top is where the asides stick (under a sticky header), --pm-docs-measure the article's width. The parts
      need not be its children: a framework's wrapper with display: contents (a layout's outlet) may stand between. */
   :where(.pm-docs) {
@@ -265,11 +254,31 @@
     & > :where(.pm-pager) { margin-block-start: var(--pm-space-12); }
     & > :where(.pm-pager) + :where(.pm-button, pm-button, .pm-cluster) { margin-block-start: var(--pm-space-6); }
   }
-  :where(.pm-docs-nav) > :where(.pm-select, select, pm-select, .pm-field) {
+  :where(.pm-docs-nav) > :where(.pm-select, select, pm-select, pm-combobox, .pm-field) {
     display: block; inline-size: 100%; margin-block-end: var(--pm-space-4);
   }
   @media (width < 50rem) {
     :where(.pm-docs):has(.pm-fab.pm-docs-open) { padding-block-end: calc(var(--pm-space-16) + var(--pm-space-8)); }
+    :where(.pm-docs) :where(.pm-docs-toc:has(pm-toc[collapse])) { order: -1; }
+  }
+  /* Contents that collapse: above the article, closer to it than the columns are to each other. Until the element is
+     defined the links would show in full and then fold away, so only the button's room is kept; with no script the
+     links are there for good. */
+  @media (width < 72rem) {
+    :where(.pm-docs):has(.pm-docs-toc pm-toc[collapse]) { row-gap: var(--pm-space-4); }
+    :where(.pm-docs) :where(.pm-docs-toc:has(pm-toc[collapse])) { display: block; }
+  }
+  @media (width < 72rem) and (scripting: enabled) {
+    :where(.pm-docs-toc):has(pm-toc[collapse]) > :where(.pm-eyebrow),
+    :where(.pm-docs-toc) :where(pm-toc[collapse]:not(:defined)) > * { display: none; }
+    :where(.pm-docs-toc) :where(pm-toc[collapse]:not(:defined)) { display: block; padding-block-start: var(--pm-control-height-md); }
+  }
+  @media (50rem <= width < 72rem) {
+    :where(.pm-docs):has(.pm-docs-toc pm-toc[collapse]) {
+      & :where(.pm-docs-nav) { grid-column: 1; grid-row: 1 / span 2; }
+      & :where(.pm-docs-toc) { grid-column: 2; grid-row: 1; }
+      & :where(.pm-docs-main) { grid-column: 2; grid-row: 2; }
+    }
   }
   @media (width >= 50rem) {
     :where(.pm-docs) { grid-template-columns: var(--pm-docs-nav-width, 15rem) minmax(0, 1fr); }

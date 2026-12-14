@@ -118,6 +118,8 @@ export { PmSplitter, type PmSplitterEvents } from './components/splitter';
 export { PmTimePicker, parseTime, type PmTimePickerEvents } from './components/time-picker';
 export { PmToggleGroup, PmToggle, type PmToggleGroupEvents, type PmToggleEvents } from './components/toggle-group';
 export { PmToolbar } from './components/toolbar';
+export { PmToc, type PmTocEvents } from './components/toc';
+export { PmNavFilter, type PmNavFilterEvents } from './components/nav-filter';
 export { PmApp, type AppLayoutDetail, type AppNav, type PmAppEvents } from './components/app';
 export { PmAppBar, type PmAppBarEvents } from './components/app-bar';
 export { appSize, onAppSize, type AppSize } from './app/layout';

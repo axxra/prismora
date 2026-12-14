@@ -1,0 +1,49 @@
+/* On this page: the links to the sections of an article, the one being read marked with aria-current.
+   Plain HTML: <nav class="pm-toc"><a href="#install">Install</a><a href="#options" data-level="3">Options</a></nav>.
+   The element <pm-toc> wraps that nav: it marks the section in view as the page scrolls, slides an indicator to it,
+   keeps that link in sight in a long list and, with `collapse`, becomes a disclosure (a button naming the section
+   being read). The nav is the page's own, so it is drawn here, in the document, with or without the element. */
+@layer pm.components {
+  :where(.pm-toc) {
+    display: grid; gap: var(--pm-space-2);
+    & :where(a) {
+      padding-inline-start: var(--pm-space-3); border-inline-start: 2px solid var(--pm-color-border); color: var(--pm-color-fg-muted); text-decoration: none;
+      @media (hover: hover) { &:hover { color: var(--pm-color-fg); } }
+      &[aria-current] { border-color: var(--pm-color-accent-solid); color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-medium); }
+      /* A subsection (an h3 under an h2): further in, a step smaller. */
+      &:where([data-level="3"]) { padding-inline-start: var(--pm-space-6); }
+    }
+    @media (prefers-reduced-motion: no-preference) { & :where(a) { transition: color var(--pm-duration-fast), border-color var(--pm-duration-fast); } }
+  }
+  /* The element's parts (its shadow root). The list holds the links; the indicator is the list's ::before, placed
+     over the chosen link (src/indicator.ts) and slid to the next with the indicator word of the motion vocabulary.
+     While it is there, the chosen link's own mark gives way to it. */
+  :where(.pm-toc-list) {
+    position: relative;
+    &[data-indicator]::before {
+      content: ""; position: absolute; inset-block-start: 0; inset-inline-start: 0; z-index: 1;
+      inline-size: 2px; block-size: var(--_ind-h); translate: 0 var(--_ind-y);
+      background: var(--pm-color-accent-solid); pointer-events: none;
+      transition: var(--pm-transition-indicator);
+    }
+  }
+  :where(pm-toc:defined) :where(a[aria-current]) { border-inline-start-color: var(--pm-color-border); }
+  @media (forced-colors: active) {
+    :where(.pm-toc-list)::before { display: none; }
+    :where(pm-toc:defined) :where(a[aria-current]) { border-inline-start-color: Highlight; }
+  }
+  /* The disclosure: one row naming the list and the section being read, the list under it while it is open. */
+  :where(.pm-toc-toggle) {
+    display: flex; align-items: center; gap: var(--pm-space-2); inline-size: 100%; box-sizing: border-box;
+    padding-inline: var(--pm-space-3);
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border);
+    background: var(--pm-sf-control-bg); color: var(--pm-color-fg); font: inherit; font-size: var(--pm-font-size-sm); text-align: start;
+    & > :where(svg) { flex: none; margin-inline-start: auto; color: var(--pm-color-fg-muted); }
+    &[aria-expanded="true"] > :where(svg) { rotate: 180deg; }
+  }
+  :where(.pm-toc-toggle-label) { flex: none; font-weight: var(--pm-font-weight-semibold); }
+  :where(.pm-toc-toggle-current) {
+    min-inline-size: 0; overflow: hidden; color: var(--pm-color-fg-muted); text-overflow: ellipsis; white-space: nowrap;
+    &::before { content: "·"; margin-inline-end: var(--pm-space-2); }
+  }
+}

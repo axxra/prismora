@@ -67,6 +67,8 @@ const NEEDS: Record<string, Record<string, string | null>> = {
   'pm-app-bar.menu-label': { 'nav-toggle': '' },
   'pm-button.target': { href: '#probe' },
   'pm-app.collapsible': { collapsed: '' },
+  'pm-nav-filter.count-label': { value: 'install' },
+  'pm-nav-filter.empty-label': { value: 'Probe' },
   'pm-step.disabled': { '^clickable': '' },
   'pm-tree-item.checked': { '^selection': 'checkbox' },
   'pm-tree-item.indeterminate': { '^selection': 'checkbox' },
@@ -87,6 +89,7 @@ const NEEDS: Record<string, Record<string, string | null>> = {
  */
 const TRY: Record<string, string[]> = {
   'pm-slider.marks': ['[25, 50, 75]'],
+  'pm-toc.collapse': [''], // a media query: the probe text is none, so it matches nowhere; empty collapses everywhere
   'pm-cookie-consent.categories': ['[{"id":"probe","label":"Probe text","description":"Tried by the test"}]'],
   'pm-slider.locale': ['de-DE'],
   'pm-table.sort': ['{"key":"seats","direction":"desc"}'],
@@ -106,6 +109,8 @@ const TRY: Record<string, string[]> = {
 const AT: Record<string, string> = {
   'pm-nav-item.expanded': 'pm-nav-item:has(pm-nav-item)',
   'pm-fab.href': 'pm-fab:not(:has(pm-button))',
+  'pm-toc.open': 'pm-toc[collapse]',
+  'pm-toc.label': 'pm-toc[collapse]',
 };
 
 const NORMALISES = new Set(['pm-phone-input.value', 'pm-tree-select.values', 'pm-block-editor.value']); // values: the 0.2.0 attribute, read as a list; the block editor's value is its document (loose text becomes a paragraph)

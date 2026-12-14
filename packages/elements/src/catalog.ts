@@ -806,6 +806,41 @@ export default defineTheme({
   <pm-step label="Review"></pm-step>
 </pm-steps>` },
   { tag: 'pm-step', category: 'Navigation', childOf: 'pm-steps', demo: `<pm-step label="Shipping" description="Address and method"></pm-step>` },
+  { tag: 'pm-toc', category: 'Navigation', playground: ['collapse', 'open'],
+    demo: `<pm-toc style="inline-size: min(100%, 14rem)">
+  <nav class="pm-toc" aria-label="On this page">
+    <a href="#overview">Overview</a>
+    <a href="#attributes">Attributes</a>
+    <a href="#events" data-level="3">Events</a>
+    <a href="#slots" data-level="3">Slots</a>
+    <a href="#css-parts" data-level="3">CSS parts</a>
+  </nav>
+</pm-toc>
+<pm-toc label="On this page" collapse style="inline-size: min(100%, 22rem)">
+  <nav class="pm-toc" aria-label="On this page">
+    <a href="#overview">Overview</a>
+    <a href="#attributes">Attributes</a>
+    <a href="#events" data-level="3">Events</a>
+    <a href="#slots" data-level="3">Slots</a>
+    <a href="#css-parts" data-level="3">CSS parts</a>
+  </nav>
+</pm-toc>` },
+  { tag: 'pm-nav-filter', category: 'Navigation', playground: ['shortcut'],
+    demo: `<pm-nav-filter label="Filter guides" shortcut="/" count-label="{count} of {total} guides" empty-label="No guide matches" style="inline-size: min(100%, 18rem)">
+  <nav class="pm-nav" aria-label="Guides">
+    <div class="pm-nav-group" data-labelled>
+      <p class="pm-nav-heading">Start</p>
+      <a class="pm-nav-link" href="#install"><span class="pm-nav-label">Install</span></a>
+      <a class="pm-nav-link" href="#first-page"><span class="pm-nav-label">Your first page</span></a>
+    </div>
+    <div class="pm-nav-group" data-labelled>
+      <p class="pm-nav-heading">Guides</p>
+      <a class="pm-nav-link" href="#routing"><span class="pm-nav-label">Routing</span></a>
+      <a class="pm-nav-link" href="#forms"><span class="pm-nav-label">Forms and actions</span></a>
+      <a class="pm-nav-link" href="#deploy"><span class="pm-nav-label">Deploying</span></a>
+    </div>
+  </nav>
+</pm-nav-filter>` },
   { tag: 'pm-nav', category: 'Navigation', playground: ['collapsed'],
     demo: `<pm-nav label="Main" style="inline-size: min(100%, 20rem)">
   <pm-nav-group label="Workspace">

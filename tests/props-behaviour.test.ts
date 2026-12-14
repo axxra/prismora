@@ -859,6 +859,18 @@ const CHECKS: Record<string, Check> = {
       expect(await texts(page, '#probe pm-pull-refresh [role="status"]')).toEqual([said]);
     }
   },
+  'pm-toc.offset': async (page) => {
+    // The page is scrolled so the second heading is 50px below the top: it is the section being read only when the
+    // offset lets a heading that far down count.
+    const current = () => page.locator('#probe pm-toc a[aria-current="location"]').getAttribute('href');
+    for (const [offset, id] of [['0', '#probe-a'], ['100', '#probe-b']] as const) {
+      await mount(page, `<pm-toc offset="${offset}"><nav class="pm-toc"><a href="#probe-a">A</a><a href="#probe-b">B</a></nav></pm-toc><h2 id="probe-a" style="block-size: 2000px">A</h2><h2 id="probe-b" style="block-size: 2000px">B</h2>`);
+      await page.evaluate(() => scrollTo(0, document.getElementById('probe-b')!.getBoundingClientRect().top + scrollY - 50));
+      await page.waitForFunction((want) => document.querySelector('#probe pm-toc a[aria-current="location"]')?.getAttribute('href') === want, id);
+      expect(await current()).toBe(id);
+    }
+    await page.evaluate(() => scrollTo(0, 0));
+  },
   'pm-back-to-top.threshold': async (page) => {
     const hidden = () => page.locator('#probe pm-back-to-top button').evaluate((b) => b.hasAttribute('data-hidden'));
     for (const [threshold, shows] of [['100', true], ['2000', false]] as const) {
