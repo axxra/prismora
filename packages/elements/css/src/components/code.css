@@ -6,6 +6,10 @@
        on outline, a veil on glass), in the page's own text colours, so it reads like the rest of the page. */
     --_fg: var(--pm-color-fg);
     --_dim: var(--pm-color-fg-muted);
+    /* The bar and the "show all" row: one step off the well toward the text (darker in light, lighter in dark). The
+       quiet fill a container's head uses is a step off the page, which on a well is the page's own colour: the bar
+       then read as a gap in the block, not as its head. */
+    --_bar: color-mix(in oklab, var(--pm-sf-well), var(--_fg) 5%);
     /* One column no wider than the block: an auto column grows with the longest line, so a long line was cut off by
        `overflow: hidden` instead of scrolling inside the <pre>. */
     position: relative; display: grid; grid-template-columns: minmax(0, 1fr); min-inline-size: 0;
@@ -13,7 +17,7 @@
     background: var(--pm-sf-well); color: var(--_fg);
     & :where(.pm-code-bar) {
       display: flex; align-items: center; gap: var(--pm-space-1); min-block-size: 2.25rem; padding-inline: var(--pm-space-4) var(--pm-space-2);
-      border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border); background: var(--pm-sf-subtle);
+      border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border); background: var(--_bar);
     }
     & :where(.pm-code-label) { margin-inline-end: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--_dim); font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.04em; }
     & :where(.pm-code-btn) {
@@ -47,7 +51,7 @@
     &:where([data-collapsed]) :where(pre) { max-block-size: var(--_max, 20rem); overflow: hidden; mask-image: linear-gradient(#000 70%, transparent); }
     & :where(.pm-code-more) {
       display: block; inline-size: 100%; min-block-size: 2.25rem; border-radius: 0;
-      border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-border); background: var(--pm-sf-subtle);
+      border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-border); background: var(--_bar);
     }
     /* Line numbers: one counter per line, kept out of selection and copying. */
     &:where([data-lines]) :where(.pm-code-line) { counter-increment: pm-line; }
