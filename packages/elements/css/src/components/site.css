@@ -423,6 +423,8 @@
     }
     & :where(h3) { margin: 0; }
     & :where(p) { margin: 0; color: var(--pm-color-fg-muted); line-height: var(--pm-line-height-relaxed); }
+    /* Beside a picture (a split's copy column) the steps read top to bottom: a row there would leave the last one alone. */
+    &:where(.pm-site-split-copy), :where(.pm-site-split-copy) > & { grid-template-columns: minmax(0, 1fr); }
   }
 
   /* ---------- Stats: large figures with a label under each, in a row ----------

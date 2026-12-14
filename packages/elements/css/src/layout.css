@@ -24,7 +24,8 @@
   .pm-switcher { display: flex; flex-wrap: wrap; gap: var(--pm-gap, var(--pm-space-4)); --_at: var(--pm-switch-at, 40rem); }
   .pm-switcher > * { flex-grow: 1; flex-basis: calc((var(--_at) - 100%) * 999); min-inline-size: 0; }
   /* Grid options (page level, so not in utilities.css, which every element also carries).
-     data-min: narrower (xs for swatches and tiles, sm) or wider (lg) columns; data-fit: a short row stretches to the full width instead of leaving a gap. */
+     data-min: narrower (2xs for rings and small figures, xs for swatches and tiles, sm) or wider (lg) columns; data-fit: a short row stretches to the full width instead of leaving a gap. */
+  .pm-grid[data-min="2xs"] { --pm-grid-min: 6rem; }
   .pm-grid[data-min="xs"] { --pm-grid-min: 9rem; }
   .pm-grid[data-min="sm"] { --pm-grid-min: 12rem; }
   .pm-grid[data-min="lg"] { --pm-grid-min: 20rem; }

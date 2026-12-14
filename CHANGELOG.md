@@ -353,6 +353,9 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   a frame, a log).
 
 ### Fixes
+- Numbered steps (`.pm-site-steps`) in a split's copy column read top to bottom, one per row, instead of a row that
+  left the last step alone. `.pm-grid[data-min="2xs"]` (6rem) fits rings and small figures, such as `.pm-score`, four
+  to a row in a half-width card.
 
 - A control inside a `pm-tree-item` keeps its own clicks and keys: a button in the `end` slot no longer selects or
   collapses its item, and a field (an inline rename) gets the letters, arrows, Enter and Space the tree used for
