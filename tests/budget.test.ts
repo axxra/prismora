@@ -180,7 +180,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.1 (Unreleased): the same command item description as prismora.css above. Measured: 38.09 KB before, 38.16 with it.
   // +6.5 (Unreleased): as prismora.css above, without the theme. Measured: 38.24 KB before, 44.65 now.
   // +0.6 (Unreleased): the same contents, page filter and link option rules as prismora.css above. Measured: 45.3 KB.
-  ['packages/elements/css/dist/core.css', 45.3],
+  // +0.1 (Unreleased): the code block's bar a step off its background, with its muted labels a step stronger for AA
+  // contrast on it. Measured: 45.3 KB before, 45.36 with it.
+  ['packages/elements/css/dist/core.css', 45.4],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/elements/css/dist/utilities.css', 3.1],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
@@ -262,7 +264,10 @@ const BUDGETS: [file: string, kb: number][] = [
   // transition sheet carried by each of them, page changes) +4.3. Measured: 244.90 KB before, 255.76 with them.
   // +3.1 (Unreleased): two elements, pm-toc (the section being read, a disclosure below a width) and pm-nav-filter
   // (narrows a navigation as you type, with its count and keys), and the combobox's link options. Measured: 258.9 KB.
-  ['packages/elements/dist/prismora.standalone.js', 258.9],
+  // +0.4 (Unreleased): controls inside pm-tree items (their clicks and keys), its label slot and data-reveal actions,
+  // pm-menu skipping hidden entries, pm-context-menu's long-press click and kept focus, and the code block's bar.
+  // Measured: 258.9 KB before, 259.31 with them.
+  ['packages/elements/dist/prismora.standalone.js', 259.3],
   // The theme controller without a bundler (dist/theme/browser.js): what a page that saves a visitor's choices loads.
   // -0.3 (Unreleased): it reads the parameters' numbers (theme/params.ts), not their labels and descriptions.
   // Measured: 4.01 KB before, 3.73 after.
