@@ -809,20 +809,20 @@ export default defineTheme({
   { tag: 'pm-toc', category: 'Navigation', playground: ['collapse', 'open'],
     demo: `<pm-toc style="inline-size: min(100%, 14rem)">
   <nav class="pm-toc" aria-label="On this page">
-    <a href="#overview">Overview</a>
-    <a href="#attributes">Attributes</a>
-    <a href="#events" data-level="3">Events</a>
-    <a href="#slots" data-level="3">Slots</a>
-    <a href="#css-parts" data-level="3">CSS parts</a>
+    <a href="/components/toc#overview">Overview</a>
+    <a href="/components/toc#attributes">Attributes</a>
+    <a href="/components/toc#events" data-level="3">Events</a>
+    <a href="/components/toc#slots" data-level="3">Slots</a>
+    <a href="/components/toc#css-parts" data-level="3">CSS parts</a>
   </nav>
 </pm-toc>
 <pm-toc label="On this page" collapse style="inline-size: min(100%, 22rem)">
   <nav class="pm-toc" aria-label="On this page">
-    <a href="#overview">Overview</a>
-    <a href="#attributes">Attributes</a>
-    <a href="#events" data-level="3">Events</a>
-    <a href="#slots" data-level="3">Slots</a>
-    <a href="#css-parts" data-level="3">CSS parts</a>
+    <a href="/components/toc#overview">Overview</a>
+    <a href="/components/toc#attributes">Attributes</a>
+    <a href="/components/toc#events" data-level="3">Events</a>
+    <a href="/components/toc#slots" data-level="3">Slots</a>
+    <a href="/components/toc#css-parts" data-level="3">CSS parts</a>
   </nav>
 </pm-toc>` },
   { tag: 'pm-nav-filter', category: 'Navigation', playground: ['shortcut'],
@@ -830,14 +830,14 @@ export default defineTheme({
   <nav class="pm-nav" aria-label="Guides">
     <div class="pm-nav-group" data-labelled>
       <p class="pm-nav-heading">Start</p>
-      <a class="pm-nav-link" href="#install"><span class="pm-nav-label">Install</span></a>
-      <a class="pm-nav-link" href="#first-page"><span class="pm-nav-label">Your first page</span></a>
+      <a class="pm-nav-link" href="/docs"><span class="pm-nav-label">Getting started</span></a>
+      <a class="pm-nav-link" href="/docs/frameworks"><span class="pm-nav-label">Frameworks</span></a>
     </div>
     <div class="pm-nav-group" data-labelled>
       <p class="pm-nav-heading">Guides</p>
-      <a class="pm-nav-link" href="#routing"><span class="pm-nav-label">Routing</span></a>
-      <a class="pm-nav-link" href="#forms"><span class="pm-nav-label">Forms and actions</span></a>
-      <a class="pm-nav-link" href="#deploy"><span class="pm-nav-label">Deploying</span></a>
+      <a class="pm-nav-link" href="/docs/theming"><span class="pm-nav-label">Theming</span></a>
+      <a class="pm-nav-link" href="/docs/accessibility"><span class="pm-nav-label">Accessibility</span></a>
+      <a class="pm-nav-link" href="/docs/ssr"><span class="pm-nav-label">Server rendering</span></a>
     </div>
   </nav>
 </pm-nav-filter>` },

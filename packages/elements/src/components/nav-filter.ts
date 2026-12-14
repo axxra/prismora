@@ -79,7 +79,7 @@ const SEARCH = html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" 
  * @csspart status - The line under the field that says how many links are left.
  * @csspart clear - The button that empties the field when nothing matches.
  * @fires pm-filter - The text changed: what it is, and how many links it leaves.
- * @example <pm-nav-filter label="Filter pages" shortcut="/"><nav class="pm-nav" aria-label="Guides"><div class="pm-nav-group" data-labelled><p class="pm-nav-heading">Start</p><a class="pm-nav-link" href="#install">Install</a><a class="pm-nav-link" href="#first-page">Your first page</a></div><div class="pm-nav-group" data-labelled><p class="pm-nav-heading">Guides</p><a class="pm-nav-link" href="#routing">Routing</a><a class="pm-nav-link" href="#forms">Forms</a></div></nav></pm-nav-filter>
+ * @example <pm-nav-filter label="Filter pages" shortcut="/"><nav class="pm-nav" aria-label="Guides"><div class="pm-nav-group" data-labelled><p class="pm-nav-heading">Start</p><a class="pm-nav-link" href="/docs">Getting started</a><a class="pm-nav-link" href="/docs/frameworks">Frameworks</a></div><div class="pm-nav-group" data-labelled><p class="pm-nav-heading">Guides</p><a class="pm-nav-link" href="/docs/theming">Theming</a><a class="pm-nav-link" href="/docs/accessibility">Accessibility</a></div></nav></pm-nav-filter>
  */
 export class PmNavFilter extends PmElement<PmNavFilterEvents> {
   static override componentName = 'nav-filter';
