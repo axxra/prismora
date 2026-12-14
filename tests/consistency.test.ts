@@ -206,6 +206,17 @@ describe('one look everywhere', () => {
     expect(got).toEqual({ style: 'none', indent: '0px', margin: '0px', codeOnTop: true });
   });
 
+  test('a choice grid on a fieldset draws no fieldset frame', async () => {
+    await page.setContent(`<!doctype html><html lang="en"><head><link rel="stylesheet" href="http://localhost:${repo.port}/packages/elements/css/dist/prismora.css"></head>
+      <body style="margin: 0"><main><fieldset class="pm-choice-grid" id="g"><legend class="pm-visually-hidden">Plan</legend>
+        <label class="pm-check-label" data-card><input type="radio" class="pm-radio" name="p" checked> A</label></fieldset></main></body></html>`, { waitUntil: 'load' });
+    const got = await page.evaluate(() => {
+      const s = getComputedStyle(document.getElementById('g')!);
+      return { border: s.borderTopWidth, padding: s.paddingTop, margin: s.marginInlineStart };
+    });
+    expect(got).toEqual({ border: '0px', padding: '0px', margin: '0px' });
+  });
+
   test('two sections in a row share one section space, the larger one after a small section', async () => {
     await page.setContent(`<!doctype html><html lang="en"><head><link rel="stylesheet" href="http://localhost:${repo.port}/packages/elements/css/dist/prismora.css"></head>
       <body style="margin: 0"><main>

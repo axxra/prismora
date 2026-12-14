@@ -90,6 +90,8 @@
   :where(.pm-choice-grid) {
     --_gap: var(--pm-space-2);
     display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--_gap);
+    /* A fieldset (the radios' group, as it should be) draws no frame of its own: the cards are the frame. */
+    &:where(fieldset) { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
     /* data-columns="2" to "4": at most that many columns, as many as fit (each at least --pm-choice-min, 9rem), so a
        set of choices fills even rows instead of leaving one card on a row of its own. */
     &:where([data-columns]) {

@@ -191,7 +191,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.5 (Unreleased): commands as code blocks, choice cards with panels, illustrated card media, the section
   // rhythm, Shiki's CSS-variables theme, list resets on grids and code above a card's link. Measured: 45.43 KB on
   // af7da4b5 (already over the old budget), 45.87 with them.
-  ['packages/elements/css/dist/core.css', 45.9],
+  // +0.1 (Unreleased): the larger shared section space after a small section, and no fieldset frame on a choice grid.
+  // Measured: 45.87 KB before, 45.91 with them.
+  ['packages/elements/css/dist/core.css', 46.0],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/elements/css/dist/utilities.css', 3.1],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
