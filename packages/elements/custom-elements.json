@@ -24346,7 +24346,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Context menu: right-click (or long-press, Shift+F10, the Menu key) inside this element opens the `pm-menu`\nreferenced by `menu` at the pointer. The region itself stays fully interactive.",
+          "description": "Context menu: right-click (or long-press, Shift+F10, the Menu key) inside this element opens the `pm-menu`\nreferenced by `menu` at the pointer. The region itself stays fully interactive; the click a long press ends with\ndoes not reach it. `pm-open`'s `target` is what was pressed, so one menu can serve many items (set its entries\nbefore it opens: on `contextmenu`, `keydown` and `pointerdown` in the region, which reach the item first).",
           "name": "PmContextMenu",
           "slots": [
             {
@@ -24473,6 +24473,12 @@
               "kind": "field",
               "name": "#onKey",
               "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#swallowClick",
+              "privacy": "private",
+              "description": "The finger that held the region down lifts after the menu opened: the click that release makes on the region (a\nrow it would open, a link it would follow) is not the reader's. Clicks in the menu are left alone."
             },
             {
               "kind": "field",
@@ -80274,7 +80280,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Tree view (file browsers, nested navigation).\n\nFull keyboard support per the WAI-ARIA tree pattern: ↑/↓ move, → expands or enters, ← collapses or goes to the\nparent, Home/End, Enter/Space select, type-ahead. `selection=\"checkbox\"`: tri-state checkboxes that cascade to\nchildren and parents (Space toggles; `values` lists checked leaves). `filter` shows matching items and their\nancestors, highlighted. `lazy` items load children on first expand (`pm-load`).\n\nChildren from an API: set `src` (`src=\"/api/folders/{value}/children\"`, `{value}` is the expanded item's value)\nor the `loader` property (`async (item, { signal }) => items`); the tree then builds the child items itself from\n`label-key`, `value-key`, `lazy-key` (has children to load), `icon-key` and `children-key` (nested items), or from\n`mapItem`. Failures collapse the item again and fire `pm-load-error`.",
+          "description": "Tree view (file browsers, nested navigation).\n\nFull keyboard support per the WAI-ARIA tree pattern: ↑/↓ move, → expands or enters, ← collapses or goes to the\nparent, Home/End, Enter/Space select, type-ahead. `selection=\"checkbox\"`: tri-state checkboxes that cascade to\nchildren and parents (Space toggles; `values` lists checked leaves). `filter` shows matching items and their\nancestors, highlighted. `lazy` items load children on first expand (`pm-load`).\n\nChildren from an API: set `src` (`src=\"/api/folders/{value}/children\"`, `{value}` is the expanded item's value)\nor the `loader` property (`async (item, { signal }) => items`); the tree then builds the child items itself from\n`label-key`, `value-key`, `lazy-key` (has children to load), `icon-key` and `children-key` (nested items), or from\n`mapItem`. Failures collapse the item again and fire `pm-load-error`.\n\nControls inside an item (a button or an input in its `end` or `label` slot) keep their own clicks and keys: they\nneither select the item nor move through the tree.",
           "name": "PmTree",
           "slots": [
             {
@@ -81059,7 +81065,11 @@
               "name": "icon"
             },
             {
-              "description": "Trailing content (count, badge, actions).",
+              "description": "The label as markup (in place of `label`'s text): an inline rename's input, a label with a badge.",
+              "name": "label"
+            },
+            {
+              "description": "Trailing content (count, badge, actions). An element marked `data-reveal` (an item's \"more\" button) shows while the row is hovered or the item or the element has focus, and always where there is no hover (touch).",
               "name": "end"
             }
           ],

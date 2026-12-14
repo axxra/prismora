@@ -6392,7 +6392,7 @@
       "tag": "pm-context-menu",
       "className": "PmContextMenu",
       "module": "@prismora/elements/context-menu",
-      "description": "Context menu: right-click (or long-press, Shift+F10, the Menu key) inside this element opens the `pm-menu`\nreferenced by `menu` at the pointer. The region itself stays fully interactive.",
+      "description": "Context menu: right-click (or long-press, Shift+F10, the Menu key) inside this element opens the `pm-menu`\nreferenced by `menu` at the pointer. The region itself stays fully interactive; the click a long press ends with\ndoes not reach it. `pm-open`'s `target` is what was pressed, so one menu can serve many items (set its entries\nbefore it opens: on `contextmenu`, `keydown` and `pointerdown` in the region, which reach the item first).",
       "formAssociated": false,
       "attributes": [
         {
@@ -21453,7 +21453,7 @@
       "tag": "pm-tree",
       "className": "PmTree",
       "module": "@prismora/elements/tree",
-      "description": "Tree view (file browsers, nested navigation).\n\nFull keyboard support per the WAI-ARIA tree pattern: ↑/↓ move, → expands or enters, ← collapses or goes to the\nparent, Home/End, Enter/Space select, type-ahead. `selection=\"checkbox\"`: tri-state checkboxes that cascade to\nchildren and parents (Space toggles; `values` lists checked leaves). `filter` shows matching items and their\nancestors, highlighted. `lazy` items load children on first expand (`pm-load`).\n\nChildren from an API: set `src` (`src=\"/api/folders/{value}/children\"`, `{value}` is the expanded item's value)\nor the `loader` property (`async (item, { signal }) => items`); the tree then builds the child items itself from\n`label-key`, `value-key`, `lazy-key` (has children to load), `icon-key` and `children-key` (nested items), or from\n`mapItem`. Failures collapse the item again and fire `pm-load-error`.",
+      "description": "Tree view (file browsers, nested navigation).\n\nFull keyboard support per the WAI-ARIA tree pattern: ↑/↓ move, → expands or enters, ← collapses or goes to the\nparent, Home/End, Enter/Space select, type-ahead. `selection=\"checkbox\"`: tri-state checkboxes that cascade to\nchildren and parents (Space toggles; `values` lists checked leaves). `filter` shows matching items and their\nancestors, highlighted. `lazy` items load children on first expand (`pm-load`).\n\nChildren from an API: set `src` (`src=\"/api/folders/{value}/children\"`, `{value}` is the expanded item's value)\nor the `loader` property (`async (item, { signal }) => items`); the tree then builds the child items itself from\n`label-key`, `value-key`, `lazy-key` (has children to load), `icon-key` and `children-key` (nested items), or from\n`mapItem`. Failures collapse the item again and fire `pm-load-error`.\n\nControls inside an item (a button or an input in its `end` or `label` slot) keep their own clicks and keys: they\nneither select the item nor move through the tree.",
       "formAssociated": false,
       "attributes": [
         {
@@ -21848,8 +21848,12 @@
           "description": "Icon before the label."
         },
         {
+          "name": "label",
+          "description": "The label as markup (in place of `label`'s text): an inline rename's input, a label with a badge."
+        },
+        {
           "name": "end",
-          "description": "Trailing content (count, badge, actions)."
+          "description": "Trailing content (count, badge, actions). An element marked `data-reveal` (an item's \"more\" button) shows while the row is hovered or the item or the element has focus, and always where there is no hover (touch)."
         }
       ],
       "parts": [],

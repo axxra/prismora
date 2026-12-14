@@ -712,7 +712,10 @@ export default defineTheme({
       <pm-tree-item label="Button.ts"><pm-icon slot="icon" name="code"></pm-icon></pm-tree-item>
       <pm-tree-item label="Card.ts"><pm-icon slot="icon" name="code"></pm-icon></pm-tree-item>
     </pm-tree-item>
-    <pm-tree-item label="index.ts"><pm-icon slot="icon" name="code"></pm-icon></pm-tree-item>
+    <pm-tree-item label="index.ts">
+      <pm-icon slot="icon" name="code"></pm-icon>
+      <button slot="end" data-reveal class="pm-button" data-variant="ghost" data-size="sm" data-icon aria-label="More for index.ts">…</button>
+    </pm-tree-item>
   </pm-tree-item>
   <pm-tree-item label="package.json"><pm-icon slot="icon" name="file"></pm-icon></pm-tree-item>
   <pm-tree-item label="README.md"><pm-icon slot="icon" name="file-text"></pm-icon></pm-tree-item>

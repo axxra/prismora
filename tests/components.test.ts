@@ -2074,6 +2074,46 @@ describe('components', () => {
     await page.evaluate(() => { document.querySelector<HTMLElement>('#ctx-menu [role="menuitem"]')!.hidden = false; });
   });
 
+  test('tree: controls in an item keep their clicks and keys; a data-reveal action shows on focus', async () => {
+    await page.evaluate(() => {
+      const tree = document.createElement('pm-tree');
+      tree.id = 'tree-ctl';
+      tree.setAttribute('label', 'Project');
+      tree.innerHTML = `<pm-tree-item label="src" value="src" expanded id="tc-src"><button slot="end" data-reveal id="tc-more" aria-label="More">…</button>
+          <pm-tree-item label="a.ts" value="src/a.ts" id="tc-a"></pm-tree-item>
+          <pm-tree-item value="src/b.ts" id="tc-b"><input slot="label" id="tc-input" aria-label="Name" value="b"></pm-tree-item>
+        </pm-tree-item>`;
+      document.body.append(tree);
+      const w = window as unknown as { treeSelects: string[] };
+      w.treeSelects = [];
+      tree.addEventListener('pm-select', (e) => w.treeSelects.push((e as CustomEvent<{ value: string }>).detail.value));
+    });
+    const selects = () => page.evaluate(() => (window as unknown as { treeSelects: string[] }).treeSelects);
+    const more = page.locator('#tc-more');
+    // The "more" button is out of sight until its item has focus.
+    expect(await more.evaluate((b) => getComputedStyle(b).opacity)).toBe('0');
+    await page.locator('#tc-a').focus();
+    await page.keyboard.press('ArrowUp');
+    await eventually(async () => expect(await more.evaluate((b) => getComputedStyle(b).opacity)).toBe('1'));
+    // Its click is its own: the folder neither collapses nor is selected.
+    await more.click();
+    expect(await page.locator('#tc-src').getAttribute('aria-expanded')).toBe('true');
+    expect(await selects()).toEqual([]);
+    // A field in the label slot takes the keys a tree would use: letters, arrows, Enter, Space.
+    await page.locator('#tc-input').click();
+    await page.keyboard.press('End');
+    await page.keyboard.type('x y');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Enter');
+    expect(await page.locator('#tc-input').inputValue()).toBe('bx y');
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('tc-input');
+    expect(await selects()).toEqual([]);
+    // The row itself still selects.
+    await page.locator('#tc-a').click();
+    expect(await selects()).toEqual(['src/a.ts']);
+    await page.evaluate(() => document.getElementById('tree-ctl')!.remove());
+  });
+
   test('nav: current item, parent opens automatically and toggles', async () => {
     expect(await page.locator('#nav pm-nav-item[current] a').getAttribute('aria-current')).toBe('page');
     const parent = page.locator('#nav-proj button.pm-nav-link');

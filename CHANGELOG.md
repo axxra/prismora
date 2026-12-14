@@ -148,6 +148,9 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   which cost an app more than it saved.
 
 ### Elements
+- `pm-tree-item` has a `label` slot, for a label in markup (an inline rename's field, a label with a mark), and an
+  element in its `end` slot marked `data-reveal` (a "more" button) shows while the row is hovered or has focus, and
+  always on touch screens.
 - `.pm-site-split`: a section's text beside one visual on twelve columns, the visual never wider than half the
   content (`data-reverse` puts it first), and `.pm-site-points`, a list of points that are each one link and one
   sentence ([utilities](https://www.prismora.design/components/utilities#site-split)).
@@ -315,6 +318,9 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 
 ### Fixes
 
+- A control inside a `pm-tree-item` keeps its own clicks and keys: a button in the `end` slot no longer selects or
+  collapses its item, and a field (an inline rename) gets the letters, arrows, Enter and Space the tree used for
+  type-ahead and moving.
 - `pm-menu`'s keys skip hidden entries, so one menu can show other entries for each thing it opens on.
 - `pm-context-menu`: the click a long press ends with no longer reaches the region (it opened the row the menu was
   for), and an entry that moves the focus (to an inline rename's field) keeps it when the menu closes.
