@@ -163,7 +163,8 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   `.pm-facts`, are body text (they were the small size): the one text a feature or a step has reads as the page's
   text, set apart by its muted colour and leading, and a row of facts under a headline is legible.
 - Two `.pm-site-section`s in a row share the space between them (one section space, where there were two), so the
-  rhythm down a landing page is even.
+  rhythm down a landing page is even. The shared space is the larger of the two: after a small section
+  (`data-space="sm"`), the next one makes up the difference above itself.
 - Code highlighted by Shiki's CSS-variables theme takes the theme's token colours in `pm-code-block` and `.pm-code`
   (keywords in the accent, strings, constants, functions and parameters in their tones, comments muted): code
   highlighted at build time follows the palette and both colour modes, like the block's own highlighting.

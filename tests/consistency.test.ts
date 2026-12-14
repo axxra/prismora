@@ -206,6 +206,23 @@ describe('one look everywhere', () => {
     expect(got).toEqual({ style: 'none', indent: '0px', margin: '0px', codeOnTop: true });
   });
 
+  test('two sections in a row share one section space, the larger one after a small section', async () => {
+    await page.setContent(`<!doctype html><html lang="en"><head><link rel="stylesheet" href="http://localhost:${repo.port}/packages/elements/css/dist/prismora.css"></head>
+      <body style="margin: 0"><main>
+        <section class="pm-site-section" id="a"><p>a</p></section>
+        <section class="pm-site-section" id="b"><p>b</p></section>
+        <section class="pm-site-section" data-space="sm" id="c"><p>c</p></section>
+        <section class="pm-site-section" id="d"><p>d</p></section>
+      </main></body></html>`, { waitUntil: 'load' });
+    const gap = await page.evaluate(() => {
+      const p = (id: string) => document.querySelector(`#${id} p`)!.getBoundingClientRect();
+      return { ab: Math.round(p('b').top - p('a').bottom), bc: Math.round(p('c').top - p('b').bottom), cd: Math.round(p('d').top - p('c').bottom) };
+    });
+    // One regular section space between regular sections, and after the small one as well.
+    expect(gap.cd).toBe(gap.ab);
+    expect(gap.bc).toBe(gap.ab);
+  });
+
   test('loading shapes, line lengths, small grids and the svg icon take their sizes from the tokens', async () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.setContent(`<!doctype html><html lang="en"><head><link rel="stylesheet" href="http://localhost:${repo.port}/packages/elements/css/dist/prismora.css"></head>

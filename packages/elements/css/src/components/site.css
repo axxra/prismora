@@ -51,6 +51,11 @@
   /* Two sections in a row share the space between them: one section space, not one under the first and another over
      the second, so the rhythm down a page is even. */
   :where(.pm-site-section + .pm-site-section) { padding-block-start: 0; }
+  /* After a small section (a strip of logos), the shared space is still the larger one: the next section makes up the
+     difference above itself. */
+  :where(.pm-site-section[data-space="sm"] + .pm-site-section:not([data-space="sm"])) {
+    padding-block-start: calc(var(--pm-section-space) - var(--pm-section-space-sm));
+  }
   :where(.pm-site-intro) {
     display: grid; gap: var(--pm-space-3); justify-items: center; text-align: center; max-inline-size: 44rem; margin-inline: auto;
     & :where(h2) { margin: 0; font-family: var(--pm-font-display); font-size: var(--pm-font-size-section); font-weight: var(--pm-font-weight-heading); line-height: var(--pm-line-height-tight); letter-spacing: var(--pm-tracking-tight); text-wrap: balance; }
