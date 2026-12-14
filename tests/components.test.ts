@@ -2051,15 +2051,17 @@ describe('components', () => {
       const field = Object.assign(document.createElement('input'), { id: 'ctx-field' });
       document.getElementById('ctx-area')!.append(field);
       document.getElementById('ctx-menu')!.addEventListener('pm-select', () => field.focus(), { once: true });
+      // pm-close comes after the menu's own close, where the focus would be moved back.
+      document.getElementById('ctx')!.addEventListener('pm-close', () => { (window as unknown as { ctxClosed: boolean }).ctxClosed = true; }, { once: true });
     });
     await page.locator('#ctx-menu [role="menuitem"]').first().click();
-    await eventually(async () => expect(await page.locator('#ctx-menu').evaluate((m) => m.matches(':popover-open'))).toBe(false));
-    await page.waitForTimeout(50);
+    await eventually(async () => expect(await page.evaluate(() => (window as unknown as { ctxClosed?: boolean }).ctxClosed)).toBe(true));
     expect(await page.evaluate(() => document.activeElement?.id)).toBe('ctx-field');
-    // Later clicks on the region are its own again.
-    await page.waitForTimeout(800);
-    await page.evaluate(() => document.getElementById('ctx-area')!.click());
-    expect(await page.evaluate(() => (window as unknown as { regionClicks: number }).regionClicks)).toBe(1);
+    // Later clicks on the region are its own again: the first one once the long press's moment has passed counts.
+    await eventually(async () => {
+      await page.evaluate(() => document.getElementById('ctx-area')!.click());
+      expect(await page.evaluate(() => (window as unknown as { regionClicks: number }).regionClicks)).toBe(1);
+    });
     await page.evaluate(() => document.getElementById('ctx-field')!.remove());
   });
 

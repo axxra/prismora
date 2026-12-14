@@ -3582,6 +3582,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "",
       "end",
       "icon",
+      "label",
     ],
   },
   "pm-tree-select": {

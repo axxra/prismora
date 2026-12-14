@@ -8,9 +8,11 @@ export interface PmContextMenuEvents { 'pm-open': { x: number; y: number; target
 
 /**
  * Context menu: right-click (or long-press, Shift+F10, the Menu key) inside this element opens the `pm-menu`
- * referenced by `menu` at the pointer. The region itself stays fully interactive; the click a long press ends with
- * does not reach it. `pm-open`'s `target` is what was pressed, so one menu can serve many items (set its entries
- * before it opens: on `contextmenu`, `keydown` and `pointerdown` in the region, which reach the item first).
+ * referenced by `menu` at the pointer. The region itself stays fully interactive.
+ *
+ * The click a long press ends with does not reach the region. `pm-open`'s `target` is what was pressed, so one menu
+ * can serve many items (set its entries before it opens: on `contextmenu`, `keydown` and `pointerdown` in the region,
+ * which reach the item first).
  * @attr {boolean} mobile - Native mobile pattern on phones: opens as a swipeable bottom sheet (inherits from ancestors such as `<html mobile>`; `mobile="false"` opts out).
  * @tag pm-context-menu
  * @attr {string} menu - id of the `pm-menu` to open.

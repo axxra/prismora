@@ -24346,7 +24346,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Context menu: right-click (or long-press, Shift+F10, the Menu key) inside this element opens the `pm-menu`\nreferenced by `menu` at the pointer. The region itself stays fully interactive; the click a long press ends with\ndoes not reach it. `pm-open`'s `target` is what was pressed, so one menu can serve many items (set its entries\nbefore it opens: on `contextmenu`, `keydown` and `pointerdown` in the region, which reach the item first).",
+          "description": "Context menu: right-click (or long-press, Shift+F10, the Menu key) inside this element opens the `pm-menu`\nreferenced by `menu` at the pointer. The region itself stays fully interactive.\n\nThe click a long press ends with does not reach the region. `pm-open`'s `target` is what was pressed, so one menu\ncan serve many items (set its entries before it opens: on `contextmenu`, `keydown` and `pointerdown` in the region,\nwhich reach the item first).",
           "name": "PmContextMenu",
           "slots": [
             {
