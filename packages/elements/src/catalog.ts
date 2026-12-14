@@ -719,6 +719,7 @@ export default defineTheme({
   </pm-tree-item>
   <pm-tree-item label="package.json"><pm-icon slot="icon" name="file"></pm-icon></pm-tree-item>
   <pm-tree-item label="README.md"><pm-icon slot="icon" name="file-text"></pm-icon></pm-tree-item>
+  <pm-tree-item label="CHANGELOG.md" value="CHANGELOG.md"><pm-icon slot="icon" name="file-text"></pm-icon><span slot="label">CHANGELOG.md <pm-badge tone="accent">new</pm-badge></span></pm-tree-item>
 </pm-tree>
 <pm-tree label="Permissions" selection="checkbox">
   <pm-tree-item label="Billing" expanded>

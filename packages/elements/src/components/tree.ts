@@ -338,7 +338,7 @@ export class PmTreeItem extends PmElement<PmTreeItemEvents & ItemSignals> {
     :host(:focus-visible) > .pm-tree-row { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
     :host([disabled]) > .pm-tree-row { opacity: 0.5; cursor: not-allowed; }
     .pm-tree-row > slot[name="end"]::slotted([data-reveal]) { opacity: 0; transition: opacity var(--pm-duration-fast, 0.15s) ease; }
-    .pm-tree-row:hover > slot[name="end"]::slotted([data-reveal]),
+    @media (hover: hover) { .pm-tree-row:hover > slot[name="end"]::slotted([data-reveal]) { opacity: 1; } }
     :host(:focus-visible) > .pm-tree-row > slot[name="end"]::slotted([data-reveal]),
     .pm-tree-row > slot[name="end"]::slotted([data-reveal]:focus-visible),
     .pm-tree-row > slot[name="end"]::slotted([data-reveal][aria-expanded="true"]) { opacity: 1; }
