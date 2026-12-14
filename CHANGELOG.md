@@ -309,6 +309,9 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   version picker at the top of the page list is as wide as the list. A `.pm-table` header row with nothing in it (a
   Markdown table without titles) is not drawn.
 - `.pm-art[data-size="xs"]`: a small tile as tall as a control.
+- `.pm-pane[data-fill]` is as tall as the box it is in rather than the screen, so panes nest: in a split view's pane,
+  a grid cell or another pane's body, a toolbar stays put over a `.pm-pane-body` that fills what is left (an editor,
+  a frame, a log).
 
 ### Fixes
 

@@ -126,6 +126,9 @@
   .pm-pane { display: flex; flex-direction: column; gap: var(--pm-gap, var(--pm-space-3)); block-size: clamp(22rem, 100dvh - var(--pm-pane-offset, var(--_pane, 11rem)), 64rem); min-block-size: 0; }
   .pm-pane > .pm-pane-body { flex: 1 1 0; min-block-size: 0; }
   .pm-pane[data-width="prose"] { inline-size: min(100%, 46rem); margin-inline: auto; }
+  /* data-fill: as tall as the box it is in rather than the screen (a pane inside a split view, a grid cell, another
+     pane's body), so panes nest: a toolbar over a body that fills what is left, at any depth. */
+  .pm-pane[data-fill] { block-size: 100%; }
   @media (width < 40rem) { .pm-pane { --_pane: 15rem; } }
   /* One centred column on a full screen: sign-in, errors, coming soon. */
   .pm-centered-page { display: grid; grid-template-columns: minmax(0, var(--pm-container, var(--pm-width-dialog))); place-content: center; gap: var(--pm-space-6); box-sizing: border-box; min-block-size: 100dvh; padding: var(--pm-space-6) var(--pm-space-4); }

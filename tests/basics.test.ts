@@ -431,6 +431,32 @@ describe('basics', () => {
     expect(arrows).toEqual(['"←" / ""', '"→" / ""']);
   });
 
+  test('panes nest: a data-fill pane is as tall as the box it is in, its toolbar stays and its body takes what is left', async () => {
+    const sizes = await page.evaluate(() => {
+      const host = document.createElement('div');
+      host.innerHTML = `<div class="pm-pane" id="pane-outer" style="--pm-pane-offset: calc(100dvh - 30rem)">
+        <div style="block-size: 3rem">Toolbar</div>
+        <div class="pm-pane-body" id="pane-cell">
+          <div class="pm-pane" data-fill id="pane-inner">
+            <div style="block-size: 2rem">Header</div>
+            <div class="pm-pane-body pm-scroll-area" id="pane-log" style="--pm-scroll-height: 100%">${'<p>Line</p>'.repeat(80)}</div>
+          </div>
+        </div>
+      </div>`;
+      document.body.append(host);
+      const h = (id: string) => Math.round(document.getElementById(id)!.getBoundingClientRect().height);
+      const log = document.getElementById('pane-log')!;
+      const out = { outer: h('pane-outer'), cell: h('pane-cell'), inner: h('pane-inner'), log: h('pane-log'), scrolls: log.scrollHeight > log.clientHeight };
+      host.remove();
+      return out;
+    });
+    expect(sizes.outer).toBe(480);
+    expect(sizes.inner).toBe(sizes.cell);
+    expect(sizes.log).toBeLessThan(sizes.inner - 32);
+    expect(sizes.log).toBeGreaterThan(sizes.inner - 64);
+    expect(sizes.scrolls).toBe(true);
+  });
+
   test('skip link: out of sight until it has focus, then the first thing on the page, at a control\'s height', async () => {
     const box = () => page.evaluate(() => { const r = document.getElementById('skip')!.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top) }; });
     expect((await box()).w).toBeLessThanOrEqual(1);
