@@ -315,6 +315,8 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 
 ### Fixes
 
+- A long URL, path or identifier in an alert wraps inside it. The alert's text column could grow to the word's width,
+  so an error that quoted a path ran past the alert's edge.
 - `followHeadings` (and so `pm-toc`) counts the page's `scroll-padding-top` in where a link lands its heading. On a
   page that keeps room for a sticky header that way, following a link to a section left the previous one marked.
 - A code block's bar and its "show all" row are a step off the code's own background (darker in light mode, lighter in

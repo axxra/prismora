@@ -457,6 +457,30 @@ describe('basics', () => {
     expect(sizes.scrolls).toBe(true);
   });
 
+  test('alert: a long URL or identifier wraps inside the alert, with or without an icon', async () => {
+    const sizes = await page.evaluate(() => {
+      const host = document.createElement('div');
+      host.style.inlineSize = '20rem';
+      const long = `http://localhost/${'segment/'.repeat(30)}file.tsx:10:360`;
+      host.innerHTML = `<div class="pm-alert" data-tone="danger" id="alert-plain"><p class="pm-alert-body">${long}</p></div>
+        <div class="pm-alert" data-tone="danger" id="alert-icon"><span class="pm-alert-icon">!</span><p class="pm-alert-title">Error</p><p class="pm-alert-body">${long}</p></div>`;
+      document.body.append(host);
+      const fits = (id: string) => {
+        const box = document.getElementById(id)!;
+        const body = box.querySelector('.pm-alert-body')!;
+        return { box: Math.round(box.getBoundingClientRect().width), body: Math.round(body.getBoundingClientRect().right - box.getBoundingClientRect().right), scroll: body.scrollWidth <= body.clientWidth };
+      };
+      const out = { plain: fits('alert-plain'), icon: fits('alert-icon') };
+      host.remove();
+      return out;
+    });
+    for (const fit of [sizes.plain, sizes.icon]) {
+      expect(fit.box).toBe(320);
+      expect(fit.body).toBeLessThan(0);
+      expect(fit.scroll).toBe(true);
+    }
+  });
+
   test('skip link: out of sight until it has focus, then the first thing on the page, at a control\'s height', async () => {
     const box = () => page.evaluate(() => { const r = document.getElementById('skip')!.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top) }; });
     expect((await box()).w).toBeLessThanOrEqual(1);
