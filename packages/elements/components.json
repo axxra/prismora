@@ -12462,6 +12462,10 @@
       ],
       "parts": [
         {
+          "name": "controls",
+          "description": "The field and the status line together, above the links (to keep them in sight as the links scroll)."
+        },
+        {
           "name": "input",
           "description": "The text field."
         },

@@ -74,6 +74,7 @@ const SEARCH = html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" 
  * that is drawn again (a framework, a client router) is filtered again at once.
  * @tag pm-nav-filter
  * @slot - The navigation: links in groups (`.pm-nav-group` with a `.pm-nav-heading`, `pm-nav-group`, `[role="group"]`).
+ * @csspart controls - The field and the status line together, above the links (to keep them in sight as the links scroll).
  * @csspart input - The text field.
  * @csspart status - The line under the field that says how many links are left.
  * @csspart clear - The button that empties the field when nothing matches.
@@ -278,7 +279,7 @@ export class PmNavFilter extends PmElement<PmNavFilterEvents> {
     const none = filtering && this._count === 0;
     const status = !filtering ? '' : none ? this.emptyLabel || 'No matches'
       : (this.countLabel || '{count} of {total}').replaceAll('{count}', String(this._count)).replaceAll('{total}', String(this._total));
-    return html`<div class="pm-nav-filter">
+    return html`<div class="pm-nav-filter" part="controls">
       <span class="pm-filter-field">
         ${SEARCH}
         <input class="pm-input" part="input" type="search" aria-label=${label} placeholder=${this.placeholder ?? label} .value=${live(this.value)}

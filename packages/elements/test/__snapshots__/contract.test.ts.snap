@@ -2044,6 +2044,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
     ],
     "parts": [
       "clear",
+      "controls",
       "input",
       "status",
     ],

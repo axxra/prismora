@@ -235,7 +235,8 @@
      The page list is a column from 50rem and the contents from 72rem; below that, `.pm-docs-open` (a button that opens
      the list in a .pm-drawer, say) shows instead, and the article leaves room under it for a floating one. Contents in
      a <pm-toc collapse="(width < 72rem)"> stay on narrower screens too, as one button above the article that opens
-     them (the eyebrow then gives way to the button's own label; with no script, the links show under it). The page list may sit in a <pm-nav-filter>.
+     them (the eyebrow then gives way to the button's own label; with no script, the links show under it). The page list
+     may sit in a <pm-nav-filter>, whose field then stays at the top of the column as the list scrolls.
      --pm-docs-top is where the asides stick (under a sticky header), --pm-docs-measure the article's width. The parts
      need not be its children: a framework's wrapper with display: contents (a layout's outlet) may stand between. */
   :where(.pm-docs) {
@@ -256,6 +257,10 @@
   }
   :where(.pm-docs-nav) > :where(.pm-select, select, pm-select, pm-combobox, .pm-field) {
     display: block; inline-size: 100%; margin-block-end: var(--pm-space-4);
+  }
+  /* A filter over the page list keeps its field in sight while the list scrolls under it. */
+  :where(.pm-docs-nav) :where(pm-nav-filter)::part(controls) {
+    position: sticky; inset-block-start: 0; z-index: 1; padding-block-end: var(--pm-space-2); background: var(--pm-sf-page);
   }
   @media (width < 50rem) {
     :where(.pm-docs):has(.pm-fab.pm-docs-open) { padding-block-end: calc(var(--pm-space-16) + var(--pm-space-8)); }
