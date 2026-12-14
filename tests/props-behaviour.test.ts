@@ -536,6 +536,17 @@ const CHECKS: Record<string, Check> = {
     await mount(page, `<pm-tree label="Files" filter="zzz">${items}</pm-tree>`);
     expect(await texts(page, '#probe pm-tree .pm-tree-empty')).toEqual(['No matches']);
   },
+  'pm-nav-filter.count-label': async (page) => {
+    const nav = '<nav class="pm-nav" aria-label="Guides"><a class="pm-nav-link" href="#a">Theming</a><a class="pm-nav-link" href="#b">Themes</a><a class="pm-nav-link" href="#c">Motion</a></nav>';
+    const status = async (extra: string) => {
+      await mount(page, `<pm-nav-filter label="Filter" ${extra}>${nav}</pm-nav-filter>`);
+      await page.locator('#probe pm-nav-filter input').fill('them');
+      await page.waitForFunction(() => document.querySelector('#probe pm-nav-filter')?.shadowRoot?.querySelector('[part="status"]')?.textContent?.trim());
+      return page.evaluate(() => document.querySelector('#probe pm-nav-filter')?.shadowRoot?.querySelector('[part="status"]')?.textContent?.trim());
+    };
+    expect(await status('count-label="{count} of {total} guides"')).toBe('2 of 3 guides');
+    expect(await status('')).toBe('2 of 3');
+  },
 
   'pm-data-table.rows-path': async (page) => {
     const got = await table(page, 'src="/probe-api/rows" rows-path="data.list"');

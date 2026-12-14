@@ -27,10 +27,10 @@ export const UNSEEN: [reason: string, attributes: string][] = [
     'button.type button.command button.commandfor button.popovertarget'],
   ['The id or address of something else the element works with.',
     'popover.for tooltip.for copy-button.for context-menu.menu back-to-top.target command-item.href'],
-  ['Shown at another moment than the picture is taken: after a copy, once something is drawn, while editing, after a failed submit, when a search finds nothing, with the next toast, while the tour runs, while refreshing, before the choices are opened, in what is shared.',
+  ['Shown at another moment than the picture is taken: after a copy, once something is drawn, while editing, after a failed submit, when a search finds nothing or while it narrows a list, with the next toast, while the tour runs, while refreshing, before the choices are opened, in what is shared.',
     `copy-button.copied-label signature.clear-label inline-edit.maxlength inline-edit.required inline-edit.save-label inline-edit.cancel-label form.no-summary form.summary-title combobox.empty-text command.empty-text tree.empty-text
      toaster.position toaster.max toaster.keep-position tour.steps tour.label share-button.share-title share-button.text share-button.url command-item.keywords
-     cookie-consent.customize-label pull-refresh.label`],
+     cookie-consent.customize-label pull-refresh.label nav-filter.count-label`],
   ['The value an element stands for (what is submitted, copied, or reported in an event), not something it draws.',
     'button.value checkbox.value switch.value copy-button.value command-item.value segment.value toggle.value tag.value tree-item.value list-item.value'],
   ['Which version of a snippet a code block shows, and the key it shares that choice under: the demo\'s first block holds one version (its second holds several and shows the switch), and a key shows on the other blocks of the page and on the next visit.',
