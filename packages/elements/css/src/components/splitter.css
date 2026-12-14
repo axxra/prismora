@@ -15,7 +15,9 @@
   /* One pane folded away: the other fills the box, with no separator. */
   :where(.pm-splitter[data-collapse]) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
   :where(.pm-splitter[data-collapse]) > :where([hidden]) { display: none; }
-  :where(.pm-splitter[data-flush]) { border: 0; background: none; }
+  /* No frame, so no corners or shadow either: rounded corners would cut into the content at the edge (a heading
+     flush with the top-left corner lost the top of its first letter). */
+  :where(.pm-splitter[data-flush]) { border: 0; background: none; border-radius: 0; box-shadow: none; }
   :where(.pm-splitter-bar) {
     --_hit: max(24px, var(--pm-touch-min-sm, 0px));
     margin-inline: calc((var(--_bar) - var(--_hit)) / 2);

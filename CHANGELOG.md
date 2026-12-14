@@ -353,6 +353,8 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   a frame, a log).
 
 ### Fixes
+- `<pm-splitter flush>` draws no corners or shadow either. It kept the surface radius and clipped to it, so content
+  flush with a corner lost a few pixels, such as the top of a heading's first letter.
 - Numbered steps (`.pm-site-steps`) in a split's copy column read top to bottom, one per row, instead of a row that
   left the last step alone. `.pm-grid[data-min="2xs"]` (6rem) fits rings and small figures, such as `.pm-score`, four
   to a row in a half-width card.
