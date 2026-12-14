@@ -2680,6 +2680,37 @@ describe('components', () => {
     expect(await got('pm-copy')).toBeTruthy();
   });
 
+  test('code block: a command (prompt, compact) draws its prompt, which is not copied, and puts Copy at the end of the line with no bar', async () => {
+    await page.evaluate(() => {
+      const box = document.createElement('div');
+      box.id = 'cb-cmd-box';
+      box.innerHTML = '<pm-code-block id="cb-cmd" compact prompt="$" language="shell">npm create acme</pm-code-block>';
+      document.body.append(box);
+    });
+    await page.waitForFunction(() => document.getElementById('cb-cmd')?.shadowRoot?.querySelector('pre'));
+    const shape = await page.evaluate(() => {
+      const r = document.getElementById('cb-cmd')!.shadowRoot!;
+      const line = r.querySelector('.pm-code-line')!;
+      const pre = r.querySelector('pre')!.getBoundingClientRect();
+      const copy = r.querySelector('[part="copy"]')!.getBoundingClientRect();
+      return {
+        bar: !!r.querySelector('.pm-code-bar'),
+        prompt: getComputedStyle(line, '::before').content,
+        text: line.textContent,
+        copyBeside: copy.left >= pre.right - 1 && Math.abs(copy.top + copy.height / 2 - (pre.top + pre.height / 2)) < 2,
+        label: r.querySelector('pre')!.getAttribute('aria-label'),
+      };
+    });
+    expect(shape.bar).toBe(false);
+    expect(shape.prompt).toContain('$');
+    expect(shape.text).toBe('npm create acme');
+    expect(shape.copyBeside).toBe(true);
+    expect(shape.label).toBe('Command');
+    await page.evaluate(() => (document.getElementById('cb-cmd')!.shadowRoot!.querySelector('[part="copy"]') as HTMLElement).click());
+    await eventually(async () => expect(await clipboardText(page)).toBe('npm create acme'));
+    await page.evaluate(() => document.getElementById('cb-cmd-box')!.remove());
+  });
+
   test('code block: Shiki\'s two themes (light and dark as custom properties) show the colours of the mode in use', async () => {
     const colours = () => page.evaluate(() => ['cb-shiki', 'cb-shiki-class'].map((id) => getComputedStyle(document.querySelector(`#${id} .tok`)!).color));
     await page.evaluate(async () => {

@@ -16,6 +16,8 @@
     overflow: auto; overscroll-behavior: contain; max-block-size: var(--pm-scroll-height, 20rem);
     scrollbar-width: thin; scrollbar-color: var(--pm-color-border-strong) transparent;
   }
+  /* A pane's body that scrolls takes the height the pane leaves it, not the default cap. */
+  :where(.pm-pane > .pm-scroll-area.pm-pane-body) { max-block-size: none; }
   :where(.pm-scroll-area[data-fade]) {
     @supports (animation-timeline: scroll()) {
       mask-image: linear-gradient(to bottom, transparent, #000 var(--_top, 0px), #000 calc(100% - var(--_bottom, 1.5rem)), transparent);

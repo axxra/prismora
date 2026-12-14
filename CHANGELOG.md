@@ -148,6 +148,22 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   which cost an app more than it saved.
 
 ### Elements
+- A command is a code block: `pm-code-block`'s `prompt="$"` draws a prompt before each line, never copied or selected,
+  and `compact` leaves the bar out for a line or two, with Copy at the end of the code, in the block's well and corners.
+  An install command under a headline and the code blocks of a page are then one component.
+- `.pm-choice-grid` takes `data-columns="2"` to `"4"` (at most that many columns, so the cards fill even rows) and
+  `data-panels`: the element after each card goes under all of them and shows while that card is checked, with no
+  script, for a choice that shows what it picks (a host's config, a plan's terms).
+- `.pm-card-media` holding an illustration (an inline `<svg>`) draws it flush with the card's edges on a step of the
+  card's surface, lit from below in the card's tone: an illustrated card has one frame.
+- A `.pm-scroll-area` that is a pane's body (`.pm-pane > .pm-pane-body`) takes the height the pane leaves it, with no
+  `--pm-scroll-height` to set. `pm-context-menu` no longer writes a `style` attribute: its region is a block from the
+  stylesheet.
+- The sentence of a `.pm-feature`, a `.pm-site-steps` step and a `.pm-site-points` point, and the labels of
+  `.pm-facts`, are body text (they were the small size): the one text a feature or a step has reads as the page's
+  text, set apart by its muted colour and leading, and a row of facts under a headline is legible.
+- Two `.pm-site-section`s in a row share the space between them (one section space, where there were two), so the
+  rhythm down a landing page is even.
 - `pm-splitter`'s `collapse="start | end"` folds one pane away while the other fills the box, with no separator (a
   panel the reader closes, one pane at a time on a narrow screen); the folded pane stays in the document and keeps its
   state. `flush` draws no frame, for a split view that fills a window or sits in another's pane.

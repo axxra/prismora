@@ -28,6 +28,10 @@ export interface CodeBlockProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   variant?: string;
   /** A key shared by blocks that show the same choice of variant, kept across pages and visits ("code-lang"). */
   sync?: string;
+  /** A prompt drawn before each line of a command (`$`, `>`, `PS>`): shown, never copied or selected. For code given as text. */
+  prompt?: string;
+  /** No bar: a snippet of a line or two, with Copy at the end of the code (an install command under a headline). */
+  compact?: boolean;
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */

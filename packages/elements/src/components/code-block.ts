@@ -45,12 +45,16 @@ const VARIANT_EVENT = 'pm-code-variant';
  * `sync="key"` every block of that key shows the same choice: on the page, on the next page and the next visit (it is
  * kept in `localStorage`), and before first paint when `codeVariantScript` from `@prismora/elements/utils` is in the
  * page's `<head>`. Without JavaScript the first version shows.
+ *
+ * A command to run is a code block too: `prompt="$"` draws a prompt before each line (it is not copied, nor selected
+ * with the line), and `compact` leaves the bar out for a snippet of a line or two, with Copy at the end of the code.
  * @tag pm-code-block
  * @slot - The code, as text (used when `code` is not set), or a `<pre>` of code highlighted elsewhere, shown as it is, or several `<pre data-variant>`, one shown at a time.
  * @slot actions - Buttons of your own in the bar, before Wrap and Copy (run, open in a playground).
  * @fires pm-copy - The code was copied.
  * @fires pm-change - The reader chose another variant (not fired in the other blocks that follow it with `sync`).
  * @example <pm-code-block label="install" language="shell">npm install @prismora/elements</pm-code-block>
+ * @example <pm-code-block compact prompt="$" language="shell">npm create acme@latest</pm-code-block>
  * @example <pm-code-block sync="pm"><pre data-variant="npm">npm install @prismora/elements</pre><pre data-variant="bun">bun add @prismora/elements</pre></pm-code-block>
  */
 export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
@@ -60,12 +64,13 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
 ::slotted(pre) { margin: 0; padding: var(--pm-space-4); overflow: auto; tab-size: 2; font-family: var(--pm-font-mono); font-size: var(--pm-font-size-sm); line-height: 1.6; }
 ::slotted(pre:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
 [data-wrap] ::slotted(pre) { white-space: pre-wrap; overflow-wrap: anywhere; }
+[data-compact] ::slotted(pre) { padding-block: var(--pm-space-3); }
 ::slotted(pre[hidden]) { display: none; }
 [data-collapsed] ::slotted(pre) { max-block-size: var(--_max, 20rem); overflow: hidden; mask-image: linear-gradient(#000 70%, transparent); }`];
   static override properties: PropertyDeclarations = {
     code: {}, language: {}, label: {}, lineNumbers: { type: Boolean, attribute: 'line-numbers' }, wrap: { type: Boolean, reflect: true },
     maxLines: { type: Number, attribute: 'max-lines' }, hideCopy: { type: Boolean, attribute: 'hide-copy' }, hideWrap: { type: Boolean, attribute: 'hide-wrap' },
-    variant: { reflect: true }, sync: {},
+    variant: { reflect: true }, sync: {}, prompt: {}, compact: { type: Boolean, reflect: true },
     _copied: { state: true }, _open: { state: true }, _text: { state: true }, _pre: { state: true }, _variants: { state: true },
   };
   /** The code to show. When not set, the element's text content is used. */
@@ -88,6 +93,10 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
   declare variant?: string | undefined;
   /** A key shared by blocks that show the same choice of variant, kept across pages and visits ("code-lang"). */
   declare sync?: string | undefined;
+  /** A prompt drawn before each line of a command (`$`, `>`, `PS>`): shown, never copied or selected. For code given as text. */
+  declare prompt?: string | undefined;
+  /** No bar: a snippet of a line or two, with Copy at the end of the code (an install command under a headline). */
+  declare compact: boolean;
   declare _variants: Variant[];
   declare _copied: boolean;
   declare _open: boolean;
@@ -97,7 +106,7 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
   #timer = 0;
   #observer?: MutationObserver | undefined;
 
-  constructor() { super(); this.lineNumbers = false; this.wrap = false; this.hideCopy = false; this.hideWrap = false; this._copied = false; this._open = false; this._text = ''; this._pre = false; this._variants = []; }
+  constructor() { super(); this.lineNumbers = false; this.wrap = false; this.hideCopy = false; this.hideWrap = false; this.compact = false; this._copied = false; this._open = false; this._text = ''; this._pre = false; this._variants = []; }
 
   override connectedCallback() {
     super.connectedCallback();
@@ -193,19 +202,23 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
     const own = !this._pre || this.code !== undefined;
     const marked = own ? highlight(code, lang) : '';
     // Line numbers need one element per line; tokens never span lines except comments and strings, which are re-wrapped.
-    const body = this.lineNumbers ? marked.split('\n').map((l) => `<span class="pm-code-line">${l}</span>`).join('\n') : marked;
+    // A prompt is drawn by the line's ::before, from an attribute: it is not text, so it is never copied or selected.
+    const prompt = this.prompt ? ` data-prompt="${this.prompt.replace(/[&"<]/g, (c) => `&#${c.charCodeAt(0)};`)}"` : '';
+    const body = this.lineNumbers || prompt ? marked.split('\n').map((l) => `<span class="pm-code-line"${prompt}>${l}</span>`).join('\n') : marked;
     const shown = this.#shown();
     const title = shown?.label ?? this.label ?? LANG_LABEL[lang] ?? '';
-    return html`<div class="pm-code" part="base" ?data-wrap=${this.wrap} ?data-lines=${this.lineNumbers} ?data-collapsed=${collapsed}
+    const copy = this.hideCopy ? nothing : html`<button type="button" class="pm-code-btn" part="copy" @click=${() => this.copy()}>${this._copied ? 'Copied' : 'Copy'}<span class="pm-visually-hidden"> ${this.prompt ? 'command' : 'code'}</span></button>`;
+    return html`<div class="pm-code" part="base" ?data-wrap=${this.wrap} ?data-lines=${this.lineNumbers} ?data-collapsed=${collapsed} ?data-compact=${this.compact}
       style=${long ? `--_max: ${this.maxLines! * 1.6 + 2}em` : nothing}>
-      ${html`<div class="pm-code-bar" part="bar">
+      ${this.compact ? nothing : html`<div class="pm-code-bar" part="bar">
         <span class="pm-code-label">${title}</span>
         ${this._variants.length ? html`<span class="pm-code-switch" part="switch" role="group" aria-label="Show as">${this._variants.map((v) => html`<button type="button" aria-pressed=${String(v === shown)} @click=${() => this.choose(v.name)}>${v.text}</button>`)}</span>` : nothing}
         <slot name="actions"></slot>
         ${this.hideWrap ? nothing : html`<button type="button" class="pm-code-btn" part="wrap" aria-pressed=${String(this.wrap)} title="Wrap long lines" @click=${() => { this.wrap = !this.wrap; }}>Wrap</button>`}
-        ${this.hideCopy ? nothing : html`<button type="button" class="pm-code-btn" part="copy" @click=${() => this.copy()}>${this._copied ? 'Copied' : 'Copy'}<span class="pm-visually-hidden"> code</span></button>`}
+        ${copy}
       </div>`}
-      ${own ? html`<pre part="pre" tabindex="0" aria-label=${this.label ? `Code: ${this.label}` : 'Code'}><code>${unsafeHTML(body)}</code></pre>` : html`<slot></slot>`}
+      ${own ? html`<pre part="pre" tabindex="0" aria-label=${this.label ? `Code: ${this.label}` : this.prompt ? 'Command' : 'Code'}><code>${unsafeHTML(body)}</code></pre>` : html`<slot></slot>`}
+      ${this.compact ? copy : nothing}
       ${long ? html`<button type="button" class="pm-code-btn pm-code-more" aria-expanded=${String(this._open)} @click=${() => (this._open = !this._open)}>${this._open ? 'Show less' : `Show all ${lines.length} lines`}</button>` : nothing}
       <span class="pm-visually-hidden" aria-live="polite">${this._copied ? 'Copied' : ''}</span>
     </div>`;

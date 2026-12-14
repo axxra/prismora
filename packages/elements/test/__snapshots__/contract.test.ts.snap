@@ -723,6 +723,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
   "pm-code-block": {
     "attributes": [
       "code: string",
+      "compact: boolean",
       "density: compact | comfortable | spacious",
       "elevation: 0 | 1 | 2 | 3 | 4 | 5",
       "hide-copy: boolean",
@@ -732,6 +733,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "line-numbers: boolean",
       "max-lines: number",
       "motion: none | reduced | full",
+      "prompt: string",
       "radius: none | sharp | rounded | soft | pill",
       "surface: flat | outline | gradient | glass | neumorphic",
       "sync: string",

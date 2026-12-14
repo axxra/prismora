@@ -87,7 +87,25 @@
     & > :where(input) { margin-block-start: 0.15em; }
     @media (forced-colors: active) { &:has(:checked) { border-color: Highlight; box-shadow: inset 0 0 0 1px Highlight; } }
   }
-  :where(.pm-choice-grid) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--pm-space-2); }
+  :where(.pm-choice-grid) {
+    --_gap: var(--pm-space-2);
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--_gap);
+    /* data-columns="2" to "4": at most that many columns, as many as fit (each at least --pm-choice-min, 9rem), so a
+       set of choices fills even rows instead of leaving one card on a row of its own. */
+    &:where([data-columns]) {
+      --_cols: 2;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, max(var(--pm-choice-min, 9rem), (100% - (var(--_cols) - 1) * var(--_gap)) / var(--_cols))), 1fr));
+    }
+    &:where([data-columns="3"]) { --_cols: 3; }
+    &:where([data-columns="4"]) { --_cols: 4; }
+    /* data-panels: each card is followed by its panel (what the choice shows: a config, a price, a form). The panels
+       go under every card, full width, and the checked card's shows, with no script. */
+    &:where([data-panels]) {
+      & > :where(:not(.pm-check-label)) { grid-column: 1 / -1; }
+      & > :where(.pm-check-label + :not(.pm-check-label)) { display: none; order: 1; margin-block-start: var(--pm-space-2); }
+      & > :where(.pm-check-label:has(:checked) + :not(.pm-check-label)) { display: block; }
+    }
+  }
 
   /* ---------- Form error summary ---------- */
   :where(.pm-form-summary) {

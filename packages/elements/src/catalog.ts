@@ -175,7 +175,12 @@ export const CATALOG: CatalogEntry[] = [
 </pm-card>
 <pm-card interactive heading="Team plan" description="Everything in Pro, for up to 20 people." style="inline-size: min(100%, 20rem)">
   <p>Shared workspaces, SSO and priority support. <a href="/docs">Compare plans</a></p>
-</pm-card>` },
+</pm-card>
+<article class="pm-card" data-tone="info" style="inline-size: min(100%, 20rem)">
+  <div class="pm-card-media"><svg viewBox="0 0 200 88" aria-hidden="true"><rect x="40" y="14" width="120" height="60" rx="8" fill="var(--pm-sf-bg)" stroke="var(--pm-sf-border)"/><rect x="54" y="28" width="52" height="8" rx="4" fill="var(--pm-tone-solid)"/><rect x="54" y="44" width="90" height="6" rx="3" fill="var(--pm-color-border)"/><rect x="54" y="56" width="70" height="6" rx="3" fill="var(--pm-color-border)"/></svg></div>
+  <h3 class="pm-card-title">An illustrated card</h3>
+  <p class="pm-muted">The drawing sits flush on a step of the card, lit in its tone: one frame.</p>
+</article>` },
   { tag: 'pm-badge', category: 'Display', playground: ['variant', 'tone', 'size', 'dot'],
     demo: `<pm-badge>New</pm-badge>
 <pm-badge tone="success" dot>Online</pm-badge>
@@ -642,7 +647,7 @@ export const CATALOG: CatalogEntry[] = [
   { tag: 'pm-share-button', category: 'Actions', playground: ['variant', 'icon-only', 'disabled'],
     demo: `<pm-share-button share-title="Prismora" text="One seed, every theme." url="${SITE_URL}"></pm-share-button>
 <pm-share-button icon-only variant="ghost" label="Share this page"></pm-share-button>` },
-  { tag: 'pm-code-block', category: 'Display', playground: ['line-numbers', 'wrap', 'hide-copy', 'hide-wrap'],
+  { tag: 'pm-code-block', category: 'Display', playground: ['line-numbers', 'wrap', 'hide-copy', 'hide-wrap', 'compact'],
     demo: `<pm-code-block label="theme.ts" line-numbers style="inline-size: min(100%, 34rem)">import { defineTheme } from '@prismora/elements/theme';
 
 // One seed colour makes the whole palette.
@@ -652,6 +657,7 @@ export default defineTheme({
   radius: 12,
 });</pm-code-block>
 <pm-code-block label="Install" sync="package-manager" hide-wrap style="inline-size: min(100%, 34rem)"><pre data-variant="npm">npm install @prismora/elements</pre><pre data-variant="pnpm">pnpm add @prismora/elements</pre><pre data-variant="bun">bun add @prismora/elements</pre><button slot="actions" type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="xs">Run</button></pm-code-block>
+<pm-code-block compact prompt="$" language="shell" style="inline-size: min(100%, 34rem)">npm create acme@latest</pm-code-block>
 <pm-code-block label="Highlighted at build time" style="inline-size: min(100%, 34rem)"><pre><code><span style="color: color-mix(in oklab, var(--pm-color-accent-text) 78%, var(--pm-color-fg))">import</span> { defineTheme } <span style="color: color-mix(in oklab, var(--pm-color-accent-text) 78%, var(--pm-color-fg))">from</span> <span style="color: color-mix(in oklab, var(--pm-color-success-text) 78%, var(--pm-color-fg))">'@prismora/elements/theme'</span>;</code></pre></pm-code-block>` },
   { tag: 'pm-qr-code', category: 'Display', playground: ['size', 'error-correction'],
     demo: `<pm-qr-code value="${SITE_URL}" label="Open ${new URL(SITE_URL).host}">${new URL(SITE_URL).host}</pm-qr-code>` },

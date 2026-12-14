@@ -22,6 +22,8 @@ export const CodeBlock = /* @__PURE__ */ defineComponent({
     hideWrap: { type: Boolean as PropType<boolean>, default: undefined },
     variant: { type: String as PropType<string>, default: undefined },
     sync: { type: String as PropType<string>, default: undefined },
+    prompt: { type: String as PropType<string>, default: undefined },
+    compact: { type: Boolean as PropType<boolean>, default: undefined },
     tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
     surface: { type: String as PropType<'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic'>, default: undefined },
     radius: { type: String as PropType<'none' | 'sharp' | 'rounded' | 'soft' | 'pill'>, default: undefined },

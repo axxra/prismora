@@ -33,6 +33,13 @@
       corner-shape: inherit;
       overflow: hidden;
       & > :where(img, video) { inline-size: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+      /* An illustration (an inline svg) is drawn on a step of the card's surface, lit from below in the card's tone
+         (data-tone on the card): one frame, the card's, and no second border inside it. */
+      &:where(:has(> svg)) {
+        padding: var(--pm-space-3);
+        background: radial-gradient(circle at 50% 120%, var(--pm-tone-soft, var(--pm-color-accent-soft)), transparent 70%), var(--pm-sf-subtle);
+        & > :where(svg) { display: block; inline-size: 100%; block-size: auto; overflow: visible; }
+      }
     }
   }
   /* data-size="sm": less padding, the same corners. For cards that are one line or a link in a list (a pager, the

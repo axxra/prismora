@@ -17,6 +17,8 @@
     hideWrap?: boolean;
     variant?: string;
     sync?: string;
+    prompt?: string;
+    compact?: boolean;
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
     surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
     radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';

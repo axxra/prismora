@@ -343,8 +343,7 @@
     :where(.pm-result) :where(.pm-result-code),
     :where(.pm-collapsible[data-preview]) :where(.pm-collapsible-trigger), .pm-consent,
     :where(.pm-kanban) :where(.pm-kanban-heading), .pm-kanban-card, :where(.pm-site-nav) :where(a),
-    :where(.pm-site-points) > :where(li) > :where(p), .pm-announce, .pm-shell-command, .pm-facts, .pm-toc,
-    :where(.pm-feature) :where(p), :where(.pm-site-steps) :where(p), :where(.pm-stats) :where(dt),
+    .pm-announce, .pm-shell-command, .pm-toc, :where(.pm-stats) :where(dt),
     :where(.pm-quote) :where(figcaption), .pm-site-footer, :where(:root[data-busy]:not([data-busy=""]))::after,
     :where(.pm-ai-figure > figcaption), .pm-notify-item-title, .pm-notify-body,
     .pm-crop-zoom) { font-size: var(--pm-font-size-sm); }

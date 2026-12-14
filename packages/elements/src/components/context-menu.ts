@@ -32,7 +32,6 @@ export class PmContextMenu extends SafeHTMLElement<PmContextMenuEvents> {
   #timer?: ReturnType<typeof setTimeout> | undefined;
   #returnFocus?: HTMLElement | null | undefined;
   connectedCallback() {
-    this.style.display ||= 'block';
     this.addEventListener('contextmenu', this.#onContext);
     this.addEventListener('keydown', this.#onKey);
     this.addEventListener('pointerdown', this.#onDown);

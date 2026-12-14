@@ -168,6 +168,30 @@ describe('one look everywhere', () => {
     await page.setViewportSize({ width: 1280, height: 900 });
   });
 
+  test('choice cards: data-columns fills even rows, and data-panels shows the checked card\'s panel under every card', async () => {
+    const card = (v: string, checked = false) => `<label class="pm-check-label" data-card><input type="radio" class="pm-radio" name="c" value="${v}"${checked ? ' checked' : ''}><span>${v}</span></label><div id="panel-${v}">Panel ${v}</div>`;
+    const draw = async (width: number) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.setContent(`<!doctype html><html lang="en"><head><link rel="stylesheet" href="http://localhost:${repo.port}/packages/elements/css/dist/prismora.css"></head>
+        <body style="margin: 0"><main class="pm-container">
+          <fieldset class="pm-choice-grid" id="g" data-columns="4" data-panels>${['a', 'b', 'c', 'd', 'e', 'f'].map((v) => card(v, v === 'b')).join('')}</fieldset>
+        </main></body></html>`, { waitUntil: 'load' });
+      return page.evaluate(() => {
+        const cards = [...document.querySelectorAll('#g > label')];
+        const shown = [...document.querySelectorAll('#g > div')].filter((d) => getComputedStyle(d).display !== 'none').map((d) => d.id);
+        const lastCard = Math.max(...cards.map((c) => c.getBoundingClientRect().bottom));
+        const panel = document.getElementById('panel-b')!.getBoundingClientRect();
+        return { columns: new Set(cards.map((c) => Math.round(c.getBoundingClientRect().left))).size, shown, under: panel.top >= lastCard, full: Math.round(panel.width) === Math.round(document.getElementById('g')!.clientWidth - Number.parseFloat(getComputedStyle(document.getElementById('g')!).paddingInlineStart) - Number.parseFloat(getComputedStyle(document.getElementById('g')!).paddingInlineEnd)) };
+      });
+    };
+    const wide = await draw(1280);
+    expect(wide).toEqual({ columns: 4, shown: ['panel-b'], under: true, full: true });
+    await page.click('#g > label:nth-of-type(5)');
+    expect(await page.evaluate(() => [...document.querySelectorAll('#g > div')].filter((d) => getComputedStyle(d).display !== 'none').map((d) => d.id))).toEqual(['panel-e']);
+    expect((await draw(390)).columns).toBe(2);
+    await page.setViewportSize({ width: 1280, height: 900 });
+  });
+
   test('loading shapes, line lengths, small grids and the svg icon take their sizes from the tokens', async () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.setContent(`<!doctype html><html lang="en"><head><link rel="stylesheet" href="http://localhost:${repo.port}/packages/elements/css/dist/prismora.css"></head>

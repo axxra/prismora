@@ -58,6 +58,15 @@
       display: block; inline-size: 100%; min-block-size: 2.25rem; border-radius: 0;
       border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-border); background: var(--_bar);
     }
+    /* Compact: no bar, the code and Copy on one row (a command under a headline, a one-line config). Less room above
+       and below the lines, so it sits in a row of buttons as a control does; the well and corners stay the block's. */
+    &:where([data-compact]) {
+      grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+      & :where(pre) { padding-block: var(--pm-space-3); scrollbar-width: none; }
+      & > :where(.pm-code-btn) { margin-inline-end: var(--pm-space-2); }
+    }
+    /* A prompt before each line of a command: drawn, so it is neither copied nor selected with the line. */
+    & :where([data-prompt])::before { content: attr(data-prompt) " "; content: attr(data-prompt) " " / ""; color: var(--pm-color-accent-text); user-select: none; }
     /* Line numbers: one counter per line, kept out of selection and copying. */
     &:where([data-lines]) :where(.pm-code-line) { counter-increment: pm-line; }
     &:where([data-lines]) :where(code) { counter-reset: pm-line; }

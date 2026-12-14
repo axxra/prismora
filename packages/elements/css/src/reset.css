@@ -22,6 +22,9 @@
     background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); color: var(--pm-color-fg);
     font-family: var(--pm-font-mono); font-size: var(--pm-font-size-sm); white-space: pre;
   }
+  /* A compact block has no bar: the room it keeps is for Copy at the end of the line, and its prompt is drawn already. */
+  :where(pm-code-block[compact]):not(:defined) { padding: var(--pm-space-3) calc(var(--pm-space-2) * 2 + 3.25rem) var(--pm-space-3) var(--pm-space-4); overflow: hidden; }
+  :where(pm-code-block[compact][prompt]):not(:defined)::before { content: attr(prompt) " "; color: var(--pm-color-accent-text); }
   /* Code highlighted elsewhere is its own <pre>: where the lines are, without the browser's margins around it. */
   :where(pm-code-block):not(:defined) > :where(pre) { margin: 0; }
   /* A copy button draws its button in its shadow root: until it is defined it holds the box of that button (an icon
@@ -124,6 +127,8 @@
      script there is no field, and no room for one. A table of contents with `collapse` keeps its links in view
      until it is defined, so a page without script still has them. */
   :where(pm-nav-filter) { display: block; }
+  /* A context menu's region is a block, from the stylesheet: no style attribute for a page's own rules to fight. */
+  :where(pm-context-menu) { display: block; }
   @media (scripting: enabled) {
     :where(pm-nav-filter):not(:defined) { padding-block-start: calc(var(--pm-control-height-md) + var(--pm-space-3)); }
   }

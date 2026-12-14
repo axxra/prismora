@@ -951,6 +951,8 @@ declare module 'solid-js' {
         'hide-wrap'?: boolean;
         'variant'?: string;
         'sync'?: string;
+        'prompt'?: string;
+        'compact'?: boolean;
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -967,6 +969,8 @@ declare module 'solid-js' {
         'prop:hideWrap'?: boolean;
         'prop:variant'?: string;
         'prop:sync'?: string;
+        'prop:prompt'?: string;
+        'prop:compact'?: boolean;
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -5323,6 +5327,8 @@ declare module '@solidjs/web/jsx-runtime' {
         'hide-wrap'?: boolean;
         'variant'?: string;
         'sync'?: string;
+        'prompt'?: string;
+        'compact'?: boolean;
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -5339,6 +5345,8 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:hideWrap'?: boolean;
         'prop:variant'?: string;
         'prop:sync'?: string;
+        'prop:prompt'?: string;
+        'prop:compact'?: boolean;
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
