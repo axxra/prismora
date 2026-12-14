@@ -45,7 +45,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // expand) +0.7; the transition choices moved to their own sheet (components/transition.css), so they are not here.
   // Then the focus ring as a parameter (its width and gap, one rule) and the page-level helpers moved here from the
   // utilities every element carries. Measured: 13.77 KB before, 15.34 with them.
-  ['packages/elements/css/dist/foundation.css', 15.2], // -0.2 (Unreleased): Lightning CSS minifies what ships. +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
+  // +0.3 (Unreleased): the keyframes more than one sheet uses (spin, the page change's) live in motion.css, part of the
+  // foundation, so a page with only the foundation animates. Measured: 15.5 KB.
+  ['packages/elements/css/dist/foundation.css', 15.5], // -0.2 (Unreleased): Lightning CSS minifies what ships. +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
   // +0.4 KB (0.2.0): style controls. Shadows, glass, gradient and neumorphic surfaces are no longer fixed values: each
   // is worked out from the light direction, shadow depth, softness, strength and colour, and the surface's own
   // controls (packages/elements/src/theme/controls.ts), and worked out again wherever a surface is set.
@@ -135,7 +137,10 @@ const BUDGETS: [file: string, kb: number][] = [
   // copies in 49 sheets +0.5. Measured: 45.57 KB before, 52.79 with them.
   // The page shell, page changes, the busy state, the docs article's rhythm, the empty table header and the xs art
   // tile came in at +0.4 (Unreleased); Lightning CSS minifying what ships took 0.4 off. Measured: 52.70 KB.
-  ['packages/elements/css/dist/prismora.css', 52.8],
+  // +0.6 (Unreleased): pm-toc's and pm-nav-filter's rules (the contents' indicator and disclosure, the filter's field,
+  // count and sticky place in a docs navigation), the combobox's link options before definition and the shared keyframes
+  // moved to the foundation. Measured: 53.4 KB.
+  ['packages/elements/css/dist/prismora.css', 53.4],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -174,7 +179,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // KB before, 38.07 with them.
   // +0.1 (Unreleased): the same command item description as prismora.css above. Measured: 38.09 KB before, 38.16 with it.
   // +6.5 (Unreleased): as prismora.css above, without the theme. Measured: 38.24 KB before, 44.65 now.
-  ['packages/elements/css/dist/core.css', 44.7],
+  // +0.6 (Unreleased): the same contents, page filter and link option rules as prismora.css above. Measured: 45.3 KB.
+  ['packages/elements/css/dist/core.css', 45.3],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/elements/css/dist/utilities.css', 3.1],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
@@ -254,7 +260,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // +10.9 (Unreleased): the site and docs patterns and the code block's variants +3.3, the parameters +1.1, the motion
   // vocabulary +2.2, transitions (src/transition.ts, the lifecycle events of every element that opens and closes, the
   // transition sheet carried by each of them, page changes) +4.3. Measured: 244.90 KB before, 255.76 with them.
-  ['packages/elements/dist/prismora.standalone.js', 255.8],
+  // +3.1 (Unreleased): two elements, pm-toc (the section being read, a disclosure below a width) and pm-nav-filter
+  // (narrows a navigation as you type, with its count and keys), and the combobox's link options. Measured: 258.9 KB.
+  ['packages/elements/dist/prismora.standalone.js', 258.9],
   // The theme controller without a bundler (dist/theme/browser.js): what a page that saves a visitor's choices loads.
   // -0.3 (Unreleased): it reads the parameters' numbers (theme/params.ts), not their labels and descriptions.
   // Measured: 4.01 KB before, 3.73 after.

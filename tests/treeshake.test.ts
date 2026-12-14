@@ -87,7 +87,8 @@ const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[]
   // same text updating the control.
   // +2.1 (Unreleased): the list's transition and lifecycle events, as the data table. Measured: 19.24 KB before, 21.34 after.
   // Unreleased: element sheets that leave the layer order to the foundation and carry no comments, the transition part loaded with the element (a lazy import() made Bun write a preload table into every app entry that reached it, which cost more than it saved). Measured with everything counted: 21.21 KB before, 21.02 after.
-  { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 21.1 }, // + server search (remote.ts, key mapping, retry); +0.1 for shared.ts (see elements-input); +0.25 for the wrapper's first-render fix (see react-button)
+  // +0.25 (Unreleased): links as options (a chosen one is followed, src/follow-link.ts). Measured: 21.32 KB.
+  { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 21.35 }, // + server search (remote.ts, key mapping, retry); +0.1 for shared.ts (see elements-input); +0.25 for the wrapper's first-render fix (see react-button)
 ];
 
 describe('tree-shaking (Vite production builds)', () => {
@@ -120,7 +121,8 @@ describe('tree-shaking (Vite production builds)', () => {
     // +1.5 (Unreleased): a toast moves by its transition and fires the lifecycle events (src/transition.ts) and carries the transition sheet, which toast() lacked without prismora.css. Measured: 5.61 KB before, 7.15 after.
     // the transition sheet, so it moves without prismora.css. Measured: 5.61 KB before, 7.41 with them.
     // Unreleased: element sheets that leave the layer order to the foundation and carry no comments, the transition part loaded with the element (a lazy import() made Bun write a preload table into every app entry that reached it, which cost more than it saved). Measured with everything counted: 7.08 KB before, 7.00 after.
-    expect(out.toast!.gzip / 1024).toBeLessThanOrEqual(7.0); // +0.1 for shared.ts: toasts, ids and phone mode are page-wide across copies
+    // +0.01 (Unreleased): the shared keyframes the transition sheet names now come from motion.css. Measured: 7.001 KB.
+    expect(out.toast!.gzip / 1024).toBeLessThanOrEqual(7.01); // +0.1 for shared.ts: toasts, ids and phone mode are page-wide across copies
   });
 
   test('importing one icon ships one icon', () => {
