@@ -15,6 +15,11 @@
     position: relative; display: grid; grid-template-columns: minmax(0, 1fr); min-inline-size: 0;
  overflow: hidden;
     background: var(--pm-sf-well); color: var(--_fg);
+    & :where(.pm-code-bar, .pm-code-more) {
+      /* Its muted text is a step stronger too: the page's muted colour is set for the page, and on the darker bar it
+         fell just under AA (4.46:1 in light mode). */
+      --_dim: color-mix(in oklab, var(--pm-color-fg-muted), var(--_fg) 25%);
+    }
     & :where(.pm-code-bar) {
       display: flex; align-items: center; gap: var(--pm-space-1); min-block-size: 2.25rem; padding-inline: var(--pm-space-4) var(--pm-space-2);
       border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border); background: var(--_bar);
