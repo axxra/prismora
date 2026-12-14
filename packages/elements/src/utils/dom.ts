@@ -169,7 +169,8 @@ export interface FollowHeadingsOptions {
 }
 /**
  * Mark the link of a table of contents (`.pm-toc`) whose section is being read: `aria-current="location"` on the
- * `a[href="#id"]` of the last heading scrolled up to where a link to it lands (its `scroll-margin-top`), the first one
+ * `a[href="#id"]` of the last heading scrolled up to where a link to it lands (the page's `scroll-padding-top` plus
+ * the heading's `scroll-margin-top`), the first one
  * before that, and the last one the page can show once it can scroll no further. Links to ids the page lacks are
  * left alone. It follows the page and any scrolling container the page sits in.
  */
@@ -183,7 +184,12 @@ export function followHeadings(toc: ParentNode, options: FollowHeadingsOptions =
     if (target) pairs.push({ link, target, margin: 0 });
   }
   if (!pairs.length) return noop;
-  const measure = () => { for (const p of pairs) p.margin = (Number.parseFloat(getComputedStyle(p.target).scrollMarginTop) || 0) + (options.offset ?? 0); };
+  // A link lands its heading below the page's scroll-padding-top (a sticky header's room) plus the heading's own
+  // scroll-margin-top: a heading scrolled there is the one being read.
+  const measure = () => {
+    const padding = Number.parseFloat(getComputedStyle(document.scrollingElement ?? document.documentElement).scrollPaddingTop) || 0;
+    for (const p of pairs) p.margin = padding + (Number.parseFloat(getComputedStyle(p.target).scrollMarginTop) || 0) + (options.offset ?? 0);
+  };
   let shown: Element | undefined;
   const mark = () => {
     frame = 0;

@@ -259,6 +259,18 @@ test('followHeadings: the link of the section being read is aria-current, by whe
   await page.evaluate(() => (window as unknown as { offToc: () => void }).offToc());
   await at(0);
   expect(await current()).toEqual(['Three:location']);
+  // The page's scroll-padding-top (room for a sticky header) is part of where a link lands.
+  await page.evaluate(() => {
+    document.documentElement.style.scrollPaddingTop = '80px';
+    (window as unknown as { offToc: () => void }).offToc = u.followHeadings(document.getElementById('toc')!);
+  });
+  await page.evaluate(() => document.getElementById('s2')!.scrollIntoView());
+  await at(await page.evaluate(() => scrollY));
+  expect(await current()).toEqual(['Two:location']);
+  await page.evaluate(() => {
+    (window as unknown as { offToc: () => void }).offToc();
+    document.documentElement.style.scrollPaddingTop = '';
+  });
   await page.evaluate(() => scrollTo(0, 0));
 });
 

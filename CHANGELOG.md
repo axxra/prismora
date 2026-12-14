@@ -312,6 +312,8 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 
 ### Fixes
 
+- `followHeadings` (and so `pm-toc`) counts the page's `scroll-padding-top` in where a link lands its heading. On a
+  page that keeps room for a sticky header that way, following a link to a section left the previous one marked.
 - The page change of `site.css` (`data-page-transition`) no longer draws the old page over the new one. Its keyframes
   were in `app.css`, so a page that imported `site.css` without `app.css` got no animation, and both pages showed at
   once. Keyframes more than one sheet uses now live in `motion.css`, part of the foundation, and an element's shadow
