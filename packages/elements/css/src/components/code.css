@@ -91,4 +91,20 @@
   :where(pm-code-block, .pm-code) :where(pre [style*="--shiki-light"], pre[style*="--shiki-light"]) {
     color: var(--shiki-light); color: light-dark(var(--shiki-light), var(--shiki-dark, var(--shiki-light)));
   }
+  /* Code highlighted at build time by Shiki's CSS-variables theme (createCssVariablesTheme, prefix `--shiki-`) names
+     each token by its role: the roles take the theme's colours, as the code block's own highlighting does, so the code
+     follows the palette, both colour modes and contrast, with no colours of its own. */
+  :where(pm-code-block, .pm-code) {
+    --shiki-foreground: var(--pm-color-fg);
+    --shiki-background: transparent;
+    --shiki-token-comment: var(--pm-color-fg-muted);
+    --shiki-token-punctuation: var(--pm-color-fg-muted);
+    --shiki-token-keyword: color-mix(in oklab, var(--pm-color-accent-text) 78%, var(--pm-color-fg));
+    --shiki-token-string: color-mix(in oklab, var(--pm-color-success-text) 78%, var(--pm-color-fg));
+    --shiki-token-string-expression: var(--shiki-token-string);
+    --shiki-token-constant: color-mix(in oklab, var(--pm-color-warning-text) 78%, var(--pm-color-fg));
+    --shiki-token-function: color-mix(in oklab, var(--pm-color-info-text) 78%, var(--pm-color-fg));
+    --shiki-token-parameter: color-mix(in oklab, var(--pm-color-secondary-text) 78%, var(--pm-color-fg));
+    --shiki-token-link: var(--pm-color-accent-text);
+  }
 }

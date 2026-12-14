@@ -2729,6 +2729,31 @@ describe('components', () => {
     await page.evaluate((m) => { if (m === null) document.documentElement.removeAttribute('data-mode'); else document.documentElement.setAttribute('data-mode', m); document.getElementById('cb-shiki-box')!.remove(); }, root);
   });
 
+  test('code block: Shiki\'s CSS-variables theme takes the theme\'s token colours, in both modes', async () => {
+    // createCssVariablesTheme writes `color: var(--shiki-token-keyword)` on spans: the block names those roles.
+    const read = () => page.evaluate(() => {
+      const probe = document.getElementById('cb-vars-probe')!;
+      const tok = (id: string) => getComputedStyle(document.querySelector(`#${id} .kw`)!).color;
+      return { block: tok('cb-vars'), cls: tok('cb-vars-class'), want: getComputedStyle(probe).color };
+    });
+    await page.evaluate(async () => {
+      const box = document.createElement('div');
+      box.id = 'cb-vars-box';
+      const pre = '<pre class="shiki" style="background-color:var(--shiki-background);color:var(--shiki-foreground)"><code><span class="line"><span class="kw" style="color:var(--shiki-token-keyword)">const</span> a = 1</span></code></pre>';
+      box.innerHTML = `<pm-code-block id="cb-vars">${pre}</pm-code-block><div class="pm-code" id="cb-vars-class">${pre}</div><span id="cb-vars-probe" style="color:color-mix(in oklab, var(--pm-color-accent-text) 78%, var(--pm-color-fg))">x</span>`;
+      document.body.append(box);
+      await (box.firstElementChild as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
+    });
+    const root = await page.evaluate(() => document.documentElement.getAttribute('data-mode'));
+    for (const mode of ['light', 'dark']) {
+      await page.evaluate((m) => document.documentElement.setAttribute('data-mode', m), mode);
+      const c = await read();
+      expect(c.block).toBe(c.want);
+      expect(c.cls).toBe(c.want);
+    }
+    await page.evaluate((m) => { if (m === null) document.documentElement.removeAttribute('data-mode'); else document.documentElement.setAttribute('data-mode', m); document.getElementById('cb-vars-box')!.remove(); }, root);
+  });
+
   test('code block: a <pre> highlighted elsewhere is shown as it is, with the bar, Wrap, max-lines and Copy of its text', async () => {
     // What a docs site's build writes (Shiki: colours on spans, light and dark as custom properties). Before, the
     // block showed only its text, highlighted again by its own highlighter, and the site's colours were lost.

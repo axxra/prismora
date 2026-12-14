@@ -29,6 +29,8 @@
   .pm-grid[data-min="sm"] { --pm-grid-min: 12rem; }
   .pm-grid[data-min="lg"] { --pm-grid-min: 20rem; }
   .pm-grid[data-fit] { grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--pm-grid-min, 16rem)), 1fr)); }
+  /* A list laid out as a grid, a stack or a cluster (cards, swatches, tags) is a list for assistive tech, not bullets. */
+  :where(ul, ol):where(.pm-grid, .pm-stack, .pm-cluster) { list-style: none; margin-block: 0; padding-inline-start: 0; }
   /* Form fields side by side while each has room (--pm-field-min, 11rem), one under the other when not. */
   .pm-field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--pm-field-min, 11rem)), 1fr)); gap: var(--pm-gap, var(--pm-space-4)); align-items: start; }
   /* Horizontal lane of fixed-width columns or cards (boards, carousels of cards); give it tabindex="0" and a label. */

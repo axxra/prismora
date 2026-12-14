@@ -192,6 +192,20 @@ describe('one look everywhere', () => {
     await page.setViewportSize({ width: 1280, height: 900 });
   });
 
+  test('a list laid out as a grid has no bullets or indent, and code in a linked card sits above the link', async () => {
+    await page.setContent(`<!doctype html><html lang="en"><head><link rel="stylesheet" href="http://localhost:${repo.port}/packages/elements/css/dist/prismora.css"></head>
+      <body style="margin: 0"><main class="pm-container">
+        <ul class="pm-grid" id="list"><li class="pm-card" id="card"><h3><a class="pm-card-link" href="#x">Card</a></h3><div class="pm-code" id="code"><pre>npm i</pre></div></li></ul>
+      </main></body></html>`, { waitUntil: 'load' });
+    const got = await page.evaluate(() => {
+      const list = getComputedStyle(document.getElementById('list')!);
+      const code = document.getElementById('code')!.getBoundingClientRect();
+      const hit = document.elementFromPoint(code.left + 4, code.top + code.height / 2);
+      return { style: list.listStyleType, indent: list.paddingInlineStart, margin: list.marginBlockStart, codeOnTop: Boolean(hit?.closest('#code')) };
+    });
+    expect(got).toEqual({ style: 'none', indent: '0px', margin: '0px', codeOnTop: true });
+  });
+
   test('loading shapes, line lengths, small grids and the svg icon take their sizes from the tokens', async () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.setContent(`<!doctype html><html lang="en"><head><link rel="stylesheet" href="http://localhost:${repo.port}/packages/elements/css/dist/prismora.css"></head>

@@ -47,7 +47,7 @@ in [`examples/`](examples). For scripts and agents, pass the answers as flags
 npm install @prismora/elements   # one package: elements, CSS, theme, and the React, Vue, Svelte, Solid and Angular wrappers
 ```
 ```js
-import '@prismora/elements/css/foundation.css';   // tokens, theme, base (≈15 KB gzip)
+import '@prismora/elements/css/foundation.css';   // tokens, theme, base (≈16 KB gzip)
 import '@prismora/elements/card';        // import only the elements you use;
 import '@prismora/elements/input';       // each brings its own CSS
 import '@prismora/elements/button';

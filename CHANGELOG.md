@@ -164,6 +164,13 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   text, set apart by its muted colour and leading, and a row of facts under a headline is legible.
 - Two `.pm-site-section`s in a row share the space between them (one section space, where there were two), so the
   rhythm down a landing page is even.
+- Code highlighted by Shiki's CSS-variables theme takes the theme's token colours in `pm-code-block` and `.pm-code`
+  (keywords in the accent, strings, constants, functions and parameters in their tones, comments muted): code
+  highlighted at build time follows the palette and both colour modes, like the block's own highlighting.
+- A `ul` or `ol` that is a `.pm-grid`, `.pm-stack` or `.pm-cluster` drops its bullets and indent: a grid of cards stays a
+  list for assistive tech.
+- In a card whose title link covers the card (`.pm-card-link`), a code block sits above the link like a button or a
+  field does: its code can be selected and copied.
 - `pm-splitter`'s `collapse="start | end"` folds one pane away while the other fills the box, with no separator (a
   panel the reader closes, one pane at a time on a narrow screen); the folded pane stays in the document and keeps its
   state. `flush` draws no frame, for a split view that fills a window or sits in another's pane.

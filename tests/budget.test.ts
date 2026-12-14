@@ -47,7 +47,10 @@ const BUDGETS: [file: string, kb: number][] = [
   // utilities every element carries. Measured: 13.77 KB before, 15.34 with them.
   // +0.3 (Unreleased): the keyframes more than one sheet uses (spin, the page change's) live in motion.css, part of the
   // foundation, so a page with only the foundation animates. Measured: 15.5 KB.
-  ['packages/elements/css/dist/foundation.css', 15.5], // -0.2 (Unreleased): Lightning CSS minifies what ships. +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
+  // +0.2 (Unreleased): commands as code blocks, choice cards with panels, illustrated card media, the section
+  // rhythm, Shiki's CSS-variables theme, list resets on grids and code above a card's link. Measured: 15.53 KB on
+  // af7da4b5 (already over the old budget), 15.63 with them.
+  ['packages/elements/css/dist/foundation.css', 15.7], // -0.2 (Unreleased): Lightning CSS minifies what ships. +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
   // +0.4 KB (0.2.0): style controls. Shadows, glass, gradient and neumorphic surfaces are no longer fixed values: each
   // is worked out from the light direction, shadow depth, softness, strength and colour, and the surface's own
   // controls (packages/elements/src/theme/controls.ts), and worked out again wherever a surface is set.
@@ -140,7 +143,10 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.6 (Unreleased): pm-toc's and pm-nav-filter's rules (the contents' indicator and disclosure, the filter's field,
   // count and sticky place in a docs navigation), the combobox's link options before definition and the shared keyframes
   // moved to the foundation. Measured: 53.4 KB.
-  ['packages/elements/css/dist/prismora.css', 53.4],
+  // +0.6 (Unreleased): commands as code blocks, choice cards with panels, illustrated card media, the section
+  // rhythm, Shiki's CSS-variables theme, list resets on grids and code above a card's link. Measured: 53.50 KB on
+  // af7da4b5 (already over the old budget), 53.96 with them.
+  ['packages/elements/css/dist/prismora.css', 54.0],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -182,7 +188,10 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.6 (Unreleased): the same contents, page filter and link option rules as prismora.css above. Measured: 45.3 KB.
   // +0.1 (Unreleased): the code block's bar a step off its background, with its muted labels a step stronger for AA
   // contrast on it. Measured: 45.3 KB before, 45.36 with it.
-  ['packages/elements/css/dist/core.css', 45.4],
+  // +0.5 (Unreleased): commands as code blocks, choice cards with panels, illustrated card media, the section
+  // rhythm, Shiki's CSS-variables theme, list resets on grids and code above a card's link. Measured: 45.43 KB on
+  // af7da4b5 (already over the old budget), 45.87 with them.
+  ['packages/elements/css/dist/core.css', 45.9],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/elements/css/dist/utilities.css', 3.1],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
@@ -267,7 +276,10 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.4 (Unreleased): controls inside pm-tree items (their clicks and keys), its label slot and data-reveal actions,
   // pm-menu skipping hidden entries, pm-context-menu's long-press click and kept focus, and the code block's bar.
   // Measured: 258.9 KB before, 259.31 with them.
-  ['packages/elements/dist/prismora.standalone.js', 259.3],
+  // +0.8 (Unreleased): commands as code blocks, choice cards with panels, illustrated card media, the section
+  // rhythm, Shiki's CSS-variables theme, list resets on grids and code above a card's link. Measured: 259.42 KB on
+  // af7da4b5 (already over the old budget), 260.02 with them.
+  ['packages/elements/dist/prismora.standalone.js', 260.1],
   // The theme controller without a bundler (dist/theme/browser.js): what a page that saves a visitor's choices loads.
   // -0.3 (Unreleased): it reads the parameters' numbers (theme/params.ts), not their labels and descriptions.
   // Measured: 4.01 KB before, 3.73 after.
