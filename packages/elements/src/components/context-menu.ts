@@ -8,7 +8,9 @@ export interface PmContextMenuEvents { 'pm-open': { x: number; y: number; target
 
 /**
  * Context menu: right-click (or long-press, Shift+F10, the Menu key) inside this element opens the `pm-menu`
- * referenced by `menu` at the pointer. The region itself stays fully interactive.
+ * referenced by `menu` at the pointer. The region itself stays fully interactive; the click a long press ends with
+ * does not reach it. `pm-open`'s `target` is what was pressed, so one menu can serve many items (set its entries
+ * before it opens: on `contextmenu`, `keydown` and `pointerdown` in the region, which reach the item first).
  * @attr {boolean} mobile - Native mobile pattern on phones: opens as a swipeable bottom sheet (inherits from ancestors such as `<html mobile>`; `mobile="false"` opts out).
  * @tag pm-context-menu
  * @attr {string} menu - id of the `pm-menu` to open.
@@ -90,7 +92,9 @@ export class PmContextMenu extends SafeHTMLElement<PmContextMenuEvents> {
       if ((e as ToggleEvent).newState !== 'closed') return;
       this.#unwatch?.();
       this.#shown = undefined;
-      if (refocus && this.#returnFocus && this.contains(this.#returnFocus) && !m.contains(document.activeElement)) this.#returnFocus.focus();
+      // Focus goes back where it was, unless the chosen action put it somewhere (an inline rename's field).
+      const now = document.activeElement;
+      if (refocus && this.#returnFocus && this.contains(this.#returnFocus) && (!now || now === document.body || m.contains(now))) this.#returnFocus.focus();
       this.dispatchEvent(new CustomEvent<PmContextMenuEvents['pm-close']>('pm-close', { bubbles: true, composed: true }));
     };
     m.addEventListener('toggle', closed);
@@ -115,12 +119,21 @@ export class PmContextMenu extends SafeHTMLElement<PmContextMenuEvents> {
       this.openAt(r.left + 8, r.top + Math.min(r.height, 32), e.target);
     }
   };
+  /**
+   * The finger that held the region down lifts after the menu opened: the click that release makes on the region (a
+   * row it would open, a link it would follow) is not the reader's. Clicks in the menu are left alone.
+   */
+  #swallowClick() {
+    const stop = (e: Event) => { if (e.target instanceof Node && this.contains(e.target)) { e.preventDefault(); e.stopPropagation(); } };
+    addEventListener('click', stop, { capture: true });
+    setTimeout(() => removeEventListener('click', stop, { capture: true }), 800);
+  }
   /** Long-press on touch. */
   #onDown = (e: PointerEvent) => {
     if (e.pointerType !== 'touch') return;
     clearTimeout(this.#timer);
     const cancel = () => { clearTimeout(this.#timer); removeEventListener('pointerup', cancel); removeEventListener('pointermove', cancel); };
-    this.#timer = setTimeout(() => { cancel(); this.openAt(e.clientX, e.clientY, e.target); }, 550);
+    this.#timer = setTimeout(() => { cancel(); this.openAt(e.clientX, e.clientY, e.target); this.#swallowClick(); }, 550);
     addEventListener('pointerup', cancel, { once: true });
     addEventListener('pointermove', cancel, { once: true });
   };

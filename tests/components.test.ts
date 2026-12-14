@@ -2031,6 +2031,49 @@ describe('components', () => {
     await page.keyboard.press('Escape');
   });
 
+  test('context menu: a long press opens it and its release does not click the region; an action keeps the focus it moves', async () => {
+    await page.evaluate(() => {
+      const w = window as unknown as { regionClicks: number };
+      w.regionClicks = 0;
+      document.getElementById('ctx-area')!.addEventListener('click', () => { w.regionClicks++; });
+    });
+    await page.evaluate(() => {
+      const area = document.getElementById('ctx-area')!;
+      const r = area.getBoundingClientRect();
+      area.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true, composed: true, clientX: r.left + 4, clientY: r.top + 4 }));
+    });
+    await eventually(async () => expect(await page.locator('#ctx-menu').evaluate((m) => m.matches(':popover-open'))).toBe(true));
+    // The finger lifts: the click it makes on the region is not the reader's.
+    await page.evaluate(() => document.getElementById('ctx-area')!.click());
+    expect(await page.evaluate(() => (window as unknown as { regionClicks: number }).regionClicks)).toBe(0);
+    // Choosing an entry that puts the focus in a field (an inline rename): the field keeps it once the menu closes.
+    await page.evaluate(() => {
+      const field = Object.assign(document.createElement('input'), { id: 'ctx-field' });
+      document.getElementById('ctx-area')!.append(field);
+      document.getElementById('ctx-menu')!.addEventListener('pm-select', () => field.focus(), { once: true });
+    });
+    await page.locator('#ctx-menu [role="menuitem"]').first().click();
+    await eventually(async () => expect(await page.locator('#ctx-menu').evaluate((m) => m.matches(':popover-open'))).toBe(false));
+    await page.waitForTimeout(50);
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('ctx-field');
+    // Later clicks on the region are its own again.
+    await page.waitForTimeout(800);
+    await page.evaluate(() => document.getElementById('ctx-area')!.click());
+    expect(await page.evaluate(() => (window as unknown as { regionClicks: number }).regionClicks)).toBe(1);
+    await page.evaluate(() => document.getElementById('ctx-field')!.remove());
+  });
+
+  test('menu: the keys skip hidden entries', async () => {
+    await page.evaluate(() => { document.querySelector<HTMLElement>('#ctx-menu [role="menuitem"]')!.hidden = true; });
+    await page.locator('#ctx-area').focus();
+    await page.keyboard.press('Shift+F10');
+    await eventually(async () => expect(await page.evaluate(() => document.activeElement?.textContent)).toBe('Delete'));
+    await page.keyboard.press('ArrowDown');
+    expect(await page.evaluate(() => document.activeElement?.textContent)).toBe('Delete');
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => { document.querySelector<HTMLElement>('#ctx-menu [role="menuitem"]')!.hidden = false; });
+  });
+
   test('nav: current item, parent opens automatically and toggles', async () => {
     expect(await page.locator('#nav pm-nav-item[current] a').getAttribute('aria-current')).toBe('page');
     const parent = page.locator('#nav-proj button.pm-nav-link');

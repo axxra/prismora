@@ -315,6 +315,9 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 
 ### Fixes
 
+- `pm-menu`'s keys skip hidden entries, so one menu can show other entries for each thing it opens on.
+- `pm-context-menu`: the click a long press ends with no longer reaches the region (it opened the row the menu was
+  for), and an entry that moves the focus (to an inline rename's field) keeps it when the menu closes.
 - A long URL, path or identifier in an alert wraps inside it. The alert's text column could grow to the word's width,
   so an error that quoted a path ran past the alert's edge.
 - `followHeadings` (and so `pm-toc`) counts the page's `scroll-padding-top` in where a link lands its heading. On a

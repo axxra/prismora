@@ -161,8 +161,12 @@ export class PmMenu extends SafeHTMLElement<PmMenuEvents> {
   };
 }
 
-/** A menu item that cannot be chosen: `disabled`, or `aria-disabled="true"` (the one a link can carry). */
-const isOff = (el: Element) => el.hasAttribute('disabled') || el.getAttribute('aria-disabled') === 'true';
+/**
+ * A menu item that cannot be chosen: `disabled`, `aria-disabled="true"` (the one a link can carry), or `hidden` (one
+ * menu that shows other entries for each thing it opens on), itself or in a hidden group.
+ */
+const isOff = (el: Element) =>
+  el.hasAttribute('disabled') || el.getAttribute('aria-disabled') === 'true' || el.closest('[hidden]') !== null;
 
 const MENU_ATTRS = { mobile: INHERITED, transition: TRANSITIONS } as const;
 export interface PmMenu extends AttributeProps<typeof MENU_ATTRS>, ContextProps {}
