@@ -78,7 +78,10 @@ export default defineConfig({
   // that are a list, then every parameter as a slider with its value and its reset, the page scale and Follow the
   // device beside the sliders they belong to, one Reset and one Export), the transition sheet carried by each element
   // that opens and closes, and the transition follow-ups (page changes in a row, the region of an accordion item).
-  budgets: { clientJs: 1028, css: 24 },
+  // 1028 → 1038 (2026-12-14): 1036.08 KB measured (+11.3 over 1024.74): two elements, pm-toc (the section being read
+  // marked as the page scrolls, its indicator, the disclosure on a narrow screen) and pm-nav-filter (a field that
+  // narrows a navigation's links, its count, its keys and its marks), with their demos, and the combobox's link options.
+  budgets: { clientJs: 1038, css: 24 },
   app: {
     lang: 'en',
     head: [
