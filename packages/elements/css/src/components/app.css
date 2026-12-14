@@ -255,6 +255,4 @@
   }
 }
 @keyframes pm-nav-in { from { translate: calc(var(--pm-nav-shift, 0%) * var(--pm-nav-flip, 1)) 0; opacity: 0; } }
-@keyframes pm-page-in { from { opacity: 0; translate: var(--pm-page-from, 0 0); scale: var(--pm-page-scale, 1); } }
-@keyframes pm-page-out { to { opacity: 0; } }
 @keyframes pm-nav-out { to { translate: calc(var(--pm-nav-shift, 0%) * var(--pm-nav-flip, 1) * -0.35) 0; opacity: 0; } }

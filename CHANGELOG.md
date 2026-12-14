@@ -291,6 +291,12 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 
 ### Fixes
 
+- The page change of `site.css` (`data-page-transition`) no longer draws the old page over the new one. Its keyframes
+  were in `app.css`, so a page that imported `site.css` without `app.css` got no animation, and both pages showed at
+  once. Keyframes more than one sheet uses now live in `motion.css`, part of the foundation, and an element's shadow
+  stylesheet carries those it uses (`pm-spinner` did not spin in a browser whose shadow roots miss the document's
+  keyframes). The old page now leaves before the new one arrives, the main area no longer stretches between the two
+  pages' sizes, and a side list or header only one of the two pages has comes and goes with the page.
 - Every stylesheet an app imports by default bundles with Bun's CSS bundler (`bun build x.css`) and Lightning CSS
   again. The sticky header's shadow while stuck (a scroll-state container query, which Bun cannot parse yet) moved to
   an opt-in sheet, `css/components/sticky-stuck.css`, that neither `prismora.css`, `core.css` nor `helpers.css`

@@ -94,3 +94,39 @@ describe('component CSS follows the foundation', () => {
     expect(fewer).toEqual([]);
   });
 });
+
+/** The `pm-*` keyframes a stylesheet animates with (not the duration or easing tokens on the same line). */
+const animated = (css: string): Set<string> => {
+  const out = new Set<string>();
+  for (const m of css.matchAll(/animation(?:-name)?:\s*([^;{}]+)/g))
+    for (const t of (m[1] ?? '').matchAll(/(?<![\w-])(pm-[\w-]+)/g)) {
+      const name = t[1] ?? '';
+      if (!/^pm-(duration|ease|motion)/.test(name)) out.add(name);
+    }
+  return out;
+};
+const defined = (css: string): Set<string> => new Set([...css.matchAll(/@keyframes\s+([\w-]+)/g)].map((m) => m[1] ?? ''));
+
+describe('keyframes are where a sheet can reach them', () => {
+  test('a component sheet animates only with keyframes it defines or motion.css (in the foundation) does', () => {
+    // A sheet imported on its own that names keyframes of another sheet animates nothing: site.css's page change
+    // once drew the old page and the new one at once, since its keyframes were in app.css.
+    const shared = defined(files.find((x) => x.f === 'motion.css')?.css ?? '');
+    const unreachable = files.flatMap(({ f, css }) => {
+      const own = defined(css);
+      return [...animated(css)].filter((k) => !own.has(k) && !shared.has(k)).map((k) => `${f}: ${k}`);
+    });
+    expect(unreachable).toEqual([]);
+  });
+
+  test("an element's shadow stylesheet module carries every keyframes it animates with", () => {
+    // A shadow root does not reach the document's keyframes in every browser (tools/build-css.ts adds them).
+    const styles = join(import.meta.dir, '../../src/styles');
+    const missing = readdirSync(styles).filter((f) => f.endsWith('.ts')).flatMap((f) => {
+      const css = readFileSync(join(styles, f), 'utf8');
+      const own = defined(css);
+      return [...animated(css)].filter((k) => !own.has(k)).map((k) => `${f}: ${k}`);
+    });
+    expect(missing).toEqual([]);
+  });
+});

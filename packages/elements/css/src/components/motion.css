@@ -34,4 +34,12 @@
     transition-behavior: allow-discrete;
     &:where([data-open], [open]) { block-size: auto; }
   }
+
+  /* ---------- Keyframes more than one stylesheet uses ----------
+     Here, in the foundation every page loads, so a component sheet imported on its own still finds them: a sheet that
+     names keyframes it cannot reach animates nothing (site.css's page change then drew both pages at once). */
+  @keyframes pm-page-in { from { opacity: 0; translate: var(--pm-page-from, 0 0); scale: var(--pm-page-scale, 1); } }
+  @keyframes pm-page-out { to { opacity: 0; } }
+  @keyframes pm-spin { to { rotate: 1turn; } }
+  @keyframes pm-t-enter { from { opacity: var(--_t-in-op); translate: var(--_t-in-tr); scale: var(--_t-in-sc); } }
 }

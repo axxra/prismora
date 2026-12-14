@@ -469,21 +469,35 @@
   /* ---------- Page changes: main moves, the header and a side list stay where they are ----------
      <html data-page-transition> names main, the site header and the docs' or app's side list for view transitions
      (your router's document.startViewTransition, viewTransition(), or @view-transition { navigation: auto } between
-     documents). The old main fades out and the new one rises in with the motion vocabulary's times and easing;
-     the header and the side list do not move. Nothing moves when reduced motion is asked for. */
+     documents). The old main fades out first, then the new one rises in, with the motion vocabulary's times and
+     easing: never both at once, since two different pages drawn over each other read as one broken page. Main's
+     box does not morph from the old page's size to the new one's either; the header and the side list do not move.
+     Nothing moves when reduced motion is asked for. */
   @media (prefers-reduced-motion: no-preference) {
     :where(:root[data-page-transition]) {
       & :where(main) { view-transition-name: pm-main; }
       & :where(.pm-site-header) { view-transition-name: pm-header; }
       & :where(.pm-docs-nav, .pm-app-side) { view-transition-name: pm-side; }
     }
-    ::view-transition-group(pm-header), ::view-transition-group(pm-side) { animation: none; }
+    ::view-transition-group(pm-header), ::view-transition-group(pm-side), ::view-transition-group(pm-main) {
+      animation: none;
+    }
     :root:where([data-page-transition])::view-transition-old(pm-main) {
-      animation: pm-page-out var(--pm-duration-normal) var(--pm-ease-accelerate) both;
+      animation: pm-page-out var(--pm-duration-fast) var(--pm-ease-accelerate) both;
     }
     :root:where([data-page-transition])::view-transition-new(pm-main) {
       --pm-page-from: 0 var(--pm-enter-distance, 0.5rem);
-      animation: pm-page-in var(--pm-duration-moderate) var(--pm-ease-decelerate) both;
+      animation: pm-page-in var(--pm-duration-moderate) var(--pm-ease-decelerate) var(--pm-duration-fast) both;
+    }
+    /* A header or side list only one of the two pages has (docs to a landing page) comes and goes with main: shown at
+       once, it would sit over the page still leaving. */
+    :root:where([data-page-transition])::view-transition-old(pm-side):only-child,
+    :root:where([data-page-transition])::view-transition-old(pm-header):only-child {
+      animation: pm-page-out var(--pm-duration-fast) var(--pm-ease-accelerate) both;
+    }
+    :root:where([data-page-transition])::view-transition-new(pm-side):only-child,
+    :root:where([data-page-transition])::view-transition-new(pm-header):only-child {
+      animation: pm-page-in var(--pm-duration-moderate) var(--pm-ease-decelerate) var(--pm-duration-fast) both;
     }
   }
 

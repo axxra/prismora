@@ -253,9 +253,29 @@ writeFileSync(join(stylesDir, 'foundation.ts'), `${HEAD}export default unsafeCSS
 // An element's own sheets follow the foundation in its shadow root, which has set the order of the layers, so they do
 // not repeat it; a light-DOM element's sheets are adopted by the document after layers.ts (register.ts).
 writeFileSync(join(stylesDir, 'layers.ts'), `${HEAD}export default unsafeCSS(${JSON.stringify(ship(layers, 'layers.ts'))});\n`);
+/** The keyframes motion.css defines for more than one sheet, by name: each `@keyframes <name> { … }` whole. */
+export const sharedKeyframes = (css: string): Map<string, string> => {
+  const out = new Map<string, string>();
+  for (const m of css.matchAll(/@keyframes\s+([\w-]+)\s*\{/g)) {
+    let depth = 0;
+    for (let j = m.index + m[0].length - 1; j < css.length; j++) {
+      if (css[j] === '{') depth++;
+      else if (css[j] === '}' && --depth === 0) { out.set(m[1]!, css.slice(m.index, j + 1)); break; }
+    }
+  }
+  return out;
+};
+const motionKeyframes = sharedKeyframes(read('components/motion.css'));
+/**
+ * The shared keyframes `css` animates with and does not define. A shadow root does not reach the document's keyframes
+ * in every browser, so an element's sheet carries the ones it names, written once in motion.css.
+ */
+const keyframesNamedBy = (css: string): string =>
+  [...motionKeyframes].filter(([name]) => new RegExp(`animation(?:-name)?:[^;}]*\\b${name}\\b`).test(css) && !css.includes(`@keyframes ${name}`)).map(([, k]) => k).join('\n');
 for (const n of ORDER) {
   if (OPT_IN.has(n)) continue;
-  writeFileSync(join(stylesDir, `${n}.ts`), `${HEAD}export default unsafeCSS(${JSON.stringify(ship(`${recipeSlice(n)}${read(`components/${n}.css`)}`, `${n}.ts`))});\n`);
+  const sheet = `${recipeSlice(n)}${read(`components/${n}.css`)}`;
+  writeFileSync(join(stylesDir, `${n}.ts`), `${HEAD}export default unsafeCSS(${JSON.stringify(ship(`${sheet}\n${keyframesNamedBy(sheet)}`, `${n}.ts`))});\n`);
 }
 // The chevron alone, for elements that draw a native select without the rest of select.css (data table).
 const chevron = read('components/select.css').match(/--pm-chevron: ?url\("[^"]+"\)/)?.[0];

@@ -4,7 +4,6 @@
   /* ---------- Regions that open and close (an accordion item, .pm-details: any details with a transition) ----------
      Expand (their role) opens them to their height, in their own sheets. Any other choice changes the height at
      once and moves the content in and out instead; closing keeps the content on screen for its exit. */
-  @keyframes pm-t-enter { from { opacity: var(--_t-in-op); translate: var(--_t-in-tr); scale: var(--_t-in-sc); } }
   details:is([data-transition]:not([data-transition="expand"]), [transition]:not([transition="expand"])) {
     &::details-content {
       block-size: auto;

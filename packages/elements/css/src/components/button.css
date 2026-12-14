@@ -156,8 +156,6 @@
     }
   }
 
-  @keyframes pm-spin { to { rotate: 1turn; } }
-
   @media (forced-colors: active) {
     :where(.pm-button) { border-color: ButtonText; }
   }
