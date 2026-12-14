@@ -8,6 +8,10 @@ import { createComponent } from '../create-component';
 
 /** Resizable split view (window splitter pattern). Two panes, a draggable separator with arrow-key support — `<pm-splitter>` */
 export interface SplitterProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+  /** The pane folded away (the other fills the box), or none. */
+  collapse?: 'start' | 'end';
+  /** No border or background of its own. */
+  flush?: boolean;
   /** Size of the first pane in percent. */
   position?: number;
   /** Lowest allowed value. */

@@ -218,6 +218,24 @@ describe('components', () => {
     await page.evaluate(() => { history.replaceState(null, '', location.pathname); });
   });
 
+  test('combobox links: data-group lists them under their headings, and a search keeps the heading of what matches', async () => {
+    await page.evaluate(() => {
+      const box = document.createElement('div');
+      box.id = 'cbg-box';
+      box.innerHTML = `<pm-combobox id="cbg" label="Go to"><a href="#home" data-group="Site">Home</a><a href="#intro" data-group="Guide">Introduction</a><a href="#install" data-group="Guide">Install</a><a href="#api" data-group="Reference">API</a></pm-combobox>`;
+      document.body.append(box);
+    });
+    const input = page.locator('#cbg input');
+    await input.click();
+    const groups = () => page.locator('#cbg .pm-listbox-group').evaluateAll((els) => els.map((e) => e.textContent!.trim()));
+    await eventually(async () => expect(await groups()).toEqual(['Site', 'Guide', 'Reference']));
+    await input.fill('inst');
+    await eventually(async () => expect(await groups()).toEqual(['Guide']));
+    expect(await page.locator('#cbg .pm-option-label').evaluateAll((els) => els.map((e) => e.textContent!.trim()))).toEqual(['Install']);
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => document.getElementById('cbg-box')!.remove());
+  });
+
   test('toc: marks the section being read, slides its indicator, follows rewritten links, and collapses to a disclosure', async () => {
     await page.evaluate(() => {
       const box = document.createElement('section');
@@ -2005,6 +2023,28 @@ describe('components', () => {
     expect(await bar.getAttribute('aria-valuenow')).toBe('90');
     await page.keyboard.press('Enter');
     expect(await prop('spl', 'position')).toBe(10);
+  });
+
+  test('splitter: collapse folds a pane away, the other fills the box; flush drops the frame', async () => {
+    const box = (part: string) => page.locator(`#spl`).evaluate((el, p) => {
+      const r = el.shadowRoot!.querySelector(`[part="${p}"]`)!.getBoundingClientRect();
+      return { w: Math.round(r.width), shown: r.width > 0 && r.height > 0 };
+    }, part);
+    const width = await page.locator('#spl').evaluate((el) => Math.round(el.shadowRoot!.querySelector('[part="base"]')!.clientWidth));
+    await page.locator('#spl').evaluate((el) => el.setAttribute('collapse', 'start'));
+    await eventually(async () => expect(await box('start')).toEqual({ w: 0, shown: false }));
+    expect((await box('separator')).shown).toBe(false);
+    expect(await box('end')).toEqual({ w: width, shown: true });
+    await page.locator('#spl').evaluate((el) => el.setAttribute('collapse', 'end'));
+    await eventually(async () => expect(await box('start')).toEqual({ w: width, shown: true }));
+    expect((await box('end')).shown).toBe(false);
+    await page.locator('#spl').evaluate((el) => el.removeAttribute('collapse'));
+    await eventually(async () => expect((await box('separator')).shown).toBe(true));
+    const border = () => page.locator('#spl').evaluate((el) => getComputedStyle(el.shadowRoot!.querySelector('[part="base"]')!).borderTopWidth);
+    expect(await border()).not.toBe('0px');
+    await page.locator('#spl').evaluate((el) => el.toggleAttribute('flush', true));
+    await eventually(async () => expect(await border()).toBe('0px'));
+    await page.locator('#spl').evaluate((el) => el.removeAttribute('flush'));
   });
 
   test('toolbar: one tab stop, arrows skip disabled', async () => {

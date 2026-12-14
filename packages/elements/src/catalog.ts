@@ -488,9 +488,9 @@ export const CATALOG: CatalogEntry[] = [
   <option value="docs">Docs</option>
 </pm-combobox>
 <pm-combobox label="Go to a guide" placeholder="Type a guide's name…">
-  <a href="/docs/upgrading" data-description="Each release">Upgrading</a>
-  <a href="/docs/versioning" data-description="What versions promise">Versioning</a>
-  <a href="/docs/browser-support" data-description="Baseline">Browser support</a>
+  <a href="/docs/upgrading" data-description="Each release" data-group="Releases">Upgrading</a>
+  <a href="/docs/versioning" data-description="What versions promise" data-group="Releases">Versioning</a>
+  <a href="/docs/browser-support" data-description="Baseline" data-group="Platform">Browser support</a>
 </pm-combobox>` },
   { tag: 'pm-date-picker', category: 'Forms', playground: ['size', 'range', 'disabled'],
     demo: `<pm-date-picker label="Due date" hint="Type a date, or click the month title to jump by month and year."></pm-date-picker>
@@ -572,7 +572,7 @@ export const CATALOG: CatalogEntry[] = [
   <pm-icon slot="icon" name="search"></pm-icon>
   <pm-button variant="outline" tone="neutral">Clear search</pm-button>
 </pm-empty-state>` },
-  { tag: 'pm-splitter', category: 'Display', playground: ['orientation', 'disabled'],
+  { tag: 'pm-splitter', category: 'Display', playground: ['orientation', 'disabled', 'collapse', 'flush'],
     demo: `<pm-splitter position="35" label="Resize sidebar" style="block-size: 14rem">
   <div slot="start" style="padding: 1rem">Sidebar</div>
   <div slot="end" style="padding: 1rem">Drag the bar, or focus it and use the arrow keys.</div>

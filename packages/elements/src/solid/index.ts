@@ -3480,6 +3480,8 @@ declare module 'solid-js' {
 
       };
       'pm-splitter': HTMLAttributes<PmSplitter> & {
+        'collapse'?: 'start' | 'end';
+        'flush'?: boolean;
         'position'?: number | string;
         'min'?: number | string;
         'max'?: number | string;
@@ -3492,6 +3494,8 @@ declare module 'solid-js' {
         'density'?: 'compact' | 'comfortable' | 'spacious';
         'motion'?: 'none' | 'reduced' | 'full';
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:collapse'?: 'start' | 'end';
+        'prop:flush'?: boolean;
         'prop:position'?: number;
         'prop:min'?: number;
         'prop:max'?: number;
@@ -7848,6 +7852,8 @@ declare module '@solidjs/web/jsx-runtime' {
 
       };
       'pm-splitter': HTMLAttributes<PmSplitter> & {
+        'collapse'?: 'start' | 'end';
+        'flush'?: boolean;
         'position'?: number | string;
         'min'?: number | string;
         'max'?: number | string;
@@ -7860,6 +7866,8 @@ declare module '@solidjs/web/jsx-runtime' {
         'density'?: 'compact' | 'comfortable' | 'spacious';
         'motion'?: 'none' | 'reduced' | 'full';
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:collapse'?: 'start' | 'end';
+        'prop:flush'?: boolean;
         'prop:position'?: number;
         'prop:min'?: number;
         'prop:max'?: number;

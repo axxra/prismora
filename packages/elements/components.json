@@ -5197,7 +5197,7 @@
       "tag": "pm-combobox",
       "className": "PmCombobox",
       "module": "@prismora/elements/combobox",
-      "description": "Combobox / autocomplete: a searchable select.\n\nSingle or `multiple` (selections become tags; `value` joins them with commas, `values` lists them), `creatable` entries, `clearable` and grouped options. Options come\nfrom child `<option>` / `<optgroup>` elements or the `options` property. Keyboard: ↓/↑ move, Enter selects, Esc\ncloses, Backspace removes the last tag.\n\nServer-side search: set `src` to a URL template (`src=\"/api/users?q={query}\"`) and say where the list is in the\nJSON (`options-path=\"data\"`) and which fields to use (`value-key=\"id\" label-key=\"name\"`), or set the `loader`\nproperty to your own `async (query, { signal }) => items` and optionally `mapOption` to format each item.\nRequests are debounced (`debounce`, default 250 ms), start after `min-chars` characters, cancel when superseded,\nand show loading, empty and error (with Retry) states. Selected values keep their labels across searches.\nWithout either, you can still filter yourself: `filter=\"none\"`, listen for `pm-search` and set `options`.\n\nLinks: `<a href>` children are options that open their link when chosen (a version switcher, \"jump to page\"). The\ntext is the label, `data-description` the hint at the end of the row and `data-value` the value (default the\n`href`); without a `value`, the link marked `aria-current` is the chosen one. Choosing one fires `pm-change` and\nthen clicks the link, so a client router takes it without a full page load; cancel `pm-change` to open it yourself.\nUntil the element is defined the current link stands in the field, and with no script at all every link shows as a\nlist, so the choice works without JavaScript. An option given by `options` with an `href` opens it the same way.",
+      "description": "Combobox / autocomplete: a searchable select.\n\nSingle or `multiple` (selections become tags; `value` joins them with commas, `values` lists them), `creatable` entries, `clearable` and grouped options. Options come\nfrom child `<option>` / `<optgroup>` elements or the `options` property. Keyboard: ↓/↑ move, Enter selects, Esc\ncloses, Backspace removes the last tag.\n\nServer-side search: set `src` to a URL template (`src=\"/api/users?q={query}\"`) and say where the list is in the\nJSON (`options-path=\"data\"`) and which fields to use (`value-key=\"id\" label-key=\"name\"`), or set the `loader`\nproperty to your own `async (query, { signal }) => items` and optionally `mapOption` to format each item.\nRequests are debounced (`debounce`, default 250 ms), start after `min-chars` characters, cancel when superseded,\nand show loading, empty and error (with Retry) states. Selected values keep their labels across searches.\nWithout either, you can still filter yourself: `filter=\"none\"`, listen for `pm-search` and set `options`.\n\nLinks: `<a href>` children are options that open their link when chosen (a version switcher, \"jump to page\"). The\ntext is the label, `data-description` the hint at the end of the row, `data-group` the heading it is listed under\n(a site's sections) and `data-value` the value (default the `href`); without a `value`, the link marked\n`aria-current` is the chosen one. Choosing one fires `pm-change` and\nthen clicks the link, so a client router takes it without a full page load; cancel `pm-change` to open it yourself.\nUntil the element is defined the current link stands in the field, and with no script at all every link shows as a\nlist, so the choice works without JavaScript. An option given by `options` with an `href` opens it the same way.",
       "formAssociated": true,
       "attributes": [
         {
@@ -17532,9 +17532,26 @@
       "tag": "pm-splitter",
       "className": "PmSplitter",
       "module": "@prismora/elements/splitter",
-      "description": "Resizable split view (window splitter pattern). Two panes, a draggable separator with arrow-key support\n(±1%, Shift ±10%, Home/End to the limits, Enter to collapse/restore).",
+      "description": "Resizable split view (window splitter pattern). Two panes, a draggable separator with arrow-key support\n(±1%, Shift ±10%, Home/End to the limits, Enter to collapse/restore).\n\n`collapse=\"start\"` or `collapse=\"end\"` folds that pane away: the other fills the whole box and the separator goes,\nuntil the attribute is removed (a panel the reader closes, or one pane at a time on a narrow screen). The folded\npane stays in the document, so what it holds (a frame's page, an editor) keeps its state. `flush` draws no frame:\nfor a split view that fills a window, or one inside another's pane.",
       "formAssociated": false,
       "attributes": [
+        {
+          "name": "collapse",
+          "property": "collapse",
+          "type": "enum",
+          "values": [
+            "start",
+            "end"
+          ],
+          "description": "The pane folded away (the other fills the box), or none."
+        },
+        {
+          "name": "flush",
+          "property": "flush",
+          "type": "boolean",
+          "default": "false",
+          "description": "No border or background of its own."
+        },
         {
           "name": "position",
           "property": "position",

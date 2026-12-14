@@ -129,6 +129,12 @@
   /* data-fill: as tall as the box it is in rather than the screen (a pane inside a split view, a grid cell, another
      pane's body), so panes nest: a toolbar over a body that fills what is left, at any depth. */
   .pm-pane[data-fill] { block-size: 100%; }
+  /* data-screen: exactly the screen's height, with no floor or cap: a full-screen workspace (an editor, a map) whose
+     regions each scroll on their own while the page never does. */
+  .pm-pane[data-screen] { block-size: 100dvh; }
+  /* data-inset: room inside its edges (--pm-pane-inset, default the small space), for a region of a workspace whose
+     rows (a toolbar, a list, a status line) should not touch its frame. */
+  .pm-pane[data-inset] { box-sizing: border-box; padding: var(--pm-pane-inset, var(--pm-space-2)); }
   @media (width < 40rem) { .pm-pane { --_pane: 15rem; } }
   /* One centred column on a full screen: sign-in, errors, coming soon. */
   .pm-centered-page { display: grid; grid-template-columns: minmax(0, var(--pm-container, var(--pm-width-dialog))); place-content: center; gap: var(--pm-space-6); box-sizing: border-box; min-block-size: 100dvh; padding: var(--pm-space-6) var(--pm-space-4); }

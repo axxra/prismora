@@ -60,8 +60,9 @@ export interface PmComboboxEvents extends PmFormControlEvents, TransitionEvents 
  * Without either, you can still filter yourself: `filter="none"`, listen for `pm-search` and set `options`.
  *
  * Links: `<a href>` children are options that open their link when chosen (a version switcher, "jump to page"). The
- * text is the label, `data-description` the hint at the end of the row and `data-value` the value (default the
- * `href`); without a `value`, the link marked `aria-current` is the chosen one. Choosing one fires `pm-change` and
+ * text is the label, `data-description` the hint at the end of the row, `data-group` the heading it is listed under
+ * (a site's sections) and `data-value` the value (default the `href`); without a `value`, the link marked
+ * `aria-current` is the chosen one. Choosing one fires `pm-change` and
  * then clicks the link, so a client router takes it without a full page load; cancel `pm-change` to open it yourself.
  * Until the element is defined the current link stands in the field, and with no script at all every link shows as a
  * list, so the choice works without JavaScript. An option given by `options` with an `href` opens it the same way.
@@ -239,7 +240,7 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
       const value = o.dataset['value'] ?? href;
       const mark = o.getAttribute('aria-current');
       if (mark !== null && mark !== 'false') current = value;
-      return { value, label: o.textContent?.trim() || value, href, description: o.dataset['description'], disabled: o.getAttribute('aria-disabled') === 'true' };
+      return { value, label: o.textContent?.trim() || value, href, description: o.dataset['description'], group: o.dataset['group'], disabled: o.getAttribute('aria-disabled') === 'true' };
     });
     if (opts.length) this.options = opts;
     // The page marks where it is: the current link is the choice, unless the author set a value.

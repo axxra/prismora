@@ -2881,9 +2881,11 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
   },
   "pm-splitter": {
     "attributes": [
+      "collapse: start | end",
       "density: compact | comfortable | spacious",
       "disabled: boolean",
       "elevation: 0 | 1 | 2 | 3 | 4 | 5",
+      "flush: boolean",
       "label: string",
       "max: number",
       "min: number",

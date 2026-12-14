@@ -9,6 +9,8 @@ export const Splitter = /* @__PURE__ */ defineComponent({
   name: 'PmSplitter',
   inheritAttrs: false,
   props: {
+    collapse: { type: String as PropType<'start' | 'end'>, default: undefined },
+    flush: { type: Boolean as PropType<boolean>, default: undefined },
     position: { type: Number as PropType<number>, default: undefined },
     min: { type: Number as PropType<number>, default: undefined },
     max: { type: Number as PropType<number>, default: undefined },

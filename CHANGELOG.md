@@ -148,6 +148,14 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   which cost an app more than it saved.
 
 ### Elements
+- `pm-splitter`'s `collapse="start | end"` folds one pane away while the other fills the box, with no separator (a
+  panel the reader closes, one pane at a time on a narrow screen); the folded pane stays in the document and keeps its
+  state. `flush` draws no frame, for a split view that fills a window or sits in another's pane.
+- `pm-combobox`'s link options take `data-group`: the heading they are listed under, as `<optgroup>` gives options
+  (a "go to" over a site's sections).
+- `.pm-pane[data-screen]` is exactly the screen's height, with no floor or cap: a full-screen workspace whose regions
+  scroll on their own while the page never does. `data-inset` gives a pane room inside its edges
+  (`--pm-pane-inset`), so a region's rows do not touch its frame.
 - `pm-tree-item` has a `label` slot, for a label in markup (an inline rename's field, a label with a mark), and an
   element in its `end` slot marked `data-reveal` (a "more" button) shows while the row is hovered or has focus, and
   always on touch screens.

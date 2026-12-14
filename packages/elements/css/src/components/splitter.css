@@ -12,6 +12,10 @@
   }
   :where(.pm-splitter[data-orientation="vertical"]) { grid-template-columns: none; grid-template-rows: minmax(0, var(--_pos)) var(--_bar) minmax(0, 1fr); }
   :where(.pm-splitter-pane) { min-inline-size: 0; min-block-size: 0; overflow: auto; }
+  /* One pane folded away: the other fills the box, with no separator. */
+  :where(.pm-splitter[data-collapse]) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  :where(.pm-splitter[data-collapse]) > :where([hidden]) { display: none; }
+  :where(.pm-splitter[data-flush]) { border: 0; background: none; }
   :where(.pm-splitter-bar) {
     --_hit: max(24px, var(--pm-touch-min-sm, 0px));
     margin-inline: calc((var(--_bar) - var(--_hit)) / 2);
