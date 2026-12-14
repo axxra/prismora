@@ -165,6 +165,8 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - Two `.pm-site-section`s in a row share the space between them (one section space, where there were two), so the
   rhythm down a landing page is even. The shared space is the larger of the two: after a small section
   (`data-space="sm"`), the next one makes up the difference above itself.
+- `.pm-card-media[data-fit="contain"]` shows its image or video whole (a logo, a product shot, a diagram): centred at
+  its own proportions and only shrunk to fit, where the default crops it to 16:9 to fill the media.
 - `.pm-choice-grid` on a `<fieldset>` (the group its radios belong in) has no fieldset frame, padding or margin: the
   browser's groove no longer draws around the cards and their panels.
 - Code highlighted by Shiki's CSS-variables theme takes the theme's token colours in `pm-code-block` and `.pm-code`

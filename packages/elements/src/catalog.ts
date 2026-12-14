@@ -180,6 +180,11 @@ export const CATALOG: CatalogEntry[] = [
   <div class="pm-card-media"><svg viewBox="0 0 200 88" aria-hidden="true"><rect x="40" y="14" width="120" height="60" rx="8" fill="var(--pm-sf-bg)" stroke="var(--pm-sf-border)"/><rect x="54" y="28" width="52" height="8" rx="4" fill="var(--pm-tone-solid)"/><rect x="54" y="44" width="90" height="6" rx="3" fill="var(--pm-color-border)"/><rect x="54" y="56" width="70" height="6" rx="3" fill="var(--pm-color-border)"/></svg></div>
   <h3 class="pm-card-title">An illustrated card</h3>
   <p class="pm-muted">The drawing sits flush on a step of the card, lit in its tone: one frame.</p>
+</article>
+<article class="pm-card" style="inline-size: min(100%, 20rem)">
+  <div class="pm-card-media" data-fit="contain"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 48'%3E%3Crect width='48' height='48' rx='12' fill='%236d5dfc'/%3E%3Crect x='60' y='14' width='100' height='20' rx='6' fill='%23a8a3c7'/%3E%3C/svg%3E" alt="A wide logo" width="160" height="48"></div>
+  <h3 class="pm-card-title">A logo, shown whole</h3>
+  <p class="pm-muted">data-fit="contain" keeps the file's proportions: centred, never cropped.</p>
 </article>` },
   { tag: 'pm-badge', category: 'Display', playground: ['variant', 'tone', 'size', 'dot'],
     demo: `<pm-badge>New</pm-badge>

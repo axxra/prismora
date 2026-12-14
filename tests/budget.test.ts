@@ -146,7 +146,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.6 (Unreleased): commands as code blocks, choice cards with panels, illustrated card media, the section
   // rhythm, Shiki's CSS-variables theme, list resets on grids and code above a card's link. Measured: 53.50 KB on
   // af7da4b5 (already over the old budget), 53.96 with them.
-  ['packages/elements/css/dist/prismora.css', 54.0],
+  // +0.1 (Unreleased): the larger shared section space after a small section, no fieldset frame on a choice grid and
+  // card media shown whole (data-fit="contain"). Measured: 53.96 KB before, 54.04 with them.
+  ['packages/elements/css/dist/prismora.css', 54.1],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -191,8 +193,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.5 (Unreleased): commands as code blocks, choice cards with panels, illustrated card media, the section
   // rhythm, Shiki's CSS-variables theme, list resets on grids and code above a card's link. Measured: 45.43 KB on
   // af7da4b5 (already over the old budget), 45.87 with them.
-  // +0.1 (Unreleased): the larger shared section space after a small section, and no fieldset frame on a choice grid.
-  // Measured: 45.87 KB before, 45.91 with them.
+  // +0.1 (Unreleased): the larger shared section space after a small section, no fieldset frame on a choice grid and
+  // card media shown whole (data-fit="contain"). Measured: 45.87 KB before, 45.95 with them.
   ['packages/elements/css/dist/core.css', 46.0],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/elements/css/dist/utilities.css', 3.1],

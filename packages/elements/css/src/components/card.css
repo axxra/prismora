@@ -33,6 +33,13 @@
       corner-shape: inherit;
       overflow: hidden;
       & > :where(img, video) { inline-size: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+      /* data-fit="contain": the file is shown whole (a logo, a product shot, a diagram), at its own proportions and
+         size, centred, and only shrunk to fit. A photo keeps the crop above, which fills the media edge to edge.
+         revert-layer drops the 100% width set above, so the file's width and height attributes size it again. */
+      &:where([data-fit="contain"]) {
+        display: grid; place-items: center; padding: var(--pm-space-5);
+        & > :where(img, video) { inline-size: revert-layer; max-inline-size: 100%; block-size: auto; aspect-ratio: auto; object-fit: contain; }
+      }
       /* An illustration (an inline svg) is drawn on a step of the card's surface, lit from below in the card's tone
          (data-tone on the card): one frame, the card's, and no second border inside it. */
       &:where(:has(> svg)) {

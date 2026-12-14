@@ -206,6 +206,25 @@ describe('one look everywhere', () => {
     expect(got).toEqual({ style: 'none', indent: '0px', margin: '0px', codeOnTop: true });
   });
 
+  test('card media with data-fit="contain" shows its image whole; the default crops it to 16:9', async () => {
+    const logo = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 48'%3E%3Crect width='160' height='48'/%3E%3C/svg%3E`;
+    await page.setContent(`<!doctype html><html lang="en"><head><link rel="stylesheet" href="http://localhost:${repo.port}/packages/elements/css/dist/prismora.css"></head>
+      <body style="margin: 0"><main style="inline-size: 30rem">
+        <article class="pm-card"><div class="pm-card-media" data-fit="contain"><img id="whole" src="${logo}" alt="" width="160" height="48"></div></article>
+        <article class="pm-card"><div class="pm-card-media"><img id="crop" src="${logo}" alt="" width="160" height="48"></div></article>
+      </main></body></html>`, { waitUntil: 'load' });
+    const got = await page.evaluate(() => {
+      const box = (id: string) => { const r = document.getElementById(id)!.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; };
+      const media = document.getElementById('whole')!.parentElement!.getBoundingClientRect();
+      const img = document.getElementById('whole')!.getBoundingClientRect();
+      return { whole: box('whole'), centred: Math.abs((img.left - media.left) - (media.right - img.right)) < 1, crop: box('crop'), fit: getComputedStyle(document.getElementById('crop')!).objectFit };
+    });
+    expect(got.whole).toEqual([160, 48]);
+    expect(got.centred).toBe(true);
+    expect(got.crop[0]! / got.crop[1]!).toBeCloseTo(16 / 9, 1);
+    expect(got.fit).toBe('cover');
+  });
+
   test('a choice grid on a fieldset draws no fieldset frame', async () => {
     await page.setContent(`<!doctype html><html lang="en"><head><link rel="stylesheet" href="http://localhost:${repo.port}/packages/elements/css/dist/prismora.css"></head>
       <body style="margin: 0"><main><fieldset class="pm-choice-grid" id="g"><legend class="pm-visually-hidden">Plan</legend>
