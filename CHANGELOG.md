@@ -261,6 +261,12 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   (`utils/validate`) and `optionOf` (`utils/collection`) turn the text a control reports into one of your keys,
   values or options. The templates use them, so their behaviour has no casts
   ([utilities](https://www.prismora.design/components/utilities)).
+- `pm-combobox` takes `<a href>` children as options that open their link when chosen (a version switcher, "jump
+  to a page"): the text is the label, `data-description` the hint at the end of the row, `data-value` the value, and
+  without a `value` the link marked `aria-current` is the choice, following the page as it changes. Choosing one fires
+  `pm-change` and clicks the link, so a client router takes it; cancel the event to open it yourself. An option given
+  by `options` takes `href` too. Until the element is defined the current link stands in the field, and with no script
+  every link shows, so the choice works without JavaScript.
 
 ### Page patterns without sizes of your own
 - Loading shapes for an article or a card: `.pm-skeleton` takes `data-shape="heading"` (a line at the title size,

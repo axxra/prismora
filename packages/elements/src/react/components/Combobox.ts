@@ -81,6 +81,7 @@ export interface ComboboxProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   loader?: PmCombobox['loader'];
   /** Turn one server item into an option (default: read the `*-key` fields; strings become value and label). */
   mapOption?: PmCombobox['mapOption'];
+  onPmChange?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-change'>>) => void;
   onPmSearch?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-search'>>) => void;
   onPmCreate?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-create'>>) => void;
   onPmLoad?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-load'>>) => void;
@@ -89,7 +90,6 @@ export interface ComboboxProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   onPmOpenEnd?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-open-end'>>) => void;
   onPmCloseStart?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-close-start'>>) => void;
   onPmCloseEnd?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-close-end'>>) => void;
-  onPmChange?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Combobox = /* @__PURE__ */ createComponent<PmCombobox, ComboboxProps>('pm-combobox', { onPmSearch: 'pm-search', onPmCreate: 'pm-create', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error', onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end', onPmChange: 'pm-change' }, () => import('@prismora/elements/combobox'), 'emptyText optionsPath valueKey labelKey descriptionKey groupKey minChars hideLabel', 'options values loader mapOption');
+export const Combobox = /* @__PURE__ */ createComponent<PmCombobox, ComboboxProps>('pm-combobox', { onPmChange: 'pm-change', onPmSearch: 'pm-search', onPmCreate: 'pm-create', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error', onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end' }, () => import('@prismora/elements/combobox'), 'emptyText optionsPath valueKey labelKey descriptionKey groupKey minChars hideLabel', 'options values loader mapOption');

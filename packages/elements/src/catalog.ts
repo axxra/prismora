@@ -486,6 +486,11 @@ export const CATALOG: CatalogEntry[] = [
   <option value="ui">UI</option>
   <option value="perf">Performance</option>
   <option value="docs">Docs</option>
+</pm-combobox>
+<pm-combobox label="Go to a guide" placeholder="Type a guide's name…">
+  <a href="/docs/upgrading" data-description="Each release">Upgrading</a>
+  <a href="/docs/versioning" data-description="What versions promise">Versioning</a>
+  <a href="/docs/browser-support" data-description="Baseline">Browser support</a>
 </pm-combobox>` },
   { tag: 'pm-date-picker', category: 'Forms', playground: ['size', 'range', 'disabled'],
     demo: `<pm-date-picker label="Due date" hint="Type a date, or click the month title to jump by month and year."></pm-date-picker>

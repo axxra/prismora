@@ -189,6 +189,35 @@ describe('components', () => {
     await page.keyboard.press('Escape');
   });
 
+  test('combobox links: the current link is the value, hints show, choosing one follows it unless pm-change is cancelled', async () => {
+    const input = page.locator('#cbl input');
+    // aria-current marks the choice; the field shows its text.
+    expect(await prop('cbl', 'value')).toBe('2');
+    expect(await input.inputValue()).toBe('Version 2');
+    await input.click();
+    expect(await page.locator('#cbl .pm-option-hint').evaluateAll((els) => els.map((e) => e.textContent!.trim()))).toEqual(['Latest', 'Older', 'Older']);
+    await input.fill('3');
+    expect(await page.locator('#cbl [role="option"]').count()).toBe(1);
+    await listen('cbl', 'pm-change');
+    await page.keyboard.press('Enter');
+    expect(await got('pm-change')).toEqual({ value: '3', values: ['3'] });
+    await page.waitForFunction(() => location.hash === '#v3');
+    // Cancelled: the page opens it itself (a router's navigate()), so the link is not clicked.
+    await page.evaluate(() => document.getElementById('cbl')!.addEventListener('pm-change', (e) => e.preventDefault(), { once: true }));
+    await input.click();
+    await page.locator('#cbl [role="option"]', { hasText: 'Version 1' }).click();
+    expect(await prop('cbl', 'value')).toBe('1');
+    expect(await page.evaluate(() => location.hash)).toBe('#v3');
+    // The page moves aria-current (the next page's markup): without a value attribute, the choice follows it.
+    await page.evaluate(() => {
+      const links = document.querySelectorAll('#cbl > a');
+      links[1]!.removeAttribute('aria-current');
+      links[0]!.setAttribute('aria-current', 'page');
+    });
+    await page.waitForFunction(() => (document.getElementById('cbl') as HTMLElement & { value: string }).value === '3');
+    await page.evaluate(() => { history.replaceState(null, '', location.pathname); });
+  });
+
   test('calendar: grid keyboard, month paging, Monday start for en-GB', async () => {
     expect(await page.locator('#cal th').first().getAttribute('abbr')).toBe('Monday');
     await page.locator('#cal .pm-day[tabindex="0"]').focus();

@@ -2,6 +2,7 @@ import { css, html, nothing, type PropertyDeclarations, type PropertyValues } fr
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { defineElement } from '../base';
+import { followLink } from '../follow-link';
 import { attachBelow, hidePopup, showPopup } from '../floating';
 import { RemoteRequest, buildUrl, fetchJson, field, pick, type Loader } from '../remote';
 import { transitionSheet } from '../transition-sheet';
@@ -21,6 +22,8 @@ export interface ComboboxOption {
   /** Group heading. */
   group?: string | undefined;
   disabled?: boolean | undefined;
+  /** A link: choosing the option opens it (as a click on a link, so a client router takes it). */
+  href?: string | undefined;
 }
 
 type Row = { kind: 'option'; option: ComboboxOption } | { kind: 'create'; query: string };
@@ -55,7 +58,15 @@ export interface PmComboboxEvents extends PmFormControlEvents, TransitionEvents 
  * Requests are debounced (`debounce`, default 250 ms), start after `min-chars` characters, cancel when superseded,
  * and show loading, empty and error (with Retry) states. Selected values keep their labels across searches.
  * Without either, you can still filter yourself: `filter="none"`, listen for `pm-search` and set `options`.
+ *
+ * Links: `<a href>` children are options that open their link when chosen (a version switcher, "jump to page"). The
+ * text is the label, `data-description` the hint at the end of the row and `data-value` the value (default the
+ * `href`); without a `value`, the link marked `aria-current` is the chosen one. Choosing one fires `pm-change` and
+ * then clicks the link, so a client router takes it without a full page load; cancel `pm-change` to open it yourself.
+ * Until the element is defined the current link stands in the field, and with no script at all every link shows as a
+ * list, so the choice works without JavaScript. An option given by `options` with an `href` opens it the same way.
  * @tag pm-combobox
+ * @fires pm-change - An option was chosen (or the value cleared). Cancel it to keep a link option from opening.
  * @fires pm-search - The query changed.
  * @fires pm-create - A new entry was created (with `creatable`).
  * @fires pm-load - Server results arrived.
@@ -213,14 +224,26 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
   override disconnectedCallback() { super.disconnectedCallback(); this.#mo?.disconnect(); this.#close(); this.#panel.disconnect(); }
 
   #readChildren() {
-    const opts = [...this.querySelectorAll('option')].map((o) => ({
-      value: o.value,
-      label: o.label || o.textContent?.trim() || o.value,
-      disabled: o.disabled,
-      group: o.parentElement instanceof HTMLOptGroupElement ? o.parentElement.label : undefined,
-      description: o.dataset['description'],
-    }));
+    let current: string | undefined;
+    const opts = [...this.querySelectorAll<HTMLOptionElement | HTMLAnchorElement>('option, :scope > a[href]')].map((o): ComboboxOption => {
+      if (o instanceof HTMLOptionElement) {
+        return {
+          value: o.value,
+          label: o.label || o.textContent?.trim() || o.value,
+          disabled: o.disabled,
+          group: o.parentElement instanceof HTMLOptGroupElement ? o.parentElement.label : undefined,
+          description: o.dataset['description'],
+        };
+      }
+      const href = o.getAttribute('href') ?? '';
+      const value = o.dataset['value'] ?? href;
+      const mark = o.getAttribute('aria-current');
+      if (mark !== null && mark !== 'false') current = value;
+      return { value, label: o.textContent?.trim() || value, href, description: o.dataset['description'], disabled: o.getAttribute('aria-disabled') === 'true' };
+    });
     if (opts.length) this.options = opts;
+    // The page marks where it is: the current link is the choice, unless the author set a value.
+    if (current !== undefined && !this.multiple && !this.hasAttribute('value') && this.value !== current) this.value = current;
   }
 
   override formResetCallback() { this._query = ''; this._typing = false; super.formResetCallback(); }
@@ -321,8 +344,15 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
     } else {
       this.value = value;
       this.#close();
-      this.emit('pm-change', { value, values: [value] });
+      const href = row.kind === 'option' ? row.option.href : undefined;
+      if (this.emit('pm-change', { value, values: [value] }) && href !== undefined) this.#follow(href);
     }
+  }
+
+  /** Opens a link option: its own `<a>` child when it has one (so its `target` and `download` hold), else a link made for it. */
+  #follow(href: string) {
+    const own = [...this.querySelectorAll<HTMLAnchorElement>(':scope > a[href]')].find((a) => a.getAttribute('href') === href);
+    if (own) own.click(); else followLink(href);
   }
 
   #remove(v: string) {

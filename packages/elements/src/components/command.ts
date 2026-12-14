@@ -1,5 +1,6 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, SafeHTMLElement, defineElement, nextId } from '../base';
+import { followLink } from '../follow-link';
 import { namedIcon } from '../named-icon';
 import { isMac } from '../is-mac';
 import { RemoteRequest, buildUrl, fetchJson, field, pick, type Loader } from '../remote';
@@ -373,21 +374,7 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     if (item.disabled) return;
     const ok = this.emit('pm-select', { value: item.value, item }, { cancelable: true });
     this.hide();
-    if (ok && item.href) this.#follow(item.href);
-  }
-
-  /**
-   * Follows a link as a click on a real `<a href>`, not `location.assign()`: a client router (Fyrqo, Next, SvelteKit…)
-   * listens for link clicks and takes it without a full page load, and one that calls `preventDefault()` keeps the
-   * page. It is put in the body (not inside the palette, whose children are its items, and which may be in a shadow
-   * root where a router would see only the host), hidden, and removed at once.
-   */
-  #follow(href: string) {
-    const link = document.createElement('a');
-    link.href = href;
-    link.hidden = true;
-    document.body.append(link);
-    try { link.click(); } finally { link.remove(); }
+    if (ok && item.href) followLink(item.href);
   }
 
   #onKey(e: KeyboardEvent) {

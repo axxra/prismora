@@ -102,6 +102,23 @@
     &[size="sm"] { --_h: var(--pm-control-height-sm); }
     &[size="lg"] { --_h: var(--pm-control-height-lg); }
   }
+  /* The options of a combobox are data, never text on the page. A combobox of links (<a href> children: a version
+     switcher, "jump to") keeps its links in view instead: until it is defined, the current link (aria-current) is
+     drawn in the box of the field the defined element draws, and the others wait for it. With no script at all every
+     link shows, one under the other in the same box, so the choice works without JavaScript. */
+  :where(pm-combobox):not(:defined) > :where(option, optgroup) { display: none; }
+  :where(pm-combobox:has(> a[href])):not(:defined) {
+    &::after { content: none; }
+    & > :where(a) {
+      display: flex; align-items: center; box-sizing: border-box; min-block-size: var(--_h); padding-inline: var(--pm-space-3);
+      border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border); border-radius: var(--pm-radius-control);
+      background: var(--pm-sf-control-bg); color: var(--pm-color-fg); font-size: var(--pm-font-size-sm); text-decoration: none;
+    }
+    & > :where(a[aria-current]:not([aria-current="false"])) { font-weight: var(--pm-font-weight-medium); }
+  }
+  @media (scripting: enabled) {
+    :where(pm-combobox:has(> a[href])):not(:defined) > :where(a:not([aria-current]), a[aria-current="false"]) { display: none; }
+  }
   /* Tabs keep their tabs and panels as children: until the element is defined the labels ran together as one line of
      text ("ProfileBillingTeam") with the panels inline after them. The tabs stand in a row as the defined tab list
      draws them (its gap, each tab's height, padding and type, the line under the row: the row is the same height, so
