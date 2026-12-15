@@ -2,6 +2,7 @@ import type { ColorInput, Harmony, StatusRole } from '../color/index';
 import type { Density, RadiusPreset } from '../tokens/index';
 import type { Surface } from './surfaces';
 import type { ComponentDefaults } from './component-defaults';
+import type { CurrentMark } from './current';
 import type { IconOptions, MotionOptions, RadiusOptions, SpaceOptions, StyleOptions, TypeOptions } from './controls';
 
 import type { MotionLevel } from '../motion/index';
@@ -71,6 +72,12 @@ export interface ThemeConfig extends PaletteOptions, StyleOptions {
   /** Motion: a duration scale (`motion: 0.5`), or `{ speed }`. The names `none`, `reduced`, `full` are deprecated (removed in 1.0). */
   motion?: number | MotionOptions | MotionLevel | undefined;
   typography?: Typography | undefined;
+  /**
+   * How every navigation element marks where you are (the page, the section, the tab): `track` (a line along the list
+   * with a bar on it), `bar` (only the bar), `soft` (a soft fill) or `pill` (a raised pill). Default `track`.
+   * `data-current-mark` on an element chooses it for what is inside.
+   */
+  currentMark?: CurrentMark | undefined;
   /** Default props per component, e.g. `{ button: { variant: 'soft' } }`. */
   components?: ComponentDefaults | undefined;
 }

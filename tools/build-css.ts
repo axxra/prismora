@@ -15,7 +15,7 @@ import { utilityClasses, utilityCss } from './utilities-css';
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROLES } from '@prismora/elements/color';
-import { DEFAULT_THEME, buildThemeCss, toneDeclarations } from '@prismora/elements/theme';
+import { DEFAULT_THEME, buildThemeCss, toneColorDeclarations, toneDeclarations, toneDerivedDeclarations } from '@prismora/elements/theme';
 import { stripComments } from './css-minify';
 import { OPT_IN } from './css-sheets';
 import { joinedBlock, joiner } from './css-joined';
@@ -48,9 +48,10 @@ const writeCss = (file: string, css: string) => writeFileSync(file, OPT_IN.has(f
  * data-tone rules, for parts inside it that set a tone of their own.
  */
 function toneCss(root = true): string {
-  const decl = (role: string) => toneDeclarations(role).join(' ');
-  const rules = root ? [`:where(:root, [data-theme]) { ${decl('accent')} }`] : [];
-  for (const role of ROLES) rules.push(`:where([data-tone="${role}"]) { ${decl(role)} }`);
+  const rules = root ? [`:where(:root, [data-theme]) { ${toneDeclarations('accent', false).join(' ')} }`] : [];
+  // Each role its colours; what is worked out from them is the same for every role, so it is written once.
+  for (const role of ROLES) rules.push(`:where([data-tone="${role}"]) { ${toneColorDeclarations(role).join(' ')} }`);
+  rules.push(`:where([data-tone]) { ${toneDerivedDeclarations(true).join(' ')} }`);
   return `@layer pm.components {\n  ${rules.join('\n  ')}\n}\n`;
 }
 

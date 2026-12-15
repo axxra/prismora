@@ -7,7 +7,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { STYLE_COLORS, STYLE_CONTROLS, SURFACES, buildThemeCss, cleanTune, controlDefault, controlValue, controlsFor, noFlashScript, styleDeclarations } from '@prismora/elements/theme';
+import { STYLE_COLORS, STYLE_CONTROLS, SURFACES, buildThemeCss, cleanTune, controlDefault, controlValue, controlsFor, noFlashScript, styleDeclarations, toneDeclarations } from '@prismora/elements/theme';
 
 const CSS_DIR = join(import.meta.dir, '../../css/src');
 const sheets = [...readdirSync(CSS_DIR), ...readdirSync(join(CSS_DIR, 'components')).map((f) => `components/${f}`)].filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(CSS_DIR, f), 'utf8')).join('\n');
@@ -49,7 +49,8 @@ describe('style controls', () => {
   });
 
   test('the theme reads nothing tunable that is not a control', () => {
-    const declared = new Set([...`${theme}\n${sheets}`.matchAll(/(--pm-[a-z0-9-]+)\s*:/g)].map((m) => m[1]!));
+    // The tone (`--pm-tone-*`) is declared by the tone sheet the build writes beside the theme (tools/build-css.ts).
+    const declared = new Set([...`${theme}\n${sheets}\n${toneDeclarations().join(' ')}`.matchAll(/(--pm-[a-z0-9-]+)\s*:/g)].map((m) => m[1]!));
     const known = new Set(ALL.map((c) => c.token as string));
     const unknown = [...new Set([...theme.matchAll(/var\((--pm-[a-z0-9-]+)/g)].map((m) => m[1]!))].filter((t) => !declared.has(t) && !known.has(t));
     expect(unknown).toEqual([]);

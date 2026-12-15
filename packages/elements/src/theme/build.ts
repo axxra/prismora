@@ -11,6 +11,7 @@ import {
 import { DENSITY_PRESETS, FONT_PAIRINGS, type FontPairingId, RADIUS_ALIASES, fontStack, pairingDeclarations, primitiveDeclarations, shadowDeclarations, tunedDeclarations } from '../tokens/index';
 import { DEFAULT_THEME, type MotionLevel, type NamedTheme, type PaletteOptions, type ThemeConfig } from './config';
 import { STYLE_COLORS, STYLE_CONTROLS, type StyleGroup, type StyleOptions, type TuningOptions, controlValue } from './controls';
+import { CURRENT_MARK_NAMES, currentColorDeclarations, currentDerivedDeclarations, currentMarkDeclarations, currentSwitchDeclarations } from './current';
 import { shadowColorDeclarations, surfaceDeclarations, surfacesCss } from './surfaces';
 
 export interface ResolvedTheme {
@@ -49,9 +50,31 @@ export const TONE_KEYS = ['solid', 'solid-hover', 'on-solid', 'soft', 'soft-hove
 /** The neutral tone has no colour of its own: its soft fills are the surface's, so they show on every surface. */
 const NEUTRAL_FILLS: Partial<Record<(typeof TONE_KEYS)[number], string>> = { soft: 'var(--pm-sf-neutral)', 'soft-hover': 'var(--pm-sf-hover)', 'soft-active': 'var(--pm-sf-active)' };
 
-/** `--pm-tone-*` declarations pointing at a colour role. */
-export function toneDeclarations(role = 'accent'): string[] {
+/**
+ * `--pm-tone-*` declarations pointing at a colour role. `written`: a tone set on the element or an area (data-tone), not
+ * the page's default. The quiet pair (`--pm-tone-quiet`, `--pm-tone-quiet-hover`) is what the quietest action (a ghost
+ * button) is drawn in: the page's text unless a tone is written, then that tone. The accent is for solid, soft and
+ * link actions; a toolbar of ghost buttons does not compete with them.
+ */
+export function toneDeclarations(role = 'accent', written = false): string[] {
+  return [...toneColorDeclarations(role), ...toneDerivedDeclarations(written)];
+}
+
+/** The `--pm-tone-*` colours of one role. */
+export function toneColorDeclarations(role = 'accent'): string[] {
   return TONE_KEYS.map((k) => `--pm-tone-${k}: ${(role === 'neutral' && NEUTRAL_FILLS[k]) || `var(--pm-color-${role}-${k})`};`);
+}
+
+/**
+ * What is worked out from the tone where it is declared, the same for every role: the quiet pair and the current
+ * item's colours. A sheet that declares several tones writes them once, for all of them (`[data-tone]`).
+ */
+export function toneDerivedDeclarations(written = false): string[] {
+  return [
+    `--pm-tone-quiet: ${written ? 'var(--pm-tone-text)' : 'var(--pm-color-fg)'};`,
+    `--pm-tone-quiet-hover: ${written ? 'var(--pm-tone-soft)' : 'var(--pm-sf-hover)'};`,
+    ...currentColorDeclarations(),
+  ];
 }
 
 /** Resolve the root theme and every named theme into light & dark palettes. */
@@ -168,6 +191,7 @@ export function buildThemeCss(input: ThemeConfig, opts: BuildOptions = {}): stri
       ...(typo.body !== undefined && { fontBody: typo.body }),
     }),
     ...tunedDeclarations(),
+    ...currentMarkDeclarations(config.currentMark),
     `--pm-surface: ${config.surface ?? 'flat'};`,
     ...surfaceDeclarations(config.surface ?? 'flat'),
     ...colorDeclarations(root),
@@ -264,11 +288,17 @@ function presetAttributesCss(): string {
   const m = Object.entries(MOTION_SCALE).map(([k, v]) => `${attrSelector(`[data-motion="${k}"]`)} { ${paramDecls({ motion: { speed: v } })} --pm-motion-moves: ${k === 'full' ? 1 : 0}; }`);
   // Font pairings: data-font on any element switches every family below it (and its own text).
   const f = Object.keys(FONT_PAIRINGS).map((k) => `${attrSelector(`[data-font="${k}"]`)} { ${pairingDeclarations(k as FontPairingId).join(' ')} }`);
+  // data-current-mark on any element: how the navigation in it marks where you are (see theme/current.ts).
+  const c = [
+    ...CURRENT_MARK_NAMES.map((k) => `${attrSelector(`[data-current-mark="${k}"]`)} { ${currentSwitchDeclarations(k).join(' ')} }`),
+    `${attrSelector('[data-current-mark]')} { ${currentDerivedDeclarations().join(' ')} }`,
+  ];
   return [
     ...r,
     ...d,
     ...m,
     ...f,
+    ...c,
     `${attrSelector('[data-font]')} { font-family: var(--pm-font-sans); }`,
     '@media (prefers-reduced-motion: reduce) { :root:not([data-motion]) { --pm-motion-scale: 0.5; --pm-motion-moves: 0; } }',
   ].join('\n');

@@ -359,6 +359,11 @@ export function tunedDeclarations(): string[] {
   // The focus ring, drawn by one rule (base.css, and the recipes for where it sits elsewhere): its line, and the
   // offset that puts it inside a box (rows, cells and tabs in a list or a bar, where outside it would be cut off).
   d.push(`--pm-ring: ${controlVar('--pm-ring-width')} solid var(--pm-color-ring);`, `--pm-ring-inset: calc(-1 * ${controlVar('--pm-ring-width')});`);
+  // The one heavier line: a check box's edge, a thumb's rim, a chosen tab's mark, an accent bar beside a quote.
+  d.push(`--pm-border-width-strong: calc(${controlVar('--pm-border-width')} * 2);`);
+  // The room a focus ring needs outside its box: a box that clips (scrolls) keeps this much inside its edges, so the
+  // ring of what is at its edge is drawn whole.
+  d.push(`--pm-ring-room: calc(${controlVar('--pm-ring-width')} + max(0px, ${controlVar('--pm-ring-offset')}));`);
   d.push(...motionDeclarations());
   return d;
 }
