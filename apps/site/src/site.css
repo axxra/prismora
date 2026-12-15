@@ -238,7 +238,8 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
   .site-controls { gap: var(--pm-space-1); }
   .site-header :is(.site-icon-btn, .s-site-search) { inline-size: var(--pm-control-height-md); min-inline-size: var(--pm-control-height-md); block-size: var(--pm-control-height-md); }
 }
-@media (width < 23.5rem) { :root:is(:not([mobile]), [mobile="false"], [mobile="off"], [mobile="web"]) .site-header .site-bar > .site-brand-group .pm-brand-name { display: none; } }
+/* The web layout's bar also holds the layout switch, at a finger's size on touch: the word goes first. */
+@media (width < 25rem) { :root:is(:not([mobile]), [mobile="false"], [mobile="off"], [mobile="web"]) .site-header .site-bar > .site-brand-group .pm-brand-name { display: none; } }
 @media (width < 21rem) { .site-header .site-bar > .site-brand-group .pm-brand-name { display: none; } }
 /* The frozen site of an earlier version says so above every page (Prismora's banner). */
 .site-old-version { border-radius: 0; }

@@ -13,6 +13,8 @@
     /* Six controls and Export in one row: a narrower gap leaves room for a count on History and for a theme's own
        fonts and control heights (WebKit drew it 2 px past a 390 px screen at the 8 px gap). */
     :is(:scope, :scope *):is(.gen-head > .pm-cluster) { inline-size: 100%; flex-wrap: nowrap; --pm-gap: var(--pm-space-1-5); }
+    /* Seven finger-sized targets do not fit the narrowest phones in one row: Export goes onto the next. */
+    @media (width < 22rem) { :is(:scope, :scope *):is(.gen-head > .pm-cluster) { flex-wrap: wrap; } }
     :is(:scope, :scope *):is(.wide-only) { display: none; }
     :is(:scope, :scope *):is(.narrow-only) { display: inline-flex; }
     /* Randomize and History keep their names (aria-label) without the word: icon buttons. */
