@@ -154,17 +154,17 @@ describe('tabs draw one mark on the chosen tab', () => {
 });
 
 /** Each navigation element, with its current item: markup, and where to find the item and the list it is in. */
-const NAVS: { name: string; html: string; item: string; list: string; track: boolean; reason?: string }[] = [
-  { name: 'toc', html: '<nav class="pm-toc"><a href="#a">Install</a><a href="#b" aria-current="location">Options</a><a href="#c">Events</a></nav>', item: 'a[aria-current]', list: '.pm-toc', track: true },
-  { name: 'side nav', html: '<pm-nav label="Docs" presentation="list" style="inline-size: 16rem"><pm-nav-group label="Guide"><pm-nav-item href="#1" label="One"></pm-nav-item><pm-nav-item href="#2" label="Two" current></pm-nav-item><pm-nav-item href="#3" label="Three"></pm-nav-item></pm-nav-group></pm-nav>', item: 'pm-nav-item[current] >>> .pm-nav-link', list: 'pm-nav-group >>> [role="list"]', track: true },
-  { name: 'top nav', html: '<pm-nav label="Main" presentation="top"><pm-nav-item href="#1" label="One"></pm-nav-item><pm-nav-item href="#2" label="Two" current></pm-nav-item></pm-nav>', item: 'pm-nav-item[current] >>> .pm-nav-link', list: '', track: false },
-  { name: 'tab bar', html: '<pm-nav label="Main" presentation="bar" style="inline-size: 24rem"><pm-nav-item href="#1" label="One" icon="home"></pm-nav-item><pm-nav-item href="#2" label="Two" icon="inbox" current></pm-nav-item></pm-nav>', item: 'pm-nav-item[current] >>> .pm-nav-icon', list: '', track: false },
-  { name: 'tabs', html: '<pm-tabs label="Docs"><pm-tab>One</pm-tab><pm-tab>Two</pm-tab><pm-tab-panel>1</pm-tab-panel><pm-tab-panel>2</pm-tab-panel></pm-tabs>', item: 'pm-tab[aria-selected="true"]', list: 'pm-tabs >>> .pm-tablist', track: true },
-  { name: 'vertical tabs', html: '<pm-tabs label="Docs" orientation="vertical"><pm-tab>One</pm-tab><pm-tab>Two</pm-tab><pm-tab-panel>1</pm-tab-panel><pm-tab-panel>2</pm-tab-panel></pm-tabs>', item: 'pm-tab[aria-selected="true"]', list: 'pm-tabs >>> .pm-tablist', track: true },
-  { name: 'site header nav', html: '<nav class="pm-site-nav"><a href="#1">Docs</a><a href="#2" aria-current="page">Blog</a></nav>', item: 'a[aria-current]', list: '', track: false },
-  { name: 'menu of places', html: '<div class="pm-menu" role="menu" style="position: static; display: grid"><a role="menuitem" href="#1">v0.9</a><a role="menuitem" href="#2" aria-current="true">v1.0</a></div>', item: 'a[aria-current]', list: '', track: false },
-  { name: 'list', html: '<pm-list label="Inbox"><pm-list-item heading="One" interactive></pm-list-item><pm-list-item heading="Two" interactive selected></pm-list-item></pm-list>', item: 'pm-list-item[selected] >>> .pm-list-item', list: '', track: false },
-  { name: 'tree', html: '<pm-tree label="Files"><pm-tree-item label="src" value="src"></pm-tree-item><pm-tree-item label="docs" value="docs" selected></pm-tree-item></pm-tree>', item: 'pm-tree-item[selected] >>> .pm-tree-row', list: '', track: false },
+const NAVS: { name: string; html: string; item: string; list: string; track: boolean; bar: 'v' | 'h'; reason?: string }[] = [
+  { name: 'toc', html: '<nav class="pm-toc"><a href="#a">Install</a><a href="#b" aria-current="location">Options</a><a href="#c">Events</a></nav>', item: 'a[aria-current]', list: '.pm-toc', track: true, bar: 'v' },
+  { name: 'side nav', html: '<pm-nav label="Docs" presentation="list" style="inline-size: 16rem"><pm-nav-group label="Guide"><pm-nav-item href="#1" label="One"></pm-nav-item><pm-nav-item href="#2" label="Two" current></pm-nav-item><pm-nav-item href="#3" label="Three"></pm-nav-item></pm-nav-group></pm-nav>', item: 'pm-nav-item[current] >>> .pm-nav-link', list: 'pm-nav-group >>> [role="list"]', track: true, bar: 'v' },
+  { name: 'top nav', html: '<pm-nav label="Main" presentation="top"><pm-nav-item href="#1" label="One"></pm-nav-item><pm-nav-item href="#2" label="Two" current></pm-nav-item></pm-nav>', item: 'pm-nav-item[current] >>> .pm-nav-link', list: '', track: false, bar: 'h' },
+  { name: 'tab bar', html: '<pm-nav label="Main" presentation="bar" style="inline-size: 24rem"><pm-nav-item href="#1" label="One" icon="home"></pm-nav-item><pm-nav-item href="#2" label="Two" icon="inbox" current></pm-nav-item></pm-nav>', item: 'pm-nav-item[current] >>> .pm-nav-icon', list: '', track: false, bar: 'h' },
+  { name: 'tabs', html: '<pm-tabs label="Docs"><pm-tab>One</pm-tab><pm-tab>Two</pm-tab><pm-tab-panel>1</pm-tab-panel><pm-tab-panel>2</pm-tab-panel></pm-tabs>', item: 'pm-tab[aria-selected="true"]', list: 'pm-tabs >>> .pm-tablist', track: true, bar: 'h' },
+  { name: 'vertical tabs', html: '<pm-tabs label="Docs" orientation="vertical"><pm-tab>One</pm-tab><pm-tab>Two</pm-tab><pm-tab-panel>1</pm-tab-panel><pm-tab-panel>2</pm-tab-panel></pm-tabs>', item: 'pm-tab[aria-selected="true"]', list: 'pm-tabs >>> .pm-tablist', track: true, bar: 'v' },
+  { name: 'site header nav', html: '<nav class="pm-site-nav"><a href="#1">Docs</a><a href="#2" aria-current="page">Blog</a></nav>', item: 'a[aria-current]', list: '', track: false, bar: 'h' },
+  { name: 'menu of places', html: '<div class="pm-menu" role="menu" style="position: static; display: grid"><a role="menuitem" href="#1">v0.9</a><a role="menuitem" href="#2" aria-current="true">v1.0</a></div>', item: 'a[aria-current]', list: '', track: false, bar: 'v' },
+  { name: 'list', html: '<pm-list label="Inbox"><pm-list-item heading="One" interactive></pm-list-item><pm-list-item heading="Two" interactive selected></pm-list-item></pm-list>', item: 'pm-list-item[selected] >>> .pm-list-item', list: '', track: false, bar: 'v' },
+  { name: 'tree', html: '<pm-tree label="Files"><pm-tree-item label="src" value="src"></pm-tree-item><pm-tree-item label="docs" value="docs" selected></pm-tree-item></pm-tree>', item: 'pm-tree-item[selected] >>> .pm-tree-row', list: '', track: false, bar: 'v' },
 ];
 
 /** Runs in the page: the marks the current item shows (a bar, a fill), whether the fill is raised (has an edge), and the track's width. */
@@ -179,6 +179,11 @@ const markOf = (p: Page, sel: { item: string; list: string }) => p.evaluate(({ i
   const box = list ? find(list) : null;
   const ind = box?.hasAttribute('data-indicator') ? getComputedStyle(box, '::before') : null;
   const marks = new Set<string>();
+  // Where each bar runs (v: along the list's side, h: under the item), a bar drawn by an inset shadow on a rounded box
+  // (it bends with the corner), and a fill's corner.
+  const bars = new Set<string>();
+  let bent = false;
+  let corner = -1;
   let edge = false;
   const looks = [getComputedStyle(el), getComputedStyle(el, '::before'), getComputedStyle(el, '::after'), ...(ind ? [ind] : [])];
   for (const [i, s] of looks.entries()) {
@@ -186,19 +191,27 @@ const markOf = (p: Page, sel: { item: string; list: string }) => p.evaluate(({ i
     if (pseudo && (s.content === 'none' || s.display === 'none' || parseFloat(s.opacity) === 0)) continue;
     const w = parseFloat(s.width); const h = parseFloat(s.height);
     if (pseudo && (w === 0 || h === 0)) continue;
-    if (!clear(s.backgroundColor)) marks.add(pseudo && (w <= 4 || h <= 4) ? 'bar' : 'fill');
-    for (const side of ['top', 'right', 'bottom', 'left']) if (parseFloat(s.getPropertyValue(`border-${side}-width`)) > 0 && !clear(s.getPropertyValue(`border-${side}-color`)) && s.getPropertyValue(`border-${side}-style`) !== 'none') marks.add('bar');
+    if (!clear(s.backgroundColor)) {
+      const bar = pseudo && (w <= 4 || h <= 4);
+      marks.add(bar ? 'bar' : 'fill');
+      if (bar) bars.add(w <= 4 ? 'v' : 'h');
+      else corner = Math.max(corner, parseFloat(s.borderTopLeftRadius) || 0);
+    }
+    for (const side of ['top', 'right', 'bottom', 'left']) if (parseFloat(s.getPropertyValue(`border-${side}-width`)) > 0 && !clear(s.getPropertyValue(`border-${side}-color`)) && s.getPropertyValue(`border-${side}-style`) !== 'none') { marks.add('bar'); bars.add(side === 'top' || side === 'bottom' ? 'h' : 'v'); }
     for (const sh of s.boxShadow === 'none' ? [] : s.boxShadow.split(/,(?![^(]*\))/)) {
       const lens = (sh.replace(/(rgba?|oklab|oklch|color|color-mix)\([^)]*\)/g, '').match(/-?[\d.]+px/g) ?? []).map(parseFloat);
       const color = /(rgba?|oklab|oklch|color)\([^)]*\)/.exec(sh)?.[0] ?? '';
       if (!sh.includes('inset') || clear(color)) continue;
-      if ((lens[0] ?? 0) !== 0 || (lens[1] ?? 0) !== 0) marks.add('bar');
+      if ((lens[0] ?? 0) !== 0 || (lens[1] ?? 0) !== 0) {
+        marks.add('bar'); bars.add((lens[0] ?? 0) !== 0 ? 'v' : 'h');
+        if ((parseFloat(s.borderTopLeftRadius) || 0) > 0 || (parseFloat(s.borderTopRightRadius) || 0) > 0) bent = true;
+      }
       else if ((lens[3] ?? 0) > 0) edge = true;
     }
   }
   const b = box ? getComputedStyle(box) : null;
   const track = b ? Math.max(parseFloat(b.borderInlineStartWidth) || 0, parseFloat(b.borderBlockEndWidth) || 0, parseFloat(b.borderInlineEndWidth) || 0) : 0;
-  return { marks: [...marks].sort(), edge, track };
+  return { marks: [...marks].sort(), bars: [...bars], bent, corner, edge, track };
 }, sel);
 
 describe('every navigation element marks where you are the theme\'s one way', () => {
@@ -221,6 +234,11 @@ describe('every navigation element marks where you are the theme\'s one way', ()
         if ('error' in got) { wrong.push(`${n.name}: ${got.error}`); continue; }
         if (JSON.stringify(got.marks) !== JSON.stringify(want)) wrong.push(`${n.name}: ${got.marks.join(' + ') || 'no mark'}, not ${want[0]}`);
         if ((mark === 'pill') !== got.edge) wrong.push(`${n.name}: ${got.edge ? 'an edge' : 'no edge'} on ${mark}`);
+        // A bar runs along the list's side in a column (a vertical tab, a menu), under the item in a row; straight.
+        if (want[0] === 'bar' && JSON.stringify(got.bars) !== JSON.stringify([n.bar])) wrong.push(`${n.name}: bar ${got.bars.join(' + ') || 'none'}, not ${n.bar}`);
+        if (got.bent) wrong.push(`${n.name}: the bar bends with the item's rounded corner`);
+        // A fill takes the control corner, as every control's does.
+        if (want[0] === 'fill' && got.corner <= 0) wrong.push(`${n.name}: a square fill`);
         if (n.track && (mark === 'track') !== got.track > 0) wrong.push(`${n.name}: track ${got.track}px on ${mark}`);
       }
       expect(wrong).toEqual([]);

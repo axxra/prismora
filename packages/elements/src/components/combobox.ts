@@ -31,7 +31,7 @@ type Row = { kind: 'option'; option: ComboboxOption } | { kind: 'create'; query:
 /** Loader for server-side search: return options, or raw items that `mapOption` / the `*-key` attributes turn into options. */
 export type ComboboxLoader = Loader<string, unknown>;
 
-const CHEVRON = html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
+const CHEVRON = html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
 const CHECK = html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
 
 export interface PmComboboxEvents extends PmFormControlEvents, TransitionEvents {

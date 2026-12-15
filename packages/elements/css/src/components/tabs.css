@@ -95,12 +95,13 @@
     border-block-end: 0;
     border-inline-end: var(--pm-current-track-width, 1px) solid var(--pm-color-border);
     & :where([role="tab"]) { justify-content: flex-start; }
-    & :where([role="tab"][aria-selected="true"])::after { inset: 0 calc(0px - var(--pm-current-track-width, 1px)) 0 auto; border-block-end: 0; border-inline-end: var(--pm-current-mark-width, 2px) solid var(--pm-current-mark); }
+    /* As specific as a selected tab's own mark (its [aria-selected] is outside :where), so this one, later, wins. */
+    & :where([role="tab"])[aria-selected="true"]::after { inset: 0 calc(0px - var(--pm-current-track-width, 1px)) 0 auto; border-block-end: 0; border-inline-end: var(--pm-current-mark-width, 2px) solid var(--pm-current-mark); }
   }
   /* pm-tabs lays vertical tabs out as a row below 40rem (see tabs.ts), so these only apply from there. */
   @media (width >= 40rem) {
     :where(pm-tabs[orientation="vertical"] > pm-tab) { justify-content: flex-start; }
-    :where(pm-tabs[orientation="vertical"] > pm-tab[aria-selected="true"])::after { inset: 0 calc(0px - var(--pm-current-track-width, 1px)) 0 auto; border-block-end: 0; border-inline-end: var(--pm-current-mark-width, 2px) solid var(--pm-current-mark); }
+    :where(pm-tabs[orientation="vertical"] > pm-tab)[aria-selected="true"]::after { inset: 0 calc(0px - var(--pm-current-track-width, 1px)) 0 auto; border-block-end: 0; border-inline-end: var(--pm-current-mark-width, 2px) solid var(--pm-current-mark); }
   }
   /* Count after a tab label: <span class="pm-tab-count">3</span> (pm-tab count="3" adds it). */
   :where(.pm-tab-count) {

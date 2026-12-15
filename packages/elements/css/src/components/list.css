@@ -16,8 +16,11 @@
     @media (hover: hover) { &[data-interactive]:hover:not([data-disabled]) { background: var(--pm-sf-hover); } }
     /* The chosen row (a mailbox's open message, a settings page): marked the theme's way (theme/current.ts), a bar at
        its start, a soft fill or a raised pill. */
-    &[data-selected] { background-color: var(--pm-current-bg); box-shadow: inset calc(var(--_flip, 1) * var(--pm-current-mark-width, 2px)) 0 0 var(--pm-current-mark), inset 0 0 0 var(--pm-current-edge-width, 0px) var(--pm-sf-border); }
-    &:dir(rtl) { --_flip: -1; }
+    &[data-selected] {
+      position: relative; background-color: var(--pm-current-bg); box-shadow: inset 0 0 0 var(--pm-current-edge-width, 0px) var(--pm-sf-border);
+      /* The bar: straight at its start, clear of the row's rounded corners, as a menu's and the side nav's. */
+      &::before { content: ""; position: absolute; inset-block: var(--pm-space-1); inset-inline-start: 0; inline-size: var(--pm-current-mark-width, 2px); background: var(--pm-current-mark); pointer-events: none; }
+    }
     &[data-selected] :where(.pm-list-heading) { color: var(--pm-current-fg); }
     &[data-disabled] { opacity: 0.55; }
     /* A row with a tone of its own (a destructive "Sign out"): its text and leading icon in the tone's text colour.

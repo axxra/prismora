@@ -8,7 +8,7 @@
     gap: var(--pm-space-1);
     min-block-size: var(--_h, var(--pm-control-height-md));
     /* Its text starts where an input's of its size does (--_px): the box's padding and the input's together. */
-    padding: calc(var(--pm-space-1) * 0.75) calc(var(--pm-control-height-md) - var(--pm-space-1)) calc(var(--pm-space-1) * 0.75) max(0px, calc(var(--_px, var(--pm-space-3)) - var(--pm-space-1-5)));
+    padding: calc(var(--pm-space-1) * 0.75) calc(2 * var(--_px, var(--pm-space-3)) + 1em - var(--pm-space-1-5)) calc(var(--pm-space-1) * 0.75) max(0px, calc(var(--_px, var(--pm-space-3)) - var(--pm-space-1-5)));
     & > :where(input) {
       flex: 1;
       min-inline-size: 6ch;
@@ -29,9 +29,11 @@
     inset-inline-end: 0;
     display: grid;
     place-items: center;
-    inline-size: var(--pm-control-height-md);
+    /* The arrow as a select's: the text's size, as far from the end as the text is from the start (--_px). */
+    inline-size: calc(2 * var(--_px, var(--pm-space-3)) + 1em);
     color: var(--pm-color-fg-muted);
     pointer-events: none;
+    & > :where(svg) { inline-size: 1em; block-size: 1em; }
   }
   :where(.pm-combobox-clear) { pointer-events: auto; }
 }
