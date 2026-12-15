@@ -10,7 +10,8 @@ import avatarCss from '../styles/avatar';
  */
 export class PmAvatar extends PmElement {
   static override componentName = 'avatar';
-  static override styles = [...PmElement.styles, avatarCss, css`/* As big as the avatar whatever its parent stretches: the status dot is pinned to the host. */
+  // The host is as big as the avatar whatever its parent stretches: the status dot is pinned to the host.
+  static override styles = [...PmElement.styles, avatarCss, css`
     :host { display: inline-flex; vertical-align: middle; position: relative; inline-size: fit-content; block-size: fit-content; }
     .pm-avatar-status { position: absolute; inset-block-end: 0; inset-inline-end: 0; inline-size: 28%; block-size: 28%; min-inline-size: 8px; min-block-size: 8px;
       border-radius: 50%; border: var(--pm-border-width-strong) solid var(--pm-sf-opaque); background: var(--pm-color-neutral-solid, gray); }
