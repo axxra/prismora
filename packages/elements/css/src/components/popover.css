@@ -99,7 +99,7 @@
        workspace's plan. <a role="menuitem" href="/v1/" aria-current="true">v1.4.0<span class="pm-menu-note">Latest</span></a> */
     & :where(.pm-menu-note) {
       margin-inline-start: auto; padding-inline-start: var(--pm-space-4); white-space: nowrap;
-      color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-normal);
+      color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-regular);
     }
     /* Items that open a submenu point to it. */
     & :where([role="menuitem"][popovertarget])::after {

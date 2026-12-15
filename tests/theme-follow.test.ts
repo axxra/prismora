@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import type { Browser, BrowserContext, Page } from 'playwright-core';
 import { CATALOG } from '../packages/elements/src/catalog';
 import { MANIFEST } from '../packages/elements/src/manifest';
-import { elementsDefined, launch, serve } from './serve';
+import { elementsDefined, launch, serve, settle, updated } from './serve';
 
 setDefaultTimeout(120_000);
 let browser: Browser;
@@ -139,13 +139,13 @@ describe('tabs draw one mark on the chosen tab', () => {
           box.innerHTML = `<pm-tabs label="Docs"${attrs}><pm-tab>One</pm-tab><pm-tab>Two</pm-tab><pm-tab>Three</pm-tab><pm-tab-panel>1</pm-tab-panel><pm-tab-panel>2</pm-tab-panel><pm-tab-panel>3</pm-tab-panel></pm-tabs>`;
         }, [attrs, theme] as const);
         await elementsDefined(p);
-        await p.waitForTimeout(300);
+        await updated(p); await settle(p);
         expect(await marks(p)).toHaveLength(1);
         await p.locator('#marks pm-tab').nth(2).click();
         // While it moves the indicator is the one mark (or the new tab's own fades in): never two at once. Once there
         // the tab's own mark takes over.
         expect((await marks(p)).length).toBeLessThanOrEqual(1);
-        await p.waitForTimeout(1000);
+        await updated(p); await settle(p);
         expect(await marks(p)).toHaveLength(1);
         await ctx.close();
       });
@@ -213,7 +213,7 @@ describe('every navigation element marks where you are the theme\'s one way', ()
         box.innerHTML = html;
       }, [mark, NAVS.map((n) => `<section>${n.html}</section>`).join('')] as const);
       await elementsDefined(p);
-      await p.waitForTimeout(300);
+      await updated(p); await settle(p);
       const want = mark === 'track' || mark === 'bar' ? ['bar'] : ['fill'];
       const wrong: string[] = [];
       for (const [i, n] of NAVS.entries()) {
@@ -293,7 +293,7 @@ describe('a box that clips keeps room for the focus ring of what is at its edges
       await p.evaluate((html) => { document.getElementById('clips')!.innerHTML = html; }, c.html);
       await elementsDefined(p);
       if (c.open) await p.evaluate((sel) => { const el = document.querySelector(sel) as HTMLElement & { show?: () => void; open?: boolean }; if (typeof el.show === 'function') el.show(); else el.togglePopover?.(true); }, c.open);
-      await p.waitForTimeout(300);
+      await updated(p); await settle(p);
       expect(await ringsCut(p)).toEqual([]);
       await ctx.close();
     });
@@ -370,7 +370,7 @@ describe('every field draws the same box', () => {
     test(`size ${size}`, async () => {
       await page.evaluate((html) => { const s = document.getElementById('stage')!; s.removeAttribute('style'); s.innerHTML = html; }, Object.values(FIELDS).map((f) => `<div class="row">${f(size)}</div>`).join(''));
       await elementsDefined(page);
-      await page.waitForTimeout(100);
+      await updated(page); await settle(page);
       const looks: Record<string, string> = {};
       for (const [i, name] of Object.keys(FIELDS).entries()) {
         // The box a field draws: the element itself, or the part in its shadow root that has the border.
@@ -392,7 +392,7 @@ describe('every field draws the same box', () => {
         await page.evaluate((i) => { (document.activeElement as HTMLElement | null)?.blur(); }, i);
         await page.locator('#stage > .row').nth(i).locator('input, select, button, [role="combobox"]').first().focus();
         await page.keyboard.press('Shift');
-        await page.waitForTimeout(50);
+        await updated(page); await settle(page);
         looks[name] = `${rest} | ${await read(RING)}`;
       }
       const first = looks['input.pm-input'];

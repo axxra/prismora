@@ -14,7 +14,7 @@ let watching = false;
 
 /** Starts following the input once per page; elements call it as they start. Nothing on a server. */
 export function watchInputModality(): void {
-  if (watching || typeof document === 'undefined' || typeof addEventListener === 'undefined') return;
+  if (watching || typeof document === 'undefined') return;
   watching = true;
   const root = document.documentElement;
   const set = (keyboard: boolean) => {
@@ -23,6 +23,6 @@ export function watchInputModality(): void {
     try { sessionStorage.setItem(KEY, input); } catch { /* storage off */ }
   };
   try { const saved = sessionStorage.getItem(KEY); if (saved === 'keyboard' || saved === 'pointer') root.setAttribute('data-pm-input', saved); } catch { /* storage off */ }
-  addEventListener('keydown', (e) => { if (!e.metaKey && !e.ctrlKey && !e.altKey && /^(Tab|Arrow|Enter$| $|Home$|End$|Page)/.test(e.key)) set(true); }, true);
-  addEventListener('pointerdown', () => set(false), true);
+  document.addEventListener('keydown', (e) => { if (!e.metaKey && !e.ctrlKey && !e.altKey && /^(Tab|Arrow|Enter$| $|Home$|End$|Page)/.test(e.key)) set(true); }, true);
+  document.addEventListener('pointerdown', () => set(false), true);
 }

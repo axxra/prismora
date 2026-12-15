@@ -455,12 +455,9 @@ describe('one helper for each job', () => {
   });
 
   test('an Apple keyboard is told by is-mac.ts', () => {
-    // The site's no-flash script writes the same rule out, as an inline script cannot import it.
-    expect(filesWith('navigator\\.platform'), 'Call isMac (packages/elements/src/is-mac.ts) instead of reading navigator.platform.')
-      .toEqual(['apps/site/src/lib/head-scripts.ts', 'packages/elements/src/is-mac.ts']);
-    const rule = (text: string) => /\/(mac\|[^/]+)\/i\.test\(navigator\.platform ?\|\| ?navigator\.userAgent\)/.exec(text)?.[1];
-    expect(rule(read('packages/elements/src/is-mac.ts')), 'The rule of is-mac.ts was not found: update this test.').toBeTruthy();
-    expect(rule(read('apps/site/src/lib/head-scripts.ts')), 'Edit appleKeys in apps/site/src/lib/head-scripts.ts: it writes out the rule of packages/elements/src/is-mac.ts.').toBe(rule(read('packages/elements/src/is-mac.ts')));
+    // A page's inline script takes APPLE_KEYS_SCRIPT from it, so the rule is written once.
+    expect(filesWith('navigator\\.platform'), 'Call isMac or use APPLE_KEYS_SCRIPT (packages/elements/src/is-mac.ts) instead of reading navigator.platform.')
+      .toEqual(['packages/elements/src/is-mac.ts']);
   });
 
   test('the saved theme has one key, THEME_STORAGE_KEY, and one way to change it', () => {

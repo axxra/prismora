@@ -231,10 +231,10 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
       const value = this[key] ?? (style ? this.defaultFor(key, style) : undefined);
       if (value || !first) mirrorContext(this, key, value);
     }
-    const self = this as unknown as Record<string, unknown>;
+    const changedKeys: ReadonlyMap<PropertyKey, unknown> = changed;
     for (const key of (this.constructor as typeof PmElement).themed) {
-      if (!first && !changed.has(key)) continue;
-      const own = self[key];
+      if (!first && !changedKeys.has(key)) continue;
+      const own: unknown = Reflect.get(this, key);
       const value = own !== undefined && own !== null && own !== '' ? String(own) : this.defaultFor(key, style);
       if (value) this.setAttribute(`data-${key}`, value);
       else this.removeAttribute(`data-${key}`);

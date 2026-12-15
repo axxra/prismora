@@ -13,7 +13,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { join } from 'node:path';
 import type { Browser, Page } from 'playwright-core';
 import { SITE_BUILD, sitePages } from '../tools/browser';
-import { collectGarbage, elementsDefined, hydrated, launch, serve } from './serve';
+import { collectGarbage, elementsDefined, hydrated, launch, serve, settle, updated } from './serve';
 
 setDefaultTimeout(30_000);
 const WIDTHS = [320, 360, 390, 768] as const;
@@ -132,7 +132,7 @@ describe('nothing sticks out on a phone or a tablet', () => {
         if (n % 8 === 7) await collectGarbage(page as never);
         await page.goto(`http://localhost:${site.port}${route}`, { waitUntil: 'load' });
         await hydrated(page).catch(() => {});
-        await page.waitForTimeout(150);
+        await updated(page); await settle(page);
         const self = n === 0 && width === WIDTHS[0];
         const got = await problems(page, self);
         if (self) {
@@ -168,7 +168,7 @@ describe('nothing sticks out on a phone or a tablet', () => {
       await page.goto(`http://localhost:${repo.port}/tests/fixtures/width.html`);
       await page.evaluate((html) => { document.body.innerHTML = html; }, docs);
       await elementsDefined(page);
-      await page.waitForTimeout(200);
+      await updated(page); await settle(page);
       const r = await page.evaluate(() => ({
         article: document.querySelector('.pm-docs-main')!.getBoundingClientRect().right,
         anchors: [...document.querySelectorAll('.pm-anchor')].map((a) => [a.getBoundingClientRect().left, a.getBoundingClientRect().right]),
@@ -223,7 +223,7 @@ describe('the header does not move when the page starts', () => {
         });
         await p2.goto(`http://localhost:${site.port}${route}`, { waitUntil: 'load' });
         await hydrated(p2);
-        await p2.waitForTimeout(500);
+        await updated(p2); await settle(p2);
         const after = await boxes(p2);
         const moved = Object.entries(before).filter(([k, v]) => k in after && after[k] !== v).map(([k, v]) => `${k}: ${v} → ${after[k]}`);
         expect(moved).toEqual([]);

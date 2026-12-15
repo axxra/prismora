@@ -21,7 +21,8 @@ describe('element stylesheets', () => {
   test('the shared sheet every element carries stays small: layers, shadow reset, tone rules, the utilities its templates draw', () => {
     const shared = sheets.find((s) => s.name === 'foundation');
     expect(shared).toBeDefined();
-    expect(br(shared?.text ?? '')).toBeLessThanOrEqual(1050);
+    // 1054 measured: the theme's ring room, focus after the keyboard only and the strong border width (Unreleased).
+    expect(br(shared?.text ?? '')).toBeLessThanOrEqual(1060);
   });
 
   // The one exception, each with its reason: the controls inside a well (segments, tabs in pills, a menubar, a
