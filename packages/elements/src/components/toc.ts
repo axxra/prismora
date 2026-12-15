@@ -159,7 +159,8 @@ export class PmToc extends PmElement<PmTocEvents> {
 
   #place() {
     const list = this.renderRoot.querySelector<HTMLElement>('.pm-toc-list');
-    placeIndicator(list, this.links.find((a) => a.getAttribute('aria-current') === 'location'));
+    // From the start: once defined, the links give up their own mark to the indicator (toc.css).
+    placeIndicator(list, this.links.find((a) => a.getAttribute('aria-current') === 'location'), true);
   }
 
   /** Scrolls the box the list scrolls in, not the page, so the current link is in sight with a line around it. */

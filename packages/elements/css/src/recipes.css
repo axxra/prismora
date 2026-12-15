@@ -105,7 +105,8 @@
   @supports (appearance: base-select) { :where(:where(.pm-select) option) { border-radius: var(--pm-radius-control); } }
   :where(.pm-search-trigger, .pm-switch, :where(.pm-empty-state[data-bordered]), .pm-tree-check, .pm-dropzone,
     .pm-dt-input, .pm-dt-btn, .pm-signature, .pm-editor-box, .pm-be, .pm-composer,
-    :where(.pm-phone) :where(.pm-phone-country)) { box-shadow: var(--pm-sf-control-shadow); }
+    :where(.pm-phone) :where(.pm-phone-country), .pm-toc-toggle,
+    :is(:where(.pm-card) > :where(.pm-card-media)):where(:has(> svg))) { box-shadow: var(--pm-sf-control-shadow); }
   @media (hover: hover) { :where(.pm-dt-btn):hover { box-shadow: var(--pm-sf-control-shadow); } }
   :where(:where(.pm-menu) :where([role="menuitem"][aria-expanded="true"])) { box-shadow: var(--pm-sf-hover-shadow); }
   :where(.pm-option)[data-active] { box-shadow: var(--pm-sf-hover-shadow); }

@@ -353,6 +353,11 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   a frame, a log).
 
 ### Fixes
+- Tabs and segmented controls draw their chosen item's own mark until the choice first moves, and only then the
+  indicator that slides: a page looks the same before and after its scripts run in every engine (in Firefox the
+  indicator stood a pixel wider than the segment). The indicator takes the item's size in fractions of a pixel.
+- `pm-toc`'s collapsed toggle and a card's illustrated media are pressed in on neumorphic, as fields are, instead of
+  flat.
 - `<pm-splitter flush>` draws no corners or shadow either. It kept the surface radius and clipped to it, so content
   flush with a corner lost a few pixels, such as the top of a heading's first letter.
 - Numbered steps (`.pm-site-steps`) in a split's copy column read top to bottom, one per row, instead of a row that
