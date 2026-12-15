@@ -26,7 +26,7 @@ import { CATALOG } from '@prismora/elements/catalog'
 import { PATTERNS } from '@prismora/elements/patterns'
 import { setServerUrl } from '#lib/app-state.ts'
 
-export const entries = () => TOP_LEVEL.map((e) => ({ tag: e.tag.replace(/^pm-/, '') }))
+export const prerender = { entries: () => TOP_LEVEL.map((e) => ({ tag: e.tag.replace(/^pm-/, '') })) }
 
 export const loader = ({ params }: RequestContext) => {
   const tag = `pm-${params.tag}`

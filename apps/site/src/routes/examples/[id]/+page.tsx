@@ -16,7 +16,7 @@ import { error, type RequestContext } from 'fyrqo/server'
 import { PATTERNS, patternById } from '@prismora/elements/patterns'
 import { PATTERN_SOURCES } from '@prismora/elements/patterns/sources'
 
-export const entries = () => PATTERNS.map((p) => ({ id: p.id }))
+export const prerender = { entries: () => PATTERNS.map((p) => ({ id: p.id })) }
 
 export const loader = ({ params }: RequestContext) => {
   const pattern = patternById(params.id ?? '')
