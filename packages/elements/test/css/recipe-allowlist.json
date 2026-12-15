@@ -660,6 +660,9 @@
  },
  "splitter.css": {
   "border-radius": {
+   "own value": 2
+  },
+  "box-shadow": {
    "own value": 1
   },
   "cursor": {
