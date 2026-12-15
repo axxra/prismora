@@ -1,4 +1,4 @@
-import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
 import buttonCss from '../styles/button';
 import schedulerCss from '../styles/scheduler';
@@ -139,20 +139,24 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
   }
   override connectedCallback() {
     super.connectedCallback();
+    // A change of width is drawn in the next frame, never in the one its size was reported in: a narrow month has
+    // shorter days, and a height changed there, seen by an observer of anything around it (a router's of <html>), is
+    // a "ResizeObserver loop" error, which error monitors record.
     this.#resize = new ResizeObserver(([entry]) => {
-      const narrow = (entry?.contentRect.width ?? 999) < 544;
-      if (narrow === this._narrow) return;
-      this._narrow = narrow;
-      // A narrow month has shorter days, so the change redraws the calendar at another height. Seen by this observer
-      // in the frame it reported in, that is a "ResizeObserver loop" error, which error monitors record: it looks away
-      // until the next frame (and is told the size again then, so a resize in between is not lost).
-      this.#resize?.unobserve(this);
-      this.#frame = requestAnimationFrame(() => this.#resize?.observe(this));
+      const width = entry?.contentRect.width ?? 999;
+      cancelAnimationFrame(this.#frame);
+      this.#frame = requestAnimationFrame(() => this.#fit(width));
     });
     this.#resize.observe(this);
     this.#timer = window.setInterval(() => { this._now = Date.now(); }, 60_000);
   }
   override disconnectedCallback() { super.disconnectedCallback(); this.#resize?.disconnect(); cancelAnimationFrame(this.#frame); clearInterval(this.#timer); }
+  /** Narrow or not before the first paint, so no frame is drawn the other way. */
+  protected override firstUpdated(changed: PropertyValues<this>): void {
+    super.firstUpdated(changed);
+    this.#fit(this.clientWidth);
+  }
+  #fit(width: number) { this._narrow = width < 544; }
 
   get #locale() { return elementLocale(this, this.locale); }
   get #focus(): Date {

@@ -46,7 +46,7 @@
     --_seg: max(2 * var(--pm-space-3) + 1.1em, var(--pm-touch-min, 0px));
     display: inline-block; vertical-align: middle;
     inline-size: calc(3 * var(--_seg) + 2 * var(--pm-space-0-5) + 2 * var(--_in));
-    block-size: calc(max(var(--_h) - 2 * var(--_in), var(--pm-touch-min, 0px)) + 2 * var(--_in));
+    block-size: var(--_h); /* a control's height, a finger's on a touch screen, as the defined well's */
     /* The well it will be drawn in, without script too; icons put inside it (its stand-in until it starts) show then. */
     border-radius: var(--pm-radius-control); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); color: var(--pm-color-fg-muted);
   }
@@ -73,8 +73,9 @@
   :where(pm-segmented[size="lg"]):not(:defined) { --_h: var(--pm-control-height-lg); }
   :where(pm-segmented:not([full])):not(:defined) > :where(pm-segment) {
     display: inline-flex; align-items: center; justify-content: center; gap: 0.4em;
-    /* A finger's size on a touch screen, as .pm-segment (--pm-touch-min is set for a coarse pointer only). */
-    box-sizing: border-box; min-block-size: max(calc(var(--_h) - 2 * var(--_inset)), var(--pm-touch-min, 0px)); min-inline-size: var(--pm-touch-min, 0px);
+    /* Inset in the well, as .pm-segment: the well is a control's height (a finger's on a touch screen, where control
+       heights grow), each segment at least a finger wide (--pm-touch-min is set for a coarse pointer only). */
+    box-sizing: border-box; min-block-size: calc(var(--_h) - 2 * var(--_inset)); min-inline-size: var(--pm-touch-min, 0px);
     padding-inline: var(--pm-space-3);
     font-weight: var(--pm-font-weight-medium); white-space: nowrap;
     /* The well's corner less the space around a segment, as the defined control draws its segments and indicator. */

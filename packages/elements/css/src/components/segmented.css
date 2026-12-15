@@ -6,6 +6,9 @@
     display: inline-flex;
     --_inset: calc(var(--pm-space-1) * 0.75);
     gap: var(--pm-space-0-5);
+    /* Rows a narrow box wraps onto are a well's inset apart, so each row keeps its band of height to be pressed in
+       (a segment's press reaches over the inset around it): a finger at a segment's edge never lands on the next row. */
+    row-gap: calc(2 * var(--_inset));
     padding: var(--_inset);
     /* The box takes the control radius; what is inside it takes that less the space between them (concentric corners). */
     --_box: var(--pm-radius-control);
@@ -28,8 +31,15 @@
     justify-content: center;
     gap: 0.4em;
     min-block-size: calc(var(--_h) - 2 * var(--_inset, calc(var(--pm-space-1) * 0.75)));
-    /* Each segment a finger's size on a touch screen (the box grows by its inset around them). */
-    @media (pointer: coarse) { min-block-size: var(--pm-touch-min); min-inline-size: var(--pm-touch-min); }
+    /* On a touch screen the box is a touch control's height (the control heights grow there), so a segment, inset in it,
+       keeps the row level with buttons and fields; it is at least a finger wide. */
+    @media (pointer: coarse) {
+      min-inline-size: var(--pm-touch-min);
+      /* The inset around it is pressed as the segment too, so a finger at the box's edge picks it (a target of the
+         box's full height, 44 px, though it is drawn inset). */
+      position: relative;
+      &::after { content: ""; position: absolute; inset: calc(0px - var(--_inset, calc(var(--pm-space-1) * 0.75))) calc(0px - var(--pm-space-0-5) / 2); }
+    }
     padding-inline: var(--pm-space-3);
     border: 0;
     background: transparent;
