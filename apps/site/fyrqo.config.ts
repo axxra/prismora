@@ -81,7 +81,10 @@ export default defineConfig({
   // 1028 → 1038 (2026-12-14): 1036.08 KB measured (+11.3 over 1024.74): two elements, pm-toc (the section being read
   // marked as the page scrolls, its indicator, the disclosure on a narrow screen) and pm-nav-filter (a field that
   // narrows a navigation's links, its count, its keys and its marks), with their demos, and the combobox's link options.
-  budgets: { clientJs: 1038, css: 24 },
+  // 1038 → 1040 (2026-12-15): 1037.36 KB measured here, 1038.10 to 1038.31 on CI (its Bun, packageManager's): controls
+  // inside pm-tree items and its label slot, one context menu for many items, the code block's bar, splitter collapse
+  // and flush, combobox link groups and the demos of each.
+  budgets: { clientJs: 1040, css: 24 },
   app: {
     lang: 'en',
     head: [
