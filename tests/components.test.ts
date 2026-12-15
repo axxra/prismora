@@ -1147,6 +1147,10 @@ describe('components', () => {
       const seen: string[] = [];
       const note = (e: ErrorEvent) => { if (/ResizeObserver/.test(e.message)) seen.push(e.message); };
       addEventListener('error', note);
+      // Something around them watches its own size, as a router does with <html> to restore a scroll position while
+      // the page grows: a height changed in the frame the width was reported in reaches it too late, the error.
+      const around = new ResizeObserver(() => {});
+      around.observe(document.documentElement);
       const host = document.createElement('main');
       host.style.inlineSize = '288px';
       host.innerHTML = `<pm-steps label="Set-up" current="1"><pm-step label="Method" description="App or text message"></pm-step><pm-step label="Connect" description="Scan or receive"></pm-step><pm-step label="Verify" description="Enter a code"></pm-step><pm-step label="Codes" description="For a lost phone"></pm-step></pm-steps>
@@ -1160,14 +1164,19 @@ describe('components', () => {
         return { compact: !!steps.querySelector('pm-step')!.shadowRoot!.querySelector('.pm-step-text.pm-visually-hidden'), narrow: !!month.shadowRoot!.querySelector('.pm-scheduler-month[data-narrow]'), height: Math.round(steps.getBoundingClientRect().height + month.getBoundingClientRect().height) };
       };
       try {
+        // Narrow from the first paint: decided when they are first drawn, before any frame.
+        type Updating = Element & { updateComplete: Promise<unknown> };
+        for (let i = 0; i < 2; i++) await Promise.all([steps, month, ...steps.querySelectorAll('pm-step')].map((e) => (e as Updating).updateComplete));
+        const first = [!!steps.querySelector('pm-step')!.shadowRoot!.querySelector('.pm-step-text.pm-visually-hidden'), !!month.shadowRoot!.querySelector('.pm-scheduler-month[data-narrow]')];
         const narrow = await look();
         host.style.inlineSize = '960px';
         const wide = await look();
         host.style.inlineSize = '288px';
         const again = await look();
-        return { seen, narrow: [narrow.compact, narrow.narrow], wide: [wide.compact, wide.narrow], again: [again.compact, again.narrow], moved: narrow.height !== wide.height };
-      } finally { removeEventListener('error', note); host.remove(); }
+        return { seen, first, narrow: [narrow.compact, narrow.narrow], wide: [wide.compact, wide.narrow], again: [again.compact, again.narrow], moved: narrow.height !== wide.height };
+      } finally { removeEventListener('error', note); around.disconnect(); host.remove(); }
     });
+    expect(out.first).toEqual([true, true]);
     expect(out.narrow).toEqual([true, true]);
     expect(out.wide).toEqual([false, false]);
     expect(out.again).toEqual([true, true]);
@@ -2771,7 +2780,7 @@ describe('components', () => {
         value: (el as HTMLElement & { value: string }).value,
         focusable: pre.tabIndex === 0,
         wrap: getComputedStyle(pre).whiteSpace,
-        collapsed: root.querySelector('.pm-code')!.hasAttribute('data-collapsed') && getComputedStyle(pre).overflow === 'hidden',
+        collapsed: root.querySelector('.pm-code')!.hasAttribute('data-collapsed') && getComputedStyle(pre).overflowY === 'hidden',
       };
     });
     await page.evaluate(async () => {

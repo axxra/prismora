@@ -327,14 +327,35 @@ describe('basics', () => {
         // Every control of the row as tall as the first: nothing listed is off.
         expect({ size, touch, off: sameHeight(row) }).toEqual({ size, touch, off: {} });
       }
-      // Each size is taller than the one before (the tokens are used, not one fixed height).
-      expect(rows.sm!['pm-button']!).toBeLessThan(rows.md!['pm-button']!);
+      // Each size is taller than the one before (the tokens are used, not one fixed height); on a touch screen the
+      // small and the medium are both a finger's size, 44 px.
+      if (touch) expect([rows.sm!['pm-button']!, rows.md!['pm-button']!]).toEqual([44, 44]);
+      else expect(rows.sm!['pm-button']!).toBeLessThan(rows.md!['pm-button']!);
       expect(rows.md!['pm-button']!).toBeLessThan(rows.lg!['pm-button']!);
       // A site header: search trigger, theme switch, an icon link and an icon button, one height with no app CSS.
       expect(header.length).toBe(4);
       expect(new Set(header).size).toBe(1);
       expect(header[0]).toBe(rows.md!['pm-button']!);
     }
+  });
+
+  test('a combobox\'s arrow is a select\'s at every size: the text\'s size, as far from the end as the text from the start', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const tab = await ctx.newPage();
+    await tab.goto(`http://localhost:${server.port}/tests/fixtures/heights.html`);
+    await tab.waitForFunction(() => document.querySelectorAll('#rows .row').length === 3 && !!customElements.get('pm-combobox'));
+    await rendering(tab);
+    const arrows = await tab.evaluate(() => [...document.querySelectorAll<HTMLElement>('#rows .row')].map((row) => {
+      const select = row.querySelector('[data-control=".pm-select"] select')!;
+      const combo = row.querySelector('[data-control="pm-combobox"] pm-combobox')!.shadowRoot!;
+      const svg = combo.querySelector('.pm-combobox-icon svg')!.getBoundingClientRect();
+      const box = combo.querySelector('.pm-combobox')!.getBoundingClientRect();
+      const cs = getComputedStyle(select);
+      return { size: row.dataset.size, select: [Math.round(Number.parseFloat(cs.fontSize)), Math.round(Number.parseFloat(cs.paddingLeft) + Number.parseFloat(cs.borderLeftWidth))], combobox: [Math.round(svg.width), Math.round(box.right - svg.right)] };
+    }));
+    // Before: a 16 px arrow in a box as wide as a medium control, at every size.
+    for (const a of arrows) expect({ size: a.size, combobox: a.combobox }).toEqual({ size: a.size, combobox: a.select });
+    await ctx.close();
   });
 
   test('before the elements are defined, the controls that hold their box are already the height of their size', async () => {
@@ -517,8 +538,16 @@ describe('basics', () => {
     expect(await anchor()).toBe(0);
     await tab.hover('#one');
     await eventually(async () => expect(await anchor()).toBe(1));
-    const rule = await tab.evaluate(() => { const h = document.getElementById('two')!; const cs = getComputedStyle(h); return { width: cs.borderTopWidth, left: h.querySelector('.pm-anchor')!.getBoundingClientRect().right <= h.getBoundingClientRect().left + 1 }; });
-    expect(rule).toEqual({ width: '1px', left: true });
+    // The anchor never stands outside its column: at the end of the heading's line in a column narrower than a page's
+    // text (this one, between the page list and the contents), in the margin before the heading in a wider one.
+    const place = (width: string) => tab.evaluate((w) => {
+      const h = document.getElementById('two')!; h.style.inlineSize = w;
+      const a = h.querySelector('.pm-anchor')!.getBoundingClientRect(); const r = h.getBoundingClientRect();
+      const out = { width: getComputedStyle(h).borderTopWidth, before: a.right <= r.left + 1, inside: a.left >= r.left - 1 && a.right <= r.right + 1, end: Math.abs(a.right - r.right) <= 1 };
+      h.style.inlineSize = ''; return out;
+    }, width);
+    expect(await place('')).toEqual({ width: '1px', before: false, inside: true, end: true });
+    expect(await place('50rem')).toMatchObject({ before: true, inside: false });
     expect(await tab.evaluate(() => getComputedStyle(document.querySelector('.pm-site-nav [aria-current]')!).color)).toBe(await tab.evaluate(() => { const p = document.createElement('p'); p.style.color = 'var(--pm-color-accent-text)'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; }));
     // A logo without a size of its own is the brand's mark height, square from its viewBox.
     const mark = await tab.evaluate(() => { const svg = document.querySelector('#brand svg')!.getBoundingClientRect(); const fs = Number.parseFloat(getComputedStyle(document.getElementById('brand')!).fontSize); return [Math.round(svg.height / fs * 100) / 100, Math.round(svg.width) === Math.round(svg.height)]; });
@@ -552,9 +581,9 @@ describe('basics', () => {
       return { mids: ['centred-stat-label', 'centred-stat-value', 'centred-stat-footer'].map(mid), xl: px('centred-stat-value') === scale('5xl'), above: px('centred-stat-value') > px('lg-stat-value') };
     });
     expect(stat).toEqual({ mids: [true, true, true], xl: true, above: true });
-    // A menu of places marks the one you are in: accent text and a check after it.
+    // A menu of places marks the one you are in the theme's way, as every navigation does (a bar at its start here).
     await tab.click('.pm-picker-trigger');
-    const marks = await tab.evaluate(() => ['v-now', 'v-old'].map((id) => getComputedStyle(document.getElementById(id)!, '::after').maskImage !== 'none'));
+    const marks = await tab.evaluate(() => ['v-now', 'v-old'].map((id) => { const el = document.getElementById(id)!; const bar = getComputedStyle(el, '::before'); return bar.content !== 'none' && bar.content !== 'normal' && Number.parseFloat(bar.width) > 0 && getComputedStyle(el).fontWeight === '600'; }));
     expect(marks).toEqual([true, false]);
     await ctx.close();
   });
@@ -601,12 +630,13 @@ describe('basics', () => {
         // The prompt is drawn from data-prompt, and not drawn without it.
         prompt: [getComputedStyle(shell, '::before').content, getComputedStyle(document.getElementById('shell-bare')!, '::before').content],
         oneLine: code.getBoundingClientRect().height < 30,
-        announce: getComputedStyle(document.getElementById('announce')!).borderRadius,
+        // The announcement follows the control corner (a pill where controls are pills), as its links and buttons do.
+        announce: getComputedStyle(document.getElementById('announce')!).borderRadius === (() => { const p = document.createElement('p'); p.style.borderRadius = 'var(--pm-radius-control)'; document.body.append(p); const r = getComputedStyle(p).borderRadius; p.remove(); return r; })(),
         facts: getComputedStyle(document.getElementById('facts')!).listStyleType,
         sweep: getComputedStyle(document.getElementById('sweep')!).animationName,
       };
     });
-    expect(details).toEqual({ fill: true, prompt: ['"$" / ""', 'none'], oneLine: true, announce: '9999px', facts: 'none', sweep: 'pm-gradient-sweep' });
+    expect(details).toEqual({ fill: true, prompt: ['"$" / ""', 'none'], oneLine: true, announce: true, facts: 'none', sweep: 'pm-gradient-sweep' });
     // A meter takes its value as --pm-value; a score's ring fills to it, once it has scrolled into view.
     await tab.evaluate(() => document.getElementById('numbers')!.scrollIntoView({ block: 'center' }));
     await eventually(async () => expect(await tab.evaluate(() => {

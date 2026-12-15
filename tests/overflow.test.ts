@@ -96,7 +96,7 @@ const problems = (page: Page, selfTest = false) => page.evaluate((selfTest) => {
       let swiped = false;
       for (let a = c && around(c.el); a && !swiped; a = around(a.el)) swiped = a.scrolls;
       if (r.right > (swiped ? box.right : Math.min(box.right, vw)) + 1 || r.left < (swiped ? box.left : Math.max(box.left, 0)) - 1) {
-        out.push(`${name(e)} [${Math.round(r.left)}..${Math.round(r.right)}] ${c ? `cut off by ${name(c.el)}` : 'past the screen'}`);
+        out.push(`${name(e)} [${Math.round(r.left)}..${Math.round(r.right)}] ${c ? `cut off by ${name(c.el)}` : `past the screen (layout ${vw}, inner ${innerWidth}, visual ${Math.round(visualViewport?.width ?? 0)}, page ${document.documentElement.scrollWidth})`}`);
       }
     }
     // Too small to touch: a control (not a link in a line of text, not one in a row that is swiped).
