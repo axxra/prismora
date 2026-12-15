@@ -1083,8 +1083,16 @@ describe('site', () => {
   test('phone: the generator never gets wider than the screen, whatever theme Randomize makes', async () => {
     const { page, errors, close } = await open('/generator', true);
     try {
-      const wide = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      expect(await wide()).toBe(0);
+      // How far the page scrolls sideways and, when it does, the outermost parts that reach past the screen.
+      const wide = () => page.evaluate(() => {
+        const w = document.documentElement.clientWidth;
+        const past = (el: Element | null) => !!el && el.getBoundingClientRect().right > w + 0.5;
+        const over = document.documentElement.scrollWidth - w;
+        const parts = over ? [...document.body.querySelectorAll('*')].filter((el) => past(el) && !past(el.parentElement))
+          .map((el) => `${el.localName}${[...el.classList].slice(0, 2).map((c) => `.${c}`).join('')} to ${el.getBoundingClientRect().right.toFixed(1)}`) : [];
+        return { over, parts: parts.slice(0, 6) };
+      });
+      expect(await wide()).toEqual({ over: 0, parts: [] });
       // History gets a count and each theme brings its own sizes: the action row stays one row inside the screen.
       const count = () => page.locator('.hist-btn button').getAttribute('aria-label');
       let before = await count();
@@ -1095,7 +1103,7 @@ describe('site', () => {
         expect(after, `Randomize ${i + 1} added to the history`).not.toBe(before);
         before = after;
         await settle(page);
-        expect(await wide()).toBe(0);
+        expect(await wide(), `Randomize ${i + 1}`).toEqual({ over: 0, parts: [] });
         const row = await page.locator('.gen-head > .pm-cluster').evaluate((el) => { const r = el.getBoundingClientRect(); return [r.right <= innerWidth, r.height < 80]; });
         expect(row).toEqual([true, true]);
       }
