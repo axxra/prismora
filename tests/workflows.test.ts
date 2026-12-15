@@ -1245,6 +1245,27 @@ describe('theme runtime', () => {
     expect((await root()).saved).toMatchObject({ mobile: null, tune: null });
   });
 
+  test('a preference the page was written with (<html data-motion data-density>) stays when a controller starts, gives way to a choice and comes back on reset', async () => {
+    await withTheme();
+    const script = await noFlash();
+    await authored(`<!doctype html><html lang="en" data-motion="reduced" data-density="compact"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Authored</title><script>${script}</script></head><body><main><h1>Authored</h1></main></body></html>`);
+    await page.evaluate(() => localStorage.removeItem('pm-theme'));
+    await page.reload();
+    await withTheme();
+    const prefs = () => page.evaluate(() => ({ motion: document.documentElement.getAttribute('data-motion'), density: document.documentElement.getAttribute('data-density') }));
+    // Before: the controller took both off the page as it started.
+    await page.evaluate(() => { new pmTheme.ThemeController(); });
+    expect(await prefs()).toEqual({ motion: 'reduced', density: 'compact' });
+    await page.evaluate(async () => { await new pmTheme.ThemeController().set({ motion: 'full' }); });
+    expect(await prefs()).toEqual({ motion: 'full', density: 'compact' });
+    // The next visit: the saved choice is applied before paint and kept by the controller; reset puts the page's back.
+    await page.reload();
+    expect(await prefs()).toEqual({ motion: 'full', density: 'compact' });
+    await withTheme();
+    await page.evaluate(async () => { await new pmTheme.ThemeController().reset(); });
+    expect(await prefs()).toEqual({ motion: 'reduced', density: 'compact' });
+  });
+
   test('reset on a page written without them leaves neither behind (T2)', async () => {
     await withTheme();
     const script = await noFlash();

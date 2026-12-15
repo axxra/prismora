@@ -67,7 +67,7 @@ export const scriptJson = (value: unknown) => JSON.stringify(value).replace(/[<>
  * could only guess. `mobile` is there once one was written over (null: the page had none), a control likewise
  * ('': none).
  */
-interface Authored { mobile?: string | null | undefined; tune: Record<string, string> }
+interface Authored { mobile?: string | null | undefined; tune: Record<string, string>; prefs?: Record<string, string | null> }
 const AUTHORED = '__pmAuthored';
 const authored = (root: HTMLElement): Authored => {
   const holder: HTMLElement & { [AUTHORED]?: Authored } = root;
@@ -78,7 +78,7 @@ const authored = (root: HTMLElement): Authored => {
  * Inline this in <head> before any stylesheet to apply the saved mode/theme before first paint
  * (prevents a flash of the wrong theme). Framework-agnostic string; safe for SSR templates.
  */
-export const noFlashScript = `(()=>{try{var s=JSON.parse(localStorage.getItem('${THEME_STORAGE_KEY}')||'{}'),d=document.documentElement,ok=function(v){return typeof v==='string'&&/^[a-z0-9-]{1,32}$/.test(v)},p=${scriptJson(PREFS)};if(s.mode==='light'||s.mode==='dark')d.dataset.mode=s.mode;if(ok(s.theme))d.dataset.theme=s.theme;for(var k in p)if(ok(s[k]))d.setAttribute(p[k],s[k]);var a=d.${AUTHORED}||(d.${AUTHORED}={tune:{}});if(s.mobile==='native'||s.mobile==='web'){if(!('mobile' in a))a.mobile=d.getAttribute('mobile');d.setAttribute('mobile',s.mobile==='web'?'false':'')}var t=s.tune;if(t&&typeof t==='object')for(var n in t)if(/^--pm-[a-z-]{1,40}$/.test(n)&&typeof t[n]==='string'&&/^-?\\d{1,4}(\\.\\d{1,4})?(deg|px|%|rem|em)?$/.test(t[n])){if(!(n in a.tune))a.tune[n]=d.style.getPropertyValue(n);d.style.setProperty(n,t[n])}}catch(e){}})();`;
+export const noFlashScript = `(()=>{try{var s=JSON.parse(localStorage.getItem('${THEME_STORAGE_KEY}')||'{}'),d=document.documentElement,ok=function(v){return typeof v==='string'&&/^[a-z0-9-]{1,32}$/.test(v)},p=${scriptJson(PREFS)};if(s.mode==='light'||s.mode==='dark')d.dataset.mode=s.mode;if(ok(s.theme))d.dataset.theme=s.theme;var a=d.${AUTHORED}||(d.${AUTHORED}={tune:{}}),w=a.prefs||(a.prefs={});for(var k in p)if(ok(s[k])){if(!(p[k] in w))w[p[k]]=d.getAttribute(p[k]);d.setAttribute(p[k],s[k])}if(s.mobile==='native'||s.mobile==='web'){if(!('mobile' in a))a.mobile=d.getAttribute('mobile');d.setAttribute('mobile',s.mobile==='web'?'false':'')}var t=s.tune;if(t&&typeof t==='object')for(var n in t)if(/^--pm-[a-z-]{1,40}$/.test(n)&&typeof t[n]==='string'&&/^-?\\d{1,4}(\\.\\d{1,4})?(deg|px|%|rem|em)?$/.test(t[n])){if(!(n in a.tune))a.tune[n]=d.style.getPropertyValue(n);d.style.setProperty(n,t[n])}}catch(e){}})();`;
 
 /**
  * A theme's CSS for a shadow tree. `:root` is the document's element and matches nothing in a shadow tree: what the
@@ -206,6 +206,10 @@ export class ThemeController {
     this.#authored = authored(root);
     // Nothing wrote `mobile` before this controller: what is there is the page's own.
     if (!('mobile' in this.#authored)) this.#authored.mobile = root.getAttribute('mobile');
+    // The same for the preferences (`data-motion`, `data-radius`, …): one the page was written with stays until the
+    // visitor picks one, and comes back when they let it go.
+    const own = (this.#authored.prefs ??= {});
+    for (const attr of Object.values(PREFS)) if (!(attr in own)) own[attr] = root.getAttribute(attr);
     this.#apply();
     addEventListener('storage', this.#onStorage);
     controllers().add(this.#follow);
@@ -360,7 +364,7 @@ export class ThemeController {
     if (theme) this.#root.dataset['theme'] = theme;
     else delete this.#root.dataset['theme'];
     for (const [k, attr] of Object.entries(PREFS)) {
-      const v = this.#state[k as Pref];
+      const v = this.#state[k as Pref] || this.#authored.prefs?.[attr];
       if (v) this.#root.setAttribute(attr, v); else this.#root.removeAttribute(attr);
     }
     // `mobile` is the visitor's when they chose; otherwise what the page was written with, or without.
