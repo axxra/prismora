@@ -283,10 +283,10 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.8 (Unreleased): commands as code blocks, choice cards with panels, illustrated card media, the section
   // rhythm, Shiki's CSS-variables theme, list resets on grids and code above a card's link. Measured: 259.42 KB on
   // af7da4b5 (already over the old budget), 260.02 with them.
-  // +0.2 (Unreleased): tabs and segmented controls keep the chosen item's own mark until the choice first moves (the
-  // page looks as served in every engine), the indicator sized in fractions of a pixel, and the pressed-in toc toggle
-  // and illustrated card media on neumorphic. Measured: 260.02 KB before, 260.25 with them.
-  ['packages/elements/dist/prismora.standalone.js', 260.3],
+  // +0.3 (Unreleased): tabs and segmented controls draw the chosen item's own mark and the indicator only while the
+  // choice slides (the page looks as served in every engine), the indicator sized in fractions of a pixel, and the
+  // pressed-in toc toggle and illustrated card media on neumorphic. Measured: 260.02 KB before, 260.37 with them.
+  ['packages/elements/dist/prismora.standalone.js', 260.4],
   // The theme controller without a bundler (dist/theme/browser.js): what a page that saves a visitor's choices loads.
   // -0.3 (Unreleased): it reads the parameters' numbers (theme/params.ts), not their labels and descriptions.
   // Measured: 4.01 KB before, 3.73 after.

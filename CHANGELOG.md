@@ -353,9 +353,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   a frame, a log).
 
 ### Fixes
-- Tabs and segmented controls draw their chosen item's own mark until the choice first moves, and only then the
-  indicator that slides: a page looks the same before and after its scripts run in every engine (in Firefox the
-  indicator stood a pixel wider than the segment). The indicator takes the item's size in fractions of a pixel.
+- Tabs and segmented controls draw the chosen item's own mark, and the indicator only while the choice slides to
+  another item: a page looks the same before and after its scripts run in every engine (in Firefox the indicator
+  stood a pixel wider than the segment), and a choice set and taken back leaves the markup as it was. Where nothing
+  moves, the marks change at once. The indicator takes the item's size in fractions of a pixel.
 - `pm-toc`'s collapsed toggle and a card's illustrated media are pressed in on neumorphic, as fields are, instead of
   flat.
 - `<pm-splitter flush>` draws no corners or shadow either. It kept the surface radius and clipped to it, so content
