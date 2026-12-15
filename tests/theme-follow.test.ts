@@ -1,0 +1,439 @@
+/**
+ * A theme's defaults for an element (`components: { tabs: { variant: 'pills' } }`) draw exactly as the same value
+ * written on the element: every element that takes them is rendered from its demo once with the attribute and once
+ * with only the theme's default, and the computed styles of the host, everything in its shadow tree and its light
+ * children (and their ::before and ::after) are the same. An element mirrors what it is (attribute or default) to
+ * `data-<prop>` on its host and its styles key on that (PmElement.themed); a rule on the written attribute alone draws
+ * the attribute and not the default, which this finds.
+ *
+ * And each style of tabs draws exactly one mark on the chosen tab: an underline, a pill or the moving indicator,
+ * never two of them at once. Every navigation element marks where you are the theme's one way (theme/current.ts:
+ * track, bar, soft, pill), with one mark.
+ */
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { join } from 'node:path';
+import type { Browser, BrowserContext, Page } from 'playwright-core';
+import { CATALOG } from '../packages/elements/src/catalog';
+import { MANIFEST } from '../packages/elements/src/manifest';
+import { elementsDefined, launch, serve } from './serve';
+
+setDefaultTimeout(120_000);
+let browser: Browser;
+let server: ReturnType<typeof serve>;
+let still: BrowserContext;
+let page: Page;
+
+beforeAll(async () => {
+  server = serve(join(import.meta.dir, '..'));
+  browser = await launch();
+  // Reduced motion: what is drawn is its final value at once (the motion tokens are 0).
+  still = await browser.newContext({ viewport: { width: 1100, height: 900 }, reducedMotion: 'reduce' });
+  page = await still.newPage();
+  await page.goto(`http://localhost:${server.port}/tests/fixtures/theme-follow.html`);
+  await page.waitForFunction(() => !!customElements.get('pm-button'));
+}, 60_000);
+afterAll(async () => { await browser?.close(); server?.stop(true); });
+
+const CONTEXT = ['tone', 'surface', 'radius', 'density', 'motion', 'elevation'];
+/** The elements (from the manifest) and, for those the page defines with a theme name, what each themes. */
+const TAGS = MANIFEST.components.map((c) => c.tag);
+
+/**
+ * Runs in the page: puts the demo in the stage (the value written on every instance of the element, or set as the
+ * theme's default around it) and reads what is drawn.
+ */
+const draw = (html: string, tag: string, name: string, prop: string, attr: string, value: string, how: 'attribute' | 'theme') => page.evaluate(async ({ html, tag, name, prop, attr, value, how }) => {
+  const stage = document.getElementById('stage')!;
+  stage.replaceChildren();
+  stage.removeAttribute('style');
+  if (how === 'theme') stage.style.setProperty(`--pm-default-${name}-${prop}`, value);
+  const t = document.createElement('template');
+  t.innerHTML = html;
+  for (const el of t.content.querySelectorAll(tag)) if (how === 'attribute') el.setAttribute(attr, value); else el.removeAttribute(attr);
+  stage.append(t.content);
+  const all = (root: ParentNode): Element[] => [...root.querySelectorAll('*')].flatMap((el) => [el, ...(el.shadowRoot ? all(el.shadowRoot) : [])]);
+  for (let i = 0; i < 2; i++) {
+    await Promise.all(all(stage).map((el) => (el as unknown as { updateComplete?: Promise<unknown> }).updateComplete));
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  }
+  // A loop (a picture's loading pulse) is read at its start; what fades in as it arrives is read once it is there.
+  for (const a of document.getAnimations()) if (!Number.isFinite(a.effect?.getComputedTiming().endTime)) { a.pause(); a.currentTime = 0; }
+  await Promise.race([Promise.all(document.getAnimations().filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime)).map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 2000))]);
+  // And a loop that started meanwhile (once the picture arrived) is read at its start too.
+  for (const a of document.getAnimations()) if (!Number.isFinite(a.effect?.getComputedTiming().endTime)) { a.pause(); a.currentTime = 0; }
+  const PROPS = ['display', 'visibility', 'opacity', 'color', 'background-color', 'background-image', 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width',
+    'border-top-style', 'border-bottom-style', 'border-top-color', 'border-bottom-color', 'border-top-left-radius', 'border-top-right-radius', 'border-bottom-left-radius', 'border-bottom-right-radius',
+    'outline-style', 'outline-width', 'outline-color', 'outline-offset', 'box-shadow', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'font-size', 'font-weight', 'line-height',
+    'width', 'height', 'gap', 'translate', 'scale', 'content'];
+  // Opacity to a hundredth: a picture's loading pulse can be a frame apart between two renders, and no eye sees less.
+  const look = (el: Element, pseudo?: string) => { const s = getComputedStyle(el, pseudo); return PROPS.map((p) => (p === 'opacity' ? Number(s.opacity).toFixed(2) : s.getPropertyValue(p))).join('|'); };
+  const path = (el: Element) => { const parts: string[] = []; for (let e: Element | null = el; e && e !== stage; e = e.parentElement ?? ((e.getRootNode() as ShadowRoot).host ?? null)) parts.unshift(e.localName + (e.getAttribute('part') ? `[part=${e.getAttribute('part')}]` : '')); return parts.join(' > '); };
+  return all(stage).map((el, i) => `${i} ${path(el)}\n  ${look(el)}\n  ::before ${look(el, '::before')}\n  ::after ${look(el, '::after')}`);
+}, { html, tag, name, prop, attr, value, how });
+
+describe('a theme default draws as the same attribute', () => {
+  test('the elements with props of their own a theme sets (variant, size) are known', async () => {
+    const themed = await page.evaluate((tags) => tags.filter((tag) => ((customElements.get(tag) as unknown as { themed?: readonly string[] } | undefined)?.themed ?? []).length), TAGS);
+    expect(themed.sort()).toEqual(['pm-badge', 'pm-button', 'pm-tabs', 'pm-tag']);
+  });
+
+  // Every element that takes defaults: each of its own themed props with every value, its tone (the context prop an
+  // element most often reads itself), and one more of the shared context props (mirrored the same way for every
+  // element by PmElement; taken in turn, so each is tried on a fifth of the elements), with their last value (`pill`,
+  // `spacious`, `info`…), which differs most from what is drawn unset.
+  TAGS.forEach((tag, n) => {
+    test(`${tag}: the same computed styles from the attribute and from the theme`, async () => {
+      const own = await page.evaluate((tag) => {
+        const ctor = customElements.get(tag) as unknown as { componentName?: string; themed?: readonly string[] } | undefined;
+        return ctor?.componentName ? { name: ctor.componentName, themed: [...(ctor.themed ?? [])] } : null;
+      }, tag);
+      if (!own) return;
+      const attrs = MANIFEST.components.find((c) => c.tag === tag)?.attributes ?? [];
+      const context = ['tone', CONTEXT[1 + (n % (CONTEXT.length - 1))]];
+      const tried = attrs.filter((a) => (own.themed.includes(a.property) || context.includes(a.property)) && a.values?.length)
+        .flatMap((a) => (own.themed.includes(a.property) ? a.values! : [a.values!.at(-1)!]).map((value) => ({ prop: a.property, attr: a.name, value })));
+      expect(tried.length).toBeGreaterThan(0);
+      const html = CATALOG.find((e) => e.tag === tag)?.demo ?? `<${tag}></${tag}>`;
+      const differ: string[] = [];
+      for (const { prop, attr, value } of tried) {
+        const a = await draw(html, tag, own.name, prop, attr, value, 'attribute');
+        const b = await draw(html, tag, own.name, prop, attr, value, 'theme');
+        const first = a.findIndex((line, i) => line !== b[i]);
+        if (first >= 0 || a.length !== b.length) differ.push(`${prop}=${value}:\n attribute ${a[first] ?? '(nothing)'}\n theme     ${b[first] ?? '(nothing)'}`);
+      }
+      expect(differ).toEqual([]);
+    });
+  });
+});
+
+describe('tabs draw one mark on the chosen tab', () => {
+  /** Runs in the page: how many marks the chosen tab of the tabs in #marks shows (underline, pill, indicator). */
+  const marks = (p: Page) => p.evaluate(() => {
+    const tabs = document.querySelector('#marks pm-tabs')!;
+    const tab = tabs.querySelector('pm-tab[aria-selected="true"]')!;
+    const list = tabs.shadowRoot!.querySelector('.pm-tablist')!;
+    const seen = (s: CSSStyleDeclaration) => s.display !== 'none' && s.visibility !== 'hidden' && parseFloat(s.opacity) > 0;
+    const clear = (c: string) => c === 'transparent' || /rgba\(.*,\s*0\)$/.test(c) || /\/\s*0\)$/.test(c);
+    const line = (s: CSSStyleDeclaration) => ['Top', 'Right', 'Bottom', 'Left'].some((e) => parseFloat(s.getPropertyValue(`border-${e.toLowerCase()}-width`)) > 0 && !clear(s.getPropertyValue(`border-${e.toLowerCase()}-color`)));
+    const after = getComputedStyle(tab, '::after');
+    const own = getComputedStyle(tab);
+    const ind = getComputedStyle(list, '::before');
+    const found: string[] = [];
+    if (after.content !== 'none' && seen(after) && line(after)) found.push('underline');
+    if (!clear(own.backgroundColor) || (own.outlineStyle !== 'none' && parseFloat(own.outlineWidth) > 0 && !clear(own.outlineColor))) found.push('pill');
+    if (list.hasAttribute('data-indicator') && ind.content !== 'none' && seen(ind) && (line(ind) || !clear(ind.backgroundColor))) found.push('indicator');
+    return found;
+  });
+
+  for (const [style, attrs, theme] of [
+    ['underline', '', ''], ['pills', ' variant="pills"', ''], ['pills from the theme', '', 'pills'], ['vertical', ' orientation="vertical"', ''],
+  ] as const) {
+    for (const motion of ['reduce', 'no-preference'] as const) {
+      test(`${style} (${motion === 'reduce' ? 'reduced motion' : 'moving'}): one mark, chosen at first and after a change`, async () => {
+        const ctx = await browser.newContext({ viewport: { width: 1100, height: 700 }, reducedMotion: motion });
+        const p = await ctx.newPage();
+        await p.goto(`http://localhost:${server.port}/tests/fixtures/theme-follow.html`);
+        await p.evaluate(([attrs, theme]) => {
+          const box = document.getElementById('marks')!;
+          if (theme) box.style.setProperty('--pm-default-tabs-variant', theme);
+          box.innerHTML = `<pm-tabs label="Docs"${attrs}><pm-tab>One</pm-tab><pm-tab>Two</pm-tab><pm-tab>Three</pm-tab><pm-tab-panel>1</pm-tab-panel><pm-tab-panel>2</pm-tab-panel><pm-tab-panel>3</pm-tab-panel></pm-tabs>`;
+        }, [attrs, theme] as const);
+        await elementsDefined(p);
+        await p.waitForTimeout(300);
+        expect(await marks(p)).toHaveLength(1);
+        await p.locator('#marks pm-tab').nth(2).click();
+        // While it moves the indicator is the one mark (or the new tab's own fades in): never two at once. Once there
+        // the tab's own mark takes over.
+        expect((await marks(p)).length).toBeLessThanOrEqual(1);
+        await p.waitForTimeout(1000);
+        expect(await marks(p)).toHaveLength(1);
+        await ctx.close();
+      });
+    }
+  }
+});
+
+/** Each navigation element, with its current item: markup, and where to find the item and the list it is in. */
+const NAVS: { name: string; html: string; item: string; list: string; track: boolean; reason?: string }[] = [
+  { name: 'toc', html: '<nav class="pm-toc"><a href="#a">Install</a><a href="#b" aria-current="location">Options</a><a href="#c">Events</a></nav>', item: 'a[aria-current]', list: '.pm-toc', track: true },
+  { name: 'side nav', html: '<pm-nav label="Docs" presentation="list" style="inline-size: 16rem"><pm-nav-group label="Guide"><pm-nav-item href="#1" label="One"></pm-nav-item><pm-nav-item href="#2" label="Two" current></pm-nav-item><pm-nav-item href="#3" label="Three"></pm-nav-item></pm-nav-group></pm-nav>', item: 'pm-nav-item[current] >>> .pm-nav-link', list: 'pm-nav-group >>> [role="list"]', track: true },
+  { name: 'top nav', html: '<pm-nav label="Main" presentation="top"><pm-nav-item href="#1" label="One"></pm-nav-item><pm-nav-item href="#2" label="Two" current></pm-nav-item></pm-nav>', item: 'pm-nav-item[current] >>> .pm-nav-link', list: '', track: false },
+  { name: 'tab bar', html: '<pm-nav label="Main" presentation="bar" style="inline-size: 24rem"><pm-nav-item href="#1" label="One" icon="home"></pm-nav-item><pm-nav-item href="#2" label="Two" icon="inbox" current></pm-nav-item></pm-nav>', item: 'pm-nav-item[current] >>> .pm-nav-icon', list: '', track: false },
+  { name: 'tabs', html: '<pm-tabs label="Docs"><pm-tab>One</pm-tab><pm-tab>Two</pm-tab><pm-tab-panel>1</pm-tab-panel><pm-tab-panel>2</pm-tab-panel></pm-tabs>', item: 'pm-tab[aria-selected="true"]', list: 'pm-tabs >>> .pm-tablist', track: true },
+  { name: 'vertical tabs', html: '<pm-tabs label="Docs" orientation="vertical"><pm-tab>One</pm-tab><pm-tab>Two</pm-tab><pm-tab-panel>1</pm-tab-panel><pm-tab-panel>2</pm-tab-panel></pm-tabs>', item: 'pm-tab[aria-selected="true"]', list: 'pm-tabs >>> .pm-tablist', track: true },
+  { name: 'site header nav', html: '<nav class="pm-site-nav"><a href="#1">Docs</a><a href="#2" aria-current="page">Blog</a></nav>', item: 'a[aria-current]', list: '', track: false },
+  { name: 'menu of places', html: '<div class="pm-menu" role="menu" style="position: static; display: grid"><a role="menuitem" href="#1">v0.9</a><a role="menuitem" href="#2" aria-current="true">v1.0</a></div>', item: 'a[aria-current]', list: '', track: false },
+  { name: 'list', html: '<pm-list label="Inbox"><pm-list-item heading="One" interactive></pm-list-item><pm-list-item heading="Two" interactive selected></pm-list-item></pm-list>', item: 'pm-list-item[selected] >>> .pm-list-item', list: '', track: false },
+  { name: 'tree', html: '<pm-tree label="Files"><pm-tree-item label="src" value="src"></pm-tree-item><pm-tree-item label="docs" value="docs" selected></pm-tree-item></pm-tree>', item: 'pm-tree-item[selected] >>> .pm-tree-row', list: '', track: false },
+];
+
+/** Runs in the page: the marks the current item shows (a bar, a fill), whether the fill is raised (has an edge), and the track's width. */
+const markOf = (p: Page, sel: { item: string; list: string }) => p.evaluate(({ item, list }) => {
+  const find = (path: string): Element | null => path.split(' >>> ').reduce<Element | Document | ShadowRoot | null>((root, part) => {
+    const el = root?.querySelector(part) ?? null;
+    return el && part !== path.split(' >>> ').at(-1) ? (el.shadowRoot ?? el) : el;
+  }, document.getElementById('navs')) as Element | null;
+  const el = find(item);
+  if (!el) return { error: `no ${item}` };
+  const clear = (c: string) => c === 'transparent' || /rgba\(.*,\s*0\)$/.test(c) || /\/\s*0\)$/.test(c) || /^color\(.* \/ 0\)$/.test(c);
+  const box = list ? find(list) : null;
+  const ind = box?.hasAttribute('data-indicator') ? getComputedStyle(box, '::before') : null;
+  const marks = new Set<string>();
+  let edge = false;
+  const looks = [getComputedStyle(el), getComputedStyle(el, '::before'), getComputedStyle(el, '::after'), ...(ind ? [ind] : [])];
+  for (const [i, s] of looks.entries()) {
+    const pseudo = i > 0;
+    if (pseudo && (s.content === 'none' || s.display === 'none' || parseFloat(s.opacity) === 0)) continue;
+    const w = parseFloat(s.width); const h = parseFloat(s.height);
+    if (pseudo && (w === 0 || h === 0)) continue;
+    if (!clear(s.backgroundColor)) marks.add(pseudo && (w <= 4 || h <= 4) ? 'bar' : 'fill');
+    for (const side of ['top', 'right', 'bottom', 'left']) if (parseFloat(s.getPropertyValue(`border-${side}-width`)) > 0 && !clear(s.getPropertyValue(`border-${side}-color`)) && s.getPropertyValue(`border-${side}-style`) !== 'none') marks.add('bar');
+    for (const sh of s.boxShadow === 'none' ? [] : s.boxShadow.split(/,(?![^(]*\))/)) {
+      const lens = (sh.replace(/(rgba?|oklab|oklch|color|color-mix)\([^)]*\)/g, '').match(/-?[\d.]+px/g) ?? []).map(parseFloat);
+      const color = /(rgba?|oklab|oklch|color)\([^)]*\)/.exec(sh)?.[0] ?? '';
+      if (!sh.includes('inset') || clear(color)) continue;
+      if ((lens[0] ?? 0) !== 0 || (lens[1] ?? 0) !== 0) marks.add('bar');
+      else if ((lens[3] ?? 0) > 0) edge = true;
+    }
+  }
+  const b = box ? getComputedStyle(box) : null;
+  const track = b ? Math.max(parseFloat(b.borderInlineStartWidth) || 0, parseFloat(b.borderBlockEndWidth) || 0, parseFloat(b.borderInlineEndWidth) || 0) : 0;
+  return { marks: [...marks].sort(), edge, track };
+}, sel);
+
+describe('every navigation element marks where you are the theme\'s one way', () => {
+  for (const mark of ['track', 'bar', 'soft', 'pill'] as const) {
+    test(`${mark}: one mark of that kind on each element's current item`, async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1100, height: 900 }, reducedMotion: 'reduce' });
+      const p = await ctx.newPage();
+      await p.goto(`http://localhost:${server.port}/tests/fixtures/theme-follow.html`);
+      await p.evaluate(([mark, html]) => {
+        const box = document.getElementById('navs')!;
+        box.setAttribute('data-current-mark', mark);
+        box.innerHTML = html;
+      }, [mark, NAVS.map((n) => `<section>${n.html}</section>`).join('')] as const);
+      await elementsDefined(p);
+      await p.waitForTimeout(300);
+      const want = mark === 'track' || mark === 'bar' ? ['bar'] : ['fill'];
+      const wrong: string[] = [];
+      for (const [i, n] of NAVS.entries()) {
+        const got = await markOf(p, { item: `section:nth-child(${i + 1}) ${n.item}`, list: n.list ? `section:nth-child(${i + 1}) ${n.list}` : '' });
+        if ('error' in got) { wrong.push(`${n.name}: ${got.error}`); continue; }
+        if (JSON.stringify(got.marks) !== JSON.stringify(want)) wrong.push(`${n.name}: ${got.marks.join(' + ') || 'no mark'}, not ${want[0]}`);
+        if ((mark === 'pill') !== got.edge) wrong.push(`${n.name}: ${got.edge ? 'an edge' : 'no edge'} on ${mark}`);
+        if (n.track && (mark === 'track') !== got.track > 0) wrong.push(`${n.name}: track ${got.track}px on ${mark}`);
+      }
+      expect(wrong).toEqual([]);
+      await ctx.close();
+    });
+  }
+});
+
+
+/**
+ * Boxes that clip what is in them (they scroll), with something to focus at each edge: the first thing in them, the
+ * last, and ones as wide as they are. Each is focused as the keyboard would, and its ring (its box grown by the
+ * ring's width and offset, where the ring is outside it) must lie inside every box around it that clips.
+ */
+const CLIPS: { name: string; html: string; open?: string }[] = [
+  { name: 'docs page list (a picker first)', html: `<div class="pm-docs" style="--pm-docs-top: 0px"><aside class="pm-docs-nav" aria-label="Docs"><pm-combobox label="Version" options='["0.9","1.0"]' value="1.0"></pm-combobox><pm-nav label="Docs"><pm-nav-group label="Guide">${Array.from({ length: 30 }, (_, i) => `<pm-nav-item href="#${i}" label="Page ${i}"></pm-nav-item>`).join('')}</pm-nav-group></pm-nav><button class="pm-button" type="button">Last</button></aside><article class="pm-docs-main"><p>Text</p></article></div>` },
+  { name: 'contents column', html: `<div class="pm-docs" style="--pm-docs-top: 0px"><aside class="pm-docs-nav" aria-label="Docs"><a href="#x">x</a></aside><article class="pm-docs-main"><p>Text</p></article><aside class="pm-docs-toc" aria-label="On this page"><nav class="pm-toc">${Array.from({ length: 40 }, (_, i) => `<a href="#s${i}">Section ${i}</a>`).join('')}</nav><button class="pm-button" type="button">Top</button></aside></div>` },
+  { name: 'app side', html: `<div class="pm-app" style="block-size: 30rem; min-block-size: 0"><aside class="pm-app-side" style="block-size: 30rem"><button class="pm-button" type="button" style="inline-size: 100%">First</button><pm-nav label="Main">${Array.from({ length: 20 }, (_, i) => `<pm-nav-item href="#${i}" label="Item ${i}"></pm-nav-item>`).join('')}</pm-nav><button class="pm-button" type="button" style="inline-size: 100%">Last</button></aside><main class="pm-app-main"></main></div>` },
+  { name: 'scroll area', html: `<div class="pm-scroll-area" style="--pm-scroll-height: 10rem; inline-size: 20rem"><button class="pm-button" type="button" style="inline-size: 100%">First</button>${'<p>Line</p>'.repeat(12)}<input class="pm-input" aria-label="Last" style="inline-size: 100%"></div>` },
+  { name: 'carousel', html: '<pm-carousel label="Slides" style="inline-size: 30rem"><a class="pm-card" href="#1" style="display: block; padding: 1rem">One</a><a class="pm-card" href="#2" style="display: block; padding: 1rem">Two</a><a class="pm-card" href="#3" style="display: block; padding: 1rem">Three</a></pm-carousel>' },
+  { name: 'dialog body', html: '<pm-dialog label="Edit" open><pm-input label="First"></pm-input>' + '<p>Text</p>'.repeat(30) + '<button class="pm-button" type="button" style="inline-size: 100%">Last</button></pm-dialog>' },
+  { name: 'menu', html: '<pm-button id="mb">Menu</pm-button><pm-menu for="mb" label="Actions">' + Array.from({ length: 12 }, (_, i) => `<button role="menuitem" type="button">Action ${i}</button>`).join('') + '</pm-menu>', open: 'pm-menu' },
+  { name: 'tabs row', html: '<pm-tabs label="Many" style="inline-size: 20rem">' + Array.from({ length: 10 }, (_, i) => `<pm-tab>Tab number ${i}</pm-tab>`).join('') + Array.from({ length: 10 }, (_, i) => `<pm-tab-panel>${i}</pm-tab-panel>`).join('') + '</pm-tabs>' },
+];
+
+/** Runs in the page: every focusable thing in #clips (in light and shadow trees), focused in turn; those whose ring is cut. */
+const ringsCut = (p: Page) => p.evaluate(async () => {
+  const all = (root: ParentNode): Element[] => [...root.querySelectorAll('*')].flatMap((el) => [el, ...(el.shadowRoot ? all(el.shadowRoot) : [])]);
+  const focusable = all(document.getElementById('clips')!).filter((el): el is HTMLElement => el instanceof HTMLElement && el.matches('a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"]), [role="menuitem"], [role="tab"]') && !el.closest('[hidden], [inert]') && el.getClientRects().length > 0);
+  const up = (el: Element): Element | null => el.parentElement ?? (el.parentNode instanceof ShadowRoot ? el.parentNode.host : null) ?? (el.assignedSlot ?? null);
+  const parentOf = (el: Element): Element | null => el.assignedSlot ?? up(el);
+  const cut: string[] = [];
+  for (const el of focusable) {
+    el.focus({ focusVisible: true } as FocusOptions);
+    el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    // The ring is on the focused element or on a part around it that shows its focus (a field's box).
+    let ringed: Element | null = null;
+    for (let at: Element | null = el, i = 0; at && i < 4; i++, at = parentOf(at)) { const s = getComputedStyle(at); if (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0) { ringed = at; break; } }
+    // No ring: it shows its focus by its fill (a menu's items), and nothing of it can be cut.
+    if (!ringed) continue;
+    // The ring grows into place (outline-offset is in the state transition): read where it ends.
+    await Promise.all(ringed.getAnimations().map((a) => a.finished.catch(() => {})));
+    const s = getComputedStyle(ringed);
+    const grow = Math.max(0, parseFloat(s.outlineWidth) + parseFloat(s.outlineOffset));
+    const r = ringed.getBoundingClientRect();
+    const ring = { top: r.top - grow, left: r.left - grow, bottom: r.bottom + grow, right: r.right + grow };
+    for (let box = parentOf(ringed); box && box !== document.body; box = parentOf(box)) {
+      const b = getComputedStyle(box);
+      if (b.overflowX === 'visible' && b.overflowY === 'visible') continue;
+      if (b.display === 'contents') continue;
+      const c = box.getBoundingClientRect();
+      const clip = { top: c.top + parseFloat(b.borderTopWidth), left: c.left + parseFloat(b.borderLeftWidth), bottom: c.top + parseFloat(b.borderTopWidth) + box.clientHeight, right: c.left + parseFloat(b.borderLeftWidth) + box.clientWidth };
+      const over = [ring.top < clip.top - 0.5 && 'top', ring.left < clip.left - 0.5 && 'left', ring.bottom > clip.bottom + 0.5 && 'bottom', ring.right > clip.right + 0.5 && 'right'].filter(Boolean);
+      // Scrolled out of the box is not cut: only an edge the box cannot scroll any further toward.
+      const scrolls = (side: string) => (side === 'top' ? box.scrollTop > 0 : side === 'bottom' ? box.scrollTop + box.clientHeight < box.scrollHeight - 1 : side === 'left' ? box.scrollLeft !== 0 : Math.abs(box.scrollLeft) + box.clientWidth < box.scrollWidth - 1);
+      const really = over.filter((side) => !(b.overflowX !== 'hidden' && b.overflowX !== 'clip' && b.overflowY !== 'hidden' && scrolls(side as string)));
+      if (really.length) cut.push(`${el.localName}${el.className ? `.${String(el.className).split(' ')[0]}` : ''} "${(el.textContent ?? el.getAttribute('aria-label') ?? '').trim().slice(0, 20)}": cut at the ${really.join(', ')} by ${box.localName}.${String(box.className).split(' ')[0]}`);
+    }
+  }
+  return cut;
+});
+
+describe('a box that clips keeps room for the focus ring of what is at its edges', () => {
+  for (const c of CLIPS) {
+    test(c.name, async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+      const p = await ctx.newPage();
+      await p.goto(`http://localhost:${server.port}/tests/fixtures/theme-follow.html`);
+      await p.evaluate((html) => { document.getElementById('clips')!.innerHTML = html; }, c.html);
+      await elementsDefined(p);
+      if (c.open) await p.evaluate((sel) => { const el = document.querySelector(sel) as HTMLElement & { show?: () => void; open?: boolean }; if (typeof el.show === 'function') el.show(); else el.togglePopover?.(true); }, c.open);
+      await p.waitForTimeout(300);
+      expect(await ringsCut(p)).toEqual([]);
+      await ctx.close();
+    });
+  }
+});
+
+/**
+ * A size is a size: every value of an element's `size` (and `compact`, `dense`) changes its measures and density, never
+ * its corner role, border width or colours. Each part drawn at one size is compared with the same part at the default.
+ */
+describe('a size changes measures, never corners, borders or colours', () => {
+  const LOOK = ['border-top-left-radius', 'border-top-right-radius', 'border-bottom-left-radius', 'border-bottom-right-radius',
+    'border-top-width', 'border-bottom-width', 'border-top-color', 'border-bottom-color', 'background-color', 'color'];
+  const parts = (html: string) => page.evaluate(async ({ html, LOOK }) => {
+    const stage = document.getElementById('stage')!;
+    stage.replaceChildren();
+    stage.removeAttribute('style');
+    const t = document.createElement('template');
+    t.innerHTML = html;
+    stage.append(t.content);
+    const all = (root: ParentNode): Element[] => [...root.querySelectorAll('*')].flatMap((el) => [el, ...(el.shadowRoot ? all(el.shadowRoot) : [])]);
+    for (let i = 0; i < 2; i++) {
+      await Promise.all(all(stage).map((el) => (el as unknown as { updateComplete?: Promise<unknown> }).updateComplete));
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    }
+    const path = (el: Element) => { const p: string[] = []; for (let e: Element | null = el; e && e !== stage; e = e.parentElement ?? ((e.getRootNode() as ShadowRoot).host ?? null)) p.unshift(e.localName + (e.className && typeof e.className === 'string' ? `.${e.className.split(' ')[0]}` : '')); return p.join(' > '); };
+    const seen = new Map<string, number>();
+    return Object.fromEntries(all(stage).filter((el) => el.getBoundingClientRect().width > 0).map((el) => {
+      const key = path(el); const n = seen.get(key) ?? 0; seen.set(key, n + 1);
+      const s = getComputedStyle(el);
+      return [`${key} #${n}`, LOOK.map((p) => `${p}: ${s.getPropertyValue(p)}`).join('; ')];
+    }));
+  }, { html, LOOK });
+
+  for (const c of MANIFEST.components) {
+    const sizes = c.attributes.filter((a) => ['size', 'compact', 'dense'].includes(a.name) && (a.values?.length || a.type === 'boolean'));
+    if (!sizes.length) continue;
+    test(`${c.tag}: every size keeps its corners, borders and colours`, async () => {
+      const demo = CATALOG.find((e) => e.tag === c.tag)?.demo ?? `<${c.tag}></${c.tag}>`;
+      // The demo with no size written (the default), and with one.
+      const plain = demo.replace(new RegExp(`(<${c.tag}[^>]*?)\\s(?:${sizes.map((s) => s.name).join('|')})(?:="[^"]*")?(?=[\\s>/])`, 'g'), '$1');
+      const set = (attr: string, value: string | null) => plain.replace(new RegExp(`<${c.tag}(?=[\\s>])`, 'g'), `<${c.tag} ${attr}${value === null ? '' : `="${value}"`}`);
+      const base = await parts(plain);
+      const differ: string[] = [];
+      for (const a of sizes) {
+        for (const value of a.values?.length ? a.values : [null]) {
+          const got = await parts(set(a.name, value));
+          for (const [key, look] of Object.entries(got)) {
+            if (key in base && base[key] !== look) differ.push(`${a.name}${value === null ? '' : `=${value}`} ${key}\n  default ${base[key]}\n  sized   ${look}`);
+          }
+        }
+      }
+      expect(differ.slice(0, 6)).toEqual([]);
+    });
+  }
+});
+
+/**
+ * One field look: a native select, pm-select, pm-combobox, an input and a search field side by side at each size have
+ * the same height, inline padding, border, corners and fill, and focused the same ring.
+ */
+describe('every field draws the same box', () => {
+  const FIELDS = {
+    'input.pm-input': (s: string) => `<input class="pm-input" data-size="${s}" aria-label="Name" value="Text">`,
+    'select.pm-select': (s: string) => `<select class="pm-select" data-size="${s}" aria-label="Pick"><option>Text</option></select>`,
+    'pm-input': (s: string) => `<pm-input size="${s}" label="Name" hide-label value="Text"></pm-input>`,
+    'pm-input search': (s: string) => `<pm-input size="${s}" type="search" label="Find" hide-label value="Text"></pm-input>`,
+    'pm-select': (s: string) => `<pm-select size="${s}" label="Pick" hide-label options='["Text","Other"]' value="Text"></pm-select>`,
+    'pm-combobox': (s: string) => `<pm-combobox size="${s}" label="Pick" hide-label options='["Text","Other"]' value="Text"></pm-combobox>`,
+  } as const;
+  const BOX = ['height', 'border-top-width', 'border-top-color', 'border-top-left-radius', 'background-color'];
+  const RING = ['outline-style', 'outline-width', 'outline-color', 'outline-offset'];
+  for (const size of ['xs', 'sm', 'md', 'lg', 'xl']) {
+    test(`size ${size}`, async () => {
+      await page.evaluate((html) => { const s = document.getElementById('stage')!; s.removeAttribute('style'); s.innerHTML = html; }, Object.values(FIELDS).map((f) => `<div class="row">${f(size)}</div>`).join(''));
+      await elementsDefined(page);
+      await page.waitForTimeout(100);
+      const looks: Record<string, string> = {};
+      for (const [i, name] of Object.keys(FIELDS).entries()) {
+        // The box a field draws: the element itself, or the part in its shadow root that has the border.
+        const box = await page.evaluateHandle((i) => {
+          const el = document.querySelectorAll('#stage > .row')[i]!.firstElementChild!;
+          const inner = el.shadowRoot ? [...el.shadowRoot.querySelectorAll('*')].find((x) => x.matches('.pm-input, .pm-select, .pm-combobox')) : el;
+          return inner ?? el;
+        }, i);
+        const read = (keys: string[]) => box.evaluate((el, keys) => { const s = getComputedStyle(el as Element); return keys.map((k) => `${k} ${s.getPropertyValue(k)}`).join('; '); }, keys);
+        // Where its text starts, from the box's edge: the box's padding, or its own and that of the field inside it.
+        const inset = await box.evaluate((el) => {
+          const e = el as Element;
+          const field = e.matches('input, select, button') ? e : e.querySelector('input:not([type="hidden"]), select, button') ?? e;
+          const f = getComputedStyle(field);
+          return `text inset ${Math.round(field.getBoundingClientRect().left + parseFloat(f.borderLeftWidth) + parseFloat(f.paddingLeft) - e.getBoundingClientRect().left)}`;
+        });
+        const rest = `${await read(BOX)}; ${inset}`;
+        await page.keyboard.press('Escape');
+        await page.evaluate((i) => { (document.activeElement as HTMLElement | null)?.blur(); }, i);
+        await page.locator('#stage > .row').nth(i).locator('input, select, button, [role="combobox"]').first().focus();
+        await page.keyboard.press('Shift');
+        await page.waitForTimeout(50);
+        looks[name] = `${rest} | ${await read(RING)}`;
+      }
+      const first = looks['input.pm-input'];
+      expect(Object.entries(looks).filter(([, l]) => l !== first).map(([n, l]) => `${n}: ${l}\n  input.pm-input: ${first}`)).toEqual([]);
+    });
+  }
+});
+
+/**
+ * What a script focuses so a screen reader starts there (a page's title after a client-side page change, tabindex=-1)
+ * shows the focus ring after the keyboard, not after a click: a ring round the title after every click was noise.
+ */
+describe('a ring for a script\'s focus after the keyboard only', () => {
+  const ring = (p: Page) => p.evaluate(() => { const s = getComputedStyle(document.querySelector('#title')!); return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0; });
+  const mount = async (p: Page) => {
+    await p.goto(`http://localhost:${server.port}/tests/fixtures/theme-follow.html`);
+    await p.evaluate(() => {
+      document.getElementById('stage')!.innerHTML = '<pm-button>An element</pm-button><a id="go" href="#next">Next page</a><h1 id="title" tabindex="-1">Next page</h1>';
+      // A client router: the link's page is shown and its title focused, the link gone. Focused as one the browser
+      // would draw a ring on (focusVisible): what decides is how the person moved, not the browser's guess.
+      document.getElementById('go')!.addEventListener('click', (e) => { e.preventDefault(); const a = e.currentTarget as HTMLElement; requestAnimationFrame(() => { a.remove(); document.getElementById('title')!.focus({ focusVisible: true } as FocusOptions); }); });
+    });
+    await elementsDefined(p);
+  };
+  test('after a click: no ring', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 800, height: 600 } });
+    const p = await ctx.newPage();
+    await mount(p);
+    await p.click('#go');
+    await p.waitForFunction(() => document.activeElement?.id === 'title');
+    expect(await ring(p)).toBe(false);
+    await ctx.close();
+  });
+  test('after the keyboard: the ring', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 800, height: 600 } });
+    const p = await ctx.newPage();
+    await mount(p);
+    await p.focus('#go');
+    await p.keyboard.press('Enter');
+    await p.waitForFunction(() => document.activeElement?.id === 'title');
+    expect(await ring(p)).toBe(true);
+    await ctx.close();
+  });
+});
