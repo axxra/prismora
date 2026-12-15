@@ -25,6 +25,8 @@
       display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-1); min-block-size: calc((var(--pm-control-height-sm) + var(--pm-control-height-md)) / 2); padding-inline: var(--pm-space-4) var(--pm-space-2);
       border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border); background: var(--_bar);
     }
+    /* The bar's actions (its own slot, Wrap, Copy) go to the next row together, at its end, when the bar is narrow. */
+    & :where(.pm-code-actions) { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--pm-space-1); margin-inline-start: auto; }
     & :where(.pm-code-label) { margin-inline-end: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--_dim); font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.04em; }
     & :where(.pm-code-btn) {
       min-block-size: calc((var(--pm-control-height-xs) + var(--pm-control-height-sm)) / 2); padding-inline: var(--pm-space-2); border: 0; background: none; color: var(--_dim);

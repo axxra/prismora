@@ -51,7 +51,11 @@ const problems = (page: Page) => page.evaluate(() => {
     const box = section.getBoundingClientRect();
     for (const el of items) {
       const r = el.getBoundingClientRect();
-      if (r.left < box.left - 1 || r.right > box.right + 1) out.push(`${name(el)} leaves its section (${Math.round(r.left - box.left)}, ${Math.round(r.right - box.right)})`);
+      // A box may reach past its section by the negative margin it sets on purpose: a scroll area gives back outside
+      // the room it keeps inside its edges for the focus rings of what is at them (--pm-ring-room).
+      const cs = getComputedStyle(el);
+      const bleedL = Math.max(0, -parseFloat(cs.marginLeft) || 0); const bleedR = Math.max(0, -parseFloat(cs.marginRight) || 0);
+      if (r.left < box.left - 1 - bleedL || r.right > box.right + 1 + bleedR) out.push(`${name(el)} leaves its section (${Math.round(r.left - box.left)}, ${Math.round(r.right - box.right)})`);
     }
     for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
       const a = items[i]!.getBoundingClientRect(); const b = items[j]!.getBoundingClientRect();
@@ -111,6 +115,40 @@ describe('edge cases', () => {
       return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     });
     expect(await problems(page)).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  // A grid or flex column stretches its children (justify-self: stretch). An element whose host grows with it must
+  // keep what it pins to its corners (a status dot, a count, a close button) on its own visible box, not on the
+  // stretched host: an avatar's status dot became a long ellipse at the far end of the column.
+  test('stretched by its container, an element keeps its pinned parts on its own box', async () => {
+    const { page, errors } = await open();
+    const off = await page.evaluate(async () => {
+      const out: string[] = [];
+      const hosts = [...document.querySelectorAll('*')].filter((el): el is HTMLElement => el.localName.startsWith('pm-') && !!el.shadowRoot?.querySelector('[part~="base"]'));
+      for (const el of hosts) {
+        const cell = document.createElement('div');
+        cell.style.cssText = 'display:grid;justify-items:stretch;align-items:stretch;inline-size:40rem;block-size:12rem';
+        el.before(cell);
+        cell.append(el);
+      }
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      for (const el of hosts) {
+        const base = el.shadowRoot!.querySelector('[part~="base"]')!.getBoundingClientRect();
+        if (!base.width || !base.height) continue;
+        for (const part of el.shadowRoot!.querySelectorAll<HTMLElement>('*')) {
+          if (getComputedStyle(part).position !== 'absolute' || part.closest('[part~="base"]')) continue;
+          const r = part.getBoundingClientRect();
+          // Text for screen readers only (1 × 1, off the box by design) is not a pinned part.
+          if (r.width <= 1 || r.height <= 1) continue;
+          const apart = r.left > base.right + 2 || r.right < base.left - 2 || r.top > base.bottom + 2 || r.bottom < base.top - 2;
+          const squashed = r.width > 4 * r.height && r.height < 12 && base.width < 4 * base.height;
+          if (apart || squashed) out.push(`${el.localName} ${part.getAttribute('part') ?? part.className}: ${Math.round(r.width)}×${Math.round(r.height)} at ${Math.round(r.left - base.left)},${Math.round(r.top - base.top)} from a ${Math.round(base.width)}×${Math.round(base.height)} base`);
+        }
+      }
+      return out;
+    });
+    expect(off).toEqual([]);
     expect(errors).toEqual([]);
   });
 

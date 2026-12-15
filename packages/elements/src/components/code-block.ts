@@ -215,9 +215,9 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
       ${this.compact ? nothing : html`<div class="pm-code-bar" part="bar">
         <span class="pm-code-label">${title}</span>
         ${this._variants.length ? html`<span class="pm-code-switch" part="switch" role="group" aria-label="Show as">${this._variants.map((v) => html`<button type="button" aria-pressed=${String(v === shown)} @click=${() => this.choose(v.name)}>${v.text}</button>`)}</span>` : nothing}
-        <slot name="actions"></slot>
+        <span class="pm-code-actions" part="actions"><slot name="actions"></slot>
         ${this.hideWrap ? nothing : html`<button type="button" class="pm-code-btn" part="wrap" aria-pressed=${String(this.wrap)} title="Wrap long lines" @click=${() => { this.wrap = !this.wrap; }}>Wrap</button>`}
-        ${copy}
+        ${copy}</span>
       </div>`}
       ${own ? html`<pre part="pre" tabindex="0" aria-label=${this.label ? `Code: ${this.label}` : this.prompt ? 'Command' : 'Code'}><code>${unsafeHTML(body)}</code></pre>` : html`<slot></slot>`}
       ${this.compact ? copy : nothing}

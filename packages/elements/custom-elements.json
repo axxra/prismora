@@ -61486,6 +61486,19 @@
               "default": "0"
             },
             {
+              "kind": "method",
+              "name": "#fit",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "width",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ]
+            },
+            {
               "kind": "field",
               "name": "#locale",
               "privacy": "private",
@@ -71227,6 +71240,11 @@
                 "text": "number"
               },
               "default": "0"
+            },
+            {
+              "kind": "method",
+              "name": "#fit",
+              "privacy": "private"
             },
             {
               "kind": "method",
