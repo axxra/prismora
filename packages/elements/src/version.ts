@@ -8,7 +8,10 @@ export const REPO_URL = 'https://github.com/axxra/prismora';
 /** A version's parts: the three numbers and the pre-release identifiers (`1.0.0-rc.1` → [1, 0, 0], ['rc', '1']). */
 function parts(version: string): { core: number[]; pre: string[] } {
   // A leading `v` (a tag) and build metadata (`+…`) do not take part in the order.
-  const v = version.trim().replace(/^v/, '').replace(/\+.*$/, '');
+  // indexOf, not /\+.*$/: that pattern is quadratic on a string of many '+' (code scanning, js/polynomial-redos).
+  const trimmed = version.trim().replace(/^v/, '');
+  const plus = trimmed.indexOf('+');
+  const v = plus < 0 ? trimmed : trimmed.slice(0, plus);
   const dash = v.indexOf('-');
   return { core: (dash < 0 ? v : v.slice(0, dash)).split('.').map((n) => Number(n) || 0), pre: dash < 0 ? [] : v.slice(dash + 1).split('.') };
 }

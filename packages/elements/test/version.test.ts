@@ -18,6 +18,7 @@ test('numbers compare as numbers; a tag\'s v and build metadata do not count; li
   expect(compareVersions('1.0.0+build.5', '1.0.0')).toBe(0);
   expect(compareVersions('0.10', '0.9')).toBe(1);
   expect(compareVersions('0.2', '0.2.0')).toBe(0);
+  expect(compareVersions('1.0.0-rc.1+build.5+x', '1.0.0-rc.1')).toBe(0);
 });
 
 test('the release line of a version', () => {
