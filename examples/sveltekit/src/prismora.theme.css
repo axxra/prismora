@@ -111,12 +111,19 @@
     --pm-icon-tile: calc(var(--pm-icon-base, 1rem) * 2.5);
     --pm-ring: var(--pm-ring-width, 2px) solid var(--pm-color-ring);
     --pm-ring-inset: calc(-1 * var(--pm-ring-width, 2px));
+    --pm-border-width-strong: calc(var(--pm-border-width, 1px) * 2);
+    --pm-ring-room: calc(var(--pm-ring-width, 2px) + max(0px, var(--pm-ring-offset, 2px)));
     --pm-duration-instant: calc(50ms * var(--pm-motion-scale, 1));
     --pm-duration-fast: calc(120ms * var(--pm-motion-scale, 1));
     --pm-duration-normal: calc(200ms * var(--pm-motion-scale, 1));
     --pm-duration-moderate: calc(280ms * var(--pm-motion-scale, 1));
     --pm-duration-slow: calc(400ms * var(--pm-motion-scale, 1));
     --pm-duration-slower: calc(600ms * var(--pm-motion-scale, 1));
+    --pm-loop-spin: 800ms;
+    --pm-loop-pulse: 1600ms;
+    --pm-loop-sweep: 1400ms;
+    --pm-loop-blink: 1100ms;
+    --pm-loop-reduced: 3;
     --pm-ease-standard: cubic-bezier(0.2, 0, 0, 1);
     --pm-ease-decelerate: cubic-bezier(0, 0, 0, 1);
     --pm-ease-accelerate: cubic-bezier(0.3, 0, 1, 1);
@@ -137,6 +144,16 @@
     --pm-transition-enter: opacity var(--pm-duration-normal) var(--pm-ease-decelerate), translate var(--pm-duration-move) var(--pm-ease-spring), scale var(--pm-duration-move) var(--pm-ease-spring), display var(--pm-duration-normal), overlay var(--pm-duration-normal);
     --pm-transition-indicator: inset var(--pm-duration-move) var(--pm-ease-gentle), translate var(--pm-duration-move) var(--pm-ease-gentle), inline-size var(--pm-duration-move) var(--pm-ease-gentle), block-size var(--pm-duration-move) var(--pm-ease-gentle), opacity var(--pm-duration-fast) var(--pm-ease-standard);
     --pm-transition-expand: block-size var(--pm-duration-move) var(--pm-ease-standard), opacity var(--pm-duration-normal) var(--pm-ease-standard), content-visibility var(--pm-duration-move), display var(--pm-duration-move);
+    --pm-current-bar: 1;
+    --pm-current-track: 1;
+    --pm-current-fill: 0;
+    --pm-current-raise: 0;
+    --pm-current-mark-width: calc(var(--pm-current-bar) * var(--pm-border-width-strong));
+    --pm-current-track-width: calc(var(--pm-current-track) * var(--pm-border-width, 1px));
+    --pm-current-edge-width: calc(var(--pm-current-raise) * var(--pm-border-width, 1px));
+    --pm-current-fg: var(--pm-tone-text);
+    --pm-current-mark: var(--pm-tone-solid);
+    --pm-current-bg: color-mix(in oklab, color-mix(in oklab, var(--pm-sf-raise-bg) calc(var(--pm-current-raise) * 100%), var(--pm-tone-soft)) calc((var(--pm-current-fill) + var(--pm-current-raise)) * 100%), transparent);
     --pm-surface: gradient;
     --pm-sf-page: var(--pm-color-bg-canvas);
     --pm-sf-page-image: none;
@@ -435,12 +452,19 @@
     --pm-icon-tile: calc(var(--pm-icon-base, 1rem) * 2.5);
     --pm-ring: var(--pm-ring-width, 2px) solid var(--pm-color-ring);
     --pm-ring-inset: calc(-1 * var(--pm-ring-width, 2px));
+    --pm-border-width-strong: calc(var(--pm-border-width, 1px) * 2);
+    --pm-ring-room: calc(var(--pm-ring-width, 2px) + max(0px, var(--pm-ring-offset, 2px)));
     --pm-duration-instant: calc(50ms * var(--pm-motion-scale, 1));
     --pm-duration-fast: calc(120ms * var(--pm-motion-scale, 1));
     --pm-duration-normal: calc(200ms * var(--pm-motion-scale, 1));
     --pm-duration-moderate: calc(280ms * var(--pm-motion-scale, 1));
     --pm-duration-slow: calc(400ms * var(--pm-motion-scale, 1));
     --pm-duration-slower: calc(600ms * var(--pm-motion-scale, 1));
+    --pm-loop-spin: 800ms;
+    --pm-loop-pulse: 1600ms;
+    --pm-loop-sweep: 1400ms;
+    --pm-loop-blink: 1100ms;
+    --pm-loop-reduced: 3;
     --pm-ease-standard: cubic-bezier(0.2, 0, 0, 1);
     --pm-ease-decelerate: cubic-bezier(0, 0, 0, 1);
     --pm-ease-accelerate: cubic-bezier(0.3, 0, 1, 1);
@@ -762,6 +786,11 @@
   :root[data-font="grotesk"], [data-font="grotesk"] { --pm-font-sans: 'DM Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-display: 'Space Grotesk Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-serif: 'Lora Variable', ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, Cambria, 'Times New Roman', serif; --pm-font-mono: 'Fira Code Variable', ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace; --pm-font-body: var(--pm-font-sans); }
   :root[data-font="friendly"], [data-font="friendly"] { --pm-font-sans: 'Nunito Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-display: 'Nunito Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-serif: 'Lora Variable', ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, Cambria, 'Times New Roman', serif; --pm-font-mono: 'Fira Code Variable', ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace; --pm-font-body: var(--pm-font-sans); }
   :root[data-font="editorial"], [data-font="editorial"] { --pm-font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-display: 'Fraunces Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-serif: 'Source Serif 4 Variable', ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, Cambria, 'Times New Roman', serif; --pm-font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace; --pm-font-body: var(--pm-font-serif); }
+  :root[data-current-mark="track"], [data-current-mark="track"] { --pm-current-bar: 1; --pm-current-track: 1; --pm-current-fill: 0; --pm-current-raise: 0; }
+  :root[data-current-mark="bar"], [data-current-mark="bar"] { --pm-current-bar: 1; --pm-current-track: 0; --pm-current-fill: 0; --pm-current-raise: 0; }
+  :root[data-current-mark="soft"], [data-current-mark="soft"] { --pm-current-bar: 0; --pm-current-track: 0; --pm-current-fill: 1; --pm-current-raise: 0; }
+  :root[data-current-mark="pill"], [data-current-mark="pill"] { --pm-current-bar: 0; --pm-current-track: 0; --pm-current-fill: 0; --pm-current-raise: 1; }
+  :root[data-current-mark], [data-current-mark] { --pm-current-mark-width: calc(var(--pm-current-bar) * var(--pm-border-width-strong)); --pm-current-track-width: calc(var(--pm-current-track) * var(--pm-border-width, 1px)); --pm-current-edge-width: calc(var(--pm-current-raise) * var(--pm-border-width, 1px)); --pm-current-fg: var(--pm-tone-text); --pm-current-mark: var(--pm-tone-solid); --pm-current-bg: color-mix(in oklab, color-mix(in oklab, var(--pm-sf-raise-bg) calc(var(--pm-current-raise) * 100%), var(--pm-tone-soft)) calc((var(--pm-current-fill) + var(--pm-current-raise)) * 100%), transparent); }
   :root[data-font], [data-font] { font-family: var(--pm-font-sans); }
   @media (prefers-reduced-motion: reduce) { :root:not([data-motion]) { --pm-motion-scale: 0.5; --pm-motion-moves: 0; } }
 
