@@ -27,7 +27,7 @@
     place-items: center;
     touch-action: none;
     &::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 50%; inline-size: 1px; background: var(--pm-color-border); }
-    &::after { content: ""; position: relative; inline-size: 4px; border-radius: 2px; background: var(--pm-color-border-strong); }
+    &::after { content: ""; position: relative; inline-size: 4px; block-size: var(--pm-space-8); border-radius: 2px; background: var(--pm-color-border-strong); }
     &:hover::before, &:focus-visible::before { inline-size: 2px; translate: -0.5px; background: var(--pm-color-accent-solid); }
     &[aria-disabled="true"] { cursor: default; }
   }

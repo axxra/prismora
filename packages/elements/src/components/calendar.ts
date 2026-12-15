@@ -54,7 +54,7 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
     :is(.nav button, .pm-calendar-title):focus-visible { outline: var(--pm-ring); }
     .months { display: flex; gap: var(--pm-space-5); align-items: start; flex-wrap: wrap; }
     .month { display: grid; gap: var(--pm-space-1); }
-    .month-name { text-align: center; font-weight: var(--pm-font-weight-semibold); text-transform: capitalize; block-size: var(--pm-control-height-sm); display: grid; place-items: center; }`];
+    .month-name { text-align: center; font-weight: var(--pm-font-weight-semibold); text-transform: capitalize; block-size: var(--pm-space-8); display: grid; place-items: center; }`];
   static override properties: PropertyDeclarations = { prevLabel: { attribute: 'prev-label' }, nextLabel: { attribute: 'next-label' },
     value: { reflect: true }, min: {}, max: {}, locale: {}, range: { type: Boolean }, firstDay: { type: Number, attribute: 'first-day' },
     months: { type: Number }, view: { reflect: true },

@@ -98,7 +98,7 @@
   :where(:where(.pm-pagination[data-size="lg"]) :where(.pm-page-btn, .pm-pagination > .pm-page),
     :where(.pm-pin[data-size="sm"]) :where(.pm-pin-cell), .pm-carousel-nav) { block-size: var(--pm-control-height-md); }
   :where(:where(.pm-page-btn, .pm-pagination > .pm-page), .pm-dt-input,
-    :where(.pm-dt-search) > :where(.pm-dt-input), :where(.pm-calendar-grid th), .pm-carousel-pause, .pm-notify-icon, .pm-zoom-btn) { block-size: var(--pm-control-height-sm); }
+    :where(.pm-dt-search) > :where(.pm-dt-input), .pm-carousel-pause, .pm-zoom-btn) { block-size: var(--pm-control-height-sm); }
   :where(.pm-sort, :where(.pm-menu) :where([role^="menuitem"], .pm-menu-item), :where(.pm-menubar) > :where(button),
     :where(.pm-popover.pm-mega) :where(.pm-mega-group a), .pm-breadcrumb-link, .pm-breadcrumb-more,
     :where(.pm-page-btn, .pm-pagination > .pm-page), .pm-segment, .pm-carousel-dot, .pm-rating-star, .pm-file,
@@ -410,7 +410,6 @@
   :where(.pm-art):where([data-size="sm"]) { border-radius: var(--pm-radius-surface); }
   :where(.pm-art):where([data-size="sm"]) { font-size: var(--pm-font-size-xl); }
   :where(.pm-art):where([data-size="xs"]) { border-radius: var(--pm-radius-control); }
-  :where(.pm-splitter-bar)::after { block-size: var(--pm-control-height-sm); }
   :where(:where(.pm-result) :where(.pm-result-icon)) { font-size: var(--pm-font-size-3xl); }
   :where(:where(.pm-time-col) :where([role="option"])) { min-block-size: var(--pm-control-height-sm); }
   :where(:where(.pm-timeline-item) :where(.pm-timeline-dot)) { font-size: var(--pm-font-size-sm); }

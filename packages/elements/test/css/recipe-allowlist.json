@@ -81,7 +81,7 @@
    "keeps its rule": 2
   },
   "block-size": {
-   "own value": 2
+   "own value": 1
   },
   "transition": {
    "own value": 1
@@ -115,15 +115,15 @@
   }
  },
  "calendar.css": {
-  "block-size": {
-   "own value": 2
-  },
   "box-shadow": {
    "keeps its rule": 1
   },
   "border-radius": {
    "own value": 1,
    "keeps its rule": 1
+  },
+  "block-size": {
+   "own value": 1
   }
  },
  "card.css": {
@@ -217,7 +217,7 @@
    "shared selector": 2
   },
   "block-size": {
-   "own value": 2
+   "own value": 1
   }
  },
  "combobox.css": {
@@ -230,7 +230,7 @@
  },
  "command.css": {
   "block-size": {
-   "own value": 2
+   "own value": 1
   },
   "font-size": {
    "kept in order": 1
@@ -345,9 +345,6 @@
   "transition": {
    "own value": 1
   },
-  "block-size": {
-   "own value": 2
-  },
   "border-radius": {
    "own value": 1
   }
@@ -419,9 +416,6 @@
  "kanban.css": {
   "transition": {
    "own value": 1
-  },
-  "block-size": {
-   "own value": 2
   },
   "min-block-size": {
    "own value": 2
@@ -519,9 +513,6 @@
   },
   "cursor": {
    "shared selector": 1
-  },
-  "block-size": {
-   "own value": 1
   }
  },
  "notification-center.css": {
@@ -604,9 +595,6 @@
  "pull-refresh.css": {
   "transition": {
    "own value": 6
-  },
-  "block-size": {
-   "own value": 1
   }
  },
  "range-slider.css": {
@@ -626,9 +614,6 @@
   },
   "font-size": {
    "kept in order": 3
-  },
-  "block-size": {
-   "own value": 2
   },
   "cursor": {
    "own value": 2

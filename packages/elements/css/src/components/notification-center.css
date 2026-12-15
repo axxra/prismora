@@ -33,7 +33,7 @@
     &:active { background: var(--pm-sf-active); }
   }
   :where(.pm-notify-icon) {
-    display: grid; place-items: center; inline-size: var(--pm-control-height-sm); 
+    display: grid; place-items: center; inline-size: var(--pm-space-8); block-size: var(--pm-space-8);
     background: var(--pm-tone-soft); color: var(--pm-tone-text); 
     outline: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-tone-border) var(--pm-sf-soft-line), transparent); outline-offset: calc(-1 * var(--pm-border-width, 1px));
   }

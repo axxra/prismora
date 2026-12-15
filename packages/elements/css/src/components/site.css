@@ -512,9 +512,10 @@
      Nothing moves when reduced motion is asked for. */
   @media (prefers-reduced-motion: no-preference) {
     :where(:root[data-page-transition]) {
-      & :where(main) { view-transition-name: pm-main; }
-      & :where(.pm-site-header) { view-transition-name: pm-header; }
-      & :where(.pm-docs-nav, .pm-app-side) { view-transition-name: pm-side; }
+      /* The page's own: a main, header or side list shown inside main (a demo of an app shell) is not. */
+      & :where(main:not(main main)) { view-transition-name: pm-main; }
+      & :where(.pm-site-header:not(main *)) { view-transition-name: pm-header; }
+      & :where(.pm-docs-nav, .pm-app-side):where(:not(main *)) { view-transition-name: pm-side; }
     }
     ::view-transition-group(pm-header), ::view-transition-group(pm-side), ::view-transition-group(pm-main) {
       animation: none;

@@ -7,7 +7,7 @@
   :where(.pm-calendar-head > .nav) { margin-inline-start: auto; }
   :where(.pm-calendar-title) { font-weight: var(--pm-font-weight-semibold); text-transform: capitalize; }
   :where(.pm-calendar-grid) { border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  :where(.pm-calendar-grid th) { color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-medium); }
+  :where(.pm-calendar-grid th) { block-size: var(--pm-space-8); color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-medium); }
   :where(.pm-calendar-grid td) { padding: var(--pm-space-px) 0; }
   :where(.pm-day) {
     position: relative;
@@ -15,7 +15,7 @@
     place-items: center;
     /* Seven to a row fit the screen: with large text on a phone a day is narrower than tall. */
     inline-size: min(2.25rem, calc((100vw - 2rem) / 7));
-    block-size: calc((var(--pm-control-height-sm) + var(--pm-control-height-md)) / 2);
+    block-size: calc(var(--pm-space-8) + var(--pm-space-1));
     padding: 0;
     border: 0;
     background: transparent;

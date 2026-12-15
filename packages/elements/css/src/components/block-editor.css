@@ -235,7 +235,7 @@
     min-inline-size: 14rem;
     max-inline-size: min(20rem, 100vw - 1rem);
     & :where(.pm-listbox) { --pm-listbox-max: 22rem; }
-    & :where(.pm-option-lead) { display: grid; place-items: center; inline-size: calc((var(--pm-control-height-xs) + var(--pm-control-height-sm)) / 2); block-size: calc((var(--pm-control-height-xs) + var(--pm-control-height-sm)) / 2); background: var(--pm-sf-subtle); color: var(--pm-color-fg-muted); }
+    & :where(.pm-option-lead) { display: grid; place-items: center; inline-size: calc(var(--pm-space-6) + var(--pm-space-1)); block-size: calc(var(--pm-space-6) + var(--pm-space-1)); background: var(--pm-sf-subtle); color: var(--pm-color-fg-muted); }
     & :where(.pm-option-lead svg, .pm-option-check svg) { inline-size: var(--pm-icon-sm); block-size: var(--pm-icon-sm); }
     & :where(.pm-option[data-tone="danger"]) { color: var(--pm-color-danger-text); }
   }

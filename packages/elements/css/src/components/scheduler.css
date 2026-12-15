@@ -25,10 +25,10 @@
     }
     & :where(.pm-scheduler-allday) { grid-column: 1 / -1; }
     & :where(.pm-scheduler-add) {
-      display: inline-grid; place-items: center; inline-size: calc((var(--pm-control-height-xs) + var(--pm-control-height-sm)) / 2); block-size: calc((var(--pm-control-height-xs) + var(--pm-control-height-sm)) / 2); padding: 0; border: 0;
+      display: inline-grid; place-items: center; inline-size: calc(var(--pm-space-6) + var(--pm-space-1)); block-size: calc(var(--pm-space-6) + var(--pm-space-1)); padding: 0; border: 0;
       background: none; color: var(--pm-color-fg-muted);
       @media (hover: hover) { &:hover { background: var(--pm-sf-hover); color: var(--pm-color-fg); } }
-      @media (pointer: coarse) { inline-size: calc((var(--pm-control-height-sm) + var(--pm-control-height-md)) / 2); block-size: calc((var(--pm-control-height-sm) + var(--pm-control-height-md)) / 2); }
+      @media (pointer: coarse) { inline-size: calc(var(--pm-space-8) + var(--pm-space-1)); block-size: calc(var(--pm-space-8) + var(--pm-space-1)); }
     }
     & :where(.pm-scheduler-allday) { display: grid; gap: var(--pm-space-0-5); min-block-size: 0.25rem; }
     & :where(.pm-scheduler-times) { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--pm-sf-opaque); }
@@ -75,10 +75,10 @@
     /* Stacked in a cell, an event is a 24px target (WCAG 2.5.8): the gap between them is too small to count. */
     & :where(.pm-scheduler-cell .pm-scheduler-event) { min-block-size: var(--pm-control-height-xs); }
     & :where(.pm-scheduler-date, .pm-scheduler-more) {
-      display: inline-grid; place-items: center; min-inline-size: calc((var(--pm-control-height-xs) + var(--pm-control-height-sm)) / 2); block-size: calc((var(--pm-control-height-xs) + var(--pm-control-height-sm)) / 2); padding-inline: var(--pm-space-1); border: 0;
+      display: inline-grid; place-items: center; min-inline-size: calc(var(--pm-space-6) + var(--pm-space-1)); block-size: calc(var(--pm-space-6) + var(--pm-space-1)); padding-inline: var(--pm-space-1); border: 0;
       background: none; color: var(--pm-color-fg); font: inherit; font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-semibold); font-variant-numeric: tabular-nums;
       @media (hover: hover) { &:hover { background: var(--pm-sf-hover); } }
-      @media (pointer: coarse) { min-inline-size: calc((var(--pm-control-height-sm) + var(--pm-control-height-md)) / 2); block-size: calc((var(--pm-control-height-sm) + var(--pm-control-height-md)) / 2); }
+      @media (pointer: coarse) { min-inline-size: calc(var(--pm-space-8) + var(--pm-space-1)); block-size: calc(var(--pm-space-8) + var(--pm-space-1)); }
     }
     & :where([data-today] .pm-scheduler-date) { background: var(--pm-color-accent-solid); color: var(--pm-color-accent-on-solid); }
     & :where(.pm-scheduler-more) { justify-self: start; color: var(--pm-color-fg-muted); }

@@ -67,8 +67,8 @@
   }
   :where(.pm-command-image) {
     flex: none;
-    inline-size: calc((var(--pm-control-height-xs) + var(--pm-control-height-sm)) / 2);
-    block-size: calc((var(--pm-control-height-xs) + var(--pm-control-height-sm)) / 2);
+    inline-size: calc(var(--pm-space-6) + var(--pm-space-1));
+    block-size: calc(var(--pm-space-6) + var(--pm-space-1));
     border-radius: var(--pm-command-image-radius, 50%);
     object-fit: cover;
   }

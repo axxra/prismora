@@ -166,7 +166,7 @@
     & :where(.pm-nav-icon) {
       position: relative;
       inline-size: 3.5rem;
-      block-size: calc((var(--pm-control-height-xs) + var(--pm-control-height-sm)) / 2);
+      block-size: calc(var(--pm-space-6) + var(--pm-space-1));
 
       @media (prefers-reduced-motion: no-preference) { transition: background-color var(--pm-duration-fast) var(--pm-ease-standard), scale var(--pm-duration-move-fast) var(--pm-ease-standard); }
     }

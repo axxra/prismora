@@ -28,7 +28,7 @@
     }
     & :where(.pm-kanban-count[data-over]) { background: var(--pm-color-danger-soft); outline-color: color-mix(in oklab, var(--pm-color-danger-border) var(--pm-sf-soft-line), transparent); color: var(--pm-color-danger-text); }
     & :where(.pm-kanban-add) {
-      display: grid; place-items: center; inline-size: calc((var(--pm-control-height-xs) + var(--pm-control-height-sm)) / 2); block-size: calc((var(--pm-control-height-xs) + var(--pm-control-height-sm)) / 2); padding: 0;
+      display: grid; place-items: center; inline-size: calc(var(--pm-space-6) + var(--pm-space-1)); block-size: calc(var(--pm-space-6) + var(--pm-space-1)); padding: 0;
       border: 0; background: none; color: var(--pm-color-fg-muted);
       @media (hover: hover) { &:hover { background: var(--pm-sf-hover); color: var(--pm-color-fg); } }
     }
@@ -62,7 +62,7 @@
     & :where(.pm-kanban-tags) { display: flex; flex-wrap: wrap; gap: var(--pm-space-1); min-inline-size: 0; }
     & :where(.pm-kanban-meta) { margin-inline-end: auto; color: var(--pm-color-fg-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
     & :where(.pm-kanban-avatar) {
-      flex: none; display: grid; place-items: center; inline-size: var(--pm-control-height-xs); block-size: var(--pm-control-height-xs);
+      flex: none; display: grid; place-items: center; inline-size: var(--pm-space-6); block-size: var(--pm-space-6);
  background: var(--pm-color-accent-soft); outline: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-color-accent-border) var(--pm-sf-soft-line), transparent); outline-offset: calc(-1 * var(--pm-border-width, 1px)); color: var(--pm-color-accent-text-strong);
 font-weight: var(--pm-font-weight-semibold);
     }

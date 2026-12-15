@@ -352,7 +352,7 @@ export function tunedDeclarations(): string[] {
   d.push(`--pm-tracking-tighter: calc(${ht} * 2);`, `--pm-tracking-tight: ${ht};`, `--pm-tracking-normal: ${bt};`);
   for (const k of ['wide', 'wider', 'widest'] as const) d.push(`--pm-tracking-${k}: calc(${bt} + ${tracking[k]});`);
   // On touch screens (pointer: coarse) base.css sets --pm-touch-min / --pm-touch-min-sm so controls meet native
-  // 44 px (md+) / 36 px (xs, sm) hit targets; set them to 0px to opt out.
+  // 44 px hit targets at every size; set them to 0px to opt out.
   for (const [k, v] of Object.entries(controlSteps))
     d.push(`--pm-control-height-${k}: max(calc(${controlVar('--pm-control-height')} * ${v} * var(--pm-density, 1)), var(${v < 1 ? '--pm-touch-min-sm' : '--pm-touch-min'}, 0px));`);
   for (const [k, v] of Object.entries(ICON_STEPS)) d.push(`--pm-icon-${k}: calc(${controlVar('--pm-icon-base')} * ${v});`);

@@ -68,11 +68,11 @@ type EyeDropperCtor = new () => { open(): Promise<{ sRGBHex: string }> };
  */
 export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
   static override componentName = 'color-picker';
-  // The swatch in the field stays small; its target grows to the touch size on touch screens.
+  // The swatch in the field stays small; its target grows to the touch size on touch screens, above the field.
   static override styles = [...PmFormControl.styles, transitionSheet, inputCss, listboxCss, sheetCss, colorPickerCss, css`
     .pm-input-group > .pm-input { padding-inline-start: calc(var(--pm-space-10) + var(--pm-space-1)); font-family: var(--pm-font-mono); text-transform: lowercase; }
-    .swatch-btn { position: absolute; inset-inline-start: .375rem; inline-size: calc((var(--pm-control-height-xs) + var(--pm-control-height-sm)) / 2); block-size: calc((var(--pm-control-height-xs) + var(--pm-control-height-sm)) / 2); }
-    .swatch-btn::after { content: ""; position: absolute; inset: min(0px, (1.75rem - var(--pm-touch-min-sm, 1.75rem)) / 2); }
+    .swatch-btn { position: absolute; z-index: 1; inset-inline-start: .375rem; inline-size: calc(var(--pm-space-6) + var(--pm-space-1)); block-size: calc(var(--pm-space-6) + var(--pm-space-1)); }
+    .swatch-btn::after { content: ""; position: absolute; inset: min(0px, (100% - var(--pm-touch-min-sm, 0px)) / 2); }
     .popup { padding: var(--pm-space-3); }
     .popup[data-sheet] { padding: calc(var(--pm-space-6) + var(--pm-space-1)) var(--pm-space-4) max(var(--pm-space-4), var(--pm-safe-bottom, 0px)); }
     .popup[data-sheet]:popover-open { display: grid; justify-items: center; }
