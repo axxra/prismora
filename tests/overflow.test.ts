@@ -1,6 +1,6 @@
 /**
  * Nothing sticks out on a phone or a tablet (320, 360, 390 and 768 px wide, touch):
- * - the page never scrolls sideways (`scrollWidth > innerWidth`);
+ * - the page never scrolls sideways (`scrollWidth > clientWidth`: a phone zooms out to the wider page, so not innerWidth);
  * - no box ends past the screen, or past a box that clips it (cut off), unless a box between them scrolls sideways on
  *   its own (wide tables, code, rows of chips: they are swiped);
  * - with a coarse pointer every control is at least 44 px each way, but a link in a line of text (WCAG 2.5.8's inline
@@ -36,7 +36,8 @@ const problems = (page: Page, selfTest = false) => page.evaluate((selfTest) => {
     t.id = 'overflow-self-test'; t.style.cssText = 'inline-size: 2000px; block-size: 4px';
     (document.querySelector('main') ?? document.body).append(t);
   }
-  const vw = innerWidth;
+  // The layout viewport: a phone zooms out to show a page wider than the screen, which makes innerWidth that wider width.
+  const vw = document.documentElement.clientWidth;
   const out: string[] = [];
   if (document.documentElement.scrollWidth > vw + 1) out.push(`the page scrolls sideways: ${document.documentElement.scrollWidth}px`);
   const name = (e: Element) => e.localName + (e.id ? `#${e.id}` : '') + (typeof e.className === 'string' && e.className.trim() ? `.${e.className.trim().split(/\s+/).slice(0, 2).join('.')}` : '');
@@ -78,7 +79,7 @@ const problems = (page: Page, selfTest = false) => page.evaluate((selfTest) => {
   const reaches = (e: Element, r: DOMRect, again = true): boolean => {
     const cx = r.left + r.width / 2; const cy = r.top + r.height / 2;
     if (again && (cy < 0 || cy > innerHeight)) { e.scrollIntoView({ block: 'center' }); return reaches(e, e.getBoundingClientRect(), false); }
-    return [[cx - 21, cy], [cx + 21, cy], [cx, cy - 21], [cx, cy + 21]].every(([x, y]) => x! < 0 || x! > innerWidth || y! < 0 || y! > innerHeight || within(at(x!, y!), e) || covered(at(x!, y!), e));
+    return [[cx - 21, cy], [cx + 21, cy], [cx, cy - 21], [cx, cy + 21]].every(([x, y]) => x! < 0 || x! > vw || y! < 0 || y! > innerHeight || within(at(x!, y!), e) || covered(at(x!, y!), e));
   };
   for (const e of all(document.body)) {
     const r = e.getBoundingClientRect();
@@ -171,7 +172,7 @@ describe('nothing sticks out on a phone or a tablet', () => {
       const r = await page.evaluate(() => ({
         article: document.querySelector('.pm-docs-main')!.getBoundingClientRect().right,
         anchors: [...document.querySelectorAll('.pm-anchor')].map((a) => [a.getBoundingClientRect().left, a.getBoundingClientRect().right]),
-        vw: innerWidth,
+        vw: document.documentElement.clientWidth,
       }));
       expect(r.article).toBeLessThanOrEqual(r.vw);
       for (const [left, right] of r.anchors) { expect(left).toBeGreaterThanOrEqual(0); expect(right).toBeLessThanOrEqual(r.vw); }

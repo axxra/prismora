@@ -1007,7 +1007,9 @@ describe('site', () => {
       expect(await page.locator('.toolbar.narrow').isVisible()).toBe(true);
       expect(await page.locator('.toolbar.narrow > pm-segmented, .toolbar.narrow > .layout-mode').count()).toBe(0);
       const row = await page.locator('.toolbar.narrow').boundingBox();
-      expect(row!.height).toBeLessThan(56);
+      // One row: less than two of its buttons high (each a finger's size on touch).
+      const button = await page.locator('.toolbar.narrow > .pm-button, .toolbar.narrow > pm-button').first().boundingBox();
+      expect(row!.height).toBeLessThan(2 * button!.height);
       await tap(page.locator('#appearance-sheet-btn'));
       await page.waitForFunction(() => ((e) => !!e && (e.matches(':popover-open') || (e as HTMLElement & { open?: boolean }).open === true))(document.getElementById('appearance-sheet')));
       const sheet = page.locator('#appearance-sheet');
