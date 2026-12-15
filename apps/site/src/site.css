@@ -4,14 +4,7 @@
    lines are var(--pm-border-width, 1px) solid var(--pm-sf-border). No fixed background, border or shadow colour:
    packages/elements/test/theme/surface-contract.test.ts fails on one. */
 @view-transition { navigation: auto; }
-/* Page changes: the old page fades out quickly, then the new one rises into place; the header stays put. Both pages
-   are never shown at full strength at once, so the text does not double up. */
-@media (prefers-reduced-motion: no-preference) {
-  :root[data-site-nav]::view-transition-old(root) { animation: var(--pm-duration-fast) var(--pm-ease-accelerate) both site-page-out; }
-  :root[data-site-nav]::view-transition-new(root) { animation: var(--pm-duration-moderate) var(--pm-duration-instant) var(--pm-ease-standard) both site-page-in; }
-}
-@keyframes site-page-out { to { opacity: 0; } }
-@keyframes site-page-in { from { opacity: 0; translate: 0 var(--pm-space-2-5); } }
+/* Page changes: Prismora's page-change animation (data-page-transition, set by followNavigation in SiteChrome). */
 
 /* minmax(0, 1fr): one wide child must never widen the whole page on a phone. */
 /* The page's own box: the backdrop band (PrismField) lies across its top, under everything in it. */
@@ -243,7 +236,7 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
   .site-bar { gap: var(--pm-space-2); }
   /* The header's controls closer together, so all of them fit beside the brand at full height. */
   .site-controls { gap: var(--pm-space-1); }
-  .site-header :is(.site-icon-btn, .s-site-search) { inline-size: var(--pm-space-10); min-inline-size: var(--pm-space-10); block-size: var(--pm-space-10); }
+  .site-header :is(.site-icon-btn, .s-site-search) { inline-size: var(--pm-control-height-md); min-inline-size: var(--pm-control-height-md); block-size: var(--pm-control-height-md); }
 }
 @media (width < 23.5rem) { :root:is(:not([mobile]), [mobile="false"], [mobile="off"], [mobile="web"]) .site-header .site-bar > .site-brand-group .pm-brand-name { display: none; } }
 @media (width < 21rem) { .site-header .site-bar > .site-brand-group .pm-brand-name { display: none; } }

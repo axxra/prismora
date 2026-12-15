@@ -5,4 +5,6 @@
   :is(:scope, :scope *):is(.num) { text-align: center; }
   :is(:scope, :scope *):is(.role) { text-transform: capitalize; align-self: center; padding-inline-end: var(--pm-space-2); }
   :is(:scope, :scope *):is(.sw) { inline-size: auto; block-size: var(--pm-control-height-sm); }
+  /* On a touch screen each step is a finger wide: the twelve then scroll sideways in the panel on a phone. */
+  @media (pointer: coarse) { :is(:scope, :scope *):is(.pal) { grid-template-columns: max-content repeat(12, minmax(var(--pm-touch-min), 1fr)); overflow-x: auto; } }
 }

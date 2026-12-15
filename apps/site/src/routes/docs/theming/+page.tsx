@@ -1,7 +1,15 @@
 import { Code } from '#lib/components/Code.tsx'
 import { each } from '#lib/reactive.ts'
 import { DENSITY_PRESETS, RADIUS_ALIASES, RADIUS_ROLES } from '@prismora/elements/tokens'
-import { MOTION_SCALE, STYLE_CONTROLS } from '@prismora/elements/theme'
+import { CURRENT_MARK_NAMES, DEFAULT_CURRENT_MARK, MOTION_SCALE, STYLE_CONTROLS } from '@prismora/elements/theme'
+
+/** What each way of marking where you are draws on a list, a row of tabs and a menu. */
+const MARKS: Record<(typeof CURRENT_MARK_NAMES)[number], string> = {
+  track: 'a line along the list (the track) and a bar on it at the current item, which moves along the track',
+  bar: 'a bar at the start of the current item (under it in a row), no track',
+  soft: 'a soft fill of the tone behind the current item',
+  pill: 'the current item raised: the raised surface, its edge and a soft tint',
+};
 
 /** The parameters of the system (the surface's own are on the surfaces page). */
 const PARAMETERS = STYLE_CONTROLS.filter((c) => ['radius', 'space', 'typography', 'icon', 'motion'].includes(c.group))
@@ -76,6 +84,10 @@ export default function ThemingPage() {
 <p>Three corner roles cover everything: a <strong>surface</strong> (card, dialog, popover, panel, code block), a <strong>control</strong> (button, input, select, menu item, tab) and a <strong>chip</strong> (tag, kbd, inline code, tooltip). Badges, dots and counts stay round. A control radius ratio of 4 or more makes controls fully round: there is no separate pill setting.</p>
 <Code code={`/* Any section can be tuned on its own */
 .marketing { --pm-radius: 16px; --pm-radius-control-ratio: 10; --pm-density: 1.15; }`} />
+<h3 id="current-mark">Where you are</h3>
+<p>Every element that shows where you are (the table of contents, a side or top nav, tabs, a tab bar, a menu of places, a list or tree selection) draws it one way, the theme's:{' '}<code>currentMark</code>{' '}in the config, or{' '}<code>data-current-mark</code>{' '}on any section. Each draws it in its own geometry (a bar at the side of a column, under a row) and only one mark. The colours are role tokens,{' '}<code>--pm-current-fg</code>,{' '}<code>--pm-current-bg</code>{' '}and{' '}<code>--pm-current-mark</code>{' '}(the tone's), and the bar is{' '}<code>--pm-current-mark-width</code>{' '}thick (the strong border width).</p>
+<table class="pm-table"><thead><tr><th>currentMark</th><th>Draws</th></tr></thead>
+<tbody>{each([...CURRENT_MARK_NAMES], (m) => (<><tr><td><code>'{m}'</code>{m === DEFAULT_CURRENT_MARK ? ' (default)' : ''}</td><td>{MARKS[m]}</td></tr></>))}</tbody></table>
 <h3 id="deprecated-names">Deprecated names</h3>
 <p>The older named choices still work and are read as numbers. They are deprecated and will be removed in 1.0: use the numbers instead.</p>
 <table class="pm-table"><thead><tr><th>Name</th><th>Is now</th></tr></thead>

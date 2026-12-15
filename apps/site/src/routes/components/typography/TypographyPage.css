@@ -13,7 +13,8 @@
   :is(:scope, :scope *):is(.row + .row) { border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
   :is(:scope, :scope *):is(.row-demo) { min-inline-size: 0; }
   :is(:scope, :scope *):is(.row-demo) * { margin: 0; }
-  :is(:scope, :scope *):is(.row-meta) { display: grid; gap: 2px; justify-items: start; }
+  :is(:scope, :scope *):is(.row-meta) { display: grid; gap: 2px; justify-items: start; min-inline-size: 0; overflow-wrap: anywhere; }
+  :is(:scope, :scope *):is(.row-meta) > * { max-inline-size: 100%; }
   :is(:scope, :scope *):is(.row.scale) { grid-template-columns: 7.5rem minmax(0, 1fr); align-items: baseline; padding-block: var(--pm-space-3); }
   :is(:scope, :scope *):is(.weights), :is(:scope, :scope *):is(.util) { display: grid; gap: var(--pm-space-3); justify-items: stretch; }
   :is(:scope, :scope *):is(.weights p), :is(:scope, :scope *):is(.util) p, :is(:scope, :scope *):is(.util) h3 { margin: 0; }

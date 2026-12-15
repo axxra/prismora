@@ -19,7 +19,7 @@ import { samePrefs } from '#lib/prefs.ts'
 import { registerAll, registerElements } from '#lib/elements.ts'
 import { watchPairingFonts } from '#lib/other-fonts.ts'
 import { Raw } from '#lib/components/Raw.tsx'
-import { prefersReducedMotion } from '@prismora/elements/utils/dom'
+import { followNavigation } from '@prismora/elements/app-transition'
 
 /** Every user-adjustable option. `''` means "the theme's default". Saved in this browser and restored before first paint. */
   const OPTIONS = [
@@ -120,28 +120,18 @@ export function SiteChrome(props: { archive: boolean; bare: boolean }) {
       }
     });
 
-    // Fyrqo's router cross-fades between pages (view transitions); the site's own animation runs where motion is
-    // welcome, marked by `data-site-nav` until the transition is over.
-    onMount(() => {
-      const root = document.documentElement;
-      const start = (e: Event) => {
-        const { from, to } = (e as CustomEvent<{ from: URL; to: URL }>).detail;
-        const still = prefersReducedMotion();
-        if (still || props.bare || from.pathname === to.pathname) return;
-        root.setAttribute('data-site-nav', '');
-      };
-      const end = () => {
-        if (!root.hasAttribute('data-site-nav')) return;
-        const running = root.getAnimations({ subtree: true }).filter((a) => (a.effect as KeyframeEffect | null)?.pseudoElement?.startsWith('::view-transition'));
-        void Promise.allSettled(running.map((a) => a.finished)).then(() => root.removeAttribute('data-site-nav'));
-      };
-      document.addEventListener('fyrqo:navigate-start', start);
-      for (const type of ['fyrqo:navigate-end', 'fyrqo:navigate-cancel', 'fyrqo:navigate-error']) document.addEventListener(type, end);
-      return () => {
-        document.removeEventListener('fyrqo:navigate-start', start);
-        for (const type of ['fyrqo:navigate-end', 'fyrqo:navigate-cancel', 'fyrqo:navigate-error']) document.removeEventListener(type, end);
-      };
-    });
+    // The router cross-fades between pages (view transitions): Prismora's page-change animation (main moves, the
+    // header and the page list stay) and its busy bar follow the router's own start and end events.
+    onMount(() => followNavigation({
+      start: 'fyrqo:navigate-start',
+      end: ['fyrqo:navigate-end', 'fyrqo:navigate-cancel', 'fyrqo:navigate-error'],
+      isPageChange: (e) => {
+        const detail: unknown = e instanceof CustomEvent ? e.detail : undefined;
+        const path = (k: string) => (detail && typeof detail === 'object' && k in detail ? Reflect.get(detail, k) : undefined);
+        const from = path('from'); const to = path('to');
+        return !props.bare && from instanceof URL && to instanceof URL && from.pathname !== to.pathname;
+      },
+    }));
 
     /**
      * Start-up: the elements this page shows (and the icons they name), the saved theme and the sheets. The page

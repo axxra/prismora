@@ -23,6 +23,8 @@ export default function AccessibilityPage() {
 <tbody><tr><td>Tabs</td><td>←/→ move and select, Home/End</td></tr>
 <tr><td>Menu</td><td>↑/↓, Home/End, type-ahead, Esc closes and returns focus</td></tr>
 <tr><td>Radio group</td><td>Native arrow-key navigation</td></tr>
-<tr><td>Dialog / drawer</td><td>Esc closes (configurable with{' '}<code>dismiss</code>)</td></tr></tbody></table></>
+<tr><td>Dialog / drawer</td><td>Esc closes (configurable with{' '}<code>dismiss</code>)</td></tr></tbody></table>
+<h2 id="focus">Focus ring</h2>
+<p>Every control shows one ring on{' '}<code>:focus-visible</code>, in the theme's ring colour, width and offset (<code>focus.width</code>,{' '}<code>focus.offset</code>). A box that scrolls keeps room inside its edges for the ring of what is at them (<code>--pm-ring-room</code>), so no ring is cut. What only a script focuses, an element with{' '}<code>tabindex="-1"</code>{' '}that is not a control (a page's title or main after a client-side page change, the target of a skip link), shows the ring after the keyboard and not after a click: the elements note how the page was last used on{' '}<code>&lt;html data-pm-input="keyboard|pointer"&gt;</code>, kept for the tab's next page. Without script the browser's own{' '}<code>:focus-visible</code>{' '}decides.</p></>
   )
 }

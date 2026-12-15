@@ -84,7 +84,11 @@ export default defineConfig({
   // 1038 → 1040 (2026-12-15): 1037.36 KB measured here, 1038.10 to 1038.31 on CI (its Bun, packageManager's): controls
   // inside pm-tree items and its label slot, one context menu for many items, the code block's bar, splitter collapse
   // and flush, combobox link groups and the demos of each.
-  budgets: { clientJs: 1040, css: 24 },
+  // 1040 → 1044 (2026-12-15): 1041.02 KB measured here (+3.7 over 1037.36): theme defaults reflected to data-<prop>
+  // on every element (PmElement.themed), the input modality that keys the ring of a script's focus, followNavigation
+  // (the page change and busy bar after a router's own events), and the touch, ring-room and current-mark styles
+  // every element's sheet carries.
+  budgets: { clientJs: 1044, css: 24 },
   app: {
     lang: 'en',
     head: [

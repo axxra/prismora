@@ -124,6 +124,16 @@ await viewTransition(() => render(next), 'push', {
   transition: 'custom',
   animate: (t) => document.documentElement.animate({ opacity: [0, 1] }, { duration: 250, pseudoElement: '::view-transition-new(root)' }).finished,
 });`} />
-<p class="s-transitions-page"><code>&lt;pm-app transition="…"&gt;</code>{' '}sets the choice for every page change of the app.</p></>
+<p class="s-transitions-page"><code>&lt;pm-app transition="…"&gt;</code>{' '}sets the choice for every page change of the app.</p>
+<h2 class="s-transitions-page" id="router">Following a router</h2>
+<p class="s-transitions-page">A router that runs its own view transitions and fires events when a navigation starts and ends needs no wrapper: <code>followNavigation()</code>{' '}listens to them. While a page change is under way <code>&lt;html&gt;</code>{' '}has <code>data-page-transition</code>{' '}(main fades out and the new page rises in; the header and the docs' or app's side list stay) and <code>data-busy</code>{' '}(after a short wait a bar runs along the top edge and main dims, so a quick page shows nothing). Busy ends with the navigation; the transition marker once the browser has finished the animations, however long the theme's durations make them: they are awaited, never read from CSS. Where reduced motion is asked for nothing moves.</p>
+<Code code={`import { followNavigation } from '@prismora/elements/app-transition';
+const stop = followNavigation({
+  start: 'router:start',
+  end: ['router:end', 'router:cancel', 'router:error'],
+  // only a change of page animates, not of hash or query
+  isPageChange: (e) => e.detail.from.pathname !== e.detail.to.pathname,
+});`} />
+<p class="s-transitions-page">Without the helper, set the attributes yourself: <code>data-busy</code>{' '}on <code>&lt;html&gt;</code>{' '}(a value, <code>data-busy="Still loading…"</code>, is a note in the corner after a long wait), or <code>aria-busy="true"</code>{' '}on main or on a <code>[data-busy-region]</code>{' '}for one region.</p></>
   )
 }

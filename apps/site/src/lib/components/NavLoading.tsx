@@ -9,8 +9,8 @@ type Stage = 'idle' | 'bar' | 'veil';
 export function NavLoading() {
   'use island';
   /**
-     * What the site shows while the next page loads. A quick page shows nothing. Past 120 ms Prismora's indeterminate
-     * progress bar runs along the top edge; past 450 ms a veil settles over the content with the Prismora prism in the
+     * What the site shows while the next page loads. A quick page shows nothing. Prismora's busy bar runs along the
+     * top edge (data-busy, set by followNavigation in SiteChrome); past 450 ms a veil settles over the content with the Prismora prism in the
      * middle, light passing through its faces in turn. The header and the tab bar stay above the veil and take taps, so
      * choosing another page takes over at once; the veil itself lets every click through.
      */
@@ -35,8 +35,7 @@ export function NavLoading() {
       return () => { clearTimeout(bar); clearTimeout(veil); };
     });
   return (
-    <><div class="nav-loading s-nav-loading" data-stage={stage.value}>{(stage.value !== 'idle') ? (<><progress class="pm-progress nav-loading-bar" data-size="sm" aria-label="Loading page"></progress></>) : null}
-<div class="nav-loading-veil" aria-hidden="true"><svg class="nav-loading-mark" viewBox="0 0 64 64" width="64" height="64" style={{ "--brand": COLORS.seed }}><defs><clipPath id="nl-clip"><path d={OUTLINE}></path></clipPath>{' '}
+    <><div class="nav-loading s-nav-loading" data-stage={stage.value}><div class="nav-loading-veil" aria-hidden="true"><svg class="nav-loading-mark" viewBox="0 0 64 64" width="64" height="64" style={{ "--brand": COLORS.seed }}><defs><clipPath id="nl-clip"><path d={OUTLINE}></path></clipPath>{' '}
 <linearGradient id="nl-l" x1="20" y1="10" x2="18" y2="50" gradientUnits="userSpaceOnUse">{each(stops(COLORS.left), (s) => (<><stop offset={s.at} stop-color={s.color}></stop></>))}</linearGradient>{' '}
 <linearGradient id="nl-r" x1="34" y1="8" x2="56" y2="50" gradientUnits="userSpaceOnUse">{each(stops(COLORS.right), (s) => (<><stop offset={s.at} stop-color={s.color}></stop></>))}</linearGradient>{' '}
 <linearGradient id="nl-b" x1="6" y1="53" x2="58" y2="45" gradientUnits="userSpaceOnUse">{each(stops(COLORS.bottom), (s) => (<><stop offset={s.at} stop-color={s.color}></stop></>))}</linearGradient>{' '}

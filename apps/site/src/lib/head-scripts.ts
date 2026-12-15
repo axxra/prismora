@@ -1,4 +1,5 @@
 import { noFlashScript, scriptJson } from '@prismora/elements/theme';
+import { APPLE_KEYS_SCRIPT } from '@prismora/elements/utils';
 import { PAIRING_FONTS_HREF } from '#lib/generated/assets.ts';
 import { FIELD_KEY } from '#lib/hero/field.ts';
 import { pairingFontsLink } from '#lib/other-fonts.ts';
@@ -29,8 +30,8 @@ const stillField = `;try{if(localStorage.getItem('${FIELD_KEY}')==='still')docum
  * before the first paint, so the header is not drawn one way and then the other once the page has started.
  */
 const direction = `;try{if(localStorage.getItem('pm-site-dir')==='rtl')document.documentElement.dir='rtl'}catch(e){}`;
-// The rule of isMac (packages/elements/src/is-mac.ts), written out: an inline script cannot import it.
-const appleKeys = `;if(/mac|iphone|ipad|ipod/i.test(navigator.platform||navigator.userAgent))document.documentElement.dataset.apple=''`;
+// Prismora's: `data-apple` on <html>, which shows the ⌘ or the Ctrl of a shortcut written both ways (.pm-key-apple).
+const appleKeys = `;${APPLE_KEYS_SCRIPT}`;
 
 /** The no-flash script: the saved mode and theme (and the site's own: a stopped backdrop, the direction) apply before first paint. */
 export const NO_FLASH = `${noFlashScript}${stillField}${direction}${appleKeys}`;
