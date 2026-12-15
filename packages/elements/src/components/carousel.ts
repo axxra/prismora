@@ -40,7 +40,7 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
     :host { display: block; }
     .pm-carousel-track ::slotted(*) { scroll-snap-align: start; min-inline-size: 0; }
     .pm-carousel-track { position: relative; }
-    .pm-carousel-track:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
+    .pm-carousel-track:focus-visible { outline: var(--pm-ring); outline-offset: var(--pm-ring-offset); }
   `];
   static override properties: PropertyDeclarations = { prevLabel: { attribute: 'prev-label' }, nextLabel: { attribute: 'next-label' },
     label: {}, perView: { type: Number, attribute: 'per-view' }, gap: {}, loop: { type: Boolean }, autoplay: { type: Number },

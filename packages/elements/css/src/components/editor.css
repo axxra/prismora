@@ -8,14 +8,14 @@
     &:where([data-disabled]) { opacity: 0.6; }
   }
   :where(.pm-editor-toolbar) {
-    display: flex; align-items: center; gap: 2px; padding: var(--pm-space-1);
+    display: flex; align-items: center; gap: var(--pm-space-0-5); padding: var(--pm-space-1);
     /* One row that scrolls sideways when it runs out of room (a phone): a toolbar never wraps a separator onto a line of its own. */
     flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
     /* The edge with more to scroll to fades out (where scroll-driven animations run). */
     @supports (animation-timeline: scroll()) { animation: pm-editor-fade linear both; animation-timeline: scroll(self inline); &:dir(rtl) { animation-direction: reverse; } }
     border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-groove); box-shadow: 0 1px 0 var(--pm-sf-groove-lit); background: var(--pm-sf-subtle);
     & > :where(button) {
-      display: inline-grid; flex: none; place-items: center; min-inline-size: 2rem; min-block-size: 2rem; padding: 0 var(--pm-space-1-5);
+      display: inline-grid; flex: none; place-items: center; min-inline-size: var(--pm-control-height-sm); padding: 0 var(--pm-space-1-5);
       border: 0; background: none; color: var(--pm-color-fg); font: inherit; font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-semibold);
       & :where(svg) { inline-size: var(--pm-icon-sm); block-size: var(--pm-icon-sm); flex: none; }
       @media (hover: hover) {
@@ -26,7 +26,7 @@
       &:where([aria-pressed="true"]) { background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); }
     }
     & > :where(.pm-editor-sep) { flex: none; inline-size: 1px; align-self: stretch; margin: var(--pm-space-1); background: var(--pm-sf-groove); box-shadow: 1px 0 0 var(--pm-sf-groove-lit); }
-    @media (pointer: coarse) { & > :where(button) { min-inline-size: 2.5rem; min-block-size: 2.5rem; } }
+    @media (pointer: coarse) { & > :where(button) { min-inline-size: var(--pm-control-height-md); } }
   }
   :where(.pm-editor-link) {
     display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-2); padding: var(--pm-space-2); border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-groove); box-shadow: 0 1px 0 var(--pm-sf-groove-lit); background: var(--pm-sf-subtle);
@@ -41,7 +41,7 @@
     & :where(h2) { line-height: 1.25; }
     & :where(h3) { line-height: 1.3; }
     & :where(ul, ol) { padding-inline-start: 1.5em; }
-    & :where(blockquote) { padding-inline-start: var(--pm-space-3); border-inline-start: 3px solid var(--pm-color-border-strong); color: var(--pm-color-fg-muted); }
+    & :where(blockquote) { padding-inline-start: var(--pm-space-3); border-inline-start: var(--pm-border-width-strong) solid var(--pm-color-border-strong); color: var(--pm-color-fg-muted); }
     & :where(code) { padding: 0.1em 0.35em; background: var(--pm-sf-well); font-family: var(--pm-font-mono); font-size: var(--pm-code-size, 0.9em); }
     & :where(pre) { padding: var(--pm-space-3); background: var(--pm-sf-well); font-family: var(--pm-font-mono); font-size: 0.92em; white-space: pre-wrap; }
     & :where(a) { color: var(--pm-color-accent-text); text-decoration: underline; text-underline-offset: 0.2em; }

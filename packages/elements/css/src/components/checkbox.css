@@ -10,8 +10,8 @@
     inline-size: var(--_size);
     block-size: var(--_size);
     margin: 0;
-    border: 1.5px solid var(--pm-sf-control-border);
-    border-radius: var(--pm-radius-xs); /* radius: a 1rem box; the control radius would make a check box read as a radio */
+    border: var(--pm-border-width-strong) solid var(--pm-sf-control-border);
+    border-radius: var(--pm-radius-chip);
     background: var(--pm-sf-control-bg);
     box-shadow: var(--pm-sf-control-shadow);
     color: var(--pm-tone-on-solid);
@@ -52,8 +52,9 @@
     display: inline-flex;
     align-items: center;
     gap: var(--pm-space-2);
-    /* The whole label is the target: as tall as the touch size on touch screens. */
-    min-block-size: var(--pm-touch-min-sm, auto);
+    /* The whole label is the target: as tall and at least as wide as the touch size on touch screens (a switch with
+       its words elsewhere is a label of its own). */
+    min-block-size: var(--pm-touch-min-sm, auto); min-inline-size: var(--pm-touch-min-sm, auto);
     &:has(:disabled) { color: var(--pm-color-fg-muted); }
   }
   /* Read-only: the choice shows and cannot be changed. */

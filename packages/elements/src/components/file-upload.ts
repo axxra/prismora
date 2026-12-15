@@ -400,12 +400,12 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
       <span class="pm-error" id=${this.field.errorId} part="error" role="alert" ?hidden=${!error}>${error}</span>
       ${this.files.length ? html`<ul class="pm-file-list" part="list" aria-label="Selected files">
         ${this.files.map((f) => { const st = this.#state.get(f); return html`<li class="pm-file" part="file" data-status=${st?.status ?? nothing}>${this.#thumb(f)}
-          <span style="min-inline-size: 0; display: grid; gap: 2px"><span class="pm-file-name">${f.name}</span>
+          <span style="min-inline-size: 0; display: grid; gap: var(--pm-space-0-5)"><span class="pm-file-name">${f.name}</span>
             <span class="pm-file-meta">${this.#size(f.size)}${st?.status === 'done' ? ' · Uploaded' : st?.status === 'error' ? html` · <span class="pm-file-error">${st.message ?? 'Upload failed'}</span>` : st?.progress !== undefined ? ` · ${Math.round(st.progress)}%` : ''}</span>
             ${st?.status === 'uploading' && st.progress !== undefined ? html`<span class="pm-file-progress" role="progressbar" aria-label=${`Uploading ${f.name}`} aria-valuenow=${Math.round(st.progress)} aria-valuemin="0" aria-valuemax="100"><span style=${`inline-size:${st.progress}%`}></span></span>` : nothing}</span>
           ${this.readonly ? nothing : html`${this.#cropping && croppable(f) ? html`<button type="button" class="pm-button pm-file-crop" data-variant="ghost" data-tone="neutral" data-size="sm"
             aria-label=${this.#t('edit', f.name)} title=${this.#t('edit', f.name)} @click=${() => void this.#cropNext(f, this.#originals.get(f) ?? f)}>
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"></path><path d="M18 22V8a2 2 0 0 0-2-2H2"></path></svg></button>` : nothing}<button type="button" class="pm-input-action pm-tag-remove" style="position: static; margin: 0; inline-size: 2rem; block-size: 2rem; border: 0; background: none; color: inherit; cursor: pointer; border-radius: var(--pm-radius-sm)"
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"></path><path d="M18 22V8a2 2 0 0 0-2-2H2"></path></svg></button>` : nothing}<button type="button" class="pm-input-action pm-tag-remove" style="position: static; margin: 0; inline-size: var(--pm-control-height-sm); block-size: var(--pm-control-height-sm); border: 0; background: none; color: inherit; cursor: pointer; border-radius: var(--pm-radius-control)"
             aria-label=${`Remove ${f.name}`} @click=${() => this.removeFile(f)}>✕</button>`}</li>`; })}
       </ul>` : nothing}
       ${this.#cropping ? this.#renderCrop() : nothing}

@@ -17,13 +17,13 @@
   }
   :where(.pm-zoom-bar) {
     position: absolute; inset-block-end: var(--pm-space-2); inset-inline-end: var(--pm-space-2); z-index: 1;
-    display: flex; align-items: center; gap: 2px; padding: 3px;
+    display: flex; align-items: center; gap: var(--pm-space-0-5); padding: calc(var(--pm-space-1) * 0.75);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
     background: var(--pm-sf-raise-bg); color: var(--pm-color-fg);
  font-variant-numeric: tabular-nums;
   }
   :where(.pm-zoom-btn) {
-    display: grid; place-items: center; inline-size: max(2rem, var(--pm-touch-min-sm, 0px)); block-size: max(2rem, var(--pm-touch-min-sm, 0px));
+    display: grid; place-items: center; inline-size: var(--pm-control-height-sm); 
     padding: 0; border: 0; background: none; color: inherit; font: inherit;
     @media (hover: hover) { &:hover:not(:disabled) { background: var(--pm-sf-hover); } }
     &:active:not(:disabled) { box-shadow: var(--pm-sf-press); }

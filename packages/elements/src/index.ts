@@ -124,7 +124,7 @@ export { PmApp, type AppLayoutDetail, type AppNav, type PmAppEvents } from './co
 export { PmAppBar, type PmAppBarEvents } from './components/app-bar';
 export { appSize, onAppSize, type AppSize } from './app/layout';
 export { autoNative, haptic, isStandalone, onBack, syncThemeColor, trackKeyboard, type Haptic, type NativeWhen } from './native';
-export { viewTransition, type NavigationKind, type ViewTransitionOptions } from './app-transition';
+export { followNavigation, viewTransition, type FollowNavigationOptions, type NavigationKind, type ViewTransitionOptions } from './app-transition';
 export { TRANSITIONS, type TransitionName, type TransitionStart, type TransitionEnd, type TransitionEvents } from './transition';
 export { setMobile, isMobile, isPhone, onMobileChange } from './sheet';
 export { toast, type ToastOptions, type ToastPosition, type ToastTone } from './toast';

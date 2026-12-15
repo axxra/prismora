@@ -19,8 +19,8 @@
     /* Indeterminate: a sliding bar; slowed (not removed) for reduced motion */
     &:indeterminate {
       background: linear-gradient(90deg, transparent, var(--pm-tone-solid), transparent) 0 0 / 40% 100% no-repeat, var(--pm-sf-active);
-      animation: pm-progress-slide 1.2s var(--pm-ease-standard) infinite;
-      @media (prefers-reduced-motion: reduce) { animation-duration: 6s; }
+      animation: pm-progress-slide var(--pm-loop-sweep) var(--pm-ease-standard) infinite;
+      @media (prefers-reduced-motion: reduce) { animation-duration: calc(var(--pm-loop-sweep) * var(--pm-loop-reduced)); }
       &::-webkit-progress-value { background: transparent; }
       &::-moz-progress-bar { background: transparent; }
     }

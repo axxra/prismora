@@ -26,6 +26,7 @@ export class PmInlineEdit extends PmElement<PmInlineEditEvents> {
   static override styles = [...PmElement.styles, buttonCss, inputCss, css`
     :host { display: inline-flex; max-inline-size: 100%; vertical-align: middle; }
     .view { display: inline-flex; align-items: center; gap: var(--pm-space-1); max-inline-size: 100%; }
+    @media (pointer: coarse) { .text { min-block-size: var(--pm-touch-min); align-content: center; } }
     .text {
       min-inline-size: 2ch; padding: 0.15em 0.35em; margin-inline: -0.35em; border-radius: var(--pm-radius-chip); cursor: text;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;

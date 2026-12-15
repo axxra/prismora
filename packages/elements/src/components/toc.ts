@@ -39,7 +39,7 @@ const target = (link: Element): string => {
  */
 export class PmToc extends PmElement<PmTocEvents> {
   static override componentName = 'toc';
-  static override styles = [...PmElement.styles, tocCss, css`:host { display: grid; gap: var(--pm-space-2); }`];
+  static override styles = [...PmElement.styles, tocCss, css`:host { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-2); }`];
   static override properties: PropertyDeclarations = {
     label: {}, collapse: {}, offset: { type: Number }, open: { type: Boolean, reflect: true },
     _collapsed: { state: true }, _current: { state: true },

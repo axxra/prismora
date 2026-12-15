@@ -11719,7 +11719,7 @@
       "tag": "pm-menu",
       "className": "PmMenu",
       "module": "@prismora/elements/menu",
-      "description": "Menu (role=\"menu\") opened from a button with `popovertarget`. Arrow keys, Home/End and typeahead.\n\nItems: `<button role=\"menuitem\">` or `<a role=\"menuitem\">`. `role=\"menuitemcheckbox\"` toggles and\n`role=\"menuitemradio\"` picks one within its `role=\"group\"` (or the menu); both show a tick from `aria-checked`.\nA submenu is a nested `<pm-menu id=\"x\">` opened by an item with `popovertarget=\"x\"`: it opens on hover, click and\nArrow Right, and closes with Arrow Left or Escape. An item with `disabled` or `aria-disabled=\"true\"` (the one a\nlink can carry) is passed by the keys and does nothing when pressed: a disabled link does not follow its address.\nA menu of links to places (versions, languages) marks the one you are in with `aria-current` on its link: accent\ntext and a check mark after it, in the element and in the plain-HTML `.pm-menu`.",
+      "description": "Menu (role=\"menu\") opened from a button with `popovertarget`. Arrow keys, Home/End and typeahead.\n\nItems: `<button role=\"menuitem\">` or `<a role=\"menuitem\">`. `role=\"menuitemcheckbox\"` toggles and\n`role=\"menuitemradio\"` picks one within its `role=\"group\"` (or the menu); both show a tick from `aria-checked`.\nA submenu is a nested `<pm-menu id=\"x\">` opened by an item with `popovertarget=\"x\"`: it opens on hover, click and\nArrow Right, and closes with Arrow Left or Escape. An item with `disabled` or `aria-disabled=\"true\"` (the one a\nlink can carry) is passed by the keys and does nothing when pressed: a disabled link does not follow its address.\nA menu of links to places (versions, languages) marks the one you are in with `aria-current` on its link, the\ntheme's way of marking where you are (`currentMark`), in the element and in the plain-HTML `.pm-menu`. A\n`<span class=\"pm-menu-note\">` after an item's name sits at the end of its row: a version switcher is a button\nshowing the version and a menu of `<a role=\"menuitem\" href=\"…\" aria-current=\"true\">v1.4.0<span class=\"pm-menu-note\">Latest</span></a>`.",
       "formAssociated": false,
       "attributes": [
         {
@@ -20864,7 +20864,7 @@
       "tag": "pm-toolbar",
       "className": "PmToolbar",
       "module": "@prismora/elements/toolbar",
-      "description": "Toolbar that groups related controls into one Tab stop, moved through with the arrow keys.\n\nUses role=\"toolbar\"; Home/End jump to the ends.\n\nLight DOM, so it works around any buttons, toggles or inputs. Separate groups with `<pm-divider\norientation=\"vertical\">`.",
+      "description": "Toolbar that groups related controls into one Tab stop, moved through with the arrow keys.\n\nUses role=\"toolbar\"; Home/End jump to the ends.\n\nLight DOM, so it works around any buttons, toggles or inputs. Separate groups with `<pm-divider\norientation=\"vertical\">`. Narrower than its controls (a phone), it stays one row that is swiped, its edges fading\nwhere there is more; `wrap` lets it wrap onto more rows instead (the whole of a short toolbar in sight).",
       "formAssociated": false,
       "attributes": [
         {
@@ -20882,6 +20882,12 @@
             "vertical"
           ],
           "description": "Arrow-key direction and layout."
+        },
+        {
+          "name": "wrap",
+          "property": "wrap",
+          "type": "boolean",
+          "description": "Wrap onto more rows where it runs out of room, instead of one row that is swiped."
         },
         {
           "name": "tone",

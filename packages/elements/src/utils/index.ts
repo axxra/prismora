@@ -5,6 +5,7 @@
 export * from './code-variants';
 export * from './collection';
 export * from './dom';
+export { APPLE_KEYS_SCRIPT, isMac } from '../is-mac';
 export * from './download';
 export * from './format';
 export * from './names';

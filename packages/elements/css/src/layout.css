@@ -149,7 +149,7 @@
   :where([data-state="error"]) [data-show]:not([data-show~="error"]) { display: none; }
 
   /* Brand lockup: a mark and a name (<a class="pm-brand"><pm-icon></pm-icon><span class="pm-brand-name">Acme</span></a>). */
-  .pm-brand { display: inline-flex; align-items: center; gap: var(--pm-space-2); min-block-size: 2.5rem; padding-inline: var(--pm-space-2); color: inherit; font-size: var(--pm-font-size-lg); font-weight: var(--pm-font-weight-bold); letter-spacing: -0.01em; text-decoration: none; }
+  .pm-brand { display: inline-flex; align-items: center; gap: var(--pm-space-2); min-block-size: var(--pm-control-height-md); padding-inline: var(--pm-space-2); color: inherit; font-size: var(--pm-font-size-lg); font-weight: var(--pm-font-weight-bold); letter-spacing: -0.01em; text-decoration: none; }
   .pm-brand > :where(pm-icon, svg, img):first-child { flex: none; color: var(--pm-color-accent-text); }
   /* A logo as an <svg> or <img> without a size of its own: the mark's height, its width from its aspect ratio. */
   .pm-brand > :where(svg:not([height]), img:not([height])):first-child { block-size: var(--pm-brand-mark, 1.65em); inline-size: auto; }
@@ -300,7 +300,7 @@
     [data-animate="slide-down"] { @starting-style { translate: 0 -1rem; } }
     [data-animate="blur"] { @starting-style { filter: blur(8px); } }
     /* Stagger children: uses sibling-index() where available, else a fixed nth-child ladder. */
-    [data-stagger] > * { transition-delay: calc(var(--pm-stagger-i, 0) * 45ms); }
+    [data-stagger] > * { transition-delay: calc(var(--pm-stagger-i, 0) * var(--pm-duration-instant)); }
     [data-stagger] > :nth-child(2) { --pm-stagger-i: 1; }
     [data-stagger] > :nth-child(3) { --pm-stagger-i: 2; }
     [data-stagger] > :nth-child(4) { --pm-stagger-i: 3; }
@@ -336,4 +336,12 @@
 
   /* View transitions: the theme switcher uses ::view-transition-new(root); keep its blend normal. */
   ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
+  /* Rows of chips you press in the page, on a touch screen: a finger's height from one row to the next, so the hit
+     area each chip grows past itself (recipes.css) does not lie over the next row's. */
+  @media (pointer: coarse) {
+    :where(*):has(> :where(a.pm-badge, a.pm-tag, button.pm-tag, .pm-tag:has(.pm-tag-remove)), > li > :where(a.pm-badge, a.pm-tag)),
+    .pm-cluster:has(> :where(a.pm-badge, a.pm-tag, button.pm-tag, .pm-tag:has(.pm-tag-remove)), > li > :where(a.pm-badge, a.pm-tag)) {
+      row-gap: max(var(--pm-gap, var(--pm-space-2)), calc(var(--pm-touch-min) - var(--pm-space-5)));
+    }
+  }
 }

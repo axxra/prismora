@@ -19,8 +19,10 @@ export interface PmMenuEvents extends TransitionEvents { 'pm-select': { item: HT
  * A submenu is a nested `<pm-menu id="x">` opened by an item with `popovertarget="x"`: it opens on hover, click and
  * Arrow Right, and closes with Arrow Left or Escape. An item with `disabled` or `aria-disabled="true"` (the one a
  * link can carry) is passed by the keys and does nothing when pressed: a disabled link does not follow its address.
- * A menu of links to places (versions, languages) marks the one you are in with `aria-current` on its link: accent
- * text and a check mark after it, in the element and in the plain-HTML `.pm-menu`.
+ * A menu of links to places (versions, languages) marks the one you are in with `aria-current` on its link, the
+ * theme's way of marking where you are (`currentMark`), in the element and in the plain-HTML `.pm-menu`. A
+ * `<span class="pm-menu-note">` after an item's name sits at the end of its row: a version switcher is a button
+ * showing the version and a menu of `<a role="menuitem" href="…" aria-current="true">v1.4.0<span class="pm-menu-note">Latest</span></a>`.
  * @attr {boolean} mobile - Native mobile pattern on phones: opens as a swipeable bottom sheet (inherits from ancestors such as `<html mobile>`; `mobile="false"` opts out).
  * @tag pm-menu
  * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How it opens and closes (default scale, from its trigger; `custom`: the app animates in `pm-open-start` and `pm-close-start`).

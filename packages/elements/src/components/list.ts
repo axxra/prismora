@@ -54,7 +54,7 @@ export interface PmListItemEvents {
 export class PmListItem extends PmElement<PmListItemEvents> {
   static override componentName = 'list-item';
   // Engraved on neumorphic: a lit line under the divider above (transparent elsewhere); hover and selected replace it.
-  static override styles = [...PmElement.styles, listCss, css`:host { display: block; } :host(:not(:last-child)) :is(.pm-list-item[data-divided]:not(.pm-list-swipe > *), .pm-list-swipe[data-divided]) { border-block-end: 1px solid var(--pm-sf-groove); }
+  static override styles = [...PmElement.styles, listCss, css`:host { display: block; } :host(:not(:last-child)) :is(.pm-list-item[data-divided]:not(.pm-list-swipe > *), .pm-list-swipe[data-divided]) { border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-groove); }
     :host(:not(:first-child)) .pm-list-item[data-divided]:not(.pm-list-swipe > *) { background-image: linear-gradient(var(--pm-sf-groove-lit) 0 0); background-size: 100% 1px; background-repeat: no-repeat; }`];
   static override properties: PropertyDeclarations = { iconStart: { attribute: 'icon-start', reflect: true }, iconEnd: { attribute: 'icon-end', reflect: true },
     heading: {}, description: {}, href: {}, value: {}, interactive: { type: Boolean }, selected: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true },
@@ -166,7 +166,7 @@ export class PmListItem extends PmElement<PmListItemEvents> {
       : this.interactive
         ? html`<button type="button" class=${cls} ?disabled=${this.disabled} aria-pressed=${this.selected ? 'true' : nothing} @click=${this.#activate}>${body}</button>`
         : html`<div class=${cls}>${body}</div>`;
-    const row = html`<div class="pm-list-item" part="base" data-tone=${this.tone ?? nothing} ?data-divided=${divided} ?data-selected=${this.selected} ?data-disabled=${this.disabled}
+    const row = html`<div class="pm-list-item" part="base" data-tone=${this.themedValue('tone') ?? nothing} ?data-divided=${divided} ?data-selected=${this.selected} ?data-disabled=${this.disabled}
       ?data-interactive=${!!this.href || this.interactive}>${main}${end}</div>`;
     if (!this.#hasSwipe) return html`${row}<slot name="swipe-start" hidden @slotchange=${() => this.requestUpdate()}></slot><slot name="swipe-end" hidden @slotchange=${() => this.requestUpdate()}></slot>`;
     const offset = this._drag ?? (this.open === 'start' ? this.#width('start') : this.open === 'end' ? -this.#width('end') : 0);

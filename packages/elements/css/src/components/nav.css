@@ -4,7 +4,7 @@
   :where(.pm-nav-link) { transition: var(--pm-transition-state), var(--pm-transition-press); }
   :where(.pm-nav-link):where(:active):where(:not(:disabled, [aria-disabled="true"])) { scale: var(--pm-press-scale-sm); }
   :where(.pm-nav) { display: grid; gap: var(--pm-space-3); }
-  :where(.pm-nav-group) { display: grid; gap: 2px; }
+  :where(.pm-nav-group) { display: grid; gap: var(--pm-space-0-5); }
   /* A labelled group reads as a section: its heading starts with a rule to the edge, and its items hang from a guide
      line under it (the current item's marker sits on that line). The icon rail keeps the plain column. */
   :where(.pm-nav-heading) {
@@ -23,10 +23,12 @@
   }
   :where(.pm-nav-group[data-labelled]) > :where([role="list"]) {
     display: grid;
-    gap: 2px;
+    gap: var(--pm-space-0-5);
     margin-inline-start: var(--pm-space-4);
-    padding-inline-start: var(--pm-space-1);
-    border-inline-start: var(--pm-border-width, 1px) solid var(--pm-sf-border);
+    --_track-pad: var(--pm-space-1); --_on-track: 1;
+    padding-inline-start: var(--_track-pad);
+    /* The guide line is the theme's track (theme/current.ts): drawn where the current item is marked on a track. */
+    border-inline-start: var(--pm-current-track-width, 1px) solid var(--pm-sf-border);
   }
   /* One column that never grows past the nav: a long label shortens (or wraps, nested) instead of widening it. */
   :where(.pm-nav-item) { display: grid; grid-template-columns: minmax(0, 1fr); }
@@ -36,9 +38,9 @@
     align-items: center;
     gap: var(--pm-space-2-5);
     inline-size: 100%;
-    min-block-size: 2.25rem;
+    min-block-size: calc((var(--pm-control-height-sm) + var(--pm-control-height-md)) / 2);
     padding-block: var(--pm-space-1);
-    padding-inline: calc(var(--pm-space-3) + var(--_depth) * 1.75rem) var(--pm-space-2-5);
+    padding-inline: calc(var(--pm-space-3) + var(--_depth) * calc(var(--pm-space-6) + var(--pm-space-1))) var(--pm-space-2-5);
     border: 0;
     border-radius: var(--pm-radius-control);
     background: none;
@@ -50,13 +52,19 @@
     cursor: pointer;
     position: relative;
     @media (hover: hover) { &:hover:not([aria-disabled="true"], :disabled) { background: var(--pm-sf-hover); color: var(--pm-color-fg); } }
-    &[aria-current="page"] { background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-semibold); }
-    /* The current place inside a page (a section, a release, a step) is marked the same way. */
-    &[aria-current]:not([aria-current="false"]) { background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-semibold); }
-    &[aria-current]:not([aria-current="false"]):not(:focus-visible) { outline: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-color-accent-border) var(--pm-sf-soft-line), transparent); outline-offset: calc(-1 * var(--pm-border-width, 1px)); }
-    /* The marker beside the current item. No weight of its own (:where), so a layout below (labelled group, top bar)
-       places it by source order: a heavier selector here once kept its size in the top bar, a 3 px dot in the corner. */
-    &:where([aria-current]:not([aria-current="false"]))::before { content: ""; position: absolute; inset-inline-start: 0; inset-block: 0.5rem; inline-size: 3px; border-radius: 2px; background: var(--pm-color-accent-solid); }
+    /* The current page, or the current place inside a page (a section, a release, a step): marked the theme's way
+       (theme/current.ts), one mark: a bar on the list's track, the bar alone, a soft fill or a raised pill. */
+    &[aria-current]:not([aria-current="false"]) {
+      background-color: var(--pm-current-bg); box-shadow: inset 0 0 0 var(--pm-current-edge-width, 0px) var(--pm-sf-border);
+      color: var(--pm-current-fg); font-weight: var(--pm-font-weight-semibold);
+    }
+    /* The bar, on the list's track (or at the list's edge where there is none). No weight of its own (:where), so a
+       layout below (the top bar) places it by source order. */
+    &:where([aria-current]:not([aria-current="false"]))::before {
+      content: ""; position: absolute; inset-block: 0;
+      inset-inline-start: calc(0px - var(--_track-pad, 0px) - var(--_on-track, 0) * var(--pm-current-track, 1) * (var(--pm-current-track-width, 1px) + var(--pm-current-mark-width, 2px)) / 2);
+      inline-size: var(--pm-current-mark-width, 2px); background: var(--pm-current-mark);
+    }
     &[data-has-current] { color: var(--pm-color-fg); }
   }
   :where(.pm-nav-icon) { display: inline-grid; place-items: center; flex: none; font-size: 1.1em; }
@@ -80,21 +88,20 @@
   /* Collapsed rail: the count becomes a dot on the icon. */
   :where(.pm-nav-item[data-collapsed]) :where(.pm-nav-icon) { position: relative; }
   :where(.pm-nav-item[data-collapsed]) :where(.pm-nav-count) {
-    position: absolute; inset-block-start: -0.2rem; inset-inline-end: -0.3rem; min-inline-size: 0.5rem; block-size: 0.5rem; padding: 0; font-size: 0; box-shadow: 0 0 0 2px var(--pm-sf-page);
+    position: absolute; inset-block-start: -0.2rem; inset-inline-end: -0.3rem; min-inline-size: 0.5rem; block-size: 0.5rem; padding: 0; font-size: 0; box-shadow: 0 0 0 var(--pm-border-width-strong) var(--pm-sf-page);
   }
   :where(.pm-nav-chevron) { flex: none; transition: rotate var(--pm-duration-move-fast) var(--pm-ease-standard); }
   :where(.pm-nav-link[aria-expanded="true"]) :where(.pm-nav-chevron) { rotate: 90deg; }
   @media (prefers-reduced-motion: reduce) { :where(.pm-nav-chevron) { transition: none; } }
-  :where(.pm-nav-children) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin-block-start: 2px; }
+  :where(.pm-nav-children) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-0-5); margin-block-start: 2px; }
   /* Nested items hang from a guide line under their parent's label, as a labelled group's do; long labels wrap. */
   :where(.pm-nav-children[data-guide]) {
     margin-inline-start: calc(var(--pm-space-3) + var(--pm-space-1));
-    padding-inline-start: var(--pm-space-1);
-    border-inline-start: var(--pm-border-width, 1px) solid var(--pm-sf-border);
+    --_track-pad: var(--pm-space-1); --_on-track: 1;
+    padding-inline-start: var(--_track-pad);
+    border-inline-start: var(--pm-current-track-width, 1px) solid var(--pm-sf-border);
     & :where(.pm-nav-label) { white-space: normal; overflow-wrap: anywhere; }
-    & :where(.pm-nav-link[aria-current]:not([aria-current="false"]))::before { inset-inline-start: calc(0px - var(--pm-space-1) - var(--pm-border-width, 1px) - 1px); }
   }
-  :where(.pm-nav-group[data-labelled]) :where(.pm-nav-link[aria-current]:not([aria-current="false"]))::before { inset-inline-start: calc(0px - var(--pm-space-1) - var(--pm-border-width, 1px) - 1px); }
   /* Only the deepest current item is filled: a parent that holds it keeps the accent text, without the fill. */
   :where(.pm-nav-item:has(> .pm-nav-children :is([aria-current]:not([aria-current="false"])))) > .pm-nav-link[aria-current]:not([aria-current="false"]) {
     background: none; box-shadow: none;
@@ -103,7 +110,7 @@
   }
   :where(.pm-nav-children[hidden]) { display: none; }
   /* Icon rail */
-  :where(.pm-nav-item[data-collapsed]) :where(.pm-nav-link) { justify-content: center; padding-inline: 0; inline-size: 2.5rem; min-block-size: 2.5rem; }
+  :where(.pm-nav-item[data-collapsed]) :where(.pm-nav-link) { justify-content: center; padding-inline: 0; inline-size: var(--pm-control-height-md); }
   :where(.pm-nav-item[data-collapsed]) :where(.pm-nav-label, .pm-nav-end, .pm-nav-chevron) { display: none; }
   :where([dir="rtl"]) :where(.pm-nav-chevron) { scale: -1 1; }
   @media (forced-colors: active) { :where(.pm-nav-link[aria-current="page"])::before { background: Highlight; } }
@@ -138,19 +145,18 @@
   :where(.pm-nav-link:is([data-bar], [data-rail])) {
     flex-direction: column;
     justify-content: center;
-    gap: 2px;
-    min-block-size: 3.25rem;
+    gap: var(--pm-space-0-5);
+    min-block-size: calc((var(--pm-control-height-lg) + var(--pm-control-height-xl)) / 2);
     padding: var(--pm-space-1);
-    font-size: 0.6875rem;
+
     font-weight: var(--pm-font-weight-medium);
     text-align: center;
     &::before { display: none; }
     /* The tab answers with its own press (below), not the browser's grey flash. */
     -webkit-tap-highlight-color: transparent;
     /* The current tab is marked by its tinted icon alone: no pressed cell around it. */
-    &[aria-current] { background: none; box-shadow: none; color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-semibold); }
-    /* Here the icon is what is marked, so the link draws no line of its own. */
-    &[aria-current]:not([aria-current="false"]):not(:focus-visible) { outline-color: transparent; }
+    /* Here the icon is what is marked, so the link draws nothing of its own. */
+    &[aria-current]:not([aria-current="false"]) { background: none; box-shadow: none; color: var(--pm-current-fg); font-weight: var(--pm-font-weight-semibold); }
     @media (hover: hover) { &:hover:not([aria-disabled="true"], :disabled) { background: none; box-shadow: none; } }
     /* Only where a pointer really hovers: on a touch screen the last tab tapped would keep the fill. */
     @media (hover: hover) {
@@ -160,26 +166,30 @@
     & :where(.pm-nav-icon) {
       position: relative;
       inline-size: 3.5rem;
-      block-size: 1.75rem;
-      font-size: 1.35rem;
+      block-size: calc((var(--pm-control-height-xs) + var(--pm-control-height-sm)) / 2);
+
       @media (prefers-reduced-motion: no-preference) { transition: background-color var(--pm-duration-fast) var(--pm-ease-standard), scale var(--pm-duration-move-fast) var(--pm-ease-standard); }
     }
     /* A press sinks the icon a little, as a native tab does. */
     &:active :where(.pm-nav-icon) { @media (prefers-reduced-motion: no-preference) { scale: 0.92; } }
     /* Current is a highlight (the accent tint), not a pressed key: a press is what a tap looks like. */
-    &[aria-current] :where(.pm-nav-icon) { background: var(--pm-color-accent-soft); outline: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-color-accent-border) var(--pm-sf-soft-line), transparent); outline-offset: calc(-1 * var(--pm-border-width, 1px)); color: var(--pm-color-accent-text); }
+    /* The theme's mark on the icon: a bar under it, a soft fill or a raised pill behind it. */
+    &[aria-current] :where(.pm-nav-icon) {
+      background-color: var(--pm-current-bg); color: var(--pm-current-fg);
+      box-shadow: inset 0 calc(0px - var(--pm-current-mark-width, 2px)) 0 var(--pm-current-mark), inset 0 0 0 var(--pm-current-edge-width, 0px) var(--pm-sf-border);
+    }
     @media (forced-colors: active) { &[aria-current] :where(.pm-nav-icon) { outline: 2px solid Highlight; } }
     & :where(.pm-nav-label) { flex: none; inline-size: 100%; }
-    & :where(.pm-nav-end) { position: absolute; inset-block-start: 0.125rem; inset-inline-start: calc(50% + 0.5rem); font-size: 0.625rem; }
+    & :where(.pm-nav-end) { position: absolute; inset-block-start: 0.125rem; inset-inline-start: calc(50% + 0.5rem); }
     & :where(.pm-nav-chevron) { display: none; }
   }
   /* Rail cells are as wide as the rail and tall enough for a finger (44 px and more). */
-  :where(.pm-nav-link[data-rail]) { inline-size: 4.25rem; min-block-size: 3.5rem; }
+  :where(.pm-nav-link[data-rail]) { inline-size: 4.25rem; min-block-size: var(--pm-control-height-xl); }
   :where(.pm-nav-link[data-top]) {
     inline-size: auto;
     padding-inline: var(--pm-space-3);
     white-space: nowrap;
-    &:where([aria-current]:not([aria-current="false"]))::before { inset-inline: var(--pm-space-3); inset-block: auto 0; inline-size: auto; block-size: 2px; }
+    &:where([aria-current]:not([aria-current="false"]))::before { inset-inline: var(--pm-space-3); inset-block: auto 0; inline-size: auto; block-size: var(--pm-current-mark-width, 2px); }
     & :where(.pm-nav-label) { flex: none; }
     & :where(.pm-nav-chevron) { rotate: 90deg; }
   }

@@ -153,7 +153,7 @@ export interface PmToggleEvents { 'pm-change': { pressed: boolean } }
 export class PmToggle extends PmElement<PmToggleEvents> {
   static override componentName = 'toggle';
   static override styles = [...PmFieldElement.styles, toggleCss, css`:host { display: inline-flex; border-radius: var(--pm-radius-control); outline: none; }
-    :host(:focus-visible) .pm-toggle { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; } .pm-toggle { inline-size: 100%; }`];
+    :host(:focus-visible) .pm-toggle { outline: var(--pm-ring); outline-offset: var(--pm-ring-offset); } .pm-toggle { inline-size: 100%; }`];
   static override properties: PropertyDeclarations = {
     value: { reflect: true }, label: {}, pressed: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true },
     size: { reflect: true }, variant: { reflect: true }, groupDisabled: { attribute: false },

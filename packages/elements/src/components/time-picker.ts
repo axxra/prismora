@@ -49,7 +49,7 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
     .pm-input-group > .pm-input { padding-inline-end: var(--pm-control-height-md); }
     .trigger { position: absolute; inset-inline-end: var(--pm-space-1); }
     .popup { padding: var(--pm-space-2); }
-    .popup[data-sheet] { padding: 1.75rem var(--pm-space-4) max(var(--pm-space-4), var(--pm-safe-bottom, 0px)); }
+    .popup[data-sheet] { padding: calc(var(--pm-space-6) + var(--pm-space-1)) var(--pm-space-4) max(var(--pm-space-4), var(--pm-safe-bottom, 0px)); }
     .popup[data-sheet]:popover-open { display: grid; justify-items: center; }
   `];
   static override properties: PropertyDeclarations = { transition: { reflect: true },

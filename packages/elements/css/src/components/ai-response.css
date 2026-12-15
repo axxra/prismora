@@ -21,7 +21,7 @@
     border-radius: 1px;
     background: currentColor;
     opacity: 0.6;
-    animation: pm-ai-caret 1s steps(2, jump-none) infinite;
+    animation: pm-ai-caret var(--pm-loop-blink) steps(2, jump-none) infinite;
   }
   :where(.pm-ai-ui) {
     display: grid;
@@ -38,7 +38,7 @@
     block-size: 0.5rem;
     inline-size: min(12rem, 40%);
     background: linear-gradient(90deg, var(--pm-sf-neutral) 25%, var(--pm-color-border) 50%, var(--pm-sf-neutral) 75%) 0 0 / 200% 100%;
-    animation: pm-ai-pending 1.4s linear infinite;
+    animation: pm-ai-pending var(--pm-loop-sweep) linear infinite;
   }
   @keyframes pm-ai-caret { from { opacity: 0.6; } to { opacity: 0; } }
   @keyframes pm-ai-pending { to { background-position: -200% 0; } }

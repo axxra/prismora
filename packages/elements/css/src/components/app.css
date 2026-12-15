@@ -146,7 +146,7 @@
       align-items: center;
       inline-size: auto;
       block-size: auto;
-      min-block-size: 3.5rem;
+      min-block-size: var(--pm-control-height-xl);
       padding: 0 var(--pm-space-4);
       overflow: visible;
       border-inline-end: 0;

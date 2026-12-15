@@ -11,6 +11,8 @@ export interface ToolbarProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
   label?: string;
   /** Arrow-key direction and layout. */
   orientation?: 'horizontal' | 'vertical';
+  /** Wrap onto more rows where it runs out of room, instead of one row that is swiped. */
+  wrap?: boolean;
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */

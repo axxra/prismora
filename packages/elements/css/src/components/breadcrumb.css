@@ -17,12 +17,14 @@
   :where(.pm-breadcrumb-link) {
     color: var(--pm-color-fg-muted);
     text-decoration: none;
+    /* A finger's height on a touch screen: the trail is a row of targets, not a sentence. */
+    @media (pointer: coarse) { display: inline-flex; align-items: center; justify-content: center; min-block-size: var(--pm-touch-min); min-inline-size: var(--pm-touch-min); }
     @media (hover: hover) { &:is(a):hover { color: var(--pm-color-fg); text-decoration: underline; } }
     &[aria-current="page"] { color: var(--pm-color-fg); font-weight: var(--pm-font-weight-medium); }
   }
   :where(.pm-breadcrumb-more) {
     padding: 0.1em 0.4em;
-    min-block-size: 1.5rem;
+    min-block-size: var(--pm-control-height-xs);
     border: 0;
     background: transparent;
     color: inherit;

@@ -58,3 +58,64 @@ export async function viewTransition(update: () => void | Promise<void>, kind: N
   transition.ready.catch(() => {});
   await transition.updateCallbackDone;
 }
+
+/** Which navigations an app's router reports, by the events it fires. */
+export interface FollowNavigationOptions {
+  /** The event (or events) fired when a navigation starts. */
+  start: string | readonly string[];
+  /** The events fired when it is over: done, cancelled or failed. */
+  end: string | readonly string[];
+  /** Where they are fired (default `document`). */
+  target?: EventTarget | undefined;
+  /** Whether a start is a change of page (not of hash or query): a page change animates. Default: every start. */
+  isPageChange?: ((event: Event) => boolean) | undefined;
+  /** Mark `<html>` busy (`data-busy`) while it loads: the page's busy styles show after a short wait. Default true. */
+  busy?: boolean | undefined;
+}
+
+/** Once the view transition under way, if any, and every animation of its pseudo-elements have ended. */
+async function settled(): Promise<void> {
+  const active: unknown = Reflect.get(document, 'activeViewTransition');
+  if (active && typeof active === 'object' && 'finished' in active && active.finished instanceof Promise) await active.finished.catch(() => {});
+  // A router may end its navigation before the transition's animations begin: they start by the next frame.
+  await new Promise((r) => requestAnimationFrame(r));
+  const running = document.documentElement.getAnimations({ subtree: true })
+    .filter((a) => a.effect instanceof KeyframeEffect && !!a.effect.pseudoElement?.startsWith('::view-transition'));
+  await Promise.allSettled(running.map((a) => a.finished));
+}
+
+/**
+ * Follow an app router's navigations by its own start and end events: while a page change is under way `<html>` has
+ * `data-page-transition` (the page-change animation of the site sheet: main moves, the header and a side list stay)
+ * and `data-busy` (the busy bar and dimming, after a short wait). Busy ends with the navigation; the transition
+ * marker once the browser has finished the view transition's animations, however long the theme made them (their
+ * own `finished`, never a duration read from CSS). Nothing animates where reduced motion is asked for. Returns a
+ * function that stops following.
+ */
+export function followNavigation(options: FollowNavigationOptions): () => void {
+  if (typeof document === 'undefined') return () => {};
+  const target = options.target ?? document;
+  const root = document.documentElement;
+  const list = (v: string | readonly string[]) => (typeof v === 'string' ? [v] : [...v]);
+  let run = 0;
+  const start = (e: Event) => {
+    if (options.isPageChange && !options.isPageChange(e)) return;
+    run++;
+    if (options.busy !== false) root.setAttribute('data-busy', '');
+    if (!reducedMotion()) root.setAttribute('data-page-transition', '');
+  };
+  const end = () => {
+    const mine = run;
+    root.removeAttribute('data-busy');
+    if (!root.hasAttribute('data-page-transition')) return;
+    void settled().then(() => { if (mine === run) root.removeAttribute('data-page-transition'); });
+  };
+  for (const type of list(options.start)) target.addEventListener(type, start);
+  for (const type of list(options.end)) target.addEventListener(type, end);
+  return () => {
+    for (const type of list(options.start)) target.removeEventListener(type, start);
+    for (const type of list(options.end)) target.removeEventListener(type, end);
+    root.removeAttribute('data-busy');
+    root.removeAttribute('data-page-transition');
+  };
+}

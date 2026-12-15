@@ -8,7 +8,7 @@
  background: var(--pm-sf-well); color: var(--pm-color-fg-muted);
     & :where(img) { display: block; inline-size: 100%; block-size: 100%; object-fit: var(--pm-image-fit, cover); transition: opacity var(--pm-duration-normal); }
     &:where([data-state="loading"]) :where(img) { opacity: 0; }
-    &:where([data-state="loading"]) { @media (prefers-reduced-motion: no-preference) { animation: pm-image-pulse 1.4s ease-in-out infinite; } }
+    &:where([data-state="loading"]) { @media (prefers-reduced-motion: no-preference) { animation: pm-image-pulse var(--pm-loop-pulse) ease-in-out infinite; } }
     & :where(.pm-image-fallback) { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: var(--pm-space-1); padding: var(--pm-space-3); text-align: center; }
     & :where(.pm-image-zoom) { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; padding: 0; border: 0; background: none; border-radius: inherit; }
   }

@@ -87,7 +87,7 @@ export class PmIndicator extends PmElement {
     this.#announced = desc;
     return html`<span class="pm-indicator" data-placement=${this.placement ?? nothing} data-overlap=${this.overlap ?? this.#found}>
       <slot @slotchange=${() => void this.#describe()}></slot>
-      <span class="pm-indicator-badge" part="badge" aria-hidden="true" data-tone=${this.tone ?? 'danger'} data-size=${this.size ?? nothing}
+      <span class="pm-indicator-badge" part="badge" aria-hidden="true" data-tone=${this.themedValue('tone') ?? 'danger'} data-size=${this.size ?? nothing}
         ?data-dot=${this.dot} ?data-pulse=${this.pulse} ?hidden=${!this.#visible}>${text}</span>
     </span>${this.live ? html`<span class="pm-visually-hidden" role="status">${announce}</span>` : nothing}`;
   }

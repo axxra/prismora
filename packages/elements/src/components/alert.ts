@@ -39,7 +39,7 @@ export class PmAlert extends PmElement<PmAlertEvents> {
   static icons: Record<string, string> = { success: '✓', warning: '⚠', danger: '⨯', info: 'ℹ', accent: '✦', neutral: '•', secondary: '✦' };
 
   override render() {
-    const tone = this.tone ?? 'info';
+    const tone = this.themedValue('tone') ?? 'info';
     return html`<div part="base" class="pm-alert" data-variant=${ifDefined(this.variant)} role=${this.live ? (tone === 'danger' ? 'alert' : 'status') : nothing}>
       <span class="pm-alert-icon" aria-hidden="true"><slot name="icon">${this.icon ? namedIcon(this.icon) : PmAlert.icons[tone]}</slot></span>
       ${this.heading ? html`<div class="pm-alert-title" part="title">${this.heading}</div>` : nothing}

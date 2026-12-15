@@ -30,6 +30,7 @@ export interface PmTabsEvents {
  */
 export class PmTabs extends PmElement<PmTabsEvents> {
   static override componentName = 'tabs';
+  static override themed = ['variant'];
   static override styles = [...PmElement.styles, tabsCss, overflowRowCss,
     // Pills hug their tabs (still scrolling when the row is too narrow); underline tabs span the row.
     // align: where the tabs stand in the row. "safe": a row too narrow for its tabs scrolls from its start, never
@@ -48,20 +49,20 @@ export class PmTabs extends PmElement<PmTabsEvents> {
       :host([align="end"]) .pm-tablist-wrap, :host([align="end"]) .pm-tablist { justify-content: safe flex-end; }
       :host([align="stretch"]) .pm-tablist-wrap > .pm-tablist { flex: 1 1 auto; }
       :host([orientation="vertical"]) .pm-tabs[data-orientation="vertical"] .pm-tablist { justify-content: flex-start; }
-      [data-orientation='vertical'] .pm-tablist { flex-direction: column; overflow: visible; border-block-end: 0; border-inline-end: 1px solid var(--pm-color-border); }
-      .pm-tab-scroll { flex: none; display: grid; place-items: center; inline-size: 1.75rem; padding: 0; border: 0; border-block-end: 1px solid var(--pm-color-border);
+      [data-orientation='vertical'] .pm-tablist { flex-direction: column; overflow: visible; border-block-end: 0; border-inline-end: var(--pm-current-track-width, 1px) solid var(--pm-color-border); }
+      .pm-tab-scroll { flex: none; display: grid; place-items: center; inline-size: 1.75rem; padding: 0; border: 0; border-block-end: var(--pm-current-track-width, 1px) solid var(--pm-color-border);
         background: none; color: var(--pm-color-fg-muted); cursor: pointer; }
       @media (hover: hover) { .pm-tab-scroll:hover { color: var(--pm-color-fg); } }
       .pm-tab-scroll[hidden] { display: none; }
       .pm-tab-scroll svg { inline-size: var(--pm-icon-sm); block-size: var(--pm-icon-sm); }
       @media not ((hover: hover) and (pointer: fine)) { .pm-tab-scroll { display: none; } }
       @media (prefers-reduced-motion: reduce) { .pm-tablist-wrap > .pm-tablist { scroll-behavior: auto; } }
-      .pm-tablist[data-variant='pills'] ::slotted(pm-tab) { border-radius: var(--pm-radius-control); min-block-size: var(--pm-control-height-sm); }
+      .pm-tablist[data-variant='pills'] ::slotted(pm-tab) { border-radius: var(--pm-radius-control); min-block-size: var(--pm-control-height-sm); outline: var(--pm-border-width, 1px) solid transparent; }
       .pm-tablist[data-variant='pills'] ::slotted(pm-tab[aria-selected='true']) {
         background: var(--_tab-pill, var(--pm-sf-raise-bg));
         color: var(--pm-color-fg);
         box-shadow: var(--_tab-pill, var(--pm-sf-raise));
-        outline: 1px solid var(--_tab-pill, var(--pm-sf-border));
+        outline: var(--pm-border-width, 1px) solid var(--_tab-pill, var(--pm-sf-border));
       }
     `,
   ];
@@ -169,7 +170,7 @@ export class PmTabs extends PmElement<PmTabsEvents> {
       <div class="pm-tablist-wrap">
         ${arrow(-1)}
         <div part="tablist" class="pm-tablist" role="tablist" aria-label=${ifDefined(this.label)} aria-orientation=${this.#vertical ? 'vertical' : 'horizontal'}
-          data-variant=${ifDefined(this.variant ?? this.defaultFor('variant'))}
+          data-variant=${ifDefined(this.themedValue('variant'))}
           ?data-over-left=${this.#rtl ? this._over.end : this._over.start} ?data-over-right=${this.#rtl ? this._over.start : this._over.end}
           @keydown=${this.#onKey} @click=${this.#onClick} @scroll=${this.#measure}>
           <slot name="tab" @slotchange=${this.#sync}></slot>

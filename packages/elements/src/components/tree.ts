@@ -335,7 +335,7 @@ export class PmTreeItem extends PmElement<PmTreeItemEvents & ItemSignals> {
   static override styles = [...PmElement.styles, treeCss, css`
     :host { display: block; outline: none; }
     :host([hidden]) { display: none; }
-    :host(:focus-visible) > .pm-tree-row { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
+    :host(:focus-visible) > .pm-tree-row { outline: var(--pm-ring); outline-offset: var(--pm-ring-inset); }
     :host([disabled]) > .pm-tree-row { opacity: 0.5; cursor: not-allowed; }
     .pm-tree-row > slot[name="end"]::slotted([data-reveal]) { opacity: 0; transition: opacity var(--pm-duration-fast, 0.15s) ease; }
     @media (hover: hover) { .pm-tree-row:hover > slot[name="end"]::slotted([data-reveal]) { opacity: 1; } }

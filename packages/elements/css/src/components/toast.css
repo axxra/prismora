@@ -58,11 +58,11 @@
     display: inline-block;
     inline-size: 1.05em;
     block-size: 1.05em;
-    border: 2px solid color-mix(in oklab, currentColor 25%, transparent);
+    border: var(--pm-border-width-strong) solid color-mix(in oklab, currentColor 25%, transparent);
     border-block-start-color: currentColor;
     vertical-align: -0.15em;
-    @media (prefers-reduced-motion: no-preference) { animation: pm-toast-spin 0.8s linear infinite; }
-    @media (prefers-reduced-motion: reduce) { animation: pm-toast-spin 2.4s linear infinite; }
+    @media (prefers-reduced-motion: no-preference) { animation: pm-toast-spin var(--pm-loop-spin) linear infinite; }
+    @media (prefers-reduced-motion: reduce) { animation: pm-toast-spin calc(var(--pm-loop-spin) * var(--pm-loop-reduced)) linear infinite; }
   }
   @keyframes pm-toast-spin { to { rotate: 1turn; } }
   /* Phones: full width with a small gutter (centred by restack()). */

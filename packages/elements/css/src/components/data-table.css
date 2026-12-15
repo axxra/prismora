@@ -31,14 +31,14 @@
   :where(.pm-data-table) :where(thead th) { position: relative; }
   :where(.pm-data-table) :where(thead th[data-align="end"]) :where(.pm-dt-th) { justify-content: flex-end; }
   :where(.pm-data-table) :where(thead th[data-align="center"]) :where(.pm-dt-th) { justify-content: center; }
-  :where(.pm-dt-level) { font-size: 0.625rem; color: var(--pm-tone-text); font-weight: var(--pm-font-weight-bold); }
+  :where(.pm-dt-level) { color: var(--pm-tone-text); font-weight: var(--pm-font-weight-bold); }
   :where(.pm-dt-pinmark) { display: inline-flex; color: var(--pm-color-fg-muted); }
   :where(.pm-dt-icon) {
     display: inline-grid;
     place-items: center;
     flex: none;
-    inline-size: 1.5rem;
-    block-size: 1.5rem;
+    inline-size: var(--pm-control-height-xs);
+    block-size: var(--pm-control-height-xs);
     padding: 0;
     border: 0;
     background: none;
@@ -66,8 +66,8 @@
      sideways, and with classic scrollbars that grew a scrollbar and a small inner scroll that caught the wheel. */
   :where(th:last-child) > :where(.pm-dt-resizer) { inset-inline-end: 0; }
 
-  :where(th[data-drop="before"]) { box-shadow: inset 2px 0 0 var(--pm-color-accent-solid); }
-  :where(th[data-drop="after"]) { box-shadow: inset -2px 0 0 var(--pm-color-accent-solid); }
+  :where(th[data-drop="before"]) { box-shadow: inset var(--pm-border-width-strong) 0 0 var(--pm-color-accent-solid); }
+  :where(th[data-drop="after"]) { box-shadow: inset calc(0px - var(--pm-border-width-strong)) 0 0 var(--pm-color-accent-solid); }
   :where(.pm-dt-group-head) { text-align: center; }
 
   /* Frozen columns (sticky with measured offsets) and pinned rows */
@@ -80,8 +80,8 @@
       background-clip: border-box; /* under a see-through border too: nothing that scrolls by shows through it */
     }
     & :where(thead [data-pin]) { z-index: 2; background-image: linear-gradient(var(--pm-sf-subtle), var(--pm-sf-subtle)); }
-    & :where([data-pin="start"][data-pin-edge]) { box-shadow: var(--_line, 0 0 #0000), inset calc(0px - var(--pm-border-width, 1px)) 0 0 var(--pm-color-border), 6px 0 8px -6px var(--pm-shadow-color); }
-    & :where([data-pin="end"][data-pin-edge]) { box-shadow: var(--_line, 0 0 #0000), inset var(--pm-border-width, 1px) 0 0 var(--pm-color-border), -6px 0 8px -6px var(--pm-shadow-color); }
+    & :where([data-pin="start"][data-pin-edge]) { box-shadow: var(--_line, 0 0 #0000), inset calc(0px - var(--pm-border-width, 1px)) 0 0 var(--pm-color-border), var(--pm-space-1-5) 0 var(--pm-space-2) calc(-1 * var(--pm-space-1-5)) var(--pm-shadow-color); }
+    & :where([data-pin="end"][data-pin-edge]) { box-shadow: var(--_line, 0 0 #0000), inset var(--pm-border-width, 1px) 0 0 var(--pm-color-border), calc(-1 * var(--pm-space-1-5)) 0 var(--pm-space-2) calc(-1 * var(--pm-space-1-5)) var(--pm-shadow-color); }
     /* The row is the sticky piece, not each cell: cells' edges fall between pixels, and sticky cells side by side left
        a sub-pixel seam between them while scrolling, which the rows beneath showed through. */
     & :where(tbody.pm-dt-pinned tr) {
@@ -100,12 +100,12 @@
     }
     & :where(tbody.pm-dt-pinned td:not([data-pin-edge])) { box-shadow: var(--_line); }
     & :where(tbody.pm-dt-pinned td[data-pin]) { z-index: 3; }
-    & :where(tbody.pm-dt-pinned tr:last-child td) { border-block-end: 2px solid var(--pm-color-border-strong); --_line: 0 0 #0000; } /* opaque: safe as a border */
+    & :where(tbody.pm-dt-pinned tr:last-child td) { border-block-end: var(--pm-border-width-strong) solid var(--pm-color-border-strong); --_line: 0 0 #0000; } /* opaque: safe as a border */
     & :where(tfoot td) {
       position: sticky;
       inset-block-end: 0;
       z-index: 2;
-      border-block-start: 2px solid var(--pm-color-border-strong);
+      border-block-start: var(--pm-border-width-strong) solid var(--pm-color-border-strong);
       border-block-end: 0;
       background-color: var(--pm-sf-opaque);
       background-clip: border-box;
@@ -152,7 +152,7 @@
   }
   :where(.pm-dt-editor) { margin-block: calc(var(--pm-space-1) * -1); }
   :where(td[data-editable]) { cursor: text; }
-  @media (hover: hover) { :where(.pm-table-scroll:not([data-scrolling])) :where(td[data-editable]:hover) { box-shadow: inset 0 0 0 1px var(--pm-color-border-strong); } } /* paused while rows scroll, like row hover */
+  @media (hover: hover) { :where(.pm-table-scroll:not([data-scrolling])) :where(td[data-editable]:hover) { box-shadow: inset 0 0 0 var(--pm-border-width, 1px) var(--pm-color-border-strong); } } /* paused while rows scroll, like row hover */
 
   /* Group and detail rows */
   :where(.pm-dt-group) > :where(td) { padding-block: var(--pm-space-1-5); background: var(--pm-sf-neutral); }
@@ -161,7 +161,7 @@
     display: inline-flex;
     align-items: center;
     gap: var(--pm-space-1-5);
-    padding: 2px var(--pm-space-1);
+    padding: var(--pm-space-0-5) var(--pm-space-1);
     border: 0;
     background: none;
     color: var(--pm-color-fg);
@@ -197,13 +197,13 @@
     flex: 1 1 12rem;
     max-inline-size: 20rem;
     & > :where(svg) { position: absolute; inset-inline-start: var(--pm-space-2); color: var(--pm-color-fg-muted); pointer-events: none; }
-    & > :where(.pm-dt-input) { padding-inline-start: 1.85rem; }
+    & > :where(.pm-dt-input) { padding-inline-start: calc(var(--pm-space-8) - var(--pm-space-0-5)); }
   }
   :where(.pm-dt-pagesize) { inline-size: auto; }
   /* Sort and filter: a button of the narrow layout (cards) only; wider, the header row has them. */
   :where(.pm-dt-tools) { display: none; }
   :where(.pm-dt-count) {
-    min-inline-size: 1.25rem; padding-inline: 0.3rem;
+    min-inline-size: 1.25rem; padding-inline: var(--pm-space-1);
     background: var(--pm-color-accent-solid); color: var(--pm-color-accent-on-solid); line-height: 1.25rem; text-align: center;
   }
   :where(.pm-dt-btn) {
@@ -238,8 +238,8 @@
       inset-block: 0;
       inline-size: 35%;
       background: var(--pm-color-accent-solid);
-      animation: pm-dt-progress 1.1s ease-in-out infinite;
-      @media (prefers-reduced-motion: reduce) { animation-duration: 3s; }
+      animation: pm-dt-progress var(--pm-loop-sweep) ease-in-out infinite;
+      @media (prefers-reduced-motion: reduce) { animation-duration: calc(var(--pm-loop-sweep) * var(--pm-loop-reduced)); }
     }
   }
   @keyframes pm-dt-progress { from { translate: -100% 0; } to { translate: 300% 0; } }
@@ -272,9 +272,9 @@
     text-align: start;
     &:hover:not(:disabled), &:focus-visible { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
     &:disabled { opacity: 0.45; }
-    &[aria-current="true"] { color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-semibold); }
+    &[aria-current="true"] { color: var(--pm-current-fg); font-weight: var(--pm-font-weight-semibold); }
   }
-  :where(.pm-dt-picker) { display: grid; gap: 2px; margin: 0; padding: 0; border: 0; }
+  :where(.pm-dt-picker) { display: grid; gap: var(--pm-space-0-5); margin: 0; padding: 0; border: 0; }
   :where(.pm-dt-check) {
     display: flex;
     align-items: center;
@@ -296,11 +296,11 @@
       & :where(.pm-dt-group-head) { display: none; }
       & :where([data-pin], tbody.pm-dt-pinned td, tfoot td) { position: static; box-shadow: none; background: none; }
       /* A pinned row is a card like the others: it scrolls with them, holds its own checkbox, and has one line under it. */
-      & :where(tbody.pm-dt-pinned tr) { position: relative; inset-block-start: auto; border-block-end: 2px solid var(--pm-color-border-strong); }
+      & :where(tbody.pm-dt-pinned tr) { position: relative; inset-block-start: auto; border-block-end: var(--pm-border-width-strong) solid var(--pm-color-border-strong); }
       & :where(tbody.pm-dt-pinned td) { border-block-end: 0; }
       /* The total is one card: one line above it, not one per cell. */
       & :where(tfoot td) { border-block-start: 0; }
-      & :where(tfoot tr) { border-block-start: 2px solid var(--pm-color-border-strong); }
+      & :where(tfoot tr) { border-block-start: var(--pm-border-width-strong) solid var(--pm-color-border-strong); }
       & :where(thead th) { box-shadow: none; }
       /* The rows come first: one toolbar line (search, then icon buttons); the toolbar's own actions under it. */
       & :where(thead) { display: none; }
@@ -321,7 +321,7 @@
       & :where(td[rowspan]) { background: none; }
       & :where(tbody td.pm-select-cell) { position: absolute; inset-block-start: var(--pm-space-3); inset-inline-start: auto !important; inset-inline-end: var(--pm-space-3); display: block; inline-size: auto; }
       & :where(tbody td.pm-dt-expand-cell) { position: absolute; inset-block-start: var(--pm-space-3); inset-inline-start: auto !important; inset-inline-end: calc(var(--pm-space-3) + 2.25rem); display: block; inline-size: auto; }
-      & :where(tbody tr:has(> .pm-select-cell, > .pm-dt-expand-cell)) { padding-inline-end: 5.5rem; }
+      & :where(tbody tr:has(> .pm-select-cell, > .pm-dt-expand-cell)) { padding-inline-end: calc(var(--pm-space-20) + var(--pm-space-2)); }
       & :where(.pm-dt-group, .pm-dt-detail) { display: block; padding: 0; }
       & :where(.pm-dt-group > td, .pm-dt-detail > td) { display: block; position: static; padding: var(--pm-space-2) var(--pm-space-3); }
       & :where(tfoot td:empty) { display: none; }

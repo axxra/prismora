@@ -43,9 +43,10 @@
     color: inherit;
     font: inherit;
     line-height: 1;
-    /* 24px minimum target (WCAG 2.5.8) without growing the chip. */
-    position: relative;
-    &::after { content: ""; position: absolute; inset: min(-0.3rem, (1.25em - 24px) / 2); }
+    /* 24px minimum target (WCAG 2.5.8), the touch size on a touch screen, without growing the chip. */
+    /* Above what comes after the chip, so that area is the button's where they meet. */
+    position: relative; z-index: 1;
+    &::after { content: ""; position: absolute; inset: min(-0.3rem, (1.25em - max(24px, var(--pm-touch-min-sm, 0px))) / 2); }
     @media (hover: hover) { &:hover { background: color-mix(in oklab, currentColor 14%, transparent); } }
   }
   @media (forced-colors: active) { :where(button.pm-tag[aria-pressed="true"]) { border-color: Highlight; } }

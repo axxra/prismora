@@ -50,7 +50,7 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
     :host { display: block; } :host([hidden]) { display: none; }
     [part='base'] { display: grid; gap: var(--pm-space-4); }
     .pm-segment { position: relative; } .pm-segment input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-    .pm-segment:has(:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
+    .pm-segment:has(:focus-visible) { outline: var(--pm-ring); outline-offset: var(--pm-ring-offset); }
     .pm-segmented { inline-size: 100%; } .pm-segment { flex: 1; justify-content: center; }
     .pm-segment svg { inline-size: var(--pm-icon-sm); block-size: var(--pm-icon-sm); flex: none; }
     .tune-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--pm-space-2); }

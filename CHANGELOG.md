@@ -5,6 +5,40 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 
 ## Unreleased
 
+### One look, the theme's
+- Every element follows the theme's corner, border, type, focus and motion settings: corners take the surface,
+  control or chip role (circles and hairlines aside), an inner corner is its box's less the gap, borders are
+  `--pm-border-width` or `--pm-border-width-strong`, type sizes come from the type scale, heights, padding and gaps
+  from the control-height and space tokens, rings from `--pm-ring`, and loops run at named speeds (`--pm-loop-spin`,
+  `-pulse`, `-sweep`, `-blink`). A test scans every stylesheet and element style for a literal, with a short list
+  of reasoned exceptions.
+- A theme's component defaults (`components: { tabs: { variant: 'pills' } }`) draw exactly as the same attribute:
+  the element reflects what it is to `data-<prop>` and its styles key on that. Tabs with pills draw one mark.
+- One way to show where you are: `currentMark` in a theme (`track`, `bar`, `soft`, `pill`; `data-current-mark` on a
+  section) marks the current item of the table of contents, a nav, tabs, a tab bar, a menu of places, a list and a
+  tree the same way, with one mark each, from `--pm-current-fg`, `-bg` and `-mark`
+  ([where you are](https://www.prismora.design/docs/theming#current-mark)).
+- A box that scrolls keeps room inside its edges for the focus ring of what is at them (`--pm-ring-room`): the docs
+  page list, the contents column, a scroll area, a carousel. What only a script focuses (a page's title after a
+  client-side page change) shows the ring after the keyboard, not after a click.
+- Fields share one box: a native select, `pm-select`, `pm-combobox`, an input and a search field have the same
+  height, padding, border, corners and ring at every size. A compact code block keeps the block's corners and well;
+  a collapsed one scrolls sideways.
+- A ghost button is drawn in the page's text unless a tone is written; the accent is for solid, soft and link.
+- Nothing sticks out on a phone: the docs layout, the site patterns and the contents never grow past the screen (a
+  long heading is cut with an ellipsis), a heading's link sits inside the column where there is no margin for it, a
+  table straight in its frame scrolls, and a code block's bar wraps. On touch screens every control, link row and chip
+  is a 44 px target (a link button and a short chip included), a tag's remove button wins over what touches it, and
+  an open collapsible no longer cuts what reaches past its content. `pm-toolbar` takes `wrap` to wrap instead of
+  scrolling.
+- Page chrome holds its look before script: a theme switch draws its well, a segmented control has its
+  touch size, and a shortcut written for both
+  keyboards (`.pm-key-apple`, `.pm-key-other`) shows the right one from the first paint (`APPLE_KEYS_SCRIPT`).
+- `followNavigation()` follows a router's own start and end events: the page-change animation and the busy bar
+  (`data-busy`), the marker removed once the browser has finished the animations
+  ([following a router](https://www.prismora.design/docs/transitions#router)). A menu item takes a note at its end
+  (`.pm-menu-note`), for a version switcher.
+
 ### Parameters instead of presets
 - Corners, space, type, icons and motion are numbers you can set to any value, at build time or at runtime: the base
   radius (`--pm-radius`) and the ratio of each corner role, density, spacing, control height, the type base size and
@@ -20,8 +54,7 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - Three corner roles: a surface (`--pm-radius-surface`, cards, dialogs, popovers, panels, code blocks), a control
   (`--pm-radius-control`, buttons, inputs, menu items, tabs) and a chip (`--pm-radius-chip`, tags, kbd, inline code,
   tooltips). Every component uses one of them, so changing the radius changes every surface, control and chip
-  together. Badges and counts take `--pm-radius-pill`, four chips: round at the default corners, square with square
-  corners. A control inside a box (a segment, a pill tab, a toolbar button) takes the box's radius less the gap
+  together. Badges and counts are chips too; only true circles (avatars, dots, a switch's thumb) stay round. A control inside a box (a segment, a pill tab, a toolbar button) takes the box's radius less the gap
   around it. A control ratio of 4 or more makes controls fully round: pill is no longer a separate setting. A
   control's squircle corner turns into a plain round end as its radius nears half its height
   (`--pm-corner-control`), so round controls are round.

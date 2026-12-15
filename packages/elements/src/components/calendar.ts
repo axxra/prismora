@@ -46,15 +46,15 @@ export interface PmCalendarEvents { 'pm-change': { value: string } }
  */
 export class PmCalendar extends PmElement<PmCalendarEvents> {
   static override componentName = 'calendar';
-  static override styles = [...PmElement.styles, calendarCss, css`:host { display: inline-block; max-inline-size: 100%; } .nav { display: flex; gap: 2px; }
-    .nav button, .pm-calendar-title { display: grid; place-items: center; min-inline-size: 2rem; block-size: 2rem; padding: 0; border: 0; border-radius: var(--pm-radius-control); background: none; color: inherit; font: inherit; cursor: pointer; }
-    .pm-calendar-title { display: inline-flex; gap: .25rem; padding-inline: .5rem; margin-inline-start: -.5rem; }
+  static override styles = [...PmElement.styles, calendarCss, css`:host { display: inline-block; max-inline-size: 100%; } .nav { display: flex; gap: var(--pm-space-0-5); }
+    .nav button, .pm-calendar-title { display: grid; place-items: center; min-inline-size: var(--pm-control-height-sm); block-size: var(--pm-control-height-sm); padding: 0; border: 0; border-radius: var(--pm-radius-control); background: none; color: inherit; font: inherit; cursor: pointer; }
+    .pm-calendar-title { display: inline-flex; gap: var(--pm-space-1); padding-inline: var(--pm-space-2); margin-inline-start: -.5rem; }
     .pm-calendar-title[disabled] { cursor: default; }
     @media (hover: hover) { :is(.nav button, .pm-calendar-title):hover:not(:disabled) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } } .nav button:disabled { opacity: .35; cursor: not-allowed; }
-    :is(.nav button, .pm-calendar-title):focus-visible { outline: 2px solid var(--pm-color-ring); }
+    :is(.nav button, .pm-calendar-title):focus-visible { outline: var(--pm-ring); }
     .months { display: flex; gap: var(--pm-space-5); align-items: start; flex-wrap: wrap; }
     .month { display: grid; gap: var(--pm-space-1); }
-    .month-name { text-align: center; font-weight: var(--pm-font-weight-semibold); text-transform: capitalize; block-size: 2rem; display: grid; place-items: center; }`];
+    .month-name { text-align: center; font-weight: var(--pm-font-weight-semibold); text-transform: capitalize; block-size: var(--pm-control-height-sm); display: grid; place-items: center; }`];
   static override properties: PropertyDeclarations = { prevLabel: { attribute: 'prev-label' }, nextLabel: { attribute: 'next-label' },
     value: { reflect: true }, min: {}, max: {}, locale: {}, range: { type: Boolean }, firstDay: { type: Number, attribute: 'first-day' },
     months: { type: Number }, view: { reflect: true },

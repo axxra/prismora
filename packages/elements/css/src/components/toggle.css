@@ -1,7 +1,7 @@
 /* Toggle & toggle group — <div class="pm-toggle-group" role="group"><button class="pm-toggle" aria-pressed="true">…</button>…</div> */
 @layer pm.components {
   /* Wraps onto more lines rather than overflowing narrow screens. */
-  :where(.pm-toggle-group) { display: inline-flex; flex-wrap: wrap; gap: 2px; max-inline-size: 100%; }
+  :where(.pm-toggle-group) { display: inline-flex; flex-wrap: wrap; gap: var(--pm-space-0-5); max-inline-size: 100%; }
   :where(.pm-toggle-group[data-orientation="vertical"]) { flex-direction: column; }
   :where(.pm-toggle) {
     --_h: var(--pm-control-height-md);
@@ -32,7 +32,7 @@
     transition: var(--pm-transition-state), var(--pm-transition-press);
     &:where(:active):where(:not([data-disabled], :disabled)) { scale: var(--pm-press-scale); }
   }
-  @media (forced-colors: active) { :where(.pm-toggle:is([data-pressed], [aria-pressed="true"])) { outline: 2px solid Highlight; outline-offset: -3px; } }
+  @media (forced-colors: active) { :where(.pm-toggle:is([data-pressed], [aria-pressed="true"])) { outline: 2px solid Highlight; outline-offset: calc(0px - var(--pm-border-width-strong)); } }
   /* Read-only: the value shows and can be focused, but nothing invites a change. */
   :where(.pm-toggle-group[data-readonly]) :where(*) { cursor: default; }
 }

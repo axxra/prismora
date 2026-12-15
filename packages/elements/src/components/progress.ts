@@ -25,8 +25,8 @@ export class PmProgress extends PmElement {
       .ring .track { stroke: var(--pm-sf-active); }
       .ring .bar { stroke: currentColor; stroke-linecap: round; }
       @media (prefers-reduced-motion: no-preference) { .ring .bar { transition: stroke-dashoffset var(--pm-duration-slow) var(--pm-ease-standard); } }
-      .ring[data-indeterminate] svg { animation: pm-ring-spin 1s linear infinite; }
-      @media (prefers-reduced-motion: reduce) { .ring[data-indeterminate] svg { animation-duration: 4s; } }
+      .ring[data-indeterminate] svg { animation: pm-ring-spin var(--pm-loop-spin) linear infinite; }
+      @media (prefers-reduced-motion: reduce) { .ring[data-indeterminate] svg { animation-duration: calc(var(--pm-loop-spin) * var(--pm-loop-reduced)); } }
       @keyframes pm-ring-spin { to { rotate: 270deg; } }
       .ring .pct { font-size: calc(var(--_s) * 0.26); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--pm-color-fg); }
       @media (forced-colors: active) { .ring .bar { stroke: Highlight; } .ring .track { stroke: GrayText; } }

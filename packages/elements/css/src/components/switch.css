@@ -24,7 +24,7 @@
       block-size: var(--_thumb);
       background: var(--pm-sf-raise-bg);
       /* Thumb outline keeps ≥ 3:1 against the off track */
-      box-shadow: 0 0 0 1px var(--pm-color-border-strong), var(--pm-sf-raise);
+      box-shadow: 0 0 0 var(--pm-border-width, 1px) var(--pm-color-border-strong), var(--pm-sf-raise);
       transition: translate var(--pm-duration-move) var(--pm-ease-spring), scale var(--pm-duration-move-fast) var(--pm-ease-spring);
     }
     /* Pressed, the thumb stretches a little toward where it goes (motion: press). */

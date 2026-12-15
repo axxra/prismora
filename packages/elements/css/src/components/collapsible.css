@@ -4,7 +4,7 @@
     display: grid;
     & :where(.pm-collapsible-trigger) {
       display: flex; align-items: center; justify-content: space-between; gap: var(--pm-space-3);
-      inline-size: 100%; min-block-size: 2.75rem; padding: var(--pm-space-2) 0;
+      inline-size: 100%; min-block-size: calc((var(--pm-control-height-md) + var(--pm-control-height-lg)) / 2); padding: var(--pm-space-2) 0;
       border: 0; background: none; color: inherit;
       font: inherit; font-weight: var(--pm-font-weight-medium); text-align: start;
     }
@@ -19,8 +19,15 @@
       transition: grid-template-rows var(--_t-d-in, var(--pm-duration-move)) var(--pm-ease-standard); /* expand; at once where motion is reduced */
     }
     &:where([data-open]:not([data-closing])) :where(.pm-collapsible-body) { grid-template-rows: 1fr; }
-    & :where(.pm-collapsible-inner) { min-block-size: 0; overflow: hidden; visibility: hidden; transition: visibility 0s var(--pm-duration-move); }
-    &:where([data-open]:not([data-closing])) :where(.pm-collapsible-inner) { visibility: visible; transition-delay: 0s; }
+    /* Clipped while it opens and closes; open, it lets out what reaches past it (a focus ring, a finger's area). */
+    & :where(.pm-collapsible-inner) {
+      min-block-size: 0; overflow: hidden; visibility: hidden;
+      transition: visibility 0s var(--pm-duration-move), overflow 0s allow-discrete;
+    }
+    &:where([data-open]:not([data-closing])) :where(.pm-collapsible-inner) {
+      visibility: visible; overflow: visible;
+      transition-delay: 0s, var(--_t-d-in, var(--pm-duration-move));
+    }
     &:where([data-transition="none"], [transition="none"]) :where(.pm-collapsible-body) { transition: none; }
   }
   /* Preview: the start of the content stays visible and fades out; the button comes after it. */
@@ -31,7 +38,7 @@
     &:where(:not([data-open], [data-fits])) :where(.pm-collapsible-inner) { mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent); }
     &:where([data-open], [data-fits]) :where(.pm-collapsible-inner) { max-block-size: none; }
     & :where(.pm-collapsible-trigger) {
-      inline-size: auto; min-block-size: max(1.5rem, var(--pm-touch-min-sm, 0px)); padding: 0; gap: var(--pm-space-1);
+      inline-size: auto; min-block-size: var(--pm-control-height-xs); padding: 0; gap: var(--pm-space-1);
       color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-semibold);
     }
     &:where([data-fits]) :where(.pm-collapsible-trigger) { display: none; }
@@ -44,11 +51,11 @@
     & :where(.pm-collapsible-inner) {
       opacity: var(--_t-out-op); translate: var(--_t-out-tr); scale: var(--_t-out-sc);
       transform-origin: var(--_t-origin, top);
-      transition: var(--_t-out-list), visibility 0s calc(max(var(--_t-d-out-f), var(--_t-d-out)) + var(--_t-hold));
+      transition: var(--_t-out-list), visibility 0s calc(max(var(--_t-d-out-f), var(--_t-d-out)) + var(--_t-hold)), overflow 0s allow-discrete;
     }
     &:where([data-open]:not([data-closing])) :where(.pm-collapsible-inner) {
       opacity: 1; translate: 0 0; scale: 1;
-      transition: var(--_t-in-list), visibility 0s;
+      transition: var(--_t-in-list), visibility 0s, overflow 0s max(var(--_t-d-in-f), var(--_t-d-in)) allow-discrete;
       animation: pm-t-enter max(var(--_t-d-in-f), var(--_t-d-in)) var(--_t-e-in) backwards;
     }
   }

@@ -120,8 +120,8 @@ export class PmInput extends PmFormControl<PmInputEvents> {
     const score = this.value ? passwordStrength(this.value) : -1;
     const tone = ['danger', 'danger', 'warning', 'success', 'success'][Math.max(score, 0)];
     const text = score < 0 ? '' : ['Too short', 'Weak', 'Fair', 'Good', 'Strong'][score];
-    return html`<span part="strength" style="display:grid;grid-template-columns:repeat(4,1fr) auto;align-items:center;gap:3px;font-size:var(--pm-font-size-xs);color:var(--pm-color-fg-muted)">
-      ${[1, 2, 3, 4].map((n) => html`<span style="block-size:4px;border-radius:2px;background:${score >= n ? `var(--pm-color-${tone}-solid)` : 'var(--pm-sf-well);box-shadow:var(--pm-sf-well-shadow)'}"></span>`)}
+    return html`<span part="strength" style="display:grid;grid-template-columns:repeat(4,1fr) auto;align-items:center;gap:calc(var(--pm-space-1) * 0.75);font-size:var(--pm-font-size-xs);color:var(--pm-color-fg-muted)">
+      ${[1, 2, 3, 4].map((n) => html`<span style="block-size:4px;border-radius:var(--pm-radius-control);background:${score >= n ? `var(--pm-color-${tone}-solid)` : 'var(--pm-sf-well);box-shadow:var(--pm-sf-well-shadow)'}"></span>`)}
       <span aria-live="polite" style="min-inline-size:5em;text-align:end">${text ? html`<span class="pm-visually-hidden">Password strength: </span>${text}` : nothing}</span>
     </span>`;
   }

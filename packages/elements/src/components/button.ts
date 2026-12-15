@@ -20,6 +20,7 @@ import { drawFormDisabled } from '../form-disabled';
  */
 export class PmButton extends PmElement {
   static override componentName = 'button';
+  static override themed = ['variant', 'size'];
   static formAssociated = true;
   static override styles = [...PmElement.styles, buttonCss,
     // In a joined group (pm-button-group): flat on neumorphic, where the group rises as one; its own shadow elsewhere.
@@ -105,8 +106,8 @@ export class PmButton extends PmElement {
   }
 
   override render() {
-    const variant = this.variant ?? this.defaultFor('variant') ?? 'solid';
-    const size = this.size ?? this.defaultFor('size');
+    const variant = this.themedValue('variant') ?? 'solid';
+    const size = this.themedValue('size');
     const content = html`<slot name="start">${namedIcon(this.iconStart)}</slot><slot></slot><slot name="end">${namedIcon(this.iconEnd)}</slot>`;
     if (this.href && !this.off) {
       return html`<a

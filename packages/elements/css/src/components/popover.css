@@ -72,7 +72,7 @@
       text-align: start;
       text-decoration: none;
       @media (hover: hover) { &:is(:hover, :focus-visible) { background: var(--pm-sf-hover); } }
-      &:focus-visible { box-shadow: inset 0 0 0 2px var(--pm-color-ring); }
+      &:focus-visible { box-shadow: inset 0 0 0 var(--pm-ring-width) var(--pm-color-ring); }
       &[data-tone="danger"] { color: var(--pm-color-danger-text); }
       & > :where(kbd, .pm-shortcut) { margin-inline-start: auto; color: var(--pm-color-fg-muted); }
     }
@@ -86,16 +86,25 @@
     &:where([data-tick="end"]) :where([role="menuitemcheckbox"], [role="menuitemradio"])::before {
       order: 1; margin-inline-start: auto; mask: var(--pm-check-mask) center / contain no-repeat; border-radius: 0; scale: 1; color: var(--pm-color-accent-text);
     }
-    /* A menu of links to places (versions, languages, workspaces): the one you are in is aria-current, in the accent's
-       text with a check mark after it. */
+    /* A menu of links to places (versions, languages, workspaces): the one you are in is aria-current, marked the
+       theme's way (theme/current.ts) as every navigation is: a bar at its start, a soft fill or a raised pill (a menu
+       has no track of its own). */
     & :where(a[aria-current]:not([aria-current="false"])) {
-      color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-semibold);
-      &::after { content: ""; flex: none; margin-inline-start: auto; inline-size: 1em; block-size: 1em; background: currentColor; mask: var(--pm-check-mask) center / contain no-repeat; }
+      position: relative;
+      background-color: var(--pm-current-bg); box-shadow: inset 0 0 0 var(--pm-current-edge-width, 0px) var(--pm-sf-border);
+      color: var(--pm-current-fg); font-weight: var(--pm-font-weight-semibold);
+      &::before { content: ""; position: absolute; inset-block: var(--pm-space-1); inset-inline-start: 0; inline-size: var(--pm-current-mark-width, 2px); background: var(--pm-current-mark); }
+    }
+    /* A note after an item's name, at the end of its row: a version switcher's "Latest" or release line, a
+       workspace's plan. <a role="menuitem" href="/v1/" aria-current="true">v1.4.0<span class="pm-menu-note">Latest</span></a> */
+    & :where(.pm-menu-note) {
+      margin-inline-start: auto; padding-inline-start: var(--pm-space-4); white-space: nowrap;
+      color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-normal);
     }
     /* Items that open a submenu point to it. */
     & :where([role="menuitem"][popovertarget])::after {
       content: ""; flex: none; margin-inline-start: auto; inline-size: 0.45em; block-size: 0.45em;
-      border-block-start: 1.5px solid currentColor; border-inline-end: 1.5px solid currentColor; rotate: 45deg; opacity: 0.7;
+      border-block-start: var(--pm-border-width-strong) solid currentColor; border-inline-end: var(--pm-border-width-strong) solid currentColor; rotate: 45deg; opacity: 0.7;
     }
     & :where([role="menuitem"][popovertarget]):dir(rtl)::after { rotate: -135deg; }
     & :where([role="menuitem"][aria-expanded="true"]) { background: var(--pm-sf-hover); }
@@ -120,9 +129,9 @@
     & :where(.pm-mega-group) { display: grid; align-content: start; gap: var(--pm-space-1); min-inline-size: 0; }
     & :where(.pm-mega-title) { margin: 0 0 var(--pm-space-1); padding-inline: var(--pm-space-2); color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.06em; text-transform: uppercase; }
     & :where(.pm-mega-group a) {
-      display: grid; gap: 2px; padding: var(--pm-space-2); color: inherit; text-decoration: none; font-weight: var(--pm-font-weight-medium);
+      display: grid; gap: var(--pm-space-0-5); padding: var(--pm-space-2); color: inherit; text-decoration: none; font-weight: var(--pm-font-weight-medium);
       @media (hover: hover) { &:is(:hover, :focus-visible) { background: var(--pm-sf-hover); } }
-      &:focus-visible { box-shadow: inset 0 0 0 2px var(--pm-color-ring); }
+      &:focus-visible { box-shadow: inset 0 0 0 var(--pm-ring-width) var(--pm-color-ring); }
       & > :where(small) { color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-regular, 400); }
     }
     @media (width < 40rem) { inline-size: calc(100vw - 1rem); }

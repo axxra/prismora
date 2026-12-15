@@ -40,8 +40,8 @@ export class PmNav extends PmElement {
     .pm-nav[data-bar] .pm-nav-more-item { display: grid; }
     .pm-nav-more[data-sheet] { padding-inline: var(--pm-space-2); background: var(--pm-sf-image), var(--pm-sf-float-bg); color: var(--pm-color-fg); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
     .pm-nav-more[data-sheet]:not(:popover-open) { display: none; }
-    .pm-nav-more[data-sheet]:popover-open { display: grid; gap: 2px; }
-    .pm-nav-more .pm-nav-link { min-block-size: 3rem; font-size: var(--pm-font-size-md); }`];
+    .pm-nav-more[data-sheet]:popover-open { display: grid; gap: var(--pm-space-0-5); }
+    .pm-nav-more .pm-nav-link { min-block-size: var(--pm-control-height-lg); font-size: var(--pm-font-size-md); }`];
   static override properties: PropertyDeclarations = {
     label: {}, collapsed: { type: Boolean, reflect: true }, autoCurrent: { type: Boolean, attribute: 'auto-current' },
     mobile: { reflect: true, converter: inheritedBoolean }, mobileVariant: { attribute: 'mobile-variant', reflect: true }, _bar: { state: true },
@@ -206,11 +206,11 @@ export class PmNavItem extends PmElement<PmNavItemEvents> {
     :host([data-bar]) { flex: 1 1 0; min-inline-size: 0; }
     :host([data-overflow]) { display: none; }
     :host([data-top]) { flex: none; }
-    .pm-nav-flyout .pm-nav-link { min-block-size: 2.25rem; }
+    .pm-nav-flyout .pm-nav-link { min-block-size: calc((var(--pm-control-height-sm) + var(--pm-control-height-md)) / 2); }
     :host([data-bar]) .pm-nav-children[data-sheet] { padding-inline: var(--pm-space-2); background: var(--pm-sf-image), var(--pm-sf-float-bg); color: var(--pm-color-fg); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
     :host([data-bar]) .pm-nav-children[data-sheet]:not(:popover-open) { display: none; }
     :host([data-bar]) .pm-nav-children[data-sheet]:popover-open { display: grid; }
-    :host([data-bar]) .pm-nav-children[data-sheet] .pm-nav-link { min-block-size: 3rem; font-size: var(--pm-font-size-md); }`];
+    :host([data-bar]) .pm-nav-children[data-sheet] .pm-nav-link { min-block-size: var(--pm-control-height-lg); font-size: var(--pm-font-size-md); }`];
   static override properties: PropertyDeclarations = { icon: { reflect: true },
     href: {}, label: {}, current: { type: Boolean, reflect: true }, expanded: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true },
     count: { type: Number, reflect: true }, max: { type: Number }, countLabel: { attribute: 'count-label' }, dot: { type: Boolean, reflect: true },

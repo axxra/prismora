@@ -2,7 +2,7 @@
 @layer pm.components {
   :where(.pm-banner) {
     display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: var(--pm-space-2) var(--pm-space-3);
-    min-block-size: 2.75rem; padding: var(--pm-space-2) var(--pm-space-4);
+    min-block-size: calc((var(--pm-control-height-md) + var(--pm-control-height-lg)) / 2); padding: var(--pm-space-2) var(--pm-space-4);
     border-block-end: var(--pm-border-width, 1px) solid var(--pm-tone-border);
     background: var(--pm-tone-soft); color: var(--pm-color-fg);
  text-align: center;

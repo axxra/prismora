@@ -397,7 +397,7 @@ writeFileSync(join(pkg, 'components.json'), `${JSON.stringify(out, null, 2)}\n`)
 /*
  * The theme's per-element defaults (`components` of a theme config), typed from the elements themselves: an element
  * takes defaults when its class names itself (`static componentName = 'button'`), for its design-context attributes
- * and for each prop it reads with `defaultFor('…')`. Values are the attribute's own values. So a prop an element does
+ * and for each prop in its `themed` list or read with `defaultFor('…')`. Values are the attribute's own values. So a prop an element does
  * not read from the theme, or a value it does not take, is a type error in the config.
  */
 const defaultsOf: string[] = [];
@@ -413,7 +413,9 @@ for (const c of components) {
   const text = next < 0 ? all.slice(start) : all.slice(start, start + 1 + next);
   const name = /static (?:override )?componentName = '([a-z-]+)'/.exec(text)?.[1];
   if (!name) continue;
-  const read = new Set([...text.matchAll(/defaultFor\('([a-zA-Z]+)'\)/g)].map((m) => m[1]!));
+  // The props it reads from the theme: its `themed` list (mirrored to data-*), and any it reads itself.
+  const themed = /static (?:override )?themed = \[([^\]]*)\]/.exec(text)?.[1] ?? '';
+  const read = new Set([...text.matchAll(/defaultFor\('([a-zA-Z]+)'\)/g), ...themed.matchAll(/'([a-zA-Z]+)'/g)].map((m) => m[1]!));
   const props = c.attributes.filter((a) => a.context || read.has(a.property));
   if (!props.length) continue;
   if (defaultsOf.some((d) => d.includes(`'${name}'?:`))) throw new Error(`Two elements take theme defaults as '${name}': give each its own componentName`);

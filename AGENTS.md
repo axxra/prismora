@@ -186,6 +186,21 @@ A rule with no check is a bug: add the check, or the rule does not hold.
 - **No raw values except the allowlist.** A corner is a role token (`--pm-radius-surface|control|chip|pill|full`) or an
   allowed value with its reason; a transition takes its times from the duration tokens; an animation is a loop with its
   period, scroll-driven, or from the motion vocabulary. Check: `test/css/ratchet.test.ts`.
+- **One look, the theme's.** Corners take a role (surface, control, chip; a circle or a 1–2 px hairline aside) and an
+  inner corner is `calc(outer - inset)`; borders take `--pm-border-width` or `--pm-border-width-strong`; type sizes,
+  heights, padding and gaps take tokens; focus rings, shadows and motion take tokens, and a loop's speed is named
+  (`--pm-loop-*`). Each exception is in the allowlist with its reason. Check: `test/css/theme-conformance.test.ts`.
+- **A theme default is the attribute.** A default set in the theme (`components`) draws exactly as the same attribute:
+  the element reflects the value it uses to `data-<prop>` on its host (`static themed`). Check:
+  `tests/theme-follow.test.ts`.
+- **Where you are has one mark.** Current and selected items take `--pm-current-*` (the theme's `currentMark`: track,
+  bar, soft, pill), one mark per element. Checks: `test/css/theme-conformance.test.ts` (every `aria-current` rule
+  reads `--pm-current-`), `tests/theme-follow.test.ts` (one mark per style and element).
+- **No cut rings, one ring per way of moving.** A box that clips or scrolls keeps `--pm-ring-room` inside its edges.
+  What only a script focuses (`tabindex="-1"`, not a control) shows the ring after the keyboard and not after a
+  pointer (`data-pm-input` on `<html>`). Check: `tests/theme-follow.test.ts`.
+- **Fits a phone.** At 320, 360, 390 and 768 px nothing sticks out, wide content scrolls in its own box, and a control
+  is 44 px each way on a coarse pointer (a link in a line of text aside). Check: `tests/overflow.test.ts`.
 - **Counts only fall.** Raw lengths per component file (`test/css/raw-lengths.json`), transitions written out by hand
   (`HAND_TRANSITIONS`), each element sheet's size (`test/budget/sheets.json`) and the bundle budgets
   (`tests/treeshake.test.ts`, `tests/budget.test.ts`) are recorded: a higher number fails, a lower one must be

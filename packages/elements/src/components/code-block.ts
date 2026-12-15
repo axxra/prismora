@@ -64,11 +64,11 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
   // A <pre> highlighted elsewhere sits in the block as its own <pre> would (the page's own rules for it still win).
   static override styles = [...PmElement.styles, codeCss, css`:host { display: block; min-inline-size: 0; } :host([hidden]) { display: none; }
 ::slotted(pre) { margin: 0; padding: var(--pm-space-4); overflow: auto; tab-size: 2; font-family: var(--pm-font-mono); font-size: var(--pm-font-size-sm); line-height: 1.6; }
-::slotted(pre:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
+::slotted(pre:focus-visible) { outline: var(--pm-ring); outline-offset: var(--pm-ring-inset); }
 [data-wrap] ::slotted(pre) { white-space: pre-wrap; overflow-wrap: anywhere; }
 [data-compact] ::slotted(pre) { padding-block: var(--pm-space-3); }
 ::slotted(pre[hidden]) { display: none; }
-[data-collapsed] ::slotted(pre) { max-block-size: var(--_max, 20rem); overflow: hidden; mask-image: linear-gradient(#000 70%, transparent); }`];
+[data-collapsed] ::slotted(pre) { max-block-size: var(--_max, 20rem); overflow: auto hidden; mask-image: linear-gradient(#000 70%, transparent); }`];
   static override properties: PropertyDeclarations = {
     code: {}, language: {}, label: {}, lineNumbers: { type: Boolean, attribute: 'line-numbers' }, wrap: { type: Boolean, reflect: true },
     maxLines: { type: Number, attribute: 'max-lines' }, hideCopy: { type: Boolean, attribute: 'hide-copy' }, hideWrap: { type: Boolean, attribute: 'hide-wrap' },

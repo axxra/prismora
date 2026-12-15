@@ -18,7 +18,7 @@
     background:
       linear-gradient(to right, transparent calc(100% / 3 - 0.5px), var(--_line) calc(100% / 3 - 0.5px), var(--_line) calc(100% / 3 + 0.5px), transparent calc(100% / 3 + 0.5px), transparent calc(200% / 3 - 0.5px), var(--_line) calc(200% / 3 - 0.5px), var(--_line) calc(200% / 3 + 0.5px), transparent calc(200% / 3 + 0.5px)),
       linear-gradient(to bottom, transparent calc(100% / 3 - 0.5px), var(--_line) calc(100% / 3 - 0.5px), var(--_line) calc(100% / 3 + 0.5px), transparent calc(100% / 3 + 0.5px), transparent calc(200% / 3 - 0.5px), var(--_line) calc(200% / 3 - 0.5px), var(--_line) calc(200% / 3 + 0.5px), transparent calc(200% / 3 + 0.5px));
-    box-shadow: inset 0 0 0 1px var(--_line);
+    box-shadow: inset 0 0 0 var(--pm-border-width, 1px) var(--_line);
   }
   :where(.pm-crop-zoom) {
     display: flex; align-items: center; gap: var(--pm-space-3); margin-block-start: var(--pm-space-4);
@@ -27,6 +27,6 @@
   }
   :where(.pm-crop-hint) { margin: var(--pm-space-2) 0 0; color: var(--pm-color-fg-muted); }
   /* The Crop button on a picture in the list. */
-  :where(.pm-file-crop) { min-block-size: max(2rem, var(--pm-touch-min-sm, 0px)); }
-  @media (forced-colors: active) { :where(.pm-crop-grid) { box-shadow: inset 0 0 0 2px CanvasText; background: none; } }
+  :where(.pm-file-crop) { min-block-size: var(--pm-control-height-sm); }
+  @media (forced-colors: active) { :where(.pm-crop-grid) { box-shadow: inset 0 0 0 var(--pm-border-width-strong) CanvasText; background: none; } }
 }

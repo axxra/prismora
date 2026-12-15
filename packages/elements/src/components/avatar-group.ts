@@ -14,15 +14,15 @@ export class PmAvatarGroup extends PmElement {
   // The overlap follows the size, so initials are never covered by the next avatar.
   static override styles = [...PmElement.styles, avatarCss, css`
     :host { display: inline-flex; }
-    [part='base'] { display: inline-flex; align-items: center; border-radius: var(--pm-radius-full); box-shadow: var(--pm-sf-line-raise); }
-    ::slotted(*) { box-shadow: 0 0 0 2px var(--pm-sf-opaque); border-radius: 50%; --pm-sf-line-raise: 0 0 0 transparent; }
+    [part='base'] { display: inline-flex; align-items: center; border-radius: var(--pm-radius-control); box-shadow: var(--pm-sf-line-raise); }
+    ::slotted(*) { box-shadow: 0 0 0 var(--pm-border-width-strong) var(--pm-sf-opaque); border-radius: 50%; --pm-sf-line-raise: 0 0 0 transparent; }
     :host { --_overlap: 0.5rem; }
     :host([size='xs']) { --_overlap: 0.25rem; }
     :host([size='sm']) { --_overlap: 0.375rem; }
     :host([size='lg']) { --_overlap: 0.625rem; }
     :host([size='xl']) { --_overlap: 0.875rem; }
     ::slotted(:not(:first-child)), .pm-avatar { margin-inline-start: calc(var(--_overlap) * -1); }
-    .pm-avatar { box-shadow: 0 0 0 2px var(--pm-sf-opaque); font-size: 0.8em; }
+    .pm-avatar { box-shadow: 0 0 0 var(--pm-border-width-strong) var(--pm-sf-opaque); font-size: 0.8em; }
   `];
   static override properties: PropertyDeclarations = { max: { type: Number }, size: { reflect: true }, label: {}, _extra: { state: true } };
   /** Show at most this many avatars, then "+N". */

@@ -26,7 +26,7 @@
     background: var(--pm-tone-solid);
     color: var(--pm-tone-on-solid);
     /* A ring in the page colour separates the badge from what it sits on. */
-    box-shadow: 0 0 0 2px var(--pm-sf-page);
+    box-shadow: 0 0 0 var(--pm-border-width-strong) var(--pm-sf-page);
     font-size: calc(var(--_s) * 0.62);
     font-weight: var(--pm-font-weight-semibold);
     font-variant-numeric: tabular-nums;
@@ -47,7 +47,7 @@
       inset: 0;
       border-radius: inherit;
       background: var(--pm-tone-solid);
-      animation: pm-indicator-pulse 1.6s var(--pm-ease-decelerate) infinite;
+      animation: pm-indicator-pulse var(--pm-loop-pulse) var(--pm-ease-decelerate) infinite;
       z-index: -1;
     }
     @media (prefers-reduced-motion: reduce) { &[data-pulse]::after { animation: none; } }

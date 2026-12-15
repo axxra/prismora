@@ -17,7 +17,7 @@
     & > :where(input) {
       flex: 1;
       min-inline-size: 0;
-      block-size: 3.25rem;
+      block-size: calc((var(--pm-control-height-lg) + var(--pm-control-height-xl)) / 2);
       border: 0;
       background: transparent;
       color: var(--pm-color-fg);
@@ -29,7 +29,7 @@
   /* How tall the results may grow before they scroll: --pm-command-list-height on the palette (rows of two or three
      lines want more than one-line actions). */
   :where(.pm-command) :where(.pm-listbox) { --pm-listbox-max: var(--pm-command-list-height, 22rem); padding: var(--pm-space-2); }
-  :where(.pm-command) :where(.pm-option) { min-block-size: 2.5rem; gap: var(--pm-space-3); }
+  :where(.pm-command) :where(.pm-option) { gap: var(--pm-space-3); }
   /* An item with a description: the label over a muted line or two (a page's description in a docs search). */
   :where(.pm-command-text) {
     flex: 1;
@@ -67,8 +67,8 @@
   }
   :where(.pm-command-image) {
     flex: none;
-    inline-size: 1.75rem;
-    block-size: 1.75rem;
+    inline-size: calc((var(--pm-control-height-xs) + var(--pm-control-height-sm)) / 2);
+    block-size: calc((var(--pm-control-height-xs) + var(--pm-control-height-sm)) / 2);
     border-radius: var(--pm-command-image-radius, 50%);
     object-fit: cover;
   }
@@ -104,6 +104,6 @@
       max-block-size: 85dvh;
     }
     :where(.pm-command) :where(.pm-listbox) { --pm-listbox-max: 60dvh; }
-    :where(.pm-command) :where([role="option"]) { min-block-size: 2.75rem; }
+    :where(.pm-command) :where([role="option"]) { min-block-size: calc((var(--pm-control-height-md) + var(--pm-control-height-lg)) / 2); }
   }
 }

@@ -33,8 +33,8 @@
 
   /* ---------- Tour: a card that points at one part of the page at a time ---------- */
   :where(.pm-tour-ring) {
-    position: fixed; z-index: 2147483000; pointer-events: none; border-radius: var(--pm-radius-md); /* radius: a ring around any part of the page, whatever its own corners */
-    box-shadow: 0 0 0 3px var(--pm-color-accent-solid), 0 0 0 100vmax color-mix(in oklch, var(--pm-color-bg-inverse) 45%, transparent);
+    position: fixed; z-index: 2147483000; pointer-events: none; 
+    box-shadow: 0 0 0 var(--pm-border-width-strong) var(--pm-color-accent-solid), 0 0 0 100vmax color-mix(in oklch, var(--pm-color-bg-inverse) 45%, transparent);
   }
   :where(.pm-tour-card) {
     position: fixed; inset: auto; margin: 0; inline-size: min(22rem, 100vw - 1.5rem); padding: var(--pm-space-4);

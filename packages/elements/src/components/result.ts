@@ -50,7 +50,7 @@ export class PmResult extends PmElement {
   override render() {
     const status = this.status && this.status in ICONS ? this.status : 'info';
     const level = Math.min(6, Math.max(1, Number(this.headingLevel) || 2));
-    return html`<div class="pm-result" part="base" data-tone=${this.tone ?? TONES[status]} role=${status === 'error' ? 'alert' : 'status'}>
+    return html`<div class="pm-result" part="base" data-tone=${this.themedValue('tone') ?? TONES[status]} role=${status === 'error' ? 'alert' : 'status'}>
       <span class="pm-result-icon" part="icon" aria-hidden="true"><slot name="icon">${this.icon ? namedIcon(this.icon)
         : html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[status]}</svg>`}</slot></span>
       ${this.code ? html`<span class="pm-result-code">${this.code}</span>` : nothing}

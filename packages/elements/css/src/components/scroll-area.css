@@ -15,6 +15,8 @@
   :where(.pm-scroll-area) {
     overflow: auto; overscroll-behavior: contain; max-block-size: var(--pm-scroll-height, 20rem);
     scrollbar-width: thin; scrollbar-color: var(--pm-color-border-strong) transparent;
+    /* It clips: room inside its edges for the focus ring of what is at them, given back outside. */
+    padding: var(--pm-ring-room); margin: calc(0px - var(--pm-ring-room));
   }
   /* A pane's body that scrolls takes the height the pane leaves it, not the default cap. */
   :where(.pm-pane > .pm-scroll-area.pm-pane-body) { max-block-size: none; }

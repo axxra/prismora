@@ -31,16 +31,23 @@
     & :where(h3) { font-size: var(--pm-font-size-h3); line-height: var(--pm-line-height-snug); margin-block-start: 1.6em; }
     & :where(h4, h5, h6) { font-size: var(--pm-font-size-h4); line-height: var(--pm-line-height-snug); margin-block-start: 1.4em; }
     & :where(h1, h2, h3, h4, h5, h6) + :where(*) { margin-block-start: 0.6em; }
-    /* A link to the heading itself (<h2 id="x"><a class="pm-anchor" href="#x" aria-label="Link to this section">#</a>…):
-       in the margin before it, shown while the heading is hovered or the link has focus. */
-    & :where(h2, h3, h4) { position: relative; }
+    /* A link to the heading itself (<h2 id="x"><a class="pm-anchor" href="#x" aria-label="Link to this section">#</a>…),
+       shown while the heading is hovered or the link has focus, and always where there is no hover (touch). It never
+       stands outside the column: in a column as wide as a page's text (48rem, where a page has margins beside it) it
+       is in the margin before the heading; narrower (a phone, a tablet, a column between others) it is at the end of
+       the heading's line, inside. The heading is the container it asks, so nothing else in the text answers to it. */
+    & :where(h2, h3, h4):has(> .pm-anchor) { position: relative; container-type: inline-size; }
     & :where(.pm-anchor) {
-      position: absolute; inset-inline-end: 100%; padding-inline-end: 0.3em; color: var(--pm-color-accent-text); text-decoration: none; opacity: 0;
+      float: inline-end; margin-inline-start: 0.3em; color: var(--pm-color-accent-text); text-decoration: none; opacity: 0;
       @media (prefers-reduced-motion: no-preference) { transition: opacity var(--pm-duration-fast); }
+      @media (hover: none) { opacity: 0.6; }
+      @container (inline-size >= 48rem) {
+        float: none; position: absolute; inset-block-start: 0; inset-inline-end: 100%; margin: 0; padding-inline-end: 0.3em;
+      }
     }
     & :where(h2, h3, h4):hover :where(.pm-anchor), & :where(.pm-anchor):focus-visible { opacity: 1; }
     /* data-divided: each h2 starts a part of the text under a rule (long reference pages, docs). */
-    &:where([data-divided]) :where(h2) { padding-block-start: 1.25rem; border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border-subtle, var(--pm-color-border)); }
+    &:where([data-divided]) :where(h2) { padding-block-start: var(--pm-space-5); border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border-subtle, var(--pm-color-border)); }
     & :where(p, li) { text-wrap: pretty; }
     & :where(.pm-lead, p.lead) { font-size: var(--pm-font-size-lg); color: var(--pm-color-fg-muted); }
     & :where(strong, b) { font-weight: var(--pm-font-weight-semibold); color: var(--pm-color-fg); }
@@ -52,7 +59,7 @@
     & :where(blockquote) {
       margin-inline: 0;
       padding-inline-start: 1em;
-      border-inline-start: 3px solid var(--pm-color-accent-border);
+      border-inline-start: var(--pm-border-width-strong) solid var(--pm-color-accent-border);
       color: var(--pm-color-fg-muted);
       font-style: italic;
     }
@@ -78,12 +85,12 @@
     & :where(kbd) {
       padding: 0.1em 0.4em;
       border: var(--pm-border-width, 1px) solid var(--pm-color-border-strong);
-      border-block-end-width: 2px;
+      border-block-end-width: var(--pm-border-width-strong);
       border-radius: var(--pm-radius-chip);
       font-family: var(--pm-font-sans);
       font-size: 0.85em;
     }
-    & :where(mark) { background: var(--pm-color-warning-soft); color: inherit; padding-inline: 0.15em; border-radius: 2px; }
+    & :where(mark) { background: var(--pm-color-warning-soft); color: inherit; padding-inline: 0.15em; border-radius: var(--pm-radius-chip); }
     & :where(abbr[title]) { text-decoration: underline dotted; cursor: help; }
     & :where(img, video, svg, canvas, iframe) { max-inline-size: 100%; block-size: auto; border-radius: var(--pm-radius-surface); }
     & :where(figure) { margin-inline: 0; }

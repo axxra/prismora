@@ -8,7 +8,7 @@
     block-size: 1.6em;
     padding: 0 0.4em;
     border: var(--pm-border-width, 1px) solid var(--pm-color-border);
-    border-block-end-width: 2px;
+    border-block-end-width: var(--pm-border-width-strong);
     background: var(--pm-sf-subtle);
     color: var(--pm-color-fg-muted);
     font-family: var(--pm-font-sans);
@@ -16,6 +16,9 @@
     line-height: 1;
     white-space: nowrap;
   }
-  :where(.pm-kbd[data-size="sm"]) { font-size: 0.6875rem; }
+  :where(.pm-kbd[data-size="sm"]) { font-size: var(--pm-font-size-xs); }
+  /* A shortcut written for both keyboards (<span class="pm-key-apple">⌘</span><span class="pm-key-other">Ctrl</span>)
+     shows the one this keyboard has: data-apple on <html>, put there before the first paint (APPLE_KEYS_SCRIPT). */
+  :where(:root:not([data-apple]) .pm-key-apple, :root[data-apple] .pm-key-other) { display: none; }
   :where(.pm-kbd[data-size="lg"]) { font-size: var(--pm-font-size-sm); }
 }

@@ -46,14 +46,14 @@
       inline-size: var(--_thumb);
       block-size: var(--_thumb);
       margin-block-start: calc((var(--_box) - var(--_thumb)) / 2);
-      border: 2px solid var(--pm-tone-solid);
+      border: var(--pm-border-width-strong) solid var(--pm-tone-solid);
       background: var(--pm-sf-raise-bg);
     }
     &::-moz-range-thumb {
       pointer-events: auto;
       inline-size: calc(var(--_thumb) - 4px);
       block-size: calc(var(--_thumb) - 4px);
-      border: 2px solid var(--pm-tone-solid);
+      border: var(--pm-border-width-strong) solid var(--pm-tone-solid);
       background: var(--pm-sf-raise-bg);
     }
     &:active::-webkit-slider-thumb { cursor: grabbing; }

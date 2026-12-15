@@ -65,6 +65,14 @@ export const durations = {
   slower: 600,
 } as const;
 
+/**
+ * The periods of the loops that show something is busy or live (a spinner's turn, a pulse, a sweep, a caret's
+ * blink). A loop is not a motion of the duration scale: it keeps its period at any speed, and where motion is reduced
+ * it turns `REDUCED_LOOP` times slower instead of stopping.
+ */
+const loops = { spin: 800, pulse: 1600, sweep: 1400, blink: 1100 } as const;
+const REDUCED_LOOP = 3;
+
 export const easings = {
   standard: 'cubic-bezier(0.2, 0, 0, 1)',
   decelerate: 'cubic-bezier(0, 0, 0, 1)',
@@ -88,6 +96,8 @@ export function motionDeclarations(): string[] {
   const s = 'var(--pm-motion-spring, 0.5)';
   const move = 'var(--pm-motion-move)';
   for (const [k, v] of Object.entries(durations)) d.push(`--pm-duration-${k}: calc(${v}ms * ${scale});`);
+  for (const [k, v] of Object.entries(loops)) d.push(`--pm-loop-${k}: ${v}ms;`);
+  d.push(`--pm-loop-reduced: ${REDUCED_LOOP};`);
   for (const [k, v] of Object.entries(easings)) if (!['spring', 'bounce', 'gentle'].includes(k)) d.push(`--pm-ease-${k}: ${v};`);
   d.push(
     `--pm-motion-move: calc(clamp(0, ${scale} * 100, 1) * var(--pm-motion-moves, 1));`,

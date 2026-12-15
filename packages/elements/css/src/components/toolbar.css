@@ -18,6 +18,8 @@
     box-shadow: var(--pm-sf-shadow);
     & > :where(*) { flex: none; }
   }
+  /* wrap (data-wrap on the plain-HTML toolbar): more rows instead of one that is swiped. */
+  :where(.pm-toolbar[wrap], .pm-toolbar[data-wrap]) { flex-wrap: wrap; overflow-x: visible; animation: none; }
   :where(.pm-toolbar[orientation="vertical"]) { flex-direction: column; align-items: stretch; inline-size: fit-content; overflow-x: visible; }
   /* No box of its own: it still scrolls, so it keeps room for its pieces' shadows (--pm-sf-raise-reach) and takes the
      same room back with its margins, so it sits where a box-less row would. The room lets the pointer through. */

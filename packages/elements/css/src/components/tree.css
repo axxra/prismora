@@ -15,8 +15,9 @@
     cursor: pointer;
     user-select: none;
     @media (hover: hover) { &:hover { background: var(--pm-sf-hover); } }
-    &[aria-selected="true"], &[data-selected] { box-shadow: var(--pm-sf-line-press); background: var(--pm-tone-soft); color: var(--pm-tone-text); font-weight: var(--pm-font-weight-medium); }
-    &:is([aria-selected="true"], [data-selected]):not(:focus-visible) { outline: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-tone-border) var(--pm-sf-soft-line), transparent); outline-offset: calc(-1 * var(--pm-border-width, 1px)); }
+    /* The chosen item (an open file, a folder shown beside): marked the theme's way (theme/current.ts). */
+    &[aria-selected="true"], &[data-selected] { background-color: var(--pm-current-bg); box-shadow: inset calc(var(--_flip, 1) * var(--pm-current-mark-width, 2px)) 0 0 var(--pm-current-mark), inset 0 0 0 var(--pm-current-edge-width, 0px) var(--pm-sf-border); color: var(--pm-current-fg); font-weight: var(--pm-font-weight-medium); }
+    &:dir(rtl) { --_flip: -1; }
   }
   :where(.pm-tree-toggle) {
     display: inline-grid;
@@ -39,8 +40,8 @@
     place-items: center;
     inline-size: 1rem;
     block-size: 1rem;
-    border: 1.5px solid var(--pm-sf-control-border);
-    border-radius: var(--pm-radius-xs); /* radius: a check box (see checkbox.css) */
+    border: var(--pm-border-width-strong) solid var(--pm-sf-control-border);
+
     background: var(--pm-sf-control-bg);
     color: var(--pm-color-accent-on-solid, white);
     &:is([data-state="checked"], [data-state="mixed"]) { background: var(--pm-color-accent-solid); border-color: var(--pm-color-accent-solid); }
@@ -50,11 +51,11 @@
     display: block;
     inline-size: 0.8em;
     block-size: 0.8em;
-    border: 2px solid color-mix(in oklab, currentColor 25%, transparent);
+    border: var(--pm-border-width-strong) solid color-mix(in oklab, currentColor 25%, transparent);
     border-block-start-color: currentColor;
-    animation: pm-tree-spin 0.8s linear infinite;
-    @media (prefers-reduced-motion: reduce) { animation-duration: 2.4s; }
+    animation: pm-tree-spin var(--pm-loop-spin) linear infinite;
+    @media (prefers-reduced-motion: reduce) { animation-duration: calc(var(--pm-loop-spin) * var(--pm-loop-reduced)); }
   }
   @keyframes pm-tree-spin { to { rotate: 1turn; } }
-  :where(.pm-tree-mark) { background: var(--pm-color-warning-soft, #ff06); color: inherit; border-radius: 2px; }
+  :where(.pm-tree-mark) { background: var(--pm-color-warning-soft, #ff06); color: inherit; }
 }

@@ -36,6 +36,8 @@
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
     background: var(--pm-sf-image), var(--pm-sf-bg);
     overflow: hidden;
+    /* A table straight in the frame (no .pm-table-scroll) scrolls sideways in it rather than being cut on a phone. */
+    &:has(> :where(table)) { overflow: auto hidden; }
   }
   :where(.pm-table-scroll) {
     overflow: auto;
@@ -65,12 +67,12 @@
     }
   }
   :where(.pm-sort) {
-    min-block-size: max(1.5rem, var(--pm-touch-min-sm, 0px)); /* WCAG 2.5.8 target size; the touch size on touch screens */
+    min-block-size: var(--pm-control-height-xs); /* WCAG 2.5.8 target size; the touch size on touch screens */
     display: inline-flex;
     align-items: center;
     gap: var(--pm-space-1);
     margin-inline: calc(var(--pm-space-1) * -1);
-    padding: 2px var(--pm-space-1);
+    padding: var(--pm-space-0-5) var(--pm-space-1);
     border: 0;
     background: none;
     color: inherit;

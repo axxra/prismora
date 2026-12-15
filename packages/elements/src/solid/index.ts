@@ -4100,6 +4100,7 @@ declare module 'solid-js' {
       'pm-toolbar': HTMLAttributes<PmToolbar> & {
         'label'?: string;
         'orientation'?: 'horizontal' | 'vertical';
+        'wrap'?: boolean;
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -4108,6 +4109,7 @@ declare module 'solid-js' {
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'prop:label'?: string;
         'prop:orientation'?: 'horizontal' | 'vertical';
+        'prop:wrap'?: boolean;
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -8476,6 +8478,7 @@ declare module '@solidjs/web/jsx-runtime' {
       'pm-toolbar': HTMLAttributes<PmToolbar> & {
         'label'?: string;
         'orientation'?: 'horizontal' | 'vertical';
+        'wrap'?: boolean;
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -8484,6 +8487,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'prop:label'?: string;
         'prop:orientation'?: 'horizontal' | 'vertical';
+        'prop:wrap'?: boolean;
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';

@@ -10,10 +10,12 @@ const FOCUSABLE = 'button, [role="button"], a[href], input, select, textarea, pm
  * Uses role="toolbar"; Home/End jump to the ends.
  *
  * Light DOM, so it works around any buttons, toggles or inputs. Separate groups with `<pm-divider
- * orientation="vertical">`.
+ * orientation="vertical">`. Narrower than its controls (a phone), it stays one row that is swiped, its edges fading
+ * where there is more; `wrap` lets it wrap onto more rows instead (the whole of a short toolbar in sight).
  * @tag pm-toolbar
  * @attr {string} label - Accessible name of the toolbar.
  * @attr {'horizontal' | 'vertical'} orientation - Arrow-key direction and layout.
+ * @attr {boolean} wrap - Wrap onto more rows where it runs out of room, instead of one row that is swiped.
  * @slot - Controls.
  * @example <pm-toolbar label="Formatting"><pm-button variant="ghost">Bold</pm-button><pm-button variant="ghost">Italic</pm-button></pm-toolbar>
  */
@@ -71,7 +73,7 @@ export class PmToolbar extends SafeHTMLElement {
   };
 }
 
-const TOOLBAR_ATTRS = { label: String, orientation: ['horizontal', 'vertical'] } as const;
+const TOOLBAR_ATTRS = { label: String, orientation: ['horizontal', 'vertical'], wrap: Boolean } as const;
 export interface PmToolbar extends AttributeProps<typeof TOOLBAR_ATTRS>, ContextProps {}
 attributeProperties(PmToolbar, TOOLBAR_ATTRS);
 contextAttributes(PmToolbar);

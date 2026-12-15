@@ -17,13 +17,13 @@
   :where(pm-code-block, .pm-code) { text-align: start; }
   :where(pm-code-block):not(:defined) {
     /* Room above the lines for the bar the defined block draws (label, Wrap, Copy: 2.25rem), and the same line height. */
-    display: block; overflow: auto; padding: calc(2.25rem + var(--pm-space-4)) var(--pm-space-4) var(--pm-space-4);
+    display: block; overflow: auto; padding: calc((var(--pm-control-height-sm) + var(--pm-control-height-md)) / 2 + var(--pm-space-4)) var(--pm-space-4) var(--pm-space-4);
     line-height: 1.6; border-radius: var(--pm-radius-surface);
     background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); color: var(--pm-color-fg);
     font-family: var(--pm-font-mono); font-size: var(--pm-font-size-sm); white-space: pre;
   }
   /* A compact block has no bar: the room it keeps is for Copy at the end of the line, and its prompt is drawn already. */
-  :where(pm-code-block[compact]):not(:defined) { padding: var(--pm-space-3) calc(var(--pm-space-2) * 2 + 3.25rem) var(--pm-space-3) var(--pm-space-4); overflow: hidden; }
+  :where(pm-code-block[compact]):not(:defined) { padding: var(--pm-space-3) calc(var(--pm-space-2) * 2 + calc(var(--pm-space-12) + var(--pm-space-1))) var(--pm-space-3) var(--pm-space-4); overflow: hidden; }
   :where(pm-code-block[compact][prompt]):not(:defined)::before { content: attr(prompt) " "; color: var(--pm-color-accent-text); }
   /* Code highlighted elsewhere is its own <pre>: where the lines are, without the browser's margins around it. */
   :where(pm-code-block):not(:defined) > :where(pre) { margin: 0; }
@@ -41,8 +41,14 @@
      and fewer modes differ in width, and keep the plain behaviour. */
   :where(pm-theme-switch:not([variant], [modes], [show-labels])):not(:defined) {
     --_h: var(--pm-control-height-md);
+    --_in: calc(var(--pm-space-1) * 0.75);
+    /* A segment: its icon and padding, a finger's size on a touch screen (as .pm-segment). */
+    --_seg: max(2 * var(--pm-space-3) + 1.1em, var(--pm-touch-min, 0px));
     display: inline-block; vertical-align: middle;
-    inline-size: calc(3 * (2 * var(--pm-space-3) + 1.1em) + 2 * 2px + 2 * 3px); block-size: var(--_h);
+    inline-size: calc(3 * var(--_seg) + 2 * var(--pm-space-0-5) + 2 * var(--_in));
+    block-size: calc(max(var(--_h) - 2 * var(--_in), var(--pm-touch-min, 0px)) + 2 * var(--_in));
+    /* The well it will be drawn in, without script too; icons put inside it (its stand-in until it starts) show then. */
+    border-radius: var(--pm-radius-control); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); color: var(--pm-color-fg-muted);
   }
   :where(pm-theme-switch[variant="toggle"]:not([show-labels])):not(:defined) {
     --_h: var(--pm-control-height-md);
@@ -54,7 +60,7 @@
   /* A segmented control keeps its segments as children: laid out as the defined control lays them out (the .pm-segmented
      well's padding and gaps, each segment's padding and height), so it is the same size before and after. */
   :where(pm-segmented:not([full])):not(:defined) {
-    --_h: var(--pm-control-height-md); display: inline-flex; gap: 2px; padding: 3px; vertical-align: middle;
+    --_h: var(--pm-control-height-md); --_inset: calc(var(--pm-space-1) * 0.75); display: inline-flex; gap: var(--pm-space-0-5); padding: var(--_inset); vertical-align: middle;
     /* The well it sits in, as the defined control draws it: otherwise the track appears when the element starts. */
     border-radius: var(--pm-radius-control);
     background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow);
@@ -67,10 +73,12 @@
   :where(pm-segmented[size="lg"]):not(:defined) { --_h: var(--pm-control-height-lg); }
   :where(pm-segmented:not([full])):not(:defined) > :where(pm-segment) {
     display: inline-flex; align-items: center; justify-content: center; gap: 0.4em;
-    min-block-size: calc(var(--_h) - 6px); padding-inline: var(--pm-space-3);
+    /* A finger's size on a touch screen, as .pm-segment (--pm-touch-min is set for a coarse pointer only). */
+    box-sizing: border-box; min-block-size: max(calc(var(--_h) - 2 * var(--_inset)), var(--pm-touch-min, 0px)); min-inline-size: var(--pm-touch-min, 0px);
+    padding-inline: var(--pm-space-3);
     font-weight: var(--pm-font-weight-medium); white-space: nowrap;
     /* The well's corner less the space around a segment, as the defined control draws its segments and indicator. */
-    border-radius: max(0px, calc(var(--pm-radius-control) - 3px));
+    border-radius: max(0px, calc(var(--pm-radius-control) - var(--_inset)));
   }
   /* A button's text is its own content: until it is defined it takes the box the defined button draws around it (its
      height and padding, type size and weight, room for its icons), so it does not grow when it starts. */
@@ -117,7 +125,7 @@
       border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border); border-radius: var(--pm-radius-control);
       background: var(--pm-sf-control-bg); color: var(--pm-color-fg); font-size: var(--pm-font-size-sm); text-decoration: none;
     }
-    & > :where(a[aria-current]:not([aria-current="false"])) { font-weight: var(--pm-font-weight-medium); }
+    & > :where(a[aria-current]:not([aria-current="false"])) { color: var(--pm-current-fg); font-weight: var(--pm-font-weight-medium); }
   }
   @media (scripting: enabled) {
     :where(pm-combobox:has(> a[href])):not(:defined) > :where(a:not([aria-current]), a[aria-current="false"]) { display: none; }
@@ -161,7 +169,7 @@
     /* Not the text block's room above the lines (above): the bar is drawn here, and the <pre> keeps its own padding. */
     display: grid; grid-template-columns: minmax(0, 1fr); padding: 0; overflow: hidden; white-space: normal;
     &::before {
-      content: attr(label); display: flex; align-items: center; box-sizing: border-box; min-block-size: 2.25rem; padding-inline: var(--pm-space-4) var(--pm-space-2);
+      content: attr(label); display: flex; align-items: center; box-sizing: border-box; min-block-size: calc((var(--pm-control-height-sm) + var(--pm-control-height-md)) / 2); padding-inline: var(--pm-space-4) var(--pm-space-2);
       border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border); background: var(--pm-sf-subtle);
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
       color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.04em;

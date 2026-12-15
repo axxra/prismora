@@ -18,7 +18,7 @@
     /* Shown on keyboard focus only: a way to stop the movement without a pointer (WCAG 2.2.2). */
     & :where(.pm-marquee-toggle) {
       position: absolute; inset-block-start: var(--pm-space-1); inset-inline-start: var(--pm-space-1); z-index: 1;
-      padding: var(--pm-space-1) var(--pm-space-2);
+padding: var(--pm-space-1) var(--pm-space-2);
       border: var(--pm-border-width, 1px) solid var(--pm-color-border-strong);
       background: var(--pm-sf-float-bg); color: var(--pm-color-fg);
  font-weight: var(--pm-font-weight-semibold);

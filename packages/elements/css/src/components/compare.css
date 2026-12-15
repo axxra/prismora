@@ -15,13 +15,13 @@
       position: absolute; z-index: 2; inset-block: 0; inset-inline-start: calc(var(--_pos) * 1%);
       inline-size: 2px; margin-inline-start: -1px;
       background: var(--pm-sf-raise-bg);
-      box-shadow: 0 0 0 1px color-mix(in oklab, var(--pm-color-fg) 20%, transparent);
+      box-shadow: 0 0 0 var(--pm-border-width, 1px) color-mix(in oklab, var(--pm-color-fg) 20%, transparent);
       pointer-events: none;
     }
     & :where(.pm-compare-handle) {
       position: absolute; inset-block-start: 50%; inset-inline-start: 50%;
       display: grid; place-items: center;
-      inline-size: 2.5rem; block-size: 2.5rem;
+      inline-size: var(--pm-control-height-md); 
       border: var(--pm-border-width, 1px) solid var(--pm-color-border-strong);
       background: var(--pm-sf-raise-bg); color: var(--pm-color-fg);
       translate: -50% -50%;

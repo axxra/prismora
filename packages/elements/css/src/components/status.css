@@ -17,7 +17,7 @@
     @media (prefers-reduced-motion: no-preference) {
       &:where([data-pulse]) :where(.pm-status-dot)::after {
         content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit;
-        animation: pm-status-pulse 1.8s var(--pm-ease-decelerate) infinite;
+        animation: pm-status-pulse var(--pm-loop-pulse) var(--pm-ease-decelerate) infinite;
       }
     }
   }
@@ -33,7 +33,7 @@
       inline-size: 4rem; block-size: 4rem; margin-block-end: var(--pm-space-2);
       background: var(--pm-tone-soft); color: var(--pm-tone-text);
       outline: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-tone-border) var(--pm-sf-soft-line), transparent); outline-offset: calc(-1 * var(--pm-border-width, 1px));
-      font-size: 2rem; /* the size of an icon put in the slot (it is 1em) */
+/* the size of an icon put in the slot (it is 1em) */
     }
     & :where(.pm-result-icon svg) { inline-size: var(--pm-icon-lg); block-size: var(--pm-icon-lg); }
     & :where(.pm-result-code) { color: var(--pm-tone-text); font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.08em; text-transform: uppercase; }

@@ -17,7 +17,12 @@
     padding: var(--pm-space-1-5) var(--pm-space-3);
     color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-medium); text-decoration: none;
     @media (hover: hover) { &:hover { color: var(--pm-color-fg); background: var(--pm-sf-hover); } }
-    &:where([aria-current="page"]) { color: var(--pm-color-fg); }
+    /* The current page, marked the theme's way (theme/current.ts): a bar under it, a soft fill or a raised pill. */
+    position: relative;
+    &:where([aria-current="page"]) {
+      background-color: var(--pm-current-bg); box-shadow: inset 0 0 0 var(--pm-current-edge-width, 0px) var(--pm-sf-border); color: var(--pm-current-fg);
+      &::after { content: ""; position: absolute; inset: auto var(--pm-space-3) 0; block-size: var(--pm-current-mark-width, 2px); background: var(--pm-current-mark); }
+    }
   }
   /* data-current="accent": the current page's link in the accent's text colour, for a bar whose links are all muted. */
   :where(.pm-site-nav[data-current="accent"]) :where(a[aria-current="page"]) { color: var(--pm-color-accent-text); }
@@ -38,7 +43,7 @@
 
   /* ---------- Section: page width, generous space above and below; .pm-site-intro is its centred heading block ---------- */
   :where(.pm-site-section) {
-    display: grid; gap: var(--pm-gap, var(--pm-space-10)); box-sizing: border-box;
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-gap, var(--pm-space-10)); box-sizing: border-box;
     inline-size: min(100% - 2 * var(--pm-gutter), var(--pm-container, var(--pm-width-page))); margin-inline: auto;
     padding-block: var(--pm-section-space);
     & > :where(*) { min-inline-size: 0; }
@@ -57,7 +62,7 @@
     padding-block-start: calc(var(--pm-section-space) - var(--pm-section-space-sm));
   }
   :where(.pm-site-intro) {
-    display: grid; gap: var(--pm-space-3); justify-items: center; text-align: center; max-inline-size: 44rem; margin-inline: auto;
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-3); justify-items: center; text-align: center; max-inline-size: 44rem; margin-inline: auto;
     & :where(h2) { margin: 0; font-family: var(--pm-font-display); font-size: var(--pm-font-size-section); font-weight: var(--pm-font-weight-heading); line-height: var(--pm-line-height-tight); letter-spacing: var(--pm-tracking-tight); text-wrap: balance; }
     & :where(p) { margin: 0; }
   }
@@ -70,7 +75,7 @@
      content; both are centred on each other, so the visual is no taller than it needs to be beside the text.
      data-reverse puts the visual first. Under 56rem the visual follows its text. */
   :where(.pm-site-split) {
-    display: grid; gap: var(--pm-space-10) var(--pm-space-8); align-items: center;
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-10) var(--pm-space-8); align-items: center;
     @media (width >= 56rem) {
       grid-template-columns: repeat(12, minmax(0, 1fr));
       & > :where(.pm-site-split-copy) { grid-column: 1 / span 5; grid-row: 1; }
@@ -80,7 +85,7 @@
     }
   }
   :where(.pm-site-split-copy) {
-    display: grid; gap: var(--pm-space-4); align-content: start; min-inline-size: 0;
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-4); align-content: start; min-inline-size: 0;
     & > :where(h2) { margin: 0; font-family: var(--pm-font-display); font-size: var(--pm-font-size-section); font-weight: var(--pm-font-weight-heading); line-height: var(--pm-line-height-tight); letter-spacing: var(--pm-tracking-tight); text-wrap: balance; }
     & > :where(p) { margin: 0; }
     & > :where(.pm-eyebrow) + :where(h2) { margin-block-start: calc(var(--pm-space-1) * -1); }
@@ -102,7 +107,7 @@
     &:where([data-columns="3"]) { --_cols: var(--pm-points-columns, 3); }
     &:where([data-columns="4"]) { --_cols: var(--pm-points-columns, 4); }
     @media (width < 40rem) { grid-template-columns: minmax(0, 1fr); }
-    & > :where(li) { display: grid; gap: var(--pm-space-1); padding-inline-start: var(--pm-space-4); border-inline-start: 2px solid var(--pm-color-border); }
+    & > :where(li) { display: grid; gap: var(--pm-space-1); padding-inline-start: var(--pm-space-4); border-inline-start: var(--pm-border-width-strong) solid var(--pm-color-border); }
     & > :where(li) > :where(a) {
       /* A quiet underline says it is a link without a hover (touch screens); the accent comes on hover. */
       inline-size: fit-content; color: var(--pm-color-fg); font-weight: var(--pm-font-weight-semibold);
@@ -118,7 +123,7 @@
   /* ---------- Hero: centred headline over a soft glow in the theme's colours; .pm-hero-media frames the product ---------- */
   :where(.pm-hero) {
     position: relative; isolation: isolate; overflow: clip;
-    display: grid; justify-items: center; gap: var(--pm-space-6); text-align: center;
+    display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--pm-space-6); text-align: center;
     padding: var(--pm-hero-space) var(--pm-gutter) var(--pm-space-10);
     /* The one larger headline of the page, in the heading weight (as .pm-display). */
     & > :where(h1, .pm-hero-title) { margin: 0; max-inline-size: 18ch; font-size: var(--pm-font-size-hero); line-height: 1.02; letter-spacing: var(--pm-tracking-tighter); }
@@ -142,9 +147,9 @@
       radial-gradient(28% 36% at 88% 20%, color-mix(in oklab, var(--pm-color-secondary-solid) 16%, transparent), transparent 70%),
       radial-gradient(30% 40% at 10% 10%, color-mix(in oklab, var(--pm-color-accent-solid) 10%, transparent), transparent 70%); filter: blur(70px); }
   }
-  @media (width >= 62rem) { :where(.pm-hero[data-layout="split"]) { grid-template-columns: var(--pm-hero-columns, 1fr 1fr); } }
+  @media (width >= 62rem) { :where(.pm-hero[data-layout="split"]) { grid-template-columns: var(--pm-hero-columns, minmax(0, 1fr) minmax(0, 1fr)); } }
   :where(.pm-hero-copy) {
-    display: grid; justify-items: start; align-content: start; gap: var(--pm-space-5); min-inline-size: 0;
+    display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; align-content: start; gap: var(--pm-space-5); min-inline-size: 0;
     & > :where(h1, .pm-hero-title) { margin: 0; font-family: var(--pm-font-display); font-size: var(--pm-font-size-hero); font-weight: var(--pm-font-weight-heading); line-height: 1.02; letter-spacing: var(--pm-tracking-tighter); }
     /* A step under a section lead: beside a headline this large, the lead supports it rather than competing on a phone. */
     & > :where(.pm-lead) { margin: 0; max-inline-size: 36rem; }
@@ -159,7 +164,7 @@
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border, var(--pm-color-border));
     background: var(--pm-sf-raise-bg);
     color: var(--pm-color-fg); text-decoration: none;
-    & > :where(.pm-badge) { border-radius: var(--pm-radius-pill); }
+    & > :where(.pm-badge) { border-radius: var(--pm-radius-chip); }
     & > :where(svg, pm-icon):last-child { flex: none; color: var(--pm-color-fg-muted); }
     @media (prefers-reduced-motion: no-preference) { transition: border-color var(--pm-duration-fast); & > :where(svg, pm-icon):last-child { transition: translate var(--pm-duration-move-fast) var(--pm-ease-standard); } }
     @media (hover: hover) { &:hover { border-color: var(--pm-color-accent-border-strong); & > :where(svg, pm-icon):last-child { translate: 2px 0; color: var(--pm-color-accent-text); } } }
@@ -207,9 +212,9 @@
     color: var(--pm-color-fg-muted);
     &::before {
       content: ""; flex: none; inline-size: 0.625rem; block-size: 0.625rem; margin-inline-end: 2rem;
-      background: var(--pm-color-border-strong); box-shadow: 1rem 0 0 var(--pm-color-border-strong), 2rem 0 0 var(--pm-color-border-strong);
+      background: var(--pm-color-border-strong); box-shadow: var(--pm-space-4) 0 0 var(--pm-color-border-strong), var(--pm-space-8) 0 0 var(--pm-color-border-strong);
     }
-    &:dir(rtl)::before { box-shadow: -1rem 0 0 var(--pm-color-border-strong), -2rem 0 0 var(--pm-color-border-strong); }
+    &:dir(rtl)::before { box-shadow: calc(0px - var(--pm-space-4)) 0 0 var(--pm-color-border-strong), calc(0px - var(--pm-space-8)) 0 0 var(--pm-color-border-strong); }
   }
   :where(.pm-window-body) { padding: var(--pm-space-4); }
 
@@ -249,11 +254,14 @@
      need not be its children: a framework's wrapper with display: contents (a layout's outlet) may stand between. */
   :where(.pm-docs) {
     --_docs-top: var(--pm-docs-top, 5rem);
-    display: grid; gap: var(--pm-space-8); align-items: start;
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-8); align-items: start;
     inline-size: min(100% - 2 * var(--pm-gutter), var(--pm-container, var(--pm-width-page)));
     margin-inline: auto; padding-block: var(--pm-space-8) var(--pm-space-16);
     & :where(.pm-docs-nav, .pm-docs-toc) { display: none; }
-    & :where(.pm-docs-main) { min-inline-size: 0; max-inline-size: var(--pm-docs-measure, 48rem); }
+    /* One column under 50rem that never grows past the page: an auto track would take the widest part's min-content
+       (a long heading in the contents) and push the article off a phone's screen. */
+    & :where(.pm-docs-nav, .pm-docs-main, .pm-docs-toc) { min-inline-size: 0; }
+    & :where(.pm-docs-main) { max-inline-size: var(--pm-docs-measure, 48rem); }
   }
   /* The article's own parts keep one rhythm: the head block, an alert under it, the pager at the end and a button
      after the pager. The version picker at the top of the page list is as wide as the list. */
@@ -297,7 +305,11 @@
     :where(.pm-docs) { grid-template-columns: var(--pm-docs-nav-width, 15rem) minmax(0, 1fr); }
     :where(.pm-docs) :where(.pm-docs-nav) {
       display: block; position: sticky; inset-block-start: var(--_docs-top); max-block-size: calc(100dvh - var(--_docs-top) - var(--pm-space-4));
-      padding-inline-end: var(--pm-space-2); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
+      /* It scrolls, so it clips: room inside its edges for the focus ring of what is at them (--pm-ring-room), given
+         back outside so the list stands where it did. */
+      box-sizing: border-box; margin: calc(0px - var(--pm-ring-room));
+      padding: var(--pm-ring-room) calc(var(--pm-space-2) + var(--pm-ring-room)) var(--pm-ring-room) var(--pm-ring-room);
+      overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
     }
     :where(.pm-docs) :where(.pm-docs-open) { display: none; }
   }
@@ -305,6 +317,7 @@
     :where(.pm-docs):has(.pm-docs-toc) { grid-template-columns: var(--pm-docs-nav-width, 15rem) minmax(0, 1fr) var(--pm-docs-toc-width, 13rem); }
     :where(.pm-docs) :where(.pm-docs-toc) {
       display: block; position: sticky; inset-block-start: var(--_docs-top); max-block-size: calc(100dvh - var(--_docs-top) - var(--pm-space-4)); overflow: auto; scrollbar-width: thin;
+      box-sizing: border-box; margin: calc(0px - var(--pm-ring-room)); padding: var(--pm-ring-room);
     }
   }
 
@@ -327,7 +340,7 @@
     position: fixed; inset: 0 0 auto; z-index: var(--pm-z-toast);
     block-size: var(--pm-page-progress-size, 3px);
     background: linear-gradient(to right in oklch, var(--pm-color-accent-solid), var(--pm-page-progress-end, var(--pm-color-accent-solid)));
-    box-shadow: 0 0 12px color-mix(in oklab, var(--pm-color-accent-solid) 60%, transparent); /* surface: fixed, a glow on the bar, the same on every surface */
+    box-shadow: 0 0 var(--pm-space-3) color-mix(in oklab, var(--pm-color-accent-solid) 60%, transparent); /* surface: fixed, a glow on the bar, the same on every surface */
     transform: scaleX(var(--pm-progress, 0)); transform-origin: left;
     opacity: var(--pm-progress-visible, clamp(0, calc(var(--pm-progress, 0) * 1000), 1));
     pointer-events: none;
@@ -366,9 +379,9 @@
   :where(.pm-art) {
     display: grid; place-items: center; aspect-ratio: 4 / 3;
     background: linear-gradient(135deg in oklch, var(--pm-tone-soft, var(--pm-color-accent-soft)), color-mix(in oklab, var(--pm-tone-solid, var(--pm-color-accent-solid)) 30%, var(--pm-sf-opaque)));
-    color: var(--pm-tone-text, var(--pm-color-accent-text)); font-size: 5rem;
-    &:where([data-size="sm"]) { flex: none; inline-size: 4rem; aspect-ratio: 1; border-radius: var(--pm-radius-md); /* radius: a tile */ font-size: 1.5rem; }
-    &:where([data-size="xs"]) { flex: none; inline-size: var(--pm-control-height-md); aspect-ratio: 1; border-radius: var(--pm-radius-sm); /* radius: a small tile, as tall as a control */ }
+    color: var(--pm-tone-text, var(--pm-color-accent-text)); font-size: var(--pm-font-size-hero);
+    &:where([data-size="sm"]) { flex: none; inline-size: 4rem; aspect-ratio: 1; }
+    &:where([data-size="xs"]) { flex: none; inline-size: var(--pm-control-height-md); aspect-ratio: 1; }
   }
 
   /* ---------- Logos: muted wordmarks in a row (or inside pm-marquee) ---------- */
@@ -381,14 +394,14 @@
 
   /* ---------- Feature: an icon tile, a title and a sentence ---------- */
   :where(.pm-feature) {
-    display: grid; align-content: start; gap: var(--pm-space-2);
+    display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--pm-space-2);
     & :where(h3) { margin: 0; }
     & :where(p) { margin: 0; color: var(--pm-color-fg-muted); line-height: var(--pm-line-height-relaxed); }
   }
   :where(.pm-feature-icon) {
     /* The tile is on the icon scale too (--pm-icon-tile), its icon the medium size; its corner is in proportion to it. */
     display: grid; place-items: center; inline-size: var(--pm-icon-tile); block-size: var(--pm-icon-tile); margin-block-end: var(--pm-space-1);
-    border-radius: var(--pm-radius-md); /* radius: a tile, in proportion to its size */
+
     background: var(--pm-tone-soft); color: var(--pm-tone-text); --pm-icon-size: var(--pm-icon-md);
     & > :where(svg) { inline-size: var(--pm-icon-size); block-size: var(--pm-icon-size); }
   }
@@ -443,7 +456,7 @@
 
   /* ---------- Quote: <figure class="pm-quote"><blockquote>…</blockquote><figcaption>avatar, name, role</figcaption></figure> ---------- */
   :where(.pm-quote) {
-    display: grid; align-content: space-between; gap: var(--pm-space-5); margin: 0; block-size: 100%;
+    display: grid; grid-template-columns: minmax(0, 1fr); align-content: space-between; gap: var(--pm-space-5); margin: 0; block-size: 100%;
     & :where(blockquote) { margin: 0; line-height: var(--pm-line-height-relaxed); text-wrap: pretty; }
     & :where(figcaption) { display: flex; align-items: center; gap: var(--pm-space-3); }
   }
@@ -454,8 +467,8 @@
   :where(.pm-cta) {
     /* Its own layer for a decoration drawn behind the text (an absolutely placed field or picture), cut at the corners. */
     position: relative; isolation: isolate; overflow: clip;
-    display: grid; justify-items: center; gap: var(--pm-space-4); text-align: center;
-    padding: clamp(2rem, 6vw, 4rem) var(--pm-space-6);
+    display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--pm-space-4); text-align: center;
+    padding: clamp(var(--pm-space-8), 6vw, var(--pm-space-16)) var(--pm-space-6);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
     background:
       radial-gradient(60% 120% at 50% 0%, color-mix(in oklab, var(--pm-color-accent-solid) 14%, transparent), transparent 70%),
@@ -466,7 +479,7 @@
 
   /* ---------- Footer: columns of links, then a bottom row ---------- */
   :where(.pm-site-footer) {
-    display: grid; gap: var(--pm-space-8);
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-8);
     padding: var(--pm-space-12) max(var(--pm-gutter), (100% - var(--pm-container, var(--pm-width-page))) / 2) var(--pm-space-8);
     border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border); background: var(--pm-sf-subtle);
     /* A column's heading names a group of links: a label heading (the size of an eyebrow, the weight of every heading). */
@@ -474,7 +487,7 @@
     & :where(nav) { display: grid; align-content: start; gap: var(--pm-space-2); }
     & :where(nav a) { color: var(--pm-color-fg-muted); text-decoration: none; @media (hover: hover) { &:hover { color: var(--pm-color-fg); text-decoration: underline; } } }
   }
-  :where(.pm-site-footer-cols) { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--pm-space-8); }
+  :where(.pm-site-footer-cols) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: var(--pm-space-8); }
   :where(.pm-site-footer-cols) > :where(:first-child) { display: grid; align-content: start; gap: var(--pm-space-3); max-inline-size: 22rem; }
   @media (width >= 40rem) { :where(.pm-site-footer-cols) > :where(:first-child) { grid-column: span 2; } }
   :where(.pm-site-footer-bottom) {
@@ -535,6 +548,17 @@
   }
   @keyframes pm-busy-dim { to { opacity: 0.6; } }
   :where(:root[data-busy]) { cursor: progress; }
+  /* And a bar along the top edge of the screen, once the wait is noticeable (a quick page shows nothing): the accent
+     sweeping across, at the theme's loop speed (still where motion is reduced). */
+  :where(:root[data-busy])::before {
+    content: ""; position: fixed; inset: 0 0 auto; z-index: var(--pm-z-toast); block-size: var(--pm-border-width-strong);
+    background: linear-gradient(90deg, transparent, var(--pm-color-accent-solid), transparent) 0 0 / 40% 100% no-repeat;
+    pointer-events: none;
+    animation: pm-busy-show 0s var(--pm-duration-normal) both, pm-busy-sweep var(--pm-loop-sweep) linear var(--pm-duration-normal) infinite;
+    @media (prefers-reduced-motion: reduce) { animation: pm-busy-show 0s var(--pm-duration-normal) both; background-size: 100% 100%; }
+  }
+  @keyframes pm-busy-show { from { visibility: hidden; } }
+  @keyframes pm-busy-sweep { from { background-position-x: -60%; } to { background-position-x: 160%; } }
   :where(:root[data-busy]:not([data-busy=""]))::after {
     content: attr(data-busy); position: fixed; inset: auto var(--pm-space-4) var(--pm-space-4) auto; z-index: var(--pm-z-toast);
     padding: var(--pm-space-2) var(--pm-space-3); background: var(--pm-sf-float-bg);

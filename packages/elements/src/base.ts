@@ -1,6 +1,7 @@
 import { css, LitElement, type PropertyDeclarations, type PropertyValues } from 'lit';
 import foundationCss from './styles/foundation';
 import { attributeProperties } from './attribute-properties';
+import { watchInputModality } from './input-modality';
 
 export type Tone = 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
 /** The sizes every element that has a `size` takes, smallest first. */
@@ -47,6 +48,7 @@ export interface SafeHTMLElement<E extends object = Record<never, never>> {
 export class SafeHTMLElement<E extends object = Record<never, never>> extends NativeElement {
   constructor() {
     super();
+    watchInputModality();
     // A framework may have set properties before the element was defined (elements loaded in a later chunk, or
     // hydration). Those sit on the instance and hide the accessors: hand them to the accessors once the class is
     // ready. (Elements built on Lit get the same from Lit.)
@@ -151,6 +153,13 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
     :where(svg[viewBox="0 0 24 24"][width="20"]) { inline-size: var(--pm-icon-md); block-size: var(--pm-icon-md); }`];
   /** Component name used for `--pm-default-<name>-<prop>` lookups. */
   static componentName = '';
+  /**
+   * The props besides the context ones that a theme may give a default (`components: { tabs: { variant: 'pills' } }`).
+   * Each is mirrored, as written or from the theme, to `data-<prop>` on the host, and every style (the element's own
+   * and the page's) keys on that and never on the written attribute: a default from the theme draws exactly as the
+   * same value written on the element.
+   */
+  static themed: readonly string[] = [];
 
   static override properties: PropertyDeclarations = {
     tone: { reflect: true },
@@ -211,6 +220,7 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    if (!this.hasUpdated) watchInputModality();
     super.willUpdate(changed);
     // First render: unset context props fall back to `--pm-default-<component>-<prop>` theme defaults.
     const first = !this.hasUpdated;
@@ -221,6 +231,19 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
       const value = this[key] ?? (style ? this.defaultFor(key, style) : undefined);
       if (value || !first) mirrorContext(this, key, value);
     }
+    const self = this as unknown as Record<string, unknown>;
+    for (const key of (this.constructor as typeof PmElement).themed) {
+      if (!first && !changed.has(key)) continue;
+      const own = self[key];
+      const value = own !== undefined && own !== null && own !== '' ? String(own) : this.defaultFor(key, style);
+      if (value) this.setAttribute(`data-${key}`, value);
+      else this.removeAttribute(`data-${key}`);
+    }
+  }
+
+  /** What a themed prop is: as written on the element, else the theme's default for it (see `themed`). */
+  protected themedValue(prop: string): string | undefined {
+    return this.getAttribute(`data-${prop}`) ?? undefined;
   }
 
   /** Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`. */

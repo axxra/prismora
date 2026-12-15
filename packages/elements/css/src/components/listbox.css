@@ -70,12 +70,12 @@
   :where(.pm-listbox-empty) { padding: var(--pm-space-6) var(--pm-space-3); color: var(--pm-color-fg-muted); text-align: center; }
   :where(.pm-listbox-empty[data-error]) { color: var(--pm-color-danger-text); }
   :where(.pm-listbox-retry) {
-    margin-inline-start: var(--pm-space-1); min-block-size: 1.5rem; padding: 0 var(--pm-space-2);
+    margin-inline-start: var(--pm-space-1); min-block-size: var(--pm-control-height-xs); padding: 0 var(--pm-space-2);
     border: var(--pm-border-width, 1px) solid var(--pm-color-border-strong); background: none; color: var(--pm-color-fg);
     font: inherit;
     @media (hover: hover) { &:hover { background: var(--pm-sf-hover); } }
   }
-  @media (forced-colors: active) { :where(.pm-option[data-active]) { outline: 2px solid Highlight; outline-offset: -2px; } }
+  @media (forced-colors: active) { :where(.pm-option[data-active]) { outline: 2px solid Highlight; outline-offset: calc(0px - var(--pm-border-width-strong)); } }
   /* The list's name: shown as the heading of a bottom sheet (sheet.css), not over an anchored dropdown. */
   :where(.pm-listbox-title) { display: none; }
 }

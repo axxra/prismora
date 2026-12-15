@@ -21,7 +21,7 @@
     & :where(.pm-phone-flag) { font-size: 1.125em; line-height: 1; }
     & :where(.pm-phone-select) {
       position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0;
-      border: 0; opacity: 0; font: inherit; font-size: 1rem; appearance: none;
+      border: 0; opacity: 0; font: inherit; font-size: var(--pm-font-size-md); appearance: none;
       &:disabled { cursor: not-allowed; }
     }
     & :where(.pm-phone-country:has(.pm-phone-select:focus-visible)) { z-index: 1; }

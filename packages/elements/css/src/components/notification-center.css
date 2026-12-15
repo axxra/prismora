@@ -24,7 +24,7 @@
   }
   :where(.pm-notify-title) { margin: 0; font-weight: var(--pm-font-weight-semibold); }
   :where(.pm-notify-day) { margin: var(--pm-space-3) var(--pm-space-2) var(--pm-space-1); color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-semibold); }
-  :where(.pm-notify-list) { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+  :where(.pm-notify-list) { display: grid; gap: var(--pm-space-0-5); margin: 0; padding: 0; list-style: none; }
   :where(.pm-notify-hit) {
     box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--pm-space-3);
     inline-size: 100%; min-block-size: var(--pm-touch-min, 2.75rem); padding: var(--pm-space-2);
@@ -33,11 +33,11 @@
     &:active { background: var(--pm-sf-active); }
   }
   :where(.pm-notify-icon) {
-    display: grid; place-items: center; inline-size: 2rem; block-size: 2rem;
-    background: var(--pm-tone-soft); color: var(--pm-tone-text); font-size: 1rem;
+    display: grid; place-items: center; inline-size: var(--pm-control-height-sm); 
+    background: var(--pm-tone-soft); color: var(--pm-tone-text); 
     outline: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-tone-border) var(--pm-sf-soft-line), transparent); outline-offset: calc(-1 * var(--pm-border-width, 1px));
   }
-  :where(.pm-notify-text) { display: grid; gap: 2px; min-inline-size: 0; }
+  :where(.pm-notify-text) { display: grid; gap: var(--pm-space-0-5); min-inline-size: 0; }
   :where(.pm-notify-item-title) { font-weight: var(--pm-font-weight-medium); overflow-wrap: anywhere; }
   :where(.pm-notify-body) {
     color: var(--pm-color-fg-muted); overflow-wrap: anywhere;
@@ -50,6 +50,6 @@
   :where(.pm-notify) :where(.pm-empty-state) { padding: var(--pm-space-8) var(--pm-space-4); }
   @media (forced-colors: active) {
     :where(.pm-notify-dot) { background: CanvasText; }
-    @media (hover: hover) { :where(.pm-notify-hit:hover) { outline: 1px solid CanvasText; } }
+    @media (hover: hover) { :where(.pm-notify-hit:hover) { outline: var(--pm-border-width, 1px) solid CanvasText; } }
   }
 }

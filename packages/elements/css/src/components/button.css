@@ -63,10 +63,12 @@
     --_shadow: var(--pm-sf-line-raise);
     --_shadow-active: var(--pm-sf-line-press);
   }
+  /* The quietest action, in the page's text and hover fill unless a tone is written (--pm-tone-quiet): the accent is
+     for solid, soft and link. */
   :where(.pm-button[data-variant="ghost"]) {
     --_bg: transparent;
-    --_bg-hover: var(--pm-tone-soft);
-    --_fg: var(--pm-tone-text);
+    --_bg-hover: var(--pm-tone-quiet-hover, var(--pm-tone-soft));
+    --_fg: var(--pm-tone-quiet, var(--pm-tone-text));
     --_image: none;
     /* Flat on every surface but neumorphic, where every button is a piece you press. */
     --_shadow: var(--pm-sf-line-raise);
@@ -81,6 +83,8 @@
     --_shadow-active: none;
     --_px: 0;
     min-inline-size: 0;
+    /* A short word is still a finger's width on a touch screen. */
+    @media (pointer: coarse) { min-inline-size: var(--pm-touch-min); }
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }
@@ -113,10 +117,10 @@
       margin: auto;
       inline-size: 1.1em;
       block-size: 1.1em;
-      border: 2px solid var(--_fg);
+      border: var(--pm-border-width-strong) solid var(--_fg);
       border-inline-end-color: transparent;
       @media (prefers-reduced-motion: no-preference) {
-        animation: pm-spin 0.7s linear infinite;
+        animation: pm-spin var(--pm-loop-spin) linear infinite;
       }
     }
   }

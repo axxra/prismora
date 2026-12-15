@@ -69,7 +69,7 @@
       inset-inline-end: var(--_end-slot, 0px);
       display: flex;
       align-items: center;
-      gap: 2px;
+      gap: var(--pm-space-0-5);
       padding-inline-end: var(--pm-space-1);
     }
   }
@@ -77,7 +77,7 @@
     display: inline-grid;
     place-items: center;
     inline-size: max(1.75rem, var(--pm-touch-min-sm, 0px));
-    block-size: max(1.75rem, var(--pm-touch-min-sm, 0px));
+    block-size: calc((var(--pm-control-height-xs) + var(--pm-control-height-sm)) / 2);
     padding: 0;
     border: 0;
     border-radius: var(--pm-radius-control);

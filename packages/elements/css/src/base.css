@@ -50,13 +50,24 @@
     outline: var(--pm-ring, var(--pm-ring-width, 2px) solid var(--pm-color-ring));
     outline-offset: var(--pm-ring-offset, 2px);
   }
+  /* What only a script focuses (tabindex="-1" on what is not a control: a page's title or main after a client-side
+     page change, a skip link's target) shows the ring after the keyboard, not after a click (data-pm-input, set by
+     the elements' script, input-modality.ts): there it is noise round the title of every page. */
+  :where(:root[data-pm-input="pointer"] [tabindex="-1"]:not(a, button, input, select, textarea, summary, [role], [contenteditable]):focus-visible) { outline: none; }
 
   /* ---------- Touch & mobile ---------- */
-  /* Native-size hit targets on touch screens (44 px, Apple HIG / Material 48 dp ≈ 44 CSS px). */
+  /* Native-size hit targets on touch screens (44 px, Apple HIG / Material 48 dp ≈ 44 CSS px, WCAG 2.5.5), the small
+     sizes too: a finger is no smaller next to a dense toolbar. */
   @media (pointer: coarse) {
-    :where(:root) { --pm-touch-min: 2.75rem; --pm-touch-min-sm: 2.25rem; }
+    :where(:root) { --pm-touch-min: 2.75rem; --pm-touch-min-sm: 2.75rem; }
     /* iOS zooms into fields with text under 16 px; keep form text at 16 px on touch screens. */
     :where(input:not([type=checkbox], [type=radio], [type=range]), select, textarea) { font-size: max(1rem, 1em); }
+    /* A link that is not in a line of text (a row or a column of links, an icon link) is a whole target, as tall as a
+       finger and no narrower. An inline link keeps its line: min sizes do not apply to an inline box. Chips that are
+       links grow their hit area instead (recipes.css), not their look. */
+    :where(a[href]:not(.pm-badge, .pm-tag)) { min-block-size: var(--pm-touch-min); min-inline-size: var(--pm-touch-min); align-content: center; }
+    /* A list of links, one to an item, is a column of targets too. */
+    :where(li) > :where(a[href]:only-child:not(.pm-badge, .pm-tag)) { display: inline-block; }
   }
   /* No 300 ms double-tap delay and no grey tap flash on controls; content still pinch-zooms. */
   :where(a, button, input, select, textarea, label, summary, [role="button"], [tabindex]) {
