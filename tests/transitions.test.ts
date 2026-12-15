@@ -375,6 +375,32 @@ describe('transitions', () => {
     expect(seen).toEqual({ fromApp: 'push slide-up', own: 'push fade', none: '- -' });
   });
 
+  test('a page change moves the window\'s picture of the page, never a picture of a whole long main; the header stays', async () => {
+    const page = await open();
+    const seen = await page.evaluate(async () => {
+      const root = document.documentElement;
+      const header = document.body.appendChild(document.createElement('header'));
+      header.className = 'pm-site-header';
+      // A long page: a browser takes a named element's picture whole, thousands of pixels of it.
+      const main = document.body.appendChild(document.createElement('main'));
+      main.style.blockSize = '20000px';
+      root.setAttribute('data-page-transition', '');
+      const names = { main: getComputedStyle(main).viewTransitionName, header: getComputedStyle(header).viewTransitionName };
+      const vt = document.startViewTransition(() => { main.textContent = 'next'; });
+      await vt.ready;
+      const moving = document.getAnimations().map((a) => [(a.effect as KeyframeEffect).pseudoElement, (a as CSSAnimation).animationName] as const)
+        .filter(([at]) => at?.startsWith('::view-transition-old') || at?.startsWith('::view-transition-new'))
+        .map(([at, name]) => `${at} ${name}`).sort();
+      vt.skipTransition();
+      await vt.finished.catch(() => {});
+      root.removeAttribute('data-page-transition');
+      header.remove(); main.remove();
+      return { names, moving };
+    });
+    expect(seen.names).toEqual({ main: 'none', header: 'pm-header' });
+    expect(seen.moving).toEqual(['::view-transition-new(root) pm-page-in', '::view-transition-old(root) pm-page-out']);
+  });
+
   test('a popup in an element of its own (a date picker) moves as the element\'s transition says', async () => {
     const page = await open();
     const looks = await page.evaluate(async () => {

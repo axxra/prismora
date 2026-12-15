@@ -86,7 +86,7 @@ async function settled(): Promise<void> {
 
 /**
  * Follow an app router's navigations by its own start and end events: while a page change is under way `<html>` has
- * `data-page-transition` (the page-change animation of the site sheet: main moves, the header and a side list stay)
+ * `data-page-transition` (the page-change animation of the site sheet: the page moves, the header and a side list stay)
  * and `data-busy` (the busy bar and dimming, after a short wait). Busy ends with the navigation; the transition
  * marker once the browser has finished the view transition's animations, however long the theme made them (their
  * own `finished`, never a duration read from CSS). Nothing animates where reduced motion is asked for. Returns a

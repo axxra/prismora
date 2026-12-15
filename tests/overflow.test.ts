@@ -81,6 +81,11 @@ const problems = (page: Page, selfTest = false) => page.evaluate((selfTest) => {
     if (again && (cy < 0 || cy > innerHeight)) { e.scrollIntoView({ block: 'center' }); return reaches(e, e.getBoundingClientRect(), false); }
     return [[cx - 21, cy], [cx + 21, cy], [cx, cy - 21], [cx, cy + 21]].every(([x, y]) => x! < 0 || x! > vw || y! < 0 || y! > innerHeight || within(at(x!, y!), e) || covered(at(x!, y!), e));
   };
+  // What reaches furthest past the screen, the hidden and the 1 px boxes this check skips included: what makes the page
+  // wider than the screen when nothing it checks is.
+  const widest = () => document.documentElement.scrollWidth <= vw + 1 ? '' : `; widest: ${[...document.querySelectorAll('body *')]
+    .map((x) => [x, x.getBoundingClientRect()] as const).filter(([, b]) => b.right > vw + 1).sort((a, b) => b[1].right - a[1].right).slice(0, 3)
+    .map(([x, b]) => { const s = getComputedStyle(x); return `${name(x)} ${Math.round(b.left)}..${Math.round(b.right)} ${s.position} ${s.display} ${s.visibility}`; }).join(', ')}`;
   for (const e of all(document.body)) {
     const r = e.getBoundingClientRect();
     if (r.width <= 1 || r.height <= 1) continue;
@@ -96,7 +101,7 @@ const problems = (page: Page, selfTest = false) => page.evaluate((selfTest) => {
       let swiped = false;
       for (let a = c && around(c.el); a && !swiped; a = around(a.el)) swiped = a.scrolls;
       if (r.right > (swiped ? box.right : Math.min(box.right, vw)) + 1 || r.left < (swiped ? box.left : Math.max(box.left, 0)) - 1) {
-        out.push(`${name(e)} [${Math.round(r.left)}..${Math.round(r.right)}] ${c ? `cut off by ${name(c.el)}` : `past the screen (layout ${vw}, inner ${innerWidth}, visual ${Math.round(visualViewport?.width ?? 0)}, page ${document.documentElement.scrollWidth})`}`);
+        out.push(`${name(e)} [${Math.round(r.left)}..${Math.round(r.right)}] ${c ? `cut off by ${name(c.el)}` : `past the screen (layout ${vw}, inner ${innerWidth}, visual ${Math.round(visualViewport?.width ?? 0)}, page ${document.documentElement.scrollWidth}${widest()})`}`);
       }
     }
     // Too small to touch: a control (not a link in a line of text, not one in a row that is swiped).

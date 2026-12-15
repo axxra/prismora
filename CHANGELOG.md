@@ -38,6 +38,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   (`data-busy`), the marker removed once the browser has finished the animations
   ([following a router](https://www.prismora.design/docs/transitions#router)). A menu item takes a note at its end
   (`.pm-menu-note`), for a version switcher.
+- The page change (`data-page-transition`) moves the window's picture of the page, not a picture of the whole
+  `main`: on a long page a browser took main's picture whole, which made Safari's page change slow and
+  memory-hungry and made Chrome give up on it ("Snapshot capture failed"). It looks the same; the header and a
+  side list still stay where they are.
 
 ### Parameters instead of presets
 - Corners, space, type, icons and motion are numbers you can set to any value, at build time or at runtime: the base

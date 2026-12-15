@@ -120,7 +120,7 @@ export function SiteChrome(props: { archive: boolean; bare: boolean }) {
       }
     });
 
-    // The router cross-fades between pages (view transitions): Prismora's page-change animation (main moves, the
+    // The router cross-fades between pages (view transitions): Prismora's page-change animation (the page moves, the
     // header and the page list stay) and its busy bar follow the router's own start and end events.
     onMount(() => followNavigation({
       start: 'fyrqo:navigate-start',
