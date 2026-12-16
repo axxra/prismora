@@ -151,6 +151,33 @@ describe('nothing sticks out on a phone or a tablet', () => {
     }, 600_000);
   }
 
+  // A window resized in place, not only the phone widths above: the header must fit at every width between them.
+  for (const layout of ['native', 'web'] as const) {
+    test(`the header fits at every width from 1024 down to 320 px, resized in place (${layout} phone layout)`, async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1024, height: 600 } });
+      const page = await ctx.newPage();
+      await page.goto(`http://localhost:${site.port}/docs`, { waitUntil: 'load' });
+      await hydrated(page).catch(() => {});
+      await updated(page); await settle(page);
+      await page.evaluate((m) => document.documentElement.setAttribute('mobile', m), layout);
+      const found: string[] = [];
+      for (let width = 1024; width >= 320; width -= 8) {
+        await page.setViewportSize({ width, height: 600 });
+        found.push(...await page.evaluate(() => new Promise<string[]>((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
+          const vw = document.documentElement.clientWidth;
+          const past = [...document.querySelectorAll('.site-header *')].filter((e) => {
+            const r = e.getBoundingClientRect();
+            return r.width > 0 && r.height > 0 && e.checkVisibility({ visibilityProperty: true }) && r.right > vw + 0.5;
+          });
+          const page = document.documentElement.scrollWidth > vw ? [`${vw}px: the page scrolls sideways (${document.documentElement.scrollWidth}px)`] : [];
+          done([...page, ...past.slice(0, 3).map((e) => `${vw}px: ${e.localName}.${String(e.className).split(' ')[0]} ends at ${Math.round(e.getBoundingClientRect().right)}`)]);
+        })))));
+      }
+      await ctx.close();
+      expect(found).toEqual([]);
+    }, 120_000);
+  }
+
   /** A docs page at its worst: contents collapsed above the article with a heading wider than the phone, headings with
    * their link, in a page that clips sideways (as a site's main often does). */
   const docs = `<main style="overflow-x: clip"><div class="pm-docs" style="--pm-docs-top: 0px">

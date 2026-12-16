@@ -223,8 +223,9 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 @media (width < 52rem) {
   .site-phone-only { display: inline-flex; }
 }
-/* The words beside the layout icons only where they fit next to the brand (both modes). */
-@media (width < 28rem) { .site-phone-only .site-seg-text { display: none; } }
+/* The words beside the layout icons only where they fit next to the brand (both modes). Measured: the web layout's bar
+   needs 31.2rem (499 px) with them, so 28rem let the page scroll sideways from 448 to 499 px. */
+@media (width < 33rem) { .site-phone-only .site-seg-text { display: none; } }
 /* Phones: the brand never shrinks under the buttons, and the bar never widens the page. The spacer's two gaps become
    one auto margin; buttons get a little smaller on small phones, and the smallest show the mark without the word. */
 @media (width < 52rem) {
