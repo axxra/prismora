@@ -3,7 +3,7 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
-## Unreleased
+## 0.10.0 (2026-12-16)
 
 ### One look, the theme's
 - Every element follows the theme's corner, border, type, focus and motion settings: corners take the surface,
@@ -438,7 +438,7 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   backdrop, as a `<dialog class="pm-drawer">` does. Before, it opened off the screen and transparent: the open rule
   only matched `[open]`.
 - `pm-command` follows a chosen item's `href` as a click on a link (`<a href>`), not with `location.assign()`, so a
-  client router (Fyrqo, Next, SvelteKit…) takes it without a full page load. Cancelling `pm-select` still keeps the
+  client router (Next, SvelteKit, Nuxt…) takes it without a full page load. Cancelling `pm-select` still keeps the
   page.
 - `pm-tabs` before it is defined (server-rendered, its script not run yet): the tabs stand in a row as the defined
   tab list draws them, so the panel below does not move when it starts, and every panel is shown as a block under
