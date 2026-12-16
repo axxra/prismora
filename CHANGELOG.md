@@ -6,8 +6,7 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 ## Unreleased
 
 ### Fixed
-- A `.pm-button` that is on (`aria-pressed="true"`) or the current one of a set (`aria-current`) stays pressed, as
-  while it is held, in its highlight fill: sunk in on neumorphic, tinted on every surface, for every variant and for
+- A `.pm-button` that is on (`aria-pressed="true"`) stays pressed, as while it is held, in its highlight fill: sunk in on neumorphic, tinted on every surface, for every variant and for
   icon buttons. `aria-pressed="false"` and a plain button look as before. For an on/off button with its own state, use
   `pm-toggle` (`pressed`, `pm-change`).
 - Site: the header's phone layout switch shows its words only where they fit (from 33rem): from 448 to 499 px the page

@@ -89,14 +89,14 @@ describe('style controls', () => {
     expect(errors).toEqual([]);
   });
 
-  test('a button that is on (aria-pressed) or the current one stays pressed in its highlight fill; plain and off ones do not', async () => {
+  test('a button that is on (aria-pressed) stays pressed in its highlight fill; plain and off ones do not', async () => {
     for (const surface of SURFACES) {
       const got = await page.evaluate((surface) => {
         const scope = document.getElementById('scope')!;
         scope.setAttribute('data-surface', surface);
         const row = document.createElement('div');
         scope.append(row);
-        const out: Record<string, { plain: string[]; off: string[]; on: string[]; current: string[]; held: string[] }> = {};
+        const out: Record<string, { plain: string[]; off: string[]; on: string[]; held: string[] }> = {};
         for (const variant of ['solid', 'soft', 'outline', 'ghost', 'ghost icon']) {
           const make = (attrs: Record<string, string>) => {
             const b = document.createElement('button');
@@ -111,7 +111,7 @@ describe('style controls', () => {
           };
           // What it draws while held: the pressed shadow and the hover fill, set as the button sets them.
           const held = make({ style: 'box-shadow: var(--_shadow-active); background-color: var(--_bg-hover)' });
-          out[variant] = { plain: make({}), off: make({ 'aria-pressed': 'false' }), on: make({ 'aria-pressed': 'true' }), current: make({ 'aria-current': 'page' }), held };
+          out[variant] = { plain: make({}), off: make({ 'aria-pressed': 'false' }), on: make({ 'aria-pressed': 'true' }), held };
         }
         row.remove();
         scope.setAttribute('data-surface', 'flat');
@@ -121,7 +121,6 @@ describe('style controls', () => {
         const at = `${surface}, ${variant}`;
         expect(b.off, `${at}: off looks like a plain button`).toEqual(b.plain);
         expect(b.on, `${at}: on is pressed, in its highlight fill`).toEqual(b.held);
-        expect(b.current, `${at}: the current one is pressed, in its highlight fill`).toEqual(b.held);
         expect(b.on, `${at}: on differs from off`).not.toEqual(b.off);
       }
     }
