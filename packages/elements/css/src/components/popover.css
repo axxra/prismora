@@ -115,7 +115,7 @@
   :where(.pm-menubar) {
     display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-0-5);
     padding: var(--pm-space-1); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); --_box: var(--pm-radius-control); border-radius: var(--_box); background: var(--pm-sf-image), var(--pm-sf-bg);
-    & > :where(*) { --pm-radius-control: max(0px, calc(var(--_box) - var(--pm-space-1) - var(--pm-border-width, 1px))); }
+    & > :where(*) { --pm-radius-control: max(min(var(--pm-radius-chip), var(--_box)), calc(var(--_box) - var(--pm-space-1) - var(--pm-border-width, 1px))); }
     & > :where(button) {
  padding: 0 var(--pm-space-3); border: 0;
       background: transparent; color: inherit; font: inherit; font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium);

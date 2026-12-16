@@ -71,7 +71,7 @@
     /* The box takes the control radius; what is inside it takes that less the space between them (concentric corners). */
     --_box: var(--pm-radius-control);
     border-radius: var(--_box);
-    & > * { --pm-radius-control: max(0px, calc(var(--_box) - var(--pm-space-1))); }
+    & > * { --pm-radius-control: max(min(var(--pm-radius-chip), var(--_box)), calc(var(--_box) - var(--pm-space-1))); }
     background: var(--pm-sf-well);
     box-shadow: var(--pm-sf-well-shadow);
     inline-size: fit-content;
@@ -157,7 +157,7 @@
       z-index: auto; /* under the tabs, which come after it */
       block-size: var(--_ind-h);
       border: 0;
-      border-radius: max(0px, calc(var(--_box) - var(--pm-space-1))); /* a tab's corner inside the box, as the tabs' own */
+      border-radius: max(min(var(--pm-radius-chip), var(--_box)), calc(var(--_box) - var(--pm-space-1))); /* a tab's corner inside the box, as the tabs' own */
       background: var(--pm-sf-raise-bg);
       outline: var(--pm-border-width, 1px) solid var(--pm-sf-border);
     }

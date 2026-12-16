@@ -235,11 +235,14 @@ describe('surface contract', () => {
   test('what is under the pointer rises on neumorphic', () => {
     // A hovered or highlighted row, option or button is drawn with the hover fill and --pm-sf-hover-shadow, so on
     // neumorphic it rises like a piece (and nothing changes on the other surfaces, where the token is `none`).
-    // A rule whose element already has a shadow of its own (a field-like button, a choice card) keeps that one.
+    // A rule whose element already has a shadow of its own (a field-like button, a choice card) keeps that one. An
+    // accordion heading is a row joined to the rows beside it, edge to edge in a rounded box: it has no corners of its
+    // own to rise with, so its fill alone marks the hover (as a table row's does).
+    const flatRow = (file: string, selector: string) => file.endsWith('accordion.css') && /&:hover\b/.test(selector);
     const found: string[] = [];
     for (const { file, text } of [...sources, ...site]) {
-      for (const rule of ownRules(text)) {
-        if (/background(?:-color)?:\s*var\(--pm-sf-hover\)/.test(rule) && !/box-shadow:/.test(rule)) found.push(`${file}: ${rule.trim().replace(/\s+/g, ' ').slice(0, 100)}`);
+      for (const { selector, body } of parseRules(text)) {
+        if (/background(?:-color)?:\s*var\(--pm-sf-hover\)/.test(body) && !/box-shadow:/.test(body) && !flatRow(file, selector)) found.push(`${file}: ${body.trim().replace(/\s+/g, ' ').slice(0, 100)}`);
       }
     }
     expect(found).toEqual([]);

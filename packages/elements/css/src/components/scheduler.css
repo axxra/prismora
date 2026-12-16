@@ -8,7 +8,7 @@
     & :where(.pm-scheduler-title) { margin: 0 auto 0 var(--pm-space-2); font-weight: var(--pm-font-weight-semibold); }
     & :where(.pm-scheduler-views) { display: inline-flex; padding: var(--pm-space-0-5); --_box: var(--pm-radius-control); border-radius: var(--_box); background: var(--pm-sf-well); }
     & :where(.pm-scheduler-views button) {
-      --pm-radius-control: max(0px, calc(var(--_box) - 2px));
+      --pm-radius-control: max(min(var(--pm-radius-chip), var(--_box)), calc(var(--_box) - 2px));
       min-block-size: calc((var(--pm-control-height-xs) + var(--pm-control-height-sm)) / 2); padding-inline: var(--pm-space-3); border: 0; background: none; color: var(--pm-color-fg-muted); font: inherit; font-size: var(--pm-font-size-sm);
       &:where([aria-pressed="true"]) { background: var(--pm-sf-raise-bg); color: var(--pm-color-fg); }
     }

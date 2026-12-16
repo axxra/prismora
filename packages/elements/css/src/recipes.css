@@ -121,8 +121,9 @@
   @media (hover: hover) { :where(.pm-dt-btn):hover { box-shadow: var(--pm-sf-control-shadow); } }
   :where(:where(.pm-menu) :where([role="menuitem"][aria-expanded="true"])) { box-shadow: var(--pm-sf-hover-shadow); }
   :where(.pm-option)[data-active] { box-shadow: var(--pm-sf-hover-shadow); }
-  @media (hover: hover) { :where(:where(.pm-table):where([data-hover]):not(:where([data-scrolling]) *) :where(tbody tr:hover),
-    :is(:where(.pm-accordion-item) > summary):hover, :is(:where(.pm-menu) :where([role^="menuitem"],
+  /* A table row and an accordion heading are not here: they run edge to edge in a rounded box and have no corners of
+     their own, so risen they were square blocks whose shadow fell past the box's edge. Their fill marks the hover. */
+  @media (hover: hover) { :where(:is(:where(.pm-menu) :where([role^="menuitem"],
     .pm-menu-item)):is(:hover, :focus-visible), :is(:where(.pm-menubar) > :where(button)):is(:hover,
     [aria-expanded="true"]), :is(:where(.pm-popover.pm-mega) :where(.pm-mega-group a)):is(:hover, :focus-visible),
     :where(.pm-page-btn, .pm-pagination > .pm-page):hover:not(:disabled, [aria-current="page"]),
@@ -315,8 +316,8 @@
   :where(.pm-progress)::-webkit-progress-value { border-radius: var(--pm-radius-control); }
   :where(.pm-slider)::-webkit-slider-runnable-track { border-radius: var(--pm-radius-control); }
   /* Inside a control, a part takes the control's corner less the space around it (concentric corners). */
-  :where(.pm-switch)::before { border-radius: max(0px, calc(var(--pm-radius-control) - var(--_pad))); }
-  :is(:where(.pm-code) :where(.pm-code-switch)) > :where(button) { border-radius: max(0px, calc(var(--pm-radius-control) - var(--pm-space-0-5))); }
+  :where(.pm-switch)::before { border-radius: max(min(var(--pm-radius-chip), var(--pm-radius-control)), calc(var(--pm-radius-control) - var(--_pad))); }
+  :is(:where(.pm-code) :where(.pm-code-switch)) > :where(button) { border-radius: max(min(var(--pm-radius-chip), var(--pm-radius-control)), calc(var(--pm-radius-control) - var(--pm-space-0-5))); }
 
   /* ---------- Type: the size of text, by its role (caption, small, body, lead, title) ---------- */
   :where(:is(:where(.pm-be-doc) :where(pre)) :where(code),

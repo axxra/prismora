@@ -22,7 +22,7 @@ export const ROLES = {
     '.pm-collapsible-trigger', '.pm-site-nav a', '.pm-tree-row', '.pm-composer', '.pm-editor-box', '.pm-be', '.pm-signature',
     '.pm-menu [role="menuitem"]', '.pm-menu [role="menuitemcheckbox"]', '.pm-menu [role="menuitemradio"]',
   ].join(', '),
-  /** A part inside a control's box (a segment, a pill tab, a toolbar button): the box's radius less the space around it. */
+  /** A part inside a control's box (a segment, a pill tab, a toolbar button): the box's radius less the space around it, never under the chip radius. */
   inner: ['.pm-segment', '.pm-tablist[data-variant="pills"] [role="tab"]', '.pm-tablist[data-variant="pills"] pm-tab', '.pm-toolbar > .pm-button', '.pm-menubar > button'].join(', '),
   /** Keys, small tags, tooltips, inline code: `--pm-radius-chip`. Badges are pills by design. */
   chip: ['.pm-kbd', 'kbd', '.pm-tag', '.pm-tooltip', '.pm-stat-delta', '.pm-chart-tip', 'code:not(pre code, .pm-shell-command code)'].join(', '),
@@ -180,7 +180,10 @@ export function collect(roles: Record<Role, string>): { parts: Part[]; tokens: T
         while (node && !node.matches('.pm-segmented, .pm-tablist, .pm-toolbar, .pm-menubar, .pm-scheduler-views')) node = node.assignedSlot ?? node.parentElement ?? hostOf(node);
         if (node) {
           const b = getComputedStyle(node);
-          part.extra = Math.max(0, corner(b) - px(b.paddingInlineStart) - px(b.borderInlineStartWidth));
+          // Concentric with its box, and never under the theme's chip corner (or the box's own, if that is smaller):
+          // a 4 px inset in an 8 px box would leave a 3 px corner, square beside every other control.
+          const box = corner(b);
+          part.extra = Math.max(Math.min(radiusAt(el, 'chip'), box), box - px(b.paddingInlineStart) - px(b.borderInlineStartWidth));
         }
       }
       parts.push(part);

@@ -92,7 +92,7 @@ function check(p: Part): string | undefined {
     // A control's corner can be fully round (a pill button, an icon button); never anything else.
     case 'control': return one(p.value) || p.value >= FULL ? undefined : `corner ${p.value}px, not the control's ${list}px or round`;
     // Less than its box allows is fine (a pill box holds round segments); more would stick out of the box's corner.
-    case 'inner': return p.extra === undefined || p.value <= p.extra + 0.5 || p.value >= FULL ? undefined : `corner ${p.value}px, more than its box allows (${p.extra}px)`;
+    case 'inner': return p.extra === undefined || Math.abs(p.value - p.extra) <= 0.5 || p.value >= FULL ? undefined : `corner ${p.value}px, not ${p.extra}px (its box's corner less the space around it, at least the chip corner)`;
     case 'chip': return one(p.value) || p.value >= FULL ? undefined : `corner ${p.value}px, not the chip's ${list}px`;
     case 'label':
     case 'heading': {

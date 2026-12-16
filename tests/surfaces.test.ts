@@ -16,7 +16,7 @@ import { PATTERNS } from '../packages/elements/src/patterns';
 import { SURFACES, surfaceTokens } from '../packages/elements/src/theme/surfaces';
 import { SITE_SURFACE, SITE_THEME } from '../apps/site/src/lib/themes';
 import { buildThemeCss } from '../packages/elements/src/theme';
-import { BROWSER, collectGarbage, elementsDefined, hydrated, launch, serve } from './serve';
+import { BROWSER, collectGarbage, elementsDefined, eventually, hydrated, launch, serve } from './serve';
 import { SITE_BUILD } from '../tools/browser';
 
 setDefaultTimeout(30_000);
@@ -334,6 +334,35 @@ describe('surfaces', () => {
     await page.waitForFunction(() => !document.querySelector(':not(:defined)'));
     const bar = await page.locator('pm-app-bar').first().evaluate((el) => getComputedStyle(el).clipPath);
     expect(bar).toMatch(/^inset\(0(px)? 0(px)? -?\d/);
+    await ctx.close();
+  });
+
+  test('a row joined to the rows beside it changes its fill on hover and does not rise: accordion heading, table row', async () => {
+    // Such a row runs edge to edge in a clipped, rounded box and has no corners of its own: risen, it was a square
+    // block whose shadow fell past the box's rounded edge.
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+    const page = await ctx.newPage();
+    await page.goto(`${base}/components/accordion/preview?mode=light&surface=neumorphic`);
+    await page.waitForFunction(() => !document.querySelector(':not(:defined)'));
+    const item = page.locator('pm-accordion-item').nth(1);
+    await item.scrollIntoViewIfNeeded();
+    const summary = () => item.evaluate((el) => {
+      const s = el.shadowRoot!.querySelector('summary')!;
+      const cs = getComputedStyle(s);
+      return { shadow: cs.boxShadow, fill: cs.backgroundColor };
+    });
+    const before = await summary();
+    await item.locator('[slot="heading"], :scope').first().hover();
+    // The hover has taken when the fill changes (a state transition runs); then the shadow is read.
+    await eventually(async () => expect((await summary()).fill).not.toBe(before.fill));
+    expect((await summary()).shadow).toBe('none');
+    await page.goto(`${base}/components/table/preview?mode=light&surface=neumorphic`);
+    await page.waitForFunction(() => !document.querySelector(':not(:defined)'));
+    const row = page.locator('pm-table').first().locator('tbody tr').nth(1);
+    const rowFill = await row.evaluate((r) => getComputedStyle(r).backgroundColor);
+    await row.hover();
+    await eventually(async () => expect(await row.evaluate((r) => getComputedStyle(r).backgroundColor)).not.toBe(rowFill));
+    expect(await row.evaluate((r) => getComputedStyle(r).boxShadow)).toBe('none');
     await ctx.close();
   });
 

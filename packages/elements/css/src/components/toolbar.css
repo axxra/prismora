@@ -13,7 +13,7 @@
     /* The box takes the control radius; what is inside it takes that less the space between them (concentric corners). */
     --_box: var(--pm-radius-control);
     border-radius: var(--_box);
-    & > * { --pm-radius-control: max(0px, calc(var(--_box) - var(--pm-space-1) - var(--pm-border-width, 1px))); }
+    & > * { --pm-radius-control: max(min(var(--pm-radius-chip), var(--_box)), calc(var(--_box) - var(--pm-space-1) - var(--pm-border-width, 1px))); }
     background: var(--pm-sf-bg);
     box-shadow: var(--pm-sf-shadow);
     & > :where(*) { flex: none; }

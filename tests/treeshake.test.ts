@@ -66,7 +66,8 @@ const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[]
   { entry: 'vue-input', keep: ['input'], maxGzipKB: 14.7 }, // +0.1 for shared.ts, +0.1 for Enter submission (see elements-input), +0.1 for borders that read --pm-border-width
   // Unreleased: as elements-button. Measured: 13.21 KB before, 12.84 after.
   // +0.02 (Unreleased): a switch's size scales the app's --pm-switch-width and -height. Measured: 13.167 KB.
-  { entry: 'svelte-switch', keep: ['switch'], maxGzipKB: 13.17 },
+  // 0.11.1: the switch's knob corner is never under the chip corner. Measured: 13.175 KB.
+  { entry: 'svelte-switch', keep: ['switch'], maxGzipKB: 13.18 },
   // Composite components bring exactly the parts they render.
   // Advanced table: search, filters, multi-sort, frozen/resizable/reorderable columns, header groups, pinned rows,
   // merged cells, grouping, detail rows, editing, aggregates, CSV, keyboard grid. Use <pm-table> (below) when you need none of it.
