@@ -14,6 +14,8 @@ export const SITE_THEME: ThemeConfig = {
   secondary: '#ec4899',
   harmony: 'analogous',
   surface: SITE_SURFACE,
+  // Corners: 15 px for cards, panels, overlays and controls; chips (keys, inline code) half that.
+  radius: { base: 15, surface: 1, control: 1, chip: 0.5 },
   // Where you are, pressed in as a key that is on: the neumorphic surface's press (the fill alone on a surface a
   // visitor picks that draws none).
   currentMark: 'pressed',

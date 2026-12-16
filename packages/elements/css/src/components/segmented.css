@@ -13,7 +13,7 @@
     /* The box takes the control radius; what is inside it takes that less the space between them (concentric corners). */
     --_box: var(--pm-radius-control);
     border-radius: var(--_box);
-    & > * { --pm-radius-control: max(0px, calc(var(--_box) - var(--_inset))); }
+    & > * { --pm-radius-control: max(min(var(--pm-radius-chip), var(--_box)), calc(var(--_box) - var(--_inset))); }
     background: var(--pm-sf-well);
     box-shadow: var(--pm-sf-well-shadow);
     isolation: isolate;
@@ -87,7 +87,7 @@
   }
   :where(.pm-segmented[data-indicator], .pm-segmented[data-animated])::before {
     z-index: -1; /* the row isolates: under the segments, over its own background */
-    border-radius: max(0px, calc(var(--_box) - var(--_inset)));
+    border-radius: max(min(var(--pm-radius-chip), var(--_box)), calc(var(--_box) - var(--_inset)));
     background: var(--pm-sf-raise-bg);
     box-shadow: var(--pm-sf-raise), 0 0 0 var(--pm-border-width, 1px) var(--pm-sf-border);
     pointer-events: none;

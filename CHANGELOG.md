@@ -3,6 +3,16 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## Unreleased
+
+### Fixed
+- Hover on a table row or an accordion heading changes the fill and no longer raises the row. On the neumorphic
+  surface the raised row was a square block whose shadow fell past the rounded edge of its table or accordion.
+- A part inside a well (a segment, a tab among pills, a menubar or toolbar button, the switch's knob, the code
+  block's language switch) keeps a rounded corner: its well's corner less the space around it, never under the chip
+  corner. With the default 8 px radius it was 3 px, nearly square beside every other control. A theme with square
+  corners keeps square parts.
+
 ## 0.11.0 (2026-12-16)
 
 ### Added

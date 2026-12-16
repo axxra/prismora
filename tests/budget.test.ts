@@ -164,7 +164,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // scaling --pm-check-size, --pm-dialog-width and --pm-switch-width) instead of setting it. Measured: 56.3 KB.
   // +0.3 (Unreleased): a row that swipes (pm-scroll-area orientation="horizontal"): its side arrows, the rules that
   // keep its content on one row, `when` turning it off, and the row before the script runs. Measured: 56.6 KB.
-  ['packages/elements/css/dist/prismora.css', 56.6],
+  // +0.1 (0.11.1): a corner inside a well is never under the chip corner (max(min(chip, box), box − inset)), in ten
+  // rules. Measured: 56.7 KB.
+  ['packages/elements/css/dist/prismora.css', 56.7],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -317,7 +319,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // page when per-view is not set (a resize observer). Measured: 262.9 KB.
   // +0.6 (Unreleased): the same CSS as prismora.css above, and pm-scroll-area's `arrows` and `when` (a media query
   // it follows, and the arrow buttons). Measured: 263.5 KB.
-  ['packages/elements/dist/prismora.standalone.js', 263.5],
+  // +0.1 (0.11.1): the inner-corner floor in the element sheets, as prismora.css above. Measured: 263.6 KB.
+  ['packages/elements/dist/prismora.standalone.js', 263.6],
   // The theme controller without a bundler (dist/theme/browser.js): what a page that saves a visitor's choices loads.
   // -0.3 (Unreleased): it reads the parameters' numbers (theme/params.ts), not their labels and descriptions.
   // Measured: 4.01 KB before, 3.73 after.
