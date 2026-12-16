@@ -4109,6 +4109,8 @@ describe('components', () => {
   });
 
   test('notification center: unread badge, grouped list, read on choose, mark all, keys, empty state', async () => {
+    // Its items dated today as the list opens (the fixture may have loaded before midnight).
+    await page.evaluate(() => { const w = window as unknown as { ncItems: () => unknown[] }; (document.getElementById('nc') as HTMLElement & { notifications: unknown[] }).notifications = w.ncItems(); });
     const trigger = page.locator('#nc [part="trigger"]');
     expect(await trigger.getAttribute('aria-label')).toBe('Notifications, 2 unread');
     // The bell is drawn (its paths are SVG elements, with a size).

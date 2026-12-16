@@ -56,6 +56,12 @@ const draw = (html: string, tag: string, name: string, prop: string, attr: strin
     await Promise.all(all(stage).map((el) => (el as unknown as { updateComplete?: Promise<unknown> }).updateComplete));
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   }
+  // Every picture has arrived (or failed) first: one that arrived after the loops were stopped started its fade then,
+  // and was read part way (seen on CI: pm-image at 0.80 with the attribute, 0.58 with the theme).
+  const pictures = all(stage).filter((el): el is HTMLImageElement => el instanceof HTMLImageElement);
+  await Promise.race([Promise.all(pictures.map((img) => (img.complete ? null : new Promise((r) => { img.addEventListener('load', r, { once: true }); img.addEventListener('error', r, { once: true }); })))), new Promise((r) => setTimeout(r, 5000))]);
+  await Promise.all(all(stage).map((el) => (el as unknown as { updateComplete?: Promise<unknown> }).updateComplete));
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   // A loop (a picture's loading pulse) is read at its start; what fades in as it arrives is read once it is there.
   for (const a of document.getAnimations()) if (!Number.isFinite(a.effect?.getComputedTiming().endTime)) { a.pause(); a.currentTime = 0; }
   await Promise.race([Promise.all(document.getAnimations().filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime)).map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 2000))]);
