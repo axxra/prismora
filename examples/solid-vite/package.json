@@ -12,7 +12,7 @@
     "@prismora/elements": "workspace:*",
     "@prismora/fonts": "workspace:*",
     "@prismora/icons": "workspace:*",
-    "solid-js": "^1.9.0"
+    "solid-js": "^1.9.21"
   },
   "devDependencies": { "@prismora/cli": "workspace:*", "typescript": "^7.0.2", "vite": "^8", "vite-plugin-solid": "^2.11.0" }
 }
