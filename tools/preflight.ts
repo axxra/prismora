@@ -92,6 +92,8 @@ export const runs = (text: string): string[] => [...text.matchAll(/^\s+(?:- )?ru
  */
 /** CI's browser-job suites that need no browser (they measure the build's files): the plain preflight runs them. */
 export const SIZE_SUITES = ['budget', 'treeshake'];
+/** A size suite's plain step: what it measures does not depend on the browser engine. */
+const sizeStep = (name: string): Step => ({ name: `size-${name}`, cmd: ['bun', 'test', `tests/${name}.test.ts`], ci: 'bun test tests/${{ matrix.suite }}.test.ts' });
 
 export const JOBS: Record<string, string> = { check: '', browser: '--browser', engines: '--engines' };
 
@@ -177,7 +179,7 @@ export function plan(options: Options, ci: string): Step[] {
     { name: 'pack', cmd: ['bun', 'run', 'pack'] },
     // Size budgets read the build's files and need no browser: CI runs them in its browser job, and a change that only
     // grew a bundle passed here and failed there. They run in the plain preflight, before every push.
-    ...SIZE_SUITES.map((name) => ({ name: `size-${name}`, cmd: ['bun', 'test', `tests/${name}.test.ts`], ci: 'bun test tests/${{ matrix.suite }}.test.ts' })),
+    ...SIZE_SUITES.map(sizeStep),
   ];
   const steps = options.check === false ? all.filter((s) => s.name === 'install' || s.name === 'build') : all;
 
@@ -193,7 +195,16 @@ export function plan(options: Options, ci: string): Step[] {
   });
   const engines = options.engines ? matrix(job(ci, 'engines'), 'browser').filter((b) => !options.engines?.length || options.engines.includes(b)) : [];
   if (options.browser || engines.length) steps.push({ name: 'build-apps', cmd: ['bun', 'run', 'build:apps'] });
-  if (options.browser) for (const name of chosen(matrix(job(ci, 'browser'), 'suite'))) if (!SIZE_SUITES.includes(name)) steps.push(suite(name));
+  if (options.browser) {
+    for (const name of chosen(matrix(job(ci, 'browser'), 'suite'))) {
+      // A size suite is a plain step (size-<name>). Named on its own (CI's matrix job runs one suite with --no-check),
+      // it is that step, unless the plain steps already have it.
+      if (!SIZE_SUITES.includes(name)) steps.push(suite(name));
+      else if (options.suites.includes(name) && !steps.some((s) => s.name === `size-${name}`)) {
+        steps.push(sizeStep(name));
+      }
+    }
+  }
   for (const engine of engines) for (const name of chosen(matrix(job(ci, 'engines'), 'suite'))) steps.push(suite(name, engine));
 
   if (options.codeql) steps.push({ name: 'codeql', cmd: ['bun', 'tools/codeql.ts'], ...(findCli() ? {} : { skip: HOW_TO_INSTALL }) });
