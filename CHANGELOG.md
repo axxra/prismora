@@ -5,6 +5,13 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 
 ## Unreleased
 
+### Added
+- `currentMark: 'pressed'` (and `data-current-mark="pressed"`): where you are is drawn as a key that is on: the soft
+  fill, pressed in by the surface (`--pm-sf-line-press`): sunk in on neumorphic, the fill alone on a surface that
+  draws no press. Every element that marks where you are draws it: the table of contents, side and top navs, the tab
+  bar, tabs, the site header nav, menus of places, list and tree selection. The other marks draw as before, and a theme
+  built before this release draws as it did. The site uses it.
+
 ### Fixed
 - A `.pm-button` that is on (`aria-pressed="true"`) stays pressed, as while it is held, in its highlight fill: sunk in on neumorphic, tinted on every surface, for every variant and for
   icon buttons. `aria-pressed="false"` and a plain button look as before. For an on/off button with its own state, use

@@ -127,7 +127,8 @@ describe('tree-shaking (Vite production builds)', () => {
     // the transition sheet, so it moves without prismora.css. Measured: 5.61 KB before, 7.41 with them.
     // Unreleased: element sheets that leave the layer order to the foundation and carry no comments, the transition part loaded with the element (a lazy import() made Bun write a preload table into every app entry that reached it, which cost more than it saved). Measured with everything counted: 7.08 KB before, 7.00 after.
     // +0.01 (Unreleased): the shared keyframes the transition sheet names now come from motion.css. Measured: 7.001 KB.
-    expect(out.toast!.gzip / 1024).toBeLessThanOrEqual(7.05); // +0.1 for shared.ts: toasts, ids and phone mode are page-wide across copies
+    // +0.02 (Unreleased): the button sheet's pressed rule (aria-pressed="true"), which the toast's action buttons carry. CI measured 7.059 KB.
+    expect(out.toast!.gzip / 1024).toBeLessThanOrEqual(7.07); // +0.1 for shared.ts: toasts, ids and phone mode are page-wide across copies
   });
 
   test('importing one icon ships one icon', () => {

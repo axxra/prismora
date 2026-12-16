@@ -14,6 +14,9 @@ export const SITE_THEME: ThemeConfig = {
   secondary: '#ec4899',
   harmony: 'analogous',
   surface: SITE_SURFACE,
+  // Where you are, pressed in as a key that is on: the neumorphic surface's press (the fill alone on a surface a
+  // visitor picks that draws none).
+  currentMark: 'pressed',
   themes: {
     ocean: { seed: '#0ea5e9', harmony: 'analogous' },
     sunset: { seed: '#f97316', harmony: 'analogous', secondary: '#e11d48' },

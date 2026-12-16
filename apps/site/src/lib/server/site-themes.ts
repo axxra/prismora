@@ -17,7 +17,10 @@ const SURFACE_LINES = new Set([`--pm-surface: ${SITE_SURFACE};`, ...surfaceDecla
 
 /**
  * The site's root theme is the stock one, which @prismora/elements/css already declares on `:root`. A declaration said there
- * with the same value is dropped here; one that differs (a changed seed) stays.
+ * with the same value is dropped here; one that differs (a changed seed, the way where you are is marked) stays, on
+ * `html:root`: more specific than the stock `:root`, which loads after this sheet and would otherwise win, and less
+ * than every `:root[data-…]` choice (a visitor's surface, a section's mark, a showcase theme). Its forced-colours
+ * block takes the same selector, so in forced colours the system colours still win.
  *
  * The site's default surface is not the stock one. Its tokens are declared where no surface is chosen
  * (`:root:not([data-surface])`): that is more specific than the stock `:root`, whichever stylesheet loads first, and
@@ -31,19 +34,19 @@ function withoutStock(css: string): string {
     const kept = body.split('\n').filter((line) => !same.has(squeeze(line).replace(/;$/, '')));
     const surface = kept.filter((line) => SURFACE_LINES.has(squeeze(line)));
     const other = kept.filter((line) => !SURFACE_LINES.has(squeeze(line)));
-    return (other.length ? `:root {\n${other.join('\n')}\n}\n` : '') + (surface.length ? `:root:not([data-surface]) {\n${surface.join('\n')}\n}\n` : '');
-  });
+    return (other.length ? `html:root {\n${other.join('\n')}\n}\n` : '') + (surface.length ? `:root:not([data-surface]) {\n${surface.join('\n')}\n}\n` : '');
+  }).replace(/(@media \(forced-colors: active\) \{\s*):root, \[data-theme\] \{/, '$1html:root, [data-theme] {');
 }
 
 /**
  * Showcase themes (the default theme ships in @prismora/elements/css).
  * `data-theme="default"` re-scopes a subtree to the stock theme's colours: component demos stay independent of the
- * theme a visitor picked for the site. It is drawn on the site's surface, like the showcase themes, so a demo that
- * names no surface has the one around it.
+ * theme a visitor picked for the site. It is drawn on the site's surface and marks where you are the site's way, like
+ * the showcase themes, so a demo that names neither has the ones around it.
  */
 export const SITE_THEMES_CSS = (
   withoutStock(buildThemeCss(SITE_THEME, { includeSurfaces: false })) +
-  buildThemeCss({ ...DEFAULT_THEME, surface: SITE_SURFACE }, { includeSurfaces: false, selector: ':root[data-theme="default"], [data-theme="default"]' })
+  buildThemeCss({ ...DEFAULT_THEME, surface: SITE_SURFACE, currentMark: SITE_THEME.currentMark }, { includeSurfaces: false, selector: ':root[data-theme="default"], [data-theme="default"]' })
 ).replace(/^\s+/gm, '');
 
 export const SITE_THEMES_FILE = `${createHash('sha256').update(SITE_THEMES_CSS).digest('hex').slice(0, 12)}.css`;
