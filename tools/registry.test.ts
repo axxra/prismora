@@ -31,7 +31,8 @@ describe('registry', () => {
       writeFileSync(file, format(reg));
       expect(check(file).exitCode).toBe(0);
     } finally { rmSync(dir, { recursive: true, force: true }); }
-  });
+    // Two runs over the whole tree: 1.1 s each here, about 2.5 s each on a CI runner, so the 5 s default cut it off.
+  }, 30_000);
 
   test('every file of the work tree is in it, in an area; one that no area takes fails', () => {
     expect(Object.keys(reg.files).sort()).toEqual(listFiles(ROOT));
