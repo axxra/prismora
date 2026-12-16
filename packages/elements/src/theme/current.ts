@@ -6,19 +6,24 @@
  * - `track`: a line runs along the list (beside a column, under a row) and a heavier bar on it marks the current item;
  * - `bar`: only the bar, beside or under the current item;
  * - `soft`: a soft fill of the tone behind the current item;
- * - `pill`: the current item raised as a pill, as a chosen segment is.
+ * - `pill`: the current item raised as a pill, as a chosen segment is;
+ * - `pressed`: the soft fill, and the current item pressed in as a key that is on (the surface's `--pm-sf-line-press`:
+ *   sunk in on neumorphic, the fill alone where a surface draws no press).
  *
  * The tokens are switches (0 or 1) and the widths worked out from them; colours are the element's tone, mixed where
- * the element is (a tone set on a nav colours its mark).
+ * the element is (a tone set on a nav colours its mark). `press` is a switch an element reads in its own place, as
+ * `var(--pm-current-press) var(--pm-sf-line-press)` with the edge as the fallback: the surface's press is the one where
+ * the element is, and a theme without the switch draws as before.
  */
 export const CURRENT_MARKS = {
-  track: { bar: 1, track: 1, fill: 0, raise: 0 },
-  bar: { bar: 1, track: 0, fill: 0, raise: 0 },
-  soft: { bar: 0, track: 0, fill: 1, raise: 0 },
-  pill: { bar: 0, track: 0, fill: 0, raise: 1 },
+  track: { bar: 1, track: 1, fill: 0, raise: 0, press: 0 },
+  bar: { bar: 1, track: 0, fill: 0, raise: 0, press: 0 },
+  soft: { bar: 0, track: 0, fill: 1, raise: 0, press: 0 },
+  pill: { bar: 0, track: 0, fill: 0, raise: 1, press: 0 },
+  pressed: { bar: 0, track: 0, fill: 1, raise: 0, press: 1 },
 } as const;
 
-/** A way of marking the current item: `track`, `bar`, `soft` or `pill`. */
+/** A way of marking the current item: `track`, `bar`, `soft`, `pill` or `pressed`. */
 export type CurrentMark = keyof typeof CURRENT_MARKS;
 /** Every way, in the order a picker shows them. */
 export const CURRENT_MARK_NAMES = Object.keys(CURRENT_MARKS) as CurrentMark[];
@@ -40,7 +45,11 @@ export function currentColorDeclarations(): string[] {
 /** The switches of one way of marking. */
 export function currentSwitchDeclarations(mark: CurrentMark = DEFAULT_CURRENT_MARK): string[] {
   const m = CURRENT_MARKS[mark];
-  return [`--pm-current-bar: ${m.bar};`, `--pm-current-track: ${m.track};`, `--pm-current-fill: ${m.fill};`, `--pm-current-raise: ${m.raise};`];
+  return [
+    `--pm-current-bar: ${m.bar};`, `--pm-current-track: ${m.track};`, `--pm-current-fill: ${m.fill};`, `--pm-current-raise: ${m.raise};`,
+    // On: empty, so what follows it is used. Off: the guaranteed-invalid value, so the element's fallback is.
+    `--pm-current-press:${m.press ? ' ' : ' initial'};`,
+  ];
 }
 
 /**

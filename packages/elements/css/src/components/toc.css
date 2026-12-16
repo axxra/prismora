@@ -14,7 +14,7 @@
       padding-inline: var(--pm-space-3) var(--pm-space-2); color: var(--pm-color-fg-muted); text-decoration: none;
       @media (hover: hover) { &:hover { color: var(--pm-color-fg); } }
       &[aria-current] {
-        background-color: var(--pm-current-bg); box-shadow: inset 0 0 0 var(--pm-current-edge-width, 0px) var(--pm-sf-border);
+        background-color: var(--pm-current-bg); --_press: var(--pm-current-press) var(--pm-sf-line-press); box-shadow: var(--_press, inset 0 0 0 var(--pm-current-edge-width, 0px) var(--pm-sf-border));
         color: var(--pm-current-fg); font-weight: var(--pm-font-weight-medium);
         /* The bar: on the track, as wide as the mark (over the track's line). */
         &::before {
@@ -42,7 +42,7 @@
       block-size: var(--_ind-h); translate: 0 var(--_ind-y);
       border-radius: calc(var(--_fill) * var(--pm-radius-control));
       background: color-mix(in oklab, var(--pm-current-mark) calc(var(--pm-current-bar, 1) * 100%), var(--pm-current-bg));
-      box-shadow: inset 0 0 0 var(--pm-current-edge-width, 0px) var(--pm-sf-border);
+      --_press: var(--pm-current-press) var(--pm-sf-line-press); box-shadow: var(--_press, inset 0 0 0 var(--pm-current-edge-width, 0px) var(--pm-sf-border));
       pointer-events: none;
       transition: var(--pm-transition-indicator);
     }

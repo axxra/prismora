@@ -148,6 +148,7 @@
     --pm-current-track: 1;
     --pm-current-fill: 0;
     --pm-current-raise: 0;
+    --pm-current-press: initial;
     --pm-current-mark-width: calc(var(--pm-current-bar) * var(--pm-border-width-strong));
     --pm-current-track-width: calc(var(--pm-current-track) * var(--pm-border-width, 1px));
     --pm-current-edge-width: calc(var(--pm-current-raise) * var(--pm-border-width, 1px));
@@ -787,10 +788,11 @@
   :root[data-font="grotesk"], [data-font="grotesk"] { --pm-font-sans: 'DM Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-display: 'Space Grotesk Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-serif: 'Lora Variable', ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, Cambria, 'Times New Roman', serif; --pm-font-mono: 'Fira Code Variable', ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace; --pm-font-body: var(--pm-font-sans); }
   :root[data-font="friendly"], [data-font="friendly"] { --pm-font-sans: 'Nunito Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-display: 'Nunito Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-serif: 'Lora Variable', ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, Cambria, 'Times New Roman', serif; --pm-font-mono: 'Fira Code Variable', ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace; --pm-font-body: var(--pm-font-sans); }
   :root[data-font="editorial"], [data-font="editorial"] { --pm-font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-display: 'Fraunces Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-serif: 'Source Serif 4 Variable', ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, Cambria, 'Times New Roman', serif; --pm-font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace; --pm-font-body: var(--pm-font-serif); }
-  :root[data-current-mark="track"], [data-current-mark="track"] { --pm-current-bar: 1; --pm-current-track: 1; --pm-current-fill: 0; --pm-current-raise: 0; }
-  :root[data-current-mark="bar"], [data-current-mark="bar"] { --pm-current-bar: 1; --pm-current-track: 0; --pm-current-fill: 0; --pm-current-raise: 0; }
-  :root[data-current-mark="soft"], [data-current-mark="soft"] { --pm-current-bar: 0; --pm-current-track: 0; --pm-current-fill: 1; --pm-current-raise: 0; }
-  :root[data-current-mark="pill"], [data-current-mark="pill"] { --pm-current-bar: 0; --pm-current-track: 0; --pm-current-fill: 0; --pm-current-raise: 1; }
+  :root[data-current-mark="track"], [data-current-mark="track"] { --pm-current-bar: 1; --pm-current-track: 1; --pm-current-fill: 0; --pm-current-raise: 0; --pm-current-press: initial; }
+  :root[data-current-mark="bar"], [data-current-mark="bar"] { --pm-current-bar: 1; --pm-current-track: 0; --pm-current-fill: 0; --pm-current-raise: 0; --pm-current-press: initial; }
+  :root[data-current-mark="soft"], [data-current-mark="soft"] { --pm-current-bar: 0; --pm-current-track: 0; --pm-current-fill: 1; --pm-current-raise: 0; --pm-current-press: initial; }
+  :root[data-current-mark="pill"], [data-current-mark="pill"] { --pm-current-bar: 0; --pm-current-track: 0; --pm-current-fill: 0; --pm-current-raise: 1; --pm-current-press: initial; }
+  :root[data-current-mark="pressed"], [data-current-mark="pressed"] { --pm-current-bar: 0; --pm-current-track: 0; --pm-current-fill: 1; --pm-current-raise: 0; --pm-current-press: ; }
   :root[data-current-mark], [data-current-mark] { --pm-current-mark-width: calc(var(--pm-current-bar) * var(--pm-border-width-strong)); --pm-current-track-width: calc(var(--pm-current-track) * var(--pm-border-width, 1px)); --pm-current-edge-width: calc(var(--pm-current-raise) * var(--pm-border-width, 1px)); --pm-current-fg: var(--pm-tone-text); --pm-current-mark: var(--pm-tone-solid); --pm-current-bg: color-mix(in oklab, color-mix(in oklab, var(--pm-sf-raise-bg) calc(var(--pm-current-raise) * 100%), var(--pm-tone-soft)) calc((var(--pm-current-fill) + var(--pm-current-raise)) * 100%), transparent); }
   :root[data-font], [data-font] { font-family: var(--pm-font-sans); }
   @media (prefers-reduced-motion: reduce) { :root:not([data-motion]) { --pm-motion-scale: 0.5; --pm-motion-moves: 0; } }

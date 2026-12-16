@@ -17,7 +17,7 @@
     @media (hover: hover) { &:hover { background: var(--pm-sf-hover); } }
     /* The chosen item (an open file, a folder shown beside): marked the theme's way (theme/current.ts). */
     &[aria-selected="true"], &[data-selected] {
-      position: relative; background-color: var(--pm-current-bg); box-shadow: inset 0 0 0 var(--pm-current-edge-width, 0px) var(--pm-sf-border); color: var(--pm-current-fg); font-weight: var(--pm-font-weight-medium);
+      position: relative; background-color: var(--pm-current-bg); --_press: var(--pm-current-press) var(--pm-sf-line-press); box-shadow: var(--_press, inset 0 0 0 var(--pm-current-edge-width, 0px) var(--pm-sf-border)); color: var(--pm-current-fg); font-weight: var(--pm-font-weight-medium);
       /* The bar: straight at its start, clear of the row's rounded corners, as a menu's and the side nav's. */
       &::before { content: ""; position: absolute; inset-block: var(--pm-space-1); inset-inline-start: 0; inline-size: var(--pm-current-mark-width, 2px); background: var(--pm-current-mark); pointer-events: none; }
     }

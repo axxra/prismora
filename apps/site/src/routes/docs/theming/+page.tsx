@@ -9,6 +9,7 @@ const MARKS: Record<(typeof CURRENT_MARK_NAMES)[number], string> = {
   bar: 'a bar at the start of the current item (under it in a row), no track',
   soft: 'a soft fill of the tone behind the current item',
   pill: 'the current item raised: the raised surface, its edge and a soft tint',
+  pressed: 'the soft fill, with the current item pressed in as a key that is on (sunk in on neumorphic; the fill alone on a surface that draws no press)',
 };
 
 /** The parameters of the system (the surface's own are on the surfaces page). */
