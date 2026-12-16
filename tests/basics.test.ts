@@ -513,6 +513,15 @@ describe('basics', () => {
     await page.evaluate(() => (document.activeElement as HTMLElement).blur());
   });
 
+  test('docs layout: whatever follows the pager stands apart from it, a touch target away', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const tab = await ctx.newPage();
+    await tab.goto(`http://localhost:${server.port}/tests/fixtures/docs.html`);
+    const gap = await tab.evaluate(() => document.getElementById('after-pager')!.getBoundingClientRect().top - document.getElementById('pager')!.getBoundingClientRect().bottom);
+    // WCAG 2.5.8: an undersized target needs 24 px around it free of another target.
+    expect(gap).toBeGreaterThanOrEqual(24);
+    await ctx.close();
+  });
   test('docs layout: page list, article and contents by width (also behind a display: contents wrapper), the asides sticking under the header; anchors and divided prose', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const tab = await ctx.newPage();

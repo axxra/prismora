@@ -269,7 +269,9 @@
     & > :where(.pm-page-header, header) { margin-block-end: var(--pm-space-8); }
     & > :where(.pm-alert) { margin-block: var(--pm-space-6); }
     & > :where(.pm-pager) { margin-block-start: var(--pm-space-12); }
-    & > :where(.pm-pager) + :where(.pm-button, pm-button, .pm-cluster) { margin-block-start: var(--pm-space-6); }
+    /* Whatever follows the pager (a button, a row of them, an "edit this page" line) stands apart from it: touching,
+       a link there is a target too close to the pager's cards. */
+    & > :where(.pm-pager) + * { margin-block-start: var(--pm-space-6); }
   }
   :where(.pm-docs-nav) > :where(.pm-select, select, pm-select, pm-combobox, .pm-field) {
     display: block; inline-size: 100%; margin-block-end: var(--pm-space-4);
