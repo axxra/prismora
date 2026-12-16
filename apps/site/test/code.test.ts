@@ -58,11 +58,12 @@ describe('site pages', () => {
   // The page's outline is what the contents column and a screen reader show: numbered steps that sit at the level of
   // the heading introducing them read as sections of their own.
   test('numbered steps are one level under the heading that introduces them', () => {
-    const numbered = (text: string) => /^\s*\d+\.\s/.test(text);
+    // A heading's text may start inside an element (<code>, <a>): skip the opening tags, not strip markup.
+    const numbered = (text: string) => /^\s*(?:<[a-z][^>]*>\s*)*\d+\.\s/i.test(text);
     const found: string[] = [];
     for (const file of [...new Glob('routes/**/*.tsx').scanSync(SRC)].sort()) {
       const headings = [...readFileSync(join(SRC, file), 'utf8').matchAll(/<h([2-6])\b[^>]*>([\s\S]*?)<\/h\1>/g)]
-        .map((m) => ({ level: Number(m[1]), text: m[2]!.replace(/<[^>]+>/g, '') }));
+        .map((m) => ({ level: Number(m[1]), text: m[2]! }));
       headings.forEach((h, i) => {
         if (!numbered(h.text) || (i > 0 && numbered(headings[i - 1]!.text))) return;
         const intro = headings[i - 1];
