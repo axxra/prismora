@@ -151,7 +151,8 @@ describe('continuous integration', () => {
     const runs = [...release.matchAll(/^\s+(?:- )?run: (.+)$/gm)].map((m) => m[1]!);
     expect(runs, 'Edit .github/workflows/release.yml: it runs `bun run test` (the script of package.json, which ci.yml runs too).').toContain('bun run test');
     expect(runs.filter((r) => /^bun test\b/.test(r)), 'Edit .github/workflows/release.yml: run `bun run test`, not `bun test <some folders>`, so a release checks what CI checks.').toEqual([]);
-    for (const step of ['bun run build', 'bun run typecheck', 'bun run pack']) expect(runs, `Edit .github/workflows/release.yml: it runs \`${step}\` before publishing.`).toContain(step);
+    // typecheck:site also writes the site's generated modules, which the site's tests import.
+    for (const step of ['bun run build', 'bun run typecheck', 'bun run typecheck:site', 'bun run pack']) expect(runs, `Edit .github/workflows/release.yml: it runs \`${step}\` before publishing.`).toContain(step);
   });
 });
 

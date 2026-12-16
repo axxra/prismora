@@ -45,6 +45,8 @@ jobs:
         run: bun tools/release-check.ts "$GITHUB_REF_NAME"
       - run: bun run build
       - run: bun run typecheck
+      - name: Type-check the site (also writes the site's generated modules, which its tests import)
+        run: bun run typecheck:site
       - run: bun run test
         env:
           PRISMORA_NODE: node
