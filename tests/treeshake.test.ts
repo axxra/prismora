@@ -65,7 +65,8 @@ const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[]
   // Unreleased: as elements-button. Measured: 14.76 KB before, 14.38 after.
   { entry: 'vue-input', keep: ['input'], maxGzipKB: 14.7 }, // +0.1 for shared.ts, +0.1 for Enter submission (see elements-input), +0.1 for borders that read --pm-border-width
   // Unreleased: as elements-button. Measured: 13.21 KB before, 12.84 after.
-  { entry: 'svelte-switch', keep: ['switch'], maxGzipKB: 13.15 },
+  // +0.02 (Unreleased): a switch's size scales the app's --pm-switch-width and -height. Measured: 13.167 KB.
+  { entry: 'svelte-switch', keep: ['switch'], maxGzipKB: 13.17 },
   // Composite components bring exactly the parts they render.
   // Advanced table: search, filters, multi-sort, frozen/resizable/reorderable columns, header groups, pinned rows,
   // merged cells, grouping, detail rows, editing, aggregates, CSV, keyboard grid. Use <pm-table> (below) when you need none of it.
@@ -93,7 +94,9 @@ const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[]
   // +2.1 (Unreleased): the list's transition and lifecycle events, as the data table. Measured: 19.24 KB before, 21.34 after.
   // Unreleased: element sheets that leave the layer order to the foundation and carry no comments, the transition part loaded with the element (a lazy import() made Bun write a preload table into every app entry that reached it, which cost more than it saved). Measured with everything counted: 21.21 KB before, 21.02 after.
   // +0.25 (Unreleased): links as options (a chosen one is followed, src/follow-link.ts). Measured: 21.32 KB.
-  { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 21.8 }, // + server search (remote.ts, key mapping, retry); +0.1 for shared.ts (see elements-input); +0.25 for the wrapper's first-render fix (see react-button)
+  // +0.05 (Unreleased): 21.84 KB on CI (its Bun, packageManager's): the listbox and the field read an app's
+  // --pm-listbox-max and icons before their own defaults.
+  { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 21.85 }, // + server search (remote.ts, key mapping, retry); +0.1 for shared.ts (see elements-input); +0.25 for the wrapper's first-render fix (see react-button)
 ];
 
 describe('tree-shaking (Vite production builds)', () => {

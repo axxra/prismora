@@ -15,7 +15,7 @@ import { utilityClasses, utilityCss } from './utilities-css';
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROLES } from '@prismora/elements/color';
-import { DEFAULT_THEME, buildThemeCss, toneColorDeclarations, toneDeclarations, toneDerivedDeclarations } from '@prismora/elements/theme';
+import { DEFAULT_THEME, INPUTS, STYLE_CONTROLS, buildThemeCss, toneColorDeclarations, toneDeclarations, toneDerivedDeclarations, typedProperties } from '@prismora/elements/theme';
 import { stripComments } from './css-minify';
 import { OPT_IN } from './css-sheets';
 import { joinedBlock, joiner } from './css-joined';
@@ -224,6 +224,9 @@ const coreClasses = new Set([...core.matchAll(/\.(pm-[a-z0-9-]+)/g)].map((m) => 
 const clash = utilityClasses().filter((c) => coreClasses.has(c));
 if (clash.length) throw new Error(`tools/utilities-css.ts repeats classes of the core CSS: ${clash.join(', ')}`);
 writeCss(join(dist, 'utilities.css'), `${layers}\n${stripComments(utilityCss())}`);
+// Opt-in: the settings a browser can type, registered (theme/style.ts). Not in prismora.css or the foundation: a
+// registered setting always has a value, which an app chooses to have by importing this sheet.
+writeFileSync(join(dist, 'properties.css'), `${typedProperties(STYLE_CONTROLS, INPUTS)}\n`);
 // Keyframe names are global to a page: two different @keyframes of one name (in a component, the utilities or the
 // typography) and whichever stylesheet loads last moves the other's elements. Each name has one definition.
 const keyframes = new Map<string, { body: string; from: string }>();
@@ -278,9 +281,10 @@ for (const n of ORDER) {
   const sheet = `${recipeSlice(n)}${read(`components/${n}.css`)}`;
   writeFileSync(join(stylesDir, `${n}.ts`), `${HEAD}export default unsafeCSS(${JSON.stringify(ship(`${sheet}\n${keyframesNamedBy(sheet)}`, `${n}.ts`))});\n`);
 }
-// The chevron alone, for elements that draw a native select without the rest of select.css (data table).
-const chevron = read('components/select.css').match(/--pm-chevron: ?url\("[^"]+"\)/)?.[0];
-if (!chevron) throw new Error('select.css no longer declares --pm-chevron');
+// The chevron's default alone, for elements that draw a native select without the rest of select.css (data table).
+// It is the private --_chevron: an app's --pm-chevron, read first, still reaches the element.
+const chevron = read('components/select.css').match(/--_chevron: ?url\("[^"]+"\)/)?.[0];
+if (!chevron) throw new Error('select.css no longer declares --_chevron');
 writeFileSync(join(stylesDir, 'chevron.ts'), `${HEAD}export default unsafeCSS(${JSON.stringify(`@layer pm.components { :where(:host) { ${chevron}; } }`)});\n`);
 
 const gz = (s: string) => Bun.gzipSync(new TextEncoder().encode(s)).length;

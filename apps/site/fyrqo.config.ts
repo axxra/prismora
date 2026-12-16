@@ -88,7 +88,9 @@ export default defineConfig({
   // on every element (PmElement.themed), the input modality that keys the ring of a script's focus, followNavigation
   // (the page change and busy bar after a router's own events), and the touch, ring-room and current-mark styles
   // every element's sheet carries.
-  budgets: { clientJs: 1044, css: 24 },
+  // 1044 → 1046 (2026-12-16): 1043.07 KB measured here, 1044.14 on CI: the theming page's table of every setting (from
+  // the typed list), pm-carousel following --pm-carousel-per-view, and parts reading an app's settings before their own.
+  budgets: { clientJs: 1046, css: 24 },
   app: {
     lang: 'en',
     head: [

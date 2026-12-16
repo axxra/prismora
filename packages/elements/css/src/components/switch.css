@@ -2,8 +2,8 @@
 @layer pm.components {
   /* ---------- Switch: <input type="checkbox" switch role="switch" class="pm-switch"> ---------- */
   :where(.pm-switch) {
-    --_w: calc(var(--pm-switch-width, 2.5rem) * var(--pm-density, 1));
-    --_h: calc(var(--pm-switch-height, 1.4rem) * var(--pm-density, 1));
+    --_w: calc(var(--pm-switch-width, 2.5rem) * var(--_switch-w, 1) * var(--pm-density, 1));
+    --_h: calc(var(--pm-switch-height, 1.4rem) * var(--_switch-h, 1) * var(--pm-density, 1));
     --_pad: 3px;
     --_thumb: calc(var(--_h) - var(--_pad) * 2 - 2px);
     appearance: none;

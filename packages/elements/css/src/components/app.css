@@ -211,10 +211,11 @@
   /* The bar's back button replaces the breadcrumb trail. */
   :where(pm-app, .pm-app):where([data-native]):has(pm-app-bar[back]:not([show-back="always"])) :where(.pm-app-content) :where(pm-breadcrumb, .pm-breadcrumb) { display: none; }
 
-  /* ---------- Page changes (viewTransition() sets data-pm-nav on <html> while one runs) ---------- */
+  /* ---------- Page changes (viewTransition() sets data-pm-nav on <html> while one runs) ----------
+     --pm-nav-distance: how far a pushed page slides in, as a share of the screen's width (28% when not set). */
   @media (prefers-reduced-motion: no-preference) {
-    html:where([data-pm-nav="push"]) { --pm-nav-shift: 28%; }
-    html:where([data-pm-nav="pop"]) { --pm-nav-shift: -28%; }
+    html:where([data-pm-nav="push"]) { --pm-nav-shift: var(--pm-nav-distance, 28%); }
+    html:where([data-pm-nav="pop"]) { --pm-nav-shift: calc(var(--pm-nav-distance, 28%) * -1); }
     html:where([data-pm-nav="push"], [data-pm-nav="pop"]):dir(rtl) { --pm-nav-flip: -1; }
     html:where([data-pm-nav="push"], [data-pm-nav="pop"])::view-transition-old(root) { animation: pm-nav-out var(--pm-duration-moderate) var(--pm-ease-emphasized) both; }
     html:where([data-pm-nav="push"], [data-pm-nav="pop"])::view-transition-new(root) { animation: pm-nav-in var(--pm-duration-moderate) var(--pm-ease-emphasized) both; }

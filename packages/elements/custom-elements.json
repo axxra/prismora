@@ -11628,10 +11628,9 @@
               "name": "perView",
               "privacy": "public",
               "type": {
-                "text": "number"
+                "text": "number | undefined | undefined"
               },
-              "description": "Slides visible at once.",
-              "default": "1",
+              "description": "Slides visible at once. Not set: the page's `--pm-carousel-per-view` (1 when it sets none), so a stylesheet can\nshow more on a wider screen (`@media (width >= 48rem) { pm-carousel { --pm-carousel-per-view: 3 } }`).",
               "attribute": "per-view"
             },
             {
@@ -11753,6 +11752,16 @@
             },
             {
               "kind": "field",
+              "name": "_shown",
+              "privacy": "public",
+              "type": {
+                "text": "number"
+              },
+              "default": "1",
+              "attribute": "_shown"
+            },
+            {
+              "kind": "field",
               "name": "#timer",
               "privacy": "private",
               "type": {
@@ -11791,6 +11800,14 @@
               "privacy": "private",
               "type": {
                 "text": "MutationObserver | undefined | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#ro",
+              "privacy": "private",
+              "type": {
+                "text": "ResizeObserver | undefined | undefined"
               }
             },
             {
@@ -11856,6 +11873,12 @@
               "name": "#pages",
               "privacy": "private",
               "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#readShown",
+              "privacy": "private",
+              "description": "How many slides the page's stylesheet shows at once, read again when the carousel's width changes (a media query)."
             },
             {
               "kind": "field",
@@ -12233,10 +12256,9 @@
             {
               "name": "per-view",
               "type": {
-                "text": "number"
+                "text": "number | undefined | undefined"
               },
-              "description": "Slides visible at once.",
-              "default": "1",
+              "description": "Slides visible at once. Not set: the page's `--pm-carousel-per-view` (1 when it sets none), so a stylesheet can\nshow more on a wider screen (`@media (width >= 48rem) { pm-carousel { --pm-carousel-per-view: 3 } }`).",
               "fieldName": "perView"
             },
             {
@@ -12332,6 +12354,14 @@
               "description": "Reduced motion: autoplay does not run, so there is nothing to pause.",
               "default": "false",
               "fieldName": "_still"
+            },
+            {
+              "name": "_shown",
+              "type": {
+                "text": "number"
+              },
+              "default": "1",
+              "fieldName": "_shown"
             },
             {
               "name": "tone",

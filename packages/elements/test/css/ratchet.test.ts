@@ -85,6 +85,26 @@ describe('component CSS follows the foundation', () => {
     expect(own.length).toBeLessThanOrEqual(HAND_TRANSITIONS);
   });
 
+  // What a state is, not a setting a component could undo: each with its reason.
+  const STATES: Record<string, string> = {
+    none: 'no shadow at elevation 0',
+    '0': 'where an animation starts (a meter filling from nothing)',
+    '0 0': 'no offset: the page enters where it stays',
+    '1': 'no scaling: the page enters at its size',
+    '-1': 'a direction flipped for right-to-left text',
+  };
+  test('a component reads a public setting (--pm-*) and never sets one to a value of its own', () => {
+    // An app sets --pm-dialog-width, --pm-check-size or --pm-listbox-max on the page or a section. A component that
+    // set one on itself (`--pm-dialog-width: 36rem`) would undo that without a word: its own default goes in the
+    // var() fallback, a size scales the app's value through a private property (--_dw-scale), and a context's default
+    // is a private property the setting still wins over. Worked out from other tokens is not a value of its own
+    // (`--pm-radius-control: max(0px, calc(var(--_box) - var(--pm-space-1)))`, a corner inside another).
+    const own = lines.flatMap(({ where, line }) => [...line.matchAll(/(?:^|[;{\s])(--pm-[a-z0-9-]+):\s*([^;{}]+)/g)]
+      .filter((m) => !/var\(--/.test(m[2] ?? '') && !(STATES[(m[2] ?? '').trim()] !== undefined))
+      .map((m) => `${where}: ${m[1]}: ${(m[2] ?? '').trim()}`));
+    expect(own).toEqual([]);
+  });
+
   test('raw lengths may only become fewer, file by file', () => {
     const counts: Record<string, number> = recorded;
     const now = Object.fromEntries(files.map(({ f, css }) => [f, (css.match(/:\s*-?[0-9]*\.?[0-9]+(?:px|rem)\b/g) ?? []).length]));

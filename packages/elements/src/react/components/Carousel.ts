@@ -14,7 +14,8 @@ export interface CarouselProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   nextLabel?: string;
   /** Accessible name (and visible label where the component shows one). */
   label?: string;
-  /** Slides visible at once. */
+  /** Slides visible at once. Not set: the page's `--pm-carousel-per-view` (1 when it sets none), so a stylesheet can
+show more on a wider screen (`@media (width >= 48rem) { pm-carousel { --pm-carousel-per-view: 3 } }`). */
   perView?: number;
   /** CSS gap between slides. */
   gap?: string;

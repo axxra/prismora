@@ -2,7 +2,7 @@
 @layer pm.components {
   /* ---------- Dialog ---------- */
   :where(.pm-dialog) {
-    inline-size: min(100% - 2rem, var(--pm-dialog-width, 32rem));
+    inline-size: min(100% - 2rem, var(--_dw, calc(var(--pm-dialog-width, 32rem) * var(--_dw-scale, 1))));
     max-block-size: min(100dvh - 2rem, 48rem);
     border-radius: var(--pm-radius-surface);
     corner-shape: squircle;
@@ -45,9 +45,9 @@
       overscroll-behavior: contain;
     }
   }
-  :where(.pm-dialog[data-size="sm"]) { --pm-dialog-width: 24rem; }
-  :where(.pm-dialog[data-size="lg"]) { --pm-dialog-width: 48rem; }
-  :where(.pm-dialog[data-size="full"]) { --pm-dialog-width: 100vw; max-block-size: 100dvh; border-radius: 0; }
+  :where(.pm-dialog[data-size="sm"]) { --_dw-scale: 0.75; }
+  :where(.pm-dialog[data-size="lg"]) { --_dw-scale: 1.5; }
+  :where(.pm-dialog[data-size="full"]) { --_dw: 100vw; max-block-size: 100dvh; border-radius: 0; }
   /* Phones: bottom sheet (default) or full screen; same markup. A sheet slides up from the bottom (sheet.css). */
   :where(.pm-dialog[data-fullscreen]) { inline-size: 100vw; max-inline-size: none; block-size: 100dvh; max-block-size: none; border-radius: 0; padding-block-start: max(var(--pm-space-6), var(--pm-safe-top, 0px)); }
   :where(.pm-dialog, .pm-drawer):modal { overscroll-behavior: contain; }

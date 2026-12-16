@@ -17,8 +17,8 @@ export const PARAM_GROUPS = ['shadow', 'border', 'focus', 'glass', 'gradient', '
 export type ParamGroup = (typeof PARAM_GROUPS)[number];
 export type ParamUnit = '' | 'deg' | 'px' | '%' | 'rem' | 'em';
 
-const p = <G extends ParamGroup, K extends string, T extends `--pm-${string}`>(
-  group: G, key: K, token: T, range: readonly [min: number, max: number, step: number, unit: ParamUnit], def: number,
+const p = <G extends ParamGroup, K extends string, T extends `--pm-${string}`, U extends ParamUnit>(
+  group: G, key: K, token: T, range: readonly [min: number, max: number, step: number, unit: U], def: number,
   more: { defaults?: Partial<Record<Surface, number>>; surfaces?: readonly Surface[] } = {},
 ) => ({ id: `${group}.${key}` as `${G}.${K}`, group, key, token, min: range[0], max: range[1], step: range[2], unit: range[3], default: def, ...more });
 const k = <G extends ParamGroup, K extends string, T extends `--pm-${string}`>(group: G, key: K, token: T, surfaces?: readonly Surface[]) =>

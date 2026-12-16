@@ -46,15 +46,18 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
     label: {}, perView: { type: Number, attribute: 'per-view' }, gap: {}, loop: { type: Boolean }, autoplay: { type: Number },
     hideControls: { type: Boolean, attribute: 'hide-controls' }, hideDots: { type: Boolean, attribute: 'hide-dots' },
     paused: { type: Boolean, reflect: true }, pauseLabel: { attribute: 'pause-label' }, playLabel: { attribute: 'play-label' },
-    _index: { state: true }, _count: { state: true }, _still: { state: true },
+    _index: { state: true }, _count: { state: true }, _still: { state: true }, _shown: { state: true },
   };
   declare label: string;
   /** Name of the previous button (default "Previous slide"), for another language. */
   declare prevLabel?: string | undefined;
   /** Name of the next button (default "Next slide"). */
   declare nextLabel?: string | undefined;
-  /** Slides visible at once. */
-  declare perView: number;
+  /**
+   * Slides visible at once. Not set: the page's `--pm-carousel-per-view` (1 when it sets none), so a stylesheet can
+   * show more on a wider screen (`@media (width >= 48rem) { pm-carousel { --pm-carousel-per-view: 3 } }`).
+   */
+  declare perView?: number | undefined;
   /** CSS gap between slides. */
   declare gap?: string | undefined;
   /** Wrap around at the ends. */
@@ -75,17 +78,18 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
   declare _count: number;
   /** Reduced motion: autoplay does not run, so there is nothing to pause. */
   declare _still: boolean;
+  declare _shown: number;
   #timer?: ReturnType<typeof setInterval> | undefined;
   #hovered = false;
   #visible = true;
   #io?: IntersectionObserver | undefined;
   #mo?: MutationObserver | undefined;
+  #ro?: ResizeObserver | undefined;
   #mq?: MediaQueryList | undefined;
 
   constructor() {
     super();
     this.label = 'Carousel';
-    this.perView = 1;
     this.loop = false;
     this.autoplay = 0;
     this.hideControls = false;
@@ -94,6 +98,7 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
     this._count = 0;
     this.paused = false;
     this._still = false;
+    this._shown = 1;
     this.addEventListener('pointerenter', () => { this.#hovered = true; });
     this.addEventListener('pointerleave', () => { this.#hovered = false; });
   }
@@ -120,7 +125,14 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
 
   get #track() { return this.renderRoot.querySelector<HTMLElement>('.pm-carousel-track'); }
   #slides() { return [...this.children] as HTMLElement[]; }
-  get #pages() { return Math.max(1, this._count - Math.max(1, Math.floor(this.perView)) + 1); }
+  get #pages() { return Math.max(1, this._count - Math.max(1, Math.floor(this.perView ?? this._shown)) + 1); }
+  /** How many slides the page's stylesheet shows at once, read again when the carousel's width changes (a media query). */
+  #readShown = () => {
+    const n = Number.parseFloat(getComputedStyle(this).getPropertyValue('--pm-carousel-per-view'));
+    const shown = Number.isFinite(n) && n > 0 ? n : 1;
+    // On the next frame: a change of layout inside a resize callback would be one the observer cannot deliver.
+    if (shown !== this._shown) requestAnimationFrame(() => { this._shown = shown; });
+  };
 
   override connectedCallback() {
     super.connectedCallback();
@@ -133,9 +145,12 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
     this.#mo = new MutationObserver(this.#onMotion);
     this.#mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] });
     this._still = reducedMotion(this);
+    this.#ro = new ResizeObserver(this.#readShown);
+    this.#ro.observe(this);
   }
   override disconnectedCallback() {
     super.disconnectedCallback(); clearInterval(this.#timer); clearTimeout(this.#release);
+    this.#ro?.disconnect();
     this.#io?.disconnect(); this.#mo?.disconnect(); this.#mq?.removeEventListener('change', this.#onMotion);
   }
 
@@ -143,7 +158,8 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
     const pages = this.#pages;
     const canPrev = this.loop || this._index > 0;
     const canNext = this.loop || this._index < pages - 1;
-    const style = `--pm-carousel-per-view: ${this.perView};${this.gap ? ` --pm-carousel-gap: ${this.gap};` : ''}`;
+    // Only what the element was given: a value the page's stylesheet sets otherwise still applies.
+    const style = `${this.perView ? `--pm-carousel-per-view: ${this.perView};` : ''}${this.gap ? ` --pm-carousel-gap: ${this.gap};` : ''}`;
     return html`<section class="pm-carousel" part="base" aria-roledescription="carousel" aria-label=${this.label} style=${style}
         @focusin=${this.#onFocusIn} @keydown=${this.#onKey}>
       ${this.hideControls ? nothing : html`
