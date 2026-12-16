@@ -63,7 +63,7 @@ export function pmStyle(values: PmStyle): string {
 }
 
 /** Values a browser can hold as a registered property's initial value: no unit that depends on the page (rem, em). */
-const INDEPENDENT = /^(?:-?\d*\.?\d+(?:px|s|ms|deg|%)?|#[0-9a-f]{3,8}|transparent|"[^"]*")$/i;
+const INDEPENDENT = /^(?:-?(?:\d+(?:\.\d+)?|\.\d+)(?:px|s|ms|deg|%)?|#[0-9a-f]{3,8}|transparent|"[^"]*")$/i;
 
 /**
  * `@property` rules for every setting a browser can type: one default it can hold as an initial value. With them a
