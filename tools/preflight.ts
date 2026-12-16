@@ -81,6 +81,9 @@ export const runs = (text: string): string[] => [...text.matchAll(/^\s+(?:- )?ru
  * The jobs of ci.yml and what runs each here. A job added to ci.yml is added here, with the flag that runs it
  * (packages/mcp/test/drift.test.ts fails until it is).
  */
+/** CI's browser-job suites that need no browser (they measure the build's files): the plain preflight runs them. */
+export const SIZE_SUITES = ['budget', 'treeshake'];
+
 export const JOBS: Record<string, string> = { check: '', browser: '--browser', engines: '--engines' };
 
 /**
@@ -159,6 +162,9 @@ export function plan(options: Options, ci: string): Step[] {
       ...(node ? { env: { PRISMORA_NODE: 'node' } } : { note: 'without Node.js: CI also runs the CLI bundle under it' }),
     },
     { name: 'pack', cmd: ['bun', 'run', 'pack'] },
+    // Size budgets read the build's files and need no browser: CI runs them in its browser job, and a change that only
+    // grew a bundle passed here and failed there. They run in the plain preflight, before every push.
+    ...SIZE_SUITES.map((name) => ({ name: `size-${name}`, cmd: ['bun', 'test', `tests/${name}.test.ts`], ci: 'bun test tests/${{ matrix.suite }}.test.ts' })),
   ];
 
   const chosen = (list: string[]) => (options.suites.length ? list.filter((s) => options.suites.includes(s)) : list);
@@ -173,7 +179,7 @@ export function plan(options: Options, ci: string): Step[] {
   });
   const engines = options.engines ? matrix(job(ci, 'engines'), 'browser').filter((b) => !options.engines?.length || options.engines.includes(b)) : [];
   if (options.browser || engines.length) steps.push({ name: 'build-apps', cmd: ['bun', 'run', 'build:apps'] });
-  if (options.browser) for (const name of chosen(matrix(job(ci, 'browser'), 'suite'))) steps.push(suite(name));
+  if (options.browser) for (const name of chosen(matrix(job(ci, 'browser'), 'suite'))) if (!SIZE_SUITES.includes(name)) steps.push(suite(name));
   for (const engine of engines) for (const name of chosen(matrix(job(ci, 'engines'), 'suite'))) steps.push(suite(name, engine));
 
   if (options.codeql) steps.push({ name: 'codeql', cmd: ['bun', 'tools/codeql.ts'], ...(findCli() ? {} : { skip: HOW_TO_INSTALL }) });

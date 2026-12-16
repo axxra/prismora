@@ -39,6 +39,12 @@
       --_shadow: var(--_shadow-active);
       scale: var(--pm-press-scale);
     }
+    /* On (a toggle): it stays pressed, as while it is held, in its highlight fill. Off (aria-pressed="false") and a
+       plain button are drawn as before; the current one of a set is the theme's current mark (theme/current.ts). */
+    &[aria-pressed="true"]:not(:disabled, [aria-disabled="true"]) {
+      --_shadow: var(--_shadow-active);
+      --_bg: var(--_bg-hover);
+    }
     &:is(:disabled, [aria-disabled="true"]) { box-shadow: none; }
     /* Icons on the icon scale: small in xs to md buttons, medium in lg and xl ones (a pm-icon slotted in reads the same). */
     --pm-icon-size: var(--_icon, var(--pm-icon-sm));

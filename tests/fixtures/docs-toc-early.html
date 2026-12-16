@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>Contents that collapse, before their element starts</title>
+  <!-- Stylesheets alone: no element is defined, as in the moment before a page's scripts have run. The foundation and
+       the parts an app imports, in an order an app may well use (the docs layout's sheet before the contents'). -->
+  <link rel="stylesheet" href="/packages/elements/css/dist/foundation.css" />
+  <link rel="stylesheet" href="/packages/elements/css/dist/components/site.css" />
+  <link rel="stylesheet" href="/packages/elements/css/dist/components/toc.css" />
+</head>
+<body>
+  <div class="pm-docs">
+    <article class="pm-docs-main" id="main"><h1>Page</h1><p>Text.</p></article>
+    <aside class="pm-docs-toc" id="toc" aria-label="On this page"><p class="pm-eyebrow">On this page</p><pm-toc collapse="(width < 72rem)"><nav class="pm-toc"><a href="#a">One</a><a href="#b">Two</a><a href="#c">Three</a></nav></pm-toc></aside>
+  </div>
+</body>
+</html>

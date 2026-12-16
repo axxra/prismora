@@ -217,11 +217,17 @@ const markOf = (p: Page, sel: { item: string; list: string }) => p.evaluate(({ i
   }
   const b = box ? getComputedStyle(box) : null;
   const track = b ? Math.max(parseFloat(b.borderInlineStartWidth) || 0, parseFloat(b.borderBlockEndWidth) || 0, parseFloat(b.borderInlineEndWidth) || 0) : 0;
-  return { marks: [...marks].sort(), bars: [...bars], bent, corner, edge, track };
+  // The surface's press resolved in the item's place, and the shadows the item and its marks draw.
+  const probe = document.createElement('i');
+  probe.style.boxShadow = 'var(--pm-sf-line-press)';
+  (el.parentNode ?? document.body).appendChild(probe);
+  const press = getComputedStyle(probe).boxShadow;
+  probe.remove();
+  return { marks: [...marks].sort(), bars: [...bars], bent, corner, edge, track, press, shadows: looks.map((l) => l.boxShadow) };
 }, sel);
 
 describe('every navigation element marks where you are the theme\'s one way', () => {
-  for (const mark of ['track', 'bar', 'soft', 'pill'] as const) {
+  for (const mark of ['track', 'bar', 'soft', 'pill', 'pressed'] as const) {
     test(`${mark}: one mark of that kind on each element's current item`, async () => {
       const ctx = await browser.newContext({ viewport: { width: 1100, height: 900 }, reducedMotion: 'reduce' });
       const p = await ctx.newPage();
@@ -233,7 +239,7 @@ describe('every navigation element marks where you are the theme\'s one way', ()
       }, [mark, NAVS.map((n) => `<section>${n.html}</section>`).join('')] as const);
       await elementsDefined(p);
       await updated(p); await settle(p);
-      const want = mark === 'track' || mark === 'bar' ? ['bar'] : ['fill'];
+      const want = mark === 'track' || mark === 'bar' ? ['bar'] : ['fill'];  // pressed: the fill (this page is flat: no press)
       const wrong: string[] = [];
       for (const [i, n] of NAVS.entries()) {
         const got = await markOf(p, { item: `section:nth-child(${i + 1}) ${n.item}`, list: n.list ? `section:nth-child(${i + 1}) ${n.list}` : '' });
@@ -251,6 +257,29 @@ describe('every navigation element marks where you are the theme\'s one way', ()
       await ctx.close();
     });
   }
+  test('pressed: on neumorphic the current item of each element is pressed in as the surface presses a key that is on', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1100, height: 900 }, reducedMotion: 'reduce' });
+    const p = await ctx.newPage();
+    await p.goto(`http://localhost:${server.port}/tests/fixtures/theme-follow.html`);
+    await p.evaluate((html) => {
+      const box = document.getElementById('navs')!;
+      box.setAttribute('data-current-mark', 'pressed');
+      box.setAttribute('data-surface', 'neumorphic');
+      box.innerHTML = html;
+    }, NAVS.map((n) => `<section>${n.html}</section>`).join(''));
+    await elementsDefined(p);
+    await updated(p); await settle(p);
+    const wrong: string[] = [];
+    for (const [i, n] of NAVS.entries()) {
+      const got = await markOf(p, { item: `section:nth-child(${i + 1}) ${n.item}`, list: n.list ? `section:nth-child(${i + 1}) ${n.list}` : '' });
+      if ('error' in got) { wrong.push(`${n.name}: ${got.error}`); continue; }
+      if (got.press === 'none') wrong.push(`${n.name}: the neumorphic surface draws no press here`);
+      // The item, or the moving indicator that marks it in its place, draws the surface's press.
+      else if (!got.shadows.includes(got.press)) wrong.push(`${n.name}: ${got.shadows.join(' | ')}, not the surface's press`);
+    }
+    expect(wrong).toEqual([]);
+    await ctx.close();
+  });
 });
 
 

@@ -14,7 +14,8 @@ import { type Browser, type Page } from 'playwright-core';
 import { CATALOG } from '../packages/elements/src/catalog';
 import { PATTERNS } from '../packages/elements/src/patterns';
 import { SURFACES, surfaceTokens } from '../packages/elements/src/theme/surfaces';
-import { SITE_SURFACE } from '../apps/site/src/lib/themes';
+import { SITE_SURFACE, SITE_THEME } from '../apps/site/src/lib/themes';
+import { buildThemeCss } from '../packages/elements/src/theme';
 import { BROWSER, collectGarbage, elementsDefined, hydrated, launch, serve } from './serve';
 import { SITE_BUILD } from '../tools/browser';
 
@@ -333,6 +334,31 @@ describe('surfaces', () => {
     await page.waitForFunction(() => !document.querySelector(':not(:defined)'));
     const bar = await page.locator('pm-app-bar').first().evaluate((el) => getComputedStyle(el).clipPath);
     expect(bar).toMatch(/^inset\(0(px)? 0(px)? -?\d/);
+    await ctx.close();
+  });
+
+  test("the site draws its own theme, not the stock one Prismora's stylesheet declares after it", async () => {
+    // What the site's theme says and the stock one does not: its seed's accent and the way it marks where you are.
+    const want = buildThemeCss({ ...SITE_THEME, themes: {} }, { includeSurfaces: false });
+    const accent = /--pm-accent-9: ([^;]+);/.exec(want)?.[1];
+    expect(accent, 'the site theme declares an accent').toBeTruthy();
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+    const page = await ctx.newPage();
+    await page.goto(`${base}/docs`);
+    await hydrated(page);
+    const got = await page.evaluate((accent) => {
+      const probe = document.createElement('i');
+      document.body.append(probe);
+      probe.style.color = accent;
+      const wanted = getComputedStyle(probe).color;
+      probe.style.color = 'var(--pm-accent-9)';
+      const drawn = getComputedStyle(probe).color;
+      probe.remove();
+      const root = getComputedStyle(document.documentElement);
+      return { wanted, drawn, fill: root.getPropertyValue('--pm-current-fill').trim(), bar: root.getPropertyValue('--pm-current-bar').trim() };
+    }, accent!);
+    expect(got.drawn, 'the accent is the site seed\'s').toBe(got.wanted);
+    expect({ fill: got.fill, bar: got.bar }, `currentMark: '${SITE_THEME.currentMark}'`).toEqual({ fill: '1', bar: '0' });
     await ctx.close();
   });
 

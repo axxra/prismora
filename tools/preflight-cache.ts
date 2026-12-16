@@ -80,6 +80,9 @@ export function engineOf(step: string): string | undefined {
 export function expand(steps: Step[], reg: Registry): Unit[] {
   const out: Unit[] = [];
   for (const step of steps) {
+    // A size suite (`size-budget`) is a browser-job suite that reads the build's files and needs no browser.
+    const size = /^size-(.+)$/.exec(step.name)?.[1];
+    if (size) { out.push({ id: step.name, step, node: size, kind: 'suite' }); continue; }
     const engine = engineOf(step.name);
     if (!engine) {
       const u = reg.units[step.name];

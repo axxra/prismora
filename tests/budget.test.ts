@@ -158,7 +158,9 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.1 (Unreleased): current-item bars drawn straight as their own line on lists, trees and the tab bar, the code
   // block's actions kept together, a segment's press reaching over the well's inset and a gap between wrapped rows, an
   // avatar its own size with its status dot. Measured: 56.08 KB with them.
-  ['packages/elements/css/dist/prismora.css', 56.1],
+  // +0.1 (Unreleased): pressed buttons (aria-pressed), the theme's pressed current mark (--pm-current-press) on every
+  // navigation element, contents that keep their button's room before they start, space after the pager. Measured: 56.2 KB.
+  ['packages/elements/css/dist/prismora.css', 56.2],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -207,7 +209,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // card media shown whole (data-fit="contain"). Measured: 45.87 KB before, 45.95 with them.
   // +1.6 (Unreleased): the same as prismora.css above. Measured: 47.58 KB with them.
   // +0.1 (Unreleased): the same as prismora.css above. Measured: 47.68 KB with them.
-  ['packages/elements/css/dist/core.css', 47.7],
+  // +0.1 (Unreleased): the same as prismora.css above. Measured: 47.8 KB.
+  ['packages/elements/css/dist/core.css', 47.8],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/elements/css/dist/utilities.css', 3.1],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
@@ -303,7 +306,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // Measured: 262.43 KB with them.
   // +0.1 (Unreleased): the same CSS as prismora.css above in the element sheets, steps and the month calendar choosing
   // their layout before the first paint, and the theme keeping the preferences a page was written with. Measured: 262.58 KB.
-  ['packages/elements/dist/prismora.standalone.js', 262.6],
+  // +0.1 (Unreleased): the same CSS as prismora.css above in the element sheets. Measured: 262.7 KB.
+  ['packages/elements/dist/prismora.standalone.js', 262.7],
   // The theme controller without a bundler (dist/theme/browser.js): what a page that saves a visitor's choices loads.
   // -0.3 (Unreleased): it reads the parameters' numbers (theme/params.ts), not their labels and descriptions.
   // Measured: 4.01 KB before, 3.73 after.

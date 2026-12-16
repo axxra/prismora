@@ -24,7 +24,7 @@ import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/elemen
 import { DETECT_ORDER, KINDS } from '../../cli/src/init';
 import { FONTS } from '../../fonts/src/index';
 import { APPS } from '../../../tools/test-apps/apps';
-import { JOBS, NOT_HERE, jobs, matrix, plan, runs } from '../../../tools/preflight';
+import { JOBS, NOT_HERE, SIZE_SUITES, jobs, matrix, plan, runs } from '../../../tools/preflight';
 
 const ROOT = join(import.meta.dir, '../../..');
 /** A module of the site, loaded by path when the test runs: the site has its own type-check, which this package's must not take over. */
@@ -105,7 +105,9 @@ describe('continuous integration', () => {
     expect(Object.keys(NOT_HERE).filter((start) => !every.some((line) => line.startsWith(start))), 'Edit NOT_HERE in tools/preflight.ts: no step of .github/workflows/ci.yml starts like this any more.').toEqual([]);
     // The suites are read from ci.yml when the script runs, so they cannot differ: this fails when that stops being so.
     const names = (steps: { name: string }[], prefix: string) => steps.map((s) => s.name).filter((n) => n.startsWith(prefix)).map((n) => n.slice(prefix.length));
-    expect(names(plans.browser, 'browser-')).toEqual(suites('browser'));
+    // The size suites run in every preflight (size-<suite>); --browser runs the rest of the job's suites.
+    expect(names(plans.check, 'size-')).toEqual(SIZE_SUITES);
+    expect([...names(plans.browser, 'browser-'), ...names(plans.browser, 'size-')].sort()).toEqual([...suites('browser')].sort());
     const engines = matrix(job('engines'), 'browser');
     expect(engines.length).toBeGreaterThan(0);
     for (const engine of engines) expect(names(plans.engines, `${engine}-`)).toEqual(suites('engines'));

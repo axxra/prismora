@@ -3,6 +3,28 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## Unreleased
+
+### Added
+- `currentMark: 'pressed'` (and `data-current-mark="pressed"`): where you are is drawn as a key that is on: the soft
+  fill, pressed in by the surface (`--pm-sf-line-press`): sunk in on neumorphic, the fill alone on a surface that
+  draws no press. Every element that marks where you are draws it: the table of contents, side and top navs, the tab
+  bar, tabs, the site header nav, menus of places, list and tree selection. The other marks draw as before, and a theme
+  built before this release draws as it did. The site uses it.
+
+### Fixed
+- A `.pm-button` that is on (`aria-pressed="true"`) stays pressed, as while it is held, in its highlight fill: sunk in on neumorphic, tinted on every surface, for every variant and for
+  icon buttons. `aria-pressed="false"` and a plain button look as before. For an on/off button with its own state, use
+  `pm-toggle` (`pressed`, `pm-change`).
+- Site: the header's phone layout switch shows its words only where they fit (from 33rem): from 448 to 499 px the page
+  scrolled sideways. A test resizes one page from 1024 down to 320 px and checks the header at every 8 px.
+- Docs layout: contents that collapse (`<pm-toc collapse>`) keep only their button's room until the element starts,
+  whatever order the sheets load in. With toc.css loaded after site.css (as an app importing parts may), the links
+  showed in full and then folded away: the article moved up 148 px on a phone (Lighthouse CLS 0.13).
+- Docs layout: whatever follows the pager (an "edit this page" line, a button) stands apart from it. Only a button or
+  a cluster did: a link touching the pager's cards was a touch target too close to them (WCAG 2.5.8).
+- Site: the getting-started steps are nested under "Or set it up by hand" in the page's outline and its contents.
+
 ## 0.10.0 (2026-12-16)
 
 ### One look, the theme's
