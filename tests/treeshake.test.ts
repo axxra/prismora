@@ -94,7 +94,9 @@ const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[]
   // +2.1 (Unreleased): the list's transition and lifecycle events, as the data table. Measured: 19.24 KB before, 21.34 after.
   // Unreleased: element sheets that leave the layer order to the foundation and carry no comments, the transition part loaded with the element (a lazy import() made Bun write a preload table into every app entry that reached it, which cost more than it saved). Measured with everything counted: 21.21 KB before, 21.02 after.
   // +0.25 (Unreleased): links as options (a chosen one is followed, src/follow-link.ts). Measured: 21.32 KB.
-  { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 21.8 }, // + server search (remote.ts, key mapping, retry); +0.1 for shared.ts (see elements-input); +0.25 for the wrapper's first-render fix (see react-button)
+  // +0.05 (Unreleased): 21.84 KB on CI (its Bun, packageManager's): the listbox and the field read an app's
+  // --pm-listbox-max and icons before their own defaults.
+  { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 21.85 }, // + server search (remote.ts, key mapping, retry); +0.1 for shared.ts (see elements-input); +0.25 for the wrapper's first-render fix (see react-button)
 ];
 
 describe('tree-shaking (Vite production builds)', () => {
