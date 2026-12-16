@@ -3,6 +3,17 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## Unreleased
+
+### Fixed
+- A `.pm-button` that is on (`aria-pressed="true"`) or the current one of a set (`aria-current`) stays pressed, as
+  while it is held, in its highlight fill: sunk in on neumorphic, tinted on every surface, for every variant and for
+  icon buttons. `aria-pressed="false"` and a plain button look as before. For an on/off button with its own state, use
+  `pm-toggle` (`pressed`, `pm-change`).
+- Site: the header's phone layout switch shows its words only where they fit (from 33rem): from 448 to 499 px the page
+  scrolled sideways. A test resizes one page from 1024 down to 320 px and checks the header at every 8 px.
+- Site: the getting-started steps are nested under "Or set it up by hand" in the page's outline and its contents.
+
 ## 0.10.0 (2026-12-16)
 
 ### One look, the theme's

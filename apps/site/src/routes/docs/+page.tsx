@@ -58,16 +58,16 @@ npx @prismora/cli list patterns            # every template`} />
 <p>Every option, and the other commands (<code>theme</code>,{' '}<code>add</code>,{' '}<code>doctor</code>,{' '}<code>update</code>…), are in the{' '}<a href="/docs/ai#cli">CLI reference</a>.</p>
 <h2 id="or-set-it-up-by-hand">Or set it up by hand</h2>
 <p>These are the steps{' '}<code>init</code>{' '}performs. The{' '}<a href="/docs/frameworks">framework guide</a>{' '}shows where each piece goes.</p>
-<h2 id="1-install">1. Install</h2>
+<h3 id="1-install">1. Install</h3>
 <Code code={`npm install @prismora/elements
 # one package: the elements, the CSS, the theme engine and every framework wrapper (@prismora/elements/react, /vue, /svelte, /solid, /angular)`} />
-<h2 id="2-load-the-foundation-then-import-what-you-use">2. Load the foundation, then import what you use</h2>
+<h3 id="2-load-the-foundation-then-import-what-you-use">2. Load the foundation, then import what you use</h3>
 <Code code={`import '@prismora/elements/css/foundation.css';  // tokens, default theme, base styles (≈16 KB gzip)
 import '@prismora/elements/card';       // each import registers one element
 import '@prismora/elements/input';      // and brings that element's own CSS
 import '@prismora/elements/button';`} />
 <p>Your bundle contains only the elements you import. Framework wrappers do this for you:{' '}<code>import{' '}{'{'}{' '}Button{' '}{'}'}{' '}from '@prismora/elements/react'</code>{' '}ships only the button. For quick prototypes,{' '}<code>import '@prismora/elements/css'</code>{' '}and{' '}<code>import '@prismora/elements/define'</code>{' '}load everything.</p>
-<h2 id="3-use-it">3. Use it</h2>
+<h3 id="3-use-it">3. Use it</h3>
 <Code code={`<pm-card heading="Welcome" surface="glass">
   <pm-input label="Email" type="email" name="email" required></pm-input>
   <pm-button slot="footer">Continue</pm-button>
@@ -75,7 +75,7 @@ import '@prismora/elements/button';`} />
 
 <!-- Or zero-JS markup with the CSS class API -->
 <button class="pm-button" data-variant="soft" data-tone="success">Save</button>`} />
-<h2 id="4-make-it-yours">4. Make it yours</h2>
+<h3 id="4-make-it-yours">4. Make it yours</h3>
 <p>Pick a brand colour in the{' '}<a href="/generator">theme generator</a>, or generate a theme in code:</p>
 <Code code={`// prismora.theme.ts
 import { defineTheme } from '@prismora/elements/theme';
