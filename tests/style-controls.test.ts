@@ -89,6 +89,44 @@ describe('style controls', () => {
     expect(errors).toEqual([]);
   });
 
+  test('a button that is on (aria-pressed) or the current one stays pressed in its highlight fill; plain and off ones do not', async () => {
+    for (const surface of SURFACES) {
+      const got = await page.evaluate((surface) => {
+        const scope = document.getElementById('scope')!;
+        scope.setAttribute('data-surface', surface);
+        const row = document.createElement('div');
+        scope.append(row);
+        const out: Record<string, { plain: string[]; off: string[]; on: string[]; current: string[]; held: string[] }> = {};
+        for (const variant of ['solid', 'soft', 'outline', 'ghost', 'ghost icon']) {
+          const make = (attrs: Record<string, string>) => {
+            const b = document.createElement('button');
+            b.className = 'pm-button';
+            b.dataset.variant = variant.split(' ')[0]!;
+            if (variant.endsWith('icon')) b.dataset.icon = '';
+            for (const [k, v] of Object.entries(attrs)) b.setAttribute(k, v);
+            b.textContent = 'B';
+            row.append(b);
+            const cs = getComputedStyle(b);
+            return [cs.boxShadow, cs.backgroundColor];
+          };
+          // What it draws while held: the pressed shadow and the hover fill, set as the button sets them.
+          const held = make({ style: 'box-shadow: var(--_shadow-active); background-color: var(--_bg-hover)' });
+          out[variant] = { plain: make({}), off: make({ 'aria-pressed': 'false' }), on: make({ 'aria-pressed': 'true' }), current: make({ 'aria-current': 'page' }), held };
+        }
+        row.remove();
+        scope.setAttribute('data-surface', 'flat');
+        return out;
+      }, surface);
+      for (const [variant, b] of Object.entries(got)) {
+        const at = `${surface}, ${variant}`;
+        expect(b.off, `${at}: off looks like a plain button`).toEqual(b.plain);
+        expect(b.on, `${at}: on is pressed, in its highlight fill`).toEqual(b.held);
+        expect(b.current, `${at}: the current one is pressed, in its highlight fill`).toEqual(b.held);
+        expect(b.on, `${at}: on differs from off`).not.toEqual(b.off);
+      }
+    }
+  });
+
   test('light direction, depth and softness move every shadow', async () => {
     // Light from the right: shadows fall to the left.
     expect(lengths((await draw('flat', { '--pm-light-angle': '90deg' })).raised.shadow)).toEqual([-2, 0, 4, 0]);
