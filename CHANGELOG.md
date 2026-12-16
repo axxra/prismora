@@ -18,6 +18,9 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   `pm-toggle` (`pressed`, `pm-change`).
 - Site: the header's phone layout switch shows its words only where they fit (from 33rem): from 448 to 499 px the page
   scrolled sideways. A test resizes one page from 1024 down to 320 px and checks the header at every 8 px.
+- Docs layout: contents that collapse (`<pm-toc collapse>`) keep only their button's room until the element starts,
+  whatever order the sheets load in. With toc.css loaded after site.css (as an app importing parts may), the links
+  showed in full and then folded away: the article moved up 148 px on a phone (Lighthouse CLS 0.13).
 - Docs layout: whatever follows the pager (an "edit this page" line, a button) stands apart from it. Only a button or
   a cluster did: a link touching the pager's cards was a touch target too close to them (WCAG 2.5.8).
 - Site: the getting-started steps are nested under "Or set it up by hand" in the page's outline and its contents.

@@ -286,15 +286,16 @@
   }
   /* Contents that collapse: above the article, closer to it than the columns are to each other. Until the element is
      defined the links would show in full and then fold away, so only the button's room is kept; with no script the
-     links are there for good. */
+     links are there for good. The undefined element is named outside :where(): the list's own sheet (toc.css) may
+     load after this one, and its zero-specificity display would otherwise show the links (the article then moved). */
   @media (width < 72rem) {
     :where(.pm-docs):has(.pm-docs-toc pm-toc[collapse]) { row-gap: var(--pm-space-4); }
     :where(.pm-docs) :where(.pm-docs-toc:has(pm-toc[collapse])) { display: block; }
   }
   @media (width < 72rem) and (scripting: enabled) {
     :where(.pm-docs-toc):has(pm-toc[collapse]) > :where(.pm-eyebrow),
-    :where(.pm-docs-toc) :where(pm-toc[collapse]:not(:defined)) > * { display: none; }
-    :where(.pm-docs-toc) :where(pm-toc[collapse]:not(:defined)) { display: block; padding-block-start: var(--pm-control-height-md); }
+    :where(.pm-docs-toc) pm-toc[collapse]:not(:defined) > * { display: none; }
+    :where(.pm-docs-toc) pm-toc[collapse]:not(:defined) { display: block; padding-block-start: var(--pm-control-height-md); }
   }
   @media (50rem <= width < 72rem) {
     :where(.pm-docs):has(.pm-docs-toc pm-toc[collapse]) {

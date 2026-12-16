@@ -513,6 +513,24 @@ describe('basics', () => {
     await page.evaluate(() => (document.activeElement as HTMLElement).blur());
   });
 
+  test('docs layout: contents that collapse keep only their button\'s room until the element starts, so the article does not move', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const tab = await ctx.newPage();
+    await tab.goto(`http://localhost:${server.port}/tests/fixtures/docs-toc-early.html`);
+    const got = await tab.evaluate(() => {
+      const toc = document.querySelector('pm-toc')!;
+      const probe = document.createElement('div');
+      probe.style.blockSize = 'var(--pm-control-height-md)';
+      document.body.append(probe);
+      const room = probe.getBoundingClientRect().height;
+      probe.remove();
+      return { defined: !!customElements.get('pm-toc'), height: toc.getBoundingClientRect().height, room, list: getComputedStyle(toc.querySelector('.pm-toc')!).display };
+    });
+    expect(got.defined).toBe(false);
+    expect(got.list).toBe('none');
+    expect(got.height).toBe(got.room);
+    await ctx.close();
+  });
   test('docs layout: whatever follows the pager stands apart from it, a touch target away', async () => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const tab = await ctx.newPage();
