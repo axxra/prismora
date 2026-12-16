@@ -63,7 +63,7 @@
  list-style: none; font-weight: var(--pm-font-weight-medium); border-radius: inherit;
     }
     & > :where(summary)::-webkit-details-marker { display: none; }
-    & > :where(summary)::after { content: ""; flex: none; inline-size: 1em; block-size: 1em; background: currentColor; mask: var(--pm-chevron) center / contain no-repeat; transition: rotate var(--pm-duration-move-fast); }
+    & > :where(summary)::after { content: ""; flex: none; inline-size: 1em; block-size: 1em; background: currentColor; mask: var(--pm-chevron, var(--_chevron)) center / contain no-repeat; transition: rotate var(--pm-duration-move-fast); }
     &:where([open]) > :where(summary)::after { rotate: 180deg; }
     & > :where(:not(summary)) { padding: 0 var(--pm-space-4) var(--pm-space-4); }
     interpolate-size: allow-keywords;

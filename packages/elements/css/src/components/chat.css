@@ -37,7 +37,7 @@
   /* Plain variant: no bubble, full width (AI answers, long text). */
   :where(.pm-message[data-variant="plain"]) { max-inline-size: 100%; }
   :where(.pm-message[data-variant="plain"]) :where(.pm-message-bubble) { padding: 0; background: none; box-shadow: none; color: var(--pm-color-fg); border-radius: 0; }
-  :where(.pm-message-caret) { display: inline-block; inline-size: 0.5em; block-size: 1em; margin-inline-start: 2px; vertical-align: text-bottom; background: currentColor; border-radius: 1px; @media (prefers-reduced-motion: no-preference) { animation: pm-caret var(--pm-loop-blink) steps(2) infinite; } }
+  :where(.pm-message-caret) { display: inline-block; inline-size: 0.5em; block-size: 1em; margin-inline-start: var(--pm-space-0-5); vertical-align: text-bottom; background: currentColor; border-radius: 1px; @media (prefers-reduced-motion: no-preference) { animation: pm-caret var(--pm-loop-blink) steps(2) infinite; } }
   :where(.pm-message-typing) { display: inline-flex; gap: var(--pm-space-1); padding-block: 0.35em; }
   :where(.pm-message-typing > span) { inline-size: 6px; block-size: 6px; background: currentColor; opacity: 0.45; @media (prefers-reduced-motion: no-preference) { animation: pm-typing var(--pm-loop-pulse) ease-in-out infinite; } }
   :where(.pm-message-typing > span:nth-child(2)) { animation-delay: calc(var(--pm-loop-pulse) * 0.1); }

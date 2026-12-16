@@ -37,6 +37,7 @@
     "./css/theme.css": "./css/dist/theme.css",
     "./css/typography.css": "./css/dist/typography.css",
     "./css/utilities.css": "./css/dist/utilities.css",
+    "./css/properties.css": "./css/dist/properties.css",
     "./css/components/*": "./css/dist/components/*",
     "./css/src/*": "./css/src/*",
     "./tokens": "./src/tokens/index.ts",

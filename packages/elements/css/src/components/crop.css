@@ -1,7 +1,7 @@
 /* Crop step of <pm-file-upload crop>: a dialog (dialog.css) with a frame of a fixed shape over the picture, which is
    moved and zoomed under it, a zoom slider (slider.css) and Cancel / Apply. Only the element builds this markup. */
 @layer pm.components {
-  :where(.pm-crop) { --pm-dialog-width: 32rem; }
+  :where(.pm-crop) { --_dw: var(--pm-crop-width, 32rem); }
   :where(.pm-crop-stage) { display: grid; place-items: center; min-block-size: 0; }
   :where(.pm-crop-frame) {
     position: relative; overflow: hidden; max-inline-size: 100%;

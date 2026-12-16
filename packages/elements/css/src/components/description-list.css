@@ -1,12 +1,11 @@
 /* Description list: label/value pairs — <dl class="pm-dl"><div><dt>Plan</dt><dd>Pro</dd></div></dl> */
 @layer pm.components {
   :where(.pm-dl) {
-    --pm-dl-label: 11rem;
     display: grid; grid-template-columns: repeat(var(--pm-dl-columns, 1), minmax(0, 1fr)); gap: 0 var(--pm-space-8);
     margin: 0; min-inline-size: 0; container-type: inline-size;
   }
   :where(.pm-dl > div, .pm-dl-item) {
-    display: grid; grid-template-columns: min(var(--pm-dl-label), 42%) minmax(0, 1fr); gap: var(--pm-space-1) var(--pm-space-4); align-items: baseline;
+    display: grid; grid-template-columns: min(var(--pm-dl-label, 11rem), 42%) minmax(0, 1fr); gap: var(--pm-space-1) var(--pm-space-4); align-items: baseline;
     padding-block: calc(var(--pm-space-3) * var(--pm-density, 1)); min-inline-size: 0;
   }
   :where(.pm-dl dt, .pm-dl-label) { color: var(--pm-color-fg-muted); }

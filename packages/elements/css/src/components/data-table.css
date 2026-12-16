@@ -17,7 +17,7 @@
     & :where(td[data-merged]) { display: none; }
     /* A merged cell spans several rows: it keeps the plain surface instead of the first row's hover/stripe colour. */
     & :where(td[rowspan]) { vertical-align: top; --_row: transparent; background-color: var(--pm-sf-opaque); }
-    & :where(tbody td) { scroll-margin-inline: 3rem; }
+    & :where(tbody td) { scroll-margin-inline: var(--pm-space-12); }
   }
   :where(.pm-data-table) :where(.pm-table[data-fixed]) :where(td:not(.pm-select-cell, .pm-dt-expand-cell, [colspan]), th) {
     overflow: hidden;
@@ -143,7 +143,7 @@
     & > :where(.pm-dt-select-text) { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     &:where([aria-expanded="true"]) { border-color: var(--pm-color-ring); }
     padding-inline-end: calc(var(--pm-space-2) + 1.25em);
-    background-image: var(--pm-chevron);
+    background-image: var(--pm-chevron, var(--_chevron));
     background-repeat: no-repeat;
     background-position: right var(--pm-space-2) center;
     background-size: 1em;
@@ -203,8 +203,8 @@
   /* Sort and filter: a button of the narrow layout (cards) only; wider, the header row has them. */
   :where(.pm-dt-tools) { display: none; }
   :where(.pm-dt-count) {
-    min-inline-size: 1.25rem; padding-inline: var(--pm-space-1);
-    background: var(--pm-color-accent-solid); color: var(--pm-color-accent-on-solid); line-height: 1.25rem; text-align: center;
+    min-inline-size: var(--pm-space-5); padding-inline: var(--pm-space-1);
+    background: var(--pm-color-accent-solid); color: var(--pm-color-accent-on-solid); line-height: var(--pm-space-5); text-align: center;
   }
   :where(.pm-dt-btn) {
     display: inline-flex;

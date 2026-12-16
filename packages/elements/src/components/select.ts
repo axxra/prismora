@@ -46,7 +46,7 @@ export interface PmSelectEvents extends PmFormControlEvents, TransitionEvents {
 export class PmSelect extends PmFormControl<PmSelectEvents> {
   // The sheet's trigger: a button that looks like the select (its text, the chevron).
   static override styles = [...PmFormControl.styles, transitionSheet, inputCss, selectCss, listboxCss, sheetCss, css`
-    .pm-select[data-trigger] { display: flex; align-items: center; inline-size: 100%; text-align: start; background-image: var(--pm-chevron);
+    .pm-select[data-trigger] { display: flex; align-items: center; inline-size: 100%; text-align: start; background-image: var(--pm-chevron, var(--_chevron));
       background-repeat: no-repeat; background-size: 1em; background-position: right var(--_px) center; padding-inline-end: calc(var(--_px) + 1.5em); }
     .pm-select[data-trigger]:dir(rtl) { background-position: left var(--_px) center; }
     .pm-select[data-trigger] > span { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -3,6 +3,8 @@ export * from './build';
 export * from './surfaces';
 export * from './current';
 export * from './controls';
+export * from './inputs';
+export * from './style';
 export * from './exports';
 export * from './share';
 export * from './runtime';

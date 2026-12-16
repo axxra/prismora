@@ -3,7 +3,7 @@
  * config's groups and a visitor's tuning, and the elements' own attributes type the per-element defaults. Each
  * `@ts-expect-error` is a mistake the types catch; before, these were `Record<string, string>` and took anything.
  */
-import { type ThemeConfig, ThemeController, defineTheme } from '../src/theme/index';
+import { type ThemeConfig, ThemeController, defineTheme, pmStyle } from '../src/theme/index';
 
 declare const controller: ThemeController;
 
@@ -27,4 +27,23 @@ export function tune(): void {
   void controller.tune({ '--pm-radus': 12 });
   const saved = controller.state.tune?.['--pm-radius'];
   saved?.endsWith('px');
+}
+
+/** Settings in a `style`: each takes the kind of value it is (theme/inputs.ts, theme/params.ts). */
+export function styles(): string[] {
+  return [
+    pmStyle({ '--pm-dialog-width': '40rem', '--pm-listbox-max': 'min(60vh, 24rem)', '--pm-density': 0.9, '--pm-light-angle': '315deg' }),
+    pmStyle({ '--pm-carousel-per-view': 3, '--pm-marquee-duration': '45s', '--pm-qr-fg': 'oklch(0.3 0.1 280)', '--pm-chevron': 'url("arrow.svg")' }),
+    pmStyle({ '--pm-breadcrumb-separator': '"›"', '--pm-ratio': '4 / 3', '--pm-dialog-width': 'var(--my-width)', '--pm-gap': 'inherit' }),
+    // @ts-expect-error: a typo is not a length
+    pmStyle({ '--pm-dialog-width': '40rme' }),
+    // @ts-expect-error: a length where a duration goes
+    pmStyle({ '--pm-marquee-duration': '45px' }),
+    // @ts-expect-error: not a setting of any element
+    pmStyle({ '--pm-dialog-widht': '40rem' }),
+    // @ts-expect-error: the separator is a string, written quoted
+    pmStyle({ '--pm-breadcrumb-separator': '›' }),
+    // @ts-expect-error: the density is a number, not a length
+    pmStyle({ '--pm-density': '0.9rem' }),
+  ];
 }

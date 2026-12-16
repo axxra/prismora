@@ -5,13 +5,13 @@
     padding-inline-end: calc(var(--_px) + 1.5em);
     cursor: pointer;
     appearance: none;
-    background-image: var(--pm-chevron);
+    background-image: var(--pm-chevron, var(--_chevron));
     background-repeat: no-repeat;
     background-position: right var(--_px) center;
     background-size: 1em;
     &:dir(rtl) { background-position: left var(--_px) center; }
   }
-  :where(:root, :host) { --pm-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+  :where(:root, :host) { --_chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
 
   @supports (appearance: base-select) {
     :where(.pm-select),
@@ -29,7 +29,7 @@
         block-size: 1em;
         margin-inline-start: auto;
         background: var(--pm-color-fg-muted);
-        mask: var(--pm-chevron) center / contain no-repeat;
+        mask: var(--pm-chevron, var(--_chevron)) center / contain no-repeat;
         @media (forced-colors: active) { forced-color-adjust: none; background: CanvasText; }
         @media (prefers-reduced-motion: no-preference) {
           transition: rotate var(--pm-duration-move) var(--pm-ease-standard);

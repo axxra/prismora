@@ -93,7 +93,7 @@
   :where(.pm-nav-chevron) { flex: none; transition: rotate var(--pm-duration-move-fast) var(--pm-ease-standard); }
   :where(.pm-nav-link[aria-expanded="true"]) :where(.pm-nav-chevron) { rotate: 90deg; }
   @media (prefers-reduced-motion: reduce) { :where(.pm-nav-chevron) { transition: none; } }
-  :where(.pm-nav-children) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-0-5); margin-block-start: 2px; }
+  :where(.pm-nav-children) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-0-5); margin-block-start: var(--pm-space-0-5); }
   /* Nested items hang from a guide line under their parent's label, as a labelled group's do; long labels wrap. */
   :where(.pm-nav-children[data-guide]) {
     margin-inline-start: calc(var(--pm-space-3) + var(--pm-space-1));

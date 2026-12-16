@@ -1,7 +1,7 @@
 import { Code } from '#lib/components/Code.tsx'
 import { each } from '#lib/reactive.ts'
 import { DENSITY_PRESETS, RADIUS_ALIASES, RADIUS_ROLES } from '@prismora/elements/tokens'
-import { CURRENT_MARK_NAMES, DEFAULT_CURRENT_MARK, MOTION_SCALE, STYLE_CONTROLS } from '@prismora/elements/theme'
+import { CURRENT_MARK_NAMES, DEFAULT_CURRENT_MARK, INPUTS, MOTION_SCALE, STYLE_CONTROLS } from '@prismora/elements/theme'
 
 /** What each way of marking where you are draws on a list, a row of tabs and a menu. */
 const MARKS: Record<(typeof CURRENT_MARK_NAMES)[number], string> = {
@@ -137,6 +137,14 @@ preview.dispose();                    // stops following other tabs, drops its s
 
 const theme = new ThemeController();
 theme.set({ transition: 'prism' }); // one of THEME_TRANSITIONS, or null for the default`} />
+<h2 id="element-settings">Settings of elements and layouts</h2>
+<p>Each part reads its own settings, which you set in CSS or a <code>style</code> on the page, a section or the element; the nearest one wins, and no part sets one itself. Each is typed: <code>pmStyle()</code> and the <code>PmStyle</code> type take only the kind of value a setting holds, so <code>'40rme'</code> or a length for a duration does not compile. Settings marked published are written by an element for others to read.</p>
+<Code code={`import { pmStyle } from '@prismora/elements/theme';
+
+dialog.setAttribute('style', pmStyle({ '--pm-dialog-width': '40rem', '--pm-listbox-max': 'min(60vh, 24rem)' }));`} />
+<p>Import <code>@prismora/elements/css/properties.css</code> as well to have the browser type them too: a value of the wrong kind then gives the default instead of breaking the part, and the setting can be animated. It registers only the settings whose default does not depend on the page's font size or on the context, and it is not in <code>prismora.css</code>: a registered setting always has a value, which is your choice to make.</p>
+<table class="pm-table"><thead><tr><th>Custom property</th><th>Value</th><th>Default</th><th>For</th><th>What it sets</th></tr></thead>
+<tbody>{each(INPUTS, (i) => (<><tr><td><code>{i.token}</code></td><td><code>{i.syntax === '*' ? 'any' : i.syntax}</code></td><td><code>{typeof i.default === 'string' ? i.default : i.default.join(' | ')}</code></td><td><code>{i.for}</code></td><td>{i.kind === 'published' ? `Published: ${i.about}` : i.about}</td></tr></>))}</tbody></table>
 <h2 id="component-defaults">Component defaults</h2>
 <p>Set default props for every instance of a component, globally or per subtree:</p>
 <Code code={`/* CSS: any subtree can change the default */

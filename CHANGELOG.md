@@ -6,6 +6,15 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 ## Unreleased
 
 ### Added
+- Typed settings for elements and layouts: every custom property a part reads (`--pm-dialog-width`,
+  `--pm-listbox-max`, `--pm-docs-measure`, 110 in all) is in one typed list (`INPUTS`, `@prismora/elements/theme`)
+  with its kind of value, its default and what it sets, listed on the theming page. `pmStyle()` and `PmStyle` take
+  only the right kind of value for each (`'40rme'`, a length for a duration or an unknown name does not compile), and
+  a test fails when a stylesheet reads a setting that is not listed or falls back to a value the list does not state.
+- `@prismora/elements/css/properties.css` (opt-in): registers the 50 settings a browser can type with `@property`, so
+  a value of the wrong kind gives the default instead of breaking the part. Measured: no difference in style work on a
+  page of 5,000 elements (42.1 ms with it, 43.2 ms without).
+- `--pm-command-top`, `--pm-command-width`, `--pm-crop-width`, `--pm-nav-distance`: settings for what was fixed.
 - `currentMark: 'pressed'` (and `data-current-mark="pressed"`): where you are is drawn as a key that is on: the soft
   fill, pressed in by the surface (`--pm-sf-line-press`): sunk in on neumorphic, the fill alone on a surface that
   draws no press. Every element that marks where you are draws it: the table of contents, side and top navs, the tab
@@ -13,6 +22,15 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   built before this release draws as it did. The site uses it.
 
 ### Fixed
+- A setting an app makes is never undone by a part: checkbox, radio and switch sizes, dialog sizes, the command
+  palette, the crop dialog, lists in selects, pickers and the block editor, and description lists set
+  `--pm-check-size`, `--pm-dialog-width`, `--pm-listbox-max` or `--pm-dl-label` on themselves, so one set on the page or
+  a section did nothing there. Sizes now scale the app's value; context defaults are private. The icons
+  (`--pm-chevron`, `--pm-check-mask`, `--pm-dash-mask`, `--pm-icon-alert`) were set on every element's `:host`, so an
+  app's own icon never reached an element's shadow root. A test fails a component that sets a public setting.
+- `pm-carousel` wrote its default `per-view` (1) inline, so `--pm-carousel-per-view` set in CSS (3 on a wide screen,
+  say) never applied: without the attribute it now follows the stylesheet, read again when its width changes.
+- Fixed sizes in components that are theme tokens now (a gap of 2px, 3rem, 1.25rem, a dot centred on its line).
 - A `.pm-button` that is on (`aria-pressed="true"`) stays pressed, as while it is held, in its highlight fill: sunk in on neumorphic, tinted on every surface, for every variant and for
   icon buttons. `aria-pressed="false"` and a plain button look as before. For an on/off button with its own state, use
   `pm-toggle` (`pressed`, `pm-change`).

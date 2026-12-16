@@ -1,11 +1,12 @@
 /* Command palette — search box + grouped actions in a modal */
 @layer pm.components {
   :where(.pm-command) {
-    --pm-dialog-width: 36rem;
+    --_dw: var(--pm-command-width, 36rem);
     padding: 0;
     overflow: hidden;
     align-self: start;
-    margin-block-start: min(15vh, 8rem);
+    /* How far below the top of the screen it opens: --pm-command-top on the palette or a parent. */
+    margin-block-start: var(--pm-command-top, min(15vh, 8rem));
   }
   :where(.pm-command-search) {
     display: flex;
@@ -28,7 +29,7 @@
   }
   /* How tall the results may grow before they scroll: --pm-command-list-height on the palette (rows of two or three
      lines want more than one-line actions). */
-  :where(.pm-command) :where(.pm-listbox) { --pm-listbox-max: var(--pm-command-list-height, 22rem); padding: var(--pm-space-2); }
+  :where(.pm-command) :where(.pm-listbox) { --_lb-max: var(--pm-command-list-height, var(--pm-listbox-max, 22rem)); padding: var(--pm-space-2); }
   :where(.pm-command) :where(.pm-option) { gap: var(--pm-space-3); }
   /* An item with a description: the label over a muted line or two (a page's description in a docs search). */
   :where(.pm-command-text) {
@@ -103,7 +104,7 @@
       border-radius: 0 0 var(--pm-radius-surface) var(--pm-radius-surface);
       max-block-size: 85dvh;
     }
-    :where(.pm-command) :where(.pm-listbox) { --pm-listbox-max: 60dvh; }
+    :where(.pm-command) :where(.pm-listbox) { --_lb-max: var(--pm-command-list-height, 60dvh); }
     :where(.pm-command) :where([role="option"]) { min-block-size: calc((var(--pm-control-height-md) + var(--pm-control-height-lg)) / 2); }
   }
 }
