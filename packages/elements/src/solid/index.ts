@@ -3142,6 +3142,8 @@ declare module 'solid-js' {
         'label'?: string;
         'orientation'?: 'vertical' | 'horizontal' | 'both';
         'edges'?: 'fade' | 'shadow' | 'none';
+        'arrows'?: boolean;
+        'when'?: string;
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -3151,6 +3153,8 @@ declare module 'solid-js' {
         'prop:label'?: string;
         'prop:orientation'?: 'vertical' | 'horizontal' | 'both';
         'prop:edges'?: 'fade' | 'shadow' | 'none';
+        'prop:arrows'?: boolean;
+        'prop:when'?: string;
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -7520,6 +7524,8 @@ declare module '@solidjs/web/jsx-runtime' {
         'label'?: string;
         'orientation'?: 'vertical' | 'horizontal' | 'both';
         'edges'?: 'fade' | 'shadow' | 'none';
+        'arrows'?: boolean;
+        'when'?: string;
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -7529,6 +7535,8 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:label'?: string;
         'prop:orientation'?: 'vertical' | 'horizontal' | 'both';
         'prop:edges'?: 'fade' | 'shadow' | 'none';
+        'prop:arrows'?: boolean;
+        'prop:when'?: string;
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';

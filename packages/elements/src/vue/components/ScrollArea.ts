@@ -12,6 +12,8 @@ export const ScrollArea = /* @__PURE__ */ defineComponent({
     label: { type: String as PropType<string>, default: undefined },
     orientation: { type: String as PropType<'vertical' | 'horizontal' | 'both'>, default: undefined },
     edges: { type: String as PropType<'fade' | 'shadow' | 'none'>, default: undefined },
+    arrows: { type: Boolean as PropType<boolean>, default: undefined },
+    when: { type: String as PropType<string>, default: undefined },
     tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
     surface: { type: String as PropType<'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic'>, default: undefined },
     radius: { type: String as PropType<'none' | 'sharp' | 'rounded' | 'soft' | 'pill'>, default: undefined },

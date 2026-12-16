@@ -62204,7 +62204,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Scroll area: a box that scrolls, with thin themed scrollbars and edges that fade or shade where more is hidden.\n\nIt is the `.pm-scroll-area` block as an element. The edges follow the scroll position in every browser (the plain\nclass needs scroll-driven animations for its fade): an edge fades, or shows a shadow with `edges=\"shadow\"`, only\nwhile content is hidden past it, whether the reader scrolls with a pointer, a wheel or the keyboard. While its\ncontent overflows the box can be focused, so the arrow keys, Page Up / Page Down, Home and End scroll it; with a\n`label` it is a named region. `pm-scroll-end` fires when the reader reaches the end (load the next page there).\nSet the height with `--pm-scroll-height` (default 20rem).",
+          "description": "Scroll area: a box that scrolls, with thin themed scrollbars and edges that fade or shade where more is hidden.\n\nIt is the `.pm-scroll-area` block as an element. The edges follow the scroll position in every browser (the plain\nclass needs scroll-driven animations for its fade): an edge fades, or shows a shadow with `edges=\"shadow\"`, only\nwhile content is hidden past it, whether the reader scrolls with a pointer, a wheel or the keyboard. While its\ncontent overflows the box can be focused, so the arrow keys, Page Up / Page Down, Home and End scroll it; with a\n`label` it is a named region. `pm-scroll-end` fires when the reader reaches the end (load the next page there).\nSet the height with `--pm-scroll-height` (default 20rem).\n\nA row that swipes: `orientation=\"horizontal\"` keeps what is inside on one row (a wrapping row of chips, tabs or\ncards stays one) that the reader swipes or scrolls; `arrows` adds a button at each side while more is hidden past\nit, which moves the row by most of its width. `when` is a media query for when it is a scroll area at all\n(`when=\"(width < 40rem)\"`: a row that swipes on a phone and lays out as usual on a wider screen). Without `when`,\nand with the phone width Prismora's layouts use (`(width < 40rem)`), it is a row before its script runs, so nothing\nmoves when it starts; another query lays the row out once the script has read it.",
           "name": "PmScrollArea",
           "cssProperties": [
             {
@@ -62228,6 +62228,10 @@
             {
               "description": "The scrolling part.",
               "name": "base"
+            },
+            {
+              "description": "The buttons at each side that move a row (with `arrows`).",
+              "name": "arrow"
             }
           ],
           "slots": [
@@ -62287,6 +62291,28 @@
             },
             {
               "kind": "field",
+              "name": "arrows",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "A button at each side of a row while more is hidden past it, which moves the row by most of its width.",
+              "default": "false",
+              "attribute": "arrows",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "when",
+              "privacy": "public",
+              "type": {
+                "text": "string | undefined | undefined"
+              },
+              "description": "A media query for when it scrolls at all (`(width < 40rem)`); otherwise its content lays out as usual. Always when left out.",
+              "attribute": "when"
+            },
+            {
+              "kind": "field",
               "name": "_more",
               "privacy": "public",
               "type": {
@@ -62304,6 +62330,24 @@
               },
               "default": "false",
               "attribute": "_overflows"
+            },
+            {
+              "kind": "field",
+              "name": "_on",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "true",
+              "attribute": "_on"
+            },
+            {
+              "kind": "field",
+              "name": "#mq",
+              "privacy": "private",
+              "type": {
+                "text": "MediaQueryList | undefined | undefined"
+              }
             },
             {
               "kind": "field",
@@ -62366,6 +62410,31 @@
                 }
               ],
               "description": "Scroll to the end (the bottom, or the end of a row)."
+            },
+            {
+              "kind": "method",
+              "name": "#watch",
+              "privacy": "private",
+              "description": "Follows the `when` media query: on while it matches (always without one)."
+            },
+            {
+              "kind": "field",
+              "name": "#onMedia",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#page",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "toward",
+                  "type": {
+                    "text": "-1 | 1"
+                  }
+                }
+              ],
+              "description": "Moves a row by most of its width, toward its start (-1) or its end (1)."
             },
             {
               "kind": "method",
@@ -62660,6 +62729,23 @@
               "fieldName": "edges"
             },
             {
+              "name": "arrows",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "A button at each side of a row while more is hidden past it, which moves the row by most of its width.",
+              "default": "false",
+              "fieldName": "arrows"
+            },
+            {
+              "name": "when",
+              "type": {
+                "text": "string | undefined | undefined"
+              },
+              "description": "A media query for when it scrolls at all (`(width < 40rem)`); otherwise its content lays out as usual. Always when left out.",
+              "fieldName": "when"
+            },
+            {
               "name": "_more",
               "type": {
                 "text": "string"
@@ -62674,6 +62760,14 @@
               },
               "default": "false",
               "fieldName": "_overflows"
+            },
+            {
+              "name": "_on",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "true",
+              "fieldName": "_on"
             },
             {
               "name": "tone",

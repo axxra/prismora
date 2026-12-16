@@ -2591,6 +2591,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
   },
   "pm-scroll-area": {
     "attributes": [
+      "arrows: boolean",
       "density: compact | comfortable | spacious",
       "edges: fade | shadow | none",
       "elevation: 0 | 1 | 2 | 3 | 4 | 5",
@@ -2600,6 +2601,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "radius: none | sharp | rounded | soft | pill",
       "surface: flat | outline | gradient | glass | neumorphic",
       "tone: accent | secondary | neutral | success | warning | danger | info",
+      "when: string",
     ],
     "events": [
       "pm-scroll-end",
@@ -2609,6 +2611,7 @@ exports[`public API contract elements: tags, attributes, events, slots and parts
       "scrollToStart",
     ],
     "parts": [
+      "arrow",
       "base",
       "frame",
     ],

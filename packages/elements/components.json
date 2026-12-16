@@ -15763,7 +15763,7 @@
       "tag": "pm-scroll-area",
       "className": "PmScrollArea",
       "module": "@prismora/elements/scroll-area",
-      "description": "Scroll area: a box that scrolls, with thin themed scrollbars and edges that fade or shade where more is hidden.\n\nIt is the `.pm-scroll-area` block as an element. The edges follow the scroll position in every browser (the plain\nclass needs scroll-driven animations for its fade): an edge fades, or shows a shadow with `edges=\"shadow\"`, only\nwhile content is hidden past it, whether the reader scrolls with a pointer, a wheel or the keyboard. While its\ncontent overflows the box can be focused, so the arrow keys, Page Up / Page Down, Home and End scroll it; with a\n`label` it is a named region. `pm-scroll-end` fires when the reader reaches the end (load the next page there).\nSet the height with `--pm-scroll-height` (default 20rem).",
+      "description": "Scroll area: a box that scrolls, with thin themed scrollbars and edges that fade or shade where more is hidden.\n\nIt is the `.pm-scroll-area` block as an element. The edges follow the scroll position in every browser (the plain\nclass needs scroll-driven animations for its fade): an edge fades, or shows a shadow with `edges=\"shadow\"`, only\nwhile content is hidden past it, whether the reader scrolls with a pointer, a wheel or the keyboard. While its\ncontent overflows the box can be focused, so the arrow keys, Page Up / Page Down, Home and End scroll it; with a\n`label` it is a named region. `pm-scroll-end` fires when the reader reaches the end (load the next page there).\nSet the height with `--pm-scroll-height` (default 20rem).\n\nA row that swipes: `orientation=\"horizontal\"` keeps what is inside on one row (a wrapping row of chips, tabs or\ncards stays one) that the reader swipes or scrolls; `arrows` adds a button at each side while more is hidden past\nit, which moves the row by most of its width. `when` is a media query for when it is a scroll area at all\n(`when=\"(width < 40rem)\"`: a row that swipes on a phone and lays out as usual on a wider screen). Without `when`,\nand with the phone width Prismora's layouts use (`(width < 40rem)`), it is a row before its script runs, so nothing\nmoves when it starts; another query lays the row out once the script has read it.",
       "formAssociated": false,
       "attributes": [
         {
@@ -15795,6 +15795,19 @@
           ],
           "default": "fade",
           "description": "What marks an edge with more content past it: `fade` (default), `shadow` or `none`."
+        },
+        {
+          "name": "arrows",
+          "property": "arrows",
+          "type": "boolean",
+          "default": "false",
+          "description": "A button at each side of a row while more is hidden past it, which moves the row by most of its width."
+        },
+        {
+          "name": "when",
+          "property": "when",
+          "type": "string",
+          "description": "A media query for when it scrolls at all (`(width < 40rem)`); otherwise its content lays out as usual. Always when left out."
         },
         {
           "name": "tone",
@@ -15902,6 +15915,10 @@
         {
           "name": "base",
           "description": "The scrolling part."
+        },
+        {
+          "name": "arrow",
+          "description": "The buttons at each side that move a row (with `arrows`)."
         }
       ],
       "methods": [

@@ -98,7 +98,7 @@
   :where(:where(.pm-pagination[data-size="lg"]) :where(.pm-page-btn, .pm-pagination > .pm-page),
     :where(.pm-pin[data-size="sm"]) :where(.pm-pin-cell), .pm-carousel-nav) { block-size: var(--pm-control-height-md); }
   :where(:where(.pm-page-btn, .pm-pagination > .pm-page), .pm-dt-input,
-    :where(.pm-dt-search) > :where(.pm-dt-input), .pm-carousel-pause, .pm-zoom-btn) { block-size: var(--pm-control-height-sm); }
+    :where(.pm-dt-search) > :where(.pm-dt-input), .pm-carousel-pause, .pm-zoom-btn, .pm-scroll-arrow) { block-size: var(--pm-control-height-sm); }
   :where(.pm-sort, :where(.pm-menu) :where([role^="menuitem"], .pm-menu-item), :where(.pm-menubar) > :where(button),
     :where(.pm-popover.pm-mega) :where(.pm-mega-group a), .pm-breadcrumb-link, .pm-breadcrumb-more,
     :where(.pm-page-btn, .pm-pagination > .pm-page), .pm-segment, .pm-carousel-dot, .pm-rating-star, .pm-file,
@@ -187,7 +187,7 @@
   :where(:where(.pm-tablist[data-variant="pills"]) [role="tab"], :where(.pm-menubar) > :where(button), .pm-dt-btn,
     .pm-dt-menuitem, .pm-dt-check, .pm-be-tool) { min-block-size: var(--pm-control-height-sm); }
   :where(:where(.pm-tablist [role="tab"], .pm-tab),
-    :where(.pm-accordion-item) > summary, :where(.pm-toc-toggle) > :where(svg)) { transition: var(--pm-transition-state); }
+    :where(.pm-accordion-item) > summary, :where(.pm-toc-toggle) > :where(svg), .pm-scroll-arrow) { transition: var(--pm-transition-state); }
   :where(.pm-button, .pm-search-trigger, :where(.pm-card[data-interactive], a.pm-card, .pm-card:has(.pm-card-link)),
     .pm-switch, :where(button.pm-tag), .pm-segment, :where(.pm-code) :where(.pm-code-btn),
     :is(:where(.pm-code) :where(.pm-code-switch)) > :where(button)) { transition: var(--pm-transition-state),
@@ -259,7 +259,7 @@
     :where(.pm-marquee-view) :where(.pm-marquee-toggle), :where(.pm-collapsible) :where(.pm-collapsible-trigger),
     :where(.pm-phone) :where(.pm-phone-country), :where(.pm-phone) :where(.pm-phone-select),
     :where(.pm-consent) :where(.pm-consent-item label), :where(.pm-kanban) :where(.pm-kanban-add), .pm-notify-hit,
-    .pm-zoom-btn, .pm-toc-toggle) { cursor: pointer; }
+    .pm-zoom-btn, .pm-toc-toggle, .pm-scroll-arrow) { cursor: pointer; }
   @supports (appearance: base-select) { :where(:where(.pm-select) option) { cursor: pointer; } }
   :where(:where(.pm-splitter[data-orientation="vertical"] > .pm-splitter-bar)) { cursor: row-resize; }
   :where(.pm-combobox, :is(:where(.pm-be-doc) :where(figure)) :where(figcaption)) { cursor: text; }
@@ -281,7 +281,7 @@
     .pm-be-bubble, .pm-be-ask, .pm-chat-latest, .pm-bulk-bar, :where(.pm-app-side:popover-open), :where(pm-app,
     .pm-app):where([data-size="phone"], [data-size="tablet"]:not([data-native])) > :where(.pm-app-detail),
     :where(.pm-fab-dial) :where(.pm-fab-main), .pm-consent, :where(.pm-kanban-ghost) > :where(.pm-kanban-card),
-    .pm-hero-media, :where(:root[data-busy]:not([data-busy=""]))::after) { box-shadow: var(--pm-sf-float-shadow); }
+    .pm-hero-media, .pm-scroll-arrow, :where(:root[data-busy]:not([data-busy=""]))::after) { box-shadow: var(--pm-sf-float-shadow); }
   :where(.pm-sortable-item):is([data-grabbed], [data-dragging]) { box-shadow: var(--pm-sf-float-shadow); }
   @supports (appearance: base-select) { :where(.pm-select)::picker(select) { box-shadow: var(--pm-sf-float-shadow); } }
 
@@ -306,7 +306,7 @@
     :where(.pm-meter) :where(.pm-meter-track), :where(.pm-code) :where(.pm-code-switch), .pm-be-drop,
     :where(.pm-compare) :where(.pm-compare-handle), :where(.pm-result) :where(.pm-result-icon),
     :where(.pm-fab-dial) :where(.pm-fab-main), .pm-announce, .pm-ai-pending, .pm-zoom-bar, .pm-zoom-btn,
-    .pm-carousel-nav, .pm-carousel-pause, :where(.pm-dropzone) :where(.pm-dropzone-icon), .pm-notify-icon) { border-radius: var(--pm-radius-control); }
+    .pm-carousel-nav, .pm-carousel-pause, .pm-scroll-arrow, :where(.pm-dropzone) :where(.pm-dropzone-icon), .pm-notify-icon) { border-radius: var(--pm-radius-control); }
   :where(.pm-slider, .pm-range-input)::-moz-range-thumb { border-radius: var(--pm-radius-control); }
   :where(.pm-slider, .pm-range-input)::-webkit-slider-thumb { border-radius: var(--pm-radius-control); }
   :where(.pm-progress)::-moz-progress-bar { border-radius: var(--pm-radius-control); }

@@ -72,8 +72,53 @@
   :where(.pm-scroll-frame[data-more~="bottom"]) > :where(.pm-scroll-edge[data-side="bottom"]),
   :where(.pm-scroll-frame[data-more~="start"]) > :where(.pm-scroll-edge[data-side="start"]),
   :where(.pm-scroll-frame[data-more~="end"]) > :where(.pm-scroll-edge[data-side="end"]) { opacity: 0.8; }
+  /* Off (the element's `when` does not match): no box, no edges; the content lays out as it would without it. */
+  :where(.pm-scroll-area[data-off]) { overflow: visible; max-block-size: none; padding: 0; margin: 0; mask-image: none; }
+
+  /* The buttons at each side of a row (`arrows`): the theme's floating control, shown only while more is hidden past
+     their side. On a touch screen they mark that the row goes on; with a pointer they move it. */
+  :where(.pm-scroll-arrow) {
+    position: absolute; z-index: 2; inset-block: 0; margin-block: auto;
+    display: grid; place-items: center; box-sizing: border-box; padding: 0;
+    /* Its height, corner, shadow, cursor and transition are the recipes' (recipes.css): a control on a float. No
+       taller than its row (a row of small chips), so it never covers the row above or below; square. */
+    max-block-size: max(100%, var(--pm-space-6)); aspect-ratio: 1;
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
+    background: var(--pm-sf-float-bg); color: var(--pm-color-fg);
+    opacity: 0; pointer-events: none;
+    &[data-side="start"] { inset-inline-start: var(--pm-space-1); }
+    &[data-side="end"] { inset-inline-end: var(--pm-space-1); }
+    &[data-side="start"] > :where(svg) { scale: -1 1; }
+    &:dir(rtl) > :where(svg) { scale: -1 1; }
+    &[data-side="start"]:dir(rtl) > :where(svg) { scale: 1 1; }
+    & > :where(svg) { inline-size: var(--pm-icon-sm); block-size: var(--pm-icon-sm); stroke-width: var(--pm-icon-stroke, 2); }
+    &[data-shown] { opacity: 1; pointer-events: auto; }
+  }
+
   @media (forced-colors: active) {
     :where(.pm-scroll-edge) { display: none; }
     :where(.pm-scroll-area[data-edges="fade"]) { mask-image: none; }
+  }
+}
+
+/* A row that swipes: what is in it stays on one row (a wrapping row of buttons, chips or tabs does not wrap), as wide
+   as it needs and at least as wide as the box. Off (its `when` does not match) it lays out as usual. Outside any layer,
+   in the page's own sheet: a layout class (.pm-cluster, in the utilities layer) would win over a layered rule, and
+   ::slotted() loses to every rule of the page. Zero specificity, so an app's own rule still decides. */
+:where(pm-scroll-area[orientation="horizontal"]:defined:not([data-off])) > * {
+  flex-wrap: nowrap; inline-size: max-content; min-inline-size: 100%;
+}
+/* Before its script runs, a row that swipes is one already, so nothing moves when it starts: always without `when`, and
+   with the phone width Prismora's own layouts use (40rem). Another query lays the row out once the script has read it. */
+@media (scripting: enabled) {
+  :where(pm-scroll-area[orientation="horizontal"]:not(:defined, [when])) {
+    display: block; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin;
+    & > * { flex-wrap: nowrap; inline-size: max-content; min-inline-size: 100%; }
+  }
+  @media (width < 40rem) {
+    :where(pm-scroll-area[orientation="horizontal"][when="(width < 40rem)"]:not(:defined)) {
+      display: block; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin;
+      & > * { flex-wrap: nowrap; inline-size: max-content; min-inline-size: 100%; }
+    }
   }
 }

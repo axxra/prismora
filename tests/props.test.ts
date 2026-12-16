@@ -110,6 +110,7 @@ const AT: Record<string, string> = {
   'pm-nav-item.expanded': 'pm-nav-item:has(pm-nav-item)',
   'pm-fab.href': 'pm-fab:not(:has(pm-button))',
   'pm-toc.open': 'pm-toc[collapse]',
+  'pm-scroll-area.arrows': 'pm-scroll-area[orientation="horizontal"]:not([when])', // a row that overflows sideways
   'pm-toc.label': 'pm-toc[collapse]',
 };
 
