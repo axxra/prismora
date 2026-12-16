@@ -14,6 +14,10 @@ export interface ScrollAreaProps extends Omit<React.HTMLAttributes<HTMLElement>,
   orientation?: 'vertical' | 'horizontal' | 'both';
   /** What marks an edge with more content past it: `fade` (default), `shadow` or `none`. */
   edges?: 'fade' | 'shadow' | 'none';
+  /** A button at each side of a row while more is hidden past it, which moves the row by most of its width. */
+  arrows?: boolean;
+  /** A media query for when it scrolls at all (`(width < 40rem)`); otherwise its content lays out as usual. Always when left out. */
+  when?: string;
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Swipe rows</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/packages/elements/css/dist/prismora.css" />
+  <script type="module" src="/packages/elements/dist/prismora.standalone.js"></script>
+  <style>body { padding: 1rem; display: grid; gap: 1rem; margin: 0; align-content: start; }</style>
+</head>
+<body>
+  <!-- A wrapping row of buttons: one row that swipes on a phone, wrapping as usual on a wider screen. -->
+  <pm-scroll-area id="phone" orientation="horizontal" arrows when="(width < 40rem)" label="Filters">
+    <div class="pm-cluster">
+      <pm-button>All</pm-button><pm-button>Open</pm-button><pm-button>Closed</pm-button><pm-button>Assigned to me</pm-button>
+      <pm-button>Mentioned</pm-button><pm-button>Waiting for review</pm-button><pm-button>Archived</pm-button>
+    </div>
+  </pm-scroll-area>
+  <!-- Always a row (no `when`). -->
+  <pm-scroll-area id="always" orientation="horizontal" arrows label="Tags">
+    <div class="pm-cluster">
+      <span class="pm-badge">design</span><span class="pm-badge">engineering</span><span class="pm-badge">research</span>
+      <span class="pm-badge">marketing</span><span class="pm-badge">operations</span><span class="pm-badge">support</span>
+      <span class="pm-badge">finance</span><span class="pm-badge">legal</span><span class="pm-badge">people</span>
+    </div>
+  </pm-scroll-area>
+  <!-- Fits: no arrows, no tab stop. -->
+  <pm-scroll-area id="fits" orientation="horizontal" arrows><div class="pm-cluster"><pm-button>One</pm-button></div></pm-scroll-area>
+  <script type="module">
+    await customElements.whenDefined('pm-scroll-area');
+    window.__ready = true;
+  </script>
+</body>
+</html>

@@ -212,7 +212,7 @@ export const CATALOG: CatalogEntry[] = [
     choices: { icon: STATUS_ICONS },
     demo: `<pm-banner tone="info" icon="sparkles" dismissible>Version 2 is here. <a href="/docs">See what changed</a></pm-banner>
 <pm-banner tone="warning" variant="solid"><pm-icon slot="icon" name="alert-triangle"></pm-icon>Scheduled maintenance on Sunday, 02:00 to 03:00 UTC.<pm-button slot="actions" size="xs" variant="soft" tone="neutral">Details</pm-button></pm-banner>` },
-  { tag: 'pm-scroll-area', category: 'Display', playground: ['orientation', 'edges'],
+  { tag: 'pm-scroll-area', category: 'Display', playground: ['orientation', 'edges', 'arrows'],
     demo: `<pm-scroll-area label="Activity" style="--pm-scroll-height: 12rem; inline-size: min(100%, 22rem)">
   <ul class="pm-stack" role="list" style="--pm-gap: var(--pm-space-3); margin: 0; padding: var(--pm-space-1) 0; list-style: none">
     <li><strong>Ada</strong> signed in<br><span class="pm-muted pm-text-sm">09:41</span></li>
@@ -225,7 +225,10 @@ export const CATALOG: CatalogEntry[] = [
   </ul>
 </pm-scroll-area>
 <pm-scroll-area label="Topics" orientation="horizontal" edges="shadow" style="inline-size: min(100%, 22rem)">
-  <div class="pm-cluster" style="flex-wrap: nowrap; padding-block: var(--pm-space-2)"><span class="pm-tag">Billing</span><span class="pm-tag">Design</span><span class="pm-tag">Engineering</span><span class="pm-tag">Marketing</span><span class="pm-tag">Operations</span><span class="pm-tag">Research</span><span class="pm-tag">Sales</span><span class="pm-tag">Support</span></div>
+  <div class="pm-cluster" style="padding-block: var(--pm-space-2)"><span class="pm-tag">Billing</span><span class="pm-tag">Design</span><span class="pm-tag">Engineering</span><span class="pm-tag">Marketing</span><span class="pm-tag">Operations</span><span class="pm-tag">Research</span><span class="pm-tag">Sales</span><span class="pm-tag">Support</span></div>
+</pm-scroll-area>
+<pm-scroll-area label="Filters" orientation="horizontal" arrows when="(width < 40rem)" style="inline-size: 100%">
+  <div class="pm-cluster"><pm-button size="sm" variant="soft">All</pm-button><pm-button size="sm" variant="soft" tone="neutral">Open</pm-button><pm-button size="sm" variant="soft" tone="neutral">Closed</pm-button><pm-button size="sm" variant="soft" tone="neutral">Assigned to me</pm-button><pm-button size="sm" variant="soft" tone="neutral">Waiting for review</pm-button></div>
 </pm-scroll-area>` },
   { tag: 'pm-filter-bar', category: 'Data', playground: ['active', 'disabled'],
     demo: `<pm-filter-bar label="Search orders" placeholder="Search orders" active="1" style="inline-size: 100%">

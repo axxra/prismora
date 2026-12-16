@@ -90,7 +90,9 @@ export default defineConfig({
   // every element's sheet carries.
   // 1044 → 1046 (2026-12-16): 1043.07 KB measured here, 1044.14 on CI: the theming page's table of every setting (from
   // the typed list), pm-carousel following --pm-carousel-per-view, and parts reading an app's settings before their own.
-  budgets: { clientJs: 1046, css: 24 },
+  // 1046 → 1047 (2026-12-16): 1043.99 KB measured here (+0.92), about 1045.1 on CI: pm-scroll-area's arrows and
+  // `when` (a row that swipes).
+  budgets: { clientJs: 1047, css: 24 },
   app: {
     lang: 'en',
     head: [

@@ -15,6 +15,13 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   a value of the wrong kind gives the default instead of breaking the part. Measured: no difference in style work on a
   page of 5,000 elements (42.1 ms with it, 43.2 ms without).
 - `--pm-command-top`, `--pm-command-width`, `--pm-crop-width`, `--pm-nav-distance`: settings for what was fixed.
+- A row that swipes: `<pm-scroll-area orientation="horizontal">` keeps what is in it on one row (a wrapping row of
+  buttons, chips or tabs no longer needs `flex-wrap: nowrap` written by hand), and the reader swipes or scrolls it.
+  `arrows` adds a button at each side, shown only while more is hidden past it, that moves the row by most of its
+  width (themed as a floating control, never taller than the row; a pointer's help, so not a tab stop, as the box
+  itself scrolls with the keyboard). `when` is a media query for when it is a scroll area at all:
+  `when="(width < 40rem)"` swipes on a phone and lays the content out as usual on a wider screen. Without `when`, and
+  with that phone width, the row is one before the script runs, so nothing moves when it starts.
 - `currentMark: 'pressed'` (and `data-current-mark="pressed"`): where you are is drawn as a key that is on: the soft
   fill, pressed in by the surface (`--pm-sf-line-press`): sunk in on neumorphic, the fill alone on a surface that
   draws no press. Every element that marks where you are draws it: the table of contents, side and top navs, the tab

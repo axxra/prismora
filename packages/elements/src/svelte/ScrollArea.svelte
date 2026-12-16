@@ -9,6 +9,8 @@
     label?: string;
     orientation?: 'vertical' | 'horizontal' | 'both';
     edges?: 'fade' | 'shadow' | 'none';
+    arrows?: boolean;
+    when?: string;
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
     surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
     radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
