@@ -5,7 +5,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { job, matrix, plan } from './preflight';
+import { job, matrix, options, plan } from './preflight';
 import { cached, engineOf, envKeys, expand, Hasher, hasOnly, ofGroup, readJunit, type RunRecord, treeState, verdict } from './preflight-cache';
 import { generate } from './registry';
 
@@ -142,5 +142,14 @@ describe('results', () => {
     const steps = expand(plan({ browser: false, engines: null, slow: 0, codeql: false, suites: [] }, ci), reg);
     expect(out).toContain(`AFFECTED: ${steps.length} to run, 0 cached`);
     for (const u of steps) expect(out).toContain(`${u.id}: `);
+  });
+
+  test("--no-check, CI's suite jobs: the install, the builds the suite needs, and the suite, none of the check job", () => {
+    const chosen = options(['--browser', '--no-check', 'basics']);
+    expect(plan(chosen, ci).map((s) => s.name)).toEqual(['install', 'build', 'build-apps', 'browser-basics']);
+    const engine = options(['--engines=firefox', '--no-check', 'basics']);
+    expect(plan(engine, ci).map((s) => s.name)).toEqual(['install', 'build', 'build-apps', 'firefox-basics']);
+    // Without the flag, the check job's steps as before.
+    expect(plan(options(['--browser', 'basics']), ci).map((s) => s.name)).toContain('typecheck');
   });
 });

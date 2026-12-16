@@ -64,7 +64,7 @@ and the few declarations of `tools/registry.config.ts` (the build writes it, and
 | `--no-cache` | runs everything and writes every result again |
 | `--status` | prints the results (`.preflight/status.json`), the tree each was taken at, and whether they hold for the tree as it is now, so a pull request can say what it was tested at |
 
-CI keeps nothing between runs: it runs every step and every suite on every pull request and on main. On Linux the
+CI's browser and engine jobs run `bun run preflight --no-check` for their one suite, with the store kept between their runs (`actions/cache`): a suite whose inputs did not change since it last passed is neither built for nor run again. A pull request starts from main's results and each later push from its own; main reads only main's. The check job runs every step, as before. On Linux the
 browser suites draw with CI's fonts when DejaVu Sans is installed ([tools/ci-fonts.conf](tools/ci-fonts.conf): the
 runner has no Ubuntu font, and DejaVu Sans is wider).
 

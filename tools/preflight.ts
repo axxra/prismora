@@ -24,7 +24,11 @@
  *   bun run preflight --affected  runs nothing: each unit that would run, and why (the path from what changed to it)
  *   bun run preflight --no-cache  runs everything, and writes every result again
  *   bun run preflight --status    the results, the tree each was taken at, and whether they hold for the tree now
- * CI keeps nothing between runs: it runs everything on every pull request and on main.
+ * CI's browser and engine jobs run this script for their one suite, with the store kept between their runs
+ * (`actions/cache`, ci.yml): a suite whose inputs did not change since it last passed is not built for or run again.
+ * A pull request starts from main's results, each later push from its own; main reads only main's.
+ *   bun run preflight --browser --no-check basics   one suite with only the install and the builds it needs
+ * Under `CI`, the end of the log of a step that did not pass is printed: the runner's files go with it.
  *
  * The browser suites draw with CI's fonts here when DejaVu Sans is installed (tools/ci-fonts.conf, Linux).
  *
@@ -65,6 +69,8 @@ export interface Options {
   codeql: boolean;
   /** Only these suites, when any are named. */
   suites: string[];
+  /** The check job's steps; `--no-check` leaves only the install and the build the suites need (CI's suite jobs). */
+  check?: boolean;
 }
 
 /** The text of one job of ci.yml. */
@@ -90,6 +96,8 @@ export const JOBS: Record<string, string> = { check: '', browser: '--browser', e
  * Steps of ci.yml with nothing to run here, each with its reason. The text is the start of the step's `run:` line.
  */
 export const NOT_HERE: Record<string, string> = {
+  'bun run preflight --browser --no-check': 'it is this script, run by CI for one suite with the store kept between runs: a suite whose inputs did not change is not run again',
+  'bun run preflight --engines=': 'it is this script, run by CI for one engine and suite with the store kept between runs',
   'echo "path=$(command -v google-chrome': 'it finds Chrome on the runner; here CHROME_PATH or /usr/bin/google-chrome is used (tools/browser.ts)',
   'npm install --global "bun@': 'it puts Bun in Playwright\'s image; here Bun is what runs this script',
   'echo "version=$(node -p "require(\'playwright-core/package.json\').version")"': 'it tells the engines job which image to take; here the browsers are the ones `bunx playwright-core install` gave the installed version',
@@ -140,7 +148,7 @@ export function plan(options: Options, ci: string): Step[] {
   let before = '';
   const node = Bun.which('node');
   const from = base();
-  const steps: Step[] = [
+  const all: Step[] = [
     { name: 'install', cmd: ['bun', 'install', '--frozen-lockfile'] },
     // CI compares the build's output with the commit. Here the work may not be committed yet: the build must leave
     // the files as it found them.
@@ -166,6 +174,7 @@ export function plan(options: Options, ci: string): Step[] {
     // grew a bundle passed here and failed there. They run in the plain preflight, before every push.
     ...SIZE_SUITES.map((name) => ({ name: `size-${name}`, cmd: ['bun', 'test', `tests/${name}.test.ts`], ci: 'bun test tests/${{ matrix.suite }}.test.ts' })),
   ];
+  const steps = options.check === false ? all.filter((s) => s.name === 'install' || s.name === 'build') : all;
 
   const chosen = (list: string[]) => (options.suites.length ? list.filter((s) => options.suites.includes(s)) : list);
   const slow = options.slow > 0 ? ['taskset', '--cpu-list', threads(options.slow)] : [];
@@ -198,6 +207,7 @@ export function options(args: string[]): Options {
     slow: slow ? Number(value('--slow') ?? 1) : 0,
     codeql: !!flag('--codeql'),
     suites: args.filter((a) => !a.startsWith('--')),
+    check: !flag('--no-check'),
   };
 }
 
@@ -234,7 +244,7 @@ function status(ci: string): void {
 
 if (import.meta.main) {
   const args = process.argv.slice(2);
-  const known = ['--browser', '--engines', '--slow', '--codeql', '--affected', '--status', '--no-cache'];
+  const known = ['--browser', '--engines', '--slow', '--codeql', '--affected', '--status', '--no-cache', '--no-check'];
   const unknown = args.filter((a) => a.startsWith('--') && !known.includes(a.split('=')[0] ?? ''));
   const chosen = options(args);
   const ci = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8');
@@ -313,8 +323,11 @@ if (import.meta.main) {
     writeFileSync(log, output);
     return { code, seconds: Math.round((performance.now() - started) / 1000), report: existsSync(report) ? readJunit(readFileSync(report, 'utf8')) : undefined };
   };
-  const show = (name: string, result: RunRecord['result'], seconds: number, note: string | undefined, log: string) =>
+  const show = (name: string, result: RunRecord['result'], seconds: number, note: string | undefined, log: string) => {
     console.log(`${result === 'pass' ? 'pass ' : result === 'fail' ? 'FAIL ' : 'INCOMPLETE'} ${name} (${seconds}s${note ? `; ${note}` : ''})${result === 'pass' ? '' : `  → ${log}`}`);
+    // On CI the log goes with the runner: its end goes into the job's output.
+    if (process.env.CI && result !== 'pass' && existsSync(log)) console.log(readFileSync(log, 'utf8').split('\n').slice(-200).join('\n'));
+  };
 
   for (const step of steps) {
     const mine = units.filter((u) => u.step === step);

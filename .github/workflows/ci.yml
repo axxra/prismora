@@ -74,15 +74,33 @@ jobs:
         with:
           node-version-file: .node-version
       - run: bun install --frozen-lockfile
-      - run: bun run build
-      - name: Build the reference apps and the site
-        run: bun run build:apps
+      # The preflight's results (tools/preflight-cache.ts): a suite whose inputs hash to a recorded pass is not built
+      # for or run again. A pull request starts from main's results, each later push from its own; main reads main's.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .preflight/status.json
+            .preflight/trees
+            .preflight/results
+          key: preflight-browser-${{ matrix.suite }}-${{ github.sha }}-${{ github.run_attempt }}
+          restore-keys: preflight-browser-${{ matrix.suite }}-
       - name: Chrome
         id: chrome
         run: echo "path=$(command -v google-chrome || command -v chromium-browser || command -v chromium)" >> "$GITHUB_OUTPUT"
-      - run: bun test tests/${{ matrix.suite }}.test.ts
+      # The build, the reference apps and the site, then the suite: each only when the suite has to run. 2 is
+      # INCOMPLETE (a test skipped), which CI has always let through; it is never kept as a pass.
+      - run: bun run preflight --browser --no-check ${{ matrix.suite }} || [ $? -eq 2 ]
         env:
           CHROME_PATH: ${{ steps.chrome.outputs.path }}
+      # Kept also when the suite failed or the run was cancelled: what passed before it holds.
+      - if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .preflight/status.json
+            .preflight/trees
+            .preflight/results
+          key: preflight-browser-${{ matrix.suite }}-${{ github.sha }}-${{ github.run_attempt }}
 
   engines:
     name: ${{ matrix.browser }} (${{ matrix.suite }})
@@ -117,9 +135,23 @@ jobs:
         with:
           node-version-file: .node-version
       - run: bun install --frozen-lockfile
-      - run: bun run build
-      - name: Build the reference apps and the site
-        run: bun run build:apps
-      - run: bun test tests/${{ matrix.suite }}.test.ts
-        env:
-          BROWSER: ${{ matrix.browser }}
+      # The preflight's results (tools/preflight-cache.ts): a suite whose inputs hash to a recorded pass is not built
+      # for or run again. A pull request starts from main's results, each later push from its own; main reads main's.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .preflight/status.json
+            .preflight/trees
+            .preflight/results
+          key: preflight-${{ matrix.browser }}-${{ matrix.suite }}-${{ github.sha }}-${{ github.run_attempt }}
+          restore-keys: preflight-${{ matrix.browser }}-${{ matrix.suite }}-
+      - run: bun run preflight --engines=${{ matrix.browser }} --no-check ${{ matrix.suite }} || [ $? -eq 2 ]
+      # Kept also when the suite failed or the run was cancelled: what passed before it holds.
+      - if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .preflight/status.json
+            .preflight/trees
+            .preflight/results
+          key: preflight-${{ matrix.browser }}-${{ matrix.suite }}-${{ github.sha }}-${{ github.run_attempt }}
