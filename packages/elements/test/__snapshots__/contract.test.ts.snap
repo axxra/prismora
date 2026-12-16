@@ -4175,6 +4175,7 @@ exports[`public API contract design tokens 1`] = `
   "--pm-current-fill",
   "--pm-current-mark",
   "--pm-current-mark-width",
+  "--pm-current-press",
   "--pm-current-raise",
   "--pm-current-track",
   "--pm-current-track-width",
