@@ -24,9 +24,9 @@
  *   bun run preflight --affected  runs nothing: each unit that would run, and why (the path from what changed to it)
  *   bun run preflight --no-cache  runs everything, and writes every result again
  *   bun run preflight --status    the results, the tree each was taken at, and whether they hold for the tree now
- * CI's browser and engine jobs run this script for their one suite, with the store kept between their runs
- * (`actions/cache`, ci.yml): a suite whose inputs did not change since it last passed is not built for or run again.
- * A pull request starts from main's results, each later push from its own; main reads only main's.
+ * CI's browser and engine jobs run this script for their one suite, and keep their passes on the branch
+ * `preflight-results` (tools/preflight-results.ts): a suite any run passed with the same inputs (a pull request's,
+ * main's) is not built for or run again, by any later run.
  *   bun run preflight --browser --no-check basics   one suite with only the install and the builds it needs
  *   --allow-incomplete   a run whose only fault is a skipped test ends 0, not 2 (CI, which always let that through)
  * A run that leaves no suite or step to check is an error, so a mistyped engine or suite never passes as empty.
@@ -42,6 +42,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { join } from 'node:path';
 import { findCli, HOW_TO_INSTALL } from './codeql';
 import { cached, engineOf, environment, expand, fontsHere, Hasher, hasOnly, loadStore, ofGroup, readJunit, RESULTS, type RunRecord, savedHash, saveStore, treeState, type Unit, verdict, why } from './preflight-cache';
+import { adopt } from './preflight-results';
 import { generate } from './registry';
 import { SPLITS } from './registry.config';
 
@@ -98,8 +99,10 @@ export const JOBS: Record<string, string> = { check: '', browser: '--browser', e
  * Steps of ci.yml with nothing to run here, each with its reason. The text is the start of the step's `run:` line.
  */
 export const NOT_HERE: Record<string, string> = {
-  'bun run preflight --browser --no-check': 'it is this script, run by CI for one suite with the store kept between runs: a suite whose inputs did not change is not run again',
-  'bun run preflight --engines=': 'it is this script, run by CI for one engine and suite with the store kept between runs',
+  'bun run preflight --browser --no-check': 'it is this script, run by CI for one suite with the passes of every run (the branch preflight-results): a suite whose inputs did not change is not run again',
+  'bun run preflight --engines=': 'it is this script, run by CI for one engine and suite with the passes of every run (the branch preflight-results)',
+  'bun tools/preflight-results.ts pull': 'it reads the passes CI keeps on the branch preflight-results; a local run has its own in .preflight',
+  'bun tools/preflight-results.ts push': 'it writes CI\'s passes onto the branch preflight-results; a local pass is never sent there',
   'echo "path=$(command -v google-chrome': 'it finds Chrome on the runner; here CHROME_PATH or /usr/bin/google-chrome is used (tools/browser.ts)',
   'npm install --global "bun@': 'it puts Bun in Playwright\'s image; here Bun is what runs this script',
   'echo "version=$(node -p "require(\'playwright-core/package.json\').version")"': 'it tells the engines job which image to take; here the browsers are the ones `bunx playwright-core install` gave the installed version',
@@ -304,7 +307,11 @@ if (import.meta.main) {
   const env = environment(state.blobs, { engines: [...new Set(units.flatMap((u) => (u.engine ? [u.engine] : [])))], slow: chosen.slow, base: base(), codeql: chosen.codeql });
   let hasher = new Hasher(reg, state.blobs, env);
   const hashOf = (u: Unit) => hasher.hash(u, units);
-  const skips = (u: Unit) => cached(store.units[u.id], hashOf(u), u.id, noCache);
+  // A pass another run recorded for this hash (CI: the branch `preflight-results`, tools/preflight-results.ts) is one.
+  const skips = (u: Unit) => {
+    if (!noCache) adopt(store, u.id, hashOf(u));
+    return cached(store.units[u.id], hashOf(u), u.id, noCache);
+  };
   /** What a producer is for: install and build for any unit, the apps and the site for the browser suites. */
   const needed = (p: Unit) => units.some((u) => u.kind !== 'producer' && (p.id !== 'build-apps' || u.engine) && !skips(u));
 

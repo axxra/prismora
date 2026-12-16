@@ -64,7 +64,7 @@ and the few declarations of `tools/registry.config.ts` (the build writes it, and
 | `--no-cache` | runs everything and writes every result again |
 | `--status` | prints the results (`.preflight/status.json`), the tree each was taken at, and whether they hold for the tree as it is now, so a pull request can say what it was tested at |
 
-CI's browser and engine jobs run `bun run preflight --no-check` for their one suite, with the store kept between their runs (`actions/cache`): a suite whose inputs did not change since it last passed is neither built for nor run again. A pull request starts from main's results and each later push from its own; main reads only main's. The check job runs every step, as before. On Linux the
+CI's browser and engine jobs run `bun run preflight --no-check` for their one suite, and keep their passes on the branch `preflight-results` (`tools/preflight-results.ts`): each job reads the branch before the preflight and writes its new passes after it, so a suite any run passed with the same inputs (a pull request's, or main's) is neither built for nor run again, and main after a merge runs only what the pull request did not already pass. A pass names the hash of everything the suite reached, so it holds only for those inputs. The branch is one commit (each push replaces it), keeps a unit's newest passes of the last 60 days, and is written only with the run's own token: a pull request from a fork reads it and writes nothing. CI never reads a local `.preflight`. The check job runs every step, as before. On Linux the
 browser suites draw with CI's fonts when DejaVu Sans is installed ([tools/ci-fonts.conf](tools/ci-fonts.conf): the
 runner has no Ubuntu font, and DejaVu Sans is wider).
 
