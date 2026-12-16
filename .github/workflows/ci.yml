@@ -56,6 +56,9 @@ jobs:
 
   browser:
     name: Browser (${{ matrix.suite }})
+    # Writes the branch `preflight-results`.
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: check
@@ -74,18 +77,31 @@ jobs:
         with:
           node-version-file: .node-version
       - run: bun install --frozen-lockfile
-      - run: bun run build
-      - name: Build the reference apps and the site
-        run: bun run build:apps
+      # The preflight's passes, kept on the branch `preflight-results` (tools/preflight-results.ts): a suite whose
+      # inputs hash to a pass any run recorded (this pull request's, another's, main's) is not built for or run again.
+      - run: bun tools/preflight-results.ts pull
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - name: Chrome
         id: chrome
         run: echo "path=$(command -v google-chrome || command -v chromium-browser || command -v chromium)" >> "$GITHUB_OUTPUT"
-      - run: bun test tests/${{ matrix.suite }}.test.ts
+      # The build, the reference apps and the site, then the suite: each only when the suite has to run.
+      # --allow-incomplete: a skipped test, which CI has always let through; it is never kept as a pass.
+      - run: bun run preflight --browser --no-check ${{ matrix.suite }} --allow-incomplete
         env:
           CHROME_PATH: ${{ steps.chrome.outputs.path }}
+      # This run's passes onto the branch, also when the suite failed (what passed before it holds). A pull request
+      # from a fork has a read-only token: it reads the passes and keeps none.
+      - if: always() && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+        run: bun tools/preflight-results.ts push
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
   engines:
     name: ${{ matrix.browser }} (${{ matrix.suite }})
+    # Writes the branch `preflight-results`.
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: check
@@ -117,9 +133,15 @@ jobs:
         with:
           node-version-file: .node-version
       - run: bun install --frozen-lockfile
-      - run: bun run build
-      - name: Build the reference apps and the site
-        run: bun run build:apps
-      - run: bun test tests/${{ matrix.suite }}.test.ts
+      # The preflight's passes, kept on the branch `preflight-results` (tools/preflight-results.ts): a suite whose
+      # inputs hash to a pass any run recorded (this pull request's, another's, main's) is not built for or run again.
+      - run: bun tools/preflight-results.ts pull
         env:
-          BROWSER: ${{ matrix.browser }}
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: bun run preflight --engines=${{ matrix.browser }} --no-check ${{ matrix.suite }} --allow-incomplete
+      # This run's passes onto the branch, also when the suite failed (what passed before it holds). A pull request
+      # from a fork has a read-only token: it reads the passes and keeps none.
+      - if: always() && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+        run: bun tools/preflight-results.ts push
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

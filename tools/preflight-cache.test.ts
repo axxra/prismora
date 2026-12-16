@@ -3,10 +3,11 @@
  * inputs are in every hash they can change, and only a whole pass is ever reused.
  */
 import { describe, expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { job, matrix, plan } from './preflight';
-import { cached, engineOf, envKeys, expand, Hasher, hasOnly, ofGroup, readJunit, type RunRecord, treeState, verdict } from './preflight-cache';
+import { job, matrix, options, outcome, plan, usageErrors } from './preflight';
+import { cached, engineOf, envKeys, expand, Hasher, hasOnly, loadStore, ofGroup, readJunit, type RunRecord, treeState, verdict } from './preflight-cache';
 import { generate } from './registry';
 
 const ROOT = join(import.meta.dir, '..');
@@ -142,5 +143,48 @@ describe('results', () => {
     const steps = expand(plan({ browser: false, engines: null, slow: 0, codeql: false, suites: [] }, ci), reg);
     expect(out).toContain(`AFFECTED: ${steps.length} to run, 0 cached`);
     for (const u of steps) expect(out).toContain(`${u.id}: `);
+  });
+
+  test("--no-check, CI's suite jobs: the install, the builds the suite needs, and the suite, none of the check job", () => {
+    const chosen = options(['--browser', '--no-check', 'basics']);
+    expect(plan(chosen, ci).map((s) => s.name)).toEqual(['install', 'build', 'build-apps', 'browser-basics']);
+    const engine = options(['--engines=firefox', '--no-check', 'basics']);
+    expect(plan(engine, ci).map((s) => s.name)).toEqual(['install', 'build', 'build-apps', 'firefox-basics']);
+    // Without the flag, the check job's steps as before.
+    expect(plan(options(['--browser', 'basics']), ci).map((s) => s.name)).toContain('typecheck');
+  });
+
+  test('a failure fails, a skipped test fails unless allowed, and allowing it never hides a failure', () => {
+    expect(outcome(0, 0, false)).toBe(0);
+    expect(outcome(0, 1, false)).toBe(2);
+    expect(outcome(0, 1, true)).toBe(0);
+    expect(outcome(1, 0, true)).toBe(1);
+    expect(outcome(1, 1, true)).toBe(1);
+  });
+
+  test('a command line that would check nothing, or a mistyped one, is refused; every one ci.yml runs is fine', () => {
+    for (const args of [['--no-check'], ['--engines=chrome', '--no-check', 'basics'], ['--browser', 'no-such-suite'], ['--browser', '--no-chek']])
+      expect(usageErrors(args, ci).length, args.join(' ')).toBeGreaterThan(0);
+    const lines = [...ci.matchAll(/run: bun run preflight([^\n]*)/g)].map((m) => m[1] ?? '');
+    expect(lines.length).toBe(2);
+    const browser = matrix(job(ci, 'browser'), 'suite')[0] ?? '';
+    const engine = matrix(job(ci, 'engines'), 'browser')[0] ?? '';
+    for (const line of lines) {
+      const args = line.replace('${{ matrix.suite }}', browser).replace('${{ matrix.browser }}', engine).trim().split(/\s+/);
+      expect(usageErrors(args, ci), line).toEqual([]);
+    }
+  });
+
+  test('a store the cache gives back cut short or in an older shape counts as no store: everything runs', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'pm-store-'));
+    try {
+      mkdirSync(join(dir, '.preflight'));
+      for (const text of ['{"units": {"lint": {"hash":', '[]', '{"units": 3}', '{}', '']) {
+        writeFileSync(join(dir, '.preflight/status.json'), text);
+        expect(loadStore(dir), text).toEqual({ units: {} });
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

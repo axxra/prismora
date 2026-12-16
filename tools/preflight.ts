@@ -24,7 +24,13 @@
  *   bun run preflight --affected  runs nothing: each unit that would run, and why (the path from what changed to it)
  *   bun run preflight --no-cache  runs everything, and writes every result again
  *   bun run preflight --status    the results, the tree each was taken at, and whether they hold for the tree now
- * CI keeps nothing between runs: it runs everything on every pull request and on main.
+ * CI's browser and engine jobs run this script for their one suite, and keep their passes on the branch
+ * `preflight-results` (tools/preflight-results.ts): a suite any run passed with the same inputs (a pull request's,
+ * main's) is not built for or run again, by any later run.
+ *   bun run preflight --browser --no-check basics   one suite with only the install and the builds it needs
+ *   --allow-incomplete   a run whose only fault is a skipped test ends 0, not 2 (CI, which always let that through)
+ * A run that leaves no suite or step to check is an error, so a mistyped engine or suite never passes as empty.
+ * Under `CI`, the end of the log of a step that did not pass is printed: the runner's files go with it.
  *
  * The browser suites draw with CI's fonts here when DejaVu Sans is installed (tools/ci-fonts.conf, Linux).
  *
@@ -36,6 +42,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { join } from 'node:path';
 import { findCli, HOW_TO_INSTALL } from './codeql';
 import { cached, engineOf, environment, expand, fontsHere, Hasher, hasOnly, loadStore, ofGroup, readJunit, RESULTS, type RunRecord, savedHash, saveStore, treeState, type Unit, verdict, why } from './preflight-cache';
+import { adopt } from './preflight-results';
 import { generate } from './registry';
 import { SPLITS } from './registry.config';
 
@@ -65,6 +72,8 @@ export interface Options {
   codeql: boolean;
   /** Only these suites, when any are named. */
   suites: string[];
+  /** The check job's steps; `--no-check` leaves only the install and the build the suites need (CI's suite jobs). */
+  check?: boolean;
 }
 
 /** The text of one job of ci.yml. */
@@ -83,6 +92,8 @@ export const runs = (text: string): string[] => [...text.matchAll(/^\s+(?:- )?ru
  */
 /** CI's browser-job suites that need no browser (they measure the build's files): the plain preflight runs them. */
 export const SIZE_SUITES = ['budget', 'treeshake'];
+/** A size suite's plain step: what it measures does not depend on the browser engine. */
+const sizeStep = (name: string): Step => ({ name: `size-${name}`, cmd: ['bun', 'test', `tests/${name}.test.ts`], ci: 'bun test tests/${{ matrix.suite }}.test.ts' });
 
 export const JOBS: Record<string, string> = { check: '', browser: '--browser', engines: '--engines' };
 
@@ -90,6 +101,10 @@ export const JOBS: Record<string, string> = { check: '', browser: '--browser', e
  * Steps of ci.yml with nothing to run here, each with its reason. The text is the start of the step's `run:` line.
  */
 export const NOT_HERE: Record<string, string> = {
+  'bun run preflight --browser --no-check': 'it is this script, run by CI for one suite with the passes of every run (the branch preflight-results): a suite whose inputs did not change is not run again',
+  'bun run preflight --engines=': 'it is this script, run by CI for one engine and suite with the passes of every run (the branch preflight-results)',
+  'bun tools/preflight-results.ts pull': 'it reads the passes CI keeps on the branch preflight-results; a local run has its own in .preflight',
+  'bun tools/preflight-results.ts push': 'it writes CI\'s passes onto the branch preflight-results; a local pass is never sent there',
   'echo "path=$(command -v google-chrome': 'it finds Chrome on the runner; here CHROME_PATH or /usr/bin/google-chrome is used (tools/browser.ts)',
   'npm install --global "bun@': 'it puts Bun in Playwright\'s image; here Bun is what runs this script',
   'echo "version=$(node -p "require(\'playwright-core/package.json\').version")"': 'it tells the engines job which image to take; here the browsers are the ones `bunx playwright-core install` gave the installed version',
@@ -140,7 +155,7 @@ export function plan(options: Options, ci: string): Step[] {
   let before = '';
   const node = Bun.which('node');
   const from = base();
-  const steps: Step[] = [
+  const all: Step[] = [
     { name: 'install', cmd: ['bun', 'install', '--frozen-lockfile'] },
     // CI compares the build's output with the commit. Here the work may not be committed yet: the build must leave
     // the files as it found them.
@@ -164,8 +179,9 @@ export function plan(options: Options, ci: string): Step[] {
     { name: 'pack', cmd: ['bun', 'run', 'pack'] },
     // Size budgets read the build's files and need no browser: CI runs them in its browser job, and a change that only
     // grew a bundle passed here and failed there. They run in the plain preflight, before every push.
-    ...SIZE_SUITES.map((name) => ({ name: `size-${name}`, cmd: ['bun', 'test', `tests/${name}.test.ts`], ci: 'bun test tests/${{ matrix.suite }}.test.ts' })),
+    ...SIZE_SUITES.map(sizeStep),
   ];
+  const steps = options.check === false ? all.filter((s) => s.name === 'install' || s.name === 'build') : all;
 
   const chosen = (list: string[]) => (options.suites.length ? list.filter((s) => options.suites.includes(s)) : list);
   const slow = options.slow > 0 ? ['taskset', '--cpu-list', threads(options.slow)] : [];
@@ -179,11 +195,54 @@ export function plan(options: Options, ci: string): Step[] {
   });
   const engines = options.engines ? matrix(job(ci, 'engines'), 'browser').filter((b) => !options.engines?.length || options.engines.includes(b)) : [];
   if (options.browser || engines.length) steps.push({ name: 'build-apps', cmd: ['bun', 'run', 'build:apps'] });
-  if (options.browser) for (const name of chosen(matrix(job(ci, 'browser'), 'suite'))) if (!SIZE_SUITES.includes(name)) steps.push(suite(name));
+  if (options.browser) {
+    for (const name of chosen(matrix(job(ci, 'browser'), 'suite'))) {
+      // A size suite is a plain step (size-<name>). Named on its own (CI's matrix job runs one suite with --no-check),
+      // it is that step, unless the plain steps already have it.
+      if (!SIZE_SUITES.includes(name)) steps.push(suite(name));
+      else if (options.suites.includes(name) && !steps.some((s) => s.name === `size-${name}`)) {
+        steps.push(sizeStep(name));
+      }
+    }
+  }
   for (const engine of engines) for (const name of chosen(matrix(job(ci, 'engines'), 'suite'))) steps.push(suite(name, engine));
 
   if (options.codeql) steps.push({ name: 'codeql', cmd: ['bun', 'tools/codeql.ts'], ...(findCli() ? {} : { skip: HOW_TO_INSTALL }) });
   return steps;
+}
+
+/**
+ * How a run ends: 1 when a unit failed, 2 when one did not run whole (a skipped test, `.only`) unless that is
+ * allowed (CI: a test skipped for want of a tool on the runner), else 0.
+ */
+export function outcome(failed: number, incomplete: number, allowIncomplete: boolean): 0 | 1 | 2 {
+  if (failed > 0) return 1;
+  return incomplete > 0 && !allowIncomplete ? 2 : 0;
+}
+
+/** The flags of the preflight. */
+const KNOWN = ['--browser', '--engines', '--slow', '--codeql', '--affected', '--status', '--no-cache', '--no-check', '--allow-incomplete'];
+
+/**
+ * What is wrong with a command line, each said once; none when it runs. An engine ci.yml does not have, or
+ * `--no-check` without a suite job, would leave nothing to check: an error, never an empty pass.
+ */
+export function usageErrors(args: string[], ci: string): string[] {
+  const chosen = options(args);
+  const out: string[] = [];
+  const unknown = args.filter((a) => a.startsWith('--') && !KNOWN.includes(a.split('=')[0] ?? ''));
+  if (unknown.length) out.push(`Unknown: ${unknown.join(' ')}. The flags are ${KNOWN.join(', ')}.`);
+  const all = new Set([...matrix(job(ci, 'browser'), 'suite'), ...matrix(job(ci, 'engines'), 'suite')]);
+  const noSuite = chosen.suites.filter((s) => !all.has(s));
+  if (noSuite.length) out.push(`Not a suite of ci.yml: ${noSuite.join(' ')}.`);
+  const engines = matrix(job(ci, 'engines'), 'browser');
+  const noEngine = (chosen.engines ?? []).filter((e) => !engines.includes(e));
+  if (noEngine.length) out.push(`Not an engine of ci.yml: ${noEngine.join(' ')} (${engines.join(', ')}).`);
+  const suiteJob = chosen.browser || !!chosen.engines;
+  if (chosen.check === false && !suiteJob) out.push('--no-check goes with --browser or --engines: alone, it leaves nothing to check.');
+  if ((chosen.suites.length || chosen.slow) && !suiteJob) out.push('Suite names and --slow go with --browser or --engines.');
+  if (!Number.isInteger(chosen.slow) || chosen.slow < 0) out.push('--slow=<n>: the number of processor threads, 1 or more.');
+  return out;
 }
 
 /** The flags and suite names of a command line. */
@@ -198,6 +257,7 @@ export function options(args: string[]): Options {
     slow: slow ? Number(value('--slow') ?? 1) : 0,
     codeql: !!flag('--codeql'),
     suites: args.filter((a) => !a.startsWith('--')),
+    check: !flag('--no-check'),
   };
 }
 
@@ -234,17 +294,11 @@ function status(ci: string): void {
 
 if (import.meta.main) {
   const args = process.argv.slice(2);
-  const known = ['--browser', '--engines', '--slow', '--codeql', '--affected', '--status', '--no-cache'];
-  const unknown = args.filter((a) => a.startsWith('--') && !known.includes(a.split('=')[0] ?? ''));
   const chosen = options(args);
   const ci = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8');
-  const all = new Set([...matrix(job(ci, 'browser'), 'suite'), ...matrix(job(ci, 'engines'), 'suite')]);
-  const noSuite = chosen.suites.filter((s) => !all.has(s));
-  if (unknown.length || noSuite.length || !Number.isInteger(chosen.slow) || chosen.slow < 0 || (chosen.suites.length && !chosen.browser && !chosen.engines) || (chosen.slow && !chosen.browser && !chosen.engines)) {
-    if (unknown.length) console.error(`Unknown: ${unknown.join(' ')}. The flags are ${known.join(', ')}.`);
-    if (noSuite.length) console.error(`Not a suite of ci.yml: ${noSuite.join(' ')}.`);
-    if ((chosen.suites.length || chosen.slow) && !chosen.browser && !chosen.engines) console.error('Suite names and --slow go with --browser or --engines.');
-    if (!Number.isInteger(chosen.slow) || chosen.slow < 0) console.error('--slow=<n>: the number of processor threads, 1 or more.');
+  const problems = usageErrors(args, ci);
+  if (problems.length) {
+    for (const p of problems) console.error(p);
     process.exit(2);
   }
   if (args.includes('--status')) { status(ci); process.exit(0); }
@@ -255,12 +309,20 @@ if (import.meta.main) {
   const steps = plan(chosen, ci);
   const reg = generate();
   const units = expand(steps, reg);
+  if (!units.some((u) => u.kind !== 'producer')) {
+    console.error(`Nothing to check: ${args.join(' ')} leaves no step or suite (an engine ci.yml does not have?).`);
+    process.exit(1);
+  }
   const store = loadStore();
   let state = treeState();
   const env = environment(state.blobs, { engines: [...new Set(units.flatMap((u) => (u.engine ? [u.engine] : [])))], slow: chosen.slow, base: base(), codeql: chosen.codeql });
   let hasher = new Hasher(reg, state.blobs, env);
   const hashOf = (u: Unit) => hasher.hash(u, units);
-  const skips = (u: Unit) => cached(store.units[u.id], hashOf(u), u.id, noCache);
+  // A pass another run recorded for this hash (CI: the branch `preflight-results`, tools/preflight-results.ts) is one.
+  const skips = (u: Unit) => {
+    if (!noCache) adopt(store, u.id, hashOf(u));
+    return cached(store.units[u.id], hashOf(u), u.id, noCache);
+  };
   /** What a producer is for: install and build for any unit, the apps and the site for the browser suites. */
   const needed = (p: Unit) => units.some((u) => u.kind !== 'producer' && (p.id !== 'build-apps' || u.engine) && !skips(u));
 
@@ -313,8 +375,11 @@ if (import.meta.main) {
     writeFileSync(log, output);
     return { code, seconds: Math.round((performance.now() - started) / 1000), report: existsSync(report) ? readJunit(readFileSync(report, 'utf8')) : undefined };
   };
-  const show = (name: string, result: RunRecord['result'], seconds: number, note: string | undefined, log: string) =>
+  const show = (name: string, result: RunRecord['result'], seconds: number, note: string | undefined, log: string) => {
     console.log(`${result === 'pass' ? 'pass ' : result === 'fail' ? 'FAIL ' : 'INCOMPLETE'} ${name} (${seconds}s${note ? `; ${note}` : ''})${result === 'pass' ? '' : `  → ${log}`}`);
+    // On CI the log goes with the runner: its end goes into the job's output.
+    if (process.env.CI && result !== 'pass' && existsSync(log)) console.log(readFileSync(log, 'utf8').split('\n').slice(-200).join('\n'));
+  };
 
   for (const step of steps) {
     const mine = units.filter((u) => u.step === step);
@@ -406,13 +471,8 @@ if (import.meta.main) {
     }
   }
   const counts = `(${ran} run, ${kept} cached)`;
-  if (failed.size > 0) {
-    console.log(`PREFLIGHT FAILED: ${[...failed].join(' ')} ${counts}`);
-    process.exit(1);
-  }
-  if (incomplete.size > 0) {
-    console.log(`PREFLIGHT INCOMPLETE: ${[...incomplete].join(' ')} ${counts}`);
-    process.exit(2);
-  }
-  console.log(`PREFLIGHT OK ${counts}`);
+  if (failed.size > 0) console.log(`PREFLIGHT FAILED: ${[...failed].join(' ')} ${counts}`);
+  else if (incomplete.size > 0) console.log(`PREFLIGHT INCOMPLETE: ${[...incomplete].join(' ')} ${counts}`);
+  else console.log(`PREFLIGHT OK ${counts}`);
+  process.exit(outcome(failed.size, incomplete.size, args.includes('--allow-incomplete')));
 }

@@ -91,6 +91,17 @@ describe('continuous integration', () => {
     expect(steps.filter((s) => !local.includes(s)), 'Edit the "check" script in package.json: it must run every step of the "check" job in .github/workflows/ci.yml.').toEqual([]);
   });
 
+  test('each suite of the browser and engine jobs, named on its own with --no-check as CI runs it, has a step', () => {
+    // A size suite moved to the plain steps once selected nothing this way, and the job failed (PR #73).
+    const none = { browser: false, engines: null, slow: 0, codeql: false, check: false };
+    const empty = (steps: { name: string }[]) => steps.every((s) => s.name === 'install' || s.name === 'build' || s.name === 'build-apps');
+    const missing = [
+      ...suites('browser').filter((s) => empty(plan({ ...none, browser: true, suites: [s] }, ci))).map((s) => `browser ${s}`),
+      ...suites('engines').filter((s) => empty(plan({ ...none, engines: [], suites: [s] }, ci))).map((s) => `engines ${s}`),
+    ];
+    expect(missing, 'Edit plan() in tools/preflight.ts: CI runs these suites one at a time and they select nothing.').toEqual([]);
+  });
+
   test('`bun run preflight` runs every job, every step and every suite of ci.yml', () => {
     expect(sorted(jobs(ci)), 'Edit JOBS in tools/preflight.ts: one entry for every job of .github/workflows/ci.yml, with the flag that runs it here (and its steps in plan()).').toEqual(sorted(Object.keys(JOBS)));
     const none = { browser: false, engines: null, slow: 0, codeql: false, suites: [] };
