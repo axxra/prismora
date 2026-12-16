@@ -87,9 +87,9 @@ jobs:
       - name: Chrome
         id: chrome
         run: echo "path=$(command -v google-chrome || command -v chromium-browser || command -v chromium)" >> "$GITHUB_OUTPUT"
-      # The build, the reference apps and the site, then the suite: each only when the suite has to run. 2 is
-      # INCOMPLETE (a test skipped), which CI has always let through; it is never kept as a pass.
-      - run: bun run preflight --browser --no-check ${{ matrix.suite }} || [ $? -eq 2 ]
+      # The build, the reference apps and the site, then the suite: each only when the suite has to run.
+      # --allow-incomplete: a skipped test, which CI has always let through; it is never kept as a pass.
+      - run: bun run preflight --browser --no-check ${{ matrix.suite }} --allow-incomplete
         env:
           CHROME_PATH: ${{ steps.chrome.outputs.path }}
       # Kept also when the suite failed or the run was cancelled: what passed before it holds.
@@ -145,7 +145,7 @@ jobs:
             .preflight/results
           key: preflight-${{ matrix.browser }}-${{ matrix.suite }}-${{ github.sha }}-${{ github.run_attempt }}
           restore-keys: preflight-${{ matrix.browser }}-${{ matrix.suite }}-
-      - run: bun run preflight --engines=${{ matrix.browser }} --no-check ${{ matrix.suite }} || [ $? -eq 2 ]
+      - run: bun run preflight --engines=${{ matrix.browser }} --no-check ${{ matrix.suite }} --allow-incomplete
       # Kept also when the suite failed or the run was cancelled: what passed before it holds.
       - if: always()
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

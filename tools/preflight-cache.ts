@@ -215,7 +215,12 @@ export class Hasher {
 export function loadStore(root = ROOT): Store {
   const file = join(root, STORE);
   if (!existsSync(file)) return { units: {} };
-  try { return JSON.parse(readFileSync(file, 'utf8')) as Store; } catch { return { units: {} }; }
+  // A store cut short (a cancelled run's cache) or in an older shape is no store: everything runs again.
+  try {
+    const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'));
+    const units: unknown = parsed && typeof parsed === 'object' ? Reflect.get(parsed, 'units') : undefined;
+    return units && typeof units === 'object' && !Array.isArray(units) ? (parsed as Store) : { units: {} };
+  } catch { return { units: {} }; }
 }
 
 /** Writes the store, and the files of the trees its records were taken at (for `--affected`), dropping the others. */
