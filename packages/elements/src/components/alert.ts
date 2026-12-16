@@ -15,21 +15,22 @@ export interface PmAlertEvents { 'pm-dismiss': void }
  * @slot actions - Trailing actions.
  * @fires pm-dismiss - When the close button is pressed (cancelable).
  * @example <pm-alert tone="warning" heading="Heads up">Your trial ends in 3 days.</pm-alert>
+ * @example <pm-alert tone="info" heading="Before you import"><ul><li>Export your contacts as CSV.</li><li>Keep the header row.</li><li>Use one row per contact.</li></ul></pm-alert>
  */
 export class PmAlert extends PmElement<PmAlertEvents> {
   static override componentName = 'alert';
   static override styles = [...PmElement.styles, buttonCss, alertCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
   static override properties: PropertyDeclarations = { icon: { reflect: true }, heading: {}, variant: { reflect: true }, dismissible: { type: Boolean }, live: { type: Boolean }, dismissLabel: { attribute: 'dismiss-label' } };
   /** Registered icon name (see `registerIcons`); an `icon` slot overrides it. */
-  declare icon?: string;
+  declare icon?: string | undefined;
   /** Title above the body. */
-  declare heading?: string;
+  declare heading?: string | undefined;
   /** Look: `soft`, `solid` or `outline`. */
-  declare variant?: 'soft' | 'solid' | 'outline';
+  declare variant?: 'soft' | 'solid' | 'outline' | undefined;
   /** Show a close button; the alert hides itself and fires `pm-dismiss`. */
-  declare dismissible?: boolean;
+  declare dismissible?: boolean | undefined;
   /** Announce the alert to screen readers when it appears (role="alert"). */
-  declare live?: boolean;
+  declare live?: boolean | undefined;
   /** Accessible name of the close button (default "Dismiss"). */
   declare dismissLabel: string;
 
@@ -38,7 +39,7 @@ export class PmAlert extends PmElement<PmAlertEvents> {
   static icons: Record<string, string> = { success: '✓', warning: '⚠', danger: '⨯', info: 'ℹ', accent: '✦', neutral: '•', secondary: '✦' };
 
   override render() {
-    const tone = this.tone ?? 'info';
+    const tone = this.themedValue('tone') ?? 'info';
     return html`<div part="base" class="pm-alert" data-variant=${ifDefined(this.variant)} role=${this.live ? (tone === 'danger' ? 'alert' : 'status') : nothing}>
       <span class="pm-alert-icon" aria-hidden="true"><slot name="icon">${this.icon ? namedIcon(this.icon) : PmAlert.icons[tone]}</slot></span>
       ${this.heading ? html`<div class="pm-alert-title" part="title">${this.heading}</div>` : nothing}

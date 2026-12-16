@@ -15,11 +15,11 @@ export interface Persisted<T> {
 }
 export interface PersistedOptions<T> {
   /** `local` (default) lasts until cleared; `session` lasts until the tab closes. */
-  storage?: 'local' | 'session';
+  storage?: 'local' | 'session' | undefined;
   /** Follow changes made in other tabs (default true; `local` only). */
-  sync?: boolean;
+  sync?: boolean | undefined;
   /** Check a stored value before using it (after you changed its shape). Return false to fall back to the initial value. */
-  validate?: (value: unknown) => value is T;
+  validate?: ((value: unknown) => value is T) | undefined;
 }
 
 export function persisted<T>(key: string, initial: T, options: PersistedOptions<T> = {}): Persisted<T> {

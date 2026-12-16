@@ -22,6 +22,7 @@ import { BRAND_ICONS } from '@prismora/icons/meta';
 import { indexablePages, ogSlug } from '../src/lib/seo.ts';
 import { renderIcon, renderOg } from '../src/lib/server/og.ts';
 import { SITE_THEMES_CSS, SITE_THEMES_FILE, SITE_THEMES_PATH } from '../src/lib/server/site-themes.ts';
+import { withoutComments } from '../../../tools/css-rules.ts';
 
 const SITE = join(import.meta.dir, '..');
 const STATIC = join(SITE, 'static');
@@ -79,8 +80,7 @@ const inPage = [...layout.matchAll(/import '@prismora\/fonts\/pairing-([a-z0-9-]
 if (!inPage.length) throw new Error('src/routes/+layout.tsx imports no @prismora/fonts pairing: say which fonts every page has');
 for (const id of Object.keys(FONT_PAIRINGS) as FontPairingId[]) {
   if (pairingFonts(id).every((font) => inPage.includes(font))) continue;
-  const text = fontCss(require.resolve(`@prismora/fonts/pairing-${id}.css`))
-    .replace(/\/\*[\s\S]*?\*\//g, '')
+  const text = withoutComments(fontCss(require.resolve(`@prismora/fonts/pairing-${id}.css`)))
     .replace(/\n\s*\n/g, '\n')
     .trim();
   if (!text.includes('@font-face')) continue;

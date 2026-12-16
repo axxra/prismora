@@ -9,6 +9,7 @@ export const NotificationCenter = /* @__PURE__ */ defineComponent({
   name: 'PmNotificationCenter',
   inheritAttrs: false,
   props: {
+    transition: { type: String as PropType<'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'>, default: undefined },
     notifications: { type: [Array, Object, String] as PropType<NonNullable<PmNotificationCenter['notifications']>>, default: undefined },
     open: { type: Boolean as PropType<boolean>, default: undefined },
     tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
@@ -19,11 +20,15 @@ export const NotificationCenter = /* @__PURE__ */ defineComponent({
     elevation: { type: String as PropType<'0' | '1' | '2' | '3' | '4' | '5'>, default: undefined },
     strings: { type: null as unknown as PropType<PmNotificationCenter['strings']>, default: undefined },
   },
-  emits: ['pm-select', 'pm-read', 'pm-open', 'pm-close'] as unknown as {
+  emits: ['pm-select', 'pm-read', 'pm-open', 'pm-close', 'pm-open-start', 'pm-open-end', 'pm-close-start', 'pm-close-end'] as unknown as {
     'pm-select': (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-select'>>) => true;
     'pm-read': (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-read'>>) => true;
     'pm-open': (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-open'>>) => true;
     'pm-close': (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-close'>>) => true;
+    'pm-open-start': (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-open-start'>>) => true;
+    'pm-open-end': (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-open-end'>>) => true;
+    'pm-close-start': (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-close-start'>>) => true;
+    'pm-close-end': (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-close-end'>>) => true;
   },
   setup(props, { attrs, slots, emit }) {
     return () => {
@@ -37,6 +42,10 @@ export const NotificationCenter = /* @__PURE__ */ defineComponent({
       p['onPm-read'] = (ev: CustomEvent<EventDetail<PmNotificationCenter, 'pm-read'>>) => { emit('pm-read', ev); };
       p['onPm-open'] = (ev: CustomEvent<EventDetail<PmNotificationCenter, 'pm-open'>>) => { emit('pm-open', ev); };
       p['onPm-close'] = (ev: CustomEvent<EventDetail<PmNotificationCenter, 'pm-close'>>) => { emit('pm-close', ev); };
+      p['onPm-open-start'] = (ev: CustomEvent<EventDetail<PmNotificationCenter, 'pm-open-start'>>) => { emit('pm-open-start', ev); };
+      p['onPm-open-end'] = (ev: CustomEvent<EventDetail<PmNotificationCenter, 'pm-open-end'>>) => { emit('pm-open-end', ev); };
+      p['onPm-close-start'] = (ev: CustomEvent<EventDetail<PmNotificationCenter, 'pm-close-start'>>) => { emit('pm-close-start', ev); };
+      p['onPm-close-end'] = (ev: CustomEvent<EventDetail<PmNotificationCenter, 'pm-close-end'>>) => { emit('pm-close-end', ev); };
       return h('pm-notification-center', p, slots.default?.());
     };
   },

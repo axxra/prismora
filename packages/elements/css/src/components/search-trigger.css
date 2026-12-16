@@ -1,0 +1,49 @@
+/* Search trigger: page markup only (no element draws it), so it is not in the button's stylesheet that every
+   element with a button carries. */
+@layer pm.components {
+  /* Search trigger: a button drawn as a search field (icon, placeholder text, the shortcut at the end) that opens a
+     command palette or a search dialog. As tall as every other control of its size (the control-height tokens), so
+     it lines up with buttons, a theme switch and inputs in a header or toolbar without app CSS.
+     <button class="pm-search-trigger" data-size="sm|md|lg"><svg/><span class="pm-search-trigger-text">Search docs</span><kbd class="pm-kbd">⌘K</kbd></button>
+     data-icon draws only the icon, square (a phone's header); in .pm-site-header the text and the shortcut give way on
+     narrow screens by themselves. */
+  :where(.pm-search-trigger) {
+    --_h: var(--pm-control-height-md);
+    --_border: var(--pm-sf-control-border);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pm-space-2);
+    box-sizing: border-box;
+    min-inline-size: var(--_h);
+    padding-inline: calc(var(--pm-space-3) * var(--pm-density, 1)) calc(var(--pm-space-1-5) * var(--pm-density, 1));
+    border: var(--pm-border-width, 1px) solid var(--_border);
+    border-radius: var(--pm-radius-control);
+    background: var(--pm-sf-control-bg);
+    color: var(--pm-color-fg-muted);
+    font: inherit;
+    font-size: var(--pm-font-size-sm);
+    line-height: 1;
+    white-space: nowrap;
+    text-decoration: none;
+    corner-shape: var(--pm-corner-control, squircle);
+    &:active:not(:disabled, [aria-disabled="true"]) { scale: var(--pm-press-scale); }
+    --pm-icon-size: var(--pm-icon-sm);
+    & > :where(svg, pm-icon) { flex: none; inline-size: var(--pm-icon-size); block-size: var(--pm-icon-size); }
+    /* The shortcut sits at the end and is not taller than the field. */
+    & > :where(.pm-kbd, kbd) { margin-inline-start: auto; }
+    @media (hover: hover) { &:hover { --_border: var(--pm-color-accent-border-strong); color: var(--pm-color-fg); } }
+  }
+  :where(.pm-search-trigger-text) { flex: 1 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; text-align: start; }
+  :where(.pm-search-trigger[data-size="xs"]) { --_h: var(--pm-control-height-xs); }
+  :where(.pm-search-trigger[data-size="sm"]) { --_h: var(--pm-control-height-sm); }
+  :where(.pm-search-trigger[data-size="lg"]) { --_h: var(--pm-control-height-lg); }
+  :where(.pm-search-trigger[data-size="xl"]) { --_h: var(--pm-control-height-xl); }
+  :where(.pm-search-trigger[data-icon]) {
+    justify-content: center;
+    inline-size: var(--_h);
+    padding-inline: 0;
+    --pm-icon-size: var(--pm-icon-md);
+    & > :where(.pm-search-trigger-text, .pm-kbd, kbd) { display: none; }
+  }
+  @media (forced-colors: active) { :where(.pm-search-trigger) { border-color: ButtonText; } }
+}

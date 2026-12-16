@@ -7,16 +7,21 @@
  * When you move this state into your own store, delete the matching block here: each block stands alone.
  * In a real app the key is made by your server, which returns the secret once and keeps only a hash of it.
  */
+import type { PmSelect } from '../../components/select';
+import type { PmInput } from '../../components/input';
+import type { PmCopyButton } from '../../components/copy-button';
+import type { PmCheckboxGroup } from '../../components/checkbox-group';
+import type { PmBadge } from '../../components/badge';
+import type { PmAlert } from '../../components/alert';
 import type { PmDataTable } from '../../components/data-table';
 import type { PmDialog } from '../../components/dialog';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
-import { type ApiKey, type ApiKeysData, type Scope, keyRow } from './data';
+import { type ApiKey, type ApiKeysData, SCOPES, day, keyRow } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
+import { closestTarget, refs } from '../../utils/dom';
 
-type Field = HTMLElement & { value: string; error: string };
 const TONES: Record<ApiKey['status'], string> = { Active: 'success', 'Expires soon': 'warning', Expired: 'danger' };
-const day = (iso: string) => new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(iso));
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 
 /** A new secret: a readable prefix and 32 random hex characters. */
@@ -30,7 +35,7 @@ export function setup(root: HTMLElement, data: ApiKeysData): () => void {
   const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+  const ref = refs(root);
   const table = ref<PmDataTable<ApiKey>>('table');
   const region = ref('region');
   let keys: ApiKey[] = [...data.keys];
@@ -46,16 +51,16 @@ export function setup(root: HTMLElement, data: ApiKeysData): () => void {
 
   /* ---- Create: the form is checked, the key is added and its secret shown once ---- */
   const newDialog = ref<PmDialog>('new-dialog');
-  const name = ref<Field>('new-name');
-  const scopes = ref<Field>('new-scopes');
-  const expiry = ref<Field>('new-expiry');
+  const name = ref<PmInput>('new-name');
+  const scopes = ref<PmCheckboxGroup>('new-scopes');
+  const expiry = ref<PmSelect>('new-expiry');
   const startNew = () => {
     name.value = ''; name.error = ''; scopes.value = 'read'; scopes.error = ''; expiry.value = '90';
     void newDialog.show();
   };
   const create = () => {
     const label = name.value.trim();
-    const picked = scopes.value.split(',').filter(Boolean) as Scope[];
+    const picked = scopes.value.split(',').flatMap((v) => SCOPES.find((s) => s.value === v)?.value ?? []);
     name.error = !label ? 'Give the key a name.' : keys.some((k) => k.name.toLowerCase() === label.toLowerCase()) ? 'A key with this name exists. Choose another.' : '';
     scopes.error = picked.length ? '' : 'Choose at least one permission.';
     if (name.error || scopes.error) { (name.error ? name : scopes).focus(); return; }
@@ -68,15 +73,15 @@ export function setup(root: HTMLElement, data: ApiKeysData): () => void {
     paint();
     void newDialog.close();
     // The whole key is in the page only until "I have stored it": after that, only its prefix is anywhere.
-    ref<Field>('secret').value = value;
-    (ref('copy') as HTMLElement & { value: string }).value = value;
-    ref('reveal').hidden = false;
-    ref('secret').focus();
+    ref<PmInput>('secret').value = value;
+    ref<PmCopyButton>('copy').value = value;
+    ref<PmAlert>('reveal').hidden = false;
+    ref<PmInput>('secret').focus();
   };
   const forget = () => {
-    ref<Field>('secret').value = '';
-    (ref('copy') as HTMLElement & { value: string }).value = '';
-    ref('reveal').hidden = true;
+    ref<PmInput>('secret').value = '';
+    ref<PmCopyButton>('copy').value = '';
+    ref<PmAlert>('reveal').hidden = true;
   };
   ref('new-form').addEventListener('submit', (e) => { e.preventDefault(); create(); }, on);
 
@@ -91,8 +96,8 @@ export function setup(root: HTMLElement, data: ApiKeysData): () => void {
     ref('key-created').textContent = day(k.created);
     ref('key-used').textContent = day(k.lastUsed);
     ref('key-expires').textContent = k.expires;
-    ref('key-status').textContent = k.status;
-    ref('key-status').setAttribute('tone', TONES[k.status]);
+    ref<PmBadge>('key-status').textContent = k.status;
+    ref<PmBadge>('key-status').setAttribute('tone', TONES[k.status]);
     void keyDialog.show();
   }, on);
   const revoke = async () => {
@@ -117,8 +122,8 @@ export function setup(root: HTMLElement, data: ApiKeysData): () => void {
     revoke,
   };
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    const run = button && actions[button.dataset['action']!];
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    const run = button && actions[button.dataset['action'] ?? ''];
     if (run) void run();
   }, on);
 

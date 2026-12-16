@@ -6,22 +6,28 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * Replace `send` (in data.ts) with a request to your server.
  */
+import type { PmTextarea } from '../../components/textarea';
+import type { PmSelect } from '../../components/select';
+import type { PmResult } from '../../components/result';
+import type { PmInput } from '../../components/input';
+import type { PmCheckbox } from '../../components/checkbox';
 import { type ContactData, send } from './data';
+import { closestTarget, refs } from '../../utils/dom';
+import { optionOf } from '../../utils/collection';
 
-type Field = HTMLElement & { value: string; error?: string; focus(): void };
 
 export function setup(root: HTMLElement, data: ContactData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+  const ref = refs(root);
   const form = ref<HTMLFormElement>('form');
-  const name = ref<Field>('name');
-  const email = ref<Field>('email');
-  const topic = ref<Field>('topic');
-  const invoice = ref<Field>('invoice');
-  const message = ref<Field>('message');
+  const name = ref<PmInput>('name');
+  const email = ref<PmInput>('email');
+  const topic = ref<PmSelect>('topic');
+  const invoice = ref<PmInput>('invoice');
+  const message = ref<PmTextarea>('message');
   const submit = ref<HTMLElement & { loading: boolean; focus(): void }>('submit');
-  const current = () => data.topics.find((t) => t.value === (topic.value || data.topic)) ?? data.topics[0]!;
+  const current = () => optionOf(data.topics, topic.value || data.topic);
 
   const showTopic = () => {
     ref('answer').textContent = current().answer;
@@ -44,19 +50,19 @@ export function setup(root: HTMLElement, data: ContactData): () => void {
     const { reference } = await send({ name: name.value.trim(), email: address, topic: current().value, text });
     if (off.signal.aborted) return;
     submit.loading = false;
-    const copy = ref<HTMLElement & { checked: boolean }>('copy').checked;
-    (ref('done') as HTMLElement & { description?: string }).description = `Reference ${reference}. ${current().answer}${copy ? ` A copy is on its way to ${address}.` : ''}`;
+    const copy = ref<PmCheckbox>('copy').checked;
+    ref<PmResult>('done').description = `Reference ${reference}. ${current().answer}${copy ? ` A copy is on its way to ${address}.` : ''}`;
     form.hidden = true;
-    ref('done').hidden = false;
+    ref<PmResult>('done').hidden = false;
   }, on);
-  form.addEventListener('pm-input', (e) => { const field = e.target as Field; if (field.error) field.error = ''; }, on);
+  form.addEventListener('pm-input', (e) => { const field = e.target; if (field instanceof HTMLElement && 'error' in field && field.error) field.error = ''; }, on);
 
   root.addEventListener('click', (e) => {
-    if (!(e.target as Element).closest('[data-action="again"]')) return;
+    if (!closestTarget(e, '[data-action="again"]')) return;
     submit.focus();
     form.reset();
     showTopic();
-    ref('done').hidden = true;
+    ref<PmResult>('done').hidden = true;
     form.hidden = false;
     message.focus();
   }, on);

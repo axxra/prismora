@@ -16,7 +16,8 @@ import type { Browser, BrowserContext, Page } from 'playwright-core';
 import { CATALOG } from '../packages/elements/src/catalog';
 import { MANIFEST } from '../packages/elements/src/manifest';
 import { unseenKeys } from './props-unseen';
-import { SITE_BUILD, elementDefined, launch, serve } from './serve';
+import { elementDefined, launch, serve } from './serve';
+import { SITE_BUILD } from '../tools/browser';
 
 setDefaultTimeout(90_000);
 
@@ -26,6 +27,11 @@ const ELSEWHERE: Record<string, [file: string, title: string]> = {
   '*.mobile': ['props.test.ts', '`mobile="false"` keeps an element out of the phone patterns'],
   'pm-app.tablet-nav': ['app.test.ts', 'tablet-nav="sidebar" and "drawer" choose other navigation'],
   'pm-app.detail-open': ['app.test.ts', 'the detail pane is a third column and keeps focus where it was'],
+  'pm-app.transition': ['transitions.test.ts', 'a page change moves by the transition of the app, unless it names its own; none changes it at once'],
+  'pm-toaster.transition': ['transitions.test.ts', 'the transition of a toaster is that of every toast it shows, and the one a toast names wins'],
+  'pm-block-editor.transition': ['components.test.ts', 'block editor: clean value, Markdown shortcuts, slash menu in its transition, marks, alignment, undo, reorder, JSON and Markdown, form'],
+  'pm-composer.transition': ['components.test.ts', 'composer mentions: @ opens the people in its transition, keys choose, the name is written in, pm-send reports the ids'],
+  'pm-file-upload.transition': ['components.test.ts', 'file upload crop: a picture opens in the crop dialog in its transition, keys and zoom move it, Apply adds the cropped picture'],
   'pm-carousel.autoplay': ['components.test.ts', 'carousel autoplay: moves on, Play / Pause with icons, stops on keyboard focus, Home / End, off with reduced motion'],
   'pm-carousel.paused': ['components.test.ts', 'carousel autoplay: moves on, Play / Pause with icons, stops on keyboard focus, Home / End, off with reduced motion'],
   'pm-carousel.pause-label': ['components.test.ts', 'carousel autoplay: moves on, Play / Pause with icons, stops on keyboard focus, Home / End, off with reduced motion'],
@@ -107,7 +113,7 @@ const texts = (page: Page, selector: string) => page.locator(selector).allTextCo
 
 // What a server answers: the list is two levels down, and no field has the name an element looks for by itself.
 const LIST = [
-  { code: 'de', title2: 'Germany', area: 'Europe', note: 'Berlin', link: '#germany', more: true, glyph: 'folder', kids: [{ code: 'de-by', title2: 'Bavaria' }] },
+  { code: 'de', title2: 'Germany', area: 'Europe', note: 'Berlin', link: '#germany', more: true, glyph: 'folder', flag: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', capital: 'EU', kids: [{ code: 'de-by', title2: 'Bavaria' }] },
   { code: 'jp', title2: 'Japan', area: 'Asia', note: 'Tokyo', link: '#japan' },
 ];
 const ANSWER = { data: { list: LIST }, meta: { count: 57 } };
@@ -152,11 +158,14 @@ async function localCombobox(page: Page, extra: string, query: string) {
   return comboboxRead(page);
 }
 
-const COMMAND = { src: '/probe-api/search?q={query}', 'items-path': 'data.list', 'value-key': 'code', 'label-key': 'title2', 'description-key': 'note', 'group-key': 'area', 'href-key': 'link', debounce: '0' };
+const COMMAND = { src: '/probe-api/search?q={query}', 'items-path': 'data.list', 'value-key': 'code', 'label-key': 'title2', 'description-key': 'note', 'group-key': 'area', 'href-key': 'link', 'icon-key': 'glyph', 'image-key': 'flag', 'meta-key': 'capital', debounce: '0' };
 const commandInput = (page: Page) => page.locator('#probe pm-command input[role="combobox"]');
 const commandRead = async (page: Page) => ({
   labels: await texts(page, '#probe pm-command .pm-option-label'),
   descriptions: await texts(page, '#probe pm-command .pm-command-description'),
+  icons: await page.locator('#probe pm-command .pm-command-icon pm-icon').evaluateAll((els) => els.map((e) => e.getAttribute('name'))),
+  images: await page.locator('#probe pm-command img.pm-command-image').count(),
+  metas: await texts(page, '#probe pm-command .pm-command-meta'),
   groups: await texts(page, '#probe pm-command .pm-listbox-group'),
   status: (await texts(page, '#probe pm-command .pm-listbox-empty')).join(' '),
 });
@@ -377,6 +386,19 @@ const CHECKS: Record<string, Check> = {
     expect((await command(page)).descriptions).toEqual(['Berlin', 'Tokyo']);
     expect((await command(page, { drop: 'description-key' })).descriptions).toEqual([]);
   },
+  'pm-command.icon-key': async (page) => {
+    // An image takes the place of an icon: Japan has neither, Germany's flag stands where its icon would.
+    expect((await command(page, { drop: 'image-key' })).icons).toEqual(['folder']);
+    expect((await command(page, { drop: 'icon-key' })).icons).toEqual([]);
+  },
+  'pm-command.image-key': async (page) => {
+    expect((await command(page)).images).toBe(1);
+    expect((await command(page, { drop: 'image-key' })).images).toBe(0);
+  },
+  'pm-command.meta-key': async (page) => {
+    expect((await command(page)).metas).toEqual(['EU']);
+    expect((await command(page, { drop: 'meta-key' })).metas).toEqual([]);
+  },
   'pm-command.group-key': async (page) => {
     expect((await command(page)).groups).toEqual(['Europe', 'Asia']);
     expect((await command(page, { drop: 'group-key' })).groups).toEqual(['Results']);
@@ -435,6 +457,36 @@ const CHECKS: Record<string, Check> = {
     await page.waitForFunction(() => location.hash === '#probe-went');
   },
 
+  'pm-code-block.variant': async (page) => {
+    const shown = () => page.locator('#probe pm-code-block > pre').evaluateAll((pres) => pres.filter((p) => p.getBoundingClientRect().height > 0).map((p) => (p as HTMLElement).dataset.variant));
+    const pres = '<pre data-variant="npm">npm i x</pre><pre data-variant="bun">bun add x</pre>';
+    await mount(page, `<pm-code-block variant="bun">${pres}</pm-code-block>`);
+    expect(await shown()).toEqual(['bun']);
+    await mount(page, `<pm-code-block>${pres}</pm-code-block>`);
+    expect(await shown()).toEqual(['npm']);
+  },
+  'pm-code-block.sync': async (page) => {
+    const pres = '<pre data-variant="npm">npm i x</pre><pre data-variant="bun">bun add x</pre>';
+    const shown = () => page.locator('#probe pm-code-block').evaluateAll((blocks) => blocks.map((b) => [...b.querySelectorAll(':scope > pre')].filter((p) => p.getBoundingClientRect().height > 0).map((p) => (p as HTMLElement).dataset.variant).join()));
+    const choose = () => page.locator('#probe pm-code-block').first().evaluate(async (el) => {
+      (el.shadowRoot!.querySelectorAll('.pm-code-switch button')[1] as HTMLElement).click();
+      await new Promise(requestAnimationFrame);
+    });
+    await page.evaluate(() => localStorage.removeItem('pm-code-variants'));
+    await mount(page, `<pm-code-block sync="pm">${pres}</pm-code-block><pm-code-block sync="pm">${pres}</pm-code-block>`);
+    await choose();
+    expect(await shown()).toEqual(['bun', 'bun']);
+    // The next visit shows it too.
+    expect(await stored(page, 'pm-code-variants')).toBe('{"pm":"bun"}');
+    await mount(page, `<pm-code-block sync="pm">${pres}</pm-code-block>`);
+    expect(await shown()).toEqual(['bun']);
+    // Without a key each block keeps its own choice.
+    await page.evaluate(() => localStorage.removeItem('pm-code-variants'));
+    await mount(page, `<pm-code-block>${pres}</pm-code-block><pm-code-block>${pres}</pm-code-block>`);
+    await choose();
+    expect(await shown()).toEqual(['bun', 'npm']);
+    expect(await stored(page, 'pm-code-variants')).toBeNull();
+  },
   'pm-tree.src': async (page) => {
     const got = await tree(page);
     expect(got.calls).toEqual(['/probe-api/children/root']);
@@ -483,6 +535,17 @@ const CHECKS: Record<string, Check> = {
     expect(await texts(page, '#probe pm-tree .pm-tree-empty')).toEqual(['No such file']);
     await mount(page, `<pm-tree label="Files" filter="zzz">${items}</pm-tree>`);
     expect(await texts(page, '#probe pm-tree .pm-tree-empty')).toEqual(['No matches']);
+  },
+  'pm-nav-filter.count-label': async (page) => {
+    const nav = '<nav class="pm-nav" aria-label="Guides"><a class="pm-nav-link" href="#a">Theming</a><a class="pm-nav-link" href="#b">Themes</a><a class="pm-nav-link" href="#c">Motion</a></nav>';
+    const status = async (extra: string) => {
+      await mount(page, `<pm-nav-filter label="Filter" ${extra}>${nav}</pm-nav-filter>`);
+      await page.locator('#probe pm-nav-filter input').fill('them');
+      await page.waitForFunction(() => document.querySelector('#probe pm-nav-filter')?.shadowRoot?.querySelector('[part="status"]')?.textContent?.trim());
+      return page.evaluate(() => document.querySelector('#probe pm-nav-filter')?.shadowRoot?.querySelector('[part="status"]')?.textContent?.trim());
+    };
+    expect(await status('count-label="{count} of {total} guides"')).toBe('2 of 3 guides');
+    expect(await status('')).toBe('2 of 3');
   },
 
   'pm-data-table.rows-path': async (page) => {
@@ -806,6 +869,18 @@ const CHECKS: Record<string, Check> = {
       await pause(page, 50);
       expect(await texts(page, '#probe pm-pull-refresh [role="status"]')).toEqual([said]);
     }
+  },
+  'pm-toc.offset': async (page) => {
+    // The page is scrolled so the second heading is 50px below the top: it is the section being read only when the
+    // offset lets a heading that far down count.
+    const current = () => page.locator('#probe pm-toc a[aria-current="location"]').getAttribute('href');
+    for (const [offset, id] of [['0', '#probe-a'], ['100', '#probe-b']] as const) {
+      await mount(page, `<pm-toc offset="${offset}"><nav class="pm-toc"><a href="#probe-a">A</a><a href="#probe-b">B</a></nav></pm-toc><h2 id="probe-a" style="block-size: 2000px">A</h2><h2 id="probe-b" style="block-size: 2000px">B</h2>`);
+      await page.evaluate(() => scrollTo(0, document.getElementById('probe-b')!.getBoundingClientRect().top + scrollY - 50));
+      await page.waitForFunction((want) => document.querySelector('#probe pm-toc a[aria-current="location"]')?.getAttribute('href') === want, id);
+      expect(await current()).toBe(id);
+    }
+    await page.evaluate(() => scrollTo(0, 0));
   },
   'pm-back-to-top.threshold': async (page) => {
     const hidden = () => page.locator('#probe pm-back-to-top button').evaluate((b) => b.hasAttribute('data-hidden'));

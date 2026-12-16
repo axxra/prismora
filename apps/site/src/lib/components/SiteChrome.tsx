@@ -5,36 +5,39 @@ import { SITE_SURFACE, THEME_NAMES } from '#lib/themes.ts'
 import { SiteSearch } from '#lib/components/SiteSearch.tsx'
 import { VersionMenu } from '#lib/components/VersionMenu.tsx'
 import { closeSheet, openSheet } from '#lib/components/PanelSheet.tsx'
-import { LATEST_SITE, isVersionList, lineOf, mergeLatest, versionList, type VersionList } from '#lib/versions.ts'
-import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/elements/tokens'
-import { MOTION_LEVELS, SURFACES, THEME_TRANSITIONS, type StyleControl, type ThemeController, type ThemeState } from '@prismora/elements/theme'
-import { StyleControls } from '#lib/components/StyleControls.tsx'
+import { LATEST_SITE, isVersionList, mergeLatest, versionList, type VersionList } from '#lib/versions.ts'
+import { FONT_PAIRINGS } from '@prismora/elements/tokens'
+import { SURFACES, THEME_TRANSITIONS, type StyleControl, type ThemeController, type ThemeState } from '@prismora/elements/theme'
+import { TuningPanel, colour, setColour } from '#lib/components/TuningPanel.tsx'
+import { Segmented } from '#lib/components/Segmented.tsx'
+import { exportConfig, exportCss } from '#lib/tuning.ts'
 import { icon } from '@prismora/icons'
-import { fileText, github, globe, grid, layout, menu, palette, phone, rotateCcw, settings } from '#lib/site-icons.ts'
-import { VERSION } from '@prismora/elements/version'
+import { download, fileText, github, globe, grid, layout, menu, palette, phone, rotateCcw, settings } from '#lib/site-icons.ts'
+import { REPO_URL, VERSION, versionLine } from '@prismora/elements/version'
 import { chrome, drawnNative, shownPath } from '#lib/chrome.ts'
 import { samePrefs } from '#lib/prefs.ts'
 import { registerAll, registerElements } from '#lib/elements.ts'
 import { watchPairingFonts } from '#lib/other-fonts.ts'
 import { Raw } from '#lib/components/Raw.tsx'
+import { followNavigation } from '@prismora/elements/app-transition'
 
 /** Every user-adjustable option. `''` means "the theme's default". Saved in this browser and restored before first paint. */
   const OPTIONS = [
     { key: 'font', label: 'Font', values: Object.keys(FONT_PAIRINGS), names: Object.fromEntries(Object.entries(FONT_PAIRINGS).map(([k, p]) => [k, p.label])) },
     { key: 'surface', label: 'Surface', values: SURFACES },
-    { key: 'radius', label: 'Corners', values: Object.keys(RADIUS_PRESETS) },
-    { key: 'density', label: 'Density', values: Object.keys(DENSITY_PRESETS) },
     { key: 'textSize', label: 'Text size', values: ['sm', 'md', 'lg', 'xl'], names: { sm: 'Small', md: 'Medium', lg: 'Large', xl: 'Extra large' } },
-    { key: 'motion', label: 'Motion', values: [...MOTION_LEVELS].reverse() },
+    { key: 'motion', label: 'Motion', values: ['full'] },
     { key: 'transition', label: 'Theme transition', values: THEME_TRANSITIONS, names: { fade: 'Fade', circle: 'Circle from where you click', wipe: 'Wipe across', prism: 'Prism sweep', blur: 'Blur and focus', none: 'None (instant)' } },
     { key: 'mobile', label: 'Phone layout', values: ['native', 'web'], names: { native: 'Native style (sheets, swipe, tab bar)', web: 'Web (responsive only)' } },
   ] as const;
   type OptKey = (typeof OPTIONS)[number]['key'];
 
-/** The choices pm-theme-settings does not have: the site adds them below it. */
-const SITE_ONLY: readonly string[] = ['font', 'mobile'];
+/** The discrete choices of Display settings, each a list: the rest of the panel is sliders and colours. */
+const PICKS: readonly OptKey[] = ['surface', 'font', 'transition'];
 /** What the empty choice of an option means, where "Theme default" does not say enough. */
-const DEFAULT_LABEL: Partial<Record<OptKey, string>> = { mobile: 'Page default', motion: 'Follow device', transition: 'Default (circle after a click, else fade)', font: 'Theme default (Inter)', surface: `Theme default (${SITE_SURFACE})` };
+const DEFAULT_LABEL: Partial<Record<OptKey, string>> = { transition: 'Default (circle after a click, else fade)', font: 'Theme default (Inter)', surface: `Theme default (${SITE_SURFACE})` };
+/** The id of each list, as the tests and the labels know it. */
+const PICK_ID: Record<string, string> = { surface: 'ts-surface', font: 'set-font', transition: 'ts-transition' };
 
 /**
  * What `<pm-theme-switch>` draws for each choice, in its order: the stand-in in the header shows the same three until
@@ -57,7 +60,7 @@ export function SiteChrome(props: { archive: boolean; bare: boolean }) {
     // Starts from this build (a frozen copy knows no later release); the newest list replaces it once fetched.
     const versions = state<VersionList>(props.archive ? { ...own, latest: '' } : own);
     /** On a frozen site: this is not the newest release line (true until the latest site says otherwise). */
-    const outdated = computed(() => props.archive && (!versions.value.latest || lineOf(versions.value.latest) !== lineOf(VERSION)));
+    const outdated = computed(() => props.archive && (!versions.value.latest || versionLine(versions.value.latest) !== versionLine(VERSION)));
     onMount(() => {
       if (!props.archive) return;
       fetch(`${LATEST_SITE}/versions.json`).then((answer) => answer.ok ? answer.json() : null).then((list) => {
@@ -98,10 +101,6 @@ export function SiteChrome(props: { archive: boolean; bare: boolean }) {
     });
 
 
-    /** The choices pm-theme-settings does not have: the site adds them below it. */
-    
-    /** What the empty choice of an option means, where "Theme default" does not say enough. */
-    
 
     /** Text direction for trying right-to-left layouts. A site setting (apps set `dir` on <html> from the user's language). */
     const dir = state<'' | 'rtl'>('');
@@ -121,28 +120,18 @@ export function SiteChrome(props: { archive: boolean; bare: boolean }) {
       }
     });
 
-    // Fyrqo's router cross-fades between pages (view transitions); the site's own animation runs where motion is
-    // welcome, marked by `data-site-nav` until the transition is over.
-    onMount(() => {
-      const root = document.documentElement;
-      const start = (e: Event) => {
-        const { from, to } = (e as CustomEvent<{ from: URL; to: URL }>).detail;
-        const still = matchMedia('(prefers-reduced-motion: reduce)').matches || ['none', 'reduced'].includes(root.dataset.motion ?? '');
-        if (still || props.bare || from.pathname === to.pathname) return;
-        root.setAttribute('data-site-nav', '');
-      };
-      const end = () => {
-        if (!root.hasAttribute('data-site-nav')) return;
-        const running = root.getAnimations({ subtree: true }).filter((a) => (a.effect as KeyframeEffect | null)?.pseudoElement?.startsWith('::view-transition'));
-        void Promise.allSettled(running.map((a) => a.finished)).then(() => root.removeAttribute('data-site-nav'));
-      };
-      document.addEventListener('fyrqo:navigate-start', start);
-      for (const type of ['fyrqo:navigate-end', 'fyrqo:navigate-cancel', 'fyrqo:navigate-error']) document.addEventListener(type, end);
-      return () => {
-        document.removeEventListener('fyrqo:navigate-start', start);
-        for (const type of ['fyrqo:navigate-end', 'fyrqo:navigate-cancel', 'fyrqo:navigate-error']) document.removeEventListener(type, end);
-      };
-    });
+    // The router cross-fades between pages (view transitions): Prismora's page-change animation (the page moves, the
+    // header and the page list stay) and its busy bar follow the router's own start and end events.
+    onMount(() => followNavigation({
+      start: 'fyrqo:navigate-start',
+      end: ['fyrqo:navigate-end', 'fyrqo:navigate-cancel', 'fyrqo:navigate-error'],
+      isPageChange: (e) => {
+        const detail: unknown = e instanceof CustomEvent ? e.detail : undefined;
+        const path = (k: string) => (detail && typeof detail === 'object' && k in detail ? Reflect.get(detail, k) : undefined);
+        const from = path('from'); const to = path('to');
+        return !props.bare && from instanceof URL && to instanceof URL && from.pathname !== to.pathname;
+      },
+    }));
 
     /**
      * Start-up: the elements this page shows (and the icons they name), the saved theme and the sheets. The page
@@ -197,7 +186,12 @@ export function SiteChrome(props: { archive: boolean; bare: boolean }) {
     });
 
     const setOpt = (k: OptKey, v: string) => void controller.value?.set({ [k]: v || null } as Partial<ThemeState>);
-    const changed = computed(() => prefs.value.mode !== 'system' || !!prefs.value.theme || !!dir.value || !!prefs.value.tune || OPTIONS.some((o) => !!prefs.value[o.key]));
+    const changed = computed(() => prefs.value.mode !== 'system' || !!prefs.value.theme || !!dir.value || !!prefs.value.tune || OPTIONS.some((o) => !!prefs.value[o.key]) || Object.keys(colour.value).length > 0);
+    /** Everything back to the defaults: the theme's choices and tuning, the colours, the direction. */
+    const resetAll = () => { setDir(''); setColour({ seed: undefined, neutralChroma: undefined, contrast: undefined, tokens: undefined }); void controller.value?.reset(); };
+    /** The panel's values to take into an app: as CSS, and as a theme config with the colours. */
+    const css = computed(() => exportCss(prefs.value.tune, colour.value));
+    const config = computed(() => exportConfig(prefs.value.tune, colour.value));
     // Fine-tuning: the style controls (light, shadows, borders, the surface's own), saved with the other choices.
     const tuned = (c: StyleControl) => { const v = prefs.value.tune?.[c.token]; return v === undefined ? undefined : parseFloat(v); };
     const tune = (c: StyleControl, value: number | null) => void controller.value?.tune({ [c.token]: value });
@@ -238,11 +232,11 @@ export function SiteChrome(props: { archive: boolean; bare: boolean }) {
    * choice is the checked one is site.css's, from `data-mode` on `<html>`, as the element reads it when it starts.
    * Handing it the controller redraws nothing: the controller holds the mode the page was drawn with.
    */
-  const modeSwitch = () => (<><pm-theme-switch ref={attach((el: HTMLElement & { controller?: ThemeController }) => { const c = controller.value; if (c) el.controller = c; })}><span class="pm-segmented site-mode-standin" data-size="md" aria-hidden="true">{each(MODE_DRAWINGS, ([mode, path]) => (<><span class="pm-segment" data-choice={mode}><svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={path}></path></svg></span></>))}</span></pm-theme-switch></>)
+  const modeSwitch = () => (<><pm-theme-switch ref={attach((el: HTMLElement & { controller?: ThemeController }) => { const c = controller.value; if (c) el.controller = c; })}><span class="pm-segmented site-mode-standin" data-size="md" aria-hidden="true">{each(MODE_DRAWINGS, ([mode, path]) => (<><span class="pm-segment" data-choice={mode}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={path}></path></svg></span></>))}</span></pm-theme-switch></>)
   if (props.bare) return null
   return (
     <>{(outdated.value) ? (<><pm-banner class="site-old-version" tone="warning" label="Version notice">
-This is the documentation of{' '}<strong>Prismora{' '}{lineOf(VERSION)}</strong>{' '}(v{VERSION}), an earlier version.{' '}
+This is the documentation of{' '}<strong>Prismora{' '}{versionLine(VERSION)}</strong>{' '}(v{VERSION}), an earlier version.{' '}
 <a class="pm-button" slot="actions" data-variant="soft" data-tone="warning" data-size="sm" href={`${LATEST_SITE}${page.url.pathname}`}>{versions.value.latest ? `See this page for v${versions.value.latest}` : 'See this page for the latest version'}</a></pm-banner></>) : null}
 {/* Prismora's app bar (class="pm-app-bar") with its nav (class="pm-nav"): a row on wide screens, a slide-in panel
        on narrow ones on the web, the bottom tab bar in native mode. */}
@@ -257,7 +251,7 @@ This is the documentation of{' '}<strong>Prismora{' '}{lineOf(VERSION)}</strong>
 <div class="site-nav" id="site-nav">{mainNav('top')}{mainNav('bar')}</div>
 <span class="pm-app-bar-space"></span>
 <div class="site-controls"><SiteSearch />
-<a class="pm-button site-icon-btn site-gh-link" data-variant="soft" data-tone="neutral" data-icon href="https://github.com/axxra/prismora" rel="noopener" aria-label="Prismora on GitHub" title="GitHub" innerHTML={icon(github)} />
+<a class="pm-button site-icon-btn site-gh-link" data-variant="soft" data-tone="neutral" data-icon href={REPO_URL} rel="noopener" aria-label="Prismora on GitHub" title="GitHub" innerHTML={icon(github)} />
 {/* Opens the drawer below: by its command where the browser has invoker commands, by the click everywhere. */}
 <span class="pm-indicator"><button class="pm-button site-icon-btn" type="button" data-variant="soft" data-tone="neutral" data-icon commandfor="site-settings" command="--open" aria-haspopup="dialog" aria-label="Display settings" title="Display settings" onClick={() => settingsPanel.value?.show?.()} innerHTML={icon(settings)} />{/* A choice is saved: always in the page, shown by site.css from the attributes the choices are on <html>. */}<span class="pm-indicator-badge site-changed-dot" data-dot aria-hidden="true"></span></span>
 {/* GitHub and Display settings sit together; the colour mode comes last, at the edge. */}
@@ -272,19 +266,30 @@ This is the documentation of{' '}<strong>Prismora{' '}{lineOf(VERSION)}</strong>
 <pm-drawer class="site-menu" id="site-menu" side="start" heading="Prismora" data-site-chrome>{mainNav('list')}{' '}
 <a class="pm-nav-link nav-version" slot="footer" href="/docs/versioning#docs"><span class="pm-nav-label">v{VERSION}</span><span class="pm-nav-end pm-muted">Other versions</span></a></pm-drawer>
 {/* Display settings: the title and the close button stay at the top, the fields scroll, Reset sits in the footer. */}
-<pm-drawer class="site-settings" id="site-settings" data-site-chrome heading="Display settings" description="Changes apply instantly and are saved in this browser." side={settingsSheet.value ? 'bottom' : 'end'} ref={refTo(settingsPanel)}><div class="site-settings-fields">{/* Prismora's display settings (colour mode, theme, surface, corners, density, text size, motion, transition),
-           driving the site's ThemeController; the site's own choices follow. Its Reset is the drawer's, below. */}
-<pm-theme-settings themes={THEME_NAMES.filter((t) => t !== 'default').join(',')} controller={controller.value} defaultLabels={DEFAULT_LABEL}></pm-theme-settings>
-{each(OPTIONS.filter((o) => SITE_ONLY.includes(o.key)), (o) => (<><div class="pm-field"><label class="pm-label" for={`set-${o.key}`}>{o.label}</label>
-<select class="pm-select" id={`set-${o.key}`} data-size="sm" value={prefs.value[o.key] ?? ''} onChange={(e) => setOpt(o.key, (e.currentTarget as HTMLInputElement).value)}><option value="">{DEFAULT_LABEL[o.key] ?? 'Theme default'}</option>
-{each(o.values, (v) => (<><option value={v}>{'names' in o ? (o.names as Record<string, string>)[v] : v}</option></>))}</select></div></>))}
-<details class="pm-details site-fine" open={!!prefs.value.tune}><summary><span class="site-fine-title"><span>Fine-tune</span>{' '}
-<small class="pm-muted">Light, shadows, borders{['flat', 'outline'].includes(surface.value) ? '' : `, ${surface.value}`}</small></span></summary>
-<StyleControls id="tune" surface={surface.value} get={tuned} set={tune} /></details>
+<pm-drawer class="site-settings" id="site-settings" data-site-chrome heading="Display settings" description="Changes apply instantly and are saved in this browser." side={settingsSheet.value ? 'bottom' : 'end'} ref={refTo(settingsPanel)}><div class="site-settings-fields">{/* One panel: the few choices that are a list (mode, theme, surface,
+           font, theme transition, direction, phone layout) first, then every parameter as a slider or a colour field,
+           grouped. Reset and Export are the drawer's footer. */}
+<fieldset class="site-look"><legend>Look</legend>
+<div class="pm-field"><span class="pm-label" id="ts-mode-label">Colour mode</span>
+<Segmented name="ts-mode" label="Colour mode" value={prefs.value.mode ?? 'system'} full options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'system', label: 'System' }]} onchange={(v) => void controller.value?.set({ mode: v === 'light' || v === 'dark' ? v : 'system' })} /></div>
+<div class="pm-field"><label class="pm-label" for="ts-theme">Theme</label>
+<select class="pm-select" id="ts-theme" data-size="sm" value={prefs.value.theme ?? ''} onChange={(e) => void controller.value?.set({ theme: (e.currentTarget as HTMLSelectElement).value || null })}><option value="">Default</option>
+{each(THEME_NAMES.filter((t) => t !== 'default'), (t) => (<><option value={t}>{t[0]!.toUpperCase() + t.slice(1)}</option></>))}</select></div>
+{each(OPTIONS.filter((o) => PICKS.includes(o.key)), (o) => (<><div class="pm-field"><label class="pm-label" for={PICK_ID[o.key]}>{o.label}</label>
+<select class="pm-select" id={PICK_ID[o.key]} data-size="sm" value={prefs.value[o.key] ?? ''} onChange={(e) => setOpt(o.key, (e.currentTarget as HTMLSelectElement).value)}><option value="">{DEFAULT_LABEL[o.key] ?? 'Theme default'}</option>
+{each(o.values, (v) => (<><option value={v}>{'names' in o ? (o.names as Record<string, string>)[v] : v[0]!.toUpperCase() + v.slice(1)}</option></>))}</select></div></>))}
 <div class="pm-field"><label class="pm-label" for="set-dir">Direction</label>
-<select class="pm-select" id="set-dir" data-size="sm" value={dir.value} onChange={(e) => setDir((e.currentTarget as HTMLInputElement).value)}><option value="">Left to right</option>
-<option value="rtl">Right to left (Arabic, Hebrew…)</option></select></div></div>
-<button class="pm-button site-reset" slot="footer" type="button" data-variant="soft" data-size="sm" disabled={!changed.value} onClick={() => { setDir(''); void controller.value?.reset(); }}><Raw html={icon(rotateCcw)} />{' '}Reset to defaults
-</button></pm-drawer></>
+<select class="pm-select" id="set-dir" data-size="sm" value={dir.value} onChange={(e) => setDir((e.currentTarget as HTMLSelectElement).value)}><option value="">Left to right</option>
+<option value="rtl">Right to left (Arabic, Hebrew…)</option></select></div>
+<div class="pm-field"><span class="pm-label">Phone layout</span>
+<Segmented name="set-mobile" label="Phone layout" value={prefs.value.mobile ?? 'auto'} full options={[{ value: 'auto', label: 'Page default' }, { value: 'native', label: 'Native', title: 'Native style: bottom sheets, swipe, tab bar' }, { value: 'web', label: 'Web', title: 'Web: responsive only' }]} onchange={(v) => setOpt('mobile', v === 'auto' ? '' : v)} /></div>
+</fieldset>
+<TuningPanel surface={surface.value} get={tuned} set={tune} textSize={prefs.value.textSize} setTextSize={(v) => setOpt('textSize', v ?? '')} motion={prefs.value.motion} setMotion={(v) => setOpt('motion', v ?? '')} /></div>
+<div class="site-settings-foot" slot="footer"><button class="pm-button site-reset" type="button" data-variant="soft" data-size="sm" disabled={!changed.value} onClick={resetAll}><Raw html={icon(rotateCcw)} />{' '}Reset to defaults</button>{' '}
+<button class="pm-button site-export" type="button" data-variant="soft" data-size="sm" popovertarget="site-export"><Raw html={icon(download)} />{' '}Export</button>
+<div class="pm-popover site-export-pop" id="site-export" popover="auto" data-transition="slide-up"><div class="site-export-body"><p class="pm-caption">The values of this panel as CSS for your stylesheet, or as a theme config with the colours.</p>
+<div class="pm-cluster"><pm-copy-button value={css.value} label="Copy CSS" variant="soft" size="sm" show-label></pm-copy-button>{' '}
+<pm-copy-button value={config.value} label="Copy theme config" variant="soft" size="sm" show-label></pm-copy-button></div>
+<pre class="site-export-out" tabindex="0" aria-label="The values as CSS"><code>{css.value}</code></pre></div></div></div></pm-drawer></>
   )
 }

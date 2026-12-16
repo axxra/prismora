@@ -3,10 +3,12 @@ import { PmElement, defineElement, nextId } from '../base';
 import { attachBelow, hidePopup, showPopup } from '../floating';
 import { insertMention, matchMentions, mentionQuery, mentionedIds, type MentionCandidate } from '../mentions';
 import { reducedMotion } from '../reduced-motion';
+import { transitionSheet } from '../transition-sheet';
 import buttonCss from '../styles/button';
 import chatCss from '../styles/chat';
 import listboxCss from '../styles/listbox';
 import { showFilled } from '../slot';
+import type { TransitionName } from '../transition';
 
 export type { MentionCandidate };
 
@@ -25,9 +27,9 @@ export class PmChat extends PmElement {
   static override styles = [...PmElement.styles, buttonCss, chatCss, css`:host { display: block; min-block-size: 0; } :host([hidden]) { display: none; }`];
   static override properties: PropertyDeclarations = { label: {}, _away: { state: true } };
   /** Accessible name of the conversation. */
-  declare label?: string;
+  declare label?: string | undefined;
   declare _away: boolean;
-  #observer?: MutationObserver;
+  #observer?: MutationObserver | undefined;
 
   constructor() { super(); this._away = false; }
   get #box() { return this.renderRoot.querySelector<HTMLElement>('.pm-chat'); }
@@ -76,19 +78,19 @@ export class PmChatMessage extends PmElement {
     from: { reflect: true }, name: {}, time: {}, status: {}, variant: { reflect: true }, streaming: { type: Boolean, reflect: true }, typing: { type: Boolean, reflect: true },
   };
   /** me (own message, end side) or them (default). */
-  declare from?: 'me' | 'them';
+  declare from?: 'me' | 'them' | undefined;
   /** Sender name shown above the bubble. */
-  declare name?: string;
+  declare name?: string | undefined;
   /** Time text, e.g. "09:41". */
-  declare time?: string;
+  declare time?: string | undefined;
   /** Delivery status under the bubble: "Sent", "Read", "Failed"… ("Failed" is shown in the danger colour). */
-  declare status?: string;
+  declare status?: string | undefined;
   /** bubble (default) or plain (no bubble, full width). */
-  declare variant?: 'bubble' | 'plain';
+  declare variant?: 'bubble' | 'plain' | undefined;
   /** Text is still arriving: shows a caret and marks the message busy. */
-  declare streaming?: boolean;
+  declare streaming?: boolean | undefined;
   /** Show the typing indicator instead of content. */
-  declare typing?: boolean;
+  declare typing?: boolean | undefined;
 
   override render() {
     const me = this.from === 'me';
@@ -131,37 +133,40 @@ export interface PmComposerEvents {
  * @fires pm-input - The text changed.
  * @fires pm-mention - Someone was chosen from the mention list and written into the text.
  * @example <pm-composer label="Message Ada" placeholder="Write a message"></pm-composer>
+ * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How its mention list opens and closes (default scale, from the text).
  */
 export class PmComposer extends PmElement<PmComposerEvents> {
   static override componentName = 'composer';
   static override shadowRootOptions = { ...PmElement.shadowRootOptions, delegatesFocus: true };
-  static override styles = [...PmElement.styles, buttonCss, chatCss, listboxCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
-  static override properties: PropertyDeclarations = {
+  static override styles = [...PmElement.styles, transitionSheet, buttonCss, chatCss, listboxCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
+  static override properties: PropertyDeclarations = { transition: { reflect: true },
     value: {}, label: {}, placeholder: {}, disabled: { type: Boolean, reflect: true }, busy: { type: Boolean, reflect: true }, maxlength: { type: Number },
     sendLabel: { attribute: 'send-label' }, mentions: { type: Array }, mentionsLabel: { attribute: 'mentions-label' },
     _mention: { state: true }, _active: { state: true },
   };
+  /** How its popup opens and closes: the `transition` attribute. */
+  declare transition?: TransitionName | undefined;
   declare value: string;
   /** Accessible name of the text box. */
-  declare label?: string;
-  declare placeholder?: string;
-  declare disabled?: boolean;
+  declare label?: string | undefined;
+  declare placeholder?: string | undefined;
+  declare disabled?: boolean | undefined;
   /** A reply is being produced: Send becomes Stop. */
-  declare busy?: boolean;
-  declare maxlength?: number;
+  declare busy?: boolean | undefined;
+  declare maxlength?: number | undefined;
   /** Text of the send button's accessible name (default "Send"). */
-  declare sendLabel?: string;
+  declare sendLabel?: string | undefined;
   /** People who can be mentioned: typing `@` lists them. */
   declare mentions: MentionCandidate[];
   /** Accessible name of the mention list (default "People"). */
-  declare mentionsLabel?: string;
+  declare mentionsLabel?: string | undefined;
   /** The mention being typed: where its `@` is and the text after it. */
   declare _mention: { start: number; query: string } | null;
   declare _active: number;
   #listId = nextId('mention');
   /** People chosen from the list since the box was last cleared. */
   #picked: MentionCandidate[] = [];
-  #detach?: () => void;
+  #detach?: (() => void) | undefined;
 
   constructor() { super(); this.value = ''; this.mentions = []; this._mention = null; this._active = 0; }
 
@@ -251,7 +256,7 @@ export class PmComposer extends PmElement<PmComposerEvents> {
   }
 
   override render() {
-    const icon = (d: string) => html`<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${d}></path></svg>`;
+    const icon = (d: string) => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${d}></path></svg>`;
     const mentionOpen = !!this._mention && this.#people.length > 0;
     return html`<div class="pm-composer" part="base" ?data-disabled=${!!this.disabled}>
       <div class="pm-composer-top" hidden><slot name="top" @slotchange=${showFilled}></slot></div>

@@ -26,8 +26,9 @@ export class PmInlineEdit extends PmElement<PmInlineEditEvents> {
   static override styles = [...PmElement.styles, buttonCss, inputCss, css`
     :host { display: inline-flex; max-inline-size: 100%; vertical-align: middle; }
     .view { display: inline-flex; align-items: center; gap: var(--pm-space-1); max-inline-size: 100%; }
+    @media (pointer: coarse) { .text { min-block-size: var(--pm-touch-min); align-content: center; } }
     .text {
-      min-inline-size: 2ch; padding: 0.15em 0.35em; margin-inline: -0.35em; border-radius: var(--pm-radius-sm); cursor: text;
+      min-inline-size: 2ch; padding: 0.15em 0.35em; margin-inline: -0.35em; border-radius: var(--pm-radius-chip); cursor: text;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
     @media (hover: hover) { .text:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
@@ -49,13 +50,13 @@ export class PmInlineEdit extends PmElement<PmInlineEditEvents> {
   /** Accessible name, e.g. "Project name" (required for accessibility). */
   declare label: string;
   /** Shown while the value is empty. */
-  declare placeholder?: string;
+  declare placeholder?: string | undefined;
   /** Refuse to save an empty value. */
   declare required: boolean;
   /** Not editable. */
   declare disabled: boolean;
   /** Longest allowed value, in characters. */
-  declare maxlength?: number;
+  declare maxlength?: number | undefined;
   /** Accessible name of the save (tick) button. */
   declare saveLabel: string;
   /** Accessible name of the cancel (cross) button. */
@@ -112,7 +113,7 @@ export class PmInlineEdit extends PmElement<PmInlineEditEvents> {
   }
 
   override render() {
-    const icon = (d: string) => html`<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${d}/></svg>`;
+    const icon = (d: string) => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${d}/></svg>`;
     if (this._editing) {
       return html`<span class="edit">
         <input class="pm-input" part="input" data-size="sm" .value=${this.#draft} aria-label=${this.label} placeholder=${this.placeholder ?? nothing}

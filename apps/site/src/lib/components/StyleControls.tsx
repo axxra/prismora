@@ -3,10 +3,14 @@ import { computed } from 'fyrqo'
 import { each } from '#lib/reactive.ts'
 import { icon } from '@prismora/icons'
 import { rotateCcw } from '#lib/site-icons.ts'
+import type { Snippet } from '#lib/snippet.ts'
 import { STYLE_COLORS, STYLE_CONTROLS, type StyleColor, type StyleControl, type StyleGroup, controlDefault, controlsFor } from '@prismora/elements/theme'
 
-const TITLES: Record<string, string> = { light: 'Light and shadows', border: 'Borders', glass: 'Glass', gradient: 'Gradient', neumorphic: 'Neumorphic' };
-const UNIT: Record<string, string> = { deg: '°', px: ' px', '%': '%', '': '×' };
+const TITLES: Record<string, string> = {
+  light: 'Light and shadows', border: 'Borders', glass: 'Glass', gradient: 'Gradient', neumorphic: 'Neumorphic',
+  radius: 'Corners', space: 'Space and density', typography: 'Type', icon: 'Icons', motion: 'Motion',
+};
+const UNIT: Record<string, string> = { deg: '°', px: ' px', '%': '%', '': '×', rem: ' rem', em: ' em' };
 
 /** Where colour controls read and write: both or neither (no colour controls then). */
 interface ColorAccess {
@@ -25,6 +29,8 @@ export function StyleControls(props: {
     id?: string;
     /** Only these groups (all that apply to the surface when left out). */
     groups?: StyleGroup[];
+    /** Rows of the owner's own drawn first in a group's fieldset (by its key: `radius`, `typography`, `motion`, `light`…). */
+    lead?: Partial<Record<string, Snippet>>;
   } & (ColorAccess | { getColor?: never; setColor?: never })) {
   'use island';
   /**
@@ -58,9 +64,10 @@ export function StyleControls(props: {
       return out;
     });
     const shown = (c: StyleControl) => props.get(c) ?? controlDefault(c, props.surface);
-    const text = (c: StyleControl) => (c.unit === '' ? `${shown(c)}×` : `${shown(c)}${UNIT[c.unit]}`);
+    // A number without a unit is a factor (1.2×), unless it counts in whole steps (a font weight: 600).
+    const text = (c: StyleControl) => (c.unit === '' ? `${+shown(c).toFixed(3)}${c.step >= 1 ? '' : '×'}` : `${+shown(c).toFixed(4)}${UNIT[c.unit]}`);
   return (
-    <>{each(sections.value, (s) => (<><fieldset class="style-controls s-style-controls"><legend>{s.title}</legend>
+    <>{each(sections.value, (s) => (<><fieldset class="style-controls s-style-controls"><legend>{s.title}</legend>{props.lead?.[s.key]?.()}
 {each(s.controls, (c) => (<>
 {/* Label, value and reset on one line, the slider under them at full width. The reset shows once the value is
            changed. */}

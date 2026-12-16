@@ -1,3 +1,4 @@
+import { REPO_URL } from '@prismora/elements/version'
 import { each } from '#lib/reactive.ts'
 import { Code } from '#lib/components/Code.tsx'
 import SUPPORT from '../../../../../../frameworks.json'
@@ -28,7 +29,7 @@ export default function FrameworksPage() {
       ['Vue 3 + Vite', 'vue-vite', '@prismora/elements/vue'], ['Nuxt 4', 'nuxt', '@prismora/elements/vue'],
       ['SvelteKit', 'sveltekit', '@prismora/elements/svelte'], ['Solid + Vite', 'solid-vite', 'elements + @prismora/elements/solid'],
       ['Angular', 'angular', 'elements + @prismora/elements/angular'], ['Astro', 'astro', 'elements'], ['Plain HTML', 'html', 'standalone build'],
-    ], ([name, dir, pkg]) => (<><tr><td>{name}</td><td><a href={`https://github.com/axxra/prismora/tree/main/examples/${dir}`}><code>examples/{dir}</code></a></td><td><code>{pkg}</code></td></tr></>))}</tbody></table>
+    ], ([name, dir, pkg]) => (<><tr><td>{name}</td><td><a href={`${REPO_URL}/tree/main/examples/${dir}`}><code>examples/{dir}</code></a></td><td><code>{pkg}</code></td></tr></>))}</tbody></table>
 <h2 id="what-prismora-init-sets-up">What{' '}<code>prismora init</code>{' '}sets up</h2>
 <p>Each of these is created with the framework's own starter, set up with{' '}<code>prismora init</code>, given a generated page with{' '}<code>prismora add dashboard --write</code>, built for production and driven in Chrome (inputs, switches, selects, dialogs, toasts, icons, dark mode kept after reload). The test lives in{' '}<code>tools/test-apps.ts</code>.</p>
 <table class="pm-table"><thead><tr><th>Framework</th><th>What init changes</th></tr></thead>
@@ -203,6 +204,19 @@ import '@prismora/elements/css/foundation.css';
 <script>import '@prismora/elements/button';<\/script>`} />
 <p>In Qwik, import{' '}<code>@prismora/elements/define</code>{' '}(or single elements) inside a{' '}<code>useVisibleTask$</code>{' '}in{' '}<code>src/root.tsx</code>{' '}so they load in the browser. Inside Lit components, Prismora elements work in the shadow root as they are; they bring their own styles and read the theme tokens, which inherit through shadow roots.</p>
 <p>Without a bundler, use the standalone build, which registers everything:{' '}<code>&lt;script type="module" src="…/prismora.standalone.js"&gt;</code>{' '}with{' '}<code>prismora.css</code>.</p>
+<h2 id="page-progress">Page progress from your router</h2>
+<p><code>.pm-page-progress</code>{' '}is a bar across the top of the window while the next page loads. It reads two custom properties, set on it or on{' '}<code>&lt;html&gt;</code>:{' '}<code>--pm-progress</code>{' '}(0 to 1) and{' '}<code>--pm-progress-visible</code>{' '}(0 or 1). Any router that says when a navigation starts and ends can drive it:</p>
+<Code code={`const root = document.documentElement.style;
+export const progressStart = () => { root.setProperty('--pm-progress-visible', '1'); root.setProperty('--pm-progress', '0.3'); };
+export const progressDone = () => { root.setProperty('--pm-progress', '1'); root.setProperty('--pm-progress-visible', '0'); };`} />
+<table class="pm-table"><thead><tr><th>Framework</th><th>Start and end of a navigation</th></tr></thead>
+<tbody>{each([
+      ['React Router 7 / Remix', 'useNavigation().state is "loading" or "submitting" while one runs: call progressStart and progressDone in an effect on it'],
+      ['SvelteKit', 'navigating from $app/state: navigating.to is set while one runs'],
+      ['Nuxt', 'useLoadingIndicator() gives progress (0 to 100) and isLoading: set --pm-progress to progress / 100'],
+      ['Astro (ClientRouter)', 'the astro:before-preparation and astro:after-swap events on document'],
+      ['Fyrqo', 'CSS only: :root { --pm-progress: var(--fyrqo-nav-progress, 0); --pm-progress-visible: 0 } :root[data-nav] { --pm-progress-visible: 1 }'],
+    ], ([name, how]) => (<><tr><td>{name}</td><td>{how}</td></tr></>))}</tbody></table>
 <h2 id="tailwind-css-v4">Tailwind CSS v4</h2>
 <Code code={`@import 'tailwindcss';
 @import '@prismora/elements/css';

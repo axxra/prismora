@@ -37,9 +37,9 @@ export class PmBulkBar extends PmElement<PmBulkBarEvents> {
   /** How many rows are picked: the bar shows above 0. */
   declare count: number;
   /** The count as text; `{count}` is filled in (default "{count} selected"). */
-  declare label?: string;
+  declare label?: string | undefined;
   /** Accessible name of the clear button (default "Clear selection"). */
-  declare clearLabel?: string;
+  declare clearLabel?: string | undefined;
   /** Stay at the bottom of the scrolling list while rows scroll under it. */
   declare sticky: boolean;
   declare _said: string;
@@ -77,7 +77,7 @@ export class PmBulkBar extends PmElement<PmBulkBarEvents> {
       <div class="pm-bulk-actions"><slot></slot></div>
       <button type="button" class="pm-button" part="clear" data-icon data-variant="ghost" data-tone="neutral" data-size="sm"
         aria-label=${this.clearLabel || 'Clear selection'} title=${this.clearLabel || 'Clear selection'} @click=${() => this.clear()}>
-        <svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
       </button>
     </div>
     <span class="pm-visually-hidden" role="status">${this._said}</span>`;

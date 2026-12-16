@@ -10,14 +10,15 @@ import badgeCss from '../styles/badge';
  */
 export class PmBadge extends PmElement {
   static override componentName = 'badge';
+  static override themed = ['variant'];
   static override styles = [...PmElement.styles, badgeCss, css`:host { display: inline-flex; vertical-align: middle; }`];
   static override properties: PropertyDeclarations = { variant: { reflect: true }, size: { reflect: true }, dot: { type: Boolean } };
-  declare variant?: 'soft' | 'solid' | 'outline';
-  declare size?: 'md' | 'lg';
+  declare variant?: 'soft' | 'solid' | 'outline' | undefined;
+  declare size?: 'md' | 'lg' | undefined;
   /** Show a small status dot before the text. */
-  declare dot?: boolean;
+  declare dot?: boolean | undefined;
   override render() {
-    return html`<span part="base" class="pm-badge" data-variant=${ifDefined(this.variant ?? this.defaultFor('variant'))} data-size=${ifDefined(this.size)}>
+    return html`<span part="base" class="pm-badge" data-variant=${ifDefined(this.themedValue('variant'))} data-size=${ifDefined(this.size)}>
       ${this.dot ? html`<span class="pm-badge-dot" aria-hidden="true"></span>` : nothing}<slot></slot>
     </span>`;
   }

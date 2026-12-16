@@ -23,6 +23,8 @@ const HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><link r
 <button id="outside">Outside</button>
 <div id="pad" style="inline-size:200px;block-size:120px;background:#ddd;touch-action:none"></div>
 <div style="block-size:2400px"></div><div id="far" style="block-size:40px">Far</div>
+<nav class="pm-toc" id="toc"><a href="#s1">One</a><a href="#s2">Two</a><a href="#s%C3%B63">Three</a><a href="#nowhere">Gone</a></nav>
+<h2 id="s1" style="scroll-margin-top:60px">One</h2><div style="block-size:900px"></div><h2 id="s2" style="scroll-margin-top:60px">Two</h2><div style="block-size:900px"></div><h2 id="sö3" style="scroll-margin-top:60px">Three</h2><div style="block-size:200px"></div>
 <script type="module" src="/utils-entry.js"></script></body></html>`;
 
 beforeAll(async () => {
@@ -44,6 +46,7 @@ afterAll(async () => { await browser?.close(); server?.stop(true); rmSync(dir, {
 
 type U = typeof import('../packages/elements/src/utils');
 declare const u: U;
+declare const m: typeof import('../packages/elements/src/motion');
 const log = () => page.evaluate(() => (window as unknown as { log: string[] }).log);
 
 test('hotkey: modifier shortcuts, sequences, symbols; plain keys wait while typing; the returned function removes it', async () => {
@@ -205,6 +208,104 @@ test('downloadCsv saves a file Excel can read', async () => {
   expect(new TextDecoder().decode(bytes.slice(3))).toBe('id,customer,total\r\n#4812,Renée,120');
 });
 
+test('downloadCsv also saves CSV text made already, with the same byte-order mark', async () => {
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.evaluate(() => u.downloadCsv('made.csv', 'a,b\r\n1,2')),
+  ]);
+  expect(download.suggestedFilename()).toBe('made.csv');
+  const saved = await download.path();
+  if (!saved) throw new Error('the file was not saved');
+  const bytes = new Uint8Array(await Bun.file(saved).arrayBuffer());
+  expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+  expect(new TextDecoder().decode(bytes.slice(3))).toBe('a,b\r\n1,2');
+});
+
+test('motionLevel reads the motion of the component a part is drawn in, across its shadow root, as reducedMotion does', async () => {
+  expect(await page.evaluate(() => {
+    const host = document.createElement('div');
+    host.dataset['motion'] = 'reduced';
+    const inner = document.createElement('span');
+    host.attachShadow({ mode: 'open' }).append(inner);
+    document.body.append(host);
+    const level = [m.motionLevel(inner), u.prefersReducedMotion()];
+    host.dataset['motion'] = 'none';
+    level.push(m.motionLevel(inner));
+    host.remove();
+    return level;
+  })).toEqual(['reduced', false, 'none']);
+});
+
 test('no errors were logged', () => {
   expect(errors).toEqual([]);
+});
+
+test('followHeadings: the link of the section being read is aria-current, by where a link lands, and the last one at the end of the page', async () => {
+  const current = () => page.evaluate(() => [...document.querySelectorAll('#toc [aria-current]')].map((a) => `${a.textContent}:${a.getAttribute('aria-current')}`));
+  const at = async (y: number) => { await page.evaluate((top) => scrollTo(0, top), y); await page.evaluate(() => new Promise(requestAnimationFrame)); await page.evaluate(() => new Promise(requestAnimationFrame)); };
+  await at(0);
+  await page.evaluate(() => { (window as unknown as { offToc: () => void }).offToc = u.followHeadings(document.getElementById('toc')!); });
+  // Before any heading reaches the top, the first.
+  expect(await current()).toEqual(['One:location']);
+  // A link to a heading lands it at its scroll-margin-top: that link is the one marked (and an encoded id is found).
+  await page.evaluate(() => document.getElementById('s2')!.scrollIntoView());
+  await at(await page.evaluate(() => scrollY));
+  expect(await current()).toEqual(['Two:location']);
+  await at(await page.evaluate(() => scrollY - 30));
+  expect(await current()).toEqual(['One:location']);
+  // The last section is too short to reach the top: at the end of the page it is the one shown.
+  await at(1e6);
+  expect(await current()).toEqual(['Three:location']);
+  await page.evaluate(() => (window as unknown as { offToc: () => void }).offToc());
+  await at(0);
+  expect(await current()).toEqual(['Three:location']);
+  // The page's scroll-padding-top (room for a sticky header) is part of where a link lands.
+  await page.evaluate(() => {
+    document.documentElement.style.scrollPaddingTop = '80px';
+    (window as unknown as { offToc: () => void }).offToc = u.followHeadings(document.getElementById('toc')!);
+  });
+  await page.evaluate(() => document.getElementById('s2')!.scrollIntoView());
+  await at(await page.evaluate(() => scrollY));
+  expect(await current()).toEqual(['Two:location']);
+  await page.evaluate(() => {
+    (window as unknown as { offToc: () => void }).offToc();
+    document.documentElement.style.scrollPaddingTop = '';
+  });
+  await page.evaluate(() => scrollTo(0, 0));
+});
+
+test('followHeadings: inside a scrolling container, and onChange instead of marking the links', async () => {
+  const seen = await page.evaluate(async () => {
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;inset:0;overflow:auto;background:white';
+    box.innerHTML = '<nav id="box-toc"><a href="#b1">B1</a><a href="#b2">B2</a></nav><h2 id="b1">B1</h2><div style="height:900px"></div><h2 id="b2">B2</h2><div style="height:2000px"></div>';
+    document.body.append(box);
+    const toc = box.querySelector('nav')!;
+    const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const ids: string[] = [];
+    const offMark = u.followHeadings(toc);
+    const offTell = u.followHeadings(toc, { onChange: (id) => ids.push(id) });
+    const before = toc.querySelector('[aria-current]')?.textContent;
+    document.getElementById('b2')!.scrollIntoView();
+    await frames();
+    const after = toc.querySelector('[aria-current]')?.textContent;
+    offMark(); offTell(); box.remove();
+    return { before, after, ids };
+  });
+  // The page did not scroll, the container did: the mark still follows it, and onChange is told each change.
+  expect(seen).toEqual({ before: 'B1', after: 'B2', ids: ['b1', 'b2'] });
+});
+
+test('part, refs and closestTarget: a missing part throws, naming its selector; a delegated click finds its button', async () => {
+  expect(await page.evaluate(() => {
+    const box = document.createElement('div');
+    box.innerHTML = '<p data-ref="total">12</p><button data-action="pay"><span>Pay</span></button>';
+    const ref = u.refs(box);
+    let missing = '';
+    try { ref('none'); } catch (e) { missing = e instanceof Error ? e.message : ''; }
+    let found = '';
+    box.addEventListener('click', (e) => { found = u.closestTarget(e, '[data-action]')?.dataset['action'] ?? ''; });
+    u.part(box, 'span').click();
+    return [ref('total').textContent, u.part(box, 'button').localName, missing, found];
+  })).toEqual(['12', 'button', 'Nothing matches [data-ref="none"] in this markup', 'pay']);
 });

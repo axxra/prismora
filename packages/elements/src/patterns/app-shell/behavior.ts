@@ -9,6 +9,7 @@
  */
 import type { PmCommand } from '../../components/command';
 import type { PmDialog } from '../../components/dialog';
+import type { PmMenu } from '../../components/menu';
 import { toast } from '../../toast';
 import { copyText, hotkeyLabel } from '../../utils/dom';
 import { type ShellData, data as sample } from './data';
@@ -35,9 +36,9 @@ export function setup(root: HTMLElement, data: ShellData = sample): () => void {
     const people = `${workspace.members} ${workspace.members === 1 ? 'member' : 'members'}`;
     toast({ title: `Switched to ${workspace.name}`, description: `${workspace.plan} plan, ${people}.`, tone: 'success' });
   };
-  for (const menu of refs('workspace-menu')) {
+  for (const menu of refs<PmMenu>('workspace-menu')) {
     menu.addEventListener('pm-select', (e) => {
-      const id = (e as CustomEvent<{ item: HTMLElement }>).detail.item.dataset['workspace'];
+      const id = e.detail.item.dataset['workspace'];
       if (id) pick(id);
     }, on);
   }
@@ -50,7 +51,7 @@ export function setup(root: HTMLElement, data: ShellData = sample): () => void {
     display: () => root.querySelector<PmDialog>('#display-settings')?.show(),
   };
   palette?.addEventListener('pm-select', (e) => {
-    const { value } = (e as CustomEvent<{ value: string }>).detail;
+    const { value } = e.detail;
     const workspace = /^workspace:(.+)$/.exec(value)?.[1];
     const run = workspace ? () => pick(workspace) : actions[value];
     if (run) palette.addEventListener('pm-close', run, { once: true, signal: off.signal });

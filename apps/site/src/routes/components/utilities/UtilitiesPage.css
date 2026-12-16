@@ -1,8 +1,8 @@
 /* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
 @scope (.s-utilities-page) to (:is([class^="s-"], [class*=" s-"]):not(.s-utilities-page)) {
   :is(:scope, :scope *):is(.jump a) { text-decoration: none; }
-  :is(:scope, :scope *):is(.u-classes) { display: flex; flex-wrap: wrap; gap: var(--pm-space-1-5); max-block-size: 9.5rem; overflow: auto; }
-  :is(:scope, :scope *):is(.u-classes code) { font-size: var(--pm-font-size-xs); }
+  /* The list is set small; its code is the usual size relative to it. */
+  :is(:scope, :scope *):is(.u-classes) { display: flex; flex-wrap: wrap; gap: var(--pm-space-1-5); max-block-size: 9.5rem; overflow: auto; font-size: var(--pm-font-size-sm); }
   :is(:scope, :scope *):is(.group) { margin-block: var(--pm-space-10) calc(var(--pm-space-4) * -1); }
   :is(:scope, :scope *):is(.u-demo) { display: block; }
   :is(:scope, :scope *):is(.u-demo) .u-box { padding: var(--pm-space-2) var(--pm-space-4); border: var(--pm-border-width, 1px) solid var(--pm-color-accent-border); border-radius: var(--pm-radius-md); background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-semibold); white-space: nowrap; }

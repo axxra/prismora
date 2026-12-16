@@ -23,11 +23,12 @@
  */
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
+import { REPO_URL, SITE_URL } from '../packages/elements/src/version';
 
 const ROOT = join(import.meta.dir, '..');
 const OUT = join(ROOT, '.publish');
 const TARBALLS = join(OUT, 'tarballs');
-const REPO = 'https://github.com/axxra/prismora';
+const REPO = REPO_URL;
 
 type Json = Record<string, unknown>;
 type Exports = string | { [k: string]: Exports };
@@ -194,7 +195,7 @@ function manifest(p: Pkg, version: string, names: Set<string>): Json {
   const keep = (j.files as string[] | undefined)?.filter((f) => f !== 'src' && f !== 'dist') ?? [];
   j.files = [...new Set(['dist', ...keep])];
   j.author = 'Aravind Kumar';
-  j.homepage = 'https://www.prismora.design';
+  j.homepage = SITE_URL;
   j.repository = { type: 'git', url: `git+${REPO}.git`, directory: `packages/${p.dir}` };
   j.bugs = { url: `${REPO}/issues` };
   j.keywords = [...new Set(['prismora', 'design-system', ...((j.keywords as string[]) ?? []), ...KEYWORDS[p.dir] ?? []])];

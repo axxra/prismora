@@ -32,13 +32,13 @@ export class PmCompare extends PmElement<PmCompareEvents> {
   /** How much of the first picture is shown, 0 to 100 (default 50). */
   declare value: number;
   /** Accessible name of the slider, e.g. "Before and after". */
-  declare label?: string;
+  declare label?: string | undefined;
   /** How far an arrow key moves the handle (default 5). */
   declare step: number;
   /** Text shown on the first picture. */
-  declare beforeLabel?: string;
+  declare beforeLabel?: string | undefined;
   /** Text shown on the second picture. */
-  declare afterLabel?: string;
+  declare afterLabel?: string | undefined;
 
   constructor() {
     super();

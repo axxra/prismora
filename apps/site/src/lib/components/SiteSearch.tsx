@@ -31,7 +31,8 @@ export function SiteSearch() {
     /** The command palette's own docs page keeps ⌘K for its demo. */
     const shortcut = computed(() => page.url.pathname === '/components/command' ? '' : 'mod+k');
     const mac = state(false);
-    watch(() => { mac.value = /Mac|iPhone|iPad/.test(navigator.platform); });
+    // The no-flash script has marked an Apple keyboard on <html> (#lib/head-scripts.ts): one rule for the page.
+    watch(() => { mac.value = 'apple' in document.documentElement.dataset; });
 
     function onSelect(e: Event) {
       const item = (e as CustomEvent<{ item?: { href?: string } }>).detail.item;
@@ -42,7 +43,7 @@ export function SiteSearch() {
       void goto(item.href);
     }
   return (
-    <><button class="pm-button search-btn s-site-search" type="button" data-variant="soft" data-tone="neutral" onClick={open} onPointerEnter={load} onFocus={load} aria-keyshortcuts={mac.value ? 'Meta+K' : 'Control+K'}><Raw html={icon(search)} /><span class="pm-visually-hidden">Search</span><span class="search-text" aria-hidden="true">Search</span>{/* Both keys are in the page and SiteSearch.css shows one, from `data-apple` on <html> (written before the first paint): the server does not know the keyboard. */}<kbd class="pm-kbd" data-size="sm" aria-hidden="true"><span class="key-apple">⌘</span><span class="key-other">Ctrl</span>{' '}K</kbd></button>{' '}
+    <><button class="pm-button search-btn s-site-search" type="button" data-variant="soft" data-tone="neutral" onClick={open} onPointerEnter={load} onFocus={load} aria-keyshortcuts={mac.value ? 'Meta+K' : 'Control+K'}><Raw html={icon(search)} /><span class="pm-visually-hidden">Search</span><span class="search-text" aria-hidden="true">Search</span>{/* Both keys are in the page and SiteSearch.css shows one, from `data-apple` on <html> (written before the first paint): the server does not know the keyboard. */}<kbd class="pm-kbd" data-size="sm" aria-hidden="true"><span class="pm-key-apple">⌘</span><span class="pm-key-other">Ctrl</span>{' '}K</kbd></button>{' '}
 <pm-command class="s-site-search" id="site-search" label="Search Prismora" placeholder="Search components, templates, docs, icons…" empty-text="Nothing found. Try a component or topic name." shortcut={shortcut.value} onPm-open={load} onPm-select={onSelect} ref={refTo(palette)}></pm-command></>
   )
 }

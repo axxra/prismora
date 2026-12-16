@@ -6,20 +6,23 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * When you move this state into your own store, delete the matching block here: each block stands alone.
  */
+import type { PmStat } from '../../components/stat';
+import type { PmSegmented } from '../../components/segmented';
 import type { PmChart } from '../../components/chart';
 import { toast } from '../../toast';
 import { downloadCsv } from '../../utils/download';
 import { type PeriodId, type ReportsData, FUNNEL_STEPS, comboSeries, heatSeries } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
+import { closestTarget, refs } from '../../utils/dom';
+import { isKey } from '../../utils/validate';
 
-type Valued = HTMLElement & { value: string };
 
 export function setup(root: HTMLElement, data: ReportsData): () => void {
   // The shell around the page: workspace switcher and command palette.
   const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+  const ref = refs(root);
   const region = ref('region');
   let period: PeriodId = data.period;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -29,7 +32,7 @@ export function setup(root: HTMLElement, data: ReportsData): () => void {
     const p = data.periods[period];
     ref('summary').textContent = p.summary;
     for (const kpi of p.kpis) {
-      const stat = root.querySelector(`[data-kpi="${kpi.id}"] pm-stat`) as (HTMLElement & { value: string; delta: string; trend: string }) | null;
+      const stat = root.querySelector<PmStat>(`[data-kpi="${kpi.id}"] pm-stat`);
       if (stat) Object.assign(stat, { value: kpi.value, delta: kpi.delta, trend: kpi.trend });
     }
     const combo = ref<PmChart>('combo');
@@ -47,7 +50,7 @@ export function setup(root: HTMLElement, data: ReportsData): () => void {
     clearTimeout(timer);
     timer = setTimeout(() => { region.dataset['state'] = 'ready'; show(); }, 400);
   };
-  ref('period').addEventListener('pm-change', () => load((ref<Valued>('period').value || '30d') as PeriodId), on);
+  ref<PmSegmented>('period').addEventListener('pm-change', () => { const id = ref<PmSegmented>('period').value || '30d'; if (isKey(data.periods, id)) load(id); }, on);
 
   /* ---- Export: the period's revenue, margin and funnel as CSV ---- */
   const exportCsv = () => {
@@ -65,11 +68,11 @@ export function setup(root: HTMLElement, data: ReportsData): () => void {
   /* ---- Buttons ---- */
   const actions: Record<string, () => void> = {
     export: exportCsv,
-    longer: () => { ref<Valued>('period').value = '12m'; period = '12m'; region.dataset['state'] = 'ready'; show(); },
+    longer: () => { ref<PmSegmented>('period').value = '12m'; period = '12m'; region.dataset['state'] = 'ready'; show(); },
   };
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    const run = button && actions[button.dataset['action']!];
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    const run = button && actions[button.dataset['action'] ?? ''];
     if (run) run();
   }, on);
 

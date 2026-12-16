@@ -30,7 +30,7 @@ export function firstDayOf(locale: string): number {
   return /^en-(US|CA)|^(ja|ko|zh-TW|he|pt-BR)/.test(locale) ? 0 : 1;
 }
 
-const ARROW = (flip: boolean) => html`<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style=${flip ? 'scale: -1 1' : ''}><path d="M15 6l-6 6 6 6"/></svg>`;
+const ARROW = (flip: boolean) => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style=${flip ? 'scale: -1 1' : ''}><path d="M15 6l-6 6 6 6"/></svg>`;
 
 export interface PmCalendarEvents { 'pm-change': { value: string } }
 
@@ -46,15 +46,15 @@ export interface PmCalendarEvents { 'pm-change': { value: string } }
  */
 export class PmCalendar extends PmElement<PmCalendarEvents> {
   static override componentName = 'calendar';
-  static override styles = [...PmElement.styles, calendarCss, css`:host { display: inline-block; max-inline-size: 100%; } .nav { display: flex; gap: 2px; }
-    .nav button, .pm-calendar-title { display: grid; place-items: center; min-inline-size: 2rem; block-size: 2rem; padding: 0; border: 0; border-radius: var(--pm-radius-md); background: none; color: inherit; font: inherit; cursor: pointer; }
-    .pm-calendar-title { display: inline-flex; gap: .25rem; padding-inline: .5rem; margin-inline-start: -.5rem; }
+  static override styles = [...PmElement.styles, calendarCss, css`:host { display: inline-block; max-inline-size: 100%; } .nav { display: flex; gap: var(--pm-space-0-5); }
+    .nav button, .pm-calendar-title { display: grid; place-items: center; min-inline-size: var(--pm-control-height-sm); block-size: var(--pm-control-height-sm); padding: 0; border: 0; border-radius: var(--pm-radius-control); background: none; color: inherit; font: inherit; cursor: pointer; }
+    .pm-calendar-title { display: inline-flex; gap: var(--pm-space-1); padding-inline: var(--pm-space-2); margin-inline-start: -.5rem; }
     .pm-calendar-title[disabled] { cursor: default; }
     @media (hover: hover) { :is(.nav button, .pm-calendar-title):hover:not(:disabled) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } } .nav button:disabled { opacity: .35; cursor: not-allowed; }
-    :is(.nav button, .pm-calendar-title):focus-visible { outline: 2px solid var(--pm-color-ring); }
+    :is(.nav button, .pm-calendar-title):focus-visible { outline: var(--pm-ring); }
     .months { display: flex; gap: var(--pm-space-5); align-items: start; flex-wrap: wrap; }
     .month { display: grid; gap: var(--pm-space-1); }
-    .month-name { text-align: center; font-weight: var(--pm-font-weight-semibold); text-transform: capitalize; block-size: 2rem; display: grid; place-items: center; }`];
+    .month-name { text-align: center; font-weight: var(--pm-font-weight-semibold); text-transform: capitalize; block-size: var(--pm-space-8); display: grid; place-items: center; }`];
   static override properties: PropertyDeclarations = { prevLabel: { attribute: 'prev-label' }, nextLabel: { attribute: 'next-label' },
     value: { reflect: true }, min: {}, max: {}, locale: {}, range: { type: Boolean }, firstDay: { type: Number, attribute: 'first-day' },
     months: { type: Number }, view: { reflect: true },
@@ -63,32 +63,32 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
   /** "YYYY-MM-DD", or "YYYY-MM-DD/YYYY-MM-DD" with `range`. */
   declare value: string;
   /** Name of the previous-month button (default "Previous month"), for another language. */
-  declare prevLabel?: string;
+  declare prevLabel?: string | undefined;
   /** Name of the next-month button (default "Next month"). */
-  declare nextLabel?: string;
-  declare min?: string;
-  declare max?: string;
+  declare nextLabel?: string | undefined;
+  declare min?: string | undefined;
+  declare max?: string | undefined;
   /** BCP 47 locale for names and week start (defaults to the document language). */
-  declare locale?: string;
+  declare locale?: string | undefined;
   declare range: boolean;
   /** Override the locale's first day of the week (0 = Sunday). */
-  declare firstDay?: number;
+  declare firstDay?: number | undefined;
   /** Number of months shown side by side (1–3). */
   declare months: number;
   /** Current view: day grid, month picker or year picker. */
   declare view: 'days' | 'months' | 'years';
   /** Return true to disable a date (e.g. weekends, booked days). */
-  declare isDateDisabled?: (iso: string) => boolean;
+  declare isDateDisabled?: ((iso: string) => boolean) | undefined;
   declare _focus: string;
-  declare _hover?: string;
-  declare _anchor?: string;
+  declare _hover?: string | undefined;
+  declare _anchor?: string | undefined;
   /** First visible month ("YYYY-MM-01"). */
   declare _start: string;
 
   constructor() { super(); this.value = ''; this.range = false; this._focus = ''; this._start = ''; this.months = 1; this.view = 'days'; }
 
   get #locale() { return elementLocale(this, this.locale) ?? 'en-US'; }
-  get #range(): [string?, string?] { const [a, b] = this.value.split('/'); return [a || undefined, b || undefined]; }
+  get #range(): [(string | undefined)?, (string | undefined)?] { const [a, b] = this.value.split('/'); return [a || undefined, b || undefined]; }
   get #count() { return Math.min(3, Math.max(1, Math.floor(this.months) || 1)); }
 
   protected override willUpdate(changed: PropertyValues<this>) {
@@ -244,7 +244,7 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
     const minY = this.min ? +this.min.slice(0, 4) : -Infinity;
     const maxY = this.max ? +this.max.slice(0, 4) : Infinity;
     const id = `cal-${this._start}`;
-    const chevron = html`<svg viewBox="0 0 24 24" width=".9em" height=".9em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style=${this.view === 'days' ? '' : 'rotate: 180deg'}><path d="M6 9l6 6 6-6"/></svg>`;
+    const chevron = html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style=${this.view === 'days' ? '' : 'rotate: 180deg'}><path d="M6 9l6 6 6-6"/></svg>`;
 
     if (this.view === 'months' || this.view === 'years') {
       const years = this.view === 'years';

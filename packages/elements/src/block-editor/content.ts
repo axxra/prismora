@@ -134,20 +134,20 @@ export type BlockType = 'paragraph' | 'heading' | 'list' | 'checklist' | 'quote'
 export interface DocBlock {
   type: BlockType;
   /** Inline content as sanitised HTML (paragraph, heading, quote, callout). */
-  html?: string;
-  level?: 1 | 2 | 3 | 4;
-  align?: 'center' | 'right' | 'justify';
-  ordered?: boolean;
+  html?: string | undefined;
+  level?: 1 | 2 | 3 | 4 | undefined;
+  align?: 'center' | 'right' | 'justify' | undefined;
+  ordered?: boolean | undefined;
   items?: { html: string; checked?: boolean }[];
-  tone?: (typeof TONES)[number];
-  text?: string;
-  lang?: string;
-  src?: string;
-  alt?: string;
-  caption?: string;
-  width?: 'wide' | 'full';
-  rows?: string[][];
-  header?: boolean;
+  tone?: (typeof TONES)[number] | undefined;
+  text?: string | undefined;
+  lang?: string | undefined;
+  src?: string | undefined;
+  alt?: string | undefined;
+  caption?: string | undefined;
+  width?: 'wide' | 'full' | undefined;
+  rows?: string[][] | undefined;
+  header?: boolean | undefined;
 }
 
 const alignOf = (el: Element) => {

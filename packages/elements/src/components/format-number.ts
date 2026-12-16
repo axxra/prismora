@@ -20,21 +20,21 @@ export class PmFormatNumber extends PmElement {
   };
   declare value: number;
   /** decimal (default), currency, percent (0.42 → 42%) or compact (1200 → 1.2K). */
-  declare format?: 'decimal' | 'currency' | 'percent' | 'compact';
+  declare format?: 'decimal' | 'currency' | 'percent' | 'compact' | undefined;
   /** ISO currency code for `format="currency"` (default USD). */
-  declare currency?: string;
+  declare currency?: string | undefined;
   /** Fixed number of fraction digits. */
-  declare digits?: number;
+  declare digits?: number | undefined;
   /** BCP 47 locale; defaults to the nearest `lang` attribute, then the browser's. */
-  declare locale?: string;
+  declare locale?: string | undefined;
   /** Count up from zero when first visible, and between values afterwards. */
-  declare countUp?: boolean;
+  declare countUp?: boolean | undefined;
   /** Animation length in ms (default 900). */
-  declare duration?: number;
+  declare duration?: number | undefined;
   declare _shown: number;
   #raf = 0;
   #seen = false;
-  #io?: IntersectionObserver;
+  #io?: IntersectionObserver | undefined;
 
   constructor() { super(); this.value = 0; this._shown = 0; }
 

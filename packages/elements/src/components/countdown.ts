@@ -19,14 +19,14 @@ export class PmCountdown extends PmElement<PmCountdownEvents> {
   static override styles = [...PmElement.styles, helpersCss, css`:host { display: inline-block; } :host([hidden]) { display: none; }`];
   static override properties: PropertyDeclarations = { to: {}, label: {}, size: { reflect: true }, variant: { reflect: true }, units: {}, _now: { state: true } };
   /** Target time: an ISO date-time ("2027-01-01T00:00:00Z"), or a number of seconds from now ("90"). */
-  declare to?: string;
+  declare to?: string | undefined;
   /** Accessible name, e.g. "Offer ends in". */
-  declare label?: string;
-  declare size?: 'sm' | 'md';
+  declare label?: string | undefined;
+  declare size?: 'sm' | 'md' | undefined;
   /** blocks (default: big numbers with labels) or inline (fits in a sentence: "2d 4h 10m 5s"). */
-  declare variant?: 'blocks' | 'inline';
+  declare variant?: 'blocks' | 'inline' | undefined;
   /** Which units to show, largest first (default "d,h,m,s"). */
-  declare units?: string;
+  declare units?: string | undefined;
   declare _now: number;
   #timer = 0;
   #target = 0;

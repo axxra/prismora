@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import json from '../../../apps/site/src/lib/versions.json';
-import { compareLines, isArchiveBuild, isVersionList, lineOf, mergeLatest, versionList, type DocsVersion } from '../../../apps/site/src/lib/versions';
+import { compareVersions, versionLine } from '@prismora/elements/version';
+import { isArchiveBuild, isVersionList, mergeLatest, versionList, type DocsVersion } from '../../../apps/site/src/lib/versions';
 
 // Typed: the list may be empty (only the latest version offered), which JSON alone types as never[].
 const data = json as { site: string; archived: DocsVersion[] };
@@ -21,10 +22,10 @@ describe('versions of the site', () => {
     expect(versionList('0.2.0', archived, 'https://www.prismora.design').versions.map((v) => v.line)).toEqual(['0.2', '0.1']);
   });
   test('lines compare as numbers, not as text', () => {
-    expect(lineOf('0.10.2')).toBe('0.10');
-    expect(compareLines('0.10', '0.9')).toBeGreaterThan(0);
-    expect(compareLines('1.0', '0.12')).toBeGreaterThan(0);
-    expect(compareLines('0.2', '0.2')).toBe(0);
+    expect(versionLine('0.10.2')).toBe('0.10');
+    expect(compareVersions('0.10', '0.9')).toBeGreaterThan(0);
+    expect(compareVersions('1.0', '0.12')).toBeGreaterThan(0);
+    expect(compareVersions('0.2', '0.2')).toBe(0);
   });
   test('a frozen copy takes the newer versions from the latest site and keeps its own address', () => {
     const own = versionList('0.1.3', [], 'https://www.prismora.design');
@@ -53,7 +54,7 @@ describe('versions of the site', () => {
     const lines = data.archived.map((v) => v.line);
     expect(new Set(lines).size).toBe(lines.length);
     for (const v of data.archived) {
-      expect(lineOf(v.version)).toBe(v.line);
+      expect(versionLine(v.version)).toBe(v.line);
       expect(v.url).toBe(`https://v${v.line.replaceAll('.', '-')}.prismora.design`);
     }
     expect(isVersionList(versionList('99.0.0'))).toBe(true);

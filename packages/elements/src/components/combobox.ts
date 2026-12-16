@@ -2,23 +2,28 @@ import { css, html, nothing, type PropertyDeclarations, type PropertyValues } fr
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { defineElement } from '../base';
+import { followLink } from '../follow-link';
 import { attachBelow, hidePopup, showPopup } from '../floating';
 import { RemoteRequest, buildUrl, fetchJson, field, pick, type Loader } from '../remote';
+import { transitionSheet } from '../transition-sheet';
 import comboboxCss from '../styles/combobox';
 import inputCss from '../styles/input';
 import listboxCss from '../styles/listbox';
 import tagCss from '../styles/tag';
 import { PmFormControl, type PmFormControlEvents } from './form-control';
 import { ValueList } from '../value-list';
+import { PanelPresence, type TransitionEvents, type TransitionName } from '../transition';
 
 export interface ComboboxOption {
   value: string;
   label: string;
   /** Secondary text shown at the end of the row. */
-  description?: string;
+  description?: string | undefined;
   /** Group heading. */
-  group?: string;
-  disabled?: boolean;
+  group?: string | undefined;
+  disabled?: boolean | undefined;
+  /** A link: choosing the option opens it (as a click on a link, so a client router takes it). */
+  href?: string | undefined;
 }
 
 type Row = { kind: 'option'; option: ComboboxOption } | { kind: 'create'; query: string };
@@ -26,10 +31,10 @@ type Row = { kind: 'option'; option: ComboboxOption } | { kind: 'create'; query:
 /** Loader for server-side search: return options, or raw items that `mapOption` / the `*-key` attributes turn into options. */
 export type ComboboxLoader = Loader<string, unknown>;
 
-const CHEVRON = html`<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
-const CHECK = html`<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+const CHEVRON = html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
+const CHECK = html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
 
-export interface PmComboboxEvents extends PmFormControlEvents {
+export interface PmComboboxEvents extends PmFormControlEvents, TransitionEvents {
   /** Not fired: typing searches (`pm-search`), choosing changes the value (`pm-change`). */
   'pm-input': never;
   /** `values` is the chosen values as a list (one or none without `multiple`); `value` joins them with commas. */
@@ -53,17 +58,32 @@ export interface PmComboboxEvents extends PmFormControlEvents {
  * Requests are debounced (`debounce`, default 250 ms), start after `min-chars` characters, cancel when superseded,
  * and show loading, empty and error (with Retry) states. Selected values keep their labels across searches.
  * Without either, you can still filter yourself: `filter="none"`, listen for `pm-search` and set `options`.
+ *
+ * Links: `<a href>` children are options that open their link when chosen (a version switcher, "jump to page"). The
+ * text is the label, `data-description` the hint at the end of the row, `data-group` the heading it is listed under
+ * (a site's sections) and `data-value` the value (default the `href`); without a `value`, the link marked
+ * `aria-current` is the chosen one. Choosing one fires `pm-change` and
+ * then clicks the link, so a client router takes it without a full page load; cancel `pm-change` to open it yourself.
+ * Until the element is defined the current link stands in the field, and with no script at all every link shows as a
+ * list, so the choice works without JavaScript. An option given by `options` with an `href` opens it the same way.
  * @tag pm-combobox
+ * @fires pm-change - An option was chosen (or the value cleared). Cancel it to keep a link option from opening.
  * @fires pm-search - The query changed.
  * @fires pm-create - A new entry was created (with `creatable`).
  * @fires pm-load - Server results arrived.
  * @fires pm-load-error - A server search failed.
+ * @fires pm-open-start - The list is opening (`detail.waitUntil(promise)` holds the end).
+ * @fires pm-open-end - The list has opened and its enter transition has finished.
+ * @fires pm-close-start - The list is closing: still on screen while its exit runs.
+ * @fires pm-close-end - The list has closed, after its exit transition.
+ * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How its list opens and closes (default scale, from the field; a phone sheet slides up).
  * @example <pm-combobox label="Country" placeholder="Search…"><option value="de">Germany</option><option value="fr">France</option><option value="jp">Japan</option></pm-combobox>
  */
 export class PmCombobox extends PmFormControl<PmComboboxEvents> {
   static override componentName = 'combobox';
-  static override styles = [...PmFormControl.styles, inputCss, tagCss, listboxCss, comboboxCss, css``];
+  static override styles = [...PmFormControl.styles, transitionSheet, inputCss, tagCss, listboxCss, comboboxCss, css``];
   static override properties: PropertyDeclarations = {
+    transition: { reflect: true },
     options: { attribute: false },
     multiple: { type: Boolean, reflect: true },
     placeholder: {},
@@ -102,7 +122,9 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
   /** The tags behind `value`: kept as a list, so a value that holds a comma stays one. */
   #chosen = new ValueList();
   declare multiple: boolean;
-  declare placeholder?: string;
+  /** How its list opens and closes (see the Transitions docs); unset, it scales from the field. */
+  declare transition?: TransitionName | undefined;
+  declare placeholder?: string | undefined;
   /** Offer "Create …" for queries that match nothing. */
   declare creatable: boolean;
   /** Show a button that clears the value. */
@@ -113,21 +135,21 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
   declare loading: boolean;
   declare emptyText: string;
   /** Search URL; `{query}` is replaced with the URL-encoded text (e.g. `/api/users?q={query}`). Response: JSON. */
-  declare src?: string;
+  declare src?: string | undefined;
   /** Your own search function (takes precedence over `src`): `async (query, { signal }) => items`. */
-  declare loader?: ComboboxLoader;
+  declare loader?: ComboboxLoader | undefined;
   /** Turn one server item into an option (default: read the `*-key` fields; strings become value and label). */
-  declare mapOption?: (item: unknown) => ComboboxOption;
+  declare mapOption?: ((item: unknown) => ComboboxOption) | undefined;
   /** Where the list is in the response, as a dotted path (e.g. `data.items`); empty = the response itself. */
-  declare optionsPath?: string;
+  declare optionsPath?: string | undefined;
   /** Item field for the value (default `value`, then `id`). */
-  declare valueKey?: string;
+  declare valueKey?: string | undefined;
   /** Item field for the label (default `label`, then `name`, then `title`). */
-  declare labelKey?: string;
+  declare labelKey?: string | undefined;
   /** Item field for the secondary text (default `description`). */
-  declare descriptionKey?: string;
+  declare descriptionKey?: string | undefined;
   /** Item field for the group heading (default `group`). */
-  declare groupKey?: string;
+  declare groupKey?: string | undefined;
   /** Milliseconds to wait after typing before searching the server. */
   declare debounce: number;
   /** Characters needed before searching the server (0 = load as soon as it opens). */
@@ -139,7 +161,7 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
   #listId = `${this.controlId}-list`;
   /** Options seen for selected values, so their labels survive new search results. */
   #known = new Map<string, ComboboxOption>();
-  #loadedFor?: string;
+  #loadedFor?: string | undefined;
   #remote = new RemoteRequest<string, ComboboxOption[]>(this, {
     debounce: () => this.debounce,
     run: async (query, ctx) => {
@@ -172,8 +194,9 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
   }
   /** Search the server now (e.g. after changing `src`). */
   search(query = this._query) { if (this.#isRemote) this.#remote.request(query, true); }
-  #mo?: MutationObserver;
-  #detach?: () => void;
+  #mo?: MutationObserver | undefined;
+  #detach?: (() => void) | undefined;
+  #panel = new PanelPresence(this, () => 'scale');
 
   constructor() {
     super();
@@ -199,17 +222,29 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
     this.#mo.observe(this, { childList: true, subtree: true, attributes: true, characterData: true });
     this.addEventListener('focusout', this.#onFocusOut);
   }
-  override disconnectedCallback() { super.disconnectedCallback(); this.#mo?.disconnect(); this.#close(); }
+  override disconnectedCallback() { super.disconnectedCallback(); this.#mo?.disconnect(); this.#close(); this.#panel.disconnect(); }
 
   #readChildren() {
-    const opts = [...this.querySelectorAll('option')].map((o) => ({
-      value: o.value,
-      label: o.label || o.textContent?.trim() || o.value,
-      disabled: o.disabled,
-      group: o.parentElement instanceof HTMLOptGroupElement ? o.parentElement.label : undefined,
-      description: o.dataset.description,
-    }));
+    let current: string | undefined;
+    const opts = [...this.querySelectorAll<HTMLOptionElement | HTMLAnchorElement>('option, :scope > a[href]')].map((o): ComboboxOption => {
+      if (o instanceof HTMLOptionElement) {
+        return {
+          value: o.value,
+          label: o.label || o.textContent?.trim() || o.value,
+          disabled: o.disabled,
+          group: o.parentElement instanceof HTMLOptGroupElement ? o.parentElement.label : undefined,
+          description: o.dataset['description'],
+        };
+      }
+      const href = o.getAttribute('href') ?? '';
+      const value = o.dataset['value'] ?? href;
+      const mark = o.getAttribute('aria-current');
+      if (mark !== null && mark !== 'false') current = value;
+      return { value, label: o.textContent?.trim() || value, href, description: o.dataset['description'], group: o.dataset['group'], disabled: o.getAttribute('aria-disabled') === 'true' };
+    });
     if (opts.length) this.options = opts;
+    // The page marks where it is: the current link is the choice, unless the author set a value.
+    if (current !== undefined && !this.multiple && !this.hasAttribute('value') && this.value !== current) this.value = current;
   }
 
   override formResetCallback() { this._query = ''; this._typing = false; super.formResetCallback(); }
@@ -270,6 +305,7 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
     const popup = this.renderRoot.querySelector<HTMLElement>('.pm-listbox-popup');
     const box = this.renderRoot.querySelector<HTMLElement>('.pm-combobox');
     if (!popup || !box) return;
+    this.#panel.sync(popup);
     if (this._open) {
       showPopup(popup);
       this.#detach ??= attachBelow(popup, box);
@@ -309,8 +345,15 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
     } else {
       this.value = value;
       this.#close();
-      this.emit('pm-change', { value, values: [value] });
+      const href = row.kind === 'option' ? row.option.href : undefined;
+      if (this.emit('pm-change', { value, values: [value] }) && href !== undefined) this.#follow(href);
     }
+  }
+
+  /** Opens a link option: its own `<a>` child when it has one (so its `target` and `download` hold), else a link made for it. */
+  #follow(href: string) {
+    const own = [...this.querySelectorAll<HTMLAnchorElement>(':scope > a[href]')].find((a) => a.getAttribute('href') === href);
+    if (own) own.click(); else followLink(href);
   }
 
   #remove(v: string) {

@@ -20,8 +20,11 @@ import { drawFormDisabled } from '../form-disabled';
  */
 export class PmButton extends PmElement {
   static override componentName = 'button';
+  static override themed = ['variant', 'size'];
   static formAssociated = true;
   static override styles = [...PmElement.styles, buttonCss,
+    // In a joined group (pm-button-group): flat on neumorphic, where the group rises as one; its own shadow elsewhere.
+    // The seam between joined buttons without a border of their own, as .pm-button-group draws it (button.css).
     css`
       :host { display: inline-flex; vertical-align: middle; }
       :host([hidden]) { display: none; }
@@ -30,9 +33,7 @@ export class PmButton extends PmElement {
       :host([data-group='first']) .pm-button { border-start-end-radius: 0; border-end-end-radius: 0; }
       :host([data-group='last']) .pm-button { border-start-start-radius: 0; border-end-start-radius: 0; }
       :host([data-group]:not([data-group='first'])) { margin-inline-start: -1px; }
-      /* In a joined group (pm-button-group): flat on neumorphic, where the group rises as one; its own shadow elsewhere. */
       :host([data-group]) .pm-button:not(:active) { box-shadow: var(--pm-sf-joined-shadow, var(--_shadow)); }
-      /* The seam between joined buttons without a border of their own, as .pm-button-group draws it (button.css). */
       :host([data-group='middle']:not([variant='outline'])) .pm-button, :host([data-group='last']:not([variant='outline'])) .pm-button { position: relative; }
       :host([data-group='middle']:not([variant='outline'])) .pm-button::before, :host([data-group='last']:not([variant='outline'])) .pm-button::before {
         content: ''; position: absolute; inset-inline-start: 0; inset-block: 22%; pointer-events: none;
@@ -61,19 +62,19 @@ export class PmButton extends PmElement {
   };
 
   /** Registered icon name shown before the content (see `registerIcons`); a `start` slot overrides it. */
-  declare iconStart?: string;
+  declare iconStart?: string | undefined;
   /** Registered icon name shown after the content (see `registerIcons`); an `end` slot overrides it. */
-  declare iconEnd?: string;
+  declare iconEnd?: string | undefined;
   /** id of the element to control (same tree). */
-  declare commandfor?: string;
+  declare commandfor?: string | undefined;
   /** Command sent to `commandfor`: built-ins (`show-modal`, `close`, `toggle-popover`…) or custom `--name`. */
-  declare command?: string;
+  declare command?: string | undefined;
   /** id of a popover to toggle (like the native attribute). */
-  declare popovertarget?: string;
+  declare popovertarget?: string | undefined;
 
   /** Visual style. Theme default: `--pm-default-button-variant`. */
-  declare variant?: Variant;
-  declare size?: Size;
+  declare variant?: Variant | undefined;
+  declare size?: Size | undefined;
   declare type: 'button' | 'submit' | 'reset';
   declare disabled: boolean;
   /** Shows a spinner and blocks interaction while keeping the width. */
@@ -81,13 +82,13 @@ export class PmButton extends PmElement {
   /** Square icon-only button. Requires `label`. */
   declare icon: boolean;
   /** Renders an `<a>` instead of a `<button>`. */
-  declare href?: string;
+  declare href?: string | undefined;
   /** Where an `href` link opens (as on `<a>`); `_blank` adds rel="noopener". */
-  declare target?: string;
+  declare target?: string | undefined;
   /** Accessible name (required for icon-only buttons). */
-  declare label?: string;
-  declare name?: string;
-  declare value?: string;
+  declare label?: string | undefined;
+  declare name?: string | undefined;
+  declare value?: string | undefined;
 
   #internals = this.attachInternals();
   /** Disabled by the form: a disabled `<fieldset>` around the button. Not the author's `disabled`, and never written to it. */
@@ -105,8 +106,8 @@ export class PmButton extends PmElement {
   }
 
   override render() {
-    const variant = this.variant ?? this.defaultFor('variant') ?? 'solid';
-    const size = this.size ?? this.defaultFor('size');
+    const variant = this.themedValue('variant') ?? 'solid';
+    const size = this.themedValue('size');
     const content = html`<slot name="start">${namedIcon(this.iconStart)}</slot><slot></slot><slot name="end">${namedIcon(this.iconEnd)}</slot>`;
     if (this.href && !this.off) {
       return html`<a
@@ -187,7 +188,7 @@ export class PmButton extends PmElement {
     if (target instanceof HTMLDialogElement) {
       if (command === 'show-modal' && !target.open) target.showModal();
       else if (command === 'close') target.close();
-      else if (command === 'request-close') (target as HTMLDialogElement & { requestClose?: () => void }).requestClose?.();
+      else if (command === 'request-close') (target as HTMLDialogElement & { requestClose?: (() => void) | undefined }).requestClose?.();
     } else if (target.hasAttribute('popover')) {
       const p = target as HTMLElement & { togglePopover(o?: unknown): boolean; showPopover(o?: unknown): void };
       const closedByPress = this.#wasOpen && !p.matches(':popover-open');

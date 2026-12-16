@@ -13,7 +13,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
-import { collectGarbage, hydrated, launch, serve, sitePages } from '../tests/serve';
+import { THEME_STORAGE_KEY } from '../packages/elements/src/theme-options';
+import { collectGarbage, hydrated, launch, serve, sitePages } from './browser';
 
 const args = process.argv.slice(2);
 const out = args[0];
@@ -70,7 +71,7 @@ try {
     for (const mode of modes) {
       for (const surface of surfaces) {
         const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: mode === 'dark' ? 'dark' : 'light', reducedMotion: 'reduce', serviceWorkers: 'block', ...(width < 640 ? { isMobile: true, hasTouch: true } : {}) });
-        await ctx.addInitScript(([m, s]) => localStorage.setItem('pm-theme', JSON.stringify({ mode: m, surface: s })), [mode, surface]);
+        await ctx.addInitScript(({ key, m, s }) => localStorage.setItem(key, JSON.stringify({ mode: m, surface: s })), { key: THEME_STORAGE_KEY, m: mode, s: surface });
         const page = await ctx.newPage();
         for (const [n, path] of pages.entries()) {
           await page.goto(base + path, { waitUntil: 'load' });

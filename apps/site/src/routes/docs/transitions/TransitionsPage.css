@@ -1,0 +1,4 @@
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-transitions-page) to (:is([class^="s-"], [class*=" s-"]):not(.s-transitions-page)) {
+  :is(:scope, :scope *):is(.demos) { display: flex; flex-wrap: wrap; gap: var(--pm-space-2); align-items: end; }
+}

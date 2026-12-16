@@ -18,15 +18,15 @@ export class PmTextarea extends PmFormControl {
     placeholder: {}, rows: { type: Number }, maxlength: { type: Number }, maxRows: { type: Number, attribute: 'max-rows' },
     showCount: { type: Boolean, attribute: 'show-count' }, autocomplete: {},
   };
-  declare placeholder?: string;
+  declare placeholder?: string | undefined;
   /** Visible lines before it starts to grow. */
-  declare rows?: number;
-  declare maxlength?: number;
+  declare rows?: number | undefined;
+  declare maxlength?: number | undefined;
   /** Stop growing after this many lines (then scroll). */
-  declare maxRows?: number;
+  declare maxRows?: number | undefined;
   /** Show "n / max" under the field. */
   declare showCount: boolean;
-  declare autocomplete?: string;
+  declare autocomplete?: string | undefined;
 
   constructor() { super(); this.showCount = false; }
 

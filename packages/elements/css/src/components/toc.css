@@ -1,0 +1,75 @@
+/* On this page: the links to the sections of an article, the one being read marked with aria-current.
+   Plain HTML: <nav class="pm-toc"><a href="#install">Install</a><a href="#options" data-level="3">Options</a></nav>.
+   The element <pm-toc> wraps that nav: it marks the section in view as the page scrolls, slides an indicator to it,
+   keeps that link in sight in a long list and, with `collapse`, becomes a disclosure (a button naming the section
+   being read). The nav is the page's own, so it is drawn here, in the document, with or without the element. */
+@layer pm.components {
+  /* The current link is marked the theme's way (theme/current.ts): a track along the list with a bar on it, the bar
+     alone, a soft fill or a raised pill. The track is the list's own line, one piece from the first link to the last. */
+  :where(.pm-toc) {
+    display: grid; gap: var(--pm-space-2);
+    border-inline-start: var(--pm-current-track-width, 1px) solid var(--pm-color-border);
+    & :where(a) {
+      position: relative;
+      padding-inline: var(--pm-space-3) var(--pm-space-2); color: var(--pm-color-fg-muted); text-decoration: none;
+      @media (hover: hover) { &:hover { color: var(--pm-color-fg); } }
+      &[aria-current] {
+        background-color: var(--pm-current-bg); box-shadow: inset 0 0 0 var(--pm-current-edge-width, 0px) var(--pm-sf-border);
+        color: var(--pm-current-fg); font-weight: var(--pm-font-weight-medium);
+        /* The bar: on the track, as wide as the mark (over the track's line). */
+        &::before {
+          content: ""; position: absolute; inset-block: 0;
+          inset-inline-start: calc(0px - (var(--pm-current-track-width, 1px) + var(--pm-current-mark-width, 2px)) / 2);
+          inline-size: var(--pm-current-mark-width, 2px); background: var(--pm-current-mark);
+        }
+      }
+      /* A subsection (an h3 under an h2): further in, a step smaller. */
+      &:where([data-level="3"]) { padding-inline-start: var(--pm-space-6); }
+    }
+    @media (prefers-reduced-motion: no-preference) { & :where(a) { transition: color var(--pm-duration-fast), background-color var(--pm-duration-fast); } }
+  }
+  /* The element's parts (its shadow root). The list holds the links; the indicator is the list's ::before, placed
+     over the chosen link (src/indicator.ts) and slid to the next with the indicator word of the motion vocabulary:
+     the same mark as a link's own (the bar on the track, or the fill behind the link), which gives way to it. */
+  :where(.pm-toc-list) {
+    position: relative; isolation: isolate;
+    /* How much of the link the mark covers: all of it where the mark is a fill, none where it is a bar. */
+    --_fill: calc(var(--pm-current-fill, 0) + var(--pm-current-raise, 0));
+    &[data-indicator]::before {
+      content: ""; position: absolute; inset-block-start: 0; z-index: -1;
+      left: calc(var(--_fill) * var(--_ind-x) + (1 - var(--_fill)) * (var(--pm-current-track-width, 1px) - var(--pm-current-mark-width, 2px)) / 2);
+      inline-size: calc(var(--_fill) * var(--_ind-w) + (1 - var(--_fill)) * var(--pm-current-mark-width, 2px));
+      block-size: var(--_ind-h); translate: 0 var(--_ind-y);
+      border-radius: calc(var(--_fill) * var(--pm-radius-control));
+      background: color-mix(in oklab, var(--pm-current-mark) calc(var(--pm-current-bar, 1) * 100%), var(--pm-current-bg));
+      box-shadow: inset 0 0 0 var(--pm-current-edge-width, 0px) var(--pm-sf-border);
+      pointer-events: none;
+      transition: var(--pm-transition-indicator);
+    }
+    /* Right to left the track is on the right: the bar on it there (the fill goes by the link's own place). */
+    &[data-indicator]:dir(rtl)::before {
+      left: calc(var(--_fill) * var(--_ind-x) + (1 - var(--_fill)) * (100% - (var(--pm-current-track-width, 1px) + var(--pm-current-mark-width, 2px)) / 2));
+    }
+  }
+  :where(pm-toc:defined) :where(a[aria-current]) { background-color: transparent; box-shadow: none; &::before { display: none; } }
+  @media (forced-colors: active) {
+    :where(.pm-toc-list)::before { display: none; }
+    :where(pm-toc:defined) :where(a[aria-current])::before { display: block; background: Highlight; }
+  }
+  /* The disclosure: one row naming the list and the section being read, the list under it while it is open. */
+  :where(.pm-toc-toggle) {
+    display: flex; align-items: center; gap: var(--pm-space-2); inline-size: 100%; box-sizing: border-box;
+    padding-inline: var(--pm-space-3);
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border);
+    background: var(--pm-sf-control-bg); color: var(--pm-color-fg); font: inherit; font-size: var(--pm-font-size-sm); text-align: start;
+    & > :where(svg) { flex: none; margin-inline-start: auto; color: var(--pm-color-fg-muted); }
+    &[aria-expanded="true"] > :where(svg) { rotate: 180deg; }
+  }
+  :where(.pm-toc-toggle-label) { flex: none; font-weight: var(--pm-font-weight-semibold); }
+  /* The section being read takes the row's room and is cut with an ellipsis: it never widens the row (contained, its
+     min-content is nothing), so a long heading cannot push the page wider than a phone. */
+  :where(.pm-toc-toggle-current) {
+    flex: 1 1 auto; contain: inline-size; min-inline-size: 0; overflow: hidden; color: var(--pm-color-fg-muted); text-overflow: ellipsis; white-space: nowrap;
+    &::before { content: "·"; margin-inline-end: var(--pm-space-2); }
+  }
+}

@@ -6,16 +6,20 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * In a real site subscribing is a request to your server.
  */
+import type { PmSegmented } from '../../components/segmented';
+import type { PmInput } from '../../components/input';
+import type { PmEmptyState } from '../../components/empty-state';
+import type { PmAlert } from '../../components/alert';
+import { closestTarget, prefersReducedMotion, refs } from '../../utils/dom';
 import type { ChangelogData } from './data';
 
-type Field = HTMLElement & { value: string; error?: string; focus(): void };
 
 export function setup(root: HTMLElement, data: ChangelogData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
-  const kind = ref<Field>('kind');
-  const search = ref<Field>('search');
+  const ref = refs(root);
+  const kind = ref<PmSegmented>('kind');
+  const search = ref<PmInput>('search');
   let older = false;
 
   const show = () => {
@@ -28,7 +32,8 @@ export function setup(root: HTMLElement, data: ChangelogData): () => void {
       if (!article) return;
       let changes = 0;
       article.querySelectorAll<HTMLElement>('[data-kind]').forEach((row, i) => {
-        const change = release.changes[i]!;
+        const change = release.changes[i];
+        if (!change) return;
         row.hidden = (want !== 'all' && change.kind !== want) || (q !== '' && !`${change.text} ${release.title}`.toLowerCase().includes(q));
         if (!row.hidden) changes++;
       });
@@ -36,14 +41,14 @@ export function setup(root: HTMLElement, data: ChangelogData): () => void {
       article.hidden = changes === 0 || (release.older && !older && !filtering);
       if (!article.hidden) shown++;
     });
-    ref('none').hidden = shown > 0;
+    ref<PmEmptyState>('none').hidden = shown > 0;
     ref('older-row').hidden = older || filtering;
   };
   kind.addEventListener('pm-change', show, on);
   search.addEventListener('pm-input', show, on);
 
   /* ---- Subscribe ---- */
-  const email = ref<Field>('email');
+  const email = ref<PmInput>('email');
   const form = ref<HTMLFormElement>('form');
   form.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -52,18 +57,17 @@ export function setup(root: HTMLElement, data: ChangelogData): () => void {
     if (email.error) { email.focus(); return; }
     ref('subscribed-text').textContent = `Release notes go to ${address}.`;
     form.hidden = true;
-    ref('subscribed').hidden = false;
+    ref<PmAlert>('subscribed').hidden = false;
   }, on);
   email.addEventListener('pm-input', () => { if (email.error) email.error = ''; }, on);
 
   root.addEventListener('click', (e) => {
-    const target = e.target as Element;
-    const action = target.closest<HTMLElement>('[data-action]')?.dataset['action'];
+    const action = closestTarget(e, '[data-action]')?.dataset['action'];
     if (action === 'older') { older = true; show(); }
     if (action === 'clear') { kind.value = 'all'; search.value = ''; show(); }
-    if (action === 'unsubscribe') { ref('subscribed').hidden = true; form.hidden = false; email.focus(); }
+    if (action === 'unsubscribe') { ref<PmAlert>('subscribed').hidden = true; form.hidden = false; email.focus(); }
     // A link to a release that is not shown yet shows the older releases first.
-    const jump = target.closest<HTMLElement>('[data-jump]');
+    const jump = closestTarget(e, '[data-jump]');
     if (jump) {
       e.preventDefault();
       older = true;
@@ -71,7 +75,7 @@ export function setup(root: HTMLElement, data: ChangelogData): () => void {
       search.value = '';
       show();
       const heading = root.querySelector<HTMLElement>(`[data-version="${jump.dataset['jump']}"]`);
-      heading?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      heading?.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
     }
   }, on);
 

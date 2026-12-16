@@ -1,5 +1,6 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement, nextId } from '../base';
+import { transitionSheet } from '../transition-sheet';
 import navCss from '../styles/nav';
 import sheetCss from '../styles/sheet';
 import { inheritedBoolean } from '../attribute-properties';
@@ -31,7 +32,7 @@ const COMPACT = ['bar', 'rail', 'top'] as const;
  */
 export class PmNav extends PmElement {
   static override componentName = 'nav';
-  static override styles = [...PmElement.styles, navCss, sheetCss, css`:host { display: block; }
+  static override styles = [...PmElement.styles, transitionSheet, navCss, sheetCss, css`:host { display: block; }
     .pm-nav-list { display: contents; }
     @media (width < 40rem) { :host([mobile-variant='none'][data-native]) { display: none; } }
     :host([data-bar]) { position: fixed; z-index: var(--pm-z-sticky, 100); inset: auto 0 0 0; inline-size: auto !important; }
@@ -39,29 +40,29 @@ export class PmNav extends PmElement {
     .pm-nav[data-bar] .pm-nav-more-item { display: grid; }
     .pm-nav-more[data-sheet] { padding-inline: var(--pm-space-2); background: var(--pm-sf-image), var(--pm-sf-float-bg); color: var(--pm-color-fg); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
     .pm-nav-more[data-sheet]:not(:popover-open) { display: none; }
-    .pm-nav-more[data-sheet]:popover-open { display: grid; gap: 2px; }
-    .pm-nav-more .pm-nav-link { min-block-size: 3rem; font-size: var(--pm-font-size-md); }`];
+    .pm-nav-more[data-sheet]:popover-open { display: grid; gap: var(--pm-space-0-5); }
+    .pm-nav-more .pm-nav-link { min-block-size: var(--pm-control-height-lg); font-size: var(--pm-font-size-md); }`];
   static override properties: PropertyDeclarations = {
     label: {}, collapsed: { type: Boolean, reflect: true }, autoCurrent: { type: Boolean, attribute: 'auto-current' },
     mobile: { reflect: true, converter: inheritedBoolean }, mobileVariant: { attribute: 'mobile-variant', reflect: true }, _bar: { state: true },
     presentation: { reflect: true }, maxTabs: { type: Number, attribute: 'max-tabs' }, moreLabel: { attribute: 'more-label' },
   };
   /** Draw the nav this way whatever the screen (`list`, `icons`, `rail`, `top`, `bar`). Unset: sidebar, or the tab bar on native phones. */
-  declare presentation?: NavPresentation;
+  declare presentation?: NavPresentation | undefined;
   /** Most tabs in the tab bar (default 5). With more top-level items the last tab is "More". */
-  declare maxTabs?: number;
+  declare maxTabs?: number | undefined;
   /** Label of the overflow tab (default "More"). */
-  declare moreLabel?: string;
+  declare moreLabel?: string | undefined;
   /** The presentation in use now. */
   get mode(): NavPresentation { return this.presentation ?? (this._bar ? 'bar' : this.collapsed ? 'icons' : 'list'); }
-  declare mobile?: boolean;
+  declare mobile?: boolean | undefined;
   /** Phone layout when native mobile is on: bottom tab `bar` (default), `sidebar`, or `none`. */
-  declare mobileVariant?: 'bar' | 'sidebar' | 'none';
+  declare mobileVariant?: 'bar' | 'sidebar' | 'none' | undefined;
   declare _bar: boolean;
-  #mq?: MediaQueryList;
+  #mq?: MediaQueryList | undefined;
   #onMq = () => { this._bar = (this.mobileVariant ?? 'bar') === 'bar' && !!this.#mq?.matches && isMobile(this); };
   /** Accessible name of the navigation landmark. */
-  declare label?: string;
+  declare label?: string | undefined;
   /** Show icons only (labels become tooltips and accessible names). */
   declare collapsed: boolean;
   /** Mark the item matching `location.pathname` as current. */
@@ -74,7 +75,7 @@ export class PmNav extends PmElement {
     // A `mobile` switch on any ancestor (or setMobile) must move between sidebar and tab bar at once.
     this.#offMobile = onMobileChange(() => { this.#onMq(); this.requestUpdate(); });
   }
-  #offMobile?: () => void;
+  #offMobile?: (() => void) | undefined;
   override disconnectedCallback() {
     super.disconnectedCallback();
     this.#mq?.removeEventListener('change', this.#onMq);
@@ -153,7 +154,7 @@ export class PmNav extends PmElement {
     const cur = overflow.some((i) => i.current || !!i.querySelector('pm-nav-item[current]'));
     const more = overflow.length ? html`<div class="pm-nav-more-item" role="listitem">
         <button type="button" class="pm-nav-link" part="more" data-bar popovertarget="more" aria-haspopup="true" aria-current=${cur ? 'true' : nothing}>
-          <span class="pm-nav-icon"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></span>
+          <span class="pm-nav-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></span>
           <span class="pm-nav-label">${this.moreLabel ?? 'More'}</span>
         </button>
         <div id="more" class="pm-nav-more" role="list" popover="auto" data-sheet aria-label=${this.moreLabel ?? 'More'}>${overflow.map((i) => this.#moreLink(i))}</div>
@@ -174,7 +175,7 @@ export class PmNavGroup extends PmElement {
     :host(:is([data-bar], [data-top])) .pm-nav-group { display: contents; } :host(:is([data-bar], [data-top])) .pm-nav-heading { display: none; } :host(:is([data-bar], [data-top])) [role="list"] { display: contents; }
     :host([data-rail]) [role="list"] { display: grid; gap: var(--pm-space-1); justify-items: center; }`];
   static override properties: PropertyDeclarations = { label: {} };
-  declare label?: string;
+  declare label?: string | undefined;
   #id = nextId('nav-g');
   override render() {
     const mode = (this.closest('pm-nav') as PmNav | null)?.mode;
@@ -201,31 +202,31 @@ export interface PmNavItemEvents { 'pm-toggle': { expanded: boolean } }
  */
 export class PmNavItem extends PmElement<PmNavItemEvents> {
   static override componentName = 'nav-item';
-  static override styles = [...PmElement.styles, navCss, sheetCss, css`:host { display: block; }
+  static override styles = [...PmElement.styles, transitionSheet, navCss, sheetCss, css`:host { display: block; }
     :host([data-bar]) { flex: 1 1 0; min-inline-size: 0; }
     :host([data-overflow]) { display: none; }
     :host([data-top]) { flex: none; }
-    .pm-nav-flyout .pm-nav-link { min-block-size: 2.25rem; }
+    .pm-nav-flyout .pm-nav-link { min-block-size: calc((var(--pm-control-height-sm) + var(--pm-control-height-md)) / 2); }
     :host([data-bar]) .pm-nav-children[data-sheet] { padding-inline: var(--pm-space-2); background: var(--pm-sf-image), var(--pm-sf-float-bg); color: var(--pm-color-fg); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
     :host([data-bar]) .pm-nav-children[data-sheet]:not(:popover-open) { display: none; }
     :host([data-bar]) .pm-nav-children[data-sheet]:popover-open { display: grid; }
-    :host([data-bar]) .pm-nav-children[data-sheet] .pm-nav-link { min-block-size: 3rem; font-size: var(--pm-font-size-md); }`];
+    :host([data-bar]) .pm-nav-children[data-sheet] .pm-nav-link { min-block-size: var(--pm-control-height-lg); font-size: var(--pm-font-size-md); }`];
   static override properties: PropertyDeclarations = { icon: { reflect: true },
     href: {}, label: {}, current: { type: Boolean, reflect: true }, expanded: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true },
     count: { type: Number, reflect: true }, max: { type: Number }, countLabel: { attribute: 'count-label' }, dot: { type: Boolean, reflect: true },
   };
   /** Count shown on the item (unread, pending); hidden at 0. */
-  declare count?: number;
+  declare count?: number | undefined;
   /** Highest count shown before "+" (default 99). */
-  declare max?: number;
+  declare max?: number | undefined;
   /** What the count means for screen readers; `{count}` is filled in (default: just the number). */
-  declare countLabel?: string;
+  declare countLabel?: string | undefined;
   /** Show a dot ("something new") instead of a number. */
   declare dot: boolean;
   /** Registered icon name (see `registerIcons`); an `icon` slot overrides it. */
-  declare icon?: string;
-  declare href?: string;
-  declare label?: string;
+  declare icon?: string | undefined;
+  declare href?: string | undefined;
+  declare label?: string | undefined;
   /** This item is the current page (aria-current="page"). */
   declare current: boolean;
   /** Parent items: show children. Opens automatically when a child is current. */

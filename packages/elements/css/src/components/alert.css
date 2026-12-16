@@ -3,21 +3,27 @@
   /* ---------- Alert / callout ---------- */
   :where(.pm-alert) {
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    /* minmax(0, …) and anywhere: a long URL or identifier (an error, a path) wraps inside the alert, not past it. */
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    overflow-wrap: anywhere;
     gap: var(--pm-space-1) var(--pm-space-3);
     align-items: start;
+    align-content: start; /* stretched to a taller neighbour in a grid, it keeps the title on top of the body */
     padding: calc(var(--pm-space-4) * var(--pm-density, 1));
     border: var(--pm-border-width, 1px) solid var(--pm-tone-border);
-    border-radius: var(--pm-radius-lg);
     background: color-mix(in oklab, var(--pm-tone-soft) var(--pm-sf-soft-mix), transparent);
-    box-shadow: var(--pm-sf-region-shadow);
     backdrop-filter: var(--pm-sf-backdrop);
     color: var(--pm-color-fg);
-    font-size: var(--pm-font-size-sm);
     & > :where(.pm-alert-icon) { color: var(--pm-tone-text); grid-row: span 2; display: grid; place-items: center; block-size: 1.5em; }
     & > :where(.pm-alert-title) { font-weight: var(--pm-font-weight-semibold); color: var(--pm-tone-text-strong); }
     & > :where(.pm-alert-body) { grid-column: 2; color: var(--pm-color-fg); }
     & > :where(.pm-alert-actions) { grid-column: 3; grid-row: 1 / span 2; }
+  }
+  /* No icon: title and body share the first column, actions keep the end. */
+  :where(.pm-alert):not(:has(> .pm-alert-icon)) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    & > :where(.pm-alert-title, .pm-alert-body) { grid-column: 1; }
+    & > :where(.pm-alert-actions) { grid-column: 2; }
   }
   :where(.pm-alert[data-variant="solid"]) {
     background: var(--pm-tone-solid);

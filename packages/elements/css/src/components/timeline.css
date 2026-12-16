@@ -25,19 +25,17 @@
       place-items: center;
       inline-size: var(--_dot);
       block-size: var(--_dot);
-      border-radius: 50%;
       background: var(--pm-tone-soft);
       color: var(--pm-tone-text);
-      border: 2px solid var(--pm-sf-opaque);
+      border: var(--pm-border-width-strong) solid var(--pm-sf-opaque);
       /* The ring is an outline so the shadow stays one layer (it is `none` off neumorphic). */
-      outline: 1px solid var(--pm-tone-border);
-      box-shadow: var(--pm-sf-line-raise);
-      font-size: 0.85rem;
+      outline: var(--pm-border-width, 1px) solid var(--pm-tone-border);
+
     }
-    & :where(.pm-timeline-dot:empty, .pm-timeline-dot[data-empty])::after { content: ""; inline-size: 0.5rem; block-size: 0.5rem; border-radius: 50%; background: var(--pm-tone-solid); }
-    & :where(.pm-timeline-body) { display: grid; gap: var(--pm-space-1); padding-block-start: 0.2rem; min-inline-size: 0; }
+    & :where(.pm-timeline-dot:empty, .pm-timeline-dot[data-empty])::after { content: ""; inline-size: 0.5rem; block-size: 0.5rem; background: var(--pm-tone-solid); }
+    & :where(.pm-timeline-body) { display: grid; gap: var(--pm-space-1); padding-block-start: var(--pm-space-1); min-inline-size: 0; }
     & :where(.pm-timeline-head) { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--pm-space-2); font-weight: var(--pm-font-weight-semibold); }
-    & :where(time, .pm-timeline-time) { color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-regular, 400); }
-    & :where(.pm-timeline-content) { color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); }
+    & :where(time, .pm-timeline-time) { color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-regular, 400); }
+    & :where(.pm-timeline-content) { color: var(--pm-color-fg-muted); }
   }
 }

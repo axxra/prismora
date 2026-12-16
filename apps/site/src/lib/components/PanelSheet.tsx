@@ -2,6 +2,7 @@ import type { JSX } from 'fyrqo'
 import './PanelSheet.css'
 import type { Snippet } from '#lib/snippet.ts'
 import { openHash, overlayLeft } from '#lib/app-state.ts'
+import { prefersReducedMotion } from '@prismora/elements/utils/dom'
 
 type Drawer = HTMLElement & { open: boolean; show(): void; hide(): Promise<void> | void };
   /**
@@ -74,7 +75,7 @@ export function PanelSheet(props: {
       if (!target) return;
       const header = document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 0;
       const top = target.getBoundingClientRect().top - header - 8;
-      if (Math.abs(top) > 4) scrollBy({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+      if (Math.abs(top) > 4) scrollBy({ top, behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
     }
     const below = typeof props.sheet === 'object' ? props.sheet.below : undefined;
   return (

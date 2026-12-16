@@ -7,6 +7,7 @@
  */
 import { data as shellData } from './app-shell/data';
 import { displayControls, displayDrawer } from './display-settings';
+import { indent } from '../indent';
 
 export type ShellPage = 'dashboard' | 'orders' | 'customers' | 'inbox' | 'tickets' | 'analytics' | 'reports' | 'projects' | 'calendar' | 'files' | 'chat' | 'assistant'
   | 'team' | 'billing' | 'integrations' | 'api-keys' | 'audit-log' | 'settings' | 'profile' | 'notifications';
@@ -51,8 +52,6 @@ const MORE: [href: string, label: string, keywords: string][] = [
   ['/profile', 'Profile', 'account me avatar'],
   ['/notifications', 'Notifications', 'alerts bell'],
 ];
-
-const pad = (text: string, by: string) => text.split('\n').map((l) => (l ? by + l : l)).join('\n');
 
 export interface ShellOptions {
   /** Where the bar's back button goes in native mode (a parent page). */
@@ -106,9 +105,9 @@ export function shell(current: ShellPage | undefined, content: string, opts: She
       </pm-menu>
     </pm-app-bar>
     <main class="pm-app-content">
-${pad(content, '      ')}
+${indent(content, '      ')}
     </main>
-  </div>${opts.detail ? `\n  <aside class="pm-app-detail" aria-label="${opts.detail.label}">\n${pad(opts.detail.content, '    ')}\n  </aside>` : ''}
+  </div>${opts.detail ? `\n  <aside class="pm-app-detail" aria-label="${opts.detail.label}">\n${indent(opts.detail.content, '    ')}\n  </aside>` : ''}
 </pm-app>
 ${displayDrawer}
 ${palette}${opts.after ? `\n${opts.after}` : ''}`;

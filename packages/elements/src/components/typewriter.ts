@@ -57,15 +57,15 @@ export class PmTypewriter extends PmElement<PmTypewriterEvents> {
   /** Hide the cursor. */
   declare noCursor: boolean;
   /** Text for screen readers instead of the list of phrases. */
-  declare label?: string;
+  declare label?: string | undefined;
   declare _text: string;
   declare _busy: boolean;
 
   #index = 0;
   #count = 0;
   #phase: 'hold' | 'delete' | 'type' | 'done' = 'hold';
-  #timer?: ReturnType<typeof setTimeout>;
-  #io?: IntersectionObserver;
+  #timer?: ReturnType<typeof setTimeout> | undefined;
+  #io?: IntersectionObserver | undefined;
   #seen = true;
 
   constructor() {

@@ -22,7 +22,7 @@ export type UiTone = (typeof TONES)[number];
  * - `{ list }`: an array of that kind, or of objects with these fields.
  */
 export type UiKind = 'string' | 'text' | 'number' | 'boolean' | 'url' | 'image' | 'icon' | 'params' | readonly string[] | { list: UiKind | UiFields };
-export interface UiField { kind: UiKind; about?: string; required?: boolean }
+export interface UiField { kind: UiKind; about?: string | undefined; required?: boolean }
 export type UiFields = Record<string, UiField>;
 
 export interface UiComponent {
@@ -31,11 +31,11 @@ export interface UiComponent {
   /** Its props. `type` and `children` are taken: they are the component's own keys. */
   props: UiFields;
   /** It contains other components (and strings) in `children`. */
-  children?: boolean;
+  children?: boolean | undefined;
   /** Only valid inside this component. */
-  within?: string;
+  within?: string | undefined;
   /** While its JSON is still arriving it can already be shown (containers and running text). A chart or a table waits until it is whole. */
-  stream?: boolean;
+  stream?: boolean | undefined;
 }
 
 const str = (about?: string): UiField => ({ kind: 'string', about });
@@ -140,6 +140,6 @@ export const UI_TYPES = Object.keys(UI_CATALOG) as UiType[];
 export interface UiNode { type: UiType; children?: (UiNode | string)[]; [prop: string]: unknown }
 
 /** An action a button or a form may report, as the app declares it to the model. */
-export interface UiAction { name: string; about: string; params?: string }
+export interface UiAction { name: string; about: string; params?: string | undefined }
 
 export const component = (type: string): UiComponent | undefined => (Object.hasOwn(UI_CATALOG, type) ? (UI_CATALOG as Record<string, UiComponent>)[type] : undefined);

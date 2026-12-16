@@ -4,13 +4,11 @@
   :where(.pm-dialog) {
     inline-size: min(100% - 2rem, var(--pm-dialog-width, 32rem));
     max-block-size: min(100dvh - 2rem, 48rem);
-    border-radius: var(--pm-radius-2xl);
+    border-radius: var(--pm-radius-surface);
     corner-shape: squircle;
-    @media (prefers-reduced-motion: no-preference) {
-      scale: 0.96;
-      translate: 0 8px;
-      transition-timing-function: var(--pm-ease-spring);
-    }
+    /* Role: scales in (motion.css, transition="scale"). */
+    --_t-in-sc: var(--_t-scale-in);
+    --_t-out-sc: var(--_t-scale-out);
   }
   /* Padding, header, body and footer are the same in a drawer (a dialog at an edge). */
   :where(.pm-dialog, .pm-drawer) {
@@ -20,9 +18,14 @@
     /* The close button in the corner; in a sheet, level with the title under the grab handle. */
     & > :where(.pm-dialog-close) { position: absolute; inset-block-start: var(--pm-space-3); inset-inline-end: var(--pm-space-3); }
     &:where([data-sheet]) > :where(.pm-dialog-close) { inset-block-start: calc(var(--pm-sheet-top, 1.75rem) - var(--pm-space-1)); }
-    & :where(h1, h2, .pm-dialog-title) { font-size: var(--pm-font-size-xl); font-weight: var(--pm-font-weight-semibold); }
-    & :where(.pm-dialog-description) { color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); }
+    & :where(h1, h2, .pm-dialog-title) { font-weight: var(--pm-font-weight-semibold); }
+    & :where(.pm-dialog-description) { color: var(--pm-color-fg-muted); }
+    /* The footer never gives up height to the body and stays above what the body scrolls (a positioned part inside
+       it, a slider's thumb or a raised control, would otherwise paint over the actions). */
     & > :where(footer, form[method="dialog"]:last-child) {
+      flex: none;
+      position: relative;
+      z-index: 1;
       display: flex;
       gap: var(--pm-space-2);
       justify-content: flex-end;
@@ -45,25 +48,14 @@
   :where(.pm-dialog[data-size="sm"]) { --pm-dialog-width: 24rem; }
   :where(.pm-dialog[data-size="lg"]) { --pm-dialog-width: 48rem; }
   :where(.pm-dialog[data-size="full"]) { --pm-dialog-width: 100vw; max-block-size: 100dvh; border-radius: 0; }
-  :is(.pm-dialog[open]):where(:not([data-closing])) {
-    @media (prefers-reduced-motion: no-preference) {
-      scale: 1;
-      translate: 0 0;
-      @starting-style { scale: 0.96; translate: 0 8px; }
-    }
-  }
-  /* Phones: bottom sheet (default) or full screen; same markup. */
-  :is(.pm-dialog[open][data-sheet]):where(:not([data-closing])) {
-    @media (prefers-reduced-motion: no-preference) { scale: 1; @starting-style { scale: 1; translate: 0 100%; } }
-  }
-  :where(.pm-dialog[data-sheet][data-closing]) { @media (prefers-reduced-motion: no-preference) { scale: 1; translate: 0 100%; } }
+  /* Phones: bottom sheet (default) or full screen; same markup. A sheet slides up from the bottom (sheet.css). */
   :where(.pm-dialog[data-fullscreen]) { inline-size: 100vw; max-inline-size: none; block-size: 100dvh; max-block-size: none; border-radius: 0; padding-block-start: max(var(--pm-space-6), var(--pm-safe-top, 0px)); }
   :where(.pm-dialog, .pm-drawer):modal { overscroll-behavior: contain; }
   :where(.pm-dialog, .pm-drawer)::backdrop {
     background: transparent;
     overflow: hidden;
     overscroll-behavior: contain;
-    transition: background-color var(--pm-duration-moderate), backdrop-filter var(--pm-duration-moderate), display var(--pm-duration-moderate), overlay var(--pm-duration-moderate);
+    transition: background-color var(--pm-duration-normal), backdrop-filter var(--pm-duration-normal), display var(--pm-duration-normal), overlay var(--pm-duration-normal);
     transition-behavior: allow-discrete;
   }
   :is(.pm-dialog[open], .pm-drawer:is([open], :popover-open)):where(:not([data-closing]))::backdrop {

@@ -1,3 +1,4 @@
+import { REPO_URL } from '@prismora/elements/version'
 import { VERSION } from '@prismora/elements/version'
 import { Code } from '#lib/components/Code.tsx'
 
@@ -65,14 +66,14 @@ The addresses above name an exact version ({VERSION}). Without one, a CDN serves
 <h2 id="theme">Your theme and dark mode</h2>
 <p>
 Design a theme in the{' '}<a href="/generator">generator</a>, export it as CSS and load it after{' '}<code>prismora.css</code>{' '}
-(or build it once with{' '}<code>npx @prismora/cli theme import "&lt;link&gt;" -o prismora.theme.css</code>). The 3 KB
+(or build it once with{' '}<code>npx @prismora/cli theme import "&lt;link&gt;" -o prismora.theme.css</code>). The ≈4 KB
   browser runtime switches light and dark and remembers the choice:
 </p>
 <Code lang="markup" code={theme} />
 <p>
 To avoid a flash of the wrong mode on load, put the no-flash script in{' '}<code>&lt;head&gt;</code>:{' '}
 <code>npx @prismora/cli init --framework html</code>{' '}writes a page with it, or copy it from the{' '}
-<a href="https://github.com/axxra/prismora/blob/main/examples/html/index.html">plain HTML example</a>.
+<a href={`${REPO_URL}/blob/main/examples/html/index.html`}>plain HTML example</a>.
 </p>
 <h2 id="sri">Subresource integrity</h2>
 <p>

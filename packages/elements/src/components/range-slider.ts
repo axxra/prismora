@@ -33,11 +33,11 @@ export class PmRangeSlider extends PmFieldElement<PmRangeSliderEvents> {
   /** "low,high". */
   declare value: string;
   /** Form field name: both numbers are submitted under it. */
-  declare name?: string;
+  declare name?: string | undefined;
   /** Visible label (use `hide-label` to hide it visually). */
-  declare label?: string;
+  declare label?: string | undefined;
   /** Help text under the slider, linked to it for screen readers. */
-  declare hint?: string;
+  declare hint?: string | undefined;
   /** Lowest value. */
   declare min: number;
   /** Highest value. */
@@ -51,11 +51,11 @@ export class PmRangeSlider extends PmFieldElement<PmRangeSliderEvents> {
   /** Not interactive and not submitted. */
   declare disabled: boolean;
   /** Text after values in the output, e.g. "€" or " km". */
-  declare unit?: string;
+  declare unit?: string | undefined;
   /** Custom error message. Setting it marks the field invalid. */
-  declare error?: string;
+  declare error?: string | undefined;
   /** Thumb and track size. */
-  declare size?: 'sm' | 'md' | 'lg';
+  declare size?: 'sm' | 'md' | 'lg' | undefined;
   /** Hide the label visually; it stays the accessible name. */
   declare hideLabel: boolean;
   protected override readonly field = new FieldValidity(this, this.internals, {
@@ -64,7 +64,7 @@ export class PmRangeSlider extends PmFieldElement<PmRangeSliderEvents> {
   });
   #id = nextId('rs');
   /** The value when first connected: `value` is reflected, so on a move the attribute is the current one. */
-  #default?: string;
+  #default?: string | undefined;
   constructor() { super(); this.value = ''; this.min = 0; this.max = 100; this.step = 1; this.minGap = 0; this.showValue = false; this.disabled = false; this.hideLabel = false; }
 
   get low() { return this.#pair()[0]; }

@@ -4,6 +4,7 @@
  * table are worked out from them by `view`, and the page and `behavior.ts` read nothing else.
  */
 import type { DataTableColumn } from '../../data-table/types';
+import { formatCurrency, formatNumber } from '../../utils/format';
 
 export type PeriodId = 'month' | 'last' | 'quarter';
 export type ResourceId = 'requests' | 'storage' | 'runs' | 'seats';
@@ -78,8 +79,8 @@ export const periods: Record<PeriodId, Period> = {
 const OVERAGE = { requests: 0.4 / 1000, storage: 0.1, runs: 0.5 / 100 };
 const months: Record<PeriodId, number> = { month: 1, last: 1, quarter: 3 };
 
-const number = (n: number) => new Intl.NumberFormat('en-US', { notation: n >= 100_000 ? 'compact' : 'standard', maximumFractionDigits: 1 }).format(n);
-export const money = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
+const number = (n: number) => formatNumber(n, { notation: n >= 100_000 ? 'compact' : 'standard', maximumFractionDigits: 1 }, 'en-US');
+export const money = (n: number) => formatCurrency(n, 'USD', 'en-US');
 
 /** Everything the page shows for one period: meters, the warning, the chart and the rows with their cost. */
 export function view(id: PeriodId) {

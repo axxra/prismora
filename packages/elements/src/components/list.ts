@@ -19,7 +19,7 @@ export class PmList extends PmElement {
   /** Border around the list. */
   declare bordered: boolean;
   /** Accessible name of the list. */
-  declare label?: string;
+  declare label?: string | undefined;
   constructor() { super(); this.divided = false; this.bordered = false; }
   override render() {
     return html`<div class="pm-list" part="base" role="list" aria-label=${this.label ?? nothing} ?data-divided=${this.divided} ?data-bordered=${this.bordered}><slot></slot></div>`;
@@ -53,25 +53,25 @@ export interface PmListItemEvents {
  */
 export class PmListItem extends PmElement<PmListItemEvents> {
   static override componentName = 'list-item';
-  static override styles = [...PmElement.styles, listCss, css`:host { display: block; } :host(:not(:last-child)) :is(.pm-list-item[data-divided]:not(.pm-list-swipe > *), .pm-list-swipe[data-divided]) { border-block-end: 1px solid var(--pm-sf-groove); }
-    /* Engraved on neumorphic: a lit line under the divider above (transparent elsewhere); hover and selected replace it. */
+  // Engraved on neumorphic: a lit line under the divider above (transparent elsewhere); hover and selected replace it.
+  static override styles = [...PmElement.styles, listCss, css`:host { display: block; } :host(:not(:last-child)) :is(.pm-list-item[data-divided]:not(.pm-list-swipe > *), .pm-list-swipe[data-divided]) { border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-groove); }
     :host(:not(:first-child)) .pm-list-item[data-divided]:not(.pm-list-swipe > *) { background-image: linear-gradient(var(--pm-sf-groove-lit) 0 0); background-size: 100% 1px; background-repeat: no-repeat; }`];
   static override properties: PropertyDeclarations = { iconStart: { attribute: 'icon-start', reflect: true }, iconEnd: { attribute: 'icon-end', reflect: true },
     heading: {}, description: {}, href: {}, value: {}, interactive: { type: Boolean }, selected: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true },
     open: { reflect: true }, _drag: { state: true },
   };
   /** Which swipe actions are showing: `start`, `end`, or none. */
-  declare open?: 'start' | 'end' | null;
-  declare _drag?: number;
+  declare open?: 'start' | 'end' | null | undefined;
+  declare _drag?: number | undefined;
   /** Registered icon name shown before the content (see `registerIcons`); a `start` slot overrides it. */
-  declare iconStart?: string;
+  declare iconStart?: string | undefined;
   /** Registered icon name shown after the content (see `registerIcons`); an `end` slot overrides it. */
-  declare iconEnd?: string;
-  declare heading?: string;
-  declare description?: string;
+  declare iconEnd?: string | undefined;
+  declare heading?: string | undefined;
+  declare description?: string | undefined;
   /** Make the whole row a link. */
-  declare href?: string;
-  declare value?: string;
+  declare href?: string | undefined;
+  declare value?: string | undefined;
   /** Make the whole row a button. */
   declare interactive: boolean;
   declare selected: boolean;
@@ -95,7 +95,7 @@ export class PmListItem extends PmElement<PmListItemEvents> {
     if (slot === 'swipe-start' || slot === 'swipe-end') this.open = slot === 'swipe-start' ? 'start' : 'end';
   };
   #outside = (e: Event) => { if (!e.composedPath().includes(this)) this.close(); };
-  #start?: { x: number; y: number; base: number; id: number; swiping: boolean };
+  #start?: { x: number; y: number; base: number; id: number; swiping: boolean } | undefined;
   #onDown = (e: PointerEvent) => {
     this.#swiped = false;
     if (e.pointerType === 'mouse' || this.disabled || !e.isPrimary) return;
@@ -166,7 +166,7 @@ export class PmListItem extends PmElement<PmListItemEvents> {
       : this.interactive
         ? html`<button type="button" class=${cls} ?disabled=${this.disabled} aria-pressed=${this.selected ? 'true' : nothing} @click=${this.#activate}>${body}</button>`
         : html`<div class=${cls}>${body}</div>`;
-    const row = html`<div class="pm-list-item" part="base" data-tone=${this.tone ?? nothing} ?data-divided=${divided} ?data-selected=${this.selected} ?data-disabled=${this.disabled}
+    const row = html`<div class="pm-list-item" part="base" data-tone=${this.themedValue('tone') ?? nothing} ?data-divided=${divided} ?data-selected=${this.selected} ?data-disabled=${this.disabled}
       ?data-interactive=${!!this.href || this.interactive}>${main}${end}</div>`;
     if (!this.#hasSwipe) return html`${row}<slot name="swipe-start" hidden @slotchange=${() => this.requestUpdate()}></slot><slot name="swipe-end" hidden @slotchange=${() => this.requestUpdate()}></slot>`;
     const offset = this._drag ?? (this.open === 'start' ? this.#width('start') : this.open === 'end' ? -this.#width('end') : 0);

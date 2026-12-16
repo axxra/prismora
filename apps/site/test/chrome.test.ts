@@ -8,8 +8,9 @@ import { join } from 'node:path';
 import { noFlashScript, type ThemeState } from '@prismora/elements/theme';
 import { NO_FLASH } from '../src/lib/head-scripts.ts';
 import { samePrefs } from '../src/lib/prefs.ts';
+import { withoutComments } from '../../../tools/css-rules.ts';
 
-const css = readFileSync(join(import.meta.dir, '../src/site.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const css = withoutComments(readFileSync(join(import.meta.dir, '../src/site.css'), 'utf8'));
 
 describe('the dot on Display settings', () => {
   // site.css shows it while <html> carries a saved choice. A choice the theme code learns to save must be in that

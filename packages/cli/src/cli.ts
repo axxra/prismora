@@ -9,13 +9,15 @@ import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import {
   type Change, type InitOptions, type Settings, CLI_PACKAGE, CONFIG_FILES, KINDS, apply, ask, defaultOptions, detectProject, devInstallCommand, install, installCommand, isKind,
-  packagesFor, plan, runCommand, themeSource, validSeed, wiringGaps,
+  packagesFor, plan, runCommand, settingsOf, themeSource, tunableFlag, validSeed, wiringGaps,
 } from './init';
 import { VERSION } from './version';
 import { PromptCancelled, Prompter } from './prompt';
 import { MOVED, MOVED_PACKAGES } from './moved';
-import { DEFAULT_THEME, EXPORT_FORMATS, MOTION_LEVELS, SURFACES, buildThemeCss, exportTheme, type ExportFormat, type ThemeConfig } from '@prismora/elements/theme';
+import { DEFAULT_THEME, EXPORT_FORMATS, MODES, MOTION_LEVELS, MOTION_SCALE, STYLE_CONTROLS, SURFACES, buildThemeCss, exportTheme, type ExportFormat, type ThemeConfig } from '@prismora/elements/theme';
 import { HARMONIES } from '@prismora/elements/color';
+import { SITE_URL, compareVersions } from '@prismora/elements/version';
+import { pascalCase } from '@prismora/elements/utils/names';
 import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/elements/tokens';
 import {
   FRAMEWORKS, PATTERN_IDS, SITE, auditSummary, generateTheme, getComponent, importThemeUrl, listComponents, scaffoldPage, scaffoldShell,
@@ -25,10 +27,8 @@ import {
 /** What each choice flag of init accepts: the help text and the flag check both read it. */
 const ENUMS = {
   surface: SURFACES,
-  radius: Object.keys(RADIUS_PRESETS),
-  density: Object.keys(DENSITY_PRESETS),
   font: Object.keys(FONT_PAIRINGS),
-  mode: ['system', 'light', 'dark'],
+  mode: MODES,
   mobile: ['native', 'web'],
   mcp: ['none', 'claude', 'cursor', 'vscode'],
 } as const;
@@ -36,12 +36,23 @@ const ENUMS = {
 /** What each choice flag of `theme generate` accepts. A value outside the list stops the command: it used to go into the CSS as written. */
 const THEME_ENUMS = {
   surface: SURFACES,
-  radius: ENUMS.radius,
-  density: ENUMS.density,
-  motion: MOTION_LEVELS,
   harmony: HARMONIES,
   contrast: ['normal', 'more'],
-} as const satisfies { [K in 'surface' | 'radius' | 'density' | 'motion' | 'harmony' | 'contrast']: readonly NonNullable<ThemeConfig[K]>[] | readonly string[] };
+} as const satisfies { [K in 'surface' | 'harmony' | 'contrast']: readonly NonNullable<ThemeConfig[K]>[] | readonly string[] };
+
+/** Corners, density and motion are numbers (the older names still read, deprecated): what the help says of each. */
+const NUMBERS = {
+  radius: `a number of pixels, ${STYLE_CONTROLS.find((c) => c.id === 'radius.base')?.min}–${STYLE_CONTROLS.find((c) => c.id === 'radius.base')?.max} (deprecated names: ${Object.keys(RADIUS_PRESETS).join(', ')})`,
+  density: `a number, 1 as designed (deprecated names: ${Object.keys(DENSITY_PRESETS).join(', ')})`,
+  motion: `a duration scale, 0 to 3 (deprecated names: ${MOTION_LEVELS.join(', ')})`,
+} as const;
+
+/** A number flag (corners, density, motion), or one of the older names as the number it stands for. */
+function numberFlag(k: keyof typeof NUMBERS, v: string): number {
+  const n = k === 'motion' ? (v in MOTION_SCALE ? MOTION_SCALE[v as keyof typeof MOTION_SCALE] : v.trim() !== '' && Number.isFinite(Number(v)) && Number(v) >= 0 && Number(v) <= 3 ? Number(v) : undefined) : tunableFlag(k, v);
+  if (n === undefined) throw new CliError(`--${k} must be ${NUMBERS[k]}`);
+  return n;
+}
 
 const HELP = `prismora ${VERSION} — one seed, every theme
 
@@ -74,8 +85,8 @@ Options
   -f, --framework <name>    ${Object.keys(KINDS).join(' | ')}
       --seed <colour>       brand colour, any CSS colour (default ${DEFAULT_THEME.seed})
       --surface <s>         ${ENUMS.surface.join(' | ')}
-      --radius <r>          ${ENUMS.radius.join(' | ')}
-      --density <d>         ${ENUMS.density.join(' | ')}
+      --radius <r>          ${NUMBERS.radius}
+      --density <d>         ${NUMBERS.density}
       --font <f>            ${ENUMS.font.join(' | ')}
       --mode <m>            ${ENUMS.mode.join(' | ')}
       --mobile <m>          ${ENUMS.mobile.join(' | ')} (phone layout)
@@ -91,6 +102,7 @@ Options
   prismora theme generate --seed <colour> [--name n] [--secondary colour] [--surface s] [--radius r] [--density d]
                           [--motion m] [--harmony h] [--contrast more] [-o theme.css] [--config prismora.theme.ts]
       ${(Object.keys(THEME_ENUMS) as (keyof typeof THEME_ENUMS)[]).map((k) => `--${k}: ${THEME_ENUMS[k].join(' | ')}`).join('\n      ')}
+      ${(Object.keys(NUMBERS) as (keyof typeof NUMBERS)[]).map((k) => `--${k}: ${NUMBERS[k]}`).join('\n      ')}
   prismora theme build [config] [-o file]      config → CSS (default output: the css path in prismora.json)
   prismora theme import <generator-url|code> [-o file] [--config prismora.theme.ts]
   prismora theme export [config] --format <${EXPORT_FORMATS.map((f) => f.id).join('|')}> [-o file]`,
@@ -236,7 +248,9 @@ async function loadConfig(file: string): Promise<ThemeConfig> {
 function settings(): Settings {
   const f = resolve('prismora.json');
   if (!existsSync(f)) return {};
-  try { return JSON.parse(readFileSync(f, 'utf8')); } catch { throw new CliError('prismora.json is not valid JSON.'); }
+  let json: unknown;
+  try { json = JSON.parse(readFileSync(f, 'utf8')); } catch { throw new CliError('prismora.json is not valid JSON.'); }
+  return settingsOf(json);
 }
 const configPath = (arg?: string) => arg ?? settings().theme ?? CONFIG_FILES.find((f) => existsSync(f)) ?? 'prismora.theme.ts';
 
@@ -270,6 +284,8 @@ function initFlags(): Partial<InitOptions> {
     if (!(ENUMS[k] as readonly string[]).includes(v)) throw new CliError(`--${k} must be one of ${ENUMS[k].join(', ')}`);
     (given as Record<string, string>)[k] = v;
   }
+  if (flags.radius !== undefined) given.radius = numberFlag('radius', flags.radius);
+  if (flags.density !== undefined) given.density = numberFlag('density', flags.density);
   if (flags.css) given.css = flags.css;
   else if (flags.dir) given.css = join(flags.dir, 'prismora.theme.css');
   if (flags['no-install']) given.install = false;
@@ -371,10 +387,11 @@ async function theme(sub: string | undefined, args: string[]) {
         const err = flags[k] === undefined ? undefined : validSeed(flags[k]);
         if (err) throw new CliError(`--${k}: ${err}`);
       }
-      const opts = Object.fromEntries(
-        (['name', 'secondary', 'surface', 'radius', 'density', 'motion', 'harmony', 'contrast'] as const)
+      const opts: Record<string, string | number | undefined> = Object.fromEntries(
+        (['name', 'secondary', 'surface', 'harmony', 'contrast'] as const)
           .filter((k) => flags[k] !== undefined).map((k) => [k, flags[k]]),
       );
+      for (const k of Object.keys(NUMBERS) as (keyof typeof NUMBERS)[]) { const v = flags[k]; if (v !== undefined) opts[k] = numberFlag(k, v); }
       const r = await generateTheme({ seed: flags.seed, ...opts } as never);
       if (flags.config) writeOrPrint(themeSource(r.config), flags.config);
       if (flags.json) return emit({ ...r, css: flags.out ? undefined : r.css }, () => '');
@@ -416,7 +433,6 @@ const rel = (fromFile: string, toFile: string) => {
   const r = relative(dirname(resolve(fromFile)), resolve(toFile)).replaceAll('\\', '/');
   return r.startsWith('.') ? r : `./${r}`;
 };
-const toPascal = (s: string) => s.replace(/(^|-)(\w)/g, (_, __, c: string) => c.toUpperCase());
 /** TSX → JSX for projects without TypeScript: the generated pages only use type imports and style casts. */
 const toJsx = (code: string) => code.replace(/^import type [^\n]*\n/gm, '').replaceAll(' as CSSProperties', '')
   .replace('useRef<HTMLDivElement>(null)', 'useRef(null)').replace('root.current!', 'root.current').replace('let root!: HTMLDivElement;', 'let root;')
@@ -545,7 +561,7 @@ function addCmd(name: string | undefined) {
     let file = flags.out;
     const dir = s.pages ?? 'src/pages';
     if (!file && flags.write) {
-      const pascal = toPascal(name);
+      const pascal = pascalCase(name);
       // Only when the code matches the project's framework does the file go into its routing folder.
       const byKind: Record<string, string> = {
         // App Router: <dir>/<name>/page.tsx; Pages Router (pages/ folder): <dir>/<name>.tsx.
@@ -602,7 +618,7 @@ function addCmd(name: string | undefined) {
     }
     if (file && KINDS[kind].fw === fw && kind === 'tanstack-start') {
       // TanStack file routes export Route; the router plugin regenerates routeTree.gen.ts on the next dev/build.
-      return writeOrPrint(`${p.code}\n\nimport { createFileRoute } from '@tanstack/react-router';\nexport const Route = createFileRoute('/${name}')({ component: ${p.code.match(/export default function (\w+)/)?.[1] ?? toPascal(name)} });\n`, file, keep);
+      return writeOrPrint(`${p.code}\n\nimport { createFileRoute } from '@tanstack/react-router';\nexport const Route = createFileRoute('/${name}')({ component: ${p.code.match(/export default function (\w+)/)?.[1] ?? pascalCase(name)} });\n`, file, keep);
     }
     if (file && KINDS[kind].fw === fw && kind === 'react-router') {
       writeOrPrint(p.code, file, keep);
@@ -679,12 +695,6 @@ function installedPrismora(cwd: string) {
   return found;
 }
 
-const newer = (a: string, b: string) => {
-  const [x, y] = [a, b].map((v) => v.split('-')[0]!.split('.').map(Number));
-  for (let i = 0; i < 3; i++) if ((x![i] ?? 0) !== (y![i] ?? 0)) return (x![i] ?? 0) > (y![i] ?? 0);
-  return false;
-};
-
 /** The latest released version, or undefined when offline (never an error: this check is a courtesy). */
 async function latestVersion(): Promise<string | undefined> {
   if (flags.offline || process.env.PRISMORA_OFFLINE || process.env.CI) return undefined;
@@ -711,7 +721,7 @@ async function doctor(file?: string) {
   // The packages that moved into it: their last release re-exports the new path, so the app works, but they get no updates.
   const moved = MOVED_PACKAGES.filter((n) => n in d.deps);
   if (moved.length) {
-    checks.push({ level: 'warn', message: `${moved.join(', ')} moved into ${main}: import from ${moved.map((n) => MOVED[n]?.['.']).join(', ')} instead, then remove ${moved.length === 1 ? 'it' : 'them'} (https://www.prismora.design/docs/upgrading)` });
+    checks.push({ level: 'warn', message: `${moved.join(', ')} moved into ${main}: import from ${moved.map((n) => MOVED[n]?.['.']).join(', ')} instead, then remove ${moved.length === 1 ? 'it' : 'them'} (${SITE_URL}/docs/upgrading)` });
   }
 
   // Versions: the packages are released together and share registries (icons, toasts), so one version, one copy.
@@ -760,7 +770,7 @@ async function doctor(file?: string) {
   }
   const current = [...versions][0] ?? VERSION;
   const latest = await latestVersion();
-  if (latest && newer(latest, current)) checks.push({ level: 'info', message: `Prismora ${latest} is available (this project has ${current}) — ${run} prismora update` });
+  if (latest && compareVersions(latest, current) > 0) checks.push({ level: 'info', message: `Prismora ${latest} is available (this project has ${current}) — ${run} prismora update` });
 
   const icon = { ok: '✓', info: 'i', warn: '!', fail: '✗' };
   emit({ framework: d.label, version: current, checks, audit }, () => checks.map((c) => `${icon[c.level]} ${c.message}`).join('\n'));

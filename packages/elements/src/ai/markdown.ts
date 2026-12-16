@@ -20,13 +20,13 @@ export type MdBlock = (
   | { t: 'code'; lang: string; text: string; open: boolean }
   /** A fenced block with the language `ui`: JSON for components. */
   | { t: 'ui'; text: string; open: boolean }
-  | { t: 'list'; ordered: boolean; start: number; items: { task?: boolean; blocks: MdBlock[] }[] }
-  | { t: 'quote'; note?: MdNote; blocks: MdBlock[] }
+  | { t: 'list'; ordered: boolean; start: number; items: { task?: boolean | undefined; blocks: MdBlock[] }[] }
+  | { t: 'quote'; note?: MdNote | undefined; blocks: MdBlock[] }
   | { t: 'table'; head: MdInline[][]; align: ('start' | 'center' | 'end' | undefined)[]; rows: MdInline[][][] }
   | { t: 'hr' }
 ) & {
   /** The source of a top-level block: the same source means the same block, so what is drawn for it can be kept. */
-  raw?: string;
+  raw?: string | undefined;
 };
 
 const UI_LANGS = new Set(['ui', 'prismora', 'pm-ui']);

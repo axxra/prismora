@@ -37,11 +37,11 @@ export class PmCard extends PmElement {
     size: { reflect: true },
     interactive: { type: Boolean, reflect: true },
   };
-  declare heading?: string;
-  declare description?: string;
-  declare size?: 'sm' | 'md';
+  declare heading?: string | undefined;
+  declare description?: string | undefined;
+  declare size?: 'sm' | 'md' | undefined;
   /** Hover and press feedback for cards that act as one big link or button. */
-  declare interactive?: boolean;
+  declare interactive?: boolean | undefined;
 
   #regions = () => this.requestUpdate();
 

@@ -45,11 +45,11 @@ export class PmAppBar extends PmElement<PmAppBarEvents> {
     _size: { state: true }, _native: { state: true }, _scrolled: { state: true }, _pageTitle: { state: true }, _hasSearch: { state: true },
   };
   /** Title text. Default: the text of the page's `<h1>`. */
-  declare heading?: string;
+  declare heading?: string | undefined;
   /** Show a back button. With a URL it is a link; empty, it goes back in history. */
-  declare back?: string;
+  declare back?: string | undefined;
   /** When the back button shows: on touch layouts in native mode (`native`, default) or `always`. */
-  declare showBack?: 'native' | 'always';
+  declare showBack?: 'native' | 'always' | undefined;
   /** Show the menu button where the shell has something to open or fold. */
   declare navToggle: boolean;
   /**
@@ -57,21 +57,21 @@ export class PmAppBar extends PmElement<PmAppBarEvents> {
    * elsewhere the bar has no title unless `heading` is set. `inline`: always shown. `large`: always the collapsing
    * behaviour. `none`: never.
    */
-  declare titleMode?: 'auto' | 'inline' | 'large' | 'none';
+  declare titleMode?: 'auto' | 'inline' | 'large' | 'none' | undefined;
   /** Accessible name of the menu button (default "Menu"). */
-  declare menuLabel?: string;
+  declare menuLabel?: string | undefined;
   /** Accessible name of the back button (default "Back"). */
-  declare backLabel?: string;
+  declare backLabel?: string | undefined;
   /** Native app patterns on touch devices (inherits from ancestors; `mobile="false"` opts out). */
-  declare mobile?: boolean;
+  declare mobile?: boolean | undefined;
   declare _size: AppSize;
   declare _native: boolean;
   declare _scrolled: boolean;
   declare _pageTitle: string;
   declare _hasSearch: boolean;
   #off: (() => void)[] = [];
-  #io?: IntersectionObserver;
-  #watched?: Element;
+  #io?: IntersectionObserver | undefined;
+  #watched?: Element | undefined;
   #app: PmApp | null = null;
 
   constructor() { super(); this.navToggle = false; this._size = 'desktop'; this._native = false; this._scrolled = false; this._pageTitle = ''; this._hasSearch = false; }
@@ -145,10 +145,10 @@ export class PmAppBar extends PmElement<PmAppBarEvents> {
     const toggle = this.navToggle ? (this.#app ? this.#app.navToggle : 'drawer') : null;
     const expanded = this.#app ? (toggle === 'collapse' ? !this.#app.collapsed : this.#app.navOpen) : undefined;
     const showBack = this.back !== undefined && this.back !== null && (this.showBack === 'always' || touch);
-    const chevron = html`<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>`;
+    const chevron = html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>`;
     return html`<header class="pm-app-bar" part="base" ?data-touch=${touch} ?data-stack=${touch && this._size === 'phone'}>
       ${toggle ? html`<button type="button" class="pm-app-bar-btn" part="nav-toggle" aria-label=${this.menuLabel ?? 'Menu'} aria-expanded=${expanded === undefined ? nothing : String(expanded)} @click=${this.#onMenu}>
-        <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>` : nothing}
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>` : nothing}
       ${showBack ? (this.back
         ? html`<a class="pm-app-bar-btn" part="back" href=${this.back} aria-label=${this.backLabel ?? 'Back'} @click=${this.#onBack}>${chevron}</a>`
         : html`<button type="button" class="pm-app-bar-btn" part="back" aria-label=${this.backLabel ?? 'Back'} @click=${this.#onBack}>${chevron}</button>`) : nothing}

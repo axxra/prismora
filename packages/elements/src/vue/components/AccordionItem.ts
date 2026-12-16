@@ -12,6 +12,7 @@ export const AccordionItem = /* @__PURE__ */ defineComponent({
     heading: { type: String as PropType<string>, default: undefined },
     open: { type: Boolean as PropType<boolean>, default: undefined },
     disabled: { type: Boolean as PropType<boolean>, default: undefined },
+    transition: { type: String as PropType<'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'>, default: undefined },
     tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
     surface: { type: String as PropType<'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic'>, default: undefined },
     radius: { type: String as PropType<'none' | 'sharp' | 'rounded' | 'soft' | 'pill'>, default: undefined },
@@ -19,14 +20,22 @@ export const AccordionItem = /* @__PURE__ */ defineComponent({
     motion: { type: String as PropType<'none' | 'reduced' | 'full'>, default: undefined },
     elevation: { type: String as PropType<'0' | '1' | '2' | '3' | '4' | '5'>, default: undefined },
   },
-  emits: ['pm-toggle'] as unknown as {
+  emits: ['pm-toggle', 'pm-open-start', 'pm-open-end', 'pm-close-start', 'pm-close-end'] as unknown as {
     'pm-toggle': (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-toggle'>>) => true;
+    'pm-open-start': (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-open-start'>>) => true;
+    'pm-open-end': (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-open-end'>>) => true;
+    'pm-close-start': (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-close-start'>>) => true;
+    'pm-close-end': (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-close-end'>>) => true;
   },
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs };
       for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[k] = (v as unknown) === false ? undefined : v;
       p['onPm-toggle'] = (ev: CustomEvent<EventDetail<PmAccordionItem, 'pm-toggle'>>) => { emit('pm-toggle', ev); };
+      p['onPm-open-start'] = (ev: CustomEvent<EventDetail<PmAccordionItem, 'pm-open-start'>>) => { emit('pm-open-start', ev); };
+      p['onPm-open-end'] = (ev: CustomEvent<EventDetail<PmAccordionItem, 'pm-open-end'>>) => { emit('pm-open-end', ev); };
+      p['onPm-close-start'] = (ev: CustomEvent<EventDetail<PmAccordionItem, 'pm-close-start'>>) => { emit('pm-close-start', ev); };
+      p['onPm-close-end'] = (ev: CustomEvent<EventDetail<PmAccordionItem, 'pm-close-end'>>) => { emit('pm-close-end', ev); };
       return h('pm-accordion-item', p, slots.default?.());
     };
   },

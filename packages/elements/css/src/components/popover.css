@@ -1,18 +1,21 @@
 /* Popover */
 @layer pm.components {
+  /* State and press (motion.css's words): colours change smoothly, and it gives a little when pressed. */
+  :where(.pm-menu-item, .pm-menu :is([role^="menuitem"])) { transition: var(--pm-transition-state), var(--pm-transition-press); }
+  :where(.pm-menu-item, .pm-menu :is([role^="menuitem"])):where(:active):where(:not(:disabled, [aria-disabled="true"])) { scale: var(--pm-press-scale-sm); }
   /* ---------- Popover & menu ---------- */
   :where(.pm-popover, .pm-menu) {
     padding: var(--pm-space-3);
-    border-radius: var(--pm-radius-lg);
+    border-radius: var(--pm-radius-surface);
     max-inline-size: min(22rem, 100vw - 1rem);
-    @media (prefers-reduced-motion: no-preference) { scale: 0.96; }
+    /* Role: scales in from the corner next to its trigger (below it and at its start, where it is placed by
+       default). pm-popover and pm-menu turn the origin toward the trigger wherever it was placed. */
+    --_t-in-sc: var(--_t-scale-in);
+    --_t-out-sc: var(--_t-scale-out);
+    --_t-origin: top left;
+    &:dir(rtl) { --_t-origin: top right; }
   }
-  :is(.pm-popover, .pm-menu):is(:popover-open, .\:popover-open):where(:not([data-closing])) {
-    @media (prefers-reduced-motion: no-preference) {
-      scale: 1;
-      @starting-style { scale: 0.96; }
-    }
-  }
+  :where(.pm-popover[data-placement="top"]) { --_t-origin: bottom left; }
   /* Popover regions: <header> (a title and a line under it), .pm-popover-body and <footer> (actions). With a body the
      popover is a column: the body scrolls when the popover is as tall as it may be (the screen, or your own
      max-block-size), header and footer stay. */
@@ -53,58 +56,70 @@
     padding: var(--pm-space-1);
     display: none;
     &:is(:popover-open, .\:popover-open) { display: grid; }
-    & :where([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], .pm-menu-item) {
+    & :where([role^="menuitem"], .pm-menu-item) {
       display: flex;
       align-items: center;
       gap: var(--pm-space-2);
       box-sizing: border-box; /* a link as an item is not border-box by default, a button is */
       inline-size: 100%;
       min-block-size: calc(var(--pm-control-height-sm) + 2px);
-      padding: 0 var(--pm-space-2-5, 0.625rem);
+      padding: 0 var(--pm-space-2-5);
       border: 0;
-      border-radius: var(--pm-radius-sm);
       background: transparent;
       color: inherit;
       font: inherit;
       font-size: var(--pm-font-size-sm);
       text-align: start;
       text-decoration: none;
-      cursor: pointer;
-      @media (hover: hover) { &:is(:hover, :focus-visible) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); outline: none; } }
-      &:focus-visible { box-shadow: inset 0 0 0 2px var(--pm-color-ring); }
+      @media (hover: hover) { &:is(:hover, :focus-visible) { background: var(--pm-sf-hover); } }
+      &:focus-visible { box-shadow: inset 0 0 0 var(--pm-ring-width) var(--pm-color-ring); }
       &[data-tone="danger"] { color: var(--pm-color-danger-text); }
-      &:is(:disabled, [aria-disabled="true"]) { opacity: 0.55; cursor: not-allowed; }
-      & > :where(kbd, .pm-shortcut) { margin-inline-start: auto; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); }
+      & > :where(kbd, .pm-shortcut) { margin-inline-start: auto; color: var(--pm-color-fg-muted); }
     }
     /* Checkbox and radio items: a tick column, filled from aria-checked. */
     & :where([role="menuitemcheckbox"], [role="menuitemradio"])::before {
       content: ""; flex: none; inline-size: 1em; block-size: 1em; background: currentColor; mask: var(--pm-check-mask) center / contain no-repeat; opacity: 0;
     }
-    & :where([role="menuitemradio"])::before { mask: none; border-radius: 50%; scale: 0.45; }
+    & :where([role="menuitemradio"])::before { mask: none; scale: 0.45; }
     & :where([aria-checked="true"])::before { opacity: 1; }
     /* data-tick="end": the tick of a checked item is a check mark after its text (a list of workspaces, accounts). */
     &:where([data-tick="end"]) :where([role="menuitemcheckbox"], [role="menuitemradio"])::before {
       order: 1; margin-inline-start: auto; mask: var(--pm-check-mask) center / contain no-repeat; border-radius: 0; scale: 1; color: var(--pm-color-accent-text);
     }
+    /* A menu of links to places (versions, languages, workspaces): the one you are in is aria-current, marked the
+       theme's way (theme/current.ts) as every navigation is: a bar at its start, a soft fill or a raised pill (a menu
+       has no track of its own). */
+    & :where(a[aria-current]:not([aria-current="false"])) {
+      position: relative;
+      background-color: var(--pm-current-bg); box-shadow: inset 0 0 0 var(--pm-current-edge-width, 0px) var(--pm-sf-border);
+      color: var(--pm-current-fg); font-weight: var(--pm-font-weight-semibold);
+      &::before { content: ""; position: absolute; inset-block: var(--pm-space-1); inset-inline-start: 0; inline-size: var(--pm-current-mark-width, 2px); background: var(--pm-current-mark); }
+    }
+    /* A note after an item's name, at the end of its row: a version switcher's "Latest" or release line, a
+       workspace's plan. <a role="menuitem" href="/v1/" aria-current="true">v1.4.0<span class="pm-menu-note">Latest</span></a> */
+    & :where(.pm-menu-note) {
+      margin-inline-start: auto; padding-inline-start: var(--pm-space-4); white-space: nowrap;
+      color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-regular);
+    }
     /* Items that open a submenu point to it. */
     & :where([role="menuitem"][popovertarget])::after {
       content: ""; flex: none; margin-inline-start: auto; inline-size: 0.45em; block-size: 0.45em;
-      border-block-start: 1.5px solid currentColor; border-inline-end: 1.5px solid currentColor; rotate: 45deg; opacity: 0.7;
+      border-block-start: var(--pm-border-width-strong) solid currentColor; border-inline-end: var(--pm-border-width-strong) solid currentColor; rotate: 45deg; opacity: 0.7;
     }
     & :where([role="menuitem"][popovertarget]):dir(rtl)::after { rotate: -135deg; }
-    & :where([role="menuitem"][aria-expanded="true"]) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
+    & :where([role="menuitem"][aria-expanded="true"]) { background: var(--pm-sf-hover); }
     & :where([role="group"]) { display: grid; }
 
   /* ---------- Menubar: a row of buttons that each open a menu ---------- */
   }
   :where(.pm-menubar) {
-    display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-0-5, 0.125rem);
-    padding: var(--pm-space-1); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-md); background: var(--pm-sf-image), var(--pm-sf-bg); box-shadow: var(--pm-sf-region-shadow);
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-0-5);
+    padding: var(--pm-space-1); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); --_box: var(--pm-radius-control); border-radius: var(--_box); background: var(--pm-sf-image), var(--pm-sf-bg);
+    & > :where(*) { --pm-radius-control: max(0px, calc(var(--_box) - var(--pm-space-1) - var(--pm-border-width, 1px))); }
     & > :where(button) {
-      min-block-size: var(--pm-control-height-sm); padding: 0 var(--pm-space-3); border: 0; border-radius: var(--pm-radius-sm);
-      background: transparent; color: inherit; font: inherit; font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium); cursor: pointer;
-      @media (hover: hover) { &:is(:hover, [aria-expanded="true"]) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
-      &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
+ padding: 0 var(--pm-space-3); border: 0;
+      background: transparent; color: inherit; font: inherit; font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium);
+      @media (hover: hover) { &:is(:hover, [aria-expanded="true"]) { background: var(--pm-sf-hover); } }
     }
   }
   /* ---------- Mega menu: a wide popover of link groups — <pm-popover class="pm-mega"> ---------- */
@@ -112,17 +127,17 @@
     max-inline-size: min(52rem, 100vw - 1rem); inline-size: max-content; padding: var(--pm-space-5);
     &:is(:popover-open, .\:popover-open) { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--pm-space-5) var(--pm-space-6); }
     & :where(.pm-mega-group) { display: grid; align-content: start; gap: var(--pm-space-1); min-inline-size: 0; }
-    & :where(.pm-mega-title) { margin: 0 0 var(--pm-space-1); padding-inline: var(--pm-space-2); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.06em; text-transform: uppercase; }
+    & :where(.pm-mega-title) { margin: 0 0 var(--pm-space-1); padding-inline: var(--pm-space-2); color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.06em; text-transform: uppercase; }
     & :where(.pm-mega-group a) {
-      display: grid; gap: 2px; padding: var(--pm-space-2); border-radius: var(--pm-radius-md); color: inherit; text-decoration: none; font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium);
-      @media (hover: hover) { &:is(:hover, :focus-visible) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); outline: none; } }
-      &:focus-visible { box-shadow: inset 0 0 0 2px var(--pm-color-ring); }
-      & > :where(small) { color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-regular, 400); }
+      display: grid; gap: var(--pm-space-0-5); padding: var(--pm-space-2); color: inherit; text-decoration: none; font-weight: var(--pm-font-weight-medium);
+      @media (hover: hover) { &:is(:hover, :focus-visible) { background: var(--pm-sf-hover); } }
+      &:focus-visible { box-shadow: inset 0 0 0 var(--pm-ring-width) var(--pm-color-ring); }
+      & > :where(small) { color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-regular, 400); }
     }
     @media (width < 40rem) { inline-size: calc(100vw - 1rem); }
   }
   :where(.pm-menu) {
     & :where([role="separator"], hr) { margin: var(--pm-space-1) calc(var(--pm-space-1) * -1); border: 0; border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border); }
-    & :where(.pm-menu-label) { padding: var(--pm-space-1-5) var(--pm-space-2-5, 0.625rem); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); }
+    & :where(.pm-menu-label) { padding: var(--pm-space-1-5) var(--pm-space-2-5); color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-semibold); }
   }
 }

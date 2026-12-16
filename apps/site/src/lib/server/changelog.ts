@@ -3,23 +3,11 @@
  * with wrapped lines, paragraphs, `code`, **bold**, [links](url)), so this is a few lines and not a dependency.
  * Everything is escaped first: nothing in the file can become markup other than what is produced here.
  */
-import { escapeHtml } from '#lib/md.ts';
 import { slugify as slug } from '#lib/headings.ts';
-
-function inline(text: string): string {
-  return escapeHtml(text)
-    .replace(/`([^`]+)`/g, '<code>$1</code>')
-    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_all, label: string, href: string) => {
-      // A link to this site (older entries name it without www) opens here.
-      const local = href.replace(/^https:\/\/(www\.)?prismora\.design(?=\/|$)/, '') || '/';
-      const url = /^(https:\/\/|\/|#)/.test(local) ? local : `https://github.com/axxra/prismora/blob/main/${local}`;
-      return `<a href="${url}">${label}</a>`;
-    });
-}
+import { inline } from '#lib/server/markdown.ts';
 
 /** One release: `id` is its anchor, `version` the title without the date, `sections` its "### " headings (area). */
-export interface Release { id: string; title: string; version: string; date?: string; html: string; sections: { id: string; text: string }[] }
+export interface Release { id: string; title: string; version: string; date?: string | undefined; html: string; sections: { id: string; text: string }[] }
 
 /** One entry per "## " section: the version (and date), and its body as HTML. */
 /**

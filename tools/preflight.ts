@@ -45,15 +45,15 @@ const LOGS = join(ROOT, '.preflight');
 /** One check. `ci` is the text of the `run:` line of ci.yml it stands for, where that differs from the command. */
 export interface Step {
   name: string;
-  cmd?: string[];
-  env?: Record<string, string>;
-  ci?: string;
+  cmd?: string[] | undefined;
+  env?: Record<string, string> | undefined;
+  ci?: string | undefined;
   /** Run in this process, before the command (or in its place): a message when the step fails. */
   check?: () => string | undefined;
   /** Why the step cannot run on this machine: it is then neither passed nor failed. */
-  skip?: string;
+  skip?: string | undefined;
   /** Said after the result: what this run did not cover that CI does. */
-  note?: string;
+  note?: string | undefined;
 }
 
 export interface Options {
@@ -87,7 +87,7 @@ export const JOBS: Record<string, string> = { check: '', browser: '--browser', e
  * Steps of ci.yml with nothing to run here, each with its reason. The text is the start of the step's `run:` line.
  */
 export const NOT_HERE: Record<string, string> = {
-  'echo "path=$(command -v google-chrome': 'it finds Chrome on the runner; here CHROME_PATH or /usr/bin/google-chrome is used (tests/serve.ts)',
+  'echo "path=$(command -v google-chrome': 'it finds Chrome on the runner; here CHROME_PATH or /usr/bin/google-chrome is used (tools/browser.ts)',
   'npm install --global "bun@': 'it puts Bun in Playwright\'s image; here Bun is what runs this script',
   'echo "version=$(node -p "require(\'playwright-core/package.json\').version")"': 'it tells the engines job which image to take; here the browsers are the ones `bunx playwright-core install` gave the installed version',
   'git config --global --add safe.directory': 'Playwright\'s image runs as root over a checkout the runner\'s user owns; here the checkout is yours',

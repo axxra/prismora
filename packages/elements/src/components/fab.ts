@@ -32,23 +32,23 @@ export class PmFab extends PmElement<PmFabEvents> {
     _dial: { state: true },
   };
   /** What the button does, e.g. "Create". It is the accessible name, and the visible text with `extended`. */
-  declare label?: string;
+  declare label?: string | undefined;
   /** Registered icon name (see `registerIcons`). Without one, a plus. */
-  declare icon?: string;
+  declare icon?: string | undefined;
   /** Show the label next to the icon. */
   declare extended: boolean;
   /** Make the button a link (when it has no actions). */
-  declare href?: string;
+  declare href?: string | undefined;
   /** The speed dial is open. Setting it opens or closes it. */
   declare open: boolean;
   /** Corner of the screen: `end` (default), `start` or `center`. */
-  declare position?: 'end' | 'start' | 'center';
+  declare position?: 'end' | 'start' | 'center' | undefined;
   /** Stay in the flow of the page instead of floating. */
   declare inline: boolean;
   /** Size of the main button: `sm` or `md` (default). */
-  declare size?: 'sm' | 'md';
+  declare size?: 'sm' | 'md' | undefined;
   /** Look of the main button (default `solid`). */
-  declare variant?: 'solid' | 'soft' | 'outline';
+  declare variant?: 'solid' | 'soft' | 'outline' | undefined;
   declare _dial: boolean;
 
   constructor() {

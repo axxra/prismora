@@ -8,7 +8,9 @@ import { createComponent } from '../create-component';
 
 /** Native-backed select for picking one option from a short list, with the platform picker on phones. — `<pm-select>` */
 export interface SelectProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
-  /** Empty first choice shown until a value is picked (required selects then fail validation until chosen). */
+  /** How its list opens and closes (see the Transitions docs); unset, it scales from the field. */
+  transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
+  /** Hint text shown while empty (not a replacement for `label`). */
   placeholder?: string;
   /** Browser autofill hint, as on a native select (e.g. "country", "shipping country"). */
   autocomplete?: string;
@@ -62,8 +64,12 @@ export interface SelectProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   mapOption?: PmSelect['mapOption'];
   onPmLoad?: (event: CustomEvent<EventDetail<PmSelect, 'pm-load'>>) => void;
   onPmLoadError?: (event: CustomEvent<EventDetail<PmSelect, 'pm-load-error'>>) => void;
+  onPmOpenStart?: (event: CustomEvent<EventDetail<PmSelect, 'pm-open-start'>>) => void;
+  onPmOpenEnd?: (event: CustomEvent<EventDetail<PmSelect, 'pm-open-end'>>) => void;
+  onPmCloseStart?: (event: CustomEvent<EventDetail<PmSelect, 'pm-close-start'>>) => void;
+  onPmCloseEnd?: (event: CustomEvent<EventDetail<PmSelect, 'pm-close-end'>>) => void;
   onPmInput?: (event: CustomEvent<EventDetail<PmSelect, 'pm-input'>>) => void;
   onPmChange?: (event: CustomEvent<EventDetail<PmSelect, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Select = /* @__PURE__ */ createComponent<PmSelect, SelectProps>('pm-select', { onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error', onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/select'), 'optionsPath valueKey labelKey groupKey hideLabel', 'loader mapOption');
+export const Select = /* @__PURE__ */ createComponent<PmSelect, SelectProps>('pm-select', { onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error', onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end', onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/select'), 'optionsPath valueKey labelKey groupKey hideLabel', 'loader mapOption');

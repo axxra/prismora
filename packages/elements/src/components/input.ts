@@ -39,9 +39,9 @@ export class PmInput extends PmFormControl<PmInputEvents> {
     _revealed: { state: true },
   };
   /** Registered icon name shown before the content (see `registerIcons`); a `start` slot overrides it. */
-  declare iconStart?: string;
+  declare iconStart?: string | undefined;
   /** Registered icon name shown after the content (see `registerIcons`); an `end` slot overrides it. */
-  declare iconEnd?: string;
+  declare iconEnd?: string | undefined;
   /** Shows a clear (✕) button when there is a value. */
   declare clearable: boolean;
   /** For `type="password"`: a button to show/hide the password. */
@@ -50,19 +50,19 @@ export class PmInput extends PmFormControl<PmInputEvents> {
   declare showCount: boolean;
   declare _revealed: boolean;
   declare type: string;
-  declare placeholder?: string;
-  declare autocomplete?: string;
+  declare placeholder?: string | undefined;
+  declare autocomplete?: string | undefined;
   /** Virtual keyboard to show on touch devices (the HTML `inputmode`). */
-  declare inputmode?: string;
+  declare inputmode?: string | undefined;
   /** Regular expression the value must match. */
-  declare pattern?: string;
-  declare minlength?: number;
-  declare maxlength?: number;
-  declare min?: string;
-  declare max?: string;
-  declare step?: string;
+  declare pattern?: string | undefined;
+  declare minlength?: number | undefined;
+  declare maxlength?: number | undefined;
+  declare min?: string | undefined;
+  declare max?: string | undefined;
+  declare step?: string | undefined;
   /** Input mask: `9` a digit, `a` a letter, `*` either; other characters are typed for the user. E.g. `mask="(999) 999-9999"`, `mask="99/99"`, `mask="aa-9999"`. */
-  declare mask?: string;
+  declare mask?: string | undefined;
   /** Show a strength bar under a password field (length and character variety; a guide, not a security check). */
   declare strength: boolean;
 
@@ -83,7 +83,7 @@ export class PmInput extends PmFormControl<PmInputEvents> {
     super.onInput(e);
   }
 
-  #ro?: ResizeObserver;
+  #ro?: ResizeObserver | undefined;
   protected override firstUpdated(changed: PropertyValues<this>): void {
     super.firstUpdated(changed);
     if (typeof ResizeObserver === 'undefined') return;
@@ -120,8 +120,8 @@ export class PmInput extends PmFormControl<PmInputEvents> {
     const score = this.value ? passwordStrength(this.value) : -1;
     const tone = ['danger', 'danger', 'warning', 'success', 'success'][Math.max(score, 0)];
     const text = score < 0 ? '' : ['Too short', 'Weak', 'Fair', 'Good', 'Strong'][score];
-    return html`<span part="strength" style="display:grid;grid-template-columns:repeat(4,1fr) auto;align-items:center;gap:3px;font-size:var(--pm-font-size-xs);color:var(--pm-color-fg-muted)">
-      ${[1, 2, 3, 4].map((n) => html`<span style="block-size:4px;border-radius:2px;background:${score >= n ? `var(--pm-color-${tone}-solid)` : 'var(--pm-sf-well);box-shadow:var(--pm-sf-well-shadow)'}"></span>`)}
+    return html`<span part="strength" style="display:grid;grid-template-columns:repeat(4,1fr) auto;align-items:center;gap:calc(var(--pm-space-1) * 0.75);font-size:var(--pm-font-size-xs);color:var(--pm-color-fg-muted)">
+      ${[1, 2, 3, 4].map((n) => html`<span style="block-size:4px;border-radius:var(--pm-radius-control);background:${score >= n ? `var(--pm-color-${tone}-solid)` : 'var(--pm-sf-well);box-shadow:var(--pm-sf-well-shadow)'}"></span>`)}
       <span aria-live="polite" style="min-inline-size:5em;text-align:end">${text ? html`<span class="pm-visually-hidden">Password strength: </span>${text}` : nothing}</span>
     </span>`;
   }
@@ -164,12 +164,12 @@ export class PmInput extends PmFormControl<PmInputEvents> {
       />
       ${showClear || showToggle ? html`<span class="pm-input-actions">
         ${showClear ? html`<button type="button" class="pm-input-action" part="clear" aria-label="Clear" @click=${this.#clear}>
-          <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>` : nothing}
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>` : nothing}
         ${showToggle ? html`<button type="button" class="pm-input-action" part="password-toggle" aria-pressed=${this._revealed ? 'true' : 'false'}
             aria-label=${this._revealed ? 'Hide password' : 'Show password'} @click=${() => { this._revealed = !this._revealed; }}>
           ${this._revealed
-            ? html`<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16M10.6 6A8.6 8.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2.6 3.4M6.6 7.6A15.6 15.6 0 0 0 2.5 12S6 18.5 12 18.5a8.7 8.7 0 0 0 4.4-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>`
-            : html`<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>`}
+            ? html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16M10.6 6A8.6 8.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2.6 3.4M6.6 7.6A15.6 15.6 0 0 0 2.5 12S6 18.5 12 18.5a8.7 8.7 0 0 0 4.4-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>`
+            : html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>`}
         </button>` : nothing}
       </span>` : nothing}
       ${hasEnd ? html`<span data-slot="end"><slot name="end">${namedIcon(this.iconEnd)}</slot></span>` : nothing}

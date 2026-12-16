@@ -18,9 +18,9 @@ export class PmStatus extends PmElement {
   static override properties: PropertyDeclarations = { pulse: { type: Boolean, reflect: true }, size: { reflect: true }, label: {} };
   /** A ring grows from the dot: the thing is live. Not shown with reduced motion. */
   declare pulse: boolean;
-  declare size?: 'sm' | 'md' | 'lg';
+  declare size?: 'sm' | 'md' | 'lg' | undefined;
   /** Accessible name when there is no visible label. */
-  declare label?: string;
+  declare label?: string | undefined;
 
   constructor() {
     super();

@@ -20,6 +20,7 @@ export interface PmTagEvents {
  */
 export class PmTag extends PmElement<PmTagEvents> {
   static override componentName = 'tag';
+  static override themed = ['variant'];
   static override styles = [...PmElement.styles, tagCss, css`:host { display: inline-flex; vertical-align: middle; max-inline-size: 100%; } :host([hidden]) { display: none; }`];
   static override properties: PropertyDeclarations = { iconStart: { attribute: 'icon-start', reflect: true },
     variant: { reflect: true },
@@ -31,9 +32,9 @@ export class PmTag extends PmElement<PmTagEvents> {
     value: {},
   };
   /** Registered icon name shown before the content (see `registerIcons`); a `start` slot overrides it. */
-  declare iconStart?: string;
-  declare variant?: 'soft' | 'solid' | 'outline';
-  declare size?: 'sm' | 'md' | 'lg';
+  declare iconStart?: string | undefined;
+  declare variant?: 'soft' | 'solid' | 'outline' | undefined;
+  declare size?: 'sm' | 'md' | 'lg' | undefined;
   /** Shows a remove button; removes the tag unless `pm-remove` is cancelled. */
   declare removable: boolean;
   /** Toggleable filter chip (button with aria-pressed). */
@@ -41,7 +42,7 @@ export class PmTag extends PmElement<PmTagEvents> {
   declare selected: boolean;
   declare disabled: boolean;
   /** Value reported in events (defaults to the text). */
-  declare value?: string;
+  declare value?: string | undefined;
 
   constructor() {
     super();
@@ -54,7 +55,7 @@ export class PmTag extends PmElement<PmTagEvents> {
   get #value() { return this.value ?? this.textContent?.trim() ?? ''; }
 
   override render() {
-    const variant = this.variant ?? this.defaultFor('variant');
+    const variant = this.themedValue('variant');
     const inner = html`<slot name="start">${namedIcon(this.iconStart)}</slot><span class="pm-tag-label"><slot></slot></span>`;
     if (this.selectable) {
       return html`<button type="button" class="pm-tag" part="base" data-variant=${variant ?? nothing} data-size=${this.size ?? nothing}

@@ -1,7 +1,7 @@
 /* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
 @scope (.s-style-controls) to (:is([class^="s-"], [class*=" s-"]):not(.s-style-controls)) {
   :is(:scope, :scope *):is(.style-controls) { display: grid; gap: var(--pm-space-3); margin: 0; padding: 0; border: 0; min-inline-size: 0; }
-  :is(:scope, :scope *):is(.style-controls legend) { padding: 0; margin-block-end: var(--pm-space-2); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); letter-spacing: var(--pm-tracking-wide); text-transform: uppercase; color: var(--pm-color-fg-muted); }
+  :is(:scope, :scope *):is(.style-controls legend) { padding: 0; margin-block-end: var(--pm-space-2); font-size: var(--pm-font-size-label); font-weight: var(--pm-font-weight-heading); letter-spacing: var(--pm-tracking-wide); text-transform: uppercase; color: var(--pm-color-fg-muted); }
   :is(:scope, :scope *):is(.tune) { gap: var(--pm-space-1-5); }
   /* Label | value | reset, the value flush right until a change brings its reset in beside it. */
   :is(:scope, :scope *):is(.tune-head) { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--pm-space-2); min-block-size: var(--pm-space-6); }
@@ -16,4 +16,10 @@
   :is(:scope, :scope *):is(.color-row .back) { margin-block-end: var(--pm-space-2); }
   :is(:scope, :scope *):is(.style-controls + .style-controls) { margin-block-start: var(--pm-space-2); }
   :is(:scope, :scope *):is(.back) { flex: none; }
+  /* The owner's own rows (a switch beside the sliders): the same type as a slider's label. */
+  :is(:scope, :scope *):is(.tune-toggle) { display: flex; align-items: center; gap: var(--pm-space-3); font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium); }
+  :is(:scope, :scope *):is(.tune-toggle > span) { display: grid; gap: var(--pm-space-0-5); }
+  :is(:scope, :scope *):is(.tune-toggle small) { font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-regular, 400); }
+  /* A reset that is not needed keeps its place, so the value does not move when it comes. */
+  :is(:scope, :scope *):is(.tune-head .back[hidden]) { display: inline-flex; visibility: hidden; }
 }

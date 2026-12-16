@@ -18,10 +18,10 @@
     /* Shown on keyboard focus only: a way to stop the movement without a pointer (WCAG 2.2.2). */
     & :where(.pm-marquee-toggle) {
       position: absolute; inset-block-start: var(--pm-space-1); inset-inline-start: var(--pm-space-1); z-index: 1;
-      padding: var(--pm-space-1) var(--pm-space-2);
-      border: var(--pm-border-width, 1px) solid var(--pm-color-border-strong); border-radius: var(--pm-radius-sm);
+padding: var(--pm-space-1) var(--pm-space-2);
+      border: var(--pm-border-width, 1px) solid var(--pm-color-border-strong);
       background: var(--pm-sf-float-bg); color: var(--pm-color-fg);
-      font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); cursor: pointer;
+ font-weight: var(--pm-font-weight-semibold);
       &:not(:focus-visible) { clip-path: inset(50%); inline-size: 1px; block-size: 1px; overflow: hidden; padding: 0; border: 0; white-space: nowrap; }
     }
   }
@@ -52,7 +52,6 @@
     :where(.pm-marquee-view) :where(.pm-marquee-track[data-copy], .pm-marquee-toggle) { display: none; }
   }
   :where(.pm-marquee-view[data-still]) { overflow: auto; mask-image: none; scrollbar-width: thin; }
-  :where(.pm-marquee-view[data-still]:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
   :where(.pm-marquee-view[data-still]) :where(.pm-marquee-track[data-copy], .pm-marquee-toggle) { display: none; }
   :where(.pm-marquee-view[data-still]) :where(.pm-marquee-inner) { animation: none; }
   @keyframes pm-marquee-x { to { transform: translateX(calc(var(--_dir) * var(--_shift, 50%))); } }

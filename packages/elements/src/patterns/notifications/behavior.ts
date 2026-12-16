@@ -6,20 +6,28 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`, rows by `data-id`.
  * In a real app each change is a request to your server.
  */
+import type { PmIndicator } from '../../components/indicator';
+import type { PmSwitch } from '../../components/switch';
+import type { PmSegmented } from '../../components/segmented';
+import type { PmEmptyState } from '../../components/empty-state';
+import type { PmCheckboxGroup } from '../../components/checkbox-group';
+import type { PmButton } from '../../components/button';
+import type { PmBadge } from '../../components/badge';
+import type { PmAlert } from '../../components/alert';
 import { toast } from '../../toast';
 import type { NotificationsData } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
+import { closestTarget, part, refs } from '../../utils/dom';
 
-type Field = HTMLElement & { value: string };
 
 export function setup(root: HTMLElement, data: NotificationsData): () => void {
   // The shell around the page: workspace switcher and command palette.
   const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
-  const filter = ref<Field>('filter');
-  const topics = ref<Field>('topics');
+  const ref = refs(root);
+  const filter = ref<PmSegmented>('filter');
+  const topics = ref<PmCheckboxGroup>('topics');
   const state = new Map(data.groups.flatMap((group) => group.items).map((item) => [item.id, { unread: item.unread, gone: false }]));
   const row = (id: string) => root.querySelector<HTMLElement>(`[data-id="${id}"]`);
 
@@ -35,28 +43,28 @@ export function setup(root: HTMLElement, data: NotificationsData): () => void {
       if (item.unread && !item.gone) unread++;
       el.hidden = item.gone || !shown.has(el.dataset['kind'] ?? '') || (want === 'unread' && !item.unread) || (want === 'read' && item.unread);
       if (!el.hidden) visible++;
-      (el.querySelector('pm-indicator') as HTMLElement & { dot: boolean }).dot = item.unread;
-      const toggle = el.querySelector<HTMLElement & { label: string; iconStart: string }>('[data-action="toggle"]')!;
+      part<PmIndicator>(el, 'pm-indicator').dot = item.unread;
+      const toggle = part<HTMLElement & { label: string; iconStart: string }>(el, '[data-action="toggle"]');
       Object.assign(toggle, item.unread ? { label: 'Mark as read', iconStart: 'mail-open' } : { label: 'Mark as unread', iconStart: 'mail' });
     }
     for (const section of root.querySelectorAll<HTMLElement>('[data-day]')) section.hidden = !section.querySelector('[data-id]:not([hidden])');
-    ref('none').hidden = visible > 0;
-    ref('unread').textContent = `${unread} unread`;
-    ref('unread').hidden = unread === 0;
-    (ref('read-all') as HTMLElement & { disabled: boolean }).disabled = unread === 0;
+    ref<PmEmptyState>('none').hidden = visible > 0;
+    ref<PmBadge>('unread').textContent = `${unread} unread`;
+    ref<PmBadge>('unread').hidden = unread === 0;
+    ref<PmButton>('read-all').disabled = unread === 0;
   };
   filter.addEventListener('pm-change', paint, on);
   topics.addEventListener('pm-change', paint, on);
 
   /* ---- Pause ---- */
-  const pause = ref<HTMLElement & { checked: boolean }>('pause');
-  const showPause = () => { ref('paused').hidden = !pause.checked; };
+  const pause = ref<PmSwitch>('pause');
+  const showPause = () => { ref<PmAlert>('paused').hidden = !pause.checked; };
   pause.addEventListener('pm-change', showPause, on);
 
   const actions: Record<string, (id?: string) => void> = {
-    toggle: (id) => { const item = state.get(id!); if (item) { item.unread = !item.unread; paint(); } },
+    toggle: (id) => { const item = state.get(id ?? ''); if (item) { item.unread = !item.unread; paint(); } },
     dismiss: (id) => {
-      const item = state.get(id!);
+      const item = state.get(id ?? '');
       if (!item) return;
       item.gone = true;
       paint();
@@ -72,8 +80,8 @@ export function setup(root: HTMLElement, data: NotificationsData): () => void {
     resume: () => { pause.checked = false; showPause(); },
   };
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    if (button) actions[button.dataset['action']!]?.(button.closest<HTMLElement>('[data-id]')?.dataset['id']);
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    if (button) actions[button.dataset['action'] ?? '']?.(button.closest<HTMLElement>('[data-id]')?.dataset['id']);
   }, on);
 
   customElements.whenDefined('pm-checkbox-group').then(() => { if (!off.signal.aborted) paint(); });

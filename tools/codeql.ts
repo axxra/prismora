@@ -20,6 +20,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { isRecord } from '../packages/elements/src/utils/validate';
 
 const ROOT = join(import.meta.dir, '..');
 const WORK = join(ROOT, '.preflight', 'codeql');
@@ -29,7 +30,6 @@ const RAM = process.env.CODEQL_RAM ?? '3000';
 export const HOW_TO_INSTALL = 'CodeQL is not installed. Unpack a bundle from https://github.com/github/codeql-action/releases into '
   + '~/.local/share/codeql-bundle (or set CODEQL to the codeql binary), then run this again.';
 
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const text = (v: unknown): string => (typeof v === 'string' ? v : '');
 const at = (v: unknown, key: string): unknown => (isRecord(v) ? v[key] : undefined);

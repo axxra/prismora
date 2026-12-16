@@ -3,6 +3,7 @@
  * header and the history are worked out from it, and the page and `behavior.ts` read nothing else.
  */
 import type { TableColumn } from '../../table-core';
+import { formatCurrency } from '../../utils/format';
 
 export type Fulfilment = 'Unfulfilled' | 'Shipped' | 'Delivered';
 export type Payment = 'Paid' | 'Pending' | 'Refunded';
@@ -26,7 +27,7 @@ const taxRate = 0.08;
 const tax = Math.round((subtotal - discount) * taxRate * 100) / 100;
 const total = subtotal - discount + shipping + tax;
 
-const money = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
+export const money = (n: number) => formatCurrency(n, 'USD', 'en-US');
 
 const columns: TableColumn<Item>[] = [
   { key: 'name', label: 'Item', stack: 'title' },

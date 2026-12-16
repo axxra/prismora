@@ -2,11 +2,11 @@ import { type Oklch, type Rgb, linearSrgbFromRgb, linearSrgbToOklab, oklabToOklc
 
 export interface ExtractOptions {
   /** Number of clusters. */
-  count?: number;
+  count?: number | undefined;
   /** Sample every Nth pixel. */
-  stride?: number;
+  stride?: number | undefined;
   /** Ignore pixels with alpha below this (0..255). */
-  minAlpha?: number;
+  minAlpha?: number | undefined;
 }
 
 export interface ExtractedColor {

@@ -20,6 +20,9 @@ export interface CollapsibleProps extends Omit<React.HTMLAttributes<HTMLElement>
   moreLabel?: string;
   /** Button text while open, with `preview-size` (default "Show less"). */
   lessLabel?: string;
+  /** How it opens and closes: `expand` (unset: to its height), `none`, `fade`, `scale`, `slide-up`, `slide-down`,
+`slide-start`, `slide-end` (the height changes at once, the content moves) or `custom`. */
+  transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
@@ -32,9 +35,13 @@ export interface CollapsibleProps extends Omit<React.HTMLAttributes<HTMLElement>
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  onPmOpenStart?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-open-start'>>) => void;
+  onPmOpenEnd?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-open-end'>>) => void;
+  onPmCloseStart?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-close-start'>>) => void;
+  onPmCloseEnd?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-close-end'>>) => void;
   onPmToggle?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-toggle'>>) => void;
   onPmOpen?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-open'>>) => void;
   onPmClose?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-close'>>) => void;
   children?: React.ReactNode;
 }
-export const Collapsible = /* @__PURE__ */ createComponent<PmCollapsible, CollapsibleProps>('pm-collapsible', { onPmToggle: 'pm-toggle', onPmOpen: 'pm-open', onPmClose: 'pm-close' }, () => import('@prismora/elements/collapsible'), 'previewSize moreLabel lessLabel');
+export const Collapsible = /* @__PURE__ */ createComponent<PmCollapsible, CollapsibleProps>('pm-collapsible', { onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end', onPmToggle: 'pm-toggle', onPmOpen: 'pm-open', onPmClose: 'pm-close' }, () => import('@prismora/elements/collapsible'), 'previewSize moreLabel lessLabel');

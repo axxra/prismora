@@ -16,6 +16,7 @@
     dismiss?: 'any' | 'closerequest' | 'none';
     mobileVariant?: 'sheet' | 'center' | 'fullscreen';
     closeLabel?: string;
+    transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
     surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
     radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -25,16 +26,24 @@
     onPmOpen?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-open'>>) => void;
     onPmClose?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-close'>>) => void;
     onPmRequestClose?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-request-close'>>) => void;
+    onPmOpenStart?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-open-start'>>) => void;
+    onPmOpenEnd?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-open-end'>>) => void;
+    onPmCloseStart?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-close-start'>>) => void;
+    onPmCloseEnd?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-close-end'>>) => void;
     /** Snippet for the `footer` slot — Actions. */
     footer?: Snippet;
     children?: Snippet;
     [key: string]: unknown;
   }
 
-  let {  children, onPmOpen, onPmClose, onPmRequestClose, footer, ...rest }: Props = $props();
+  let {  children, onPmOpen, onPmClose, onPmRequestClose, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, footer, ...rest }: Props = $props();
   const handlePmOpen = (e: Event) => { onPmOpen?.(e as CustomEvent); };
   const handlePmClose = (e: Event) => { onPmClose?.(e as CustomEvent); };
   const handlePmRequestClose = (e: Event) => { onPmRequestClose?.(e as CustomEvent); };
+  const handlePmOpenStart = (e: Event) => { onPmOpenStart?.(e as CustomEvent); };
+  const handlePmOpenEnd = (e: Event) => { onPmOpenEnd?.(e as CustomEvent); };
+  const handlePmCloseStart = (e: Event) => { onPmCloseStart?.(e as CustomEvent); };
+  const handlePmCloseEnd = (e: Event) => { onPmCloseEnd?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { mobileVariant: 'mobile-variant', closeLabel: 'close-label' };
   let element: HTMLElement | undefined = $state();
@@ -46,4 +55,8 @@
   onpm-open={handlePmOpen}
   onpm-close={handlePmClose}
   onpm-request-close={handlePmRequestClose}
+  onpm-open-start={handlePmOpenStart}
+  onpm-open-end={handlePmOpenEnd}
+  onpm-close-start={handlePmCloseStart}
+  onpm-close-end={handlePmCloseEnd}
 >{@render children?.()}{#if footer}<div slot="footer" style="display: contents">{@render footer()}</div>{/if}</pm-drawer>

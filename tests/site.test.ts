@@ -10,7 +10,8 @@ import { PNG } from 'pngjs';
 import { importThemeUrl } from '../packages/mcp/src/tools';
 import { VERSION } from '../packages/elements/src/version';
 import { versionList } from '../apps/site/src/lib/versions';
-import { BROWSER, SITE_BUILD, arrived, eventually, hydrated, launch, serve, settle, sitePages, tap, until, updated } from './serve';
+import { BROWSER, arrived, eventually, hydrated, launch, serve, settle, tap, until, updated } from './serve';
+import { SITE_BUILD, sitePages } from '../tools/browser';
 
 declare global {
   interface Window {
@@ -163,7 +164,7 @@ describe('site', () => {
         const at = () => [root.querySelector('.pm-dialog-title')!, reset].map((node) => Math.round(node.getBoundingClientRect().top));
         const before = at();
         body.scrollTop = body.scrollHeight;
-        const out = { title: root.querySelector('.pm-dialog-title')!.textContent, slot: reset.assignedSlot?.name, scrolled: body.scrollTop, before, after: at(), resetBottom: reset.getBoundingClientRect().bottom, height: innerHeight };
+        const out = { title: root.querySelector('.pm-dialog-title')!.textContent, slot: (reset.closest('[slot]') ?? reset).assignedSlot?.name, scrolled: body.scrollTop, before, after: at(), resetBottom: reset.getBoundingClientRect().bottom, height: innerHeight };
         body.scrollTop = 0;
         return out;
       });
@@ -177,15 +178,23 @@ describe('site', () => {
       // Compared to a tenth of a pixel: Firefox keeps font sizes in sixtieths of a pixel.
       const root = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
       expect(root).toBeGreaterThan(16);
-      const want = { font: 'editorial', theme: 'ocean', surface: 'glass', radius: 'pill', density: 'compact', textSize: 'lg', motion: 'reduced', transition: 'prism', mobile: 'native' };
-      for (const [k, v] of Object.entries(want)) await panel.locator(['font', 'mobile'].includes(k) ? `#set-${k}` : `#ts-${k}`).selectOption(v);
-      await panel.getByRole('radio', { name: 'Dark' }).check();
+      // One panel: the discrete choices are lists or segments, every parameter a slider.
+      for (const [id, v] of [['#set-font', 'editorial'], ['#ts-theme', 'ocean'], ['#ts-surface', 'glass'], ['#ts-transition', 'prism']]) await panel.locator(id!).selectOption(v!);
+      // Sliders are set the way a keyboard user sets them: the value, then the input event the page listens to.
+      const slide = (sel: string, value: number) => panel.locator(sel).evaluate((el, v) => { (el as HTMLInputElement).value = String(v); el.dispatchEvent(new Event('input', { bubbles: true })); }, value);
+      await slide('#ts-textSize', 2);
+      await slide('[data-control="radius.base"]', 24);
+      await slide('[data-control="space.density"]', 0.8);
+      // Motion always moves once it no longer follows the device.
+      await panel.locator('#ts-motion-follow').uncheck();
+      await panel.locator('pm-segmented[name="set-mobile"] pm-segment[value="native"]').click();
+      await panel.locator('pm-segmented[name="ts-mode"] pm-segment[value="dark"]').click();
       const attrs = () => page.evaluate(() => {
         const d = document.documentElement;
-        return { font: d.dataset.font, mode: d.dataset.mode, theme: d.dataset.theme, surface: d.dataset.surface, radius: d.dataset.radius, density: d.dataset.density,
+        return { font: d.dataset.font, mode: d.dataset.mode, theme: d.dataset.theme, surface: d.dataset.surface, radius: d.style.getPropertyValue('--pm-radius') || undefined, density: d.style.getPropertyValue('--pm-density') || undefined,
           textSize: d.dataset.textSize, motion: d.dataset.motion, transition: d.dataset.themeTransition, mobile: d.getAttribute('mobile'), size: Math.round(parseFloat(getComputedStyle(d).fontSize) * 10) / 10 };
       });
-      const applied = { font: 'editorial', mode: 'dark', theme: 'ocean', surface: 'glass', radius: 'pill', density: 'compact', textSize: 'lg', motion: 'reduced', transition: 'prism', mobile: '', size: Math.round(root * 1.125 * 10) / 10 };
+      const applied = { font: 'editorial', mode: 'dark', theme: 'ocean', surface: 'glass', radius: '24px', density: '0.8', textSize: 'lg', motion: 'full', transition: 'prism', mobile: '', size: Math.round(root * 1.125 * 10) / 10 };
       // Each choice is applied in a view transition, which ends a frame or more after the choice.
       await eventually(async () => expect(await attrs()).toEqual(applied));
       // The site's own panels follow the chosen surface (glass blurs what is behind them) and corner style.
@@ -201,7 +210,8 @@ describe('site', () => {
       // The drawer is an element: it opens once the page has started up.
       await hydrated(page);
       await page.getByRole('button', { name: 'Display settings' }).click();
-      expect(await page.locator('#ts-radius').inputValue()).toBe('pill');
+      expect(await page.locator('#site-settings [data-control="radius.base"]').inputValue()).toBe('24');
+      expect(await page.locator('#ts-textSize').inputValue()).toBe('2');
       expect(await page.locator('#ts-theme').inputValue()).toBe('ocean');
       await page.getByRole('button', { name: 'Reset to defaults' }).click();
       await eventually(async () => expect(await attrs()).toEqual({ font: undefined, mode: undefined, theme: undefined, surface: undefined, radius: undefined, density: undefined, textSize: undefined, motion: undefined, transition: undefined, mobile: null, size: Math.round(root * 10) / 10 }));
@@ -261,8 +271,8 @@ describe('site', () => {
         expect(await next('fade')).toEqual(['vt']);
       }
       expect(await next('none')).toEqual([]);
-      // Reduced motion: no transition, whatever was chosen.
-      await panel.locator('#ts-motion').selectOption('reduced');
+      // Reduced motion on the device (followed by default): no transition, whatever was chosen.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       expect(await next('prism')).toEqual([]);
       await page.getByRole('button', { name: 'Reset to defaults' }).click();
       expect(errors).toEqual([]);
@@ -319,7 +329,6 @@ describe('site', () => {
       const usual = await shadow();
       await page.getByRole('button', { name: 'Display settings' }).click();
       const panel = page.locator('#site-settings');
-      await panel.locator('summary', { hasText: 'Fine-tune' }).click();
       // Sliders are set the way a keyboard user sets them: the value, then the input event the page listens to.
       const slide = (id: string, value: number) => panel.locator(`[data-control="${id}"]`).evaluate((el, v) => { (el as HTMLInputElement).value = String(v); el.dispatchEvent(new Event('input', { bubbles: true })); }, value);
       await slide('shadow.depth', 2.5);
@@ -331,11 +340,13 @@ describe('site', () => {
       expect(await panel.locator('output[for="tune-shadow-depth"]').textContent()).toBe('2.5×');
       // The surface's own controls follow the surface in use: the site's default (neumorphic), then the chosen one.
       expect(await panel.locator('#ts-surface option').first().textContent()).toBe('Theme default (neumorphic)');
-      expect(await panel.locator('[data-control^="neumorphic."]').count()).toBe(2);
+      expect(await panel.locator('input[data-control^="neumorphic."]').count()).toBe(2);
+      // And its colours, as colour fields: every parameter is a slider or a colour.
+      expect(await panel.locator('pm-color-picker[data-control^="neumorphic."]').count()).toBe(2);
       await panel.locator('#ts-surface').selectOption('flat');
-      expect(await panel.locator('[data-control^="neumorphic."]').count()).toBe(0);
+      expect(await panel.locator('input[data-control^="neumorphic."]').count()).toBe(0);
       await panel.locator('#ts-surface').selectOption('neumorphic');
-      expect(await panel.locator('[data-control^="neumorphic."]').count()).toBe(2);
+      expect(await panel.locator('input[data-control^="neumorphic."]').count()).toBe(2);
       expect(await panel.locator('output[for="tune-shadow-angle"]').textContent()).toBe('315°');
       // Reload: the inline head script puts them back before the app loads.
       await page.goto(base + '/docs', { waitUntil: 'commit' });
@@ -996,7 +1007,9 @@ describe('site', () => {
       expect(await page.locator('.toolbar.narrow').isVisible()).toBe(true);
       expect(await page.locator('.toolbar.narrow > pm-segmented, .toolbar.narrow > .layout-mode').count()).toBe(0);
       const row = await page.locator('.toolbar.narrow').boundingBox();
-      expect(row!.height).toBeLessThan(56);
+      // One row: less than two of its buttons high (each a finger's size on touch).
+      const button = await page.locator('.toolbar.narrow > .pm-button, .toolbar.narrow > pm-button').first().boundingBox();
+      expect(row!.height).toBeLessThan(2 * button!.height);
       await tap(page.locator('#appearance-sheet-btn'));
       await page.waitForFunction(() => ((e) => !!e && (e.matches(':popover-open') || (e as HTMLElement & { open?: boolean }).open === true))(document.getElementById('appearance-sheet')));
       const sheet = page.locator('#appearance-sheet');
@@ -1016,6 +1029,11 @@ describe('site', () => {
       expect(links).toContain('Attributes');
       // Only the page's own sections, never the title of a sheet or a popover.
       expect(links).not.toContain('Props');
+      // The section being read is the one a link to it lands on (Prismora's followHeadings), then the next one.
+      expect(await wide.page.locator('.site-doc-toc .pm-nav-link[aria-current="location"]').allInnerTexts()).toEqual([links[0] ?? '']);
+      await wide.page.evaluate(() => document.getElementById('attributes')?.scrollIntoView());
+      await wide.page.waitForFunction(() => document.querySelector('.site-doc-toc .pm-nav-link[aria-current="location"]')?.textContent?.trim() === 'Attributes');
+      expect(wide.errors).toEqual([]);
     } finally { await wide.close(); }
     const phone = await open('/components/button', true);
     try {
@@ -1067,8 +1085,16 @@ describe('site', () => {
   test('phone: the generator never gets wider than the screen, whatever theme Randomize makes', async () => {
     const { page, errors, close } = await open('/generator', true);
     try {
-      const wide = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      expect(await wide()).toBe(0);
+      // How far the page scrolls sideways and, when it does, the outermost parts that reach past the screen.
+      const wide = () => page.evaluate(() => {
+        const w = document.documentElement.clientWidth;
+        const past = (el: Element | null) => !!el && el.getBoundingClientRect().right > w + 0.5;
+        const over = document.documentElement.scrollWidth - w;
+        const parts = over ? [...document.body.querySelectorAll('*')].filter((el) => past(el) && !past(el.parentElement))
+          .map((el) => `${el.localName}${[...el.classList].slice(0, 2).map((c) => `.${c}`).join('')} to ${el.getBoundingClientRect().right.toFixed(1)}`) : [];
+        return { over, parts: parts.slice(0, 6) };
+      });
+      expect(await wide()).toEqual({ over: 0, parts: [] });
       // History gets a count and each theme brings its own sizes: the action row stays one row inside the screen.
       const count = () => page.locator('.hist-btn button').getAttribute('aria-label');
       let before = await count();
@@ -1079,7 +1105,7 @@ describe('site', () => {
         expect(after, `Randomize ${i + 1} added to the history`).not.toBe(before);
         before = after;
         await settle(page);
-        expect(await wide()).toBe(0);
+        expect(await wide(), `Randomize ${i + 1}`).toEqual({ over: 0, parts: [] });
         const row = await page.locator('.gen-head > .pm-cluster').evaluate((el) => { const r = el.getBoundingClientRect(); return [r.right <= innerWidth, r.height < 80]; });
         expect(row).toEqual([true, true]);
       }
@@ -1436,7 +1462,10 @@ describe('load', () => {
             const what = type === 'attributes' && target instanceof Element && attributeName ? `${attributeName}: ${JSON.stringify(record.oldValue)} → ${JSON.stringify(target.getAttribute(attributeName))}`
               : type === 'characterData' ? `text: ${JSON.stringify(record.oldValue)} → ${JSON.stringify(target.nodeValue)}`
               : `added [${[...record.addedNodes].map(name).join(', ')}], removed [${[...record.removedNodes].map(name).join(', ')}]`;
-            if (host) { if (draw > 0) changed.push(`${name(host)} drew again: ${name(target)} ${what}`); continue; }
+            // The moving indicator of a segmented control or tabs is placed once the row is laid out (its box in
+            // --_ind-*, and data-indicator): the same picture (the test below compares them), drawn by the indicator.
+            const indicator = type === 'attributes' && target instanceof Element && (attributeName === 'data-indicator' || (attributeName === 'style' && /^(--_ind-[xywh]: [\d.-]+px; ?)*$/.test(target.getAttribute('style') ?? '')));
+            if (host) { if (draw > 0 && !indicator) changed.push(`${name(host)} drew again: ${name(target)} ${what}`); continue; }
             if (type === 'attributes' && target instanceof Element && attributeName) {
               // Written once: from nothing, or the value it has again. A second value is a change. An element's own
               // class is added to the page's (`class="s-version-menu"` becomes `class="s-version-menu pm-menu"`).
@@ -1644,7 +1673,7 @@ describe('docs navigation', () => {
     // A window short enough for the menu to scroll.
     const { page, errors, close } = await docs('/docs', { viewport: { width: 1440, height: 640 } });
     try {
-      expect((await menu(page)).groups.map((g) => g.length)).toEqual([2, 7, 8, 4]);
+      expect((await menu(page)).groups.map((g) => g.length)).toEqual([2, 8, 8, 4]);
       await page.evaluate(() => {
         const nav = document.getElementById('doc-menu')!;
         const count = { added: 0, removed: 0 };
@@ -1666,7 +1695,7 @@ describe('docs navigation', () => {
         const now = await menu(page);
         expect(new URL(page.url()).pathname).toBe(to);
         expect(now.current, `after ${to}: one current page`).toEqual([to]);
-        expect(now.groups.map((g) => g.length), `after ${to}`).toEqual([2, 7, 8, 4]);
+        expect(now.groups.map((g) => g.length), `after ${to}`).toEqual([2, 8, 8, 4]);
         expect(now.scrollTop, `after ${to}: the menu stays where it was`).toBe(96);
       }
       const rows = await page.evaluate(() => {
@@ -1674,7 +1703,7 @@ describe('docs navigation', () => {
         const now = [...document.querySelectorAll('#doc-menu .pm-nav-item')];
         return { ...(Reflect.get(window, '__rows') as { added: number; removed: number }), same: now.length === first.length && now.every((row, i) => row === first[i]), count: now.length };
       });
-      expect(rows, 'five navigations between docs pages').toEqual({ added: 0, removed: 0, same: true, count: 21 });
+      expect(rows, 'five navigations between docs pages').toEqual({ added: 0, removed: 0, same: true, count: 22 });
       const seen = await seenOn(page);
       expect(seen.starts, 'one navigation per click').toBe(5);
       expect(seen.mismatches).toEqual([]);
@@ -1831,8 +1860,8 @@ describe('docs navigation', () => {
         await frames(page);
         const now = await menu(page);
         expect(new URL(page.url()).pathname).toBe(to);
-        expect(now.groups.map((g) => g.length), `${to}: rows in each group`).toEqual([2, 7, 8, 4]);
-        expect(now.groups.map((g) => new Set(g).size), `${to}: destinations in each group`).toEqual([2, 7, 8, 4]);
+        expect(now.groups.map((g) => g.length), `${to}: rows in each group`).toEqual([2, 8, 8, 4]);
+        expect(now.groups.map((g) => new Set(g).size), `${to}: destinations in each group`).toEqual([2, 8, 8, 4]);
         expect(now.current, `${to}: one current page link`).toEqual([to]);
         expect((await seenOn(page)).starts, `${to}: one navigation per click`).toBe(n);
         // The islands that came with the page (the menu stays from page to page) were started once each too.

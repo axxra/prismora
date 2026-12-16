@@ -107,6 +107,8 @@ import { PmTimeline, PmTimelineItem } from './components/timeline';
 import { PmToaster } from './components/toaster';
 import { PmToggle, PmToggleGroup } from './components/toggle-group';
 import { PmToolbar } from './components/toolbar';
+import { PmToc } from './components/toc';
+import { PmNavFilter } from './components/nav-filter';
 import { PmApp } from './components/app';
 import { PmAppBar } from './components/app-bar';
 import { PmTooltip } from './components/tooltip';
@@ -200,6 +202,7 @@ export const TAGS = {
   'pm-list-item': PmListItem,
   'pm-menu': PmMenu,
   'pm-nav': PmNav,
+  'pm-nav-filter': PmNavFilter,
   'pm-nav-group': PmNavGroup,
   'pm-nav-item': PmNavItem,
   'pm-number-input': PmNumberInput,
@@ -239,6 +242,7 @@ export const TAGS = {
   'pm-toggle': PmToggle,
   'pm-toggle-group': PmToggleGroup,
   'pm-toolbar': PmToolbar,
+  'pm-toc': PmToc,
   'pm-app': PmApp,
   'pm-app-bar': PmAppBar,
   'pm-tooltip': PmTooltip,

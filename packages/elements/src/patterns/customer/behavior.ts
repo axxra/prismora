@@ -6,22 +6,31 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * When you move this state into your own store, delete the matching block here: each block stands alone.
  */
+import type { PmTextarea } from '../../components/textarea';
+import type { PmInput } from '../../components/input';
+import type { PmStat } from '../../components/stat';
+import type { PmTimeline } from '../../components/timeline';
+import type { PmSegmented } from '../../components/segmented';
+import type { PmCopyButton } from '../../components/copy-button';
+import type { PmChart } from '../../components/chart';
+import type { PmAvatar } from '../../components/avatar';
+import type { PmAlert } from '../../components/alert';
 import type { PmDataTable } from '../../components/data-table';
 import type { PmDialog } from '../../components/dialog';
-import type { PmTabs } from '../../components/tabs';
+import type { PmTab, PmTabs } from '../../components/tabs';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
 import { type CustomerData, type CustomerOrder, stats, statuses } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
+import { closestTarget, part, refs } from '../../utils/dom';
 
-type Valued = HTMLElement & { value: string };
 
 export function setup(root: HTMLElement, data: CustomerData): () => void {
   // The shell around the page: workspace switcher and command palette.
   const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+  const ref = refs(root);
   const tabs = ref<PmTabs>('tabs');
   const table = ref<PmDataTable>('orders');
   let orders: CustomerOrder[] = [...data.orders];
@@ -30,35 +39,36 @@ export function setup(root: HTMLElement, data: CustomerData): () => void {
 
   /* ---- Orders: the status filter narrows the table; statistics, counts and the chart follow the orders ---- */
   const apply = () => {
-    const status = (ref('status') as Valued).value || 'all';
+    const status = ref<PmSegmented>('status').value || 'all';
     table.rows = orders.filter((o) => status === 'all' || o.status === status);
     table.page = 1;
     ref<PmDataTable>('recent').rows = orders.slice(0, 5);
     for (const stat of stats(orders)) {
-      const el = root.querySelector(`[data-stat="${stat.id}"] pm-stat`) as (HTMLElement & { value: string; description: string }) | null;
+      const el = root.querySelector<PmStat>(`[data-stat="${stat.id}"] pm-stat`);
       if (el) Object.assign(el, { value: stat.value, description: stat.note });
     }
     statuses(orders).forEach((s, i) => {
-      const count = ref('status').children[i]?.querySelector('.pm-tabular');
+      const count = ref<PmSegmented>('status').children[i]?.querySelector('.pm-tabular');
       if (count) count.textContent = s.count;
     });
-    ref('orders-tab').setAttribute('count', `${orders.length}`);
-    (ref('spend') as HTMLElement & { values: number[] }).values = data.spendLabels.map((_, m) =>
+    ref<PmTab>('orders-tab').setAttribute('count', `${orders.length}`);
+    ref<PmChart>('spend').values = data.spendLabels.map((_, m) =>
       orders.filter((o) => o.status !== 'Refunded' && o.date.startsWith('2026') && Number(o.date.slice(5, 7)) === m + 1).reduce((n, o) => n + o.total, 0));
   };
-  ref('status').addEventListener('pm-change', apply, on);
+  ref<PmSegmented>('status').addEventListener('pm-change', apply, on);
 
   /* ---- Tags: remove with the tag's own button, add with the small form ---- */
   const tags = ref('tags');
   tags.addEventListener('pm-remove', (e) => {
-    const tag = e.target as HTMLElement;
+    const tag = e.target;
+    if (!(tag instanceof HTMLElement)) return;
     tag.remove();
     toast({ title: `Tag "${tag.textContent?.trim()}" removed` });
   }, on);
   ref<HTMLFormElement>('tag-form').addEventListener('submit', (e) => {
     e.preventDefault();
     e.stopPropagation();
-    const input = (e.currentTarget as HTMLFormElement).querySelector('pm-input') as Valued;
+    const input = part<PmInput>(ref('tag-form'), 'pm-input');
     const text = input.value.trim();
     if (!text) return;
     if ([...tags.children].some((t) => t.textContent?.trim().toLowerCase() === text.toLowerCase())) { toast({ title: `"${text}" is already a tag`, tone: 'warning' }); return; }
@@ -75,7 +85,7 @@ export function setup(root: HTMLElement, data: CustomerData): () => void {
   ref<HTMLFormElement>('note-form').addEventListener('submit', (e) => {
     e.preventDefault();
     e.stopPropagation();
-    const field = (e.currentTarget as HTMLFormElement).querySelector('pm-textarea') as Valued;
+    const field = part<PmTextarea>(ref('note-form'), 'pm-textarea');
     const text = field.value.trim();
     if (!text) return;
     const note = document.createElement('pm-timeline-item');
@@ -83,10 +93,10 @@ export function setup(root: HTMLElement, data: CustomerData): () => void {
     note.setAttribute('time', 'Just now');
     note.setAttribute('icon', 'message-circle');
     note.textContent = text;
-    ref('notes').prepend(note);
+    ref<PmTimeline>('notes').prepend(note);
     field.value = '';
     noteCount += 1;
-    ref('notes-tab').setAttribute('count', `${noteCount}`);
+    ref<PmTab>('notes-tab').setAttribute('count', `${noteCount}`);
     toast({ title: 'Note added', tone: 'success' });
   }, on);
 
@@ -103,16 +113,16 @@ export function setup(root: HTMLElement, data: CustomerData): () => void {
     }
     name = String(f.get('name') ?? name).trim();
     const email = String(f.get('email') ?? '').trim();
-    ref('avatar').setAttribute('name', name);
-    root.querySelector<HTMLAnchorElement>('a[data-field="email"]')!.href = `mailto:${email}`;
-    (ref('copy-email') as Valued).value = email;
+    ref<PmAvatar>('avatar').setAttribute('name', name);
+    part<HTMLAnchorElement>(root, 'a[data-field="email"]').href = `mailto:${email}`;
+    ref<PmCopyButton>('copy-email').value = email;
     void dialog.close();
     toast({ title: 'Customer saved', description: `${name}'s details are up to date.`, tone: 'success' });
   }, on);
 
   /* ---- Buttons ---- */
   const setArchived = (archived: boolean) => {
-    ref('archived').hidden = !archived;
+    ref<PmAlert>('archived').hidden = !archived;
     for (const button of root.querySelectorAll<HTMLElement & { disabled: boolean }>('[data-action="new-order"]')) button.disabled = archived;
   };
   const actions: Record<string, () => void | Promise<void>> = {
@@ -137,8 +147,8 @@ export function setup(root: HTMLElement, data: CustomerData): () => void {
     restore: () => { setArchived(false); toast({ title: `${name} restored`, tone: 'success' }); },
   };
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    const run = button && actions[button.dataset['action']!];
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    const run = button && actions[button.dataset['action'] ?? ''];
     if (run) void run();
   }, on);
 

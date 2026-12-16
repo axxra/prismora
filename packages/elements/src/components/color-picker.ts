@@ -5,12 +5,14 @@ import { defineElement } from '../base';
 import { deprecated } from '../deprecate';
 import { attachBelow, hidePopup, showPopup } from '../floating';
 import { enableSheetDrag } from '../sheet';
+import { transitionSheet } from '../transition-sheet';
 import sheetCss from '../styles/sheet';
 import colorPickerCss from '../styles/color-picker';
 import inputCss from '../styles/input';
 import listboxCss from '../styles/listbox';
 import { PmFormControl, type PmFormControlEvents } from './form-control';
 import { inheritedBoolean } from '../attribute-properties';
+import type { TransitionName } from '../transition';
 
 export interface Hsva { h: number; s: number; v: number; a: number }
 const clamp = (n: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
@@ -62,37 +64,40 @@ type EyeDropperCtor = new () => { open(): Promise<{ sRGBHex: string }> };
  * @fires pm-open - The popup opened.
  * @fires pm-close - The popup closed.
  * @example <pm-color-picker label="Brand colour" value="#7c5cff" swatches="#7c5cff,#0ea5e9,#22c55e,#f59e0b,#ef4444"></pm-color-picker>
+ * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How its panel opens and closes (default scale, from the field; a phone sheet slides up).
  */
 export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
   static override componentName = 'color-picker';
-  static override styles = [...PmFormControl.styles, inputCss, listboxCss, sheetCss, colorPickerCss, css`
-    .pm-input-group > .pm-input { padding-inline-start: 2.75rem; font-family: var(--pm-font-mono); text-transform: lowercase; }
-    .swatch-btn { position: absolute; inset-inline-start: .375rem; inline-size: 1.75rem; block-size: 1.75rem; }
-    /* The swatch in the field stays small; its target grows to the touch size on touch screens. */
-    .swatch-btn::after { content: ""; position: absolute; inset: min(0px, (1.75rem - var(--pm-touch-min-sm, 1.75rem)) / 2); }
+  // The swatch in the field stays small; its target grows to the touch size on touch screens, above the field.
+  static override styles = [...PmFormControl.styles, transitionSheet, inputCss, listboxCss, sheetCss, colorPickerCss, css`
+    .pm-input-group > .pm-input { padding-inline-start: calc(var(--pm-space-10) + var(--pm-space-1)); font-family: var(--pm-font-mono); text-transform: lowercase; }
+    .swatch-btn { position: absolute; z-index: 1; inset-inline-start: .375rem; inline-size: calc(var(--pm-space-6) + var(--pm-space-1)); block-size: calc(var(--pm-space-6) + var(--pm-space-1)); }
+    .swatch-btn::after { content: ""; position: absolute; inset: min(0px, (100% - var(--pm-touch-min-sm, 0px)) / 2); }
     .popup { padding: var(--pm-space-3); }
-    .popup[data-sheet] { padding: 1.75rem var(--pm-space-4) max(var(--pm-space-4), var(--pm-safe-bottom, 0px)); }
+    .popup[data-sheet] { padding: calc(var(--pm-space-6) + var(--pm-space-1)) var(--pm-space-4) max(var(--pm-space-4), var(--pm-safe-bottom, 0px)); }
     .popup[data-sheet]:popover-open { display: grid; justify-items: center; }
   `];
-  static override properties: PropertyDeclarations = {
+  static override properties: PropertyDeclarations = { transition: { reflect: true },
     mobile: { reflect: true, converter: inheritedBoolean },
     alpha: { type: Boolean }, inline: { type: Boolean, reflect: true }, swatches: {}, placeholder: {},
     open: { type: Boolean, reflect: true }, _hsva: { state: true }, _text: { state: true },
   };
+  /** How its popup opens and closes: the `transition` attribute. */
+  declare transition?: TransitionName | undefined;
   /** Native mobile pattern on phones; not set means as the ancestors say, `false` opts out. */
-  declare mobile?: boolean;
+  declare mobile?: boolean | undefined;
   /** Allow transparency (adds an alpha slider; value becomes #rrggbbaa when not opaque). */
   declare alpha: boolean;
   /** Render the panel inline instead of in a popup. */
   declare inline: boolean;
   /** Preset colours: comma-separated or a JSON array. */
-  declare swatches?: string | string[];
-  declare placeholder?: string;
+  declare swatches?: string | string[] | undefined;
+  declare placeholder?: string | undefined;
   /** The popup is open. Setting it opens or closes it. */
   declare open: boolean;
   declare _hsva: Hsva;
-  declare _text?: string;
-  #detach?: () => void;
+  declare _text?: string | undefined;
+  #detach?: (() => void) | undefined;
   #dragging = false;
 
   constructor() { super(); this.alpha = false; this.inline = false; this.open = false; this._hsva = { h: 0, s: 0, v: 0, a: 1 }; }
@@ -219,7 +224,7 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
   }
 
   async #eyedrop() {
-    const ED = (globalThis as unknown as { EyeDropper?: EyeDropperCtor }).EyeDropper;
+    const ED = (globalThis as unknown as { EyeDropper?: EyeDropperCtor | undefined }).EyeDropper;
     if (!ED) return;
     try { const r = await new ED().open(); const c = parseColor(r.sRGBHex); if (c) this.#set({ ...c, a: this._hsva.a }, true); } catch { /* cancelled */ }
   }
@@ -240,7 +245,7 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
       </div>
       <div class="pm-color-sliders">
         ${hasEye ? html`<button type="button" class="pm-input-action" aria-label="Pick a colour from the screen" ?disabled=${dis} @click=${this.#eyedrop}>
-          <svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 22 1-1h3l9-9M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg></button>` : nothing}
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 22 1-1h3l9-9M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg></button>` : nothing}
         <div class="pm-color-tracks">
           <input type="range" class="pm-color-hue" aria-label="Hue" min="0" max="360" step="1" .value=${live(String(Math.round(c.h)))} ?disabled=${dis}
             @input=${(e: Event) => this.#set({ ...this._hsva, h: +(e.target as HTMLInputElement).value }, false)}

@@ -13,6 +13,7 @@ export const TreeSelect = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   props: {
     values: { type: String as PropType<string>, default: undefined },
+    transition: { type: String as PropType<'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'>, default: undefined },
     options: { type: [Array, Object, String] as PropType<NonNullable<PmTreeSelect['options']>>, default: undefined },
     value: { type: String as PropType<string>, default: undefined },
     multiple: { type: Boolean as PropType<boolean>, default: undefined },

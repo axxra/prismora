@@ -6,13 +6,15 @@ import { COMPONENTS, type ApiComponent } from '@prismora/elements/manifest';
 import { CATALOG, CHILDREN, FRAMEWORKS, catalogEntry, layoutSnippet, pascalName, snippet, type Framework } from '@prismora/elements/catalog';
 import { PATTERNS, shellLayout } from '@prismora/elements/patterns';
 import { PATTERN_SOURCES } from '@prismora/elements/patterns/sources';
-import { UI_TYPES, type UiAction, type UiType, checkUi, uiPrompt, uiTool } from '@prismora/elements/ai';
+import { UI_TYPES, type UiAction, type UiType, checkUi, uiOf, uiPrompt, uiTool } from '@prismora/elements/ai';
 import { ROLES } from '@prismora/elements/color';
+import { eventProp, kebabCase, pascalCase } from '@prismora/elements/utils/names';
+import { SITE_URL } from '@prismora/elements/version';
 import {
   DEFAULT_THEME, STYLE_COLORS, STYLE_CONTROLS, TONE_KEYS, auditTheme, buildThemeCss, decodeTheme, encodeTheme, themeParamFromUrl, type ThemeConfig,
 } from '@prismora/elements/theme';
 
-export const SITE = 'https://www.prismora.design';
+export const SITE = SITE_URL;
 
 export type { ApiAttribute, ApiComponent } from '@prismora/elements/manifest';
 export { COMPONENTS };
@@ -31,7 +33,7 @@ function hasText(markup: string): boolean {
 /** Accepts `pm-button`, `button`, `Button`, `ButtonGroup`, `button-group`. */
 export function findComponent(name: string): ApiComponent | undefined {
   const n = name.trim().replace(/^<|>$/g, '');
-  const kebab = n.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+  const kebab = kebabCase(n);
   const tag = kebab.startsWith('pm-') ? kebab : `pm-${kebab}`;
   return COMPONENTS.find((c) => c.tag === tag);
 }
@@ -71,7 +73,7 @@ export function getComponent(name: string, framework: Framework = 'html') {
     docs: `${SITE}/components/${(entry?.childOf ?? c.tag).slice(3)}`,
     framework,
     example: demo ? snippet(demo, framework) : undefined,
-    events: c.events.map((e) => ({ ...e, prop: framework === 'react' || framework === 'svelte' ? `on${e.name.split('-').map((p) => p[0]!.toUpperCase() + p.slice(1)).join('')}` : framework === 'solid' ? `on${e.name[0]!.toUpperCase()}${e.name.slice(1)}` : framework === 'angular' ? `(${e.name})` : framework === 'vue' ? `@${e.name}` : e.name })),
+    events: c.events.map((e) => ({ ...e, prop: framework === 'react' || framework === 'svelte' ? eventProp(e.name) : framework === 'solid' ? `on${e.name[0]!.toUpperCase()}${e.name.slice(1)}` : framework === 'angular' ? `(${e.name})` : framework === 'vue' ? `@${e.name}` : e.name })),
   };
 }
 
@@ -162,7 +164,7 @@ export async function importThemeUrl(urlOrCode: string) {
 }
 
 /* ------------------------------------------------------------------ */
-export interface Issue { level: 'error' | 'warning'; line: number; message: string; tag?: string }
+export interface Issue { level: 'error' | 'warning'; line: number; message: string; tag?: string | undefined }
 
 const GLOBAL_ATTRS = new Set([
   'id', 'class', 'style', 'slot', 'hidden', 'title', 'lang', 'dir', 'tabindex', 'role', 'part', 'exportparts', 'inert', 'autofocus',
@@ -257,7 +259,7 @@ export function validateMarkup(markup: string) {
       const name = bound ?? written;
       const lower = name.toLowerCase();
       if (GLOBAL_ATTRS.has(lower) || lower.startsWith('aria-') || lower.startsWith('data-') || /^on[:\w-]/i.test(name) || /^(on|prop|attr|bind|use|class|style):/.test(name) || /^[@:#]/.test(name) || name === 'className' || name === 'v-model' || name.startsWith('v-')) continue;
-      const kebab = name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+      const kebab = kebabCase(name);
       const a = c.attributes.find((x) => x.name === lower || x.name === kebab || x.property === name);
       if (!a) {
         issues.push({ level: 'warning', line, tag, message: `<${tag}> has no attribute "${written}". Known: ${c.attributes.filter((x) => !x.context).map((x) => x.name).join(', ') || '(context attributes only)'}.` });
@@ -297,16 +299,16 @@ export function validateMarkup(markup: string) {
 /* ------------------------------------------------------------------ */
 export interface ScaffoldOptions {
   /** Folder of the template's data and behaviour files as the page imports them (default `./prismora/<id>`). */
-  from?: string;
+  from?: string | undefined;
   /** JavaScript support files, for projects without TypeScript. */
-  js?: boolean;
+  js?: boolean | undefined;
 }
 
 /**
  * One file a template needs besides its page. `path` is relative to the project's source folder. `shared` marks a
  * file several templates use (the app shell's): a copy that is already there is kept, with whatever was changed in it.
  */
-export interface ScaffoldFile { path: string; code: string; shared?: boolean }
+export interface ScaffoldFile { path: string; code: string; shared?: boolean | undefined }
 
 /** The app shell's data and behaviour, which every application template and the shell layout start. */
 function shellFiles(js: boolean | undefined): ScaffoldFile[] {
@@ -326,7 +328,7 @@ export function scaffoldPage(pattern: string, framework: Framework = 'html', opt
     solid: "Run `npx @prismora/cli init` once, or import '@prismora/elements/css/foundation.css' in index.tsx.",
     angular: "Run `npx @prismora/cli init` once, or add @prismora/elements/css/foundation.css to the styles in angular.json. For ngModel and reactive forms add imports: [FormsModule, ...PRISMORA_FORMS].",
   };
-  const name = `${p.id.replace(/(^|-)(\w)/g, (_, __, c: string) => c.toUpperCase())}Page`;
+  const name = `${pascalCase(p.id)}Page`;
   if (!p.source) return { id: p.id, title: p.title, description: p.description, framework, setup: setup[framework], code: snippet(p.html, framework, name), files: [] as ScaffoldFile[] };
   // A template with sample data and behaviour: the page renders from `data` and runs `setup` once mounted.
   const sources = PATTERN_SOURCES[p.id] ?? {};
@@ -363,7 +365,7 @@ export function scaffoldShell(framework: Framework = 'html', opts: ScaffoldOptio
 
 /* ---- AI answers drawn as components (<pm-ai-response>) ---- */
 
-export interface AiUiOptions { actions?: UiAction[]; types?: string[]; tool?: boolean }
+export interface AiUiOptions { actions?: UiAction[] | undefined; types?: string[]; tool?: boolean | undefined }
 
 /** What an app gives its model so the model answers with Prismora components, and how the app shows the answer. */
 export function aiUiKit(opts: AiUiOptions = {}) {
@@ -389,8 +391,7 @@ export function aiUiKit(opts: AiUiOptions = {}) {
 export function validateAiUi(ui: unknown) {
   let value = ui;
   if (typeof ui === 'string') { try { value = JSON.parse(ui); } catch (e) { return { valid: false, components: 0, problems: [`Not valid JSON: ${(e as Error).message}`] }; } }
-  if (typeof value === 'object' && value !== null && !Array.isArray(value) && !('type' in value) && 'ui' in value) value = (value as { ui: unknown }).ui;
-  const { nodes, problems } = checkUi(value);
+  const { nodes, problems } = checkUi(uiOf(value));
   return { valid: problems.length === 0, components: nodes.length, problems };
 }
 

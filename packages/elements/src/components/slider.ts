@@ -17,12 +17,12 @@ export class PmSlider extends PmFormControl {
   static override styles = [...PmFormControl.styles, sliderCss, css`
     .wrap { display: grid; gap: var(--pm-space-1); flex: 1; min-inline-size: 0; }
     .marks { position: relative; block-size: 1.25rem; margin-inline: calc(var(--pm-slider-thumb, 1.1rem) / 2); font-size: var(--pm-font-size-xs); color: var(--pm-color-fg-muted); }
-    .mark { position: absolute; inset-inline-start: var(--_at); translate: -50% 0; padding: 0 2px; border: 0; background: none; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
+    .mark { position: absolute; inset-inline-start: var(--_at); translate: -50% 0; padding: 0 var(--pm-space-0-5); border: 0; background: none; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
     :host(:dir(rtl)) .mark { translate: 50% 0; }
     .mark::before { content: ""; position: absolute; inset-block-start: -0.35rem; inset-inline-start: 50%; inline-size: 1px; block-size: 0.3rem; background: currentColor; opacity: 0.6; }
     .mark::after { content: ""; position: absolute; inset: min(-0.25rem, (1.25rem - var(--pm-touch-min-sm, 24px)) / 2) -0.25rem; }
     .mark[data-on] { color: var(--pm-color-fg); font-weight: var(--pm-font-weight-semibold); }
-    .mark:focus-visible { outline: 2px solid var(--pm-color-ring); border-radius: 2px; }
+    .mark:focus-visible { outline: var(--pm-ring); border-radius: var(--pm-radius-chip); }
   `];
   static override componentName = 'slider';
   static override properties: PropertyDeclarations = {
@@ -32,9 +32,9 @@ export class PmSlider extends PmFormControl {
   /** Ticks: numbers or `{ value, label }`. */
   declare marks?: (number | { value: number; label?: string })[];
   /** Unit after the value, e.g. "%", "px", "kg". */
-  declare unit?: string;
+  declare unit?: string | undefined;
   /** Locale for number formatting. */
-  declare locale?: string;
+  declare locale?: string | undefined;
   declare min: number;
   declare max: number;
   declare step: number;
@@ -70,7 +70,7 @@ export class PmSlider extends PmFormControl {
     const pct = ((v - this.min) / span) * 100;
     const marks = (Array.isArray(this.marks) ? this.marks : []).map((m) => (typeof m === 'number' ? { value: m, label: undefined } : m));
     const listId = marks.length ? `${this.controlId}-marks` : undefined;
-    const labelOf = (m: { value: number; label?: string }) => m.label ?? this.#fmt(m.value);
+    const labelOf = (m: { value: number; label?: string | undefined }) => m.label ?? this.#fmt(m.value);
     const named = marks.find((m) => m.value === v && m.label);
     return this.field(html`<div style="display:flex;align-items:center;gap:var(--pm-space-3)">
       <div class="wrap">

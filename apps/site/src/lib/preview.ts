@@ -5,6 +5,7 @@
  * The page in the iframe has its own viewport, so a phone width gives the real phone layout (bottom sheets, tab
  * bar). It gets the options from its frame (`postMessage`) or, opened alone, from its address.
  */
+import { STYLE_CONTROLS } from '@prismora/elements/theme';
 import type { ApiAttribute } from './api';
 import type { SiteLook } from './site-mode';
 
@@ -28,6 +29,41 @@ export type IncomingOptions = Partial<Record<'mode' | 'theme' | 'surface' | 'rad
 const KEYS = ['mode', 'theme', 'surface', 'radius', 'density', 'mobile', 'dir', 'state'] as const;
 const token = (v: unknown) => (typeof v === 'string' && /^[a-z0-9-]{1,32}$/.test(v) ? v : undefined);
 
+/**
+ * The corners and density of a preview are numbers, the theme's parameters (`--pm-radius` in pixels, `--pm-density`
+ * as a factor); '' is the theme's own. Their ranges are the style controls'.
+ */
+export const PREVIEW_TUNES = {
+  radius: STYLE_CONTROLS.find((c) => c.token === '--pm-radius'),
+  density: STYLE_CONTROLS.find((c) => c.token === '--pm-density'),
+} as const;
+
+/** A number in the parameter's range, as CSS, or nothing for anything else ('', a name, junk). */
+export function tuneValue(k: keyof typeof PREVIEW_TUNES, v: unknown): string | undefined {
+  const c = PREVIEW_TUNES[k];
+  if (!c || typeof v !== 'string' || !/^\d{1,3}(\.\d{1,3})?$/.test(v)) return undefined;
+  const n = Number(v);
+  return n >= c.min && n <= c.max ? `${n}${c.unit}` : undefined;
+}
+
+/** Draw a preview's corners and density on an element: the parameters set inline, `data-tune` so the tokens follow. */
+export function applyTune(el: HTMLElement, options: Partial<Record<'radius' | 'density', string | null>>): void {
+  let any = false;
+  for (const k of ['radius', 'density'] as const) {
+    const token = PREVIEW_TUNES[k]?.token;
+    if (!token) continue;
+    const v = tuneValue(k, options[k]);
+    if (v) { el.style.setProperty(token, v); any = true; } else el.style.removeProperty(token);
+  }
+  el.toggleAttribute('data-tune', any);
+}
+
+/** The same as a style attribute, for markup. */
+export function tuneStyle(options: Partial<Record<'radius' | 'density', string | null>>): string | undefined {
+  const parts = (['radius', 'density'] as const).flatMap((k) => { const v = tuneValue(k, options[k]); const t = PREVIEW_TUNES[k]?.token; return v && t ? [`${t}: ${v}`] : []; });
+  return parts.length ? parts.join('; ') : undefined;
+}
+
 /** `?mode=dark&theme=…&surface=…&radius=…&density=…&mobile=native|web&state=loading|empty|error`, or nothing. */
 export function optionsFromQuery(query: URLSearchParams): IncomingOptions | undefined {
   if (!KEYS.some((key) => query.has(key))) return undefined;
@@ -40,10 +76,9 @@ export function applyPreviewOptions(options: IncomingOptions | undefined): void 
   const root = document.documentElement;
   if (options.mode === 'light' || options.mode === 'dark') root.dataset.mode = options.mode;
   root.dataset.theme = token(options.theme) ?? root.dataset.theme ?? 'default';
-  for (const k of ['surface', 'radius', 'density'] as const) {
-    const v = token(options[k]);
-    if (v) root.setAttribute(`data-${k}`, v); else if (options[k] === '') root.removeAttribute(`data-${k}`);
-  }
+  const v = token(options.surface);
+  if (v) root.setAttribute('data-surface', v); else if (options.surface === '') root.removeAttribute('data-surface');
+  if (options.radius !== undefined || options.density !== undefined) applyTune(root, options);
   if (options.dir === 'rtl' || options.dir === 'ltr') root.dir = options.dir;
   if (options.mobile === 'native' || options.mobile === 'web') {
     const value = options.mobile === 'native' ? '' : 'false';

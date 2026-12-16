@@ -50,6 +50,9 @@ describe('icons', () => {
     expect(labelled).toContain('role="img"');
     expect(labelled).toContain('aria-label="Delete &quot;all&quot;"');
     expect(labelled).toContain('width="20px"');
+    // A size asked for holds over the elements' icon scale; without one the stylesheet's scale decides.
+    expect(labelled).toContain('style="--pm-icon-size:20px;stroke-width:var(--pm-icon-stroke, 2);flex:none"');
+    expect(icon(check)).toContain('style="stroke-width:var(--pm-icon-stroke, 2);flex:none"');
     expect(() => icon(undefined as never)).toThrow();
     expect(() => iconByName('nope')).toThrow();
     expect(iconByName('x')).toBe(x);

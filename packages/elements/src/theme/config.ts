@@ -1,7 +1,9 @@
 import type { ColorInput, Harmony, StatusRole } from '../color/index';
 import type { Density, RadiusPreset } from '../tokens/index';
 import type { Surface } from './surfaces';
-import type { StyleOptions } from './controls';
+import type { ComponentDefaults } from './component-defaults';
+import type { CurrentMark } from './current';
+import type { IconOptions, MotionOptions, RadiusOptions, SpaceOptions, StyleOptions, TypeOptions } from './controls';
 
 import type { MotionLevel } from '../motion/index';
 
@@ -10,58 +12,74 @@ export type Scheme = 'both' | 'light' | 'dark';
 
 /** Colour options that can be set globally, per mode, or per named theme. */
 export interface PaletteOptions {
-  seed?: ColorInput;
-  secondary?: ColorInput;
-  harmony?: Harmony;
-  neutralChroma?: number;
-  contrast?: 'normal' | 'more';
-  status?: Partial<Record<StatusRole, ColorInput>>;
+  seed?: ColorInput | undefined;
+  secondary?: ColorInput | undefined;
+  harmony?: Harmony | undefined;
+  neutralChroma?: number | undefined;
+  contrast?: 'normal' | 'more' | undefined;
+  status?: Partial<Record<StatusRole, ColorInput>> | undefined;
   /** Pin individual scale steps, e.g. `{ 'accent-9': '#7c5cff' }`. */
-  pins?: Record<string, ColorInput>;
+  pins?: Record<string, ColorInput> | undefined;
 }
 
 export interface NamedTheme extends PaletteOptions, StyleOptions {
   /** `both` follows light/dark mode; `light`/`dark` force a fixed scheme (e.g. "midnight"). */
-  scheme?: Scheme;
-  light?: PaletteOptions;
-  dark?: PaletteOptions;
-  surface?: Surface;
+  scheme?: Scheme | undefined;
+  light?: PaletteOptions | undefined;
+  dark?: PaletteOptions | undefined;
+  surface?: Surface | undefined;
 }
 
-export interface Typography {
+export interface Typography extends TypeOptions {
   /** Font pairing id from FONT_PAIRINGS (system, inter, figtree, jakarta, manrope, grotesk, friendly, editorial). */
-  font?: string;
+  font?: string | undefined;
   /** Explicit CSS font-family values (override the pairing). */
-  sans?: string;
-  display?: string;
-  serif?: string;
-  mono?: string;
+  sans?: string | undefined;
+  display?: string | undefined;
+  serif?: string | undefined;
+  mono?: string | undefined;
   /** Running text in the sans (default) or the serif family. */
-  body?: 'sans' | 'serif';
-  /** Modular type-scale ratio (1.125 – 1.5). */
-  scale?: number;
+  body?: 'sans' | 'serif' | undefined;
+  /** Modular type-scale ratio (1.05 – 1.6, default 1.2): how much larger each step is than the one below. */
+  scale?: number | undefined;
   /** How much everything in rem grows from a 1280px to a 1920px wide screen (default 1.125; 1 keeps it fixed). */
-  growth?: number;
+  growth?: number | undefined;
 }
 
-export type ComponentDefaults = Record<string, Record<string, string>>;
+export type { ComponentDefaults };
 
 export interface ThemeConfig extends PaletteOptions, StyleOptions {
-  name?: string;
+  name?: string | undefined;
   seed: ColorInput;
   /** Per-mode overrides of the root theme. */
-  light?: PaletteOptions;
-  dark?: PaletteOptions;
+  light?: PaletteOptions | undefined;
+  dark?: PaletteOptions | undefined;
   /** Extra named themes selectable with `data-theme="<name>"`. They inherit the root options. */
-  themes?: Record<string, NamedTheme>;
+  themes?: Record<string, NamedTheme> | undefined;
   /** The surface style. Its shadows, borders and make-up are the style options: `shadow`, `border`, `glass`, `gradient`, `neumorphic`. */
-  surface?: Surface;
-  radius?: RadiusPreset;
-  density?: Density;
-  motion?: MotionLevel;
-  typography?: Typography;
+  surface?: Surface | undefined;
+  /**
+   * Corners: the base radius in pixels (`radius: 12`), or `{ base, surface, control, chip }` (the roles as multiples of
+   * the base). The names `none`, `sharp`, `rounded`, `soft` and `pill` are deprecated and removed in 1.0.
+   */
+  radius?: number | RadiusOptions | RadiusPreset | undefined;
+  /** Padding inside components and control heights: a number (1 as designed). The names are deprecated (removed in 1.0). */
+  density?: number | Density | undefined;
+  /** Spacing: `{ density, scale, control }` (control height in rem). */
+  space?: SpaceOptions | undefined;
+  /** Icons: `{ size, stroke }` (the small icon in rem, the stroke on the 24-unit grid). */
+  icon?: IconOptions | undefined;
+  /** Motion: a duration scale (`motion: 0.5`), or `{ speed }`. The names `none`, `reduced`, `full` are deprecated (removed in 1.0). */
+  motion?: number | MotionOptions | MotionLevel | undefined;
+  typography?: Typography | undefined;
+  /**
+   * How every navigation element marks where you are (the page, the section, the tab): `track` (a line along the list
+   * with a bar on it), `bar` (only the bar), `soft` (a soft fill) or `pill` (a raised pill). Default `track`.
+   * `data-current-mark` on an element chooses it for what is inside.
+   */
+  currentMark?: CurrentMark | undefined;
   /** Default props per component, e.g. `{ button: { variant: 'soft' } }`. */
-  components?: ComponentDefaults;
+  components?: ComponentDefaults | undefined;
 }
 
 export const DEFAULT_THEME: ThemeConfig = {
@@ -69,10 +87,8 @@ export const DEFAULT_THEME: ThemeConfig = {
   seed: '#7c5cff',
   harmony: 'analogous',
   surface: 'flat',
-  radius: 'rounded',
-  density: 'comfortable',
-  motion: 'full',
-  typography: { scale: 1.2 },
+  // Corners, density, type, icons and motion are left to the parameters' own defaults (the style controls): a theme
+  // that sets none of them declares none, so a value set later anywhere wins.
 };
 
 /** Identity helper that gives editors full type-checking & autocomplete. */

@@ -7,11 +7,16 @@ Thank you for helping. This page is the short version; [AGENTS.md](AGENTS.md) is
 
 - **Report a bug**: open an [issue](https://github.com/axxra/prismora/issues/new/choose) with the smallest markup
   that shows it, the framework and the browser.
-- **Ask or propose**: use [Discussions](https://github.com/axxra/prismora/discussions). Questions go to Q&A, ideas
-  to Ideas. An idea that is accepted becomes an issue and a line in [ROADMAP.md](ROADMAP.md).
+- **Ask or propose**: use [Discussions](https://github.com/axxra/prismora/discussions). Questions go to
+  [Q&A](https://github.com/axxra/prismora/discussions/categories/q-a), ideas for an element, a template or an icon to
+  [Ideas](https://github.com/axxra/prismora/discussions/categories/ideas). An idea that is accepted becomes an issue
+  and a line in [ROADMAP.md](ROADMAP.md).
+- **Show what you built**: [Show and tell](https://github.com/axxra/prismora/discussions/categories/show-and-tell).
 - **Send a change**: small fixes can go straight to a pull request. For a new element, a new template or a change
   to a public API, open an issue first so the design is agreed before you write it.
-- **Security problems**: do not open an issue. See [SECURITY.md](SECURITY.md).
+- **Security problems**: never a public issue. Use the private
+  [advisory form](https://github.com/axxra/prismora/security/advisories/new); [SECURITY.md](SECURITY.md) has the
+  details.
 
 ## Set-up
 
@@ -80,9 +85,35 @@ A pull request is ready when:
   README, llms.txt or the element's JSDoc and demo), and a Migration note with its section in the
   [upgrade guide](apps/site/src/routes/docs/upgrading/+page.tsx). CI checks it; a line that needs no docs says why:
   `<!-- docs: none, <reason> -->`;
-- a size budget in `tests/budget.test.ts` or `tests/treeshake.test.ts` is only raised with a comment that names
-  what was added;
+- no recorded count or size budget (`tests/budget.test.ts`, `tests/treeshake.test.ts` and the others AGENTS.md
+  lists under "Counts only fall") was raised to make the change pass: make the change smaller. A lower number is
+  written down in the same pull request;
 - new elements follow "Component API contract" and "Tree-shaking architecture" in AGENTS.md.
+
+## The foundation
+
+Prismora's styles rest on a few rules, each enforced by a test (AGENTS.md, "Foundation", names them):
+
+- **One parameter spec** (`packages/elements/src/theme/params.ts`): a tunable number is added there, not in CSS.
+- **Recipes instead of copies** (`packages/elements/css/src/recipes.css`): a look shared by many elements, such as the
+  focus ring, is written once; an element joins it by its class. Corners, shadows, transitions, cursors, control
+  heights and font sizes are joined recipes: `recipes.css` lists the element rules that take each value and the build
+  writes it into them, so an element sheet does not write it (`test/css/recipes.test.ts`; what a sheet still writes
+  is counted with its reason in `recipe-allowlist.json`, and the count only falls).
+- **Lean element CSS**: an element's sheets do not repeat the layer order, and inline `css\`…\`` has no comments, since
+  they ship. Library code does not load its own parts by `import()`: a bundler that preloads dynamic imports writes a
+  table of chunks into every app entry that reaches one, which costs an app more than the split saves.
+- **Common props**: the same attribute name takes the same values on every element.
+- **No raw values except the allowlist**: corners, times and lengths come from tokens; the exceptions are listed with
+  their reasons.
+- **Counts only fall**: raw lengths, hand-written transitions and sizes are recorded, and a change may lower them,
+  never raise them.
+- **A moved rule stays reachable**: a sheet a rule moves out of imports the sheet it moves to until the next major
+  (`test/css/sheet-classes.test.ts`).
+- **Every default sheet bundles** with Bun and Lightning CSS without an error or a warning; anything else is opt-in
+  (`test/css/bundlers.test.ts`).
+
+A rule with no check is a bug: when you add a rule, add the test that fails without it.
 
 ## What we look for
 
@@ -91,6 +122,8 @@ A pull request is ready when:
 - **Every framework.** Elements are web components; nothing may depend on one framework. Wrappers are generated.
 - **Pay for what you use.** One element per module, no new runtime dependencies, shared code out of the base class.
 - **Plain words.** Documentation, messages and comments are written for a reader in a hurry.
+- **The platform first.** Native `<dialog>`, popover, form association and CSS before script; see
+  [browser support](https://www.prismora.design/docs/browser-support).
 
 ## Commits and releases
 

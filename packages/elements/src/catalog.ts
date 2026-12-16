@@ -4,6 +4,9 @@
  */
 
 import { COMPONENTS, type ApiAttributeType } from './manifest';
+import { indent } from './indent';
+import { SITE_URL } from './version';
+import { camelCase, componentName, kebabCase } from './utils/names';
 
 const ATTR_TYPES = new Map<string, ApiAttributeType>();
 const PROPS = new Map<string, string>();
@@ -18,7 +21,7 @@ export const moduleFor = (tag: string) => MODULES.get(tag);
 export const attrType = (tag: string, attr: string) => ATTR_TYPES.get(`${tag}|${attr}`);
 
 /** `import { A, B } from '<pkg>';` and a line break, or nothing when the snippet uses no wrapper. */
-const importLine = (names: string, pkg: string, indent = '') => (names ? `${indent}import { ${names} } from '${pkg}';\n` : '');
+const importLine = (names: string, pkg: string, by = '') => (names ? `${by}import { ${names} } from '${pkg}';\n` : '');
 
 /** `path` without its trailing slashes (a loop: a regex here is quadratic on many slashes). */
 function trimSlashes(path: string): string {
@@ -33,7 +36,7 @@ function reactStyle(css: string): string {
     const i = d.indexOf(':');
     const prop = d.slice(0, i).trim();
     const val = d.slice(i + 1).trim().replace(/[\\']/g, '\\$&');
-    const key = prop.startsWith('--') ? `'${prop}'` : prop.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
+    const key = prop.startsWith('--') ? `'${prop}'` : camelCase(prop);
     return `${key}: '${val}'`;
   });
   // React's style type has no custom properties: cast when the style sets --pm-* variables.
@@ -54,13 +57,13 @@ export interface CatalogEntry {
   tag: string;
   category: (typeof CATALOG_CATEGORIES)[number];
   /** Child-only element documented with its parent. */
-  childOf?: string;
+  childOf?: string | undefined;
   /** Canonical HTML demo (also valid as the "html" snippet). */
   demo: string;
   /** Props surfaced in the live playground (attribute names). */
-  playground?: string[];
+  playground?: string[] | undefined;
   /** Suggested values for free-text playground props (e.g. icon names), shown as a select. */
-  choices?: Record<string, readonly string[]>;
+  choices?: Record<string, readonly string[]> | undefined;
 }
 
 /** Self-contained sample picture for image demos (no network request). */
@@ -102,7 +105,7 @@ export const CATALOG: CatalogEntry[] = [
 <pm-input label="Bio" maxlength="80" show-count></pm-input>` },
   { tag: 'pm-textarea', category: 'Forms', playground: ['size', 'surface', 'disabled'],
     demo: `<pm-textarea label="Message" rows="3" max-rows="8" maxlength="280" show-count placeholder="Say hello… (Ctrl+Enter sends)"></pm-textarea>` },
-  { tag: 'pm-select', category: 'Forms', playground: ['size', 'surface', 'disabled'],
+  { tag: 'pm-select', category: 'Forms', playground: ['size', 'surface', 'disabled', 'transition'],
     demo: `<pm-select label="Country" name="country" placeholder="Choose a country" required>
   <optgroup label="Europe">
     <option value="de">Germany</option>
@@ -172,7 +175,17 @@ export const CATALOG: CatalogEntry[] = [
 </pm-card>
 <pm-card interactive heading="Team plan" description="Everything in Pro, for up to 20 people." style="inline-size: min(100%, 20rem)">
   <p>Shared workspaces, SSO and priority support. <a href="/docs">Compare plans</a></p>
-</pm-card>` },
+</pm-card>
+<article class="pm-card" data-tone="info" style="inline-size: min(100%, 20rem)">
+  <div class="pm-card-media"><svg viewBox="0 0 200 88" aria-hidden="true"><rect x="40" y="14" width="120" height="60" rx="8" fill="var(--pm-sf-bg)" stroke="var(--pm-sf-border)"/><rect x="54" y="28" width="52" height="8" rx="4" fill="var(--pm-tone-solid)"/><rect x="54" y="44" width="90" height="6" rx="3" fill="var(--pm-color-border)"/><rect x="54" y="56" width="70" height="6" rx="3" fill="var(--pm-color-border)"/></svg></div>
+  <h3 class="pm-card-title">An illustrated card</h3>
+  <p class="pm-muted">The drawing sits flush on a step of the card, lit in its tone: one frame.</p>
+</article>
+<article class="pm-card" style="inline-size: min(100%, 20rem)">
+  <div class="pm-card-media" data-fit="contain"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 48'%3E%3Crect width='48' height='48' rx='12' fill='%236d5dfc'/%3E%3Crect x='60' y='14' width='100' height='20' rx='6' fill='%23a8a3c7'/%3E%3C/svg%3E" alt="A wide logo" width="160" height="48"></div>
+  <h3 class="pm-card-title">A logo, shown whole</h3>
+  <p class="pm-muted">data-fit="contain" keeps the file's proportions: centred, never cropped.</p>
+</article>` },
   { tag: 'pm-badge', category: 'Display', playground: ['variant', 'tone', 'size', 'dot'],
     demo: `<pm-badge>New</pm-badge>
 <pm-badge tone="success" dot>Online</pm-badge>
@@ -195,7 +208,7 @@ export const CATALOG: CatalogEntry[] = [
     demo: `<pm-alert tone="info" heading="Heads up">A new version is available.<pm-button slot="actions" size="xs" variant="outline">Update</pm-button></pm-alert>
 <pm-alert tone="danger" heading="Payment failed" dismissible>Update your card to keep your plan.</pm-alert>
 <pm-alert tone="success" heading="Backup complete"><pm-icon slot="icon" name="check-circle"></pm-icon>All 248 files are safe.</pm-alert>` },
-  { tag: 'pm-banner', category: 'Display', playground: ['tone', 'variant', 'dismissible', 'icon'],
+  { tag: 'pm-banner', category: 'Display', playground: ['tone', 'variant', 'dismissible', 'icon', 'transition'],
     choices: { icon: STATUS_ICONS },
     demo: `<pm-banner tone="info" icon="sparkles" dismissible>Version 2 is here. <a href="/docs">See what changed</a></pm-banner>
 <pm-banner tone="warning" variant="solid"><pm-icon slot="icon" name="alert-triangle"></pm-icon>Scheduled maintenance on Sunday, 02:00 to 03:00 UTC.<pm-button slot="actions" size="xs" variant="soft" tone="neutral">Details</pm-button></pm-banner>` },
@@ -251,7 +264,7 @@ export const CATALOG: CatalogEntry[] = [
   <pm-button>Try again</pm-button>
   <pm-alert slot="extra" tone="neutral" heading="contacts.csv, row 214">Ada Lovelace, (no email), London</pm-alert>
 </pm-result>` },
-  { tag: 'pm-collapsible', category: 'Display', playground: ['open', 'disabled'],
+  { tag: 'pm-collapsible', category: 'Display', playground: ['open', 'disabled', 'transition'],
     demo: `<pm-collapsible heading="Advanced options" style="inline-size: min(100%, 28rem)">
   <div class="pm-stack"><pm-switch label="Use a proxy"></pm-switch><pm-switch label="Send usage data" checked></pm-switch></div>
 </pm-collapsible>
@@ -292,14 +305,14 @@ export const CATALOG: CatalogEntry[] = [
   <pm-skeleton height="9rem"></pm-skeleton>
   <pm-skeleton shape="text" lines="3"></pm-skeleton>
 </div>` },
-  { tag: 'pm-dialog', category: 'Overlays', playground: ['size', 'surface', 'dismiss'],
+  { tag: 'pm-dialog', category: 'Overlays', playground: ['size', 'surface', 'dismiss', 'transition'],
     demo: `<pm-button commandfor="demo-dialog" command="--open">Open dialog</pm-button>
 <pm-dialog id="demo-dialog" heading="Delete project?" description="This cannot be undone.">
   <p>All deployments and environment variables will be removed.</p>
   <pm-button slot="footer" variant="ghost" tone="neutral" commandfor="demo-dialog" command="--close">Cancel</pm-button>
   <pm-button slot="footer" tone="danger">Delete</pm-button>
 </pm-dialog>` },
-  { tag: 'pm-drawer', category: 'Overlays', playground: ['side', 'size', 'surface'],
+  { tag: 'pm-drawer', category: 'Overlays', playground: ['side', 'size', 'surface', 'transition'],
     demo: `<pm-button commandfor="demo-drawer" command="--open" variant="soft">Open drawer</pm-button>
 <pm-drawer id="demo-drawer" heading="Filters" description="Narrow the product list." side="end">
   <div class="pm-stack">
@@ -310,16 +323,16 @@ export const CATALOG: CatalogEntry[] = [
   <pm-button slot="footer" variant="ghost" tone="neutral" commandfor="demo-drawer" command="--close">Cancel</pm-button>
   <pm-button slot="footer">Apply</pm-button>
 </pm-drawer>` },
-  { tag: 'pm-notification-center', category: 'Overlays',
+  { tag: 'pm-notification-center', category: 'Overlays', playground: ['transition'],
     demo: `<pm-notification-center notifications='[{"id":"n1","title":"Ada commented on Roadmap","body":"Can we move the launch to Thursday? The store listing is not ready yet.","time":"2026-12-09T09:41:00","icon":"message-circle"},{"id":"n2","title":"Invoice 1042 was paid","body":"Northwind paid $1,240.00 by card.","time":"2026-12-09T08:15:00","icon":"credit-card","tone":"success"},{"id":"n3","title":"Grace joined the Design team","time":"2026-12-08T16:20:00","icon":"user-plus","read":true},{"id":"n4","title":"Your export is ready","body":"orders-november.csv, 2.4 MB","time":"2026-12-05T11:02:00","icon":"download","read":true}]'>
   <pm-button slot="footer" variant="ghost" size="sm" icon-start="settings">Notification settings</pm-button>
 </pm-notification-center>` },
-  { tag: 'pm-popover', category: 'Overlays', playground: ['placement'],
+  { tag: 'pm-popover', category: 'Overlays', playground: ['placement', 'transition'],
     demo: `<button class="pm-button" data-variant="soft" popovertarget="demo-pop">Share</button>
 <pm-popover id="demo-pop" aria-label="Share">
   <header><strong>Share this page</strong><p class="pm-muted pm-text-sm">Anyone with the link can view it.</p></header>
-  <div class="pm-popover-body"><pm-input label="Link" value="https://www.prismora.design/s/42" readonly></pm-input></div>
-  <footer><button class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" popovertarget="demo-pop" popovertargetaction="hide">Close</button><pm-copy-button value="https://www.prismora.design/s/42" size="sm" show-label></pm-copy-button></footer>
+  <div class="pm-popover-body"><pm-input label="Link" value="${SITE_URL}/s/42" readonly></pm-input></div>
+  <footer><button class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" popovertarget="demo-pop" popovertargetaction="hide">Close</button><pm-copy-button value="${SITE_URL}/s/42" size="sm" show-label></pm-copy-button></footer>
 </pm-popover>
 <a id="demo-hc" href="/docs">Hover card: @ada</a>
 <pm-popover id="demo-hc-card" trigger="hover" for="demo-hc" aria-label="Ada Lovelace">
@@ -341,7 +354,7 @@ export const CATALOG: CatalogEntry[] = [
     <a href="/docs/tokens">Tokens<small>Every design decision as a variable</small></a>
   </div>
 </pm-popover>` },
-  { tag: 'pm-menu', category: 'Overlays',
+  { tag: 'pm-menu', category: 'Overlays', playground: ['transition'],
     demo: `<button class="pm-button" data-variant="outline" data-tone="neutral" popovertarget="demo-menu" aria-haspopup="menu">Actions <pm-icon name="chevron-down"></pm-icon></button>
 <pm-menu id="demo-menu">
   <button role="menuitem">Rename</button>
@@ -383,7 +396,7 @@ export const CATALOG: CatalogEntry[] = [
     <button role="menuitemcheckbox" aria-checked="false">Minimap</button>
   </pm-menu>
 </pm-menubar>` },
-  { tag: 'pm-toaster', category: 'Overlays', playground: ['position', 'max'],
+  { tag: 'pm-toaster', category: 'Overlays', playground: ['position', 'max', 'transition'],
     demo: `<pm-toaster position="bottom-end"></pm-toaster>
 <pm-button tone="success" data-toast='{"title":"Changes saved","description":"Your profile is up to date.","tone":"success"}'>Success</pm-button>
 <pm-button tone="danger" variant="soft" data-toast='{"title":"Payment failed","description":"Your card was declined.","tone":"danger"}'>Error</pm-button>
@@ -391,7 +404,7 @@ export const CATALOG: CatalogEntry[] = [
 <pm-button variant="outline" tone="neutral" data-toast='{"title":"Message archived","tone":"info","duration":6000}'>Info</pm-button>` },
   { tag: 'pm-context-menu', category: 'Overlays',
     demo: `<pm-context-menu menu="demo-ctx">
-  <div tabindex="0" style="box-sizing:border-box;display:grid;place-items:center;inline-size:min(100%,22rem);block-size:9rem;border:2px dashed var(--pm-color-border-strong);border-radius:var(--pm-radius-lg);padding:var(--pm-space-4);text-align:center;color:var(--pm-color-fg-muted)">Right-click, long-press or Shift+F10 here</div>
+  <div tabindex="0" style="box-sizing:border-box;display:grid;place-items:center;inline-size:min(100%,22rem);block-size:9rem;border:2px dashed var(--pm-color-border-strong);border-radius:var(--pm-radius-surface);padding:var(--pm-space-4);text-align:center;color:var(--pm-color-fg-muted)">Right-click, long-press or Shift+F10 here</div>
 </pm-context-menu>
 <pm-menu id="demo-ctx">
   <button role="menuitem">Open</button>
@@ -400,7 +413,7 @@ export const CATALOG: CatalogEntry[] = [
   <hr>
   <button role="menuitem" data-tone="danger">Move to trash</button>
 </pm-menu>` },
-  { tag: 'pm-tooltip', category: 'Overlays',
+  { tag: 'pm-tooltip', category: 'Overlays', playground: ['transition'],
     demo: `<pm-toolbar label="Formatting">
   <button class="pm-button" data-icon data-variant="ghost" data-tone="neutral" id="tip-bold" aria-label="Bold"><pm-icon name="bold"></pm-icon></button>
   <button class="pm-button" data-icon data-variant="ghost" data-tone="neutral" id="tip-italic" aria-label="Italic"><pm-icon name="italic"></pm-icon></button>
@@ -409,7 +422,7 @@ export const CATALOG: CatalogEntry[] = [
 <pm-tooltip for="tip-bold">Bold <kbd>Ctrl B</kbd></pm-tooltip>
 <pm-tooltip for="tip-italic">Italic <kbd>Ctrl I</kbd></pm-tooltip>
 <pm-tooltip for="tip-link">Insert link <kbd>Ctrl K</kbd></pm-tooltip>` },
-  { tag: 'pm-tabs', category: 'Navigation', playground: ['variant', 'tone', 'orientation', 'activation'],
+  { tag: 'pm-tabs', category: 'Navigation', playground: ['variant', 'align', 'tone', 'orientation', 'activation'],
     demo: `<pm-tabs label="Account">
   <pm-tab>Profile</pm-tab>
   <pm-tab count="3" count-label="{count} unpaid invoices">Billing</pm-tab>
@@ -424,7 +437,7 @@ export const CATALOG: CatalogEntry[] = [
 </pm-tabs>` },
   { tag: 'pm-tab', category: 'Navigation', childOf: 'pm-tabs', demo: `<pm-tab count="2">Inbox</pm-tab>` },
   { tag: 'pm-tab-panel', category: 'Navigation', childOf: 'pm-tabs', demo: `<pm-tab-panel>Your public profile.</pm-tab-panel>` },
-  { tag: 'pm-accordion', category: 'Navigation', playground: ['single'],
+  { tag: 'pm-accordion', category: 'Navigation', playground: ['single', 'transition'],
     demo: `<pm-accordion single>
   <pm-accordion-item heading="Shipping" open>Ships in 2–3 business days.</pm-accordion-item>
   <pm-accordion-item heading="Returns">Free returns within 30 days.</pm-accordion-item>
@@ -435,14 +448,16 @@ export const CATALOG: CatalogEntry[] = [
   // ---- Actions ----
   { tag: 'pm-copy-button', category: 'Actions', playground: ['variant', 'size', 'show-label', 'disabled'],
     demo: `<pm-copy-button value="npm i @prismora/elements" show-label></pm-copy-button>` },
-  { tag: 'pm-command', category: 'Actions',
+  { tag: 'pm-command', category: 'Actions', playground: ['transition'],
     demo: `<pm-button variant="outline" tone="neutral" commandfor="demo-cmd" command="--toggle">Open command palette <pm-kbd>Ctrl K</pm-kbd></pm-button>
 <pm-command id="demo-cmd">
-  <pm-command-item value="new" group="Actions" shortcut="Ctrl N">New project</pm-command-item>
-  <pm-command-item value="invite" group="Actions" keywords="share team">Invite people</pm-command-item>
-  <pm-command-item value="theme" group="Actions" keywords="dark light">Toggle theme</pm-command-item>
-  <pm-command-item value="settings" group="Pages" description="Profile, notifications and the devices you are signed in on">Settings</pm-command-item>
-  <pm-command-item value="billing" group="Pages" description="Plan, invoices and payment method">Billing</pm-command-item>
+  <pm-command-item value="new" group="Actions" shortcut="Ctrl N" icon="plus">New project</pm-command-item>
+  <pm-command-item value="invite" group="Actions" keywords="share team" icon="users" badge="New">Invite people</pm-command-item>
+  <pm-command-item value="theme" group="Actions" keywords="dark light"><svg slot="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>Toggle theme</pm-command-item>
+  <pm-command-item value="settings" group="Pages" description="Profile, notifications and the devices you are signed in on" icon="settings" meta="/settings" icon-end="arrow-right">Settings</pm-command-item>
+  <pm-command-item value="billing" group="Pages" description="Plan, invoices and payment method" icon="credit-card" meta="/billing" icon-end="arrow-right">Billing</pm-command-item>
+  <pm-command-item value="ada" group="People" image="${IMG}" description="Owner · ada@example.com">Ada Lovelace</pm-command-item>
+  <pm-command-item value="status" group="People" label="Grace Hopper, away"><span style="inline-size: 0.6rem; block-size: 0.6rem; border-radius: 50%; background: var(--pm-color-warning-solid)"></span><span>Grace Hopper</span><span class="pm-badge" data-tone="warning">Away</span></pm-command-item>
 </pm-command>` },
   { tag: 'pm-command-item', category: 'Actions', childOf: 'pm-command', demo: `<pm-command-item value="new" group="Actions" shortcut="Ctrl N">New project</pm-command-item>` },
   { tag: 'pm-toolbar', category: 'Actions', playground: ['orientation'],
@@ -464,7 +479,7 @@ export const CATALOG: CatalogEntry[] = [
 <pm-phone-input label="Office line" value="+14155550123" countries="US,CA,MX" hint="Only the US, Canada and Mexico." style="inline-size: min(100%, 22rem)"></pm-phone-input>` },
   { tag: 'pm-number-input', category: 'Forms', playground: ['size', 'hide-buttons', 'disabled'],
     demo: `<pm-number-input label="Seats" value="3" min="1" max="50" hint="Up to 50 per team."></pm-number-input>` },
-  { tag: 'pm-combobox', category: 'Forms', playground: ['size', 'multiple', 'creatable', 'clearable', 'disabled'],
+  { tag: 'pm-combobox', category: 'Forms', playground: ['size', 'multiple', 'creatable', 'clearable', 'disabled', 'transition'],
     demo: `<pm-combobox label="Country" placeholder="Search countries…" clearable>
   <optgroup label="Europe">
     <option value="de">Germany</option>
@@ -481,6 +496,11 @@ export const CATALOG: CatalogEntry[] = [
   <option value="ui">UI</option>
   <option value="perf">Performance</option>
   <option value="docs">Docs</option>
+</pm-combobox>
+<pm-combobox label="Go to a guide" placeholder="Type a guide's name…">
+  <a href="/docs/upgrading" data-description="Each release" data-group="Releases">Upgrading</a>
+  <a href="/docs/versioning" data-description="What versions promise" data-group="Releases">Versioning</a>
+  <a href="/docs/browser-support" data-description="Baseline" data-group="Platform">Browser support</a>
 </pm-combobox>` },
   { tag: 'pm-date-picker', category: 'Forms', playground: ['size', 'range', 'disabled'],
     demo: `<pm-date-picker label="Due date" hint="Type a date, or click the month title to jump by month and year."></pm-date-picker>
@@ -562,7 +582,7 @@ export const CATALOG: CatalogEntry[] = [
   <pm-icon slot="icon" name="search"></pm-icon>
   <pm-button variant="outline" tone="neutral">Clear search</pm-button>
 </pm-empty-state>` },
-  { tag: 'pm-splitter', category: 'Display', playground: ['orientation', 'disabled'],
+  { tag: 'pm-splitter', category: 'Display', playground: ['orientation', 'disabled', 'collapse', 'flush'],
     demo: `<pm-splitter position="35" label="Resize sidebar" style="block-size: 14rem">
   <div slot="start" style="padding: 1rem">Sidebar</div>
   <div slot="end" style="padding: 1rem">Drag the bar, or focus it and use the arrow keys.</div>
@@ -630,20 +650,22 @@ export const CATALOG: CatalogEntry[] = [
   <p class="pm-muted" style="margin: 0">Owner: <pm-inline-edit label="Owner" placeholder="Unassigned"></pm-inline-edit></p>
 </div>` },
   { tag: 'pm-share-button', category: 'Actions', playground: ['variant', 'icon-only', 'disabled'],
-    demo: `<pm-share-button share-title="Prismora" text="One seed, every theme." url="https://www.prismora.design"></pm-share-button>
+    demo: `<pm-share-button share-title="Prismora" text="One seed, every theme." url="${SITE_URL}"></pm-share-button>
 <pm-share-button icon-only variant="ghost" label="Share this page"></pm-share-button>` },
-  { tag: 'pm-code-block', category: 'Display', playground: ['line-numbers', 'wrap', 'hide-copy'],
+  { tag: 'pm-code-block', category: 'Display', playground: ['line-numbers', 'wrap', 'hide-copy', 'hide-wrap', 'compact'],
     demo: `<pm-code-block label="theme.ts" line-numbers style="inline-size: min(100%, 34rem)">import { defineTheme } from '@prismora/elements/theme';
 
 // One seed colour makes the whole palette.
 export default defineTheme({
   seed: '#7c5cff',
   surface: 'glass',
-  radius: 'rounded',
+  radius: 12,
 });</pm-code-block>
+<pm-code-block label="Install" sync="package-manager" hide-wrap style="inline-size: min(100%, 34rem)"><pre data-variant="npm">npm install @prismora/elements</pre><pre data-variant="pnpm">pnpm add @prismora/elements</pre><pre data-variant="bun">bun add @prismora/elements</pre><button slot="actions" type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="xs">Run</button></pm-code-block>
+<pm-code-block compact prompt="$" language="shell" style="inline-size: min(100%, 34rem)">npm create acme@latest</pm-code-block>
 <pm-code-block label="Highlighted at build time" style="inline-size: min(100%, 34rem)"><pre><code><span style="color: color-mix(in oklab, var(--pm-color-accent-text) 78%, var(--pm-color-fg))">import</span> { defineTheme } <span style="color: color-mix(in oklab, var(--pm-color-accent-text) 78%, var(--pm-color-fg))">from</span> <span style="color: color-mix(in oklab, var(--pm-color-success-text) 78%, var(--pm-color-fg))">'@prismora/elements/theme'</span>;</code></pre></pm-code-block>` },
   { tag: 'pm-qr-code', category: 'Display', playground: ['size', 'error-correction'],
-    demo: `<pm-qr-code value="https://www.prismora.design" label="Open www.prismora.design">www.prismora.design</pm-qr-code>` },
+    demo: `<pm-qr-code value="${SITE_URL}" label="Open ${new URL(SITE_URL).host}">${new URL(SITE_URL).host}</pm-qr-code>` },
   { tag: 'pm-virtual-list', category: 'Display', playground: ['item-height'],
     demo: `<pm-virtual-list label="Log lines" item-height="36" height="16rem" style="inline-size: min(100%, 24rem)" items='${JSON.stringify(Array.from({ length: 300 }, (_x, i) => `Line ${i + 1}: request served in ${20 + ((i * 37) % 180)} ms`))}'></pm-virtual-list>` },
   { tag: 'pm-cascader', category: 'Forms', playground: ['any-level', 'size', 'required', 'disabled', 'readonly', 'hide-label'],
@@ -701,10 +723,14 @@ export default defineTheme({
       <pm-tree-item label="Button.ts"><pm-icon slot="icon" name="code"></pm-icon></pm-tree-item>
       <pm-tree-item label="Card.ts"><pm-icon slot="icon" name="code"></pm-icon></pm-tree-item>
     </pm-tree-item>
-    <pm-tree-item label="index.ts"><pm-icon slot="icon" name="code"></pm-icon></pm-tree-item>
+    <pm-tree-item label="index.ts">
+      <pm-icon slot="icon" name="code"></pm-icon>
+      <button slot="end" data-reveal class="pm-button" data-variant="ghost" data-size="sm" data-icon aria-label="More for index.ts">…</button>
+    </pm-tree-item>
   </pm-tree-item>
   <pm-tree-item label="package.json"><pm-icon slot="icon" name="file"></pm-icon></pm-tree-item>
   <pm-tree-item label="README.md"><pm-icon slot="icon" name="file-text"></pm-icon></pm-tree-item>
+  <pm-tree-item label="CHANGELOG.md" value="CHANGELOG.md"><pm-icon slot="icon" name="file-text"></pm-icon><span slot="label">CHANGELOG.md <pm-badge tone="accent">new</pm-badge></span></pm-tree-item>
 </pm-tree>
 <pm-tree label="Permissions" selection="checkbox">
   <pm-tree-item label="Billing" expanded>
@@ -795,6 +821,41 @@ export default defineTheme({
   <pm-step label="Review"></pm-step>
 </pm-steps>` },
   { tag: 'pm-step', category: 'Navigation', childOf: 'pm-steps', demo: `<pm-step label="Shipping" description="Address and method"></pm-step>` },
+  { tag: 'pm-toc', category: 'Navigation', playground: ['collapse', 'open'],
+    demo: `<pm-toc style="inline-size: min(100%, 14rem)">
+  <nav class="pm-toc" aria-label="On this page">
+    <a href="/components/toc#overview">Overview</a>
+    <a href="/components/toc#attributes">Attributes</a>
+    <a href="/components/toc#events" data-level="3">Events</a>
+    <a href="/components/toc#slots" data-level="3">Slots</a>
+    <a href="/components/toc#css-parts" data-level="3">CSS parts</a>
+  </nav>
+</pm-toc>
+<pm-toc label="On this page" collapse style="inline-size: min(100%, 22rem)">
+  <nav class="pm-toc" aria-label="On this page">
+    <a href="/components/toc#overview">Overview</a>
+    <a href="/components/toc#attributes">Attributes</a>
+    <a href="/components/toc#events" data-level="3">Events</a>
+    <a href="/components/toc#slots" data-level="3">Slots</a>
+    <a href="/components/toc#css-parts" data-level="3">CSS parts</a>
+  </nav>
+</pm-toc>` },
+  { tag: 'pm-nav-filter', category: 'Navigation', playground: ['shortcut'],
+    demo: `<pm-nav-filter label="Filter guides" shortcut="/" count-label="{count} of {total} guides" empty-label="No guide matches" style="inline-size: min(100%, 18rem)">
+  <nav class="pm-nav" aria-label="Guides">
+    <div class="pm-nav-group" data-labelled>
+      <p class="pm-nav-heading">Start</p>
+      <a class="pm-nav-link" href="/docs"><span class="pm-nav-label">Getting started</span></a>
+      <a class="pm-nav-link" href="/docs/frameworks"><span class="pm-nav-label">Frameworks</span></a>
+    </div>
+    <div class="pm-nav-group" data-labelled>
+      <p class="pm-nav-heading">Guides</p>
+      <a class="pm-nav-link" href="/docs/theming"><span class="pm-nav-label">Theming</span></a>
+      <a class="pm-nav-link" href="/docs/accessibility"><span class="pm-nav-label">Accessibility</span></a>
+      <a class="pm-nav-link" href="/docs/ssr"><span class="pm-nav-label">Server rendering</span></a>
+    </div>
+  </nav>
+</pm-nav-filter>` },
   { tag: 'pm-nav', category: 'Navigation', playground: ['collapsed'],
     demo: `<pm-nav label="Main" style="inline-size: min(100%, 20rem)">
   <pm-nav-group label="Workspace">
@@ -813,7 +874,7 @@ export default defineTheme({
   </pm-nav-group>
 </pm-nav>` },
   { tag: 'pm-app', category: 'Navigation', playground: ['layout', 'collapsible', 'collapsed', 'tablet-nav', 'mobile-nav'],
-    demo: `<pm-app collapsible style="min-block-size: 26rem; --pm-app-side: 13rem; border: 1px solid var(--pm-sf-border); box-shadow: var(--pm-sf-shadow); border-radius: var(--pm-radius-lg); overflow: clip">
+    demo: `<pm-app collapsible style="min-block-size: 26rem; --pm-app-side: 13rem; border: 1px solid var(--pm-sf-border); box-shadow: var(--pm-sf-shadow); border-radius: var(--pm-radius-surface); overflow: clip">
   <aside class="pm-app-side" aria-label="Workspace" style="block-size: 26rem">
     <span class="pm-brand"><pm-icon name="zap"></pm-icon><span class="pm-brand-name">Lumen</span></span>
     <pm-nav label="Main">
@@ -836,12 +897,12 @@ export default defineTheme({
   </div>
 </pm-app>` },
   { tag: 'pm-app-bar', category: 'Navigation', playground: ['heading', 'title-mode', 'show-back', 'nav-toggle'],
-    demo: `<pm-app-bar heading="Order 1042" back="#orders" show-back="always" data-static style="inline-size: min(100%, 36rem); border: 1px solid var(--pm-sf-border); box-shadow: var(--pm-sf-shadow); border-radius: var(--pm-radius-lg); overflow: clip">
+    demo: `<pm-app-bar heading="Order 1042" back="#orders" show-back="always" data-static style="inline-size: min(100%, 36rem); border: 1px solid var(--pm-sf-border); box-shadow: var(--pm-sf-shadow); border-radius: var(--pm-radius-surface); overflow: clip">
   <pm-badge tone="success" variant="soft">Paid</pm-badge>
   <pm-button slot="end" variant="ghost" tone="neutral" icon icon-start="share" label="Share"></pm-button>
   <pm-button slot="end" variant="ghost" tone="neutral" icon icon-start="more-horizontal" label="More actions"></pm-button>
 </pm-app-bar>
-<pm-app-bar data-static style="inline-size: min(100%, 36rem); border: 1px solid var(--pm-sf-border); box-shadow: var(--pm-sf-shadow); border-radius: var(--pm-radius-lg); overflow: clip">
+<pm-app-bar data-static style="inline-size: min(100%, 36rem); border: 1px solid var(--pm-sf-border); box-shadow: var(--pm-sf-shadow); border-radius: var(--pm-radius-surface); overflow: clip">
   <span slot="start" class="pm-brand"><pm-icon name="zap"></pm-icon><span class="pm-brand-name">Lumen</span></span>
   <pm-input slot="search" type="search" label="Search orders" hide-label placeholder="Search orders" icon-start="search"></pm-input>
   <pm-avatar slot="end" name="Ada Lovelace" size="sm"></pm-avatar>
@@ -894,17 +955,15 @@ export default defineTheme({
 export const catalogEntry = (tag: string) => CATALOG.find((e) => e.tag === tag);
 
 /** pm-button-group → ButtonGroup */
-export const pascalName = (tag: string) =>
-  tag.replace(/^pm-/, '').split('-').map((p) => p[0]!.toUpperCase() + p.slice(1)).join('');
+export const pascalName = componentName;
 
-const camel = (s: string) => s.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
 /** The `@prismora/icons` export of an icon name (elements do not depend on that package; its test compares the two). */
 export const iconExport = (name: string) => { const id = name.replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase()); return id === 'import' || id === 'package' ? `${id}Icon` : id; };
 /**
  * The wrapper's prop for an attribute: the element's property (`icon-start` → `iconStart`). `data-*` and `aria-*`
  * stay attributes (React and Svelte pass them through unchanged); an attribute the manifest does not list is camel-cased.
  */
-const propName = (k: string, tag: string) => (/^(data|aria)-/.test(k) ? k : PROPS.get(`${tag}|${k}`) ?? camel(k));
+const propName = (k: string, tag: string) => (/^(data|aria)-/.test(k) ? k : PROPS.get(`${tag}|${k}`) ?? camelCase(k));
 /** A JSON object or array (data-table columns, rows…), not text that merely starts with a brace ("{count} new"). */
 const isJson = (v: string) => { if (!/^\s*[[{]/.test(v)) return false; try { return typeof JSON.parse(v) === 'object'; } catch { return false; } };
 /** Svelte reads {…} inside quoted attributes as an expression: pass such text as a string literal. */
@@ -1007,13 +1066,13 @@ function boundAttr(n: Node, k: string, v: string, fw: Framework, wrap: boolean, 
   switch (fw) {
     case 'react': return `${k === 'class' ? 'className' : k === 'for' && !wrap ? 'htmlFor' : wrap ? propName(k, n.tag) : k}={${expr}}`;
     // `hidden` and `inert` belong to every element, so they are not one of the element's own typed properties.
-    case 'solid': return `${pm && rich && k !== 'hidden' && k !== 'inert' ? `prop:${camel(k)}` : k}={${expr}}`;
+    case 'solid': return `${pm && rich && k !== 'hidden' && k !== 'inert' ? `prop:${camelCase(k)}` : k}={${expr}}`;
     case 'vue': return `:${k}="${expr}"`;
     case 'svelte': { const key = wrap ? propName(k, n.tag) : k; return whole ? `${key}={${whole}}` : `${key}="${v.replace(BIND, (_, p: string) => `{${p}}`)}"`; }
     case 'angular': {
       // Interpolation sets a property of the same name, which a dashed attribute does not have: bind the camel-case
       // property of an element, and the attribute itself for data-*, aria-* and `for`.
-      const target = /^(data|aria)-/.test(k) || (!pm && k === 'for') ? `attr.${k}` : pm ? camel(k) : rich ? k : undefined;
+      const target = /^(data|aria)-/.test(k) || (!pm && k === 'for') ? `attr.${k}` : pm ? camelCase(k) : rich ? k : undefined;
       if (!target) return `${k}="${v.replace(BIND, (_, p: string) => `{{ ${p} }}`)}"`;
       const parts: string[] = [];
       let last = 0;
@@ -1113,7 +1172,7 @@ function render(nodes: (Node | string)[], fw: Framework, depth = 0, ctx?: BindCt
       }
       // JSON-valued attributes (e.g. data-table columns/rows) become real values in frameworks.
       if (typeof v === 'string' && isJson(v) && n.tag.startsWith('pm-')) {
-        if (fw === 'react' || (fw === 'svelte' && wrap)) return `${camel(k)}={${v}}`;
+        if (fw === 'react' || (fw === 'svelte' && wrap)) return `${camelCase(k)}={${v}}`;
         if (fw === 'vue' && wrap) return `:${k}='${v}'`;
         return `${k}='${v}'`;
       }
@@ -1158,7 +1217,7 @@ function render(nodes: (Node | string)[], fw: Framework, depth = 0, ctx?: BindCt
       }
       const inner = [
         ...(plain.length ? [render(plain, fw, depth + 1, ctx)] : []),
-        ...[...named].map(([sl, nodes]) => `${pad}  {#snippet ${camel(sl)}()}\n${render(nodes, fw, depth + 2, ctx)}\n${pad}  {/snippet}`),
+        ...[...named].map(([sl, nodes]) => `${pad}  {#snippet ${camelCase(sl)}()}\n${render(nodes, fw, depth + 2, ctx)}\n${pad}  {/snippet}`),
       ];
       return `${pad}${open}>\n${inner.join('\n')}\n${pad}</${name}>`;
     }
@@ -1195,11 +1254,11 @@ function usedTags(nodes: (Node | string)[], acc = new Set<string>()) {
  */
 export interface SnippetOptions {
   /** Sample data of a template whose markup has bindings: the page imports it and renders from it. */
-  data?: Record<string, unknown>;
+  data?: Record<string, unknown> | undefined;
   /** The template has a behaviour module: the page runs it once mounted and cleans up when it leaves. */
-  behavior?: boolean;
+  behavior?: boolean | undefined;
   /** Folder of the template's `data` and `behavior` modules as the page imports them (default `./`). */
-  from?: string;
+  from?: string | undefined;
 }
 
 export function snippet(html: string, fw: Framework, name = 'Demo', opts: SnippetOptions = {}): string {
@@ -1211,7 +1270,7 @@ export function snippet(html: string, fw: Framework, name = 'Demo', opts: Snippe
   // Named icons render only once registered; register exactly the ones used (the rest stay out of the bundle).
   const iconImports = iconNames.length ? [`import { registerIcons } from '@prismora/elements/icon';`, `import { ${iconNames.join(', ')} } from '@prismora/icons';`] : [];
   const iconCall = iconNames.length ? `registerIcons([${iconNames.join(', ')}]);` : '';
-  const iconBlock = (indent = '') => (iconNames.length ? `${[...iconImports, '', iconCall].map((l) => (l ? indent + l : l)).join('\n')}\n` : '');
+  const iconBlock = (by = '') => (iconNames.length ? `${indent([...iconImports, '', iconCall].join('\n'), by)}\n` : '');
   const tags = [...usedTags(nodes)];
   const names = [...new Set(tags.map(pascalName))].sort().join(', ');
   // Import only the elements used, so bundles contain nothing else.
@@ -1228,7 +1287,7 @@ export function snippet(html: string, fw: Framework, name = 'Demo', opts: Snippe
       return `<script lang="ts">\n${importLine(names, '@prismora/elements/svelte', '  ')}${iconBlock('  ')}</script>\n\n${body}`;
     case 'angular': {
       // Raw <pm-*> tags in a standalone component; CUSTOM_ELEMENTS_SCHEMA lets the compiler accept them.
-      const selector = name.replace(/Page$/, '').replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+      const selector = kebabCase(name.replace(/Page$/, ''));
       const template = body.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${').split('\n').map((l) => `    ${l}`).join('\n');
       return `import { CUSTOM_ELEMENTS_SCHEMA, Component } from '@angular/core';\n${imports.join('\n')}\n${iconBlock()}\n@Component({\n  selector: 'app-${selector}',\n  schemas: [CUSTOM_ELEMENTS_SCHEMA],\n  template: \`\n${template}\n  \`,\n})\nexport class ${name}Component {}`;
     }
@@ -1283,7 +1342,6 @@ function boundSnippet(source: string, fw: Framework, name: string, opts: Snippet
   const ctx: BindCtx = { scope: data, vars: [], used: new Set() };
   const plain = resolve(nodes, data);
   const body = fw === 'html' ? render(plain, 'html') : render(nodes, fw, 0, ctx);
-  const indent = (code: string, by: string) => code.split('\n').map((l) => (l ? by + l : l)).join('\n');
   // Icon names can come from the data, so they are read from the filled-in markup.
   // An icon whose export has the name of a data field (`user`) is imported under another name.
   const taken = new Set(Object.keys(data));
@@ -1336,7 +1394,7 @@ function boundSnippet(source: string, fw: Framework, name: string, opts: Snippet
         opts.behavior && `  onCleanup(() => { gone = true; stop?.(); });`,
         `  return (`, opts.behavior ? `    <div ref={start} class="pm-contents">` : `    <>`, indent(body, '      '), opts.behavior ? `    </div>` : `    </>`, `  );`, `}`);
     case 'angular': {
-      const selector = name.replace(/Page$/, '').replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+      const selector = kebabCase(name.replace(/Page$/, ''));
       const template = indent(body.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${'), '    ');
       return lines(`import { CUSTOM_ELEMENTS_SCHEMA, Component${opts.behavior ? ', ElementRef, afterNextRender, inject, type OnDestroy' : ''} } from '@angular/core';`, ...elementImports, ...imports, '',
         ...(iconNames.length ? [`registerIcons([${iconNames.join(', ')}]);`, ''] : []),

@@ -1,0 +1,416 @@
+/* Recipes: the decisions every element shares, made once. An element joins a recipe by being named in its selector
+   list here; its own sheet keeps only what is its own (layout, anatomy). The layer sits under the components, so an
+   element can still change one thing for itself, and over the base, whose rules are the defaults of the page.
+
+   Focus ring. Every :focus-visible gets the ring (base.css): var(--pm-ring), the ring width and colour, at
+   var(--pm-ring-offset) outside the box. Both are parameters (focus.width, focus.offset). Below is only where an
+   element puts it somewhere else; no element sheet declares an outline for focus. */
+@layer pm.recipes {
+  /* ---------- No ring of its own: the part around it shows the focus, or it shows by its fill ---------- */
+  :where(
+    .pm-combobox > input, .pm-command-search > input, .pm-composer textarea, .pm-editor-area, .pm-be-doc,
+    .pm-be-doc figcaption, .pm-signature canvas, .pm-chart-plot, .pm-range-input, .pm-splitter-bar,
+    .pm-color-area-thumb, .pm-card-link, .pm-dt-resizer, .pm-app-detail, .pm-wizard-title
+  ),
+  :where(.pm-dt-menuitem):focus-visible { outline: none; }
+  /* Where a pointer hovers, a menu's items show the focus by the hover fill. */
+  @media (hover: hover) {
+    :where(
+      .pm-menu) :where([role^="menuitem"], .pm-menu-item
+    ):focus-visible,
+    :where(.pm-mega-group a, .pm-select option):focus-visible { outline: none; }
+  }
+
+  /* ---------- Inside the box: rows, cells, tabs and buttons at the edge of a list, a bar or a scroll area ---------- */
+  :where(
+    .pm-accordion-item > summary, .pm-details > summary, .pm-app-bar-btn, .pm-be-tool, .pm-chat,
+    .pm-code .pm-code-btn, .pm-code pre, .pm-editor-toolbar > button, .pm-image-zoom, .pm-list-main, .pm-nav-link,
+    .pm-notify-hit, .pm-transfer .pm-listbox, .pm-scheduler-scroll, .pm-table-scroll, .pm-tablist [role="tab"],
+    .pm-tab, .pm-time-col [role="option"]
+  ):focus-visible,
+  :where(
+    .pm-data-table .pm-table tbody td):is(:focus-visible, :focus
+  ) { outline: var(--pm-ring); outline-offset: var(--pm-ring-inset); }
+
+  /* ---------- On the edge: fields, whose border the ring takes over ---------- */
+  :where(.pm-input, .pm-select, .pm-dt-input, .pm-phone-country > button):focus-visible,
+  :where(.pm-combobox, .pm-editor-box, .pm-be):focus-within,
+  :where(.pm-phone-country):has(.pm-phone-select:focus-visible) { outline: var(--pm-ring); outline-offset: 0; }
+  :where(.pm-input):is(:user-invalid, [aria-invalid="true"]):focus-visible,
+  :where(
+    .pm-select):is(:user-invalid, [aria-invalid="true"]
+  ):focus-visible { outline-color: var(--pm-color-danger-solid); }
+
+  /* ---------- Close: small targets in tight grids and toolbars, half the gap ---------- */
+  :where(
+    .pm-be-handle, .pm-day, .pm-calendar-cell, .pm-code-switch > button, .pm-dt-btn, .pm-kanban-add,
+    .pm-kanban-card, .pm-listbox-retry, .pm-menubar > button, .pm-scheduler-views button, .pm-scheduler-add,
+    .pm-scheduler-event, .pm-scheduler-date, .pm-scheduler-more, .pm-zoom-btn
+  ):focus-visible,
+  :where(.pm-composer):focus-within { outline: var(--pm-ring); outline-offset: calc(var(--pm-ring-offset, 2px) / 2); }
+
+  /* ---------- On another part: the focus is on something drawn smaller, hidden or inside ---------- */
+  :where(.pm-chart-plot, .pm-wizard-title):focus-visible,
+  :where(.pm-card):has(.pm-card-link:focus-visible),
+  :where(.pm-signature):has(canvas:focus-visible),
+  :where(.pm-check-label[data-card]):has(:focus-visible),
+  :where(.pm-compare):has(.pm-compare-range:focus-visible) :where(.pm-compare-handle),
+  :where(.pm-splitter-bar):focus-visible::after,
+  :where(.pm-range-input):focus-visible::-webkit-slider-thumb { outline: var(--pm-ring); outline-offset: var(--pm-ring-offset, 2px); }
+  :where(.pm-range-input):focus-visible::-moz-range-thumb { outline: var(--pm-ring); outline-offset: var(--pm-ring-offset, 2px); }
+
+  /* ---------- A state drawn with the ring: the block a block editor has selected, a card being moved ---------- */
+  :where(.pm-be-doc > [data-selected]) { outline: var(--pm-ring); outline-offset: var(--pm-ring-offset, 2px); }
+  :where(
+    .pm-kanban-card[data-grabbed]
+  ) { outline: var(--pm-ring); outline-offset: calc(var(--pm-ring-offset, 2px) / 2); }
+
+  /* ---------- Off: a control that cannot be used looks the same on every element ---------- */
+  :where(
+    .pm-button, .pm-nav-link, .pm-segment, .pm-toggle, .pm-menu [role^="menuitem"], .pm-menu .pm-menu-item, .pm-be-tool,
+    .pm-checkbox, .pm-radio, .pm-collapsible-trigger, .pm-color-hue, .pm-color-alpha, .pm-color-swatch,
+    .pm-editor-toolbar > button, .pm-input, .pm-select, .pm-number-step, .pm-page-btn, .pm-pagination > .pm-page,
+    .pm-phone-country, .pm-picker-trigger, .pm-slider, .pm-switch, button.pm-tag, .pm-combobox, .pm-dropzone,
+    .pm-accordion-item > summary, .pm-option, .pm-tab, .pm-tablist [role="tab"], .pm-signature
+  ):is(:disabled, [aria-disabled="true"], [data-disabled]) { opacity: 0.55; cursor: not-allowed; }
+
+  /* ---------- Chips you press (a badge or a tag that is a link or a button): a finger's hit area on a touch screen,
+     grown past the chip (its ::after) rather than growing the chip. A row of them leaves a finger's height from one
+     row to the next (utilities.css, over the cluster's gap), so no chip's area lies over another's. ---------- */
+  @media (pointer: coarse) {
+    :where(a.pm-badge, a.pm-tag, button.pm-tag) {
+      /* A short chip is as wide as a finger (its neighbours' areas would otherwise take its sides). */
+      position: relative; min-inline-size: var(--pm-touch-min); justify-content: center;
+      &::after { content: ""; position: absolute; inset: min(0px, (100% - var(--pm-touch-min)) / 2); }
+    }
+  }
+}
+
+/* ---------- Joined recipes ----------
+   Each rule below lists the element rules that take one declaration: `:where(.pm-a, .pm-b)[data-open] { … }` is the rule
+   `:where(.pm-a)[data-open]` in an element sheet, and the one of `.pm-b`. The declaration is decided here and the element
+   sheets do not write it; the build writes it into each element's own rule, so the cascade and the shipped size are
+   what they were (tools/build-css.ts, JOINED). Each item names exactly one element rule, or the build fails. An
+   element joins by being listed; to leave a recipe, take it out of the list and write its own value in its sheet,
+   with the reason (test/css/ratchet.test.ts keeps those few). */
+@layer pm.components {
+  /* ---------- Control: buttons, toggles, segments, steppers and every other thing pressed, at one height and corner ---------- */
+  :where(:where(.pm-pagination[data-size="lg"]) :where(.pm-page-btn, .pm-pagination > .pm-page),
+    :where(.pm-pin[data-size="sm"]) :where(.pm-pin-cell), .pm-carousel-nav) { block-size: var(--pm-control-height-md); }
+  :where(:where(.pm-page-btn, .pm-pagination > .pm-page), .pm-dt-input,
+    :where(.pm-dt-search) > :where(.pm-dt-input), .pm-carousel-pause, .pm-zoom-btn) { block-size: var(--pm-control-height-sm); }
+  :where(.pm-sort, :where(.pm-menu) :where([role^="menuitem"], .pm-menu-item), :where(.pm-menubar) > :where(button),
+    :where(.pm-popover.pm-mega) :where(.pm-mega-group a), .pm-breadcrumb-link, .pm-breadcrumb-more,
+    :where(.pm-page-btn, .pm-pagination > .pm-page), .pm-segment, .pm-carousel-dot, .pm-rating-star, .pm-file,
+    .pm-listbox-retry, .pm-day, .pm-calendar-cell, .pm-dt-icon, .pm-dt-input, .pm-dt-group-toggle, .pm-dt-btn,
+    .pm-dt-menuitem, .pm-dt-check, .pm-color-area, .pm-toggle, .pm-list-item, .pm-list-swipe, .pm-sortable-item,
+    :where(.pm-chart) :where(.pm-chart-plot), :where(.pm-chart) :where(.pm-chart-empty),
+    :where(.pm-chart) :where(.pm-chart-loading), :where(.pm-code) :where(.pm-code-btn), .pm-signature,
+    :where(.pm-tree-panel) :where(.pm-tree-twist), :where(.pm-scheduler) :where(.pm-scheduler-views button),
+    :where(.pm-scheduler) :where(.pm-scheduler-add), :where(.pm-scheduler) :where(.pm-scheduler-more),
+    .pm-editor-box, :where(.pm-editor-toolbar) > :where(button), .pm-be, .pm-be-tool, .pm-be-handle, .pm-composer,
+    :where(.pm-marquee-view) :where(.pm-marquee-toggle), :where(.pm-collapsible) :where(.pm-collapsible-trigger),
+    :where(.pm-consent) :where(.pm-consent-item), :where(.pm-kanban) :where(.pm-kanban-add),
+    :where(.pm-site-nav) :where(a), :where(.pm-toc) :where(a), .pm-shell-command, .pm-skip-link, .pm-wizard-title,
+    .pm-notify-hit, .pm-toc-toggle, :where(.pm-tablist [role="tab"], .pm-tab)) { border-radius: var(--pm-radius-control); }
+  @supports (appearance: base-select) { :where(:where(.pm-select) option) { border-radius: var(--pm-radius-control); } }
+  :where(.pm-search-trigger, .pm-switch, :where(.pm-empty-state[data-bordered]), .pm-tree-check, .pm-dropzone,
+    .pm-dt-input, .pm-dt-btn, .pm-signature, .pm-editor-box, .pm-be, .pm-composer,
+    :where(.pm-phone) :where(.pm-phone-country), .pm-toc-toggle,
+    :is(:where(.pm-card) > :where(.pm-card-media)):where(:has(> svg))) { box-shadow: var(--pm-sf-control-shadow); }
+  @media (hover: hover) { :where(.pm-dt-btn):hover { box-shadow: var(--pm-sf-control-shadow); } }
+  :where(:where(.pm-menu) :where([role="menuitem"][aria-expanded="true"])) { box-shadow: var(--pm-sf-hover-shadow); }
+  :where(.pm-option)[data-active] { box-shadow: var(--pm-sf-hover-shadow); }
+  @media (hover: hover) { :where(:where(.pm-table):where([data-hover]):not(:where([data-scrolling]) *) :where(tbody tr:hover),
+    :is(:where(.pm-accordion-item) > summary):hover, :is(:where(.pm-menu) :where([role^="menuitem"],
+    .pm-menu-item)):is(:hover, :focus-visible), :is(:where(.pm-menubar) > :where(button)):is(:hover,
+    [aria-expanded="true"]), :is(:where(.pm-popover.pm-mega) :where(.pm-mega-group a)):is(:hover, :focus-visible),
+    :where(.pm-page-btn, .pm-pagination > .pm-page):hover:not(:disabled, [aria-current="page"]),
+    :where(.pm-time-col) :where([role="option"]):hover:not([aria-selected="true"], [aria-disabled="true"]),
+    :is(:where(.pm-code) :where(.pm-code-btn)):hover, :is(:where(.pm-scheduler) :where(.pm-scheduler-add)):hover,
+    :is(:where(.pm-scheduler) :where(.pm-scheduler-date, .pm-scheduler-more)):hover,
+    :is(:where(.pm-editor-toolbar) > :where(button)):hover:not(:disabled, [aria-pressed="true"]),
+    :is(:where(.pm-phone) :where(.pm-phone-country)):where(button:hover:not(:disabled)),
+    :is(:where(.pm-kanban) :where(.pm-kanban-add)):hover,
+    :is(:where(.pm-site-nav) :where(a)):hover) { box-shadow: var(--pm-sf-hover-shadow); } }
+  @media (hover: hover) { :where(.pm-sort, .pm-input-action, .pm-tab-close, .pm-breadcrumb-more, .pm-tree-row,
+    .pm-listbox-retry, .pm-dt-icon, .pm-dt-group-toggle, .pm-dt-check, .pm-be-handle, .pm-app-bar-btn,
+    .pm-notify-hit):hover { box-shadow: var(--pm-sf-hover-shadow); } }
+  @media (hover: hover) { :where(.pm-zoom-btn):hover:not(:disabled) { box-shadow: var(--pm-sf-hover-shadow); } }
+  @media (hover: hover) { :where(.pm-be-tool):hover:not(:disabled, [aria-pressed="true"],
+    [aria-expanded="true"]) { box-shadow: var(--pm-sf-hover-shadow); } }
+  @media (hover: hover) { :where(.pm-nav-link):hover:not([aria-disabled="true"],
+    :disabled) { box-shadow: var(--pm-sf-hover-shadow); } }
+  @media (hover: hover) { :where(.pm-day, .pm-calendar-cell):hover:not([aria-disabled="true"],
+    [aria-selected="true"]) { box-shadow: var(--pm-sf-hover-shadow); } }
+  @media (hover: hover) { :where(.pm-toggle):hover:not([data-pressed], [aria-pressed="true"], [data-disabled],
+    :disabled) { box-shadow: var(--pm-sf-hover-shadow); } }
+  @media (hover: hover) { :where(.pm-list-item)[data-interactive]:hover:not([data-disabled]) { box-shadow: var(--pm-sf-hover-shadow); } }
+  @media (hover: hover) { @media (hover: hover) { :where(:where(.pm-nav-link:is([data-bar],
+    [data-rail])):hover:not([aria-current], [aria-disabled="true"],
+    :disabled) :where(.pm-nav-icon)) { box-shadow: var(--pm-sf-hover-shadow); } } }
+  @supports (appearance: base-select) { @media (hover: hover) { :where(:is(:where(.pm-select) option):is(:hover,
+    :focus-visible)) { box-shadow: var(--pm-sf-hover-shadow); } } }
+  :where(:where(.pm-table) :where(tbody tr[aria-selected="true"]), :where(.pm-page-btn,
+    .pm-pagination > .pm-page)[aria-current="page"],
+    :where(.pm-time-col) :where([role="option"][aria-selected="true"]),
+    :is(:where(.pm-code) :where(.pm-code-btn))[aria-pressed="true"],
+    :where(.pm-cascader-panel) :where(.pm-option[data-open]),
+    :is(:where(.pm-editor-toolbar) > :where(button)):where([aria-pressed="true"]),
+    :is(:where(.pm-phone) :where(.pm-phone-country)):where(button[aria-expanded="true"]),
+    :where(.pm-kanban) :where(.pm-kanban-column)) { box-shadow: var(--pm-sf-line-press); }
+  :where(.pm-carousel-dot)::before { box-shadow: var(--pm-sf-line-press); }
+  :where(.pm-toggle):is([data-pressed], [aria-pressed="true"]) { box-shadow: var(--pm-sf-line-press); }
+  :where(.pm-be-tool):where([aria-pressed="true"], [aria-expanded="true"]) { box-shadow: var(--pm-sf-line-press); }
+  :where(.pm-day, .pm-calendar-cell)[aria-selected="true"] { box-shadow: var(--pm-sf-line-press); }
+  :where(.pm-badge, :where(.pm-badge[data-variant="outline"]), .pm-avatar, .pm-tab-count, .pm-kbd, .pm-tag,
+    :where(.pm-empty-state) :where(.pm-empty-state-icon), :where(.pm-stat) :where(.pm-stat-delta),
+    :where(.pm-timeline-item) :where(.pm-timeline-dot), :where(.pm-page-btn, .pm-pagination > .pm-page),
+    :where(.pm-step) :where(.pm-step-marker), :where(.pm-dropzone) :where(.pm-dropzone-icon), .pm-toggle,
+    .pm-nav-count, :where(.pm-code) :where(.pm-code-btn), .pm-picker-count,
+    :where(.pm-scheduler) :where(.pm-scheduler-event), .pm-chat-day, :where(.pm-message) :where(.pm-message-bubble),
+    :where(.pm-result) :where(.pm-result-icon), :where(.pm-kanban) :where(.pm-kanban-count),
+    :where(.pm-kanban-card) :where(.pm-kanban-avatar), .pm-announce,
+    .pm-notify-icon) { box-shadow: var(--pm-sf-line-raise); }
+  :where(.pm-carousel-dot)[aria-current="true"]::before { box-shadow: var(--pm-sf-line-raise); }
+  :where(.pm-calendar-cell)[data-today] { box-shadow: var(--pm-sf-line-raise); }
+  :where(:where(.pm-tablist[data-variant="pills"]) [role="tab"][aria-selected="true"],
+    :where(.pm-tablist[data-indicator]):where([data-variant="pills"])::before, .pm-carousel-nav, .pm-carousel-pause,
+    .pm-pull-indicator, :is(:where(.pm-scheduler) :where(.pm-scheduler-views button)):where([aria-pressed="true"]),
+    :where(.pm-compare) :where(.pm-compare-handle), .pm-kanban-card,
+    .pm-zoom-bar) { box-shadow: var(--pm-sf-raise); }
+  :where(.pm-slider, .pm-range-input)::-webkit-slider-thumb { box-shadow: var(--pm-sf-raise); }
+  :where(.pm-switch):checked::before { box-shadow: var(--pm-sf-raise); }
+  :where(.pm-button, .pm-search-trigger, .pm-toggle) { min-block-size: var(--_h); }
+  :where(:where(.pm-tablist [role="tab"], .pm-tab),
+    :where(.pm-phone) :where(.pm-phone-country), .pm-toc-toggle, :where(.pm-nav-item[data-collapsed]) :where(.pm-nav-link)) { min-block-size: var(--pm-control-height-md); }
+  :where(:where(.pm-tablist[data-variant="pills"]) [role="tab"], :where(.pm-menubar) > :where(button), .pm-dt-btn,
+    .pm-dt-menuitem, .pm-dt-check, .pm-be-tool) { min-block-size: var(--pm-control-height-sm); }
+  :where(:where(.pm-tablist [role="tab"], .pm-tab),
+    :where(.pm-accordion-item) > summary, :where(.pm-toc-toggle) > :where(svg)) { transition: var(--pm-transition-state); }
+  :where(.pm-button, .pm-search-trigger, :where(.pm-card[data-interactive], a.pm-card, .pm-card:has(.pm-card-link)),
+    .pm-switch, :where(button.pm-tag), .pm-segment, :where(.pm-code) :where(.pm-code-btn),
+    :is(:where(.pm-code) :where(.pm-code-switch)) > :where(button)) { transition: var(--pm-transition-state),
+    var(--pm-transition-press); }
+
+  /* ---------- Field: what takes text or a choice sits in a well ---------- */
+  :where(.pm-progress, .pm-skeleton, :where(.pm-file) :where(.pm-file-thumb), .pm-range-track,
+    :where(.pm-chart) :where(.pm-chart-loading), .pm-image, :where(.pm-meter) :where(.pm-meter-track), .pm-code,
+    :where(.pm-code) :where(.pm-code-switch), :where(.pm-scheduler) :where(.pm-scheduler-views),
+    :where(.pm-editor-area) :where(code), :where(.pm-editor-area) :where(pre), :where(.pm-be-doc) :where(code),
+    :where(.pm-be-doc) :where(pre), .pm-shell-command, .pm-crop-frame) { box-shadow: var(--pm-sf-well-shadow); }
+  :where(.pm-slider)::-moz-range-track { box-shadow: var(--pm-sf-well-shadow); }
+  :where(.pm-slider)::-webkit-slider-runnable-track { box-shadow: var(--pm-sf-well-shadow); }
+
+  /* ---------- Surface: cards, panels and regions take the surface corner and the region shadow ---------- */
+  :where(.pm-alert, :where(.pm-skeleton[data-shape="block"]), .pm-table-wrap, .pm-accordion,
+    :where(.pm-empty-state[data-bordered]), .pm-carousel-track, .pm-dropzone, .pm-listbox-popup, .pm-dt-alert,
+    .pm-dt-pop, .pm-splitter, .pm-nav-flyout, .pm-image, :where(.pm-lightbox) :where(img), .pm-code,
+    :where(.pm-qr) :where(svg), :where(.pm-qr) :where(.pm-qr-error), .pm-vlist, .pm-tour-card,
+    :where(.pm-transfer) :where(.pm-transfer-pane), .pm-scheduler, :where(.pm-editor-area) :where(pre),
+    :where(.pm-be-doc) :where(aside), :where(.pm-be-doc) :where(pre),
+    :is(:where(.pm-be-doc) :where(figure)) :where(img), :is(:where(.pm-be-doc) :where(figure)) :where(iframe),
+    .pm-be-bubble, .pm-be-ask, .pm-details, :where(.pm-check-label[data-card]), .pm-form-summary, .pm-bulk-bar,
+    .pm-consent, :where(.pm-kanban) :where(.pm-kanban-column), :where(.pm-kanban) :where(.pm-kanban-drop),
+    .pm-kanban-card, .pm-hero-media, .pm-art, .pm-cta, .pm-crop-frame, .pm-tour-ring, .pm-feature-icon) { border-radius: var(--pm-radius-surface); }
+  @supports (appearance: base-select) { :where(.pm-select)::picker(select) { border-radius: var(--pm-radius-surface); } }
+  :where(.pm-alert, .pm-table-wrap, .pm-accordion, .pm-menubar, .pm-file, .pm-splitter, .pm-banner, .pm-vlist,
+    :where(.pm-transfer) :where(.pm-transfer-pane), .pm-scheduler, .pm-details, :where(.pm-check-label[data-card]),
+    .pm-app-side, .pm-app-detail, .pm-app-bar,
+    :where(.pm-consent) :where(.pm-consent-item)) { box-shadow: var(--pm-sf-region-shadow); }
+  @media (hover: hover) { :where(:where(.pm-check-label[data-card]):hover) { box-shadow: var(--pm-sf-region-shadow); } }
+  :where(.pm-sortable-item) { box-shadow: var(--pm-sf-shadow); }
+
+  /* ---------- Item: rows, options and links that are chosen with the pointer ---------- */
+  :where(.pm-dt-resizer, .pm-splitter-bar) { cursor: col-resize; }
+  :where(.pm-color-area, :where(.pm-signature) :where(canvas)) { cursor: crosshair; }
+  :where(:where(.pm-page-btn, .pm-pagination > .pm-page)[aria-current="page"],
+    :where(.pm-rating[data-readonly]) :where(.pm-rating-star), :where(.pm-dropzone[data-readonly]),
+    :where(.pm-signature[data-readonly]) :where(canvas, *), :where(.pm-be-doc) :where(hr),
+    :where(.pm-be-doc) :where(figure)) { cursor: default; }
+  :where(.pm-dt-menuitem, .pm-zoom-btn):disabled { cursor: default; }
+  :where(.pm-sortable-item):has([data-handle]) { cursor: default; }
+  :where(.pm-compare) { cursor: ew-resize; }
+  :where(.pm-sortable-item, :where(.pm-sortable-item) :where([data-handle]), .pm-be-handle, .pm-kanban-card,
+    .pm-crop-frame) { cursor: grab; }
+  :where(.pm-range-input)::-moz-range-thumb { cursor: grab; }
+  :where(.pm-range-input)::-webkit-slider-thumb { cursor: grab; }
+  :where(.pm-zoom)[data-zoomed] { cursor: grab; }
+  :where(:where(.pm-toast[data-swiping]), :where(.pm-kanban-ghost) > :where(.pm-kanban-card)) { cursor: grabbing; }
+  :where(.pm-sortable-item):is([data-grabbed], [data-dragging]) { cursor: grabbing; }
+  :where(.pm-kanban-card):where([data-grabbed]) { cursor: grabbing; }
+  :where(:where(.pm-compare) :where(.pm-compare-range)) { cursor: inherit; }
+  :where(.pm-check-label):has(:disabled) { cursor: not-allowed; }
+  :where(.pm-day, .pm-calendar-cell)[aria-disabled="true"] { cursor: not-allowed; }
+  :where(.pm-button, .pm-search-trigger, :where(.pm-card[data-interactive]), .pm-sort, .pm-check-label, .pm-switch,
+    :where(.pm-tablist [role="tab"], .pm-tab), :where(.pm-accordion-item) > summary,
+    :where(.pm-menu) :where([role^="menuitem"], .pm-menu-item), :where(.pm-menubar) > :where(button),
+    :where(button.pm-tag), .pm-tag-remove, .pm-breadcrumb-more, :where(.pm-page-btn, .pm-pagination > .pm-page),
+    .pm-segment, .pm-carousel-nav, .pm-carousel-pause, .pm-carousel-dot, .pm-number-step, .pm-rating-star,
+    .pm-dropzone, .pm-listbox-retry, .pm-day, .pm-calendar-cell,
+    :is(:where(.pm-data-table) :where(.pm-table)) :where(.pm-dt-hit), .pm-dt-icon, .pm-dt-group-toggle, .pm-dt-btn,
+    .pm-dt-menuitem, .pm-dt-check, .pm-toggle, :where(.pm-chart) :where(.pm-chart-mark),
+    :where(.pm-code) :where(.pm-code-btn), :is(:where(.pm-code) :where(.pm-code-switch)) > :where(button),
+    .pm-picker-trigger, :where(.pm-tree-panel) :where(.pm-tree-twist),
+    :where(.pm-scheduler) :where(.pm-scheduler-views button), :where(.pm-scheduler) :where(.pm-scheduler-add),
+    :where(.pm-scheduler) :where(.pm-scheduler-event), :where(.pm-scheduler) :where(.pm-scheduler-date,
+    .pm-scheduler-more), :where(.pm-editor-toolbar) > :where(button), .pm-be-tool,
+    :is(:where(.pm-be-doc) :where(ul[data-checklist])) :where(li)::before, :where(.pm-details) > :where(summary),
+    :where(.pm-marquee-view) :where(.pm-marquee-toggle), :where(.pm-collapsible) :where(.pm-collapsible-trigger),
+    :where(.pm-phone) :where(.pm-phone-country), :where(.pm-phone) :where(.pm-phone-select),
+    :where(.pm-consent) :where(.pm-consent-item label), :where(.pm-kanban) :where(.pm-kanban-add), .pm-notify-hit,
+    .pm-zoom-btn, .pm-toc-toggle) { cursor: pointer; }
+  @supports (appearance: base-select) { :where(:where(.pm-select) option) { cursor: pointer; } }
+  :where(:where(.pm-splitter[data-orientation="vertical"] > .pm-splitter-bar)) { cursor: row-resize; }
+  :where(.pm-combobox, :is(:where(.pm-be-doc) :where(figure)) :where(figcaption)) { cursor: text; }
+  :where(:where(.pm-image) :where(.pm-image-zoom)) { cursor: zoom-in; }
+
+  /* ---------- Chip: tags, badges, counts, keys and small marks take the chip corner ---------- */
+  :where(.pm-skeleton, .pm-kbd, .pm-tag, :where(.pm-stat) :where(.pm-stat-delta),
+    :where(.pm-file) :where(.pm-file-thumb), .pm-chart-tip, :where(.pm-scheduler) :where(.pm-scheduler-event),
+    :where(.pm-editor-area) :where(code), :where(.pm-be-doc) :where(code),
+    :where(.pm-be-menu) :where(.pm-option-lead), :where(.pm-compare) :where(.pm-compare-tag),
+    :where(:root[data-busy]:not([data-busy=""]))::after,
+    .pm-badge, .pm-tab-count, .pm-dt-count, .pm-nav-count, .pm-indicator-badge, .pm-picker-count,
+    :where(.pm-scheduler) :where(.pm-scheduler-date, .pm-scheduler-more),
+    :is(:where(.pm-scheduler) :where(.pm-scheduler-month[data-narrow])) :where(.pm-scheduler-more),
+    :where(.pm-kanban) :where(.pm-kanban-count), .pm-tag-remove, .pm-dt-group-count, .pm-chat-day, :is(:where(.pm-be-doc) :where(ul[data-checklist])) :where(li)::before, .pm-chart-swatch, .pm-tree-check, .pm-tree-mark) { border-radius: var(--pm-radius-chip); }
+
+  /* ---------- Overlay: what floats over the page (menus, popovers, tooltips, toasts) takes the float shadow ---------- */
+  :where(.pm-listbox-popup, .pm-dt-pop, :where(.pm-nav[data-bar]), .pm-nav-flyout, .pm-chart-tip, .pm-tour-card,
+    .pm-be-bubble, .pm-be-ask, .pm-chat-latest, .pm-bulk-bar, :where(.pm-app-side:popover-open), :where(pm-app,
+    .pm-app):where([data-size="phone"], [data-size="tablet"]:not([data-native])) > :where(.pm-app-detail),
+    :where(.pm-fab-dial) :where(.pm-fab-main), .pm-consent, :where(.pm-kanban-ghost) > :where(.pm-kanban-card),
+    .pm-hero-media, :where(:root[data-busy]:not([data-busy=""]))::after) { box-shadow: var(--pm-sf-float-shadow); }
+  :where(.pm-sortable-item):is([data-grabbed], [data-dragging]) { box-shadow: var(--pm-sf-float-shadow); }
+  @supports (appearance: base-select) { :where(.pm-select)::picker(select) { box-shadow: var(--pm-sf-float-shadow); } }
+
+  /* ---------- Round: only what is a circle by nature (a dot, a spinner, a round avatar, a radio's dot) ---------- */
+  :where(:where(.pm-button[data-loading])::after, :where(.pm-badge) > :where(.pm-badge-dot), .pm-avatar, .pm-spinner,
+    :where(.pm-skeleton[data-shape="circle"]), :where(.pm-menu) :where([role="menuitemradio"])::before,
+    .pm-toast-spinner, :where(.pm-timeline-item) :where(.pm-timeline-dot),
+    :where(.pm-timeline-item) :where(.pm-timeline-dot:empty, .pm-timeline-dot[data-empty])::after,
+    :where(.pm-step) :where(.pm-step-marker), .pm-tree-spinner, .pm-color-area-thumb, .pm-pull-indicator,
+    :where(.pm-score) > :where(.pm-score-value), :is(:where(.pm-score) > :where(.pm-score-value))::before,
+    :where(.pm-scheduler) :where(.pm-scheduler-now)::before, :where(.pm-message-typing > span),
+    .pm-notify-dot, :where(.pm-status) :where(.pm-status-dot), :where(.pm-kanban) :where(.pm-kanban-dot),
+    :where(.pm-kanban-card) :where(.pm-kanban-avatar), :is(:where(.pm-site-steps) > :where(li))::before) { border-radius: 50%; }
+  :where(.pm-color-hue, .pm-color-alpha)::-moz-range-thumb { border-radius: 50%; }
+  :where(.pm-color-hue, .pm-color-alpha)::-webkit-slider-thumb { border-radius: 50%; }
+  :where(.pm-window-bar)::before { border-radius: 50%; }
+  :where(.pm-day)[data-today]::after { border-radius: 50%; }
+  :where(.pm-carousel-dot)::before { border-radius: 50%; }
+  /* ---------- Control: tracks, thumbs, handles and the small buttons and tiles among controls take the control corner ---------- */
+  :where(.pm-progress, .pm-switch, .pm-file-progress, :where(.pm-nav-link:is([data-bar],
+    [data-rail])) :where(.pm-nav-icon), .pm-range-track, :where([data-sheet])::before,
+    :where(.pm-meter) :where(.pm-meter-track), :where(.pm-code) :where(.pm-code-switch), .pm-be-drop,
+    :where(.pm-compare) :where(.pm-compare-handle), :where(.pm-result) :where(.pm-result-icon),
+    :where(.pm-fab-dial) :where(.pm-fab-main), .pm-announce, .pm-ai-pending, .pm-zoom-bar, .pm-zoom-btn,
+    .pm-carousel-nav, .pm-carousel-pause, :where(.pm-dropzone) :where(.pm-dropzone-icon), .pm-notify-icon) { border-radius: var(--pm-radius-control); }
+  :where(.pm-slider, .pm-range-input)::-moz-range-thumb { border-radius: var(--pm-radius-control); }
+  :where(.pm-slider, .pm-range-input)::-webkit-slider-thumb { border-radius: var(--pm-radius-control); }
+  :where(.pm-progress)::-moz-progress-bar { border-radius: var(--pm-radius-control); }
+  :where(.pm-slider)::-moz-range-progress { border-radius: var(--pm-radius-control); }
+  :where(.pm-slider)::-moz-range-track { border-radius: var(--pm-radius-control); }
+  :where(.pm-progress)::-webkit-progress-value { border-radius: var(--pm-radius-control); }
+  :where(.pm-slider)::-webkit-slider-runnable-track { border-radius: var(--pm-radius-control); }
+  /* Inside a control, a part takes the control's corner less the space around it (concentric corners). */
+  :where(.pm-switch)::before { border-radius: max(0px, calc(var(--pm-radius-control) - var(--_pad))); }
+  :is(:where(.pm-code) :where(.pm-code-switch)) > :where(button) { border-radius: max(0px, calc(var(--pm-radius-control) - var(--pm-space-0-5))); }
+
+  /* ---------- Type: the size of text, by its role (caption, small, body, lead, title) ---------- */
+  :where(:is(:where(.pm-be-doc) :where(pre)) :where(code),
+    :where(.pm-countdown):where([data-variant="inline"]) :where(.pm-countdown-label)) { font-size: inherit; }
+  :where(:where(.pm-result) :where(.pm-result-title)) { font-size: var(--pm-font-size-2xl); }
+  :where(:where(.pm-countdown) :where(.pm-countdown-value)) { font-size: var(--pm-font-size-3xl); }
+  :where(:where(.pm-search-trigger[data-size="xl"]), :where(.pm-empty-state) :where(.pm-empty-state-title),
+    :is(:where(.pm-scheduler) :where(.pm-scheduler-day-head)) > :where(h3 b), :where(.pm-editor-area) :where(h3),
+    :where(.pm-be-doc) :where(h4), :where(.pm-hero-copy) > :where(.pm-lead), :where(.pm-facts) :where(strong),
+    .pm-wizard-title) { font-size: var(--pm-font-size-lg); }
+  :where(.pm-input, .pm-select)[data-size="xl"] { font-size: var(--pm-font-size-lg); }
+  :where(:where(.pm-search-trigger[data-size="lg"]), :where(.pm-pagination[data-size="lg"]),
+    :where(.pm-pin[data-size="sm"]) :where(.pm-pin-cell), :where(.pm-menu[data-sheet]) :where([role^="menuitem"],
+    .pm-menu-item), :where([data-sheet]) :where(.pm-nav-link),
+    :where(.pm-listbox-popup[data-sheet]) :where(.pm-option),
+    :where(.pm-listbox-popup[data-sheet]) > :where(.pm-listbox-title), :where(.pm-tour-card) :where(.pm-tour-title),
+    :where(.pm-scheduler) :where(.pm-scheduler-title), .pm-be-doc, .pm-app-bar-title,
+    :where(.pm-phone):where([data-size="xl"]) :where(.pm-phone-country),
+    :where(.pm-consent) :where(.pm-consent-title), .pm-logo, .pm-notify-title, .pm-notify-icon) { font-size: var(--pm-font-size-md); }
+  :where(.pm-art):where([data-size="xs"]) { font-size: var(--pm-font-size-md); }
+  :where(.pm-input, .pm-select, .pm-toggle)[data-size="lg"] { font-size: var(--pm-font-size-md); }
+  :where(:where(.pm-card) :where(.pm-card-description), .pm-alert, .pm-table,
+    :where(fieldset.pm-field) > :where(legend), :where(.pm-input-group) > :where([data-slot="start"],
+    [data-slot="end"]), .pm-check-label, :where(.pm-dialog, .pm-drawer) :where(.pm-dialog-description),
+    :where(.pm-popover.pm-mega) :where(.pm-mega-group a),
+    :where(.pm-empty-state) :where(.pm-empty-state-description), :where(.pm-stat) :where(.pm-stat-label),
+    :where(.pm-stat) :where(.pm-stat-footer), :where(.pm-timeline-item) :where(.pm-timeline-content), .pm-breadcrumb,
+    .pm-pagination, :where(.pm-step) :where(.pm-step-marker), :where(.pm-step) :where(.pm-step-label),
+    :where(.pm-segmented[data-size="sm"]), .pm-tree, .pm-dropzone, .pm-file, .pm-listbox-empty, .pm-calendar,
+    .pm-data-table-bar, .pm-dt-alert, .pm-dt-pop, .pm-list-desc, .pm-nav, .pm-range-label, .pm-range-value,
+    .pm-chart, .pm-banner, .pm-dl, .pm-meter, :where(.pm-score) > :where(.pm-score-label),
+    :where(.pm-code) :where(pre), :where(.pm-vlist) :where(.pm-vlist-row), :where(.pm-vlist) :where(.pm-vlist-empty),
+    :where(.pm-tour-card) :where(.pm-tour-text), :where(.pm-transfer) :where(.pm-transfer-head), .pm-editor-area,
+    :where(.pm-be-doc) :where(pre), :is(:where(.pm-be-doc) :where(figure)) :where(figcaption),
+    :where(.pm-be-doc) :where(table), .pm-message, .pm-composer, .pm-form-summary, .pm-bulk-count, .pm-status,
+    :where(.pm-result) :where(.pm-result-code),
+    :where(.pm-collapsible[data-preview]) :where(.pm-collapsible-trigger), .pm-consent,
+    :where(.pm-kanban) :where(.pm-kanban-heading), .pm-kanban-card, :where(.pm-site-nav) :where(a),
+    .pm-announce, .pm-shell-command, .pm-toc, :where(.pm-stats) :where(dt),
+    :where(.pm-quote) :where(figcaption), .pm-site-footer, :where(:root[data-busy]:not([data-busy=""]))::after,
+    :where(.pm-ai-figure > figcaption), .pm-notify-item-title, .pm-notify-body,
+    .pm-crop-zoom) { font-size: var(--pm-font-size-sm); }
+  :where(:where(.pm-dialog, .pm-drawer) :where(h1, h2, .pm-dialog-title), .pm-pin-cell,
+    :where(.pm-editor-area) :where(h2), :where(.pm-be-doc) :where(h3), :where(.pm-nav-link:is([data-bar], [data-rail])) :where(.pm-nav-icon)) { font-size: var(--pm-font-size-xl); }
+  :where(:where(.pm-search-trigger[data-size="xs"]), .pm-badge, :where(.pm-table) :where(th),
+    :where(.pm-field) :where(.pm-hint), :where(.pm-field) :where(.pm-error), .pm-input-counter, .pm-hint,
+    .pm-tab-count, :is(:where(.pm-menu) :where([role^="menuitem"], .pm-menu-item)) > :where(kbd, .pm-shortcut),
+    :where(.pm-popover.pm-mega) :where(.pm-mega-title),
+    :is(:where(.pm-popover.pm-mega) :where(.pm-mega-group a)) > :where(small),
+    :where(.pm-menu) :where(.pm-menu-label), .pm-kbd, .pm-separator, :where(.pm-tag[data-size="sm"]),
+    :where(.pm-timeline-item) :where(time, .pm-timeline-time), :where(.pm-pagination[data-size="sm"]),
+    :where(.pm-file) :where(.pm-file-meta), :where(.pm-option) :where(.pm-option-hint), .pm-listbox-group,
+    :where(.pm-calendar-grid th), .pm-command-description, .pm-command-group, .pm-command-meta, .pm-command-foot,
+    .pm-dt-group-count, .pm-dt-group-agg, .pm-dt-count, .pm-nav-count, .pm-chart-legend, .pm-chart-tip,
+    :where(.pm-image) :where(.pm-image-fallback), :where(.pm-code) :where(.pm-code-label),
+    :where(.pm-qr) :where(figcaption), :where(.pm-qr) :where(.pm-qr-error),
+    :where(.pm-signature) :where(.pm-signature-hint), :where(.pm-tour-card) :where(.pm-tour-count), .pm-picker-count,
+    :where(.pm-transfer) :where(.pm-transfer-count),
+    :is(:where(.pm-scheduler) :where(.pm-scheduler-day-head)) > :where(h3),
+    :where(.pm-scheduler) :where(.pm-scheduler-times > span),
+    :is(:where(.pm-scheduler) :where(.pm-scheduler-month)) > :where(.pm-scheduler-weekday),
+    :where(.pm-scheduler) :where(.pm-scheduler-more), :where(.pm-scheduler) :where(.pm-scheduler-empty),
+    :is(:where(.pm-be-doc) :where(pre)):where([data-lang])::after, .pm-be-foot, .pm-chat-day,
+    :where(.pm-message) :where(.pm-message-meta), :where(.pm-message) :where(.pm-message-status),
+    :where(.pm-countdown) :where(.pm-countdown-label), .pm-check-desc,
+    :where(.pm-marquee-view) :where(.pm-marquee-toggle), :where(.pm-compare) :where(.pm-compare-tag),
+    :where(.pm-phone):where([data-size="xs"]) :where(.pm-phone-country),
+    :where(.pm-consent) :where(.pm-consent-item p), :where(.pm-kanban) :where(.pm-kanban-count),
+    :where(.pm-kanban) :where(.pm-kanban-empty), :where(.pm-kanban-card) :where(.pm-kanban-text),
+    :where(.pm-kanban-card) :where(.pm-kanban-meta), .pm-window-bar,
+    :is(:where(.pm-toc) :where(a)):where([data-level="3"]), .pm-wizard-count, .pm-notify-day, .pm-notify-time,
+    .pm-crop-hint, .pm-zoom-bar, .pm-nav-filter-status, .pm-dt-level, :where(.pm-nav-link:is([data-bar], [data-rail])), :where(.pm-nav-link:is([data-bar], [data-rail])) :where(.pm-nav-end)) { font-size: var(--pm-font-size-xs); }
+  :where(.pm-status):where([data-size="sm"]) { font-size: var(--pm-font-size-xs); }
+  :where(.pm-input, .pm-select)[data-size="xs"] { font-size: var(--pm-font-size-xs); }
+  @container pm-table (width < 36rem) { :where(:is(:where(.pm-table-wrap) :where(.pm-table)) :where(td[data-label])::before) { font-size: var(--pm-font-size-xs); } }
+  :where(:where(.pm-be-doc) :where(mark)) { border-radius: var(--pm-radius-chip); }
+  :where(:where(.pm-chart) :where(text)) { font-size: var(--pm-font-size-xs); }
+  :where(:where(.pm-chart) :where(.pm-chart-total)) { font-size: var(--pm-font-size-xl); }
+  :where(:where(.pm-command) :where(.pm-option)) { min-block-size: var(--pm-control-height-md); }
+  :where(:where(.pm-compare) :where(.pm-compare-handle)) { block-size: var(--pm-control-height-md); }
+  :where(:where(.pm-editor-toolbar) > :where(button)) { min-block-size: var(--pm-control-height-sm); }
+  @media (pointer: coarse) { :where(:where(.pm-editor-toolbar) > :where(button)) { min-block-size: var(--pm-control-height-md); } }
+  :where(:where(.pm-empty-state) :where(.pm-empty-state-icon)) { border-radius: var(--pm-radius-surface); }
+  :where(:where(.pm-empty-state) :where(.pm-empty-state-icon)) { font-size: var(--pm-font-size-xl); }
+  :where(:where(.pm-dropzone) :where(.pm-dropzone-icon)) { font-size: var(--pm-font-size-lg); }
+  :where(:where(.pm-kanban) :where(.pm-kanban-head)) { min-block-size: var(--pm-control-height-sm); }
+  :where(:where(.pm-kanban-card) :where(.pm-kanban-avatar)) { font-size: var(--pm-font-size-xs); }
+  :where(:where(.pm-marquee-view) :where(.pm-marquee-toggle)) { min-block-size: var(--pm-control-height-sm); }
+  :where(:where(.pm-tree-panel) :where(.pm-tree-box)) { border-radius: var(--pm-radius-chip); }
+  :where(:where(.pm-menu) :where(.pm-menu-note)) { font-size: var(--pm-font-size-xs); }
+  :where(.pm-art):where([data-size="sm"]) { border-radius: var(--pm-radius-surface); }
+  :where(.pm-art):where([data-size="sm"]) { font-size: var(--pm-font-size-xl); }
+  :where(.pm-art):where([data-size="xs"]) { border-radius: var(--pm-radius-control); }
+  :where(:where(.pm-result) :where(.pm-result-icon)) { font-size: var(--pm-font-size-3xl); }
+  :where(:where(.pm-time-col) :where([role="option"])) { min-block-size: var(--pm-control-height-sm); }
+  :where(:where(.pm-timeline-item) :where(.pm-timeline-dot)) { font-size: var(--pm-font-size-sm); }
+}

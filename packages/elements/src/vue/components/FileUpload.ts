@@ -12,6 +12,7 @@ export const FileUpload = /* @__PURE__ */ defineComponent({
   name: 'PmFileUpload',
   inheritAttrs: false,
   props: {
+    transition: { type: String as PropType<'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'>, default: undefined },
     name: { type: String as PropType<string>, default: undefined },
     label: { type: String as PropType<string>, default: undefined },
     hint: { type: String as PropType<string>, default: undefined },

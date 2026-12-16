@@ -48,10 +48,12 @@ describe('noFlashScript', () => {
       new Function('document', 'localStorage', noFlashScript)({ documentElement: root }, { getItem: () => JSON.stringify(stored) });
       return root.__pmAuthored;
     };
-    expect(run2({ mobile: 'web', tune: { '--pm-shadow-depth': '1.5' } }, '', '0.4')).toEqual({ mobile: '', tune: { '--pm-shadow-depth': '0.4' } });
-    expect(run2({ mobile: 'native', tune: { '--pm-shadow-depth': '1.5' } }, null, '')).toEqual({ mobile: null, tune: { '--pm-shadow-depth': '' } });
+    expect(run2({ mobile: 'web', tune: { '--pm-shadow-depth': '1.5' } }, '', '0.4')).toEqual({ mobile: '', tune: { '--pm-shadow-depth': '0.4' }, prefs: {} });
+    expect(run2({ mobile: 'native', tune: { '--pm-shadow-depth': '1.5' } }, null, '')).toEqual({ mobile: null, tune: { '--pm-shadow-depth': '' }, prefs: {} });
     // Nothing saved goes over nothing: the controller reads the page itself.
-    expect(run2({ mode: 'dark' }, '', '0.4')).toEqual({ tune: {} });
+    expect(run2({ mode: 'dark' }, '', '0.4')).toEqual({ tune: {}, prefs: {} });
+    // A saved preference over one the page has (data-motion="reduced" here): the page's is kept for a reset.
+    expect(run2({ motion: 'full' }, 'reduced', '')).toEqual({ tune: {}, prefs: { 'data-motion': 'reduced' } });
   });
 
   test('ignores values that are not simple tokens', () => {

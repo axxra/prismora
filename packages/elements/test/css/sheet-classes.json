@@ -1,0 +1,833 @@
+{
+ "ref": "36a0806b",
+ "sheets": {
+  "accordion": {
+   "pm-accordion": "own",
+   "pm-accordion-item": "own"
+  },
+  "ai-response": {
+   "pm-ai-figure": "own",
+   "pm-ai-pending": "own",
+   "pm-ai-response": "own",
+   "pm-ai-tasks": "part",
+   "pm-ai-ui": "own",
+   "pm-prose": "part",
+   "pm-scroll-x": "part"
+  },
+  "alert": {
+   "pm-alert": "own",
+   "pm-alert-actions": "part",
+   "pm-alert-body": "part",
+   "pm-alert-icon": "part",
+   "pm-alert-title": "part"
+  },
+  "app-bar": {
+   "pm-app-bar": "own",
+   "pm-app-bar-btn": "own",
+   "pm-app-bar-search": "own",
+   "pm-app-bar-space": "own",
+   "pm-app-bar-title": "own"
+  },
+  "app": {
+   "pm-app": "own",
+   "pm-app-bar": "part",
+   "pm-app-content": "own",
+   "pm-app-detail": "own",
+   "pm-app-full": "part",
+   "pm-app-main": "own",
+   "pm-app-menu": "own",
+   "pm-app-search": "own",
+   "pm-app-search-text": "own",
+   "pm-app-side": "own",
+   "pm-app-side-footer": "own",
+   "pm-brand": "part",
+   "pm-brand-name": "part",
+   "pm-breadcrumb": "part",
+   "pm-spacer": "part",
+   "pm-tab-bar-only": "own",
+   "pm-workspace": "own",
+   "pm-workspace-chevron": "own",
+   "pm-workspace-menu": "named",
+   "pm-workspace-name": "own"
+  },
+  "avatar": {
+   "pm-avatar": "own",
+   "pm-avatar-group": "own"
+  },
+  "badge": {
+   "pm-badge": "own",
+   "pm-badge-dot": "part"
+  },
+  "banner": {
+   "pm-banner": "own",
+   "pm-banner-actions": "part",
+   "pm-banner-body": "part",
+   "pm-banner-close": "part",
+   "pm-banner-icon": "part"
+  },
+  "block-editor": {
+   "pm-be": "own",
+   "pm-be-ask": "own",
+   "pm-be-ask-form": "own",
+   "pm-be-ask-row": "own",
+   "pm-be-bubble": "own",
+   "pm-be-caret": "own",
+   "pm-be-doc": "own",
+   "pm-be-drop": "own",
+   "pm-be-foot": "own",
+   "pm-be-handle": "own",
+   "pm-be-menu": "own",
+   "pm-be-sep": "own",
+   "pm-be-tool": "own",
+   "pm-be-toolbar": "own",
+   "pm-be-type": "own",
+   "pm-block-editor": "own",
+   "pm-input": "part",
+   "pm-listbox": "part",
+   "pm-option": "part",
+   "pm-option-check": "part",
+   "pm-option-lead": "part"
+  },
+  "breadcrumb": {
+   "pm-breadcrumb": "own",
+   "pm-breadcrumb-link": "own",
+   "pm-breadcrumb-more": "own"
+  },
+  "bulk-bar": {
+   "pm-bulk-actions": "own",
+   "pm-bulk-bar": "own",
+   "pm-bulk-count": "own"
+  },
+  "button": {
+   "pm-button": "own",
+   "pm-button-group": "own"
+  },
+  "calendar": {
+   "pm-calendar": "own",
+   "pm-calendar-cell": "own",
+   "pm-calendar-grid": "own",
+   "pm-calendar-head": "own",
+   "pm-calendar-picker": "own",
+   "pm-calendar-title": "own",
+   "pm-day": "own"
+  },
+  "card": {
+   "pm-card": "own",
+   "pm-card-body": "part",
+   "pm-card-description": "part",
+   "pm-card-link": "own",
+   "pm-card-media": "part",
+   "pm-card-title": "part"
+  },
+  "carousel": {
+   "pm-carousel": "own",
+   "pm-carousel-bar": "own",
+   "pm-carousel-dot": "own",
+   "pm-carousel-dots": "own",
+   "pm-carousel-nav": "own",
+   "pm-carousel-pause": "own",
+   "pm-carousel-track": "own"
+  },
+  "chart": {
+   "pm-chart": "own",
+   "pm-chart-area": "part",
+   "pm-chart-caption": "part",
+   "pm-chart-cell": "part",
+   "pm-chart-dot": "part",
+   "pm-chart-empty": "part",
+   "pm-chart-gauge": "part",
+   "pm-chart-grid": "part",
+   "pm-chart-groove": "part",
+   "pm-chart-guide": "part",
+   "pm-chart-legend": "own",
+   "pm-chart-line": "part",
+   "pm-chart-lit": "part",
+   "pm-chart-loading": "part",
+   "pm-chart-mark": "part",
+   "pm-chart-marks": "part",
+   "pm-chart-plot": "part",
+   "pm-chart-point": "part",
+   "pm-chart-ring": "part",
+   "pm-chart-ring-value": "part",
+   "pm-chart-scale": "own",
+   "pm-chart-shade": "part",
+   "pm-chart-slice": "part",
+   "pm-chart-swatch": "own",
+   "pm-chart-tip": "own",
+   "pm-chart-tip-row": "part",
+   "pm-chart-tip-title": "part",
+   "pm-chart-total": "part",
+   "pm-chart-track": "part",
+   "pm-chart-tracks": "part",
+   "pm-chart-zero": "part",
+   "pm-sparkline": "own",
+   "pm-sparkline-area": "part",
+   "pm-sparkline-bar": "part",
+   "pm-sparkline-line": "part"
+  },
+  "chat": {
+   "pm-chat": "own",
+   "pm-chat-day": "own",
+   "pm-chat-latest": "own",
+   "pm-composer": "own",
+   "pm-composer-end": "part",
+   "pm-composer-start": "part",
+   "pm-composer-top": "part",
+   "pm-message": "own",
+   "pm-message-actions": "part",
+   "pm-message-avatar": "part",
+   "pm-message-bubble": "part",
+   "pm-message-caret": "own",
+   "pm-message-meta": "part",
+   "pm-message-status": "part",
+   "pm-message-typing": "own"
+  },
+  "checkbox": {
+   "pm-check-label": "own",
+   "pm-checkbox": "own",
+   "pm-hint": "own",
+   "pm-radio": "own",
+   "pm-switch": "own"
+  },
+  "collapsible": {
+   "pm-collapsible": "own",
+   "pm-collapsible-body": "part",
+   "pm-collapsible-chevron": "part",
+   "pm-collapsible-inner": "part",
+   "pm-collapsible-trigger": "own"
+  },
+  "color-picker": {
+   "pm-color-alpha": "own",
+   "pm-color-area": "own",
+   "pm-color-area-thumb": "own",
+   "pm-color-hue": "own",
+   "pm-color-panel": "own",
+   "pm-color-preview": "own",
+   "pm-color-sliders": "own",
+   "pm-color-swatch": "own",
+   "pm-color-swatches": "own",
+   "pm-color-tracks": "own"
+  },
+  "combobox": {
+   "pm-combobox": "own",
+   "pm-combobox-clear": "own",
+   "pm-combobox-icon": "own",
+   "pm-tag": "part"
+  },
+  "command": {
+   "pm-command": "own",
+   "pm-command-description": "own",
+   "pm-command-foot": "own",
+   "pm-command-search": "own",
+   "pm-command-text": "own",
+   "pm-listbox": "part",
+   "pm-option": "part"
+  },
+  "compare": {
+   "pm-compare": "own",
+   "pm-compare-before": "part",
+   "pm-compare-handle": "part",
+   "pm-compare-layer": "part",
+   "pm-compare-line": "part",
+   "pm-compare-range": "part",
+   "pm-compare-tag": "part"
+  },
+  "cookie-consent": {
+   "pm-button": "part",
+   "pm-consent": "own",
+   "pm-consent-actions": "part",
+   "pm-consent-head": "part",
+   "pm-consent-item": "part",
+   "pm-consent-list": "part",
+   "pm-consent-text": "part",
+   "pm-consent-title": "part",
+   "pm-switch": "part"
+  },
+  "crop": {
+   "pm-crop": "own",
+   "pm-crop-frame": "own",
+   "pm-crop-grid": "own",
+   "pm-crop-hint": "own",
+   "pm-crop-img": "own",
+   "pm-crop-stage": "own",
+   "pm-crop-zoom": "own",
+   "pm-file-crop": "own"
+  },
+  "data-table": {
+   "pm-data-table": "own",
+   "pm-data-table-bar": "own",
+   "pm-dt-alert": "own",
+   "pm-dt-bar-end": "own",
+   "pm-dt-bar-start": "own",
+   "pm-dt-btn": "own",
+   "pm-dt-btn-label": "part",
+   "pm-dt-check": "own",
+   "pm-dt-colmenu": "own",
+   "pm-dt-count": "own",
+   "pm-dt-detail": "part",
+   "pm-dt-detail-body": "own",
+   "pm-dt-editor": "own",
+   "pm-dt-expand": "own",
+   "pm-dt-expand-cell": "part",
+   "pm-dt-filters": "part",
+   "pm-dt-group": "part",
+   "pm-dt-group-agg": "own",
+   "pm-dt-group-count": "own",
+   "pm-dt-group-head": "own",
+   "pm-dt-group-inner": "own",
+   "pm-dt-group-label": "own",
+   "pm-dt-group-toggle": "own",
+   "pm-dt-hit": "part",
+   "pm-dt-icon": "own",
+   "pm-dt-input": "own",
+   "pm-dt-label": "part",
+   "pm-dt-level": "own",
+   "pm-dt-menuitem": "own",
+   "pm-dt-pagesize": "own",
+   "pm-dt-picker": "own",
+   "pm-dt-pinmark": "own",
+   "pm-dt-pinned": "part",
+   "pm-dt-pop": "own",
+   "pm-dt-progress": "own",
+   "pm-dt-resizer": "own",
+   "pm-dt-search": "own",
+   "pm-dt-select": "own",
+   "pm-dt-select-text": "part",
+   "pm-dt-th": "own",
+   "pm-dt-tools": "own",
+   "pm-select-cell": "part",
+   "pm-sort": "part",
+   "pm-table": "part",
+   "pm-table-scroll": "named"
+  },
+  "description-list": {
+   "pm-dl": "own",
+   "pm-dl-item": "own",
+   "pm-dl-label": "own",
+   "pm-dl-value": "own"
+  },
+  "dialog": {
+   "pm-dialog": "own",
+   "pm-dialog-body": "part",
+   "pm-dialog-close": "part",
+   "pm-dialog-description": "part",
+   "pm-dialog-title": "part",
+   "pm-drawer": "own"
+  },
+  "drawer": {
+   "pm-drawer": "own"
+  },
+  "editor": {
+   "pm-editor": "own",
+   "pm-editor-area": "own",
+   "pm-editor-box": "own",
+   "pm-editor-link": "own",
+   "pm-editor-sep": "part",
+   "pm-editor-toolbar": "own"
+  },
+  "empty-state": {
+   "pm-empty-state": "own",
+   "pm-empty-state-actions": "part",
+   "pm-empty-state-description": "part",
+   "pm-empty-state-icon": "part",
+   "pm-empty-state-title": "part"
+  },
+  "extras": {
+   "pm-code": "own",
+   "pm-code-bar": "part",
+   "pm-code-btn": "own",
+   "pm-code-label": "part",
+   "pm-code-line": "part",
+   "pm-code-more": "part",
+   "pm-qr": "own",
+   "pm-qr-error": "part",
+   "pm-signature": "own",
+   "pm-signature-clear": "part",
+   "pm-signature-hint": "part",
+   "pm-signature-line": "part",
+   "pm-tour-card": "own",
+   "pm-tour-count": "part",
+   "pm-tour-foot": "part",
+   "pm-tour-ring": "own",
+   "pm-tour-text": "part",
+   "pm-tour-title": "part",
+   "pm-vlist": "own",
+   "pm-vlist-empty": "part",
+   "pm-vlist-row": "part",
+   "pm-vlist-space": "part"
+  },
+  "fab": {
+   "pm-fab-actions": "part",
+   "pm-fab-dial": "own",
+   "pm-fab-icon": "part",
+   "pm-fab-main": "part"
+  },
+  "field": {
+   "pm-error": "own",
+   "pm-field": "own",
+   "pm-hint": "part",
+   "pm-label": "own"
+  },
+  "file-upload": {
+   "pm-dropzone": "own",
+   "pm-dropzone-icon": "part",
+   "pm-file": "own",
+   "pm-file-error": "own",
+   "pm-file-list": "own",
+   "pm-file-meta": "part",
+   "pm-file-name": "part",
+   "pm-file-progress": "own",
+   "pm-file-thumb": "part"
+  },
+  "filter-bar": {
+   "pm-filter-bar": "own",
+   "pm-filter-clear": "own",
+   "pm-filter-end": "own",
+   "pm-filter-field": "own",
+   "pm-filter-group": "own",
+   "pm-filter-search": "part",
+   "pm-input": "part"
+  },
+  "helpers": {
+   "pm-back-to-top": "own",
+   "pm-check-desc": "own",
+   "pm-check-label": "own",
+   "pm-check-text": "own",
+   "pm-choice-grid": "own",
+   "pm-countdown": "own",
+   "pm-countdown-label": "part",
+   "pm-countdown-unit": "part",
+   "pm-countdown-value": "part",
+   "pm-details": "own",
+   "pm-fab": "own",
+   "pm-form-summary": "own",
+   "pm-format-number": "own",
+   "pm-marquee": "own",
+   "pm-marquee-track": "part",
+   "pm-sticky": "own",
+   "pm-sticky-inner": "own"
+  },
+  "icon": {
+   "pm-icon": "own"
+  },
+  "image": {
+   "pm-aspect": "own",
+   "pm-image": "own",
+   "pm-image-fallback": "part",
+   "pm-image-zoom": "part",
+   "pm-lightbox": "own",
+   "pm-lightbox-close": "part"
+  },
+  "indicator": {
+   "pm-app-bar-btn": "named",
+   "pm-avatar": "named",
+   "pm-button": "named",
+   "pm-indicator": "own",
+   "pm-indicator-badge": "own"
+  },
+  "input": {
+   "pm-input": "own",
+   "pm-input-action": "own",
+   "pm-input-actions": "part",
+   "pm-input-counter": "own",
+   "pm-input-group": "own",
+   "pm-select": "own"
+  },
+  "kanban": {
+   "pm-kanban": "own",
+   "pm-kanban-add": "own",
+   "pm-kanban-avatar": "part",
+   "pm-kanban-card": "own",
+   "pm-kanban-column": "part",
+   "pm-kanban-count": "part",
+   "pm-kanban-dot": "part",
+   "pm-kanban-drop": "part",
+   "pm-kanban-empty": "part",
+   "pm-kanban-foot": "part",
+   "pm-kanban-ghost": "own",
+   "pm-kanban-head": "part",
+   "pm-kanban-heading": "part",
+   "pm-kanban-list": "part",
+   "pm-kanban-meta": "part",
+   "pm-kanban-tags": "part",
+   "pm-kanban-text": "part",
+   "pm-kanban-title": "part"
+  },
+  "kbd": {
+   "pm-kbd": "own"
+  },
+  "list": {
+   "pm-list": "own",
+   "pm-list-actions": "own",
+   "pm-list-body": "own",
+   "pm-list-desc": "own",
+   "pm-list-end": "own",
+   "pm-list-heading": "own",
+   "pm-list-item": "own",
+   "pm-list-main": "own",
+   "pm-list-start": "own",
+   "pm-list-swipe": "own"
+  },
+  "listbox": {
+   "pm-listbox": "own",
+   "pm-listbox-empty": "own",
+   "pm-listbox-group": "own",
+   "pm-listbox-popup": "own",
+   "pm-listbox-retry": "own",
+   "pm-listbox-search": "own",
+   "pm-listbox-title": "own",
+   "pm-option": "own",
+   "pm-option-check": "part",
+   "pm-option-hint": "part",
+   "pm-option-label": "part",
+   "pm-option-lead": "part",
+   "pm-picker-panel": "own"
+  },
+  "marquee": {
+   "pm-marquee-inner": "part",
+   "pm-marquee-toggle": "own",
+   "pm-marquee-track": "part",
+   "pm-marquee-view": "own"
+  },
+  "meter": {
+   "pm-meter": "own",
+   "pm-meter-fill": "part",
+   "pm-meter-head": "part",
+   "pm-meter-track": "part",
+   "pm-meter-value": "part"
+  },
+  "nav": {
+   "pm-nav": "own",
+   "pm-nav-chevron": "own",
+   "pm-nav-children": "own",
+   "pm-nav-count": "own",
+   "pm-nav-end": "own",
+   "pm-nav-flyout": "own",
+   "pm-nav-group": "own",
+   "pm-nav-heading": "own",
+   "pm-nav-icon": "own",
+   "pm-nav-item": "own",
+   "pm-nav-label": "own",
+   "pm-nav-link": "own",
+   "pm-nav-list": "part"
+  },
+  "notification-center": {
+   "pm-empty-state": "part",
+   "pm-notify": "own",
+   "pm-notify-body": "own",
+   "pm-notify-day": "own",
+   "pm-notify-dot": "own",
+   "pm-notify-hit": "own",
+   "pm-notify-icon": "own",
+   "pm-notify-item": "named",
+   "pm-notify-item-title": "own",
+   "pm-notify-list": "own",
+   "pm-notify-text": "own",
+   "pm-notify-time": "own",
+   "pm-notify-title": "own",
+   "pm-popover-body": "part"
+  },
+  "number-input": {
+   "pm-input": "part",
+   "pm-number": "own",
+   "pm-number-step": "own"
+  },
+  "overlay": {
+   "pm-dialog": "own",
+   "pm-drawer": "own",
+   "pm-menu": "own",
+   "pm-popover": "own",
+   "pm-toast": "own",
+   "pm-tooltip": "own"
+  },
+  "pagination": {
+   "pm-page": "own",
+   "pm-page-btn": "own",
+   "pm-page-compact": "own",
+   "pm-page-gap": "own",
+   "pm-page-status": "own",
+   "pm-pagination": "own"
+  },
+  "phone-input": {
+   "pm-input": "part",
+   "pm-phone": "own",
+   "pm-phone-country": "own",
+   "pm-phone-flag": "part",
+   "pm-phone-select": "own"
+  },
+  "pickers": {
+   "pm-button": "part",
+   "pm-cascader-panel": "own",
+   "pm-listbox": "part",
+   "pm-option": "own",
+   "pm-picker-count": "own",
+   "pm-picker-trigger": "own",
+   "pm-picker-value": "part",
+   "pm-transfer": "own",
+   "pm-transfer-actions": "part",
+   "pm-transfer-count": "part",
+   "pm-transfer-head": "part",
+   "pm-transfer-pane": "part",
+   "pm-transfer-search": "part",
+   "pm-transfer-wrap": "own",
+   "pm-tree-box": "own",
+   "pm-tree-panel": "own",
+   "pm-tree-search": "part",
+   "pm-tree-twist": "own"
+  },
+  "pin-input": {
+   "pm-pin": "own",
+   "pm-pin-cell": "own",
+   "pm-pin-sep": "own"
+  },
+  "popover": {
+   "pm-mega": "own",
+   "pm-mega-group": "own",
+   "pm-mega-title": "part",
+   "pm-menu": "own",
+   "pm-menu-item": "own",
+   "pm-menu-label": "part",
+   "pm-menubar": "own",
+   "pm-popover": "own",
+   "pm-popover-body": "own",
+   "pm-shortcut": "part",
+   "pm-tooltip": "own"
+  },
+  "progress": {
+   "pm-progress": "own"
+  },
+  "pull-refresh": {
+   "pm-pull": "own",
+   "pm-pull-arrow": "own",
+   "pm-pull-content": "own",
+   "pm-pull-indicator": "own",
+   "pm-pull-spin": "own"
+  },
+  "range-slider": {
+   "pm-range": "own",
+   "pm-range-fill": "own",
+   "pm-range-head": "own",
+   "pm-range-input": "own",
+   "pm-range-label": "own",
+   "pm-range-track": "own",
+   "pm-range-value": "own"
+  },
+  "rating": {
+   "pm-rating": "own",
+   "pm-rating-star": "own"
+  },
+  "scheduler": {
+   "pm-scheduler": "own",
+   "pm-scheduler-add": "own",
+   "pm-scheduler-allday": "part",
+   "pm-scheduler-bar": "part",
+   "pm-scheduler-cell": "own",
+   "pm-scheduler-corner": "part",
+   "pm-scheduler-date": "own",
+   "pm-scheduler-day": "own",
+   "pm-scheduler-day-head": "part",
+   "pm-scheduler-empty": "part",
+   "pm-scheduler-event": "own",
+   "pm-scheduler-grid": "part",
+   "pm-scheduler-month": "part",
+   "pm-scheduler-more": "own",
+   "pm-scheduler-now": "part",
+   "pm-scheduler-scroll": "part",
+   "pm-scheduler-times": "part",
+   "pm-scheduler-title": "part",
+   "pm-scheduler-views": "own",
+   "pm-scheduler-weekday": "part"
+  },
+  "scroll-area": {
+   "pm-scroll-area": "own",
+   "pm-scroll-edge": "own",
+   "pm-scroll-frame": "own"
+  },
+  "segmented": {
+   "pm-segment": "own",
+   "pm-segmented": "own"
+  },
+  "select": {
+   "pm-select": "own"
+  },
+  "separator": {
+   "pm-separator": "own"
+  },
+  "sheet": {
+   "pm-listbox-popup": "own",
+   "pm-listbox-title": "part",
+   "pm-menu": "own",
+   "pm-menu-item": "part",
+   "pm-option": "part"
+  },
+  "site": {
+   "pm-art": "own",
+   "pm-auth": "own",
+   "pm-auth-aside": "own",
+   "pm-auth-main": "own",
+   "pm-brand": "part",
+   "pm-cta": "own",
+   "pm-display-corner": "own",
+   "pm-feature": "own",
+   "pm-feature-icon": "own",
+   "pm-hero": "own",
+   "pm-hero-media": "own",
+   "pm-lead": "part",
+   "pm-logo": "own",
+   "pm-measure": "part",
+   "pm-quote": "own",
+   "pm-site-actions": "own",
+   "pm-site-footer": "own",
+   "pm-site-footer-bottom": "own",
+   "pm-site-footer-cols": "own",
+   "pm-site-header": "own",
+   "pm-site-intro": "own",
+   "pm-site-menu": "own",
+   "pm-site-nav": "own",
+   "pm-site-section": "own",
+   "pm-site-wide": "own",
+   "pm-toc": "own",
+   "pm-window-bar": "own",
+   "pm-window-body": "own"
+  },
+  "skeleton": {
+   "pm-skeleton": "own"
+  },
+  "slider": {
+   "pm-slider": "own"
+  },
+  "sortable": {
+   "pm-sortable": "own",
+   "pm-sortable-item": "own"
+  },
+  "spinner": {
+   "pm-spinner": "own"
+  },
+  "splitter": {
+   "pm-splitter": "own",
+   "pm-splitter-bar": "own",
+   "pm-splitter-pane": "own"
+  },
+  "stat": {
+   "pm-stat": "own",
+   "pm-stat-delta": "part",
+   "pm-stat-footer": "part",
+   "pm-stat-label": "part",
+   "pm-stat-value": "part"
+  },
+  "status": {
+   "pm-result": "own",
+   "pm-result-actions": "part",
+   "pm-result-code": "part",
+   "pm-result-extra": "part",
+   "pm-result-icon": "part",
+   "pm-result-text": "part",
+   "pm-result-title": "part",
+   "pm-status": "own",
+   "pm-status-dot": "part"
+  },
+  "steps": {
+   "pm-step": "own",
+   "pm-step-description": "part",
+   "pm-step-hit": "part",
+   "pm-step-label": "part",
+   "pm-step-marker": "own",
+   "pm-step-text": "part",
+   "pm-steps": "own"
+  },
+  "surface": {
+   "pm-card": "own",
+   "pm-surface": "own",
+   "pm-surface-page": "own"
+  },
+  "switch": {
+   "pm-switch": "own"
+  },
+  "table": {
+   "pm-badge": "part",
+   "pm-sort": "own",
+   "pm-table": "own",
+   "pm-table-empty": "part",
+   "pm-table-scroll": "own",
+   "pm-table-wrap": "own",
+   "pm-tag": "part"
+  },
+  "tabs": {
+   "pm-tab": "own",
+   "pm-tab-close": "own",
+   "pm-tab-count": "own",
+   "pm-tablist": "own",
+   "pm-tabpanel": "own",
+   "pm-tabs": "own"
+  },
+  "tag": {
+   "pm-tag": "own",
+   "pm-tag-label": "part",
+   "pm-tag-remove": "own"
+  },
+  "time-picker": {
+   "pm-time-col": "own",
+   "pm-time-cols": "own"
+  },
+  "timeline": {
+   "pm-timeline": "own",
+   "pm-timeline-body": "part",
+   "pm-timeline-content": "part",
+   "pm-timeline-dot": "part",
+   "pm-timeline-head": "part",
+   "pm-timeline-item": "own",
+   "pm-timeline-time": "part"
+  },
+  "toast": {
+   "pm-toast": "own",
+   "pm-toast-action": "part",
+   "pm-toast-body": "part",
+   "pm-toast-close": "part",
+   "pm-toast-icon": "part",
+   "pm-toast-spinner": "own",
+   "pm-toast-title": "part",
+   "pm-toaster": "own"
+  },
+  "toggle": {
+   "pm-toggle": "own",
+   "pm-toggle-group": "own"
+  },
+  "toolbar": {
+   "pm-toolbar": "own",
+   "pm-toolbar-spacer": "own"
+  },
+  "tooltip": {
+   "pm-tooltip": "own"
+  },
+  "tree": {
+   "pm-tree": "own",
+   "pm-tree-check": "own",
+   "pm-tree-group": "own",
+   "pm-tree-mark": "own",
+   "pm-tree-row": "own",
+   "pm-tree-spinner": "own",
+   "pm-tree-toggle": "own"
+  },
+  "typewriter": {
+   "pm-typewriter": "own",
+   "pm-typewriter-cursor": "part"
+  },
+  "wizard": {
+   "pm-button": "part",
+   "pm-wizard": "own",
+   "pm-wizard-body": "own",
+   "pm-wizard-count": "own",
+   "pm-wizard-footer": "own",
+   "pm-wizard-head": "own",
+   "pm-wizard-next": "part",
+   "pm-wizard-title": "own"
+  },
+  "zoom": {
+   "pm-zoom": "own",
+   "pm-zoom-bar": "own",
+   "pm-zoom-btn": "own",
+   "pm-zoom-content": "own",
+   "pm-zoom-level": "own"
+  }
+ }
+}

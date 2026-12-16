@@ -5,14 +5,16 @@ import { PmFieldElement, toList } from './field-element';
 import { ValueList } from '../value-list';
 import { enableSheetDrag } from '../sheet';
 import { attachBelow, hidePopup, showPopup } from '../floating';
+import { transitionSheet } from '../transition-sheet';
 import fieldCss from '../styles/field';
 import inputCss from '../styles/input';
 import listboxCss from '../styles/listbox';
 import pickersCss from '../styles/pickers';
 import sheetCss from '../styles/sheet';
+import type { TransitionName } from '../transition';
 
-export interface TreeOption { value: string; label: string; disabled?: boolean; children?: TreeOption[] }
-type Row = { option: TreeOption; depth: number; parent?: TreeOption };
+export interface TreeOption { value: string; label: string; disabled?: boolean | undefined; children?: TreeOption[] }
+type Row = { option: TreeOption; depth: number; parent?: TreeOption | undefined };
 
 const leaves = (o: TreeOption): string[] => (o.children?.length ? o.children.flatMap(leaves) : o.disabled ? [] : [o.value]);
 
@@ -28,17 +30,20 @@ export interface PmTreeSelectEvents { 'pm-change': { value: string; values: stri
  * @tag pm-tree-select
  * @fires pm-change - The selection changed. `detail.value` is `detail.values` joined with commas.
  * @example <pm-tree-select label="Folder" name="folder" options='[{"value":"docs","label":"Documents","children":[{"value":"inv","label":"Invoices"}]}]'></pm-tree-select>
+ * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How its tree opens and closes (default scale, from the field; a phone sheet slides up).
  */
 export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
   static override componentName = 'tree-select';
   static override shadowRootOptions = { ...PmFieldElement.shadowRootOptions, delegatesFocus: true };
-  static override styles = [...PmFieldElement.styles, fieldCss, inputCss, listboxCss, sheetCss, pickersCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
-  static override properties: PropertyDeclarations = {
+  static override styles = [...PmFieldElement.styles, transitionSheet, fieldCss, inputCss, listboxCss, sheetCss, pickersCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
+  static override properties: PropertyDeclarations = { transition: { reflect: true },
     options: { type: Array }, value: {}, multiple: { type: Boolean, reflect: true }, name: { reflect: true }, label: {}, placeholder: {},
     hint: {}, error: {}, size: { reflect: true }, required: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true },
     searchable: { type: Boolean }, expandAll: { type: Boolean, attribute: 'expand-all' }, hideLabel: { type: Boolean, attribute: 'hide-label' },
     _open: { state: true }, _expanded: { state: true }, _active: { state: true }, _query: { state: true },
   };
+  /** How its popup opens and closes: the `transition` attribute. */
+  declare transition?: TransitionName | undefined;
   /** Nested options: `{ value, label, children? }`. Values must be unique across all levels. */
   declare options: TreeOption[];
   /** The chosen value; with `multiple`, the ticked items (the ones without children) joined with commas. */
@@ -46,17 +51,17 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
   /** Allow several choices, with tick boxes. */
   declare multiple: boolean;
   /** Form field name: the value is submitted under it (one entry per ticked item with `multiple`). */
-  declare name?: string;
+  declare name?: string | undefined;
   /** Visible label (use `hide-label` to hide it visually). */
   declare label: string;
   /** Shown while nothing is chosen. */
   declare placeholder: string;
   /** Help text under the field. */
-  declare hint?: string;
+  declare hint?: string | undefined;
   /** Custom error message. Setting it marks the field invalid. */
-  declare error?: string;
+  declare error?: string | undefined;
   /** Field size. */
-  declare size?: 'sm' | 'md' | 'lg';
+  declare size?: 'sm' | 'md' | 'lg' | undefined;
   /** The form cannot be submitted until something is chosen. */
   declare required: boolean;
   /** Not interactive and not submitted. */
@@ -76,8 +81,8 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
     missingMessage: 'Please choose an option.', anchor: () => this.renderRoot.querySelector<HTMLElement>('button'),
   });
   /** The value when first connected (a move in the page is not a new default). */
-  #default?: string;
-  #detach?: () => void;
+  #default?: string | undefined;
+  #detach?: (() => void) | undefined;
 
   constructor() {
     super();

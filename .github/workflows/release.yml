@@ -38,14 +38,14 @@ jobs:
           bun-version-file: package.json
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24 # npm 11.5+ for trusted publishing
+          node-version-file: .node-version # 24 or later: npm 11.5+ for trusted publishing
           registry-url: https://registry.npmjs.org
       - run: bun install --frozen-lockfile
       - name: Every package has the version of the tag, and the changelog has its section
         run: bun tools/release-check.ts "$GITHUB_REF_NAME"
       - run: bun run build
       - run: bun run typecheck
-      - run: bun test packages
+      - run: bun run test
         env:
           PRISMORA_NODE: node
       - run: bun run pack

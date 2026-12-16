@@ -1,4 +1,5 @@
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { flip } from '../motion/index';
 import { repeat } from 'lit/directives/repeat.js';
 import { PmElement, defineElement, type Tone } from '../base';
 import badgeCss from '../styles/badge';
@@ -9,9 +10,9 @@ export interface KanbanColumn {
   id: string;
   title: string;
   /** Colour of the dot beside the title. */
-  tone?: Tone;
+  tone?: Tone | undefined;
   /** Work-in-progress limit: the count turns red above it. Cards can still be dropped. */
-  limit?: number;
+  limit?: number | undefined;
 }
 export interface KanbanItem {
   id: string;
@@ -19,14 +20,14 @@ export interface KanbanItem {
   column: string;
   title: string;
   /** A line or two under the title. */
-  text?: string;
+  text?: string | undefined;
   tags?: (string | { label: string; tone?: Tone })[];
   /** Name of the owner; shown as initials. */
-  assignee?: string;
+  assignee?: string | undefined;
   /** Short text at the foot: an amount, a date, a ticket number. */
-  meta?: string;
+  meta?: string | undefined;
   /** A coloured edge, e.g. `danger` for blocked. */
-  tone?: Tone;
+  tone?: Tone | undefined;
 }
 export interface KanbanMove {
   id: string;
@@ -77,22 +78,22 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
   /** The cards: `[{ id, column, title, text?, tags?, assignee?, meta?, tone? }]`. Their order is the order in each column. */
   declare items: KanbanItem[];
   /** Accessible name of the board, e.g. "Sales pipeline". */
-  declare label?: string;
+  declare label?: string | undefined;
   /** Show an add button in each column header. */
   declare addable: boolean;
   /** Cards cannot be moved (they can still be opened). */
   declare disabled: boolean;
   /** Text of a column without cards (default "No cards"). */
-  declare emptyText?: string;
+  declare emptyText?: string | undefined;
   /** Heading level of the column titles, 1 to 6 (default 3). */
-  declare headingLevel?: number;
+  declare headingLevel?: number | undefined;
   declare _drop: { id: string; column: string; index: number; size: number } | null;
   declare _grabbed: string | null;
   declare _say: string;
 
-  #press?: { id: string; x: number; y: number; dx: number; dy: number; el: HTMLElement; timer?: ReturnType<typeof setTimeout>; touch: boolean };
-  #ghost?: HTMLElement;
-  #before?: KanbanItem[];
+  #press?: { id: string; x: number; y: number; dx: number; dy: number; el: HTMLElement; timer?: ReturnType<typeof setTimeout>; touch: boolean } | undefined;
+  #ghost?: HTMLElement | undefined;
+  #before?: KanbanItem[] | undefined;
   #skipClick = false;
 
   constructor() {
@@ -135,7 +136,8 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
     if (from.column === to.column && from.index === to.index) { this.items = before; return false; }
     const detail: KanbanMove = { id, item: to.item, from: { column: from.column, index: from.index }, to: { column: to.column, index: to.index }, items };
     if (!this.emit('pm-move', detail)) { this.items = before; return false; }
-    this.items = items;
+    // The other cards glide to their new places (none where motion is reduced).
+    void flip(this.renderRoot.querySelectorAll('.pm-kanban-card'), () => { this.items = items; return this.updateComplete.then(() => undefined); });
     return true;
   }
 
@@ -193,7 +195,7 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
     const cards = [...best.querySelectorAll<HTMLElement>('.pm-kanban-card:not([data-source])')];
     let index = 0;
     for (const c of cards) { const r = c.getBoundingClientRect(); if (y > r.top + r.height / 2) index++; }
-    const column = best.dataset.column!;
+    const column = best.dataset['column']!;
     if (column !== this._drop.column || index !== this._drop.index) this._drop = { ...this._drop, column, index };
     // Near a side edge the board scrolls.
     const board = this.renderRoot.querySelector<HTMLElement>('.pm-kanban');
@@ -292,7 +294,7 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
   #focusOut = () => {
     setTimeout(() => {
       const active = (this.renderRoot as ShadowRoot).activeElement as HTMLElement | null;
-      if (this._grabbed && active?.dataset.id !== this._grabbed) this.#dropKey();
+      if (this._grabbed && active?.dataset['id'] !== this._grabbed) this.#dropKey();
     }, 0);
   };
   #click = (item: KanbanItem) => { if (!this.#skipClick && !this._grabbed) this.emit('pm-select', { id: item.id, item }); };

@@ -1,5 +1,7 @@
-import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { Presence, regionTime, type TransitionEvents, type TransitionName } from '../transition';
 import { PmElement, defineElement } from '../base';
+import { regionSheet, transitionSheet } from '../transition-sheet';
 import accordionCss from '../styles/accordion';
 
 /**
@@ -9,10 +11,15 @@ import accordionCss from '../styles/accordion';
  */
 export class PmAccordion extends PmElement {
   static override componentName = 'accordion';
-  static override styles = [...PmElement.styles, accordionCss, css`:host { display: block; }`];
-  static override properties: PropertyDeclarations = { single: { type: Boolean } };
+  static override styles = [...PmElement.styles, transitionSheet, regionSheet, accordionCss, css`:host { display: block; }`];
+  static override properties: PropertyDeclarations = { single: { type: Boolean }, transition: { reflect: true } };
   /** Only one item open at a time. */
   declare single: boolean;
+  /** How its items open and close, unless an item sets its own (see the Transitions docs); unset, they expand. */
+  declare transition?: TransitionName | undefined;
+  protected override updated(changed: PropertyValues<this>) {
+    if (changed.has('transition')) for (const item of this.querySelectorAll<PmAccordionItem>(':scope > pm-accordion-item')) item.requestUpdate();
+  }
   constructor() {
     super();
     this.single = false;
@@ -29,7 +36,7 @@ export class PmAccordion extends PmElement {
   }
 }
 
-export interface PmAccordionItemEvents { 'pm-toggle': { open: boolean } }
+export interface PmAccordionItemEvents extends TransitionEvents { 'pm-toggle': { open: boolean } }
 
 /**
  * Accordion item built on `<details>` (find-in-page and keyboard for free).
@@ -40,13 +47,31 @@ export interface PmAccordionItemEvents { 'pm-toggle': { open: boolean } }
  * @csspart summary - The row that opens and closes the item.
  * @csspart content - The content that opens.
  * @fires pm-toggle - The item opened or closed.
+ * @fires pm-open-start - It is opening (`detail.waitUntil(promise)` holds the end).
+ * @fires pm-open-end - It has opened and its transition has finished.
+ * @fires pm-close-start - It is closing: its content stays on screen while its exit runs.
+ * @fires pm-close-end - It has closed, after its exit transition.
  */
 export class PmAccordionItem extends PmElement<PmAccordionItemEvents> {
-  static override styles = [...PmElement.styles, accordionCss,
-    css`:host { display: block; } :host(:not(:last-child)) .pm-accordion-item { border-block-end: 1px solid var(--pm-color-border); }`,
+  static override styles = [...PmElement.styles, transitionSheet, regionSheet, accordionCss,
+    css`:host { display: block; } :host(:not(:last-child)) .pm-accordion-item { border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border); }`,
   ];
-  static override properties: PropertyDeclarations = { heading: {}, open: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true } };
+  static override properties: PropertyDeclarations = { heading: {}, open: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true }, transition: { reflect: true } };
   declare heading: string;
+  /**
+   * How it opens and closes: `expand` (unset: to its height), `none`, `fade`, `scale`, `slide-up`, `slide-down`,
+   * `slide-start`, `slide-end` (the height changes at once, the content moves) or `custom`. Unset, the accordion's.
+   */
+  declare transition?: TransitionName | undefined;
+  #drawnOpen: boolean | undefined;
+  protected override firstUpdated() { this.#drawnOpen = this.open; }
+  get #chosen(): TransitionName | undefined { return this.transition ?? this.closest('pm-accordion')?.transition; }
+  #presence = new Presence(this, {
+    surface: () => this.renderRoot?.querySelector('details'),
+    name: () => this.#chosen ?? 'expand',
+    parts: () => this.renderRoot?.querySelectorAll('details > [part="content"]') ?? [],
+    more: () => { const d = this.renderRoot?.querySelector('details'); return d ? regionTime(d) : 0; },
+  });
   declare open: boolean;
   /** Cannot be opened or closed by the user (its current state stays). */
   declare disabled: boolean;
@@ -58,8 +83,11 @@ export class PmAccordionItem extends PmElement<PmAccordionItemEvents> {
   }
   override render() {
     return html`<details class="pm-accordion-item" part="base" ?open=${this.open}
+      data-transition=${this.#chosen ?? 'expand'}
       @toggle=${(e: Event) => {
         const open = (e.target as HTMLDetailsElement).open;
+        // A details open from the start says so once as it is drawn: that is not an opening.
+        if (this.#drawnOpen) this.#drawnOpen = false; else void (open ? this.#presence.opened() : this.#presence.hidden());
         if (open !== this.open) {
           this.open = open;
           this.emit('pm-toggle', { open });

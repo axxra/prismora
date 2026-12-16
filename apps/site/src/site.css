@@ -4,14 +4,7 @@
    lines are var(--pm-border-width, 1px) solid var(--pm-sf-border). No fixed background, border or shadow colour:
    packages/elements/test/theme/surface-contract.test.ts fails on one. */
 @view-transition { navigation: auto; }
-/* Page changes: the old page fades out quickly, then the new one rises into place; the header stays put. Both pages
-   are never shown at full strength at once, so the text does not double up. */
-@media (prefers-reduced-motion: no-preference) {
-  :root[data-site-nav]::view-transition-old(root) { animation: var(--pm-duration-fast) var(--pm-ease-accelerate) both site-page-out; }
-  :root[data-site-nav]::view-transition-new(root) { animation: var(--pm-duration-moderate) var(--pm-duration-instant) var(--pm-ease-standard) both site-page-in; }
-}
-@keyframes site-page-out { to { opacity: 0; } }
-@keyframes site-page-in { from { opacity: 0; translate: 0 var(--pm-space-2-5); } }
+/* Page changes: Prismora's page-change animation (data-page-transition, set by followNavigation in SiteChrome). */
 
 /* minmax(0, 1fr): one wide child must never widen the whole page on a phone. */
 /* The page's own box: the backdrop band (PrismField) lies across its top, under everything in it. */
@@ -71,7 +64,7 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
    an empty element, which is the same to a 64th of a pixel only. */
 .site-header pm-theme-switch:not(:defined) { inline-size: auto; block-size: auto; }
 .site-mode-standin > .pm-segment { cursor: default; }
-.site-layout-seg:not(:defined) > pm-segment { border-radius: var(--pm-radius-control, var(--pm-radius-md)); color: var(--pm-color-fg-muted); }
+.site-layout-seg:not(:defined) > pm-segment { color: var(--pm-color-fg-muted); }
 :root:not([data-mode]) .site-mode-standin > [data-choice="system"],
 :root[data-mode="light"] .site-mode-standin > [data-choice="light"],
 :root[data-mode="dark"] .site-mode-standin > [data-choice="dark"],
@@ -85,19 +78,17 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 .site-settings { --pm-drawer-size: 22rem; }
 /* The page behind stays readable: every choice here shows on it at once. */
 .site-settings { --pm-color-overlay: var(--pm-shadow-color-soft); --pm-blur-sm: 0px; }
-.site-settings-fields { display: grid; gap: var(--pm-space-3); }
+.site-settings-fields { display: grid; gap: var(--pm-space-6); }
 .site-settings .pm-select { inline-size: 100%; }
-/* One Reset for every choice: the drawer's footer button. */
-.site-settings pm-theme-settings::part(reset) { display: none; }
-/* The title on one line and what it covers under it: side by side, a long list squeezed the title into "Fine-/tune". */
-.site-settings .site-fine-title { flex: 1; min-inline-size: 0; display: grid; gap: var(--pm-space-0-5); }
-.site-settings .site-fine-title > span { white-space: nowrap; }
-.site-settings .site-fine-title > small { font-weight: var(--pm-font-weight-regular, 400); font-size: var(--pm-font-size-xs); }
-.site-settings .site-fine[open] { display: grid; gap: var(--pm-space-4); }
-/* The controls inside the box get the box's padding (each group otherwise clears its own fieldset padding). */
-.site-settings .site-fine > .s-style-controls { padding: 0 var(--pm-space-4); }
-.site-settings .site-fine > .s-style-controls:last-of-type { padding-block-end: var(--pm-space-4); }
-.site-settings .site-reset { margin-inline-end: auto; }
+/* The choices that are a list, in a group headed like the parameter groups that follow. */
+.site-settings .site-look { display: grid; gap: var(--pm-space-3); margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+.site-settings .site-look > legend { padding: 0; margin-block-end: var(--pm-space-2); font-size: var(--pm-font-size-label); font-weight: var(--pm-font-weight-heading); letter-spacing: var(--pm-tracking-wide); text-transform: uppercase; color: var(--pm-color-fg-muted); }
+/* Reset and Export, the panel's two actions, side by side in the footer, set off from the fields that scroll above. */
+.site-settings::part(footer) { margin-block-start: var(--pm-space-3); padding-block-start: var(--pm-space-4); border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
+.site-settings .site-settings-foot { display: flex; flex-wrap: wrap; gap: var(--pm-space-2); inline-size: 100%; }
+.site-settings .site-export-pop { inline-size: min(22rem, calc(100vw - 2 * var(--pm-space-4))); }
+.site-settings .site-export-body { display: grid; gap: var(--pm-space-3); }
+.site-settings .site-export-out { max-block-size: 12rem; margin: 0; padding: var(--pm-space-3); overflow: auto; border-radius: var(--pm-radius-surface); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); font-size: var(--pm-font-size-xs); }
 
 /* The footer is the bar at the other edge of the page: a region too. */
 .site-footer {
@@ -170,13 +161,12 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 
 .site-prose { max-inline-size: 48rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-4); line-height: var(--pm-line-height-relaxed); }
 /* The page's own headings and lists. Weightless past `.site-prose`, so a page's class on one (a demo label) wins. */
-.site-prose :where(h1:not(.pm-prose *)) { font-size: var(--pm-font-size-4xl); }
 .site-prose :where(h2:not(.pm-prose *)) { font-size: var(--pm-font-size-2xl); margin-block-start: var(--pm-space-6); }
 .site-prose :where(h3:not(.pm-prose *)) { font-size: var(--pm-font-size-lg); margin-block-start: var(--pm-space-2); }
 .site-prose :where(ul:not(.pm-prose *, [role="list"])) { padding-inline-start: var(--pm-space-5); display: grid; gap: var(--pm-space-1-5); }
 /* A page of reference (a component, the CSS classes): wider than an article, for its tables. */
 .site-prose[data-wide] { max-inline-size: var(--site-reference); }
-:not(pre) > code:not(.pm-prose *) { padding: .1em .35em; border-radius: var(--pm-radius-xs); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); }
+:not(pre) > code:not(.pm-prose *) { padding: .1em .35em; border-radius: var(--pm-radius-chip); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); }
 
 /* A component's demo: on its docs page and in its preview page. */
 .site-demo-content { justify-content: center; inline-size: 100%; }
@@ -246,9 +236,10 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
   .site-bar { gap: var(--pm-space-2); }
   /* The header's controls closer together, so all of them fit beside the brand at full height. */
   .site-controls { gap: var(--pm-space-1); }
-  .site-header :is(.site-icon-btn, .s-site-search) { inline-size: var(--pm-space-10); min-inline-size: var(--pm-space-10); block-size: var(--pm-space-10); }
+  .site-header :is(.site-icon-btn, .s-site-search) { inline-size: var(--pm-control-height-md); min-inline-size: var(--pm-control-height-md); block-size: var(--pm-control-height-md); }
 }
-@media (width < 23.5rem) { :root:is(:not([mobile]), [mobile="false"], [mobile="off"], [mobile="web"]) .site-header .site-bar > .site-brand-group .pm-brand-name { display: none; } }
+/* The web layout's bar also holds the layout switch, at a finger's size on touch: the word goes first. */
+@media (width < 25rem) { :root:is(:not([mobile]), [mobile="false"], [mobile="off"], [mobile="web"]) .site-header .site-bar > .site-brand-group .pm-brand-name { display: none; } }
 @media (width < 21rem) { .site-header .site-bar > .site-brand-group .pm-brand-name { display: none; } }
 /* The frozen site of an earlier version says so above every page (Prismora's banner). */
 .site-old-version { border-radius: 0; }

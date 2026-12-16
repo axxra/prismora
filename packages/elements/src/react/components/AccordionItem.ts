@@ -14,6 +14,9 @@ export interface AccordionItemProps extends Omit<React.HTMLAttributes<HTMLElemen
   open?: boolean;
   /** Cannot be opened or closed by the user (its current state stays). */
   disabled?: boolean;
+  /** How it opens and closes: `expand` (unset: to its height), `none`, `fade`, `scale`, `slide-up`, `slide-down`,
+`slide-start`, `slide-end` (the height changes at once, the content moves) or `custom`. Unset, the accordion's. */
+  transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
@@ -27,6 +30,10 @@ export interface AccordionItemProps extends Omit<React.HTMLAttributes<HTMLElemen
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
   onPmToggle?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-toggle'>>) => void;
+  onPmOpenStart?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-open-start'>>) => void;
+  onPmOpenEnd?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-open-end'>>) => void;
+  onPmCloseStart?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-close-start'>>) => void;
+  onPmCloseEnd?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-close-end'>>) => void;
   children?: React.ReactNode;
 }
-export const AccordionItem = /* @__PURE__ */ createComponent<PmAccordionItem, AccordionItemProps>('pm-accordion-item', { onPmToggle: 'pm-toggle' }, () => import('@prismora/elements/accordion'));
+export const AccordionItem = /* @__PURE__ */ createComponent<PmAccordionItem, AccordionItemProps>('pm-accordion-item', { onPmToggle: 'pm-toggle', onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end' }, () => import('@prismora/elements/accordion'));

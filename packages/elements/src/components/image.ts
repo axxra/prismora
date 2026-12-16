@@ -31,25 +31,25 @@ export class PmImage extends PmElement<PmImageEvents> {
     zoomable: { type: Boolean }, _state: { state: true },
   };
   /** Image address. */
-  declare src?: string;
+  declare src?: string | undefined;
   /** Describe the image; leave empty (`alt=""`) for decoration. */
-  declare alt?: string;
+  declare alt?: string | undefined;
   /** Width / height, e.g. "16/9", "1/1", "4/3". Without it the image keeps its own ratio. */
-  declare ratio?: string;
+  declare ratio?: string | undefined;
   /** cover (default: fill and crop) or contain (show everything). */
-  declare fit?: 'cover' | 'contain';
+  declare fit?: 'cover' | 'contain' | undefined;
   /** lazy (default) or eager. */
-  declare loading?: 'lazy' | 'eager';
+  declare loading?: 'lazy' | 'eager' | undefined;
   /** Candidate images for different screen densities and widths (as on `<img>`). */
-  declare srcset?: string;
+  declare srcset?: string | undefined;
   /** Layout width hints for `srcset` (as on `<img>`). */
-  declare sizes?: string;
+  declare sizes?: string | undefined;
   /** Intrinsic width in pixels; with `height` it reserves space when no `ratio` is set. */
-  declare width?: string;
+  declare width?: string | undefined;
   /** Intrinsic height in pixels. */
-  declare height?: string;
+  declare height?: string | undefined;
   /** Click or press Enter to view the image full screen. */
-  declare zoomable?: boolean;
+  declare zoomable?: boolean | undefined;
   declare _state: 'loading' | 'loaded' | 'error';
 
   constructor() { super(); this._state = 'loading'; }

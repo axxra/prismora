@@ -8,17 +8,17 @@ export interface NotificationItem {
   /** The line in bold. */
   title: string;
   /** More text under it (two lines at most are shown). */
-  body?: string;
+  body?: string | undefined;
   /** When it happened: an ISO 8601 date, a timestamp in milliseconds or a `Date`. */
-  time?: string | number | Date;
+  time?: string | number | Date | undefined;
   /** Already seen. */
-  read?: boolean;
+  read?: boolean | undefined;
   /** Where choosing it goes. */
-  href?: string;
+  href?: string | undefined;
   /** Registered icon name (see `registerIcons`), drawn in a circle of `tone`. */
-  icon?: string;
+  icon?: string | undefined;
   /** Colour of the icon circle. */
-  tone?: Tone;
+  tone?: Tone | undefined;
 }
 
 /** UI text; override any of it with the `strings` property (e.g. for translations). `{count}` is filled in. */
@@ -56,7 +56,7 @@ export interface NotificationGroup {
  * Newest first, one group per local day: Today, Yesterday, a weekday within the last week, then the date (with the
  * year when it is not this year). Notifications without a time come last, under "Earlier".
  */
-export function groupByDay(items: readonly NotificationItem[], opts: { now?: Date; locale?: string; strings?: Partial<NotificationStrings> } = {}): NotificationGroup[] {
+export function groupByDay(items: readonly NotificationItem[], opts: { now?: Date | undefined; locale?: string | undefined; strings?: Partial<NotificationStrings> | undefined } = {}): NotificationGroup[] {
   const now = opts.now ?? new Date();
   const s = { ...NOTIFICATION_STRINGS, ...opts.strings };
   const today = dayStart(now).getTime();

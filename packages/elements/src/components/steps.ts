@@ -41,22 +41,29 @@ export class PmSteps extends PmElement<PmStepsEvents> {
 
   // Too narrow for every label (about 5.5rem a step): only the current step keeps its label on screen.
   #narrow = false;
-  #resize?: ResizeObserver;
+  #resize?: ResizeObserver | undefined;
   #frame = 0;
   override connectedCallback() {
     super.connectedCallback();
+    // A change of width is drawn in the next frame, never in the one its size was reported in: steps without their
+    // descriptions are shorter, and a height changed there, seen by an observer of anything around them (a router's
+    // of <html>), is a "ResizeObserver loop" error, which error monitors record.
     this.#resize = new ResizeObserver(() => {
-      const narrow = this.clientWidth < this.#steps().length * 88;
-      if (narrow === this.#narrow) return;
-      this.#narrow = narrow;
-      this.#sync();
-      // Steps without their descriptions are shorter. Seen by this observer in the frame it reported in, the new
-      // height is a "ResizeObserver loop" error, which error monitors record: it looks away until the next frame (and
-      // is told the size again then, so a resize in between is not lost).
-      this.#resize?.unobserve(this);
-      this.#frame = requestAnimationFrame(() => this.#resize?.observe(this));
+      cancelAnimationFrame(this.#frame);
+      this.#frame = requestAnimationFrame(() => this.#fit());
     });
     this.#resize.observe(this);
+  }
+  /** Narrow or not before the first paint, so no frame is drawn the other way. */
+  protected override firstUpdated(changed: PropertyValues<this>): void {
+    super.firstUpdated(changed);
+    this.#fit();
+  }
+  #fit() {
+    const narrow = this.clientWidth < this.#steps().length * 88;
+    if (narrow === this.#narrow) return;
+    this.#narrow = narrow;
+    this.#sync();
   }
   override disconnectedCallback() { super.disconnectedCallback(); this.#resize?.disconnect(); cancelAnimationFrame(this.#frame); }
 
@@ -105,11 +112,11 @@ export class PmStep extends PmElement<StepSignals> {
     index: { attribute: false }, computedStatus: { attribute: false }, interactive: { attribute: false }, last: { attribute: false }, vertical: { attribute: false }, compact: { attribute: false },
   };
   /** Registered icon name (see `registerIcons`); an `icon` slot overrides it. */
-  declare icon?: string;
-  declare label?: string;
-  declare description?: string;
+  declare icon?: string | undefined;
+  declare label?: string | undefined;
+  declare description?: string | undefined;
   /** Override the derived status (e.g. `error`). */
-  declare status?: Status;
+  declare status?: Status | undefined;
   declare disabled: boolean;
   declare index: number;
   declare computedStatus: Status;

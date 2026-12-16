@@ -1,4 +1,4 @@
-import { css, html, type PropertyDeclarations } from 'lit';
+import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import splitterCss from '../styles/splitter';
 
@@ -7,9 +7,16 @@ export interface PmSplitterEvents { 'pm-resize': { position: number } }
 /**
  * Resizable split view (window splitter pattern). Two panes, a draggable separator with arrow-key support
  * (±1%, Shift ±10%, Home/End to the limits, Enter to collapse/restore).
+ *
+ * `collapse="start"` or `collapse="end"` folds that pane away: the other fills the whole box and the separator goes,
+ * until the attribute is removed (a panel the reader closes, or one pane at a time on a narrow screen). The folded
+ * pane stays in the document, so what it holds (a frame's page, an editor) keeps its state. `flush` draws no frame:
+ * for a split view that fills a window, or one inside another's pane.
  * @tag pm-splitter
  * @slot start - First pane.
  * @slot end - Second pane.
+ * @attr {'start' | 'end'} collapse - The pane folded away; the other fills the box.
+ * @attr {boolean} flush - No border or background of its own.
  * @fires pm-resize - Position changed. `detail.position` is the percent of the first pane.
  * @example <pm-splitter position="30" label="Sidebar"><nav slot="start">…</nav><main slot="end">…</main></pm-splitter>
  */
@@ -19,6 +26,7 @@ export class PmSplitter extends PmElement<PmSplitterEvents> {
   static override properties: PropertyDeclarations = {
     position: { type: Number, reflect: true }, min: { type: Number }, max: { type: Number },
     orientation: { reflect: true }, label: {}, disabled: { type: Boolean, reflect: true },
+    collapse: { reflect: true }, flush: { type: Boolean, reflect: true },
   };
   /** Size of the first pane in percent. */
   declare position: number;
@@ -27,10 +35,14 @@ export class PmSplitter extends PmElement<PmSplitterEvents> {
   /** horizontal = side by side (vertical bar); vertical = stacked. */
   declare orientation: 'horizontal' | 'vertical';
   /** Accessible name of the separator (names the first pane). */
-  declare label?: string;
+  declare label?: string | undefined;
   declare disabled: boolean;
+  /** The pane folded away (the other fills the box), or none. */
+  declare collapse?: 'start' | 'end' | undefined;
+  /** No border or background of its own. */
+  declare flush: boolean;
   #restore = 50;
-  constructor() { super(); this.position = 50; this.min = 10; this.max = 90; this.orientation = 'horizontal'; this.disabled = false; }
+  constructor() { super(); this.position = 50; this.min = 10; this.max = 90; this.orientation = 'horizontal'; this.disabled = false; this.flush = false; }
 
   #set(p: number) {
     const v = Math.round(Math.min(this.max, Math.max(this.min, p)) * 10) / 10;
@@ -78,13 +90,14 @@ export class PmSplitter extends PmElement<PmSplitterEvents> {
   }
 
   override render() {
-    return html`<div class="pm-splitter" part="base" data-orientation=${this.orientation} style=${`--_pos: ${this.position}%`}>
-      <div class="pm-splitter-pane" part="start"><slot name="start"></slot></div>
-      <div class="pm-splitter-bar" part="separator" role="separator" tabindex=${this.disabled ? -1 : 0}
+    const folded = this.collapse === 'start' || this.collapse === 'end' ? this.collapse : undefined;
+    return html`<div class="pm-splitter" part="base" data-orientation=${this.orientation} data-collapse=${folded ?? nothing} ?data-flush=${this.flush} style=${`--_pos: ${this.position}%`}>
+      <div class="pm-splitter-pane" part="start" ?hidden=${folded === 'start'}><slot name="start"></slot></div>
+      <div class="pm-splitter-bar" part="separator" role="separator" ?hidden=${folded !== undefined} tabindex=${this.disabled ? -1 : 0}
         aria-orientation=${this.orientation === 'vertical' ? 'horizontal' : 'vertical'} aria-label=${this.label ?? 'Resize'}
         aria-valuenow=${this.position} aria-valuemin=${this.min} aria-valuemax=${this.max} aria-disabled=${this.disabled ? 'true' : 'false'}
         @pointerdown=${this.#onPointer} @keydown=${this.#onKey}></div>
-      <div class="pm-splitter-pane" part="end"><slot name="end"></slot></div>
+      <div class="pm-splitter-pane" part="end" ?hidden=${folded === 'end'}><slot name="end"></slot></div>
     </div>`;
   }
 }

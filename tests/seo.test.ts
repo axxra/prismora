@@ -7,7 +7,7 @@ import { describe, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { SITE_BUILD, sitePages } from './serve';
+import { SITE_BUILD, sitePages } from '../tools/browser';
 
 const ORIGIN = 'https://www.prismora.design';
 const fileOf = (route: string) => {

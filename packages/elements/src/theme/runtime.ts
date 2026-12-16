@@ -1,11 +1,14 @@
 import { buildThemeCss } from './build';
 import type { Density, RadiusPreset } from '../tokens/index';
 import type { MotionLevel, ThemeConfig } from './config';
-import { STYLE_CONTROLS, cleanTune } from './controls';
+import { PARAMS, type Tune, type TuneInput, cleanTune } from './params';
 import type { Surface } from './surfaces';
 import { shared } from '../shared';
+import { reducedMotion } from '../reduced-motion';
 
-export type ModePreference = 'system' | 'light' | 'dark';
+import { MODES, type ModePreference, THEME_STORAGE_KEY, savedTheme } from '../theme-options';
+
+export { MODES, type ModePreference };
 
 /**
  * How a change of colours (mode or theme) plays out, as a View Transition: `fade` cross-fades, `circle` grows
@@ -24,27 +27,29 @@ export interface ThemeState {
   /** Named theme (`data-theme`), or null for the default. */
   theme: string | null;
   /** Saved visual preferences, applied as `data-*` on the root (null = the theme's default). */
-  surface?: Known<Surface> | null;
-  radius?: Known<RadiusPreset> | null;
-  density?: Known<Density> | null;
-  motion?: Known<MotionLevel> | null;
+  surface?: Known<Surface> | null | undefined;
+  /** @deprecated Since 0.10, removed in 1.0: the corners are a parameter, `tune({ '--pm-radius': 12 })`. */
+  radius?: Known<RadiusPreset> | null | undefined;
+  /** @deprecated Since 0.10, removed in 1.0: density is a parameter, `tune({ '--pm-density': 0.9 })`. */
+  density?: Known<Density> | null | undefined;
+  /** The visitor's motion level (`data-motion`: none, reduced, full); `tune({ '--pm-motion-scale': … })` sets any duration scale. */
+  motion?: Known<MotionLevel> | null | undefined;
   /** Font pairing id (`data-font`), e.g. inter, editorial, system. Load its fonts with @prismora/fonts. */
-  font?: string | null;
+  font?: string | null | undefined;
   /** Root text size: sm (93.75%), md, lg (112.5%), xl (125%). Every rem-based token scales with it. */
-  textSize?: Known<'sm' | 'md' | 'lg' | 'xl'> | null;
+  textSize?: Known<'sm' | 'md' | 'lg' | 'xl'> | null | undefined;
   /** How colour changes play out (THEME_TRANSITIONS); null = circle from a click, else fade. */
-  transition?: Known<ThemeTransition> | null;
+  transition?: Known<ThemeTransition> | null | undefined;
   /** Phone UI: 'native' sets the `mobile` attribute (bottom sheets, swipe, tab bar); 'web' keeps responsive web. */
-  mobile?: 'native' | 'web' | null;
+  mobile?: 'native' | 'web' | null | undefined;
   /**
-   * Fine-tuning of the style controls (STYLE_CONTROLS): custom property → value, for example
+   * Fine-tuning of the parameters (PARAMS): custom property → value, for example
    * `{ '--pm-shadow-depth': '1.5', '--pm-light-angle': '315deg' }`. Written as inline custom properties on the
    * root. Anything that is not a control, or not a number in its range, is dropped. `tune()` changes single ones.
    */
-  tune?: Record<string, string> | null;
+  tune?: Tune | null | undefined;
 }
 
-const STORAGE_KEY = 'pm-theme';
 /** Preference → root attribute. */
 const PREFS = { font: 'data-font', surface: 'data-surface', radius: 'data-radius', density: 'data-density', motion: 'data-motion', textSize: 'data-text-size', transition: 'data-theme-transition' } as const;
 const TOKEN = /^[a-z0-9-]{1,32}$/;
@@ -53,7 +58,7 @@ type Pref = keyof typeof PREFS;
 const prefs = (value: (key: Pref) => string | null) => Object.fromEntries((Object.keys(PREFS) as Pref[]).map((k) => [k, value(k)])) as Record<Pref, string | null>;
 
 /** JSON for a literal inside an inline <script>: `<`, `>` and the line separators escaped, so no value can end the script. */
-const scriptJson = (value: unknown) => JSON.stringify(value).replace(/[<>\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+export const scriptJson = (value: unknown) => JSON.stringify(value).replace(/[<>\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
 
 /**
  * What a root was written with where a saved choice went over it: its `mobile` attribute and its inline style
@@ -62,7 +67,7 @@ const scriptJson = (value: unknown) => JSON.stringify(value).replace(/[<>\u2028\
  * could only guess. `mobile` is there once one was written over (null: the page had none), a control likewise
  * ('': none).
  */
-interface Authored { mobile?: string | null; tune: Record<string, string> }
+interface Authored { mobile?: string | null | undefined; tune: Record<string, string>; prefs?: Record<string, string | null> }
 const AUTHORED = '__pmAuthored';
 const authored = (root: HTMLElement): Authored => {
   const holder: HTMLElement & { [AUTHORED]?: Authored } = root;
@@ -73,7 +78,7 @@ const authored = (root: HTMLElement): Authored => {
  * Inline this in <head> before any stylesheet to apply the saved mode/theme before first paint
  * (prevents a flash of the wrong theme). Framework-agnostic string; safe for SSR templates.
  */
-export const noFlashScript = `(()=>{try{var s=JSON.parse(localStorage.getItem('${STORAGE_KEY}')||'{}'),d=document.documentElement,ok=function(v){return typeof v==='string'&&/^[a-z0-9-]{1,32}$/.test(v)},p=${scriptJson(PREFS)};if(s.mode==='light'||s.mode==='dark')d.dataset.mode=s.mode;if(ok(s.theme))d.dataset.theme=s.theme;for(var k in p)if(ok(s[k]))d.setAttribute(p[k],s[k]);var a=d.${AUTHORED}||(d.${AUTHORED}={tune:{}});if(s.mobile==='native'||s.mobile==='web'){if(!('mobile' in a))a.mobile=d.getAttribute('mobile');d.setAttribute('mobile',s.mobile==='web'?'false':'')}var t=s.tune;if(t&&typeof t==='object')for(var n in t)if(/^--pm-[a-z-]{1,40}$/.test(n)&&typeof t[n]==='string'&&/^-?\\d{1,4}(\\.\\d{1,3})?(deg|px|%)?$/.test(t[n])){if(!(n in a.tune))a.tune[n]=d.style.getPropertyValue(n);d.style.setProperty(n,t[n])}}catch(e){}})();`;
+export const noFlashScript = `(()=>{try{var s=JSON.parse(localStorage.getItem('${THEME_STORAGE_KEY}')||'{}'),d=document.documentElement,ok=function(v){return typeof v==='string'&&/^[a-z0-9-]{1,32}$/.test(v)},p=${scriptJson(PREFS)};if(s.mode==='light'||s.mode==='dark')d.dataset.mode=s.mode;if(ok(s.theme))d.dataset.theme=s.theme;var a=d.${AUTHORED}||(d.${AUTHORED}={tune:{}}),w=a.prefs||(a.prefs={});for(var k in p)if(ok(s[k])){if(!(p[k] in w))w[p[k]]=d.getAttribute(p[k]);d.setAttribute(p[k],s[k])}if(s.mobile==='native'||s.mobile==='web'){if(!('mobile' in a))a.mobile=d.getAttribute('mobile');d.setAttribute('mobile',s.mobile==='web'?'false':'')}var t=s.tune;if(t&&typeof t==='object')for(var n in t)if(/^--pm-[a-z-]{1,40}$/.test(n)&&typeof t[n]==='string'&&/^-?\\d{1,4}(\\.\\d{1,4})?(deg|px|%|rem|em)?$/.test(t[n])){if(!(n in a.tune))a.tune[n]=d.style.getPropertyValue(n);d.style.setProperty(n,t[n])}}catch(e){}})();`;
 
 /**
  * A theme's CSS for a shadow tree. `:root` is the document's element and matches nothing in a shadow tree: what the
@@ -96,7 +101,7 @@ export function createTheme(config: ThemeConfig, target: Document | ShadowRoot =
   const cssText = scoped ? forHost(buildThemeCss(config, { selector: ':host' })) : buildThemeCss(config);
   const id = 'pm-runtime-theme';
   if ('adoptedStyleSheets' in target && typeof CSSStyleSheet !== 'undefined' && 'replaceSync' in CSSStyleSheet.prototype) {
-    const holder = target as (Document | ShadowRoot) & { __pmSheet?: CSSStyleSheet };
+    const holder = target as (Document | ShadowRoot) & { __pmSheet?: CSSStyleSheet | undefined };
     if (!holder.__pmSheet) {
       holder.__pmSheet = new CSSStyleSheet();
       target.adoptedStyleSheets = [...target.adoptedStyleSheets, holder.__pmSheet];
@@ -140,6 +145,12 @@ function focusPoint(): { x: number; y: number } {
  * The transition's own movement, on the snapshots of the page before (`old`) and after (`new`). Script animations
  * win over the browser's default cross-fade, so each one says what both snapshots do.
  */
+/** The duration scale set on the page (--pm-motion-scale), 1 where it is not. */
+function motionScale(el: Element): number {
+  const n = Number.parseFloat(getComputedStyle(el).getPropertyValue('--pm-motion-scale'));
+  return Number.isFinite(n) && n >= 0 ? n : 1;
+}
+
 function playTransition(kind: Exclude<ThemeTransition, 'fade' | 'none'>, at: { x: number; y: number }) {
   const root = document.documentElement;
   const rtl = getComputedStyle(root).direction === 'rtl';
@@ -149,8 +160,10 @@ function playTransition(kind: Exclude<ThemeTransition, 'fade' | 'none'>, at: { x
   // A reveal draws the new picture over the old one as it is: Chrome's own animation would blend the two with
   // plus-lighter (right for its cross-fade), summing light and dark into a white page.
   const blend = kind === 'blur' ? {} : { mixBlendMode: ['normal', 'normal'] };
+  // The reveal keeps time with every other motion: the duration scale (--pm-motion-scale) stretches it.
+  const scale = motionScale(root);
   const play = (pseudoElement: string, keyframes: PropertyIndexedKeyframes, duration: number) =>
-    root.animate({ ...blend, ...keyframes } as PropertyIndexedKeyframes, { duration, easing: ease, pseudoElement });
+    root.animate({ ...blend, ...keyframes } as PropertyIndexedKeyframes, { duration: duration * scale, easing: ease, pseudoElement });
   const still = { opacity: [1, 1] };
   if (kind === 'circle') {
     const r = Math.hypot(Math.max(at.x, innerWidth - at.x), Math.max(at.y, innerHeight - at.y));
@@ -193,6 +206,10 @@ export class ThemeController {
     this.#authored = authored(root);
     // Nothing wrote `mobile` before this controller: what is there is the page's own.
     if (!('mobile' in this.#authored)) this.#authored.mobile = root.getAttribute('mobile');
+    // The same for the preferences (`data-motion`, `data-radius`, …): one the page was written with stays until the
+    // visitor picks one, and comes back when they let it go.
+    const own = (this.#authored.prefs ??= {});
+    for (const attr of Object.values(PREFS)) if (!(attr in own)) own[attr] = root.getAttribute(attr);
     this.#apply();
     addEventListener('storage', this.#onStorage);
     controllers().add(this.#follow);
@@ -203,7 +220,7 @@ export class ThemeController {
    * to the page's own defaults when nothing is saved any more, and tells its subscribers once.
    */
   #onStorage = (e: StorageEvent) => {
-    if (e.key === null ? e.storageArea !== localStorage : e.key !== STORAGE_KEY) return;
+    if (e.key === null ? e.storageArea !== localStorage : e.key !== THEME_STORAGE_KEY) return;
     this.#state = ThemeController.read();
     this.#apply();
     this.#emit();
@@ -228,14 +245,15 @@ export class ThemeController {
 
   static read(): ThemeState {
     try {
-      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<ThemeState>;
+      const raw = savedTheme();
       const tok = (v: unknown) => (typeof v === 'string' && TOKEN.test(v) ? v : null);
+      const { mode, mobile } = raw;
       return {
-        mode: raw.mode === 'light' || raw.mode === 'dark' ? raw.mode : 'system',
-        theme: tok(raw.theme),
+        mode: mode === 'light' || mode === 'dark' ? mode : 'system',
+        theme: tok(raw['theme']),
         ...prefs((k) => tok(raw[k])),
-        mobile: raw.mobile === 'native' || raw.mobile === 'web' ? raw.mobile : null,
-        tune: cleanTune(raw.tune),
+        mobile: mobile === 'native' || mobile === 'web' ? mobile : null,
+        tune: cleanTune(raw['tune']),
       };
     } catch {
       return { mode: 'system', theme: null };
@@ -266,16 +284,14 @@ export class ThemeController {
     const update = () => {
       this.#state = { ...this.#state, ...next };
       if ('tune' in next) this.#state.tune = cleanTune(next.tune);
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.#state)); } catch { /* storage full or blocked: apply anyway */ }
+      try { localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify(this.#state)); } catch { /* storage full or blocked: apply anyway */ }
       this.#apply();
       this.#emit();
       for (const follow of controllers()) if (follow !== this.#follow) follow(this.state);
     };
     type VT = { ready: Promise<void>; finished: Promise<void>; updateCallbackDone: Promise<void> };
     const doc = document as Document & { startViewTransition?: (cb: () => void) => VT };
-    const motionOk =
-      !matchMedia('(prefers-reduced-motion: reduce)').matches &&
-      !['none', 'reduced'].includes(this.#root.closest('[data-motion]')?.getAttribute('data-motion') ?? '');
+    const motionOk = !reducedMotion(this.#root) && motionScale(this.#root) > 0;
     // Only colour changes (mode, theme) are animated; every other preference applies at once, in this call.
     const changes = (k: 'mode' | 'theme') => k in next && next[k] !== this.#state[k];
     const recolour = changes('mode') || changes('theme');
@@ -317,9 +333,8 @@ export class ThemeController {
 
   /** Cycle system → light → dark. For a three-way control; use `flip()` for a two-state button. */
   toggle(origin?: { x: number; y: number }) {
-    const order: ModePreference[] = ['system', 'light', 'dark'];
-    const next = order[(order.indexOf(this.#state.mode) + 1) % order.length] as ModePreference;
-    return this.set({ mode: next }, origin);
+    // MODES in a ring: light → dark → system → light.
+    return this.set({ mode: MODES[(MODES.indexOf(this.#state.mode) + 1) % MODES.length] ?? 'system' }, origin);
   }
 
   /**
@@ -334,22 +349,22 @@ export class ThemeController {
    * Change single style controls and keep the others: `tune({ '--pm-shadow-depth': 1.5 })`. `null` puts a control
    * back to what the theme says. Values are numbers in the control's own unit (degrees, pixels, percent, or times).
    */
-  tune(values: Record<string, number | string | null>) {
+  tune(values: TuneInput) {
     const next: Record<string, unknown> = { ...this.#state.tune };
     for (const [token, value] of Object.entries(values)) {
       if (value === null) delete next[token]; else next[token] = value;
     }
-    return this.set({ tune: next as Record<string, string> });
+    return this.set({ tune: cleanTune(next) });
   }
 
   #apply() {
     const { mode, theme } = this.#state;
-    if (mode === 'system') delete this.#root.dataset.mode;
-    else this.#root.dataset.mode = mode;
-    if (theme) this.#root.dataset.theme = theme;
-    else delete this.#root.dataset.theme;
+    if (mode === 'system') delete this.#root.dataset['mode'];
+    else this.#root.dataset['mode'] = mode;
+    if (theme) this.#root.dataset['theme'] = theme;
+    else delete this.#root.dataset['theme'];
     for (const [k, attr] of Object.entries(PREFS)) {
-      const v = this.#state[k as Pref];
+      const v = this.#state[k as Pref] || this.#authored.prefs?.[attr];
       if (v) this.#root.setAttribute(attr, v); else this.#root.removeAttribute(attr);
     }
     // `mobile` is the visitor's when they chose; otherwise what the page was written with, or without.
@@ -360,7 +375,7 @@ export class ThemeController {
     const tune = this.#state.tune ?? {};
     const was = this.#authored.tune;
     const style = this.#root.style;
-    for (const { token } of STYLE_CONTROLS) {
+    for (const { token } of PARAMS) {
       const value = tune[token];
       if (value !== undefined) {
         if (!(token in was)) was[token] = style.getPropertyValue(token);

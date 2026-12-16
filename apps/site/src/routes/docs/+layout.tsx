@@ -4,6 +4,7 @@ import type { LayoutProps, RequestContext } from 'fyrqo'
 import { DOC_NAV } from '#lib/docs.ts'
 import { pageHeadings } from '#lib/headings.ts'
 import { releases } from '#lib/server/changelog.ts'
+import { MARKDOWN_PAGES, markdownPage } from '#lib/server/markdown.ts'
 import { PrismField } from '#lib/hero/PrismField.tsx'
 import { DocsMenu } from '#lib/components/DocsMenu.tsx'
 import { DocsToc } from '#lib/components/DocsToc.tsx'
@@ -25,7 +26,9 @@ export const loader = ({ url }: RequestContext) => {
   const i = PAGES.findIndex((p) => p.href === path)
   let headings: ReturnType<typeof pageHeadings> = []
   try {
-    headings = pageHeadings(readFileSync(join(ROOT, 'src/routes', path, '+page.tsx'), 'utf8'))
+    // A page that is a file of the repository has the headings of that file.
+    const markup = path in MARKDOWN_PAGES ? markdownPage(path).map((b) => (b.kind === 'html' ? b.html : '')).join('\n') : readFileSync(join(ROOT, 'src/routes', path, '+page.tsx'), 'utf8')
+    headings = pageHeadings(markup)
   } catch {
     /* a docs path without a page of its own */
   }

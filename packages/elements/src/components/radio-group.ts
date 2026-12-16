@@ -26,9 +26,9 @@ export class PmRadioGroup extends PmChoiceGroup<PmRadioGroupEvents> {
   static override properties: PropertyDeclarations = { orientation: { reflect: true }, variant: { reflect: true } };
   declare orientation: 'vertical' | 'horizontal';
   /** list (default) or card. */
-  declare variant?: 'list' | 'card';
+  declare variant?: 'list' | 'card' | undefined;
   #items: { value: string; label: string; description: string; disabled: boolean }[] = [];
-  #observer?: MutationObserver;
+  #observer?: MutationObserver | undefined;
 
   constructor() {
     super();

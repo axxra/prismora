@@ -7,6 +7,7 @@
   import { split } from './props';
 
   interface Props {
+    transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
     placeholder?: string;
     autocomplete?: string;
     options?: NonNullable<PmSelect['options']>;
@@ -37,6 +38,10 @@
     mapOption?: PmSelect['mapOption'];
     onPmLoad?: (event: CustomEvent<EventDetail<PmSelect, 'pm-load'>>) => void;
     onPmLoadError?: (event: CustomEvent<EventDetail<PmSelect, 'pm-load-error'>>) => void;
+    onPmOpenStart?: (event: CustomEvent<EventDetail<PmSelect, 'pm-open-start'>>) => void;
+    onPmOpenEnd?: (event: CustomEvent<EventDetail<PmSelect, 'pm-open-end'>>) => void;
+    onPmCloseStart?: (event: CustomEvent<EventDetail<PmSelect, 'pm-close-start'>>) => void;
+    onPmCloseEnd?: (event: CustomEvent<EventDetail<PmSelect, 'pm-close-end'>>) => void;
     onPmInput?: (event: CustomEvent<EventDetail<PmSelect, 'pm-input'>>) => void;
     onPmChange?: (event: CustomEvent<EventDetail<PmSelect, 'pm-change'>>) => void;
 
@@ -44,10 +49,14 @@
     [key: string]: unknown;
   }
 
-  let { value = $bindable(), children, onPmLoad, onPmLoadError, onPmInput, onPmChange, ...rest }: Props = $props();
+  let { value = $bindable(), children, onPmLoad, onPmLoadError, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, onPmInput, onPmChange, ...rest }: Props = $props();
   function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
   const handlePmLoad = (e: Event) => { onPmLoad?.(e as CustomEvent); };
   const handlePmLoadError = (e: Event) => { onPmLoadError?.(e as CustomEvent); };
+  const handlePmOpenStart = (e: Event) => { onPmOpenStart?.(e as CustomEvent); };
+  const handlePmOpenEnd = (e: Event) => { onPmOpenEnd?.(e as CustomEvent); };
+  const handlePmCloseStart = (e: Event) => { onPmCloseStart?.(e as CustomEvent); };
+  const handlePmCloseEnd = (e: Event) => { onPmCloseEnd?.(e as CustomEvent); };
   const handlePmInput = (e: Event) => { sync(e); onPmInput?.(e as CustomEvent); };
   const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
@@ -60,6 +69,10 @@
 <pm-select bind:this={element} {...out.attrs} value={value}
   onpm-load={handlePmLoad}
   onpm-load-error={handlePmLoadError}
+  onpm-open-start={handlePmOpenStart}
+  onpm-open-end={handlePmOpenEnd}
+  onpm-close-start={handlePmCloseStart}
+  onpm-close-end={handlePmCloseEnd}
   onpm-input={handlePmInput}
   onpm-change={handlePmChange}
 >{@render children?.()}</pm-select>

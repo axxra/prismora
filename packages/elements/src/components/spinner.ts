@@ -13,7 +13,7 @@ export class PmSpinner extends PmElement {
   static override styles = [...PmElement.styles, spinnerCss, css`:host { display: inline-flex; vertical-align: middle; }`];
   static override properties: PropertyDeclarations = { label: {}, size: { reflect: true } };
   declare label: string;
-  declare size?: 'sm' | 'md' | 'lg';
+  declare size?: 'sm' | 'md' | 'lg' | undefined;
   constructor() {
     super();
     this.label = 'Loading';

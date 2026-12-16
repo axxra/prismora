@@ -1,0 +1,20 @@
+/* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
+@scope (.s-tuning-panel) to (:is([class^="s-"], [class*=" s-"]):not(.s-tuning-panel)) {
+  :is(:scope, :scope *):is(.tuning) { display: grid; gap: var(--pm-space-6); }
+  :is(:scope, :scope *):is(.tuning fieldset) { display: grid; gap: var(--pm-space-3); margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+  :is(:scope, :scope *):is(.tuning legend) { padding: 0; margin-block-end: var(--pm-space-2); font-size: var(--pm-font-size-label); font-weight: var(--pm-font-weight-heading); letter-spacing: var(--pm-tracking-wide); text-transform: uppercase; color: var(--pm-color-fg-muted); }
+  :is(:scope, :scope *):is(.tune-head label) { font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium); }
+  :is(:scope, :scope *):is(.tune-head output) { font-size: var(--pm-font-size-sm); }
+  :is(:scope, :scope *):is(.tuning-demo) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-3); }
+  :is(:scope, :scope *):is(.tuning-skeleton) { block-size: var(--pm-space-3); }
+  :is(:scope, :scope *):is(.row) { display: flex; align-items: end; gap: var(--pm-space-2); }
+  :is(:scope, :scope *):is(.row > pm-color-picker) { flex: 1; min-inline-size: 0; }
+  :is(:scope, :scope *):is(.row > .back) { flex: none; margin-block-end: var(--pm-space-2); }
+  :is(:scope, :scope *):is(.row > .back[hidden], .tune-head > .back[hidden]) { display: inline-flex; visibility: hidden; }
+  :is(:scope, :scope *):is(.tune-toggle) { display: flex; align-items: center; gap: var(--pm-space-3); font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium); }
+  :is(:scope, :scope *):is(.tune-toggle > span) { display: grid; gap: var(--pm-space-0-5); }
+  :is(:scope, :scope *):is(.tune-toggle small) { font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-regular, 400); }
+  :is(:scope, :scope *):is(.tune-head) { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--pm-space-2); min-block-size: var(--pm-space-6); }
+  :is(:scope, :scope *):is(.tuning-copy) { display: flex; flex-wrap: wrap; gap: var(--pm-space-2); }
+  :is(:scope, :scope *):is(.tuning-out) { max-block-size: 12rem; margin: 0; padding: var(--pm-space-3); overflow: auto; border-radius: var(--pm-radius-surface); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); font-size: var(--pm-font-size-xs); }
+}

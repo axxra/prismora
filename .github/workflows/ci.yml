@@ -16,9 +16,6 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  NODE_VERSION: 24
-
 jobs:
   check:
     name: Build, types, unit tests, packages
@@ -36,7 +33,7 @@ jobs:
           bun-version-file: package.json
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .node-version
       - run: bun install --frozen-lockfile
       - name: The installed playwright-core (the engines job takes its image by it)
         id: playwright
@@ -66,7 +63,7 @@ jobs:
       fail-fast: false
       matrix:
         # Every tests/<suite>.test.ts except visual (see the top of this file). packages/mcp/test/drift.test.ts fails when one is missing.
-        suite: [basics, components, workflows, props, props-behaviour, style-controls, surfaces, ai, utils, app, mobile, a11y, rtl, templates, theme-matrix, react-wrapper, wrappers, budget, treeshake, site, site-components, site-crawl, seo, highlight, frameworks]
+        suite: [basics, components, workflows, props, props-behaviour, style-controls, edges, surfaces, consistency, motion, transitions, ai, utils, app, mobile, a11y, rtl, templates, theme-matrix, theme-follow, overflow, react-wrapper, wrappers, budget, treeshake, site, site-components, site-crawl, seo, highlight, frameworks]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -75,7 +72,7 @@ jobs:
           bun-version-file: package.json
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .node-version
       - run: bun install --frozen-lockfile
       - run: bun run build
       - name: Build the reference apps and the site
@@ -118,7 +115,7 @@ jobs:
         run: npm install --global "bun@$(node -p "require('./package.json').packageManager.split('@')[1]")"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .node-version
       - run: bun install --frozen-lockfile
       - run: bun run build
       - name: Build the reference apps and the site

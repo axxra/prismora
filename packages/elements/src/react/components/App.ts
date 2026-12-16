@@ -26,6 +26,8 @@ export interface AppProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCha
   maxTabs?: number;
   /** Show the detail pane (`showDetail()` / `hideDetail()`). */
   detailOpen?: boolean;
+  /** How a page change moves when `viewTransition()` runs it (default the navigation's own: forward slides in, back slides back, tabs fade). */
+  transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */

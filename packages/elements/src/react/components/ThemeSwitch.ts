@@ -10,8 +10,8 @@ import { createComponent } from '../create-component';
 export interface ThemeSwitchProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** segmented (default: light, dark, system) or toggle (one button, light ↔ dark). */
   variant?: 'segmented' | 'toggle';
-  /** sm or md (default): the height of a button of the same size, in both variants. */
-  size?: 'sm' | 'md';
+  /** sm, md (default) or lg: the height of every other control of the same size (a button, an input, a search trigger), in both variants. */
+  size?: 'sm' | 'md' | 'lg';
   /** Accessible name (default "Colour mode"). */
   label?: string;
   /** Show the words next to the icons. */

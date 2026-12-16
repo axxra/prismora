@@ -1,19 +1,26 @@
 /* Tree view — <ul class="pm-tree" role="tree"><li role="treeitem" aria-expanded>…</li></ul> */
 @layer pm.components {
-  :where(.pm-tree) { margin: 0; padding: 0; list-style: none; font-size: var(--pm-font-size-sm); }
+  /* State and press (motion.css's words): colours change smoothly, and it gives a little when pressed. */
+  :where(.pm-tree-row) { transition: var(--pm-transition-state), var(--pm-transition-press); }
+  :where(.pm-tree-row):where(:active):where(:not(:disabled, [aria-disabled="true"])) { scale: var(--pm-press-scale-sm); }
+  :where(.pm-tree) { margin: 0; padding: 0; list-style: none; }
   :where(.pm-tree-row) {
     display: flex;
     align-items: center;
     gap: var(--pm-space-1-5);
     min-block-size: calc(var(--pm-control-height-sm) - 2px);
     padding-inline: calc(var(--pm-space-2) + var(--_depth, 0) * var(--pm-tree-indent, 1.25rem)) var(--pm-space-2);
-    border-radius: var(--pm-radius-sm);
+    border-radius: var(--pm-radius-control);
     color: var(--pm-color-fg);
     cursor: pointer;
     user-select: none;
-    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
-    &[aria-selected="true"], &[data-selected] { box-shadow: var(--pm-sf-line-press); background: var(--pm-tone-soft); color: var(--pm-tone-text); font-weight: var(--pm-font-weight-medium); }
-    &:is([aria-selected="true"], [data-selected]):not(:focus-visible) { outline: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-tone-border) var(--pm-sf-soft-line), transparent); outline-offset: calc(-1 * var(--pm-border-width, 1px)); }
+    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); } }
+    /* The chosen item (an open file, a folder shown beside): marked the theme's way (theme/current.ts). */
+    &[aria-selected="true"], &[data-selected] {
+      position: relative; background-color: var(--pm-current-bg); box-shadow: inset 0 0 0 var(--pm-current-edge-width, 0px) var(--pm-sf-border); color: var(--pm-current-fg); font-weight: var(--pm-font-weight-medium);
+      /* The bar: straight at its start, clear of the row's rounded corners, as a menu's and the side nav's. */
+      &::before { content: ""; position: absolute; inset-block: var(--pm-space-1); inset-inline-start: 0; inline-size: var(--pm-current-mark-width, 2px); background: var(--pm-current-mark); pointer-events: none; }
+    }
   }
   :where(.pm-tree-toggle) {
     display: inline-grid;
@@ -22,7 +29,7 @@
     block-size: 1rem;
     flex: none;
     color: var(--pm-color-fg-muted);
-    transition: rotate var(--pm-duration-fast) var(--pm-ease-standard);
+    transition: rotate var(--pm-duration-move-fast) var(--pm-ease-standard);
     &[data-open] { rotate: 90deg; }
     &[data-leaf] { visibility: hidden; }
   }
@@ -36,10 +43,9 @@
     place-items: center;
     inline-size: 1rem;
     block-size: 1rem;
-    border: 1.5px solid var(--pm-sf-control-border);
-    border-radius: var(--pm-radius-xs, 3px);
+    border: var(--pm-border-width-strong) solid var(--pm-sf-control-border);
+
     background: var(--pm-sf-control-bg);
-    box-shadow: var(--pm-sf-control-shadow);
     color: var(--pm-color-accent-on-solid, white);
     &:is([data-state="checked"], [data-state="mixed"]) { background: var(--pm-color-accent-solid); border-color: var(--pm-color-accent-solid); }
     @media (forced-colors: active) { &:is([data-state="checked"], [data-state="mixed"]) { background: Highlight; color: HighlightText; } }
@@ -48,12 +54,11 @@
     display: block;
     inline-size: 0.8em;
     block-size: 0.8em;
-    border: 2px solid color-mix(in oklab, currentColor 25%, transparent);
+    border: var(--pm-border-width-strong) solid color-mix(in oklab, currentColor 25%, transparent);
     border-block-start-color: currentColor;
-    border-radius: 50%;
-    animation: pm-tree-spin 0.8s linear infinite;
-    @media (prefers-reduced-motion: reduce) { animation-duration: 2.4s; }
+    animation: pm-tree-spin var(--pm-loop-spin) linear infinite;
+    @media (prefers-reduced-motion: reduce) { animation-duration: calc(var(--pm-loop-spin) * var(--pm-loop-reduced)); }
   }
   @keyframes pm-tree-spin { to { rotate: 1turn; } }
-  :where(.pm-tree-mark) { background: var(--pm-color-warning-soft, #ff06); color: inherit; border-radius: 2px; }
+  :where(.pm-tree-mark) { background: var(--pm-color-warning-soft, #ff06); color: inherit; }
 }

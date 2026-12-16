@@ -3,6 +3,7 @@ import { html, nothing, type PropertyDeclarations, type PropertyValues } from 'l
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { defineElement } from '../base';
+import { transitionSheet } from '../transition-sheet';
 import inputCss from '../styles/input';
 import listboxCss from '../styles/listbox';
 import sheetCss from '../styles/sheet';
@@ -10,6 +11,7 @@ import { ListPicker } from '../list-picker';
 import phoneCss from '../styles/phone-input';
 import { PmFormControl, type PmFormControlEvents } from './form-control';
 import { elementLocale } from '../locale';
+import type { TransitionName } from '../transition';
 
 /**
  * Country calling codes by ISO 3166 code. Where countries share a code, the one a bare number most often
@@ -65,23 +67,26 @@ export interface PmPhoneInputEvents extends PmFormControlEvents {
  * @csspart country - The country button.
  * @csspart popup - The list of countries.
  * @example <pm-phone-input label="Mobile number" name="phone" country="GB" required></pm-phone-input>
+ * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How its country list opens and closes (default scale, from the field; a phone sheet slides up).
  */
 export class PmPhoneInput extends PmFormControl<PmPhoneInputEvents> {
   static override componentName = 'phone-input';
-  static override styles = [...PmFormControl.styles, inputCss, listboxCss, sheetCss, phoneCss];
-  static override properties: PropertyDeclarations = {
+  static override styles = [...PmFormControl.styles, transitionSheet, inputCss, listboxCss, sheetCss, phoneCss];
+  static override properties: PropertyDeclarations = { transition: { reflect: true },
     country: { reflect: true }, countries: {}, placeholder: {}, countryLabel: { attribute: 'country-label' }, autocomplete: {},
     _national: { state: true },
   };
+  /** How its popup opens and closes: the `transition` attribute. */
+  declare transition?: TransitionName | undefined;
   /** Selected country as a two-letter code, e.g. `GB`. Default: the region of the page's or the browser's language, else `US`. */
-  declare country?: string;
+  declare country?: string | undefined;
   /** Offer only these countries, in this order: `countries="US,CA,MX"`. */
-  declare countries?: string;
-  declare placeholder?: string;
+  declare countries?: string | undefined;
+  declare placeholder?: string | undefined;
   /** Accessible name of the country picker (default "Country"). */
-  declare countryLabel?: string;
+  declare countryLabel?: string | undefined;
   /** Autofill hint of the number field (default `tel-national`). */
-  declare autocomplete?: string;
+  declare autocomplete?: string | undefined;
   declare _national: string;
 
   #written = '';

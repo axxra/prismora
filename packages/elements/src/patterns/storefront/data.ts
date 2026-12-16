@@ -3,6 +3,7 @@
  * returns, and `cart` with the number of items in the visitor's cart. The page and `behavior.ts` read nothing else.
  * Replace the `.pm-art` placeholders in the page with your photos.
  */
+import { formatCurrency } from '../../utils/format';
 
 export type Department = 'bags' | 'travel' | 'accessories';
 /** Colour roles a badge can take. */
@@ -23,7 +24,7 @@ export interface Product {
   badgeTone: Tone;
 }
 
-const money = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
+const money = (n: number) => formatCurrency(n, 'USD', 'en-US', { maximumFractionDigits: 0 });
 const product = (p: Omit<Product, 'priceText'>): Product => ({ ...p, priceText: money(p.price) });
 
 export const products: Product[] = [

@@ -23,7 +23,7 @@ needs no docs says why, inside it: `<!-- docs: none, <reason> -->` (hidden on th
 | `packages/elements/src/color` | `@prismora/elements/color` | OKLCH palette engine, gamut mapping, contrast (pure TS, zero deps) |
 | `packages/elements/src/tokens` | `@prismora/elements/tokens` | 4-tier tokens (DTCG source) → CSS / TS / JSON / Tailwind |
 | `packages/elements/src/motion` | `@prismora/elements/motion` | Motion tokens, spring `linear()` easings, presets |
-| `packages/elements/src/theme` | `@prismora/elements/theme` | `defineTheme()` / `createTheme()`, `ThemeController`, `noFlashScript`; `./theme/browser` is a 3 KB build of the runtime for pages without a bundler |
+| `packages/elements/src/theme` | `@prismora/elements/theme` | `defineTheme()` / `createTheme()`, `ThemeController`, `noFlashScript`; `./theme/browser` is a ≈4 KB build of the runtime for pages without a bundler |
 | `packages/elements/src/{react,vue,svelte,solid,angular}` | `@prismora/elements/<fw>` | **Generated** wrappers (`bun run codegen`); never edit by hand. Each framework is an optional peer dependency; each has its own `tsconfig.<fw>.json` |
 | `packages/icons` | `@prismora/icons` | 24×24 stroke icons, one named export each (`icon(check)`); `./all` for lookup by name, `./brands` for brand marks, `./meta` for categories and search words. `src/icons.ts`, `brands.ts` and `meta.ts` are **generated** by `bun run icons` from `icons.list.ts` (Lucide and Simple Icons): add names there, never rename or remove one |
 | `packages/fonts` | `@prismora/fonts` | Self-hosted OFL variable fonts (`./<font>`, `./pairing-<id>`, `./all.css`); pairings live in `@prismora/elements/tokens` `FONT_PAIRINGS` (applied with `data-font`) |
@@ -50,7 +50,7 @@ needs no docs says why, inside it: `<!-- docs: none, <reason> -->` (hidden on th
 | `count.ts` | `formatCount` ("99+") and `countLabel` ("{count} unread") shared by `pm-indicator`, tab and nav item counts |
 | `attribute-properties.ts` | Typed properties for elements that are not built on Lit: `attributeProperties(Class, ATTRS)` and `AttributeProps<typeof ATTRS>`; `inheritedBoolean` / `switchedOff` for `mobile` |
 | `locale.ts` | `localeOf` / `elementLocale`: the locale an element formats with (its own, the nearest `lang`, the browser's), safe against tags `Intl` cannot read |
-| `reduced-motion.ts`, `byte-size.ts`, `csv-field.ts`, `is-mac.ts` | One rule each, in a module small enough for any element to import: does this element move (`data-motion`, then the system), a file size as text, a CSV cell safe for spreadsheets, Apple keyboard or not. Use them; do not write the check again |
+| `reduced-motion.ts`, `byte-size.ts`, `csv-field.ts`, `is-mac.ts`, `indent.ts` | One rule each, in a module small enough for any element to import: does this element move (`data-motion`, then the system), a file size as text, a CSV cell safe for spreadsheets, Apple keyboard or not, text moved right line by line (the template frames and the catalog's snippets). Use them; do not write the check again |
 | `manifest.ts` | The **only** definition of the `components.json` types (`ApiComponent`, `ApiAttribute`); import it, never redeclare |
 | `catalog.ts` | Demo markup and `snippet(html, fw, name)`, which converts canonical HTML to each framework (DOM-free) |
 | `ai/` | AI answers as components (`@prismora/elements/ai`, drawn by `<pm-ai-response>`). `catalog.ts` (`UI_CATALOG`) is the **only** list of what a model may use: the prompt and JSON Schema (`schema.ts`), the check (`check.ts`) and the renderer (`render.ts`) are generated from it. Add a component there and in `render.ts` (and its element in `load.ts`); `packages/elements/test/ai.test.ts` fails when the renderer sets an attribute the element does not have. No DOM at import, never `innerHTML`, no prop named `type` or `children` |
@@ -145,6 +145,78 @@ Same names in HTML attributes, CSS `data-*` class API, and every framework wrapp
 Icons by name: `icon-start` / `icon-end` where a component has start/end slots, `icon` where it has one icon
 slot (`pm-button`'s boolean `icon` means icon-only). Every form control has `label`, `hint`, `error`, `required`,
 `disabled` and a form value; interactive components have `disabled`.
+
+## Foundation (each rule names the check that enforces it)
+A rule with no check is a bug: add the check, or the rule does not hold.
+- **One parameter spec.** Every tunable number is one entry of `PARAMS` in `packages/elements/src/theme/params.ts`
+  (token, group, range, step, unit, default); labels and descriptions are in `theme/controls.ts`, keyed by its ids so a
+  missing one is a type error. The CSS defaults, the tuning panel, `ThemeController.tune()`'s types, `ThemeConfig`, the
+  docs table and export read it. No `Record<string, string>` for theme data. Checks: `test/theme/controls.test.ts`
+  (every parameter is read by the CSS with its default, and the theme reads nothing tunable that is not one),
+  `tests/style-controls.test.ts` (each parameter changes what is drawn), `test/theme.types.ts` in `bun run typecheck`
+  (a misspelt token, component or attribute value is an error).
+- **Typed per element.** `ThemeConfig['components']` comes from each element's attributes (`tools/manifest.ts` writes
+  `src/theme/component-defaults.ts`). Check: `test/theme.types.ts`.
+- **Recipes instead of copies.** What many elements share is written once in `css/src/recipes.css` (layer
+  `pm.recipes`) with the list of what joins it; an element joins by its class in that list, never by copying the
+  declarations. `tools/build-css.ts` gives each element sheet only the recipe parts for its own classes, and fails on a
+  part that no sheet has every class of. Check: `test/css/ratchet.test.ts` (the focus ring is declared only in
+  `recipes.css`).
+- **What ships of an element's CSS.** Its sheets in `src/styles` leave the order of the layers to the foundation
+  (first in every shadow root) and to `styles/layers` (first of what `register.ts` adopts into the document); the
+  transition sheets join an element's styles through `src/transition-sheet.ts`; and its own `css\`…\`` carries no comments (they ship as text: write them above, as `//`). Checks:
+  `test/css/layer-order.test.ts`, `test/css/inline-css.test.ts`, `tests/treeshake.test.ts`. No `import()` of the
+  library's own modules to defer a part: a bundler that preloads dynamic imports (Bun) writes a table of chunks into
+  every app entry that reaches one, and an app that counts every file it emits pays more than the split saves.
+- **Joined recipes for corners, shadows, transitions, cursors, control heights and font sizes.** The
+  `@layer pm.components` block of `recipes.css` lists, per value, the element rules that take it
+  (`:where(.pm-a, .pm-b)[data-open] { box-shadow: … }` is `:where(.pm-a)[data-open]` and `:where(.pm-b)[data-open]`);
+  the element sheets do not write it, and `tools/css-joined.ts` writes it at the start of each listed rule when the
+  build reads the sheet, so cascade and size are unchanged. An item that names no element rule, or more than one, fails
+  the build. Write such a value in an element sheet only for a reason the test knows (its own value, order with a
+  shorthand, after a nested rule, the first of a rule that has nothing else, a selector list, a shared selector, a comment with the
+  reason, an opt-in sheet). Check: `test/css/recipes.test.ts` (nothing joinable is written outside `recipes.css`; the
+  counts per sheet, property and reason in `recipe-allowlist.json` only fall).
+- **Token math lives in the document.** Shadow sheets read `var(--pm-…)` and never declare a parameter or a token
+  worked out from one (custom properties inherit into shadow roots). Check: `test/budget/sheets.test.ts`.
+- **Common props.** `size` is a run of xs, sm, md, lg, xl; `variant` is the button's looks or a named layout;
+  `tone`, `surface`, `radius`, `density` and `motion` have the same values on every element that draws; a form
+  control has `label`, `hint`, `error` (its invalid state), `disabled` and `readonly`; `transition` has the same
+  choices everywhere. Check: `test/common-props.test.ts` (each exception is listed with its reason).
+- **No raw values except the allowlist.** A corner is a role token (`--pm-radius-surface|control|chip|pill|full`) or an
+  allowed value with its reason; a transition takes its times from the duration tokens; an animation is a loop with its
+  period, scroll-driven, or from the motion vocabulary. Check: `test/css/ratchet.test.ts`.
+- **One look, the theme's.** Corners take a role (surface, control, chip; a circle or a 1–2 px hairline aside) and an
+  inner corner is `calc(outer - inset)`; borders take `--pm-border-width` or `--pm-border-width-strong`; type sizes,
+  heights, padding and gaps take tokens; focus rings, shadows and motion take tokens, and a loop's speed is named
+  (`--pm-loop-*`). Each exception is in the allowlist with its reason. Check: `test/css/theme-conformance.test.ts`.
+- **A theme default is the attribute.** A default set in the theme (`components`) draws exactly as the same attribute:
+  the element reflects the value it uses to `data-<prop>` on its host (`static themed`). Check:
+  `tests/theme-follow.test.ts`.
+- **Where you are has one mark.** Current and selected items take `--pm-current-*` (the theme's `currentMark`: track,
+  bar, soft, pill), one mark per element. Checks: `test/css/theme-conformance.test.ts` (every `aria-current` rule
+  reads `--pm-current-`), `tests/theme-follow.test.ts` (one mark per style and element).
+- **No cut rings, one ring per way of moving.** A box that clips or scrolls keeps `--pm-ring-room` inside its edges.
+  What only a script focuses (`tabindex="-1"`, not a control) shows the ring after the keyboard and not after a
+  pointer (`data-pm-input` on `<html>`). Check: `tests/theme-follow.test.ts`.
+- **Fits a phone.** At 320, 360, 390 and 768 px nothing sticks out, wide content scrolls in its own box, and a control
+  is 44 px each way on a coarse pointer (a link in a line of text aside). Check: `tests/overflow.test.ts`.
+- **Counts only fall.** Raw lengths per component file (`test/css/raw-lengths.json`), transitions written out by hand
+  (`HAND_TRANSITIONS`), each element sheet's size (`test/budget/sheets.json`) and the bundle budgets
+  (`tests/treeshake.test.ts`, `tests/budget.test.ts`) are recorded: a higher number fails, a lower one must be
+  written down. Never raise one to make a change pass; make the change smaller. Checks: the same tests, in
+  `bun run test` and so in the preflight.
+- **Strict types for apps.** The package ships its TypeScript, so an app checks it with the app's settings:
+  `tests/consumer` type-checks every entry with the strictest ones (`exactOptionalPropertyTypes`,
+  `noPropertyAccessFromIndexSignature`, `noUnusedLocals`, …) in `bun run typecheck`; `tools/consumer-types.test.ts`
+  keeps its list of entries complete.
+- **A moved rule stays where it was.** An app may import one per-component sheet (`css/components/<name>.css`). When a
+  rule moves to another sheet, the old sheet imports the new one (`MOVED` in `tools/build-css.ts`) until the next
+  major. Check: `test/css/sheet-classes.test.ts` (every class each sheet styled at the last release, recorded by
+  `tools/sheet-classes.ts`, is still styled at least as fully by the same path).
+- **Every default sheet bundles.** Nothing Bun's CSS bundler or Lightning CSS rejects or warns about may sit on a path an
+  app imports by default; what they cannot parse yet goes in an opt-in sheet (`tools/css-sheets.ts`) that no bundle,
+  sheet or element imports, and every `@property` is at the top level. Check: `test/css/bundlers.test.ts`.
 
 ## Style controls (nothing about a surface is fixed)
 Shadows, borders and what each surface is made of are **style controls**: one custom property each, listed once in

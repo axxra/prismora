@@ -27,7 +27,7 @@ export class PmPinInput extends PmFormControl<PmPinInputEvents> {
   declare mask: boolean;
   /** Visual separator between groups of this many boxes (e.g. 3 → "123-456"). Only where it splits the boxes into
    * equal groups: 3 on a four-box code would leave one box alone, so it draws none. */
-  declare separator?: number;
+  declare separator?: number | undefined;
   /** What is drawn between the groups `separator` makes: `–` unless set (`/`, `·`, a space…). Empty: a gap and no mark. */
   declare separatorText: string;
   constructor() { super(); this.length = 6; this.type = 'numeric'; this.mask = false; this.separatorText = '–'; }

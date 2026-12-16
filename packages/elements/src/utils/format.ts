@@ -37,19 +37,26 @@ export function formatDuration(seconds: number): string {
   if (first < 0) return '0s';
   return parts.slice(first, first + 2).filter(([n]) => n > 0).map(([n, u]) => `${n}${u}`).join(' ');
 }
-/** A date as "Dec 4, 2026" (`style`: `short`, `medium`, `long` or `full`; `time` adds the time). */
-export function formatDate(date: Date | string | number, style: 'short' | 'medium' | 'long' | 'full' = 'medium', locale?: string, time = false): string {
+/**
+ * A date as "Dec 4, 2026" (`style`: `short`, `medium`, `long` or `full`; `time` adds the time). `options` go to
+ * `Intl.DateTimeFormat` as well: `{ timeZone: 'UTC' }` writes a date-only ISO string (`'2026-12-04'`) as that day
+ * wherever the reader is.
+ */
+export function formatDate(date: Date | string | number, style: 'short' | 'medium' | 'long' | 'full' = 'medium', locale?: string, time = false, options: Intl.DateTimeFormatOptions = {}): string {
   const d = date instanceof Date ? date : new Date(date);
   if (Number.isNaN(d.getTime())) return '';
-  return new Intl.DateTimeFormat(loc(locale), time ? { dateStyle: style, timeStyle: 'short' } : { dateStyle: style }).format(d);
+  return new Intl.DateTimeFormat(loc(locale), { ...options, dateStyle: style, ...(time ? { timeStyle: 'short' } : {}) }).format(d);
 }
-/** A moment as "3 minutes ago", "in 2 days", "yesterday". */
-export function formatRelative(date: Date | string | number, now: Date | number = Date.now(), locale?: string): string {
+/**
+ * A moment as "3 minutes ago", "in 2 days", "yesterday" (`numeric: 'always'` says "1 day ago"). An invalid date
+ * gives "". `<pm-relative-time>` writes its text with it.
+ */
+export function formatRelative(date: Date | string | number, now: Date | number = Date.now(), locale?: string, numeric: 'auto' | 'always' = 'auto'): string {
   const d = date instanceof Date ? date : new Date(date);
   if (Number.isNaN(d.getTime())) return '';
   const diff = (d.getTime() - (now instanceof Date ? now.getTime() : now)) / 1000;
   const steps: [Intl.RelativeTimeFormatUnit, number][] = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60], ['second', 1]];
-  const rtf = new Intl.RelativeTimeFormat(loc(locale), { numeric: 'auto' });
+  const rtf = new Intl.RelativeTimeFormat(loc(locale), { numeric });
   for (const [unit, size] of steps) if (Math.abs(diff) >= size || unit === 'second') return rtf.format(Math.round(diff / size), unit);
   return '';
 }

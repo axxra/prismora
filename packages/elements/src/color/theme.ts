@@ -22,17 +22,17 @@ export interface PaletteConfig {
   /** Brand / accent seed colour. */
   seed: ColorInput;
   /** Optional explicit secondary seed; otherwise derived from `harmony`. */
-  secondary?: ColorInput;
-  harmony?: Harmony;
+  secondary?: ColorInput | undefined;
+  harmony?: Harmony | undefined;
   /** Base mode the palette is tuned for. */
   mode: Mode;
-  contrast?: 'normal' | 'more';
+  contrast?: 'normal' | 'more' | undefined;
   /** Chroma of the neutral (tinted gray) scale. 0 = pure gray. */
-  neutralChroma?: number;
+  neutralChroma?: number | undefined;
   /** Seed overrides for status roles. */
-  status?: Partial<Record<StatusRole, ColorInput>>;
+  status?: Partial<Record<StatusRole, ColorInput>> | undefined;
   /** Pin individual steps, e.g. `{ 'accent-9': '#7c5cff' }`. */
-  pins?: Record<string, ColorInput>;
+  pins?: Record<string, ColorInput> | undefined;
 }
 
 export interface Palette {
@@ -94,14 +94,14 @@ function semanticTokens(scales: Record<Role, Scale>, mode: Mode): Record<string,
   t['bg-hover'] = s(n, 4);
   t['bg-active'] = s(n, 5);
   t['bg-inverse'] = s(n, 12);
-  t.fg = s(n, 12);
+  t['fg'] = s(n, 12);
   t['fg-muted'] = s(n, 11);
   t['fg-inverse'] = s(n, 1);
   t['fg-disabled'] = s(n, 8);
-  t.border = s(n, 6);
+  t['border'] = s(n, 6);
   t['border-subtle'] = s(n, 5);
   t['border-strong'] = s(n, 8);
-  t.overlay = { l: 0.12, c: 0.02, h: s(n, 9).h, alpha: dark ? 0.7 : 0.45 };
+  t['overlay'] = { l: 0.12, c: 0.02, h: s(n, 9).h, alpha: dark ? 0.7 : 0.45 };
 
   for (const role of ROLES) {
     const sc = scales[role];
@@ -122,11 +122,11 @@ function semanticTokens(scales: Record<Role, Scale>, mode: Mode): Record<string,
   // Focus ring: must reach 3:1 against the canvas and surfaces.
   const canvas = t['bg-canvas'] as Oklch;
   const accent9 = t['accent-solid'] as Oklch;
-  t.ring =
+  t['ring'] =
     contrastRatio(accent9, canvas) >= 3 && contrastRatio(accent9, t['bg-surface'] as Oklch) >= 3
       ? accent9
       : s(scales.accent, 11);
-  t.selection = { ...s(scales.accent, 5), alpha: 0.6 };
+  t['selection'] = { ...s(scales.accent, 5), alpha: 0.6 };
   return t;
 }
 

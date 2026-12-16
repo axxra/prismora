@@ -7,27 +7,31 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * With a server, send the `Query` to your API in `apply` instead of calling `query` here.
  */
+import type { PmSelect } from '../../components/select';
+import type { PmPagination } from '../../components/pagination';
+import type { PmFilterBar } from '../../components/filter-bar';
 import type { PmDrawer } from '../../components/drawer';
 import { type CatalogueData, PRICE, type Query, START, card, query } from './data';
+import { closestTarget, part, refs } from '../../utils/dom';
 
 type Control = HTMLElement & { value: string; checked?: boolean; values?: string[] };
 
 export function setup(root: HTMLElement, data: CatalogueData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+  const ref = refs(root);
   // The sheet is a top-layer dialog: in an app it may be rendered outside the page root.
-  const sheet = (root.querySelector<PmDrawer>('[data-ref="sheet"]') ?? document.querySelector<PmDrawer>('[data-ref="sheet"]'))!;
-  const bar = ref<Control & { active: number }>('bar');
-  const sort = ref<Control>('sort');
-  const pages = ref<HTMLElement & { page: number; total: number }>('pages');
+  const sheet = root.querySelector('[data-ref="sheet"]') ? ref<PmDrawer>('sheet') : refs(document)<PmDrawer>('sheet');
+  const bar = ref<PmFilterBar>('bar');
+  const sort = ref<PmSelect>('sort');
+  const pages = ref<PmPagination>('pages');
   const region = ref('region');
   const grid = ref('grid');
   let q: Query = { ...START, price: [...START.price] };
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   /* ---- Facets: read from and written to one set of controls (the side column, or the sheet) ---- */
-  const facet = (box: HTMLElement, name: string) => box.querySelector<Control>(`[data-facet="${name}"]`)!;
+  const facet = (box: HTMLElement, name: string) => part<Control>(box, `[data-facet="${name}"]`);
   const read = (box: HTMLElement): Pick<Query, 'types' | 'colours' | 'price' | 'inStock'> => {
     const [lo, hi] = (facet(box, 'price').value || `${PRICE[0]},${PRICE[1]}`).split(',').map(Number);
     return { types: facet(box, 'type').values ?? [], colours: facet(box, 'colour').values ?? [], price: [lo ?? PRICE[0], hi ?? PRICE[1]], inStock: !!facet(box, 'stock').checked };
@@ -90,10 +94,10 @@ export function setup(root: HTMLElement, data: CatalogueData): () => void {
   };
   const side = ref('facets');
   side.addEventListener('pm-change', () => { Object.assign(q, read(side)); apply(); }, on);
-  bar.addEventListener('pm-search', (e) => { q.search = (e as CustomEvent<{ value: string }>).detail.value; apply(); }, on);
+  bar.addEventListener('pm-search', (e) => { q.search = e.detail.value; apply(); }, on);
   sort.addEventListener('pm-change', () => { q.sort = sort.value || 'popular'; apply(); }, on);
   pages.addEventListener('pm-change', (e) => {
-    q.page = (e as CustomEvent<{ page: number }>).detail.page;
+    q.page = e.detail.page;
     apply(false);
     grid.scrollIntoView({ block: 'nearest' });
   }, on);
@@ -108,7 +112,8 @@ export function setup(root: HTMLElement, data: CatalogueData): () => void {
   };
   bar.addEventListener('pm-clear', clear, on);
   ref('chips').addEventListener('pm-remove', (e) => {
-    const [kind, value] = ((e.target as HTMLElement).dataset['remove'] ?? '').split(':');
+    const chip = e.target;
+    const [kind, value] = ((chip instanceof HTMLElement && chip.dataset['remove']) || '').split(':');
     if (kind === 'type') q.types = q.types.filter((v) => v !== value);
     if (kind === 'colour') q.colours = q.colours.filter((v) => v !== value);
     if (kind === 'price') q.price = [...PRICE];
@@ -118,10 +123,10 @@ export function setup(root: HTMLElement, data: CatalogueData): () => void {
   }, on);
 
   /* ---- The sheet on phones: starts from the filters in use, counts as you choose, applies on "Show" ---- */
-  const sheetFacets = sheet.querySelector<HTMLElement>('[data-ref="sheet-facets"]')!;
+  const sheetFacets = part<HTMLElement>(sheet, '[data-ref="sheet-facets"]');
   const showCount = () => {
     const n = query(data.products, { ...q, ...read(sheetFacets) }).total;
-    const button = sheet.querySelector<HTMLElement>('[data-ref="apply"]')!;
+    const button = part<HTMLElement>(sheet, '[data-ref="apply"]');
     button.textContent = n ? `Show ${n} ${n === 1 ? 'bag' : 'bags'}` : 'No bags match';
   };
   sheet.addEventListener('pm-open', () => { write(sheetFacets, q); showCount(); }, on);
@@ -146,8 +151,8 @@ export function setup(root: HTMLElement, data: CatalogueData): () => void {
     },
   };
   const onClick = (e: Event) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    if (button) actions[button.dataset['action']!]?.();
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    if (button) actions[button.dataset['action'] ?? '']?.();
   };
   root.addEventListener('click', onClick, on);
   if (!root.contains(sheet)) sheet.addEventListener('click', onClick, on);

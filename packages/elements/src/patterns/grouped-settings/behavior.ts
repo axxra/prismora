@@ -7,12 +7,18 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`, rows by
  * `data-row`, switches by `data-setting`. In a real app each change is a request to your server.
  */
+import type { PmRadioGroup } from '../../components/radio-group';
+import type { PmMeter } from '../../components/meter';
+import type { PmList } from '../../components/list';
+import type { PmInput } from '../../components/input';
+import type { PmEmptyState } from '../../components/empty-state';
+import type { PmButton } from '../../components/button';
 import type { PmDialog } from '../../components/dialog';
 import { toast } from '../../toast';
 import { type GroupedSettingsData, allRows, storageText } from './data';
+import { closestTarget, part, refs } from '../../utils/dom';
 
 type Switch = HTMLElement & { checked: boolean; disabled: boolean };
-type Field = HTMLElement & { value: string };
 
 /** Switches that only mean something while push notifications are on. */
 const NEEDS_PUSH = ['sound', 'quiet'];
@@ -20,8 +26,8 @@ const NEEDS_PUSH = ['sound', 'quiet'];
 export function setup(root: HTMLElement, data: GroupedSettingsData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
-  const setting = (id: string) => root.querySelector<Switch>(`[data-setting="${id}"]`)!;
+  const ref = refs(root);
+  const setting = (id: string) => part<Switch>(root, `[data-setting="${id}"]`);
   const headingOf = (id: string) => allRows(data.groups).find((r) => r.id === id)?.heading ?? id;
 
   /* ---- Switches: saved at once, with undo; push off turns off what depends on it ---- */
@@ -31,21 +37,21 @@ export function setup(root: HTMLElement, data: GroupedSettingsData): () => void 
     for (const id of NEEDS_PUSH) setting(id).disabled = !push;
   };
   root.addEventListener('pm-change', (e) => {
-    const sw = (e.target as Element).closest<Switch>('[data-setting]');
+    const sw = closestTarget<Switch>(e, '[data-setting]');
     if (!sw) return;
     const now = sw.checked;
     if (sw.dataset['setting'] === 'push') push = now;
     follow();
     toast({
       id: 'setting',
-      title: `${headingOf(sw.dataset['setting']!)} ${now ? 'on' : 'off'}`,
+      title: `${headingOf(sw.dataset['setting'] ?? '')} ${now ? 'on' : 'off'}`,
       action: { label: 'Undo', onClick: () => { sw.checked = !now; if (sw.dataset['setting'] === 'push') push = !now; follow(); } },
     });
   }, on);
 
   /* ---- Choices: a sheet of options; the row shows the one picked ---- */
   const sheet = ref<PmDialog>('choice');
-  const group = ref<Field>('options');
+  const group = ref<PmRadioGroup>('options');
   let open = '';
   const choose = (id: string) => {
     const choice = data.choices[id];
@@ -68,17 +74,17 @@ export function setup(root: HTMLElement, data: GroupedSettingsData): () => void 
   let cache = data.storage.cache;
   const paintStorage = () => {
     const used = cache + data.storage.downloads;
-    const meter = ref<HTMLElement & { value: number; valueText: string }>('meter');
+    const meter = ref<PmMeter>('meter');
     meter.value = Math.round((used / data.storage.limit) * 100);
     meter.valueText = `${storageText(used)} of ${storageText(data.storage.limit)}`;
     ref('cache').textContent = storageText(cache);
     const value = root.querySelector('[data-value="storage"]');
     if (value) value.textContent = storageText(used);
-    ref<HTMLElement & { disabled: boolean }>('clear-cache').disabled = cache === 0;
+    ref<PmButton>('clear-cache').disabled = cache === 0;
   };
 
   /* ---- Search narrows every group; a group with nothing left is hidden ---- */
-  const search = ref<Field>('search');
+  const search = ref<PmInput>('search');
   const narrow = () => {
     const words = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     let shown = 0;
@@ -92,9 +98,9 @@ export function setup(root: HTMLElement, data: GroupedSettingsData): () => void 
       section.hidden = left === 0;
       shown += left;
     }
-    ref('profile').hidden = words.length > 0;
-    ref('account').hidden = words.length > 0;
-    ref('none').hidden = shown > 0;
+    ref<PmList>('profile').hidden = words.length > 0;
+    ref<PmList>('account').hidden = words.length > 0;
+    ref<PmEmptyState>('none').hidden = shown > 0;
   };
   search.addEventListener('pm-input', narrow, on);
   search.addEventListener('pm-clear', narrow, on);
@@ -102,7 +108,7 @@ export function setup(root: HTMLElement, data: GroupedSettingsData): () => void 
   const confirm = ref<PmDialog>('sign-out');
   const actions: Record<string, (button: HTMLElement) => void> = {
     choose: (button) => {
-      if (button.dataset['id'] === 'storage') { paintStorage(); void ref<PmDialog>('storage').show(); } else choose(button.dataset['id']!);
+      if (button.dataset['id'] === 'storage') { paintStorage(); void ref<PmDialog>('storage').show(); } else choose(button.dataset['id'] ?? '');
     },
     'clear-cache': () => {
       const freed = cache;
@@ -117,8 +123,8 @@ export function setup(root: HTMLElement, data: GroupedSettingsData): () => void 
     'clear-search': () => { search.value = ''; narrow(); search.focus(); },
   };
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    if (button && root.contains(button)) actions[button.dataset['action']!]?.(button);
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    if (button && root.contains(button)) actions[button.dataset['action'] ?? '']?.(button);
   }, on);
 
   follow();

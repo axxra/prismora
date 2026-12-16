@@ -10,31 +10,35 @@ import { namedIcon } from '../named-icon';
  * @slot icon - Icon next to the label.
  * @slot - Extra footer content (sparkline, link).
  * @example <pm-stat label="Revenue" value="$48.2k" delta="+12%" description="vs last month"></pm-stat>
+ * @example <pm-stat align="center" size="xl" label="Uptime" value="99.98%" description="last 90 days"></pm-stat>
  */
 export class PmStat extends PmElement {
   static override componentName = 'stat';
   static override styles = [...PmElement.styles, statCss, css`:host { display: block; }`];
   static override properties: PropertyDeclarations = { icon: { reflect: true },
-    label: {}, value: {}, delta: {}, description: {}, trend: { reflect: true }, inverse: { type: Boolean }, size: { reflect: true },
+    label: {}, value: {}, delta: {}, description: {}, trend: { reflect: true }, inverse: { type: Boolean }, size: { reflect: true }, align: { reflect: true },
   };
   /** Registered icon name (see `registerIcons`); an `icon` slot overrides it. */
-  declare icon?: string;
-  declare label?: string;
-  declare value?: string;
+  declare icon?: string | undefined;
+  declare label?: string | undefined;
+  declare value?: string | undefined;
   /** Change, e.g. "+12%" or "-3". */
-  declare delta?: string;
-  declare description?: string;
+  declare delta?: string | undefined;
+  declare description?: string | undefined;
   /** Direction of the change: up, down or flat (colours the delta). */
-  declare trend?: 'up' | 'down' | 'neutral';
+  declare trend?: 'up' | 'down' | 'neutral' | undefined;
   /** A decrease is good (e.g. error rate). */
-  declare inverse?: boolean;
-  declare size?: 'sm' | 'md' | 'lg';
+  declare inverse?: boolean | undefined;
+  /** Size of the value: sm to xl, one step of the type scale each. */
+  declare size?: 'sm' | 'md' | 'lg' | 'xl' | undefined;
+  /** `center`: label, value and footer centred (a headline figure). */
+  declare align?: 'start' | 'center' | undefined;
 
   override render() {
     const trend = this.trend ?? (this.delta?.trim().startsWith('-') || this.delta?.trim().startsWith('−') ? 'down' : this.delta ? 'up' : 'neutral');
     const words = { up: 'increase', down: 'decrease', neutral: 'no change' } as const;
     // A number keeps its own order on a right-to-left page: "+12.5%" was drawn as "12.5%+", "$48.2k" as "48.2k$".
-    return html`<div class="pm-stat" part="base" data-size=${this.size ?? nothing}>
+    return html`<div class="pm-stat" part="base" data-size=${this.size ?? nothing} data-align=${this.align ?? nothing}>
       <span class="pm-stat-label" part="label"><slot name="icon">${namedIcon(this.icon)}</slot>${this.label}</span>
       <span class="pm-stat-value" part="value"><bdi>${this.value}</bdi></span>
       <span class="pm-stat-footer">

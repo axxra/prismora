@@ -2,7 +2,7 @@ import { SafeHTMLElement, defineElement } from '../base';
 import helpersCss from '../styles/helpers';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
 
-type Field = HTMLElement & { name?: string; label?: string; error?: string; value?: unknown; validate?: () => boolean; checkValidity(): boolean; validationMessage: string; willValidate?: boolean; loading?: boolean; disabled?: boolean };
+type Field = HTMLElement & { name?: string | undefined; label?: string; error?: string | undefined; value?: unknown; validate?: (() => boolean) | undefined; checkValidity(): boolean; validationMessage: string; willValidate?: boolean | undefined; loading?: boolean; disabled?: boolean | undefined };
 export interface FormSubmitDetail {
   form: HTMLFormElement;
   /** What the form sends, with the entry of the submit button that was pressed when it has a `name`. */
@@ -63,9 +63,9 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
   /** The submit buttons the helper is holding while a save runs, to hand back as they were. */
   #held = new Set<Field>();
   /** Records the app writing `disabled` on a held native button: from then on the button is the app's. */
-  #touched?: MutationObserver;
+  #touched?: MutationObserver | undefined;
   /** Sees the form being replaced (a record switch, a framework's `key`) before the next click on Save. */
-  #swap?: MutationObserver;
+  #swap?: MutationObserver | undefined;
   /** Resets so far: an answer to a save made before the last one is about a draft that was thrown away. */
   #resets = 0;
 
@@ -254,7 +254,7 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
       if (this.#save !== save) return;
       this.#save = null;
       this.#setBusy(false);
-      const errors = (result as { errors?: Record<string, string> } | undefined)?.errors;
+      const errors = (result as { errors?: Record<string, string> | undefined } | undefined)?.errors;
       if (!errors || typeof errors !== 'object' || this.#resets !== resets || form.getAttribute('action') !== action) return;
       // Only on a field that still holds what was sent: one edited meanwhile holds a value the server never saw.
       const now = entries(form, null);

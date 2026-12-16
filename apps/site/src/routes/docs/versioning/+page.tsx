@@ -1,3 +1,4 @@
+import { REPO_URL } from '@prismora/elements/version'
 import { each } from '#lib/reactive.ts'
 import { Code } from '#lib/components/Code.tsx'
 import { VERSION } from '@prismora/elements/version'
@@ -75,6 +76,6 @@ This site documents{' '}<strong>v{VERSION}</strong>. An earlier release line tha
 <li>Copies of earlier versions are kept out of search engines, so a search leads to the latest version.</li>
 <li>What changed between versions is in the{' '}<a href="/docs/changelog">changelog</a>; what you have to do is in the{' '}<a href="/docs/upgrading">upgrade guide</a>.</li></ul>
 <h2 id="plans">What is planned</h2>
-<p>The{' '}<a href="https://github.com/axxra/prismora/blob/main/ROADMAP.md">roadmap</a>{' '}lists what each coming release is for.</p></>
+<p>The{' '}<a href={`${REPO_URL}/blob/main/ROADMAP.md`}>roadmap</a>{' '}lists what each coming release is for.</p></>
   )
 }

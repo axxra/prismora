@@ -6,21 +6,28 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * When you move this state into your own store, delete the matching block here: each block stands alone.
  */
+import type { PmTimeline } from '../../components/timeline';
+import type { PmTextarea } from '../../components/textarea';
+import type { PmSelect } from '../../components/select';
+import type { PmInput } from '../../components/input';
+import type { PmCheckbox } from '../../components/checkbox';
+import type { PmButton } from '../../components/button';
+import type { PmBadge } from '../../components/badge';
+import type { PmAlert } from '../../components/alert';
 import type { PmDialog } from '../../components/dialog';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
-import type { OrderDetailData } from './data';
+import { type OrderDetailData, money } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
+import { closestTarget, refs } from '../../utils/dom';
 
-type Field = HTMLElement & { value: string; error?: string; checked?: boolean; focus(): void };
 
 export function setup(root: HTMLElement, data: OrderDetailData): () => void {
   // The shell around the page: workspace switcher and command palette.
   const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
-  const money = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
+  const ref = refs(root);
   const region = ref('region');
   const dialog = ref<PmDialog>('ship-dialog');
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -28,11 +35,11 @@ export function setup(root: HTMLElement, data: OrderDetailData): () => void {
   /* ---- History: actions and notes go to the top ---- */
   const record = (heading: string, text: string, icon: string, tone: string) => {
     const item = document.createElement('pm-timeline-item');
-    for (const [k, v] of [['heading', heading], ['time', 'Just now'], ['icon', icon], ['tone', tone]]) item.setAttribute(k!, v!);
+    for (const [k, v] of [['heading', heading], ['time', 'Just now'], ['icon', icon], ['tone', tone]] as const) item.setAttribute(k, v);
     item.textContent = text;
-    ref('history').prepend(item);
+    ref<PmTimeline>('history').prepend(item);
   };
-  const note = ref<Field>('note');
+  const note = ref<PmTextarea>('note');
   ref<HTMLFormElement>('note-form').addEventListener('submit', (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -43,17 +50,17 @@ export function setup(root: HTMLElement, data: OrderDetailData): () => void {
   }, on);
 
   /* ---- Shipping: a carrier and a tracking number ---- */
-  const tracking = ref<Field>('tracking-number');
+  const tracking = ref<PmInput>('tracking-number');
   const ship = () => {
     const number = tracking.value.trim();
     if (number.length < 6) { tracking.error = number ? 'A tracking number has at least 6 characters.' : 'Enter the tracking number.'; tracking.focus(); return; }
-    const carrier = ref<Field>('carrier').value;
-    ref('fulfilment').textContent = 'Shipped';
-    ref('fulfilment').setAttribute('tone', 'info');
+    const carrier = ref<PmSelect>('carrier').value;
+    ref<PmBadge>('fulfilment').textContent = 'Shipped';
+    ref<PmBadge>('fulfilment').setAttribute('tone', 'info');
     ref('tracking').textContent = `${carrier} ${number}`;
-    ref('ship').hidden = true;
+    ref<PmButton>('ship').hidden = true;
     record(`Shipped with ${carrier}`, `Tracking number ${number}.`, 'truck', 'info');
-    const told = ref<Field>('notify').checked;
+    const told = ref<PmCheckbox>('notify').checked;
     void dialog.close();
     toast({ title: `Order ${data.order.id} shipped`, description: told ? `${data.customer.name} gets the tracking link by email.` : 'The customer was not emailed.', tone: 'success' });
   };
@@ -77,20 +84,20 @@ export function setup(root: HTMLElement, data: OrderDetailData): () => void {
       const amount = money(data.refundable);
       const ok = await confirm({ title: `Refund order ${data.order.id}?`, description: `${amount} goes back to ${data.card}. This cannot be undone.`, confirmLabel: 'Refund', tone: 'danger' });
       if (!ok || off.signal.aborted) return;
-      ref('payment').textContent = 'Refunded';
-      ref('payment').setAttribute('tone', 'neutral');
+      ref<PmBadge>('payment').textContent = 'Refunded';
+      ref<PmBadge>('payment').setAttribute('tone', 'neutral');
       ref('payment-text').textContent = `${amount} refunded`;
       ref('refunded-text').textContent = `${amount} is on its way back to ${data.card}. It takes 5 to 10 working days.`;
-      ref('refunded').hidden = false;
-      ref('refund').hidden = true;
-      ref('ship').hidden = true;
+      ref<PmAlert>('refunded').hidden = false;
+      ref<PmButton>('refund').hidden = true;
+      ref<PmButton>('ship').hidden = true;
       record('Refunded', `${amount} to ${data.card}.`, 'rotate-ccw', 'neutral');
       toast({ title: `Order ${data.order.id} refunded`, description: `${amount} returned.` });
     },
   };
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    const run = button && actions[button.dataset['action']!];
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    const run = button && actions[button.dataset['action'] ?? ''];
     if (run) void run();
   }, on);
 

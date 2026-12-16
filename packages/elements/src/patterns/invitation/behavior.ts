@@ -6,21 +6,23 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * Replace `answer` (in data.ts) with requests to your server.
  */
+import type { PmSegmented } from '../../components/segmented';
+import type { PmInput } from '../../components/input';
+import type { PmButton } from '../../components/button';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
 import { type InvitationData, answer } from './data';
+import { closestTarget, refs } from '../../utils/dom';
 
-type Field = HTMLElement & { value: string; error?: string; disabled: boolean; focus(): void };
-type Button = HTMLElement & { loading: boolean; disabled: boolean };
 
 export function setup(root: HTMLElement, data: InvitationData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
-  const account = ref<Field>('account');
-  const name = ref<Field>('name');
-  const password = ref<Field>('password');
-  const accept = ref<Button>('accept');
+  const ref = refs(root);
+  const account = ref<PmSegmented>('account');
+  const name = ref<PmInput>('name');
+  const password = ref<PmInput>('password');
+  const accept = ref<PmButton>('accept');
 
   /* ---- New account or the signed-in one ---- */
   // The choice only picks what the page shows. Who is signed in is your server's answer (`data.me`), not the page's.
@@ -67,7 +69,7 @@ export function setup(root: HTMLElement, data: InvitationData): () => void {
       if (!off.signal.aborted) finish('declined');
     },
     ask: async () => {
-      const ask = ref<Button>('ask');
+      const ask = ref<PmButton>('ask');
       ask.loading = true;
       await answer();
       if (off.signal.aborted) return;
@@ -77,8 +79,8 @@ export function setup(root: HTMLElement, data: InvitationData): () => void {
     },
   };
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    const run = button && actions[button.dataset['action']!];
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    const run = button && actions[button.dataset['action'] ?? ''];
     if (run) void run();
   }, on);
 

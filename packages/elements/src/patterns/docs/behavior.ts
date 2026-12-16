@@ -7,8 +7,12 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * In a real site the version switch loads that version's page, and feedback is a request to your server.
  */
+import type { PmTextarea } from '../../components/textarea';
+import type { PmSelect } from '../../components/select';
+import type { PmAlert } from '../../components/alert';
 import type { PmDrawer } from '../../components/drawer';
 import { toast } from '../../toast';
+import { closestTarget, followHeadings, refs } from '../../utils/dom';
 import type { DocsData } from './data';
 
 type Field = HTMLElement & { value: string; error?: string; focus(): void };
@@ -16,7 +20,7 @@ type Field = HTMLElement & { value: string; error?: string; focus(): void };
 export function setup(root: HTMLElement, data: DocsData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+  const ref = refs(root);
 
   /* ---- Filter the navigation: items that match, groups that still have one ---- */
   const filter = (field: Field, nav: HTMLElement, none: HTMLElement) => {
@@ -42,28 +46,17 @@ export function setup(root: HTMLElement, data: DocsData): () => void {
   }
   // A page chosen in the phone's menu closes it.
   const menu = ref<PmDrawer>('menu');
-  ref('menu-nav').addEventListener('click', (e) => { if ((e.target as Element).closest('pm-nav-item[href]')) void menu.close(); }, on);
+  ref('menu-nav').addEventListener('click', (e) => { if (closestTarget(e, 'pm-nav-item[href]')) void menu.close(); }, on);
 
-  /* ---- On this page follows the scroll position ---- */
+  /* ---- On this page follows the scroll position: the section scrolled up to where its link lands ---- */
   const body = ref('body');
-  const links = [...ref('toc').querySelectorAll<HTMLAnchorElement>('a[href^="#"]')];
-  const headings = data.sections.map((section) => body.querySelector<HTMLElement>(`#${section.id}`));
-  const follow = () => {
-    // The section being read is the last heading above the upper third of the screen.
-    let current = 0;
-    headings.forEach((heading, i) => { if (heading && heading.getBoundingClientRect().top < innerHeight / 3) current = i; });
-    links.forEach((link, i) => { if (i === current) link.setAttribute('aria-current', 'location'); else link.removeAttribute('aria-current'); });
-  };
-  // Capture, so it also follows a scrolling container the page may sit in.
-  document.addEventListener('scroll', follow, { passive: true, capture: true, signal: off.signal });
-  addEventListener('resize', follow, on);
-  follow();
+  const stopFollowing = followHeadings(ref('toc'));
 
   /* ---- Version: an older one is announced above the page ---- */
-  const version = ref<Field>('version');
+  const version = ref<PmSelect>('version');
   version.addEventListener('pm-change', () => {
     const latest = version.value === data.versions[0];
-    ref('old-version').hidden = latest;
+    ref<PmAlert>('old-version').hidden = latest;
     ref('old-version-text').textContent = `You are reading the docs for version ${version.value}. Some of this page may not apply to the latest version.`;
     toast({ title: `Showing version ${version.value}`, id: 'docs-version' });
   }, on);
@@ -72,7 +65,7 @@ export function setup(root: HTMLElement, data: DocsData): () => void {
   body.addEventListener('pm-copy', () => toast({ title: 'Example copied', id: 'docs-copy' }), on);
 
   /* ---- Was this page helpful? ---- */
-  const reason = ref<Field>('reason');
+  const reason = ref<PmTextarea>('reason');
   const thanks = (text: string) => {
     ref('ask').hidden = true;
     ref('why').hidden = true;
@@ -80,7 +73,7 @@ export function setup(root: HTMLElement, data: DocsData): () => void {
     ref('thanks').textContent = text;
   };
   const actions: Record<string, () => void> = {
-    'old-latest': () => { version.value = data.versions[0]!; ref('old-version').hidden = true; },
+    'old-latest': () => { version.value = data.versions[0] ?? version.value; ref<PmAlert>('old-version').hidden = true; },
     yes: () => thanks('Thank you. Glad it helped.'),
     no: () => { ref('ask').hidden = true; ref('why').hidden = false; reason.focus(); },
     'send-reason': () => {
@@ -89,12 +82,12 @@ export function setup(root: HTMLElement, data: DocsData): () => void {
       thanks('Thank you. We read every answer.');
     },
   };
-  ref<HTMLFormElement>('why').addEventListener('submit', (e) => { e.preventDefault(); actions['send-reason']!(); }, on);
+  ref<HTMLFormElement>('why').addEventListener('submit', (e) => { e.preventDefault(); actions['send-reason']?.(); }, on);
   reason.addEventListener('pm-input', () => { if (reason.error) reason.error = ''; }, on);
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    if (button) actions[button.dataset['action']!]?.();
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    if (button) actions[button.dataset['action'] ?? '']?.();
   }, on);
 
-  return () => off.abort();
+  return () => { stopFollowing(); off.abort(); };
 }

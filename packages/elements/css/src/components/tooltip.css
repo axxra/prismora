@@ -3,16 +3,18 @@
   /* ---------- Tooltip: popover="hint" + interestfor ---------- */
   :where(.pm-tooltip) {
     max-inline-size: 18rem;
-    padding: var(--pm-space-1-5) var(--pm-space-2-5, 0.625rem);
+    padding: var(--pm-space-1-5) var(--pm-space-2-5);
     border: 0;
-    border-radius: var(--pm-radius-sm);
+    border-radius: var(--pm-radius-chip);
     background: var(--pm-color-bg-inverse);
     color: var(--pm-color-fg-inverse);
     font-size: var(--pm-font-size-xs);
     line-height: var(--pm-line-height-snug);
     box-shadow: var(--pm-elevation-2); /* surface: fixed, a tooltip is the inverse colour on every surface */
     pointer-events: auto; /* hoverable (WCAG 1.4.13) */
-    transition-duration: var(--pm-duration-fast);
+    /* Role: fades, quicker than a surface. */
+    --_t-fade: var(--pm-duration-fast);
+    --_t-span: var(--pm-duration-fast);
   }
   :where([interestfor]) {
     --interest-delay-start: 0.35s;

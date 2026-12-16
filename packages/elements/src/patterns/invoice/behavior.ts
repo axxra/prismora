@@ -6,27 +6,25 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * What prints is set by CSS: the app's navigation and bars and anything marked `data-print="hide"` stay on screen.
  */
+import type { PmInput } from '../../components/input';
+import type { PmCheckbox } from '../../components/checkbox';
+import type { PmButton } from '../../components/button';
+import type { PmBadge } from '../../components/badge';
+import type { PmAlert } from '../../components/alert';
 import type { PmDialog } from '../../components/dialog';
 import { toast } from '../../toast';
-import { type InvoiceData, invoiceText } from './data';
+import { downloadFile } from '../../utils/download';
+import { type InvoiceData, invoiceText, money } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
+import { closestTarget, refs } from '../../utils/dom';
 
-type Field = HTMLElement & { value: string; error?: string; checked?: boolean; focus(): void };
-
-function save(name: string, content: string, type: string): void {
-  const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([content], { type })), download: name });
-  link.click();
-  // Kept for a minute: Firefox reads a download's blob after the click returns (late on a busy machine), and a
-  // URL revoked before then fails the download with an InvalidStateError.
-  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
-}
 
 export function setup(root: HTMLElement, data: InvoiceData): () => void {
   // The shell around the page: workspace switcher and command palette.
   const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+  const ref = refs(root);
   const dialog = ref<PmDialog>('send-dialog');
   let paid = false;
 
@@ -41,13 +39,13 @@ export function setup(root: HTMLElement, data: InvoiceData): () => void {
   }, on);
 
   /* ---- Sending by email ---- */
-  const to = ref<Field>('send-to');
+  const to = ref<PmInput>('send-to');
   const send = () => {
     const address = to.value.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) { to.error = address ? 'Enter a full email address.' : 'Enter an email address.'; to.focus(); return; }
     void dialog.close();
-    if (!paid) { ref('status').textContent = 'Sent'; ref('status').setAttribute('tone', 'info'); }
-    toast({ title: `Invoice ${data.invoice.number} sent`, description: `To ${address}${ref<Field>('send-copy').checked ? ', with a copy to you' : ''}.`, tone: 'success' });
+    if (!paid) { ref<PmBadge>('status').textContent = 'Sent'; ref<PmBadge>('status').setAttribute('tone', 'info'); }
+    toast({ title: `Invoice ${data.invoice.number} sent`, description: `To ${address}${ref<PmCheckbox>('send-copy').checked ? ', with a copy to you' : ''}.`, tone: 'success' });
   };
   to.addEventListener('pm-input', () => { to.error = ''; }, on);
   ref<HTMLFormElement>('send-form').addEventListener('submit', (e) => { e.preventDefault(); e.stopPropagation(); send(); }, on);
@@ -55,23 +53,23 @@ export function setup(root: HTMLElement, data: InvoiceData): () => void {
   /* ---- Buttons ---- */
   const actions: Record<string, () => void> = {
     print: () => window.print(),
-    download: () => save(`${data.invoice.number}.txt`, invoiceText(data, paid), 'text/plain;charset=utf-8'),
+    download: () => downloadFile(`${data.invoice.number}.txt`, invoiceText(data, paid)),
     send: () => dialog.show(),
     'close-send': () => void dialog.close(),
     'save-send': send,
     paid: () => {
       paid = true;
-      ref('status').textContent = 'Paid';
-      ref('status').setAttribute('tone', 'success');
-      ref('due').textContent = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(0);
-      ref('paid').hidden = false;
-      ref('mark-paid').hidden = true;
+      ref<PmBadge>('status').textContent = 'Paid';
+      ref<PmBadge>('status').setAttribute('tone', 'success');
+      ref('due').textContent = money(0);
+      ref<PmAlert>('paid').hidden = false;
+      ref<PmButton>('mark-paid').hidden = true;
       toast({ title: `Invoice ${data.invoice.number} marked as paid`, tone: 'success' });
     },
   };
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    const run = button && actions[button.dataset['action']!];
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    const run = button && actions[button.dataset['action'] ?? ''];
     if (run) run();
   }, on);
 

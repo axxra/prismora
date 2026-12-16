@@ -8,6 +8,7 @@
 
   interface Props {
     values?: string;
+    transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
     options?: NonNullable<PmTreeSelect['options']>;
     value?: string;
     multiple?: boolean;

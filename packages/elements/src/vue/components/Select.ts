@@ -12,6 +12,7 @@ export const Select = /* @__PURE__ */ defineComponent({
   name: 'PmSelect',
   inheritAttrs: false,
   props: {
+    transition: { type: String as PropType<'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'>, default: undefined },
     placeholder: { type: String as PropType<string>, default: undefined },
     autocomplete: { type: String as PropType<string>, default: undefined },
     options: { type: [Array, Object, String] as PropType<NonNullable<PmSelect['options']>>, default: undefined },
@@ -40,9 +41,13 @@ export const Select = /* @__PURE__ */ defineComponent({
     mapOption: { type: null as unknown as PropType<PmSelect['mapOption']>, default: undefined },
     modelValue: { type: String as PropType<string>, default: undefined },
   },
-  emits: ['pm-load', 'pm-load-error', 'pm-input', 'pm-change', 'update:modelValue'] as unknown as {
+  emits: ['pm-load', 'pm-load-error', 'pm-open-start', 'pm-open-end', 'pm-close-start', 'pm-close-end', 'pm-input', 'pm-change', 'update:modelValue'] as unknown as {
     'pm-load': (event: CustomEvent<EventDetail<PmSelect, 'pm-load'>>) => true;
     'pm-load-error': (event: CustomEvent<EventDetail<PmSelect, 'pm-load-error'>>) => true;
+    'pm-open-start': (event: CustomEvent<EventDetail<PmSelect, 'pm-open-start'>>) => true;
+    'pm-open-end': (event: CustomEvent<EventDetail<PmSelect, 'pm-open-end'>>) => true;
+    'pm-close-start': (event: CustomEvent<EventDetail<PmSelect, 'pm-close-start'>>) => true;
+    'pm-close-end': (event: CustomEvent<EventDetail<PmSelect, 'pm-close-end'>>) => true;
     'pm-input': (event: CustomEvent<EventDetail<PmSelect, 'pm-input'>>) => true;
     'pm-change': (event: CustomEvent<EventDetail<PmSelect, 'pm-change'>>) => true;
     'update:modelValue': (value: string) => true;
@@ -58,6 +63,10 @@ export const Select = /* @__PURE__ */ defineComponent({
       if (props.modelValue !== undefined) p['value'] = props.modelValue;
       p['onPm-load'] = (ev: CustomEvent<EventDetail<PmSelect, 'pm-load'>>) => { emit('pm-load', ev); };
       p['onPm-load-error'] = (ev: CustomEvent<EventDetail<PmSelect, 'pm-load-error'>>) => { emit('pm-load-error', ev); };
+      p['onPm-open-start'] = (ev: CustomEvent<EventDetail<PmSelect, 'pm-open-start'>>) => { emit('pm-open-start', ev); };
+      p['onPm-open-end'] = (ev: CustomEvent<EventDetail<PmSelect, 'pm-open-end'>>) => { emit('pm-open-end', ev); };
+      p['onPm-close-start'] = (ev: CustomEvent<EventDetail<PmSelect, 'pm-close-start'>>) => { emit('pm-close-start', ev); };
+      p['onPm-close-end'] = (ev: CustomEvent<EventDetail<PmSelect, 'pm-close-end'>>) => { emit('pm-close-end', ev); };
       p['onPm-input'] = (ev: CustomEvent<EventDetail<PmSelect, 'pm-input'>>) => { emit('pm-input', ev); emit('update:modelValue', (ev.target as unknown as { value: string })['value']); };
       p['onPm-change'] = (ev: CustomEvent<EventDetail<PmSelect, 'pm-change'>>) => { emit('pm-change', ev); };
       return h('pm-select', p, slots.default?.());

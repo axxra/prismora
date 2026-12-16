@@ -1,5 +1,6 @@
 import { nextId } from './id';
 import { adoptDocumentStyles } from './register';
+import { transitionSheet } from './transition-sheet';
 import buttonCss from './styles/button';
 import dialogCss from './styles/dialog';
 import overlayCss from './styles/overlay';
@@ -8,15 +9,15 @@ import { isMobile, isCompact } from './sheet';
 
 export interface ConfirmOptions {
   title: string;
-  description?: string;
+  description?: string | undefined;
   /** Label of the confirming button (default "Confirm"). */
-  confirmLabel?: string;
+  confirmLabel?: string | undefined;
   /** Label of the cancelling button (default "Cancel"). */
-  cancelLabel?: string;
+  cancelLabel?: string | undefined;
   /** `danger` for destructive actions: the confirm button turns red and Cancel takes focus. */
-  tone?: 'accent' | 'danger' | 'warning' | 'success';
+  tone?: 'accent' | 'danger' | 'warning' | 'success' | undefined;
   /** Hide the cancel button (an acknowledgement: resolves true when closed with the button). */
-  alert?: boolean;
+  alert?: boolean | undefined;
 }
 
 /**
@@ -27,11 +28,11 @@ export interface ConfirmOptions {
  */
 export function confirm(opts: ConfirmOptions | string): Promise<boolean> {
   const o: ConfirmOptions = typeof opts === 'string' ? { title: opts } : opts;
-  adoptDocumentStyles([overlayCss, buttonCss, dialogCss]);
+  adoptDocumentStyles([transitionSheet, overlayCss, buttonCss, dialogCss]);
   const d = document.createElement('dialog');
   const id = nextId('confirm');
   d.className = 'pm-dialog';
-  d.dataset.size = 'sm';
+  d.dataset['size'] = 'sm';
   d.setAttribute('role', 'alertdialog');
   d.setAttribute('aria-labelledby', `${id}-t`);
   if (o.description) d.setAttribute('aria-describedby', `${id}-d`);
@@ -45,8 +46,8 @@ export function confirm(opts: ConfirmOptions | string): Promise<boolean> {
   const button = (label: string, value: string, variant?: string, tone?: string) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'pm-button'; b.textContent = label; b.value = value;
-    if (variant) b.dataset.variant = variant;
-    if (tone) b.dataset.tone = tone;
+    if (variant) b.dataset['variant'] = variant;
+    if (tone) b.dataset['tone'] = tone;
     b.addEventListener('click', () => void closeTopLayer(d, () => d.close(value)));
     return b;
   };

@@ -1,8 +1,13 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
-import { PmElement, SafeHTMLElement, defineElement } from '../base';
+import { PmElement, SafeHTMLElement, defineElement, nextId } from '../base';
+import { followLink } from '../follow-link';
+import { namedIcon } from '../named-icon';
 import { isMac } from '../is-mac';
 import { RemoteRequest, buildUrl, fetchJson, field, pick, type Loader } from '../remote';
-import { closeTopLayer, restoreModal } from '../top-layer';
+import { restoreModal } from '../top-layer';
+import { Presence, type TransitionEvents, type TransitionName } from '../transition';
+import { transitionSheet } from '../transition-sheet';
+import badgeCss from '../styles/badge';
 import commandCss from '../styles/command';
 import dialogCss from '../styles/dialog';
 import kbdCss from '../styles/kbd';
@@ -10,20 +15,57 @@ import listboxCss from '../styles/listbox';
 import overlayCss from '../styles/overlay';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
 
+/**
+ * One entry of the palette. Laid out as a row: what stands before the text (`icon` or `image`), the text (`label`,
+ * with `description` under it, and its `group` above it when the palette shows groups inline), and what follows it
+ * (`badge`, `meta`, `shortcut`, `iconEnd`). Only `value` and `label` are needed; `renderItem` draws anything else.
+ */
 export interface CommandItem {
   value: string;
   label: string;
   /** A second line under the label, muted (a page's description in a docs search). The search matches it too. */
-  description?: string;
-  group?: string;
+  description?: string | undefined;
+  group?: string | undefined;
   /** Extra words that match the search (synonyms). */
-  keywords?: string[];
+  keywords?: string[] | undefined;
   /** Shortcut hint, e.g. "⌘ N". */
-  shortcut?: string;
+  shortcut?: string | undefined;
   /** Navigate here when chosen. */
-  href?: string;
-  disabled?: boolean;
+  href?: string | undefined;
+  disabled?: boolean | undefined;
+  /** A registered icon's name (`registerIcons()` from `@prismora/elements/icon`), drawn before the text. */
+  icon?: string | undefined;
+  /** An image or avatar (a URL), drawn before the text in place of an icon. Decorative: the label names the item. */
+  image?: string | undefined;
+  /** Muted text at the end of the row: a section, a path, a type ("Docs", "/settings"). */
+  meta?: string | undefined;
+  /** A short badge after the label ("New", "Beta", a count). */
+  badge?: string | undefined;
+  /** A registered icon's name drawn at the end of the row (an arrow for a page, a mark for an outside link). */
+  iconEnd?: string | undefined;
+  /** Anything of the app's own, handed back in `renderItem` and in `pm-select` with the item. */
+  data?: unknown;
 }
+
+/** What `renderItem` is told about the item it draws. */
+export interface CommandItemState {
+  /** The item is the one the keyboard is on (and Enter would choose). */
+  active: boolean;
+  /** What is typed in the search field. */
+  query: string;
+  /** Its place among the results shown, from 0. */
+  index: number;
+}
+
+/**
+ * Draws the inside of one result row: return a Lit template, a DOM node or text, or `undefined` for the palette's
+ * own layout. The row around it (its role, keyboard focus, filtering, choosing and following `href`) stays the
+ * palette's, so the content must not be interactive itself (no links or buttons inside an option).
+ */
+export type CommandItemRenderer = (item: CommandItem, state: CommandItemState) => unknown;
+
+/** How a palette shows each item's `group`: a heading over its items (results kept together by group), or a small line over each item's label (results kept in the order of their score, across groups: a docs search). */
+export type CommandGroupDisplay = 'heading' | 'inline';
 
 /** Server search for the palette: `async (query, { signal }) => items` (raw items are mapped with `mapItem` / `*-key`). */
 export type CommandLoader = Loader<string, unknown>;
@@ -45,7 +87,7 @@ export function commandScore(item: CommandItem, query: string): number {
   return item.description?.toLowerCase().includes(q) ? 1 : 0;
 }
 
-export interface PmCommandEvents {
+export interface PmCommandEvents extends TransitionEvents {
   'pm-select': { value: string; item: CommandItem };
   'pm-open': void;
   'pm-close': void;
@@ -59,8 +101,18 @@ export interface PmCommandEvents {
  * Items come from child `<pm-command-item>` elements or the `items` property. Open with the shortcut, `el.show()`,
  * or an invoker: `<pm-button commandfor="cmd" command="--open">`.
  *
+ * Each item is a row: an icon (`icon`, a registered icon's name, or its own `<svg slot="icon">`) or an image or avatar
+ * (`image`) before the text; the label, with a description under it (and its group over it with
+ * `group-display="inline"`); then a badge (`badge`), muted text (`meta`: a section, a path), a shortcut and an icon at
+ * the end (`icon-end`). Anything else is drawn two ways: a `<pm-command-item>` with markup of its own inside is shown
+ * as written (any markup; its `label`, or its text, is what the search matches), and items given as data are drawn by
+ * the `renderItem` property, `(item, { active, query, index }) => template | Node | string`, which returns
+ * `undefined` for the palette's own layout. Keyboard, filtering, `aria-activedescendant` and links work the same
+ * with custom content; the content must not hold links or buttons of its own.
+ *
  * Server search: set `src` (`src="/api/search?q={query}"`, with `items-path`, `value-key`, `label-key`,
- * `description-key`, `group-key`, `href-key`) or the `loader` property (`async (query, { signal }) => items`, `mapItem` to format).
+ * `description-key`, `group-key`, `href-key`, `icon-key`, `image-key`, `meta-key`) or the `loader` property
+ * (`async (query, { signal }) => items`, `mapItem` to format).
  * Local commands still match instantly; server results follow under their own group (`results-group`), debounced,
  * with loading and error (Retry) states.
  * @tag pm-command
@@ -69,17 +121,34 @@ export interface PmCommandEvents {
  * @fires pm-select - An item was chosen. Cancel it to keep an item with `href` from opening.
  * @fires pm-open - Opened.
  * @fires pm-close - Closed.
+ * @fires pm-open-start - It is opening (`detail.waitUntil(promise)` holds the end; see `transition`).
+ * @fires pm-open-end - It has opened and its enter transition has finished.
+ * @fires pm-close-start - It is closing: still on screen while its exit runs.
+ * @fires pm-close-end - It has closed, after its exit transition.
  * @fires pm-load - Server results arrived.
  * @fires pm-load-error - A server search failed.
- * @example <pm-command><pm-command-item value="new" group="Actions" shortcut="⌘ N">New project</pm-command-item><pm-command-item value="settings" group="Pages" href="/settings">Settings</pm-command-item></pm-command>
+ * @csspart dialog - The palette's dialog.
+ * @csspart input - The search field.
+ * @csspart icon - An item's icon before its text.
+ * @csspart image - An item's image or avatar.
+ * @csspart group - An item's group over its label (`group-display="inline"`).
+ * @csspart badge - An item's badge.
+ * @csspart meta - An item's muted text at the end of its row.
+ * @csspart icon-end - An item's icon at the end of its row.
+ * @example <pm-command><pm-command-item value="new" group="Actions" shortcut="⌘ N" icon="plus">New project</pm-command-item><pm-command-item value="settings" group="Pages" href="/settings" description="Profile and devices" meta="Page">Settings</pm-command-item></pm-command>
  */
 export class PmCommand extends PmElement<PmCommandEvents> {
   static override componentName = 'command';
-  static override styles = [...PmElement.styles, overlayCss, dialogCss, listboxCss, kbdCss, commandCss, css`:host { display: contents; }`];
+  // An item written as markup is shown as written, laid out as a row like the palette's own.
+  static override styles = [...PmElement.styles, transitionSheet, overlayCss, dialogCss, listboxCss, kbdCss, badgeCss, commandCss, css`:host { display: contents; }
+    ::slotted(pm-command-item) { display: flex; flex: 1; align-items: center; gap: var(--pm-space-3); min-inline-size: 0; padding-block: var(--pm-space-1-5); }`];
   static override properties: PropertyDeclarations = {
     open: { type: Boolean, reflect: true }, items: { attribute: false }, placeholder: {}, label: {}, shortcut: {}, emptyText: { attribute: 'empty-text' },
     src: {}, loader: { attribute: false }, mapItem: { attribute: false }, itemsPath: { attribute: 'items-path' }, valueKey: { attribute: 'value-key' },
     labelKey: { attribute: 'label-key' }, descriptionKey: { attribute: 'description-key' }, groupKey: { attribute: 'group-key' }, hrefKey: { attribute: 'href-key' }, resultsGroup: { attribute: 'results-group' },
+    iconKey: { attribute: 'icon-key' }, imageKey: { attribute: 'image-key' }, metaKey: { attribute: 'meta-key' },
+    transition: { reflect: true },
+    groupDisplay: { attribute: 'group-display', reflect: true }, renderItem: { attribute: false },
     debounce: { type: Number }, minChars: { type: Number, attribute: 'min-chars' },
     _query: { state: true }, _active: { state: true }, _remote: { state: true },
   };
@@ -91,25 +160,35 @@ export class PmCommand extends PmElement<PmCommandEvents> {
   declare shortcut: string;
   declare emptyText: string;
   /** Search URL; `{query}` is replaced with the URL-encoded text. Response: JSON. */
-  declare src?: string;
+  declare src?: string | undefined;
   /** Your own search function (takes precedence over `src`). */
-  declare loader?: CommandLoader;
+  declare loader?: CommandLoader | undefined;
   /** Turn one server item into a command item. */
-  declare mapItem?: (item: unknown) => CommandItem;
+  declare mapItem?: ((item: unknown) => CommandItem) | undefined;
   /** Where the list is in the response (dotted path; empty = the response itself). */
-  declare itemsPath?: string;
+  declare itemsPath?: string | undefined;
   /** Item field for the value (default `value`, then `id`). */
-  declare valueKey?: string;
+  declare valueKey?: string | undefined;
   /** Item field for the label (default `label`, then `name`, then `title`). */
-  declare labelKey?: string;
+  declare labelKey?: string | undefined;
   /** Item field for the second line under the label (default `description`). */
-  declare descriptionKey?: string;
+  declare descriptionKey?: string | undefined;
   /** Item field for the group heading (default: `results-group`). */
-  declare groupKey?: string;
+  declare groupKey?: string | undefined;
   /** Item field for a link to open (default `href`, then `url`). */
-  declare hrefKey?: string;
+  declare hrefKey?: string | undefined;
+  /** Item field for the name of a registered icon before the text (default `icon`). */
+  declare iconKey?: string | undefined;
+  /** Item field for an image or avatar URL before the text (default `image`, then `avatar`). */
+  declare imageKey?: string | undefined;
+  /** Item field for muted text at the end of the row (default `meta`). */
+  declare metaKey?: string | undefined;
   /** Group heading for server results without their own group. */
   declare resultsGroup: string;
+  /** heading (default): each group under its heading. inline: results in the order of their score, each with its group as a small line over its label. */
+  declare groupDisplay?: CommandGroupDisplay | undefined;
+  /** Draw the inside of each result row yourself: `(item, { active, query, index }) => template | Node | string | undefined`. */
+  declare renderItem?: CommandItemRenderer | undefined;
   /** Milliseconds to wait after typing before searching the server. */
   declare debounce: number;
   /** Characters needed before searching the server. */
@@ -117,8 +196,8 @@ export class PmCommand extends PmElement<PmCommandEvents> {
   declare _remote: CommandItem[];
   declare _query: string;
   declare _active: number;
-  #mo?: MutationObserver;
-  #returnFocus?: HTMLElement | null;
+  #mo?: MutationObserver | undefined;
+  #returnFocus?: HTMLElement | null | undefined;
 
   constructor() {
     super();
@@ -127,7 +206,7 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     this.shortcut = 'mod+k'; this.emptyText = 'No results'; this._query = ''; this._active = 0;
     // Invoker commands: <pm-button commandfor="cmd" command="--open|--close|--toggle">
     this.addEventListener('command', (e) => {
-      const cmd = (e as Event & { command?: string }).command;
+      const cmd = (e as Event & { command?: string | undefined }).command;
       if (cmd === '--open' || cmd === 'show-modal') this.show();
       else if (cmd === '--close' || cmd === 'close') this.hide();
       else if (cmd === '--toggle') this.toggle();
@@ -137,7 +216,8 @@ export class PmCommand extends PmElement<PmCommandEvents> {
   override connectedCallback() {
     super.connectedCallback();
     this.#read();
-    this.#mo = new MutationObserver(() => this.#read());
+    // The slot an item written as markup is shown through is the palette's own doing, not a change to read again.
+    this.#mo = new MutationObserver((records) => { if (records.some((r) => r.attributeName !== 'slot' && r.attributeName !== 'data-pm-slot')) this.#read(); });
     this.#mo.observe(this, { childList: true, subtree: true, attributes: true, characterData: true });
     document.addEventListener('keydown', this.#onGlobalKey);
     // Moved in the page while open: modal again (the browser dropped it from the top layer when it left).
@@ -161,12 +241,20 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     if (item == null || typeof item !== 'object') return { value: String(item), label: String(item), group: this.resultsGroup };
     const value = String(field(item, [this.valueKey, 'value', 'id']) ?? '');
     const href = field(item, [this.hrefKey, 'href', 'url']);
-    const description = field(item, [this.descriptionKey, 'description']);
+    const text = (keys: (string | undefined)[]) => {
+      const v = field(item, keys);
+      return v != null && v !== '' ? String(v) : undefined;
+    };
+    const description = text([this.descriptionKey, 'description']);
+    const icon = text([this.iconKey, 'icon']);
+    const image = text([this.imageKey, 'image', 'avatar']);
+    const meta = text([this.metaKey, 'meta']);
     return {
       value, label: String(field(item, [this.labelKey, 'label', 'name', 'title']) ?? value),
-      ...(description != null && description !== '' ? { description: String(description) } : {}),
+      ...(description ? { description } : {}),
       group: String(field(item, [this.groupKey, 'group']) ?? this.resultsGroup),
       ...(href ? { href: String(href) } : {}),
+      ...(icon ? { icon } : {}), ...(image ? { image } : {}), ...(meta ? { meta } : {}),
     };
   }
   #onQuery(q: string) {
@@ -177,15 +265,38 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     else { this.#search.cancel(); this._remote = []; }
   }
 
+  /** Light-DOM items drawn as written, by the item they stand for: the name of the slot each one is shown through. */
+  #written = new WeakMap<CommandItem, string>();
+  /** Light-DOM items with an icon of their own markup (`<svg slot="icon">`): a copy drawn in the row, by item. */
+  #iconMarkup = new WeakMap<CommandItem, Node>();
+
   #read() {
-    const els = [...this.querySelectorAll('pm-command-item')];
+    const els = [...this.querySelectorAll<PmCommandItem>(':scope > pm-command-item')];
     if (!els.length) return;
-    this.items = els.map((e) => ({
-      value: e.getAttribute('value') ?? e.textContent!.trim(), label: e.textContent!.trim(), group: e.getAttribute('group') ?? undefined,
-      description: e.getAttribute('description') || undefined,
-      keywords: e.getAttribute('keywords')?.split(/[\s,]+/).filter(Boolean), shortcut: e.getAttribute('shortcut') ?? undefined,
-      href: e.getAttribute('href') ?? undefined, disabled: e.hasAttribute('disabled'),
-    }));
+    this.items = els.map((e) => {
+      const iconEl = e.querySelector(':scope > [slot="icon"]');
+      // Its own markup beyond an icon: shown as written (any markup), through a slot of the row.
+      const written = [...e.children].some((c) => c !== iconEl);
+      // The text that names it: its label, else its text without the icon's.
+      const text = [...e.childNodes].filter((n) => n !== iconEl).map((n) => n.textContent ?? '').join('').replace(/\s+/g, ' ').trim();
+      const label = e.getAttribute('label') || text;
+      const attr = (name: string) => e.getAttribute(name) || undefined;
+      const item: CommandItem = {
+        value: e.getAttribute('value') ?? label, label, group: attr('group'), description: attr('description'),
+        keywords: e.getAttribute('keywords')?.split(/[\s,]+/).filter(Boolean), shortcut: attr('shortcut'),
+        href: attr('href'), disabled: e.hasAttribute('disabled'),
+        icon: attr('icon'), image: attr('image'), meta: attr('meta'), badge: attr('badge'), iconEnd: attr('icon-end'),
+      };
+      if (written) {
+        e.dataset['pmSlot'] ||= nextId('pm-command-item');
+        if (e.slot !== e.dataset['pmSlot']) e.slot = e.dataset['pmSlot'];
+        this.#written.set(item, e.dataset['pmSlot']);
+      } else {
+        if (e.hasAttribute('slot')) e.removeAttribute('slot');
+        if (iconEl) this.#iconMarkup.set(item, iconEl.cloneNode(true));
+      }
+      return item;
+    });
   }
 
   #onGlobalKey = (e: KeyboardEvent) => {
@@ -200,6 +311,12 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     }
   };
 
+  /**
+   * How it opens and closes: `none`, `fade`, `scale` (unset), `slide-up`, `slide-down`, `slide-start`, `slide-end`,
+   * `expand` or `custom` (the app animates in `pm-open-start` and `pm-close-start`).
+   */
+  declare transition?: TransitionName | undefined;
+  #presence = new Presence(this, { surface: () => this.#dialog, name: () => this.transition ?? 'scale' });
   /** Open the palette. */
   show() { this.open = true; }
   /** Close the palette. */
@@ -218,6 +335,8 @@ export class PmCommand extends PmElement<PmCommandEvents> {
   }
   /** Results ordered by group (first appearance), for display and keyboard order. */
   get #ordered() {
+    // Inline groups: one run of results in score order, each item labelled with its own group.
+    if (this.groupDisplay === 'inline') return [['', this.#results] as [string, CommandItem[]]];
     const groups = new Map<string, CommandItem[]>();
     for (const it of this.#results) { const g = it.group ?? ''; if (!groups.has(g)) groups.set(g, []); groups.get(g)!.push(it); }
     return [...groups.entries()];
@@ -235,8 +354,13 @@ export class PmCommand extends PmElement<PmCommandEvents> {
       d.showModal();
       this.renderRoot.querySelector<HTMLInputElement>('input')?.focus();
       this.emit('pm-open');
-    } else if (!this.open && d.open) {
-      closeTopLayer(d, () => d.close());
+      void this.#presence.opened();
+    } else if (this.open && this.#presence.closing) {
+      this.#presence.cancel();
+      void this.#presence.opened();
+    } else if (!this.open && d.open && !this.#presence.closing) {
+      // On screen, modal, until its exit has run; focus goes back after that.
+      void this.#presence.close(() => d.close());
     }
   }
 
@@ -250,21 +374,7 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     if (item.disabled) return;
     const ok = this.emit('pm-select', { value: item.value, item }, { cancelable: true });
     this.hide();
-    if (ok && item.href) this.#follow(item.href);
-  }
-
-  /**
-   * Follows a link as a click on a real `<a href>`, not `location.assign()`: a client router (Fyrqo, Next, SvelteKit…)
-   * listens for link clicks and takes it without a full page load, and one that calls `preventDefault()` keeps the
-   * page. It is put in the body (not inside the palette, whose children are its items, and which may be in a shadow
-   * root where a router would see only the host), hidden, and removed at once.
-   */
-  #follow(href: string) {
-    const link = document.createElement('a');
-    link.href = href;
-    link.hidden = true;
-    document.body.append(link);
-    try { link.click(); } finally { link.remove(); }
+    if (ok && item.href) followLink(item.href);
   }
 
   #onKey(e: KeyboardEvent) {
@@ -279,16 +389,37 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     else if (e.key === 'Enter') { e.preventDefault(); const it = flat[this._active]; if (it) this.#choose(it); }
   }
 
+  /** The inside of one result row: the app's `renderItem`, an item written as markup, or the palette's own layout. */
+  #content(it: CommandItem, state: CommandItemState) {
+    const custom = this.renderItem?.(it, state);
+    if (custom !== undefined) return custom;
+    const slot = this.#written.get(it);
+    if (slot) return html`<slot name=${slot}></slot>`;
+    const markup = this.#iconMarkup.get(it);
+    const start = it.image
+      ? html`<img class="pm-command-image" part="image" src=${it.image} alt="" loading="lazy" decoding="async" />`
+      : it.icon ? html`<span class="pm-command-icon" part="icon" aria-hidden="true">${namedIcon(it.icon)}</span>`
+        : markup ? html`<span class="pm-command-icon" part="icon" aria-hidden="true">${markup}</span>` : nothing;
+    const inlineGroup = this.groupDisplay === 'inline' && it.group;
+    const text = it.description || inlineGroup
+      ? html`<span class="pm-command-text">${inlineGroup ? html`<span class="pm-command-group" part="group">${it.group}</span>` : nothing}<span class="pm-option-label">${it.label}</span>${it.description ? html`<span class="pm-command-description">${it.description}</span>` : nothing}</span>`
+      : html`<span class="pm-option-label">${it.label}</span>`;
+    return html`${start}${text}${it.badge ? html`<span class="pm-badge" part="badge">${it.badge}</span>` : nothing}${
+      it.meta ? html`<span class="pm-command-meta" part="meta">${it.meta}</span>` : nothing}${
+      it.shortcut ? html`<kbd class="pm-kbd" aria-hidden="true">${it.shortcut}</kbd>` : nothing}${
+      it.iconEnd ? html`<span class="pm-command-icon pm-command-end" part="icon-end" aria-hidden="true">${namedIcon(it.iconEnd)}</span>` : nothing}`;
+  }
+
   override render() {
     const ordered = this.#ordered;
     let idx = -1;
     const flat = ordered.flatMap(([, items]) => items);
     if (this._active >= flat.length) this._active = Math.max(0, flat.length - 1);
     const activeId = flat.length ? `cmd-opt-${this._active}` : undefined;
-    return html`<dialog class="pm-surface pm-dialog pm-command" part="dialog" aria-label=${this.label} @close=${this.#onClose}
+    return html`<dialog class="pm-surface pm-dialog pm-command" part="dialog" aria-label=${this.label} data-transition=${this.transition ?? nothing} @close=${this.#onClose}
         @click=${(e: MouseEvent) => { if (e.target === e.currentTarget) this.hide(); }}>
       <div class="pm-command-search">
-        <svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
         <input part="input" type="text" role="combobox" aria-expanded="true" aria-controls="cmd-list" aria-autocomplete="list" autocomplete="off" spellcheck="false"
           aria-label=${this.label} placeholder=${this.placeholder} .value=${this._query} aria-activedescendant=${activeId ?? nothing}
           @input=${(e: Event) => this.#onQuery((e.target as HTMLInputElement).value)} @keydown=${this.#onKey} />
@@ -299,9 +430,7 @@ export class PmCommand extends PmElement<PmCommandEvents> {
           ${items.map((it) => { idx++; const i = idx; return html`<div class="pm-option" role="option" id=${`cmd-opt-${i}`} aria-selected=${i === this._active ? 'true' : 'false'}
             aria-disabled=${it.disabled ? 'true' : nothing} ?data-active=${i === this._active}
             @pointermove=${() => { if (this._active !== i && !it.disabled) this._active = i; }} @click=${() => this.#choose(it)}>
-            ${it.description
-              ? html`<span class="pm-command-text"><span class="pm-option-label">${it.label}</span><span class="pm-command-description">${it.description}</span></span>`
-              : html`<span class="pm-option-label">${it.label}</span>`}${it.shortcut ? html`<kbd class="pm-kbd" aria-hidden="true">${it.shortcut}</kbd>` : nothing}</div>`; })}
+            ${this.#content(it, { active: i === this._active, query: this._query, index: i })}</div>`; })}
         </div>`)}
       </div>
       ${this.#search.pending
@@ -315,21 +444,35 @@ export class PmCommand extends PmElement<PmCommandEvents> {
 }
 
 /**
- * An action in a command palette (data only, not rendered itself).
+ * An action in a command palette: its attributes are drawn by the palette as a row, or its own markup is shown as
+ * written.
+ *
+ * Text alone (with an optional `<svg slot="icon">` or `<img slot="icon">`) is the label, and the attributes add the
+ * rest of the row. Any other markup inside (an avatar and two lines, a colour swatch, a status) is shown as written,
+ * laid out as a row; `label` is then what the search matches and what `pm-select` reports.
  * @tag pm-command-item
- * @attr {string} value - Value reported in pm-select (defaults to the text).
+ * @attr {string} value - Value reported in pm-select (defaults to the label).
+ * @attr {string} label - The text the search matches, when the item holds markup of its own (defaults to its text).
  * @attr {string} group - Group heading.
  * @attr {string} description - A second line under the label, muted (at most two lines). The search matches it too.
+ * @attr {string} icon - A registered icon's name, drawn before the text (or put an `<svg slot="icon">` inside).
+ * @attr {string} image - An image or avatar URL, drawn before the text.
+ * @attr {string} meta - Muted text at the end of the row: a section, a path, a type.
+ * @attr {string} badge - A short badge after the label ("New", "Beta").
+ * @attr {string} icon-end - A registered icon's name, drawn at the end of the row.
  * @attr {string} keywords - Extra search words, space or comma separated.
  * @attr {string} shortcut - Shortcut hint shown on the right, e.g. "Ctrl N".
  * @attr {string} href - Navigate here when chosen.
  * @attr {boolean} disabled
- * @example <pm-command-item value="logout" group="Account" keywords="sign out">Log out</pm-command-item>
+ * @slot - The label as text, or any markup, shown as written.
+ * @slot icon - An icon of your own markup (`<svg>`, `<img>`), drawn before the label.
+ * @example <pm-command-item value="logout" group="Account" keywords="sign out" icon="log-out">Log out</pm-command-item>
  */
 export class PmCommandItem extends SafeHTMLElement {}
 
 defineElement('pm-command', PmCommand);
-const COMMAND_ITEM_ATTRS = { value: String, group: String, description: String, keywords: String, shortcut: String, href: String, disabled: Boolean } as const;
+const COMMAND_ITEM_ATTRS = { value: String, label: String, group: String, description: String, keywords: String, shortcut: String, href: String, disabled: Boolean,
+  icon: String, image: String, meta: String, badge: String, 'icon-end': String } as const;
 export interface PmCommandItem extends AttributeProps<typeof COMMAND_ITEM_ATTRS> {}
 attributeProperties(PmCommandItem, COMMAND_ITEM_ATTRS);
 defineElement('pm-command-item', PmCommandItem);

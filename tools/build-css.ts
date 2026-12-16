@@ -15,8 +15,11 @@ import { utilityClasses, utilityCss } from './utilities-css';
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROLES } from '@prismora/elements/color';
-import { DEFAULT_THEME, buildThemeCss, toneDeclarations } from '@prismora/elements/theme';
+import { DEFAULT_THEME, buildThemeCss, toneColorDeclarations, toneDeclarations, toneDerivedDeclarations } from '@prismora/elements/theme';
 import { stripComments } from './css-minify';
+import { OPT_IN } from './css-sheets';
+import { joinedBlock, joiner } from './css-joined';
+import { transform } from 'lightningcss';
 
 export { stripComments };
 
@@ -25,67 +28,206 @@ const src = join(pkg, 'src');
 const dist = join(pkg, 'dist');
 mkdirSync(join(dist, 'components'), { recursive: true });
 
-const read = (f: string) => stripComments(readFileSync(join(src, f), 'utf8'));
+const raw = (f: string) => readFileSync(join(src, f), 'utf8');
+// A component sheet ships with the declarations its elements take from joined recipes (see JOINED below).
+const read = (f: string) => stripComments(f.startsWith('components/') ? joinedInto(f.slice(11, -4), raw(f)) : raw(f));
+/**
+ * What ships, minified by Lightning CSS without lowering anything (no targets): it shortens values and merges what
+ * can be merged, and fails the build on anything it cannot parse (test/css/bundlers.test.ts bundles the result).
+ */
+function ship(css: string, name: string): string {
+  const out = transform({ filename: name, code: Buffer.from(css), minify: true, errorRecovery: false });
+  if (out.warnings.length) throw new Error(`${name}: ${out.warnings.map((w) => w.message).join('; ')}`);
+  return `${out.code.toString()}\n`;
+}
+const writeCss = (file: string, css: string) => writeFileSync(file, OPT_IN.has(file.replace(/^.*\/|\.css$/g, '')) ? css : ship(css, file));
 
-/** Tone context: data-tone sets inherited --pm-tone-* tokens consumed by every component. */
-function toneCss(): string {
-  const decl = (role: string) => toneDeclarations(role).join(' ');
-  const rules = [`:where(:root, [data-theme]) { ${decl('accent')} }`];
-  for (const role of ROLES) rules.push(`:where([data-tone="${role}"]) { ${decl(role)} }`);
+/**
+ * Tone context: data-tone sets inherited --pm-tone-* tokens consumed by every component. The default (accent) on the
+ * root is for the document only: custom properties inherit into shadow roots, so a shadow sheet carries just the
+ * data-tone rules, for parts inside it that set a tone of their own.
+ */
+function toneCss(root = true): string {
+  const rules = root ? [`:where(:root, [data-theme]) { ${toneDeclarations('accent', false).join(' ')} }`] : [];
+  // Each role its colours; what is worked out from them is the same for every role, so it is written once.
+  for (const role of ROLES) rules.push(`:where([data-tone="${role}"]) { ${toneColorDeclarations(role).join(' ')} }`);
+  rules.push(`:where([data-tone]) { ${toneDerivedDeclarations(true).join(' ')} }`);
   return `@layer pm.components {\n  ${rules.join('\n  ')}\n}\n`;
 }
 
 /** Cascade order (all selectors are zero-specificity :where(), so source order matters). New files go here. */
 export const ORDER = [
-  'button', 'surface', 'card', 'badge', 'avatar', 'alert', 'progress', 'spinner', 'skeleton', 'table',
+  'motion', 'transition', 'transition-region', 'button', 'search-trigger', 'surface', 'card', 'badge', 'avatar', 'alert', 'progress', 'spinner', 'skeleton', 'table',
   'field', 'input', 'select', 'checkbox', 'switch', 'slider', 'tabs', 'accordion',
   'overlay', 'dialog', 'drawer', 'popover', 'tooltip', 'toast',
   'icon', 'kbd', 'separator', 'tag', 'empty-state', 'stat', 'timeline',
   'breadcrumb', 'pagination', 'steps', 'segmented', 'tree', 'carousel',
   'number-input', 'pin-input', 'rating', 'file-upload', 'listbox', 'combobox', 'calendar',
   'command', 'data-table',
-  'color-picker', 'time-picker', 'toggle', 'splitter', 'toolbar', 'list', 'nav', 'range-slider', 'sortable',
+  'color-picker', 'time-picker', 'toggle', 'splitter', 'toolbar', 'list', 'nav', 'nav-filter', 'range-slider', 'sortable',
   'sheet', 'indicator', 'pull-refresh',
-  'chart', 'banner', 'description-list', 'image', 'meter', 'extras', 'pickers', 'scheduler', 'editor', 'block-editor',
-  'chat', 'helpers', 'scroll-area', 'filter-bar', 'bulk-bar', 'app', 'app-bar',
+  'chart', 'banner', 'description-list', 'image', 'meter', 'code', 'extras', 'pickers', 'scheduler', 'editor', 'block-editor',
+  'chat', 'helpers', 'sticky', 'sticky-stuck', 'scroll-area', 'filter-bar', 'bulk-bar', 'app', 'app-bar',
   'marquee', 'compare', 'typewriter', 'status', 'collapsible', 'fab',
-  'phone-input', 'cookie-consent', 'kanban', 'site', 'ai-response', 'wizard', 'notification-center', 'crop', 'zoom',
+  'phone-input', 'cookie-consent', 'kanban', 'toc', 'site', 'ai-response', 'wizard', 'notification-center', 'crop', 'zoom',
 ];
 const onDisk = readdirSync(join(src, 'components')).filter((f) => f.endsWith('.css')).map((f) => f.slice(0, -4));
 const missing = onDisk.filter((f) => !ORDER.includes(f));
 if (missing.length) throw new Error(`Add ${missing.join(', ')} to ORDER in tools/build-css.ts`);
 const componentFiles = ORDER.map((n) => `${n}.css`);
+
+const joinedInto = joiner(src, componentFiles);
+
 /**
  * Styles of markup that only the element's own script builds (inside its shadow root). They are built as
  * dist/components/<name>.css and as the element's stylesheet module, and left out of prismora.css and core.css:
  * a page that loads the element gets them from it, and a page that does not has no use for them.
  */
-export const ELEMENT_ONLY = new Set(['zoom', 'marquee', 'compare', 'typewriter', 'collapsible', 'fab', 'phone-input', 'cookie-consent', 'kanban', 'ai-response', 'block-editor', 'wizard', 'notification-center', 'crop']);
-const components = ORDER.filter((n) => !ELEMENT_ONLY.has(n)).map((n) => read(`components/${n}.css`));
+export const ELEMENT_ONLY = new Set(['zoom', 'marquee', 'compare', 'typewriter', 'collapsible', 'fab', 'phone-input', 'cookie-consent', 'kanban', 'ai-response', 'block-editor', 'wizard', 'notification-center', 'crop', 'nav-filter']);
+const components = ORDER.filter((n) => !ELEMENT_ONLY.has(n) && !OPT_IN.has(n)).map((n) => read(`components/${n}.css`));
+
+/**
+ * The recipes (recipes.css): the decisions elements share, each written once with the list of what joins it. A page
+ * stylesheet carries them whole; an element's own sheet (its shadow stylesheet module and dist/components/<name>.css)
+ * carries the part that names its classes, so a bundle pays for what its elements use and no rule is copied by hand.
+ */
+// What ships of recipes.css: its layered recipes; the joined ones are written into the element sheets.
+const recipes = (() => {
+  const css = raw('recipes.css');
+  const span = joinedBlock(css);
+  return stripComments(span ? css.slice(0, span[0]) + css.slice(span[1]) : css);
+})();
+type RecipeRule = { at: string[]; selectors: string[]; body: string };
+function recipeRules(css: string): RecipeRule[] {
+  const open = css.search(/@layer pm\.recipes\s*\{/);
+  if (open < 0) throw new Error('recipes.css: no @layer pm.recipes block');
+  const out: RecipeRule[] = [];
+  let i = css.indexOf('{', open) + 1;
+  const block = (from: number): number => { let depth = 0; for (let j = from; j < css.length; j++) { if (css[j] === '{') depth++; else if (css[j] === '}' && --depth === 0) return j; } throw new Error('recipes.css: unbalanced braces'); };
+  const rulesIn = (start: number, end: number, at: string[] = []) => {
+    let k = start;
+    while (k < end) {
+      const brace = css.indexOf('{', k);
+      if (brace < 0 || brace >= end) break;
+      const head = css.slice(k, brace).trim();
+      const close = block(brace);
+      // An at-rule (@media, @supports, @container) is kept around each rule inside it.
+      if (head.startsWith('@')) rulesIn(brace + 1, close, [...at, head]);
+      else if (head) out.push({ at, selectors: splitSelectors(head), body: css.slice(brace + 1, close).trim() });
+      k = close + 1;
+    }
+  };
+  rulesIn(i, block(i - 1));
+  return out;
+}
+function splitSelectors(list: string): string[] {
+  const out: string[] = [];
+  let depth = 0, cur = '';
+  for (const ch of list) {
+    if (ch === '(') depth++;
+    if (ch === ')') depth--;
+    if (ch === ',' && depth === 0) { out.push(cur.trim()); cur = ''; } else cur += ch;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+const RECIPE_RULES = recipeRules(recipes);
+const classesOf = (css: string) => new Set(css.match(/\.pm-[a-z0-9-]+/g) ?? []);
+/** The part of the recipes that names a class of this sheet. */
+/** A recipe selector's own list (`:where(a, b, c):focus-visible` → a, b, c and the rest), or the selector alone. */
+function whereList(sel: string): { items: string[]; rest: string } | undefined {
+  if (!sel.startsWith(':where(')) return undefined;
+  let depth = 0;
+  for (let j = 6; j < sel.length; j++) {
+    if (sel[j] === '(') depth++;
+    else if (sel[j] === ')' && --depth === 0) { const items = splitSelectors(sel.slice(7, j)); return items.length > 1 ? { items, rest: sel.slice(j + 1) } : undefined; }
+  }
+  return undefined;
+}
+// A recipe's part goes to each sheet that has every class it names and styles its first one (names it twice or more:
+// a sheet that only places the class beside its own names it once). With none that does, every sheet with its classes.
+const SHEET_TEXT = new Map(ORDER.map((n) => [n, read(`components/${n}.css`)]));
+const countOf = (css: string, c: string) => css.split(c).slice(1).filter((rest) => !/^[a-z0-9-]/.test(rest)).length;
+const sheetsOf = (sel: string): string[] => {
+  const cs = [...classesOf(sel)];
+  const first = /\.pm-[a-z0-9-]+/.exec(sel)?.[0];
+  if (!first) return [];
+  const all = ORDER.filter((n) => cs.every((c) => countOf(SHEET_TEXT.get(n) ?? '', c) > 0));
+  const styling = all.filter((n) => countOf(SHEET_TEXT.get(n) ?? '', first) >= 2);
+  if (styling.length || all.length) return styling.length ? styling : all;
+  // A part whose every rule is a recipe's (no sheet names it any more) goes with its element: the sheet that styles the
+  // nearest class it is named after (.pm-card-meta → .pm-card).
+  for (let c = first.slice(1); c.includes('-', 3); ) {
+    c = c.slice(0, c.lastIndexOf('-'));
+    const owner = ORDER.filter((n) => countOf(SHEET_TEXT.get(n) ?? '', `.${c}`) >= 2);
+    if (owner.length) return owner;
+  }
+  return [];
+};
+/** A selector of a recipe, kept to what the sheet draws: `:where(a, b, c):focus-visible` keeps its own a, b or c. */
+function ownSelector(sel: string, sheet: string): string | undefined {
+  const list = whereList(sel);
+  if (!list) return sheetsOf(sel).includes(sheet) ? sel : undefined;
+  const kept = list.items.filter((item) => sheetsOf(`${item} ${list.rest}`).includes(sheet));
+  return kept.length ? `:where(${kept.join(',')})${list.rest}` : undefined;
+}
+function recipeSlice(sheet: string): string {
+  const rules = RECIPE_RULES.flatMap((r) => {
+    const selectors = r.selectors.flatMap((sel) => ownSelector(sel, sheet) ?? []);
+    if (!selectors.length) return [];
+    const rule = `${selectors.join(',')}{${r.body}}`;
+    return [r.at.reduceRight((inner, head) => `${head}{${inner}}`, rule)];
+  });
+  return rules.length ? `@layer pm.recipes{${rules.join('')}}\n` : '';
+}
+// Each part of a recipe joins at least one component sheet, or no element would get it.
+const unclaimed = RECIPE_RULES.flatMap((r) => r.selectors.flatMap((sel) => { const list = whereList(sel); return list ? list.items.map((item) => `${item} ${list.rest}`) : [sel]; }))
+  .filter((sel) => sheetsOf(sel).length === 0);
+if (unclaimed.length) throw new Error(`recipes.css: no component sheet has every class of ${unclaimed.join(', ')}`);
 for (const f of readdirSync(join(dist, 'components'))) rmSync(join(dist, 'components', f));
-for (const f of componentFiles) writeFileSync(join(dist, 'components', f), `${read('layers.css')}\n${read(`components/${f}`)}`);
+/**
+ * Rules that moved from one per-component sheet to another since the last release: the old sheet imports the new one,
+ * so an app that imports the old path keeps the rules until the next major (test/css/sheet-classes.test.ts).
+ */
+const MOVED: Record<string, readonly string[]> = {
+  button: ['search-trigger'],
+  site: ['search-trigger', 'toc'],
+  extras: ['code'],
+  helpers: ['sticky'],
+  transition: ['transition-region'],
+};
+for (const [from, to] of Object.entries(MOVED)) {
+  for (const n of [from, ...to]) if (!componentFiles.includes(`${n}.css`)) throw new Error(`build-css MOVED: no components/${n}.css`);
+  for (const n of to) if (OPT_IN.has(n)) throw new Error(`build-css MOVED: ${from}.css may not import the opt-in ${n}.css`);
+}
+const importsOf = (n: string) => (MOVED[n] ?? []).map((m) => `@import "./${m}.css";\n`).join('');
+for (const f of componentFiles) {
+  const n = f.replace(/\.css$/, '');
+  writeCss(join(dist, 'components', f), `${read('layers.css')}\n${importsOf(n)}${recipeSlice(n)}${read(`components/${f}`)}`);
+}
 
 const layers = read('layers.css');
 const tone = stripComments(toneCss());
 const typography = read('typography.css');
-const core = [layers, read('reset.css'), read('base.css'), tone, ...components, typography, read('utilities.css'), read('layout.css')].join('\n');
+const core = [layers, read('reset.css'), read('base.css'), tone, recipes, ...components, typography, read('utilities.css'), read('layout.css')].join('\n');
 const theme = stripComments(buildThemeCss(DEFAULT_THEME));
 
-writeFileSync(join(dist, 'core.css'), core);
-writeFileSync(join(dist, 'theme.css'), `${layers}\n${theme}`);
-writeFileSync(join(dist, 'prismora.css'), `${layers}\n${read('reset.css')}\n${read('base.css')}\n${theme}\n${tone}\n${components.join('\n')}\n${typography}\n${read('utilities.css')}\n${read('layout.css')}`);
-writeFileSync(join(dist, 'typography.css'), `${layers}\n${typography}`);
-writeFileSync(join(dist, 'tone.css'), tone);
+writeCss(join(dist, 'core.css'), core);
+// With the root's tone, which elements read from the document now that their shadow sheets no longer declare it.
+writeCss(join(dist, 'theme.css'), `${layers}\n${theme}\n${stripComments(`@layer pm.components { :where(:root, [data-theme]) { ${toneDeclarations('accent').join(' ')} } }`)}`);
+writeCss(join(dist, 'prismora.css'), `${layers}\n${read('reset.css')}\n${read('base.css')}\n${theme}\n${tone}\n${recipes}\n${components.join('\n')}\n${typography}\n${read('utilities.css')}\n${read('layout.css')}`);
+writeCss(join(dist, 'typography.css'), `${layers}\n${typography}`);
+writeCss(join(dist, 'tone.css'), tone);
 // Opt-in utility classes: their own file, never part of the bundles above. A name the core already defines would
 // make two sources of truth, so the build refuses it.
 const coreClasses = new Set([...core.matchAll(/\.(pm-[a-z0-9-]+)/g)].map((m) => m[1]!));
 const clash = utilityClasses().filter((c) => coreClasses.has(c));
 if (clash.length) throw new Error(`tools/utilities-css.ts repeats classes of the core CSS: ${clash.join(', ')}`);
-writeFileSync(join(dist, 'utilities.css'), `${layers}\n${stripComments(utilityCss())}`);
+writeCss(join(dist, 'utilities.css'), `${layers}\n${stripComments(utilityCss())}`);
 // Keyframe names are global to a page: two different @keyframes of one name (in a component, the utilities or the
 // typography) and whichever stylesheet loads last moves the other's elements. Each name has one definition.
 const keyframes = new Map<string, { body: string; from: string }>();
-const sources: [string, string][] = [['utilities', utilityCss()], ['typography.css', typography], ['base.css', read('base.css')], ['layout.css', read('layout.css')], ['utilities.css', read('utilities.css')], ...componentFiles.map((f): [string, string] => [`components/${f}`, read(`components/${f}`)])];
+const sources: [string, string][] = [['utilities', utilityCss()], ['recipes.css', recipes], ['typography.css', typography], ['base.css', read('base.css')], ['layout.css', read('layout.css')], ['utilities.css', read('utilities.css')], ...componentFiles.map((f): [string, string] => [`components/${f}`, read(`components/${f}`)])];
 for (const [from, css] of sources) {
   for (const m of css.matchAll(/@keyframes\s+([\w-]+)\s*\{/g)) {
     let depth = 1, i = m.index + m[0].length;
@@ -96,18 +238,45 @@ for (const [from, css] of sources) {
     keyframes.set(m[1]!, { body, from });
   }
 }
-writeFileSync(join(dist, 'foundation.css'), `${layers}\n${read('reset.css')}\n${read('base.css')}\n${theme}\n${tone}\n${read('components/surface.css')}\n${typography}\n${read('utilities.css')}\n${read('layout.css')}`);
+writeCss(join(dist, 'foundation.css'), `${layers}\n${read('reset.css')}\n${read('base.css')}\n${theme}\n${tone}\n${read('components/motion.css')}\n${read('components/surface.css')}\n${typography}\n${read('utilities.css')}\n${read('layout.css')}`);
 
 // Shadow-root stylesheet for @prismora/elements (bundler-agnostic TS string module).
-const shadowBase = `@layer pm.base { :host { font: inherit; color: inherit; } :where(:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; } :where(button, input, select, textarea) { font: inherit; } :where(h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd) { margin: 0; } :where([hidden]:not([hidden='until-found'])) { display: none !important; } *, *::before, *::after { box-sizing: border-box; } :where(a, button, input, select, textarea, label, summary, [role='button'], [role='option'], [role='gridcell'], [role='menuitem'], [tabindex]) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; } :where([popover], dialog) { overscroll-behavior: contain; } }`;
+const shadowBase = `@layer pm.base { :host { font: inherit; color: inherit; } :where(:focus-visible) { outline: var(--pm-ring, var(--pm-ring-width, 2px) solid var(--pm-color-ring)); outline-offset: var(--pm-ring-offset, 2px); } :where(button, input, select, textarea) { font: inherit; } :where(h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd) { margin: 0; } :where([hidden]:not([hidden='until-found'])) { display: none !important; } *, *::before, *::after { box-sizing: border-box; } :where(a, button, input, select, textarea, label, summary, [role='button'], [role='option'], [role='gridcell'], [role='menuitem'], [tabindex]) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; } :where([popover], dialog) { overscroll-behavior: contain; } }
+@layer pm.components { :where(a[href], summary) { transition: var(--pm-transition-state); } }`;
 const stylesDir = join(import.meta.dir, '../packages/elements/src/styles');
 rmSync(stylesDir, { recursive: true, force: true });
 mkdirSync(stylesDir, { recursive: true });
 const HEAD = '// Generated by tools/build-css.ts from packages/elements/css/src — do not edit.\nimport { unsafeCSS } from \'@lit/reactive-element/css-tag.js\';\n';
-// Shared by every element: layer order, shadow reset, tone context, utilities.
-writeFileSync(join(stylesDir, 'foundation.ts'), `${HEAD}export default unsafeCSS(${JSON.stringify([layers, shadowBase, tone, read('utilities.css')].join('\n'))});\n`);
+// Shared by every element: layer order, shadow reset, the data-tone rules, the utilities its templates draw. No
+// token is declared here: the parameters, the tokens worked out from them and the motion vocabulary are the
+// document's (foundation.css, theme.css), and custom properties inherit into every shadow root.
+writeFileSync(join(stylesDir, 'foundation.ts'), `${HEAD}export default unsafeCSS(${JSON.stringify(ship([layers, shadowBase, stripComments(toneCss(false)), read('utilities.css')].join('\n'), 'foundation.ts'))});\n`);
+// An element's own sheets follow the foundation in its shadow root, which has set the order of the layers, so they do
+// not repeat it; a light-DOM element's sheets are adopted by the document after layers.ts (register.ts).
+writeFileSync(join(stylesDir, 'layers.ts'), `${HEAD}export default unsafeCSS(${JSON.stringify(ship(layers, 'layers.ts'))});\n`);
+/** The keyframes motion.css defines for more than one sheet, by name: each `@keyframes <name> { … }` whole. */
+export const sharedKeyframes = (css: string): Map<string, string> => {
+  const out = new Map<string, string>();
+  for (const m of css.matchAll(/@keyframes\s+([\w-]+)\s*\{/g)) {
+    let depth = 0;
+    for (let j = m.index + m[0].length - 1; j < css.length; j++) {
+      if (css[j] === '{') depth++;
+      else if (css[j] === '}' && --depth === 0) { out.set(m[1]!, css.slice(m.index, j + 1)); break; }
+    }
+  }
+  return out;
+};
+const motionKeyframes = sharedKeyframes(read('components/motion.css'));
+/**
+ * The shared keyframes `css` animates with and does not define. A shadow root does not reach the document's keyframes
+ * in every browser, so an element's sheet carries the ones it names, written once in motion.css.
+ */
+const keyframesNamedBy = (css: string): string =>
+  [...motionKeyframes].filter(([name]) => new RegExp(`animation(?:-name)?:[^;}]*\\b${name}\\b`).test(css) && !css.includes(`@keyframes ${name}`)).map(([, k]) => k).join('\n');
 for (const n of ORDER) {
-  writeFileSync(join(stylesDir, `${n}.ts`), `${HEAD}export default unsafeCSS(${JSON.stringify(`${layers}\n${read(`components/${n}.css`)}`)});\n`);
+  if (OPT_IN.has(n)) continue;
+  const sheet = `${recipeSlice(n)}${read(`components/${n}.css`)}`;
+  writeFileSync(join(stylesDir, `${n}.ts`), `${HEAD}export default unsafeCSS(${JSON.stringify(ship(`${sheet}\n${keyframesNamedBy(sheet)}`, `${n}.ts`))});\n`);
 }
 // The chevron alone, for elements that draw a native select without the rest of select.css (data table).
 const chevron = read('components/select.css').match(/--pm-chevron: ?url\("[^"]+"\)/)?.[0];
@@ -116,4 +285,5 @@ writeFileSync(join(stylesDir, 'chevron.ts'), `${HEAD}export default unsafeCSS(${
 
 const gz = (s: string) => Bun.gzipSync(new TextEncoder().encode(s)).length;
 const all = readFileSync(join(dist, 'prismora.css'), 'utf8');
-console.log(`css: prismora.css ${(all.length / 1024).toFixed(1)} KB (${(gz(all) / 1024).toFixed(1)} KB gzip), core ${(gz(core) / 1024).toFixed(1)} KB gzip`);
+const coreOut = readFileSync(join(dist, 'core.css'), 'utf8');
+console.log(`css: prismora.css ${(all.length / 1024).toFixed(1)} KB (${(gz(all) / 1024).toFixed(2)} KB gzip), core ${(gz(coreOut) / 1024).toFixed(2)} KB gzip`);

@@ -1,21 +1,27 @@
 /* List — rows with leading media, text and trailing meta/actions */
 @layer pm.components {
+  /* State and press (motion.css's words): colours change smoothly, and it gives a little when pressed. */
+  :where(.pm-list-item:is(a, button, [role="option"], [tabindex])) { transition: var(--pm-transition-state), var(--pm-transition-press); }
+  :where(.pm-list-item:is(a, button, [role="option"])):where(:active):where(:not(:disabled, [aria-disabled="true"])) { scale: var(--pm-press-scale-sm); }
   :where(.pm-list) { display: grid; }
-  :where(.pm-list[data-bordered]) { border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-lg); background: var(--pm-sf-bg); box-shadow: var(--pm-sf-region-shadow); overflow: hidden; padding: var(--pm-space-1); }
+  :where(.pm-list[data-bordered]) { border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-surface); background: var(--pm-sf-bg); box-shadow: var(--pm-sf-region-shadow); overflow: hidden; padding: var(--pm-space-1); }
   :where(.pm-list-item) {
     display: flex;
     flex-wrap: wrap; /* wide trailing content (two switches, a button group) goes under the text instead of squeezing it */
     align-items: center;
     gap: var(--pm-space-3);
     padding-inline-end: var(--pm-space-3);
-    border-radius: var(--pm-radius-md);
     color: var(--pm-color-fg);
     &[data-divided] { border-radius: 0; }
-    @media (hover: hover) { &[data-interactive]:hover:not([data-disabled]) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
-    &[data-selected] { background: var(--pm-color-accent-soft); box-shadow: var(--pm-sf-line-press); }
-    /* On outline the selection is drawn by its line too (the focus ring takes its place while focused). */
-    &[data-selected]:not(:focus-visible) { outline: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-color-accent-border) var(--pm-sf-soft-line), transparent); outline-offset: calc(-1 * var(--pm-border-width, 1px)); }
-    &[data-selected] :where(.pm-list-heading) { color: var(--pm-color-accent-text); }
+    @media (hover: hover) { &[data-interactive]:hover:not([data-disabled]) { background: var(--pm-sf-hover); } }
+    /* The chosen row (a mailbox's open message, a settings page): marked the theme's way (theme/current.ts), a bar at
+       its start, a soft fill or a raised pill. */
+    &[data-selected] {
+      position: relative; background-color: var(--pm-current-bg); box-shadow: inset 0 0 0 var(--pm-current-edge-width, 0px) var(--pm-sf-border);
+      /* The bar: straight at its start, clear of the row's rounded corners, as a menu's and the side nav's. */
+      &::before { content: ""; position: absolute; inset-block: var(--pm-space-1); inset-inline-start: 0; inline-size: var(--pm-current-mark-width, 2px); background: var(--pm-current-mark); pointer-events: none; }
+    }
+    &[data-selected] :where(.pm-list-heading) { color: var(--pm-current-fg); }
     &[data-disabled] { opacity: 0.55; }
     /* A row with a tone of its own (a destructive "Sign out"): its text and leading icon in the tone's text colour.
        The description and the trailing meta stay muted; a tone set on the whole list does not reach here. */
@@ -27,7 +33,7 @@
     display: flex;
     align-items: center;
     gap: var(--pm-space-3);
-    padding: calc(var(--pm-space-2-5, 0.625rem) * var(--pm-density, 1)) var(--pm-space-3);
+    padding: calc(var(--pm-space-2-5) * var(--pm-density, 1)) var(--pm-space-3);
     padding-inline-end: 0;
     border: 0;
     border-radius: inherit;
@@ -37,22 +43,20 @@
     text-align: start;
     text-decoration: none;
     &:is(a, button) { cursor: pointer; }
-    &:is(a, button):focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
     &:disabled { cursor: not-allowed; }
   }
   :where(.pm-list-start, .pm-list-end) { display: flex; align-items: center; gap: var(--pm-space-2); flex: none; color: var(--pm-color-fg-muted); }
   :where(.pm-list-start[hidden]) { display: none; }
   :where(.pm-list-end) { flex: 0 1 auto; max-inline-size: 100%; margin-inline-start: auto; padding-block: var(--pm-space-1); font-size: var(--pm-font-size-sm); }
-  :where(.pm-list-body) { display: grid; gap: 2px; min-inline-size: 0; flex: 1; }
+  :where(.pm-list-body) { display: grid; gap: var(--pm-space-0-5); min-inline-size: 0; flex: 1; }
   :where(.pm-list-heading) { font-weight: var(--pm-font-weight-medium); overflow-wrap: anywhere; }
-  :where(.pm-list-desc) { color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :where(.pm-list-desc) { color: var(--pm-color-fg-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* Swipe actions: the row slides over action buttons on touch screens. */
   :where(.pm-list[data-bordered]) { --pm-list-bg: var(--pm-sf-bg); }
   :where(.pm-list-swipe) {
     position: relative;
     display: grid;
     overflow: hidden;
-    border-radius: var(--pm-radius-md);
     touch-action: pan-y;
     &[data-divided] { border-radius: 0; }
     & > :where(.pm-list-item) {
@@ -60,7 +64,7 @@
       z-index: 1;
       background: var(--pm-list-bg, var(--pm-sf-page));
       translate: var(--_x, 0px) 0;
-      transition: translate var(--pm-duration-normal, 200ms) var(--pm-ease-decelerate, ease-out);
+      transition: translate var(--pm-duration-move) var(--pm-ease-decelerate);
     }
     &[data-dragging] > :where(.pm-list-item) { transition: none; }
     &:dir(rtl) > :where(.pm-list-item) { translate: calc(var(--_x, 0px) * -1) 0; }
@@ -76,5 +80,5 @@
     &[data-side="start"] { inset-inline-start: 0; }
     &[data-side="end"] { inset-inline-end: 0; }
   }
-  @media (forced-colors: active) { :where(.pm-list-item[data-selected]) { outline: 2px solid Highlight; outline-offset: -2px; } }
+  @media (forced-colors: active) { :where(.pm-list-item[data-selected]) { outline: 2px solid Highlight; outline-offset: calc(0px - var(--pm-border-width-strong)); } }
 }

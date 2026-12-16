@@ -141,7 +141,7 @@ describe('components', () => {
     expect(await seps(3)).toBe(0);
     expect(await seps(2)).toBe(1);
     expect(await seps(4)).toBe(0);
-    await page.evaluate(() => { (document.getElementById('pin') as HTMLElement & { separator?: number }).separator = undefined; });
+    await page.evaluate(() => { (document.getElementById('pin') as HTMLElement & { separator?: number | undefined }).separator = undefined; });
   });
 
   test('rating: click and arrow keys; form value', async () => {
@@ -187,6 +187,164 @@ describe('components', () => {
     await page.keyboard.press('Backspace');
     expect(await prop('cbm', 'values')).toEqual(['a', 'b']);
     await page.keyboard.press('Escape');
+  });
+
+  test('combobox links: the current link is the value, hints show, choosing one follows it unless pm-change is cancelled', async () => {
+    const input = page.locator('#cbl input');
+    // aria-current marks the choice; the field shows its text.
+    expect(await prop('cbl', 'value')).toBe('2');
+    expect(await input.inputValue()).toBe('Version 2');
+    await input.click();
+    expect(await page.locator('#cbl .pm-option-hint').evaluateAll((els) => els.map((e) => e.textContent!.trim()))).toEqual(['Latest', 'Older', 'Older']);
+    await input.fill('3');
+    expect(await page.locator('#cbl [role="option"]').count()).toBe(1);
+    await listen('cbl', 'pm-change');
+    await page.keyboard.press('Enter');
+    expect(await got('pm-change')).toEqual({ value: '3', values: ['3'] });
+    await page.waitForFunction(() => location.hash === '#v3');
+    // Cancelled: the page opens it itself (a router's navigate()), so the link is not clicked.
+    await page.evaluate(() => document.getElementById('cbl')!.addEventListener('pm-change', (e) => e.preventDefault(), { once: true }));
+    await input.click();
+    await page.locator('#cbl [role="option"]', { hasText: 'Version 1' }).click();
+    expect(await prop('cbl', 'value')).toBe('1');
+    expect(await page.evaluate(() => location.hash)).toBe('#v3');
+    // The page moves aria-current (the next page's markup): without a value attribute, the choice follows it.
+    await page.evaluate(() => {
+      const links = document.querySelectorAll('#cbl > a');
+      links[1]!.removeAttribute('aria-current');
+      links[0]!.setAttribute('aria-current', 'page');
+    });
+    await page.waitForFunction(() => (document.getElementById('cbl') as HTMLElement & { value: string }).value === '3');
+    await page.evaluate(() => { history.replaceState(null, '', location.pathname); });
+  });
+
+  test('combobox links: data-group lists them under their headings, and a search keeps the heading of what matches', async () => {
+    await page.evaluate(() => {
+      const box = document.createElement('div');
+      box.id = 'cbg-box';
+      box.innerHTML = `<pm-combobox id="cbg" label="Go to"><a href="#home" data-group="Site">Home</a><a href="#intro" data-group="Guide">Introduction</a><a href="#install" data-group="Guide">Install</a><a href="#api" data-group="Reference">API</a></pm-combobox>`;
+      document.body.append(box);
+    });
+    const input = page.locator('#cbg input');
+    await input.click();
+    const groups = () => page.locator('#cbg .pm-listbox-group').evaluateAll((els) => els.map((e) => e.textContent!.trim()));
+    await eventually(async () => expect(await groups()).toEqual(['Site', 'Guide', 'Reference']));
+    await input.fill('inst');
+    await eventually(async () => expect(await groups()).toEqual(['Guide']));
+    expect(await page.locator('#cbg .pm-option-label').evaluateAll((els) => els.map((e) => e.textContent!.trim()))).toEqual(['Install']);
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => document.getElementById('cbg-box')!.remove());
+  });
+
+  test('toc: marks the section being read, slides its indicator, follows rewritten links, and collapses to a disclosure', async () => {
+    await page.evaluate(() => {
+      const box = document.createElement('section');
+      box.id = 'toc-box';
+      box.innerHTML = `<pm-toc id="toc" label="On this page"><nav class="pm-toc" aria-label="On this page"><a href="#toc-a">Alpha</a><a href="#toc-b">Beta</a><a href="#toc-c" data-level="3">Gamma</a></nav></pm-toc>
+        <h2 id="toc-a" style="block-size: 120vh">Alpha</h2><h2 id="toc-b" style="block-size: 120vh">Beta</h2><h2 id="toc-c" style="block-size: 120vh">Gamma</h2>`;
+      document.body.append(box);
+    });
+    const current = () => page.evaluate(() => [...document.querySelectorAll('#toc a[aria-current]')].map((a) => `${a.getAttribute('href')} ${a.getAttribute('aria-current')}`));
+    await listen('toc', 'pm-change');
+    await page.evaluate(() => document.getElementById('toc-b')!.scrollIntoView());
+    await page.waitForFunction(() => document.querySelector('#toc a[href="#toc-b"]')?.getAttribute('aria-current') === 'location');
+    expect(await current()).toEqual(['#toc-b location']);
+    expect(await got('pm-change')).toEqual({ id: 'toc-b' });
+    // The indicator is drawn at the current link: the list says where, with the link's offset and height.
+    const ind = await page.evaluate(() => {
+      const list = document.getElementById('toc')!.shadowRoot!.querySelector<HTMLElement>('.pm-toc-list')!;
+      const link = document.querySelector<HTMLElement>('#toc a[href="#toc-b"]')!;
+      return { on: list.hasAttribute('data-indicator'), y: list.style.getPropertyValue('--_ind-y'), top: `${link.offsetTop}px`, h: list.style.getPropertyValue('--_ind-h') };
+    });
+    expect(ind.on).toBe(true);
+    expect(ind.h).not.toBe('');
+    // A router rewrites the list (the next article): the new links are followed and the section in view marked.
+    await page.evaluate(() => {
+      document.querySelector('#toc nav')!.innerHTML = '<a href="#toc-b">Beta again</a><a href="#toc-c">Gamma again</a>';
+    });
+    await page.waitForFunction(() => document.querySelector('#toc a[href="#toc-b"]')?.getAttribute('aria-current') === 'location');
+    // Collapsed: one button names the list and the section being read; it opens the links, and a link closes it.
+    await page.evaluate(() => document.getElementById('toc')!.setAttribute('collapse', ''));
+    const toggle = page.locator('#toc').locator('button[part="toggle"]');
+    await toggle.waitFor();
+    expect(await toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(await toggle.locator('.pm-toc-toggle-label').textContent()).toBe('On this page');
+    expect(await toggle.locator('.pm-toc-toggle-current').textContent()).toBe('Beta again');
+    expect(await page.evaluate(() => document.getElementById('toc')!.matches(':state(collapsed)'))).toBe(true);
+    expect(await page.locator('#toc a[href="#toc-c"]').isVisible()).toBe(false);
+    await toggle.click();
+    expect(await toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(await prop('toc', 'open')).toBe(true);
+    await page.locator('#toc a[href="#toc-c"]').click();
+    expect(await prop('toc', 'open')).toBe(false);
+    // A media query that does not match: the list again.
+    await page.evaluate(() => document.getElementById('toc')!.setAttribute('collapse', '(width < 1px)'));
+    await page.locator('#toc a[href="#toc-b"]').waitFor();
+    expect(await page.locator('#toc').locator('button[part="toggle"]').count()).toBe(0);
+    await page.evaluate(() => { document.getElementById('toc-box')!.remove(); history.replaceState(null, '', location.pathname); scrollTo(0, 0); });
+  });
+
+  test('nav filter: narrows links by their text and group, hides empty groups, says how many, and takes the keys', async () => {
+    await page.evaluate(() => {
+      const box = document.createElement('section');
+      box.id = 'nf-box';
+      box.innerHTML = `<pm-nav-filter id="nf" label="Filter pages" shortcut="/" count-label="{count} of {total} pages" empty-label="No pages match"><nav class="pm-nav" aria-label="Pages">
+        <div class="pm-nav-group" data-labelled><p class="pm-nav-heading">Start</p><ul class="pm-nav-list" role="list">
+          <li class="pm-nav-item"><a class="pm-nav-link" href="#nf-install">Install</a></li><li class="pm-nav-item"><a class="pm-nav-link" href="#nf-first">First page</a></li></ul></div>
+        <div class="pm-nav-group" data-labelled><p class="pm-nav-heading">Data</p><ul class="pm-nav-list" role="list">
+          <li class="pm-nav-item"><a class="pm-nav-link" href="#nf-forms">Forms</a></li><li class="pm-nav-item" hidden><a class="pm-nav-link" href="#nf-secret">Hidden by the page</a></li><li class="pm-nav-item"><a class="pm-nav-link" href="#nf-load">Loading pages</a></li></ul></div>
+      </nav></pm-nav-filter>`;
+      document.body.prepend(box);
+    });
+    const shown = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#nf a')].filter((a) => a.checkVisibility()).map((a) => a.textContent));
+    const input = page.locator('#nf input');
+    const status = page.locator('#nf [part="status"]');
+    expect(await shown()).toEqual(['Install', 'First page', 'Forms', 'Loading pages']);
+    await listen('nf', 'pm-filter');
+    await input.fill('page');
+    expect(await got('pm-filter')).toEqual({ value: 'page', count: 2, total: 4 });
+    expect(await shown()).toEqual(['First page', 'Loading pages']);
+    expect(await status.textContent()).toBe('2 of 4 pages');
+    // The words are marked where the browser has the highlight API.
+    expect(await page.evaluate(() => !('highlights' in CSS) || CSS.highlights.has('pm-nav-filter'))).toBe(true);
+    // A group's name finds all its links; a group with none left is hidden.
+    await input.fill('data');
+    expect(await shown()).toEqual(['Forms', 'Loading pages']);
+    expect(await page.locator('#nf .pm-nav-group').first().isVisible()).toBe(false);
+    // Every word must match, in the link or its group.
+    await input.fill('start inst');
+    expect(await shown()).toEqual(['Install']);
+    await input.fill('zzz');
+    expect(await status.textContent()).toBe('No pages match');
+    await page.locator('#nf').locator('button[part="clear"]').click();
+    expect(await input.inputValue()).toBe('');
+    expect(await shown()).toEqual(['Install', 'First page', 'Forms', 'Loading pages']);
+    // What the page hid itself stays hidden when the filter lets go.
+    expect(await page.locator('#nf a[href="#nf-secret"]').isVisible()).toBe(false);
+    // A rewritten list (a router morphing the next page) is filtered again at once.
+    await input.fill('forms');
+    await page.evaluate(() => { document.querySelector('#nf a[href="#nf-install"]')!.closest('li')!.removeAttribute('hidden'); });
+    await page.waitForFunction(() => !document.querySelector<HTMLElement>('#nf a[href="#nf-install"]')!.checkVisibility());
+    // Keys: Down to the first link left, Escape back to the field and again to empty it.
+    await input.focus();
+    await input.fill('page');
+    await page.keyboard.press('ArrowDown');
+    expect(await page.evaluate(() => document.activeElement?.textContent)).toBe('First page');
+    await page.keyboard.press('ArrowDown');
+    expect(await page.evaluate(() => document.activeElement?.textContent)).toBe('Loading pages');
+    await page.keyboard.press('Escape');
+    expect(await page.evaluate(() => document.getElementById('nf')!.shadowRoot!.activeElement?.localName)).toBe('input');
+    await page.keyboard.press('Escape');
+    expect(await input.inputValue()).toBe('');
+    // Enter opens the first link left; the shortcut focuses the field unless one is being typed in.
+    await input.fill('forms');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => location.hash === '#nf-forms');
+    await page.locator('#nf a[href="#nf-forms"]').focus();
+    await page.keyboard.press('/');
+    expect(await page.evaluate(() => document.getElementById('nf')!.shadowRoot!.activeElement?.localName)).toBe('input');
+    await page.evaluate(() => { document.getElementById('nf-box')!.remove(); history.replaceState(null, '', location.pathname); });
+    expect(await page.evaluate(() => !('highlights' in CSS) || !CSS.highlights.has('pm-nav-filter'))).toBe(true);
   });
 
   test('calendar: grid keyboard, month paging, Monday start for en-GB', async () => {
@@ -432,8 +590,10 @@ describe('components', () => {
 
     test('the table has no stray overflow, and a new sort starts at the top', async () => {
       const area = dt2().locator('[part="scroll"]');
-      // The last column's resize handle stays inside: no 4px sideways scroll (a scrollbar with classic scrollbars).
-      expect(await area.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+      // The last column's resize handle stays inside: nothing makes the area scroll sideways past the table itself
+      // (a 4px scroll, a scrollbar with classic scrollbars). Whether the columns fit depends on the fonts installed.
+      // Read once the motion of the previous test has settled: a part mid-transition counts as overflow.
+      await eventually(async () => expect(await area.evaluate((el) => el.scrollWidth - Math.max(el.clientWidth, Math.ceil(el.querySelector('table')!.getBoundingClientRect().width)))).toBeLessThanOrEqual(0));
       await page.evaluate(() => document.getElementById('dt2')!.setAttribute('max-height', '6rem'));
       await eventually(async () => expect(await area.evaluate((el) => el.scrollHeight > el.clientHeight + 1)).toBe(true));
       await area.evaluate((el) => { el.scrollTop = 60; });
@@ -987,6 +1147,10 @@ describe('components', () => {
       const seen: string[] = [];
       const note = (e: ErrorEvent) => { if (/ResizeObserver/.test(e.message)) seen.push(e.message); };
       addEventListener('error', note);
+      // Something around them watches its own size, as a router does with <html> to restore a scroll position while
+      // the page grows: a height changed in the frame the width was reported in reaches it too late, the error.
+      const around = new ResizeObserver(() => {});
+      around.observe(document.documentElement);
       const host = document.createElement('main');
       host.style.inlineSize = '288px';
       host.innerHTML = `<pm-steps label="Set-up" current="1"><pm-step label="Method" description="App or text message"></pm-step><pm-step label="Connect" description="Scan or receive"></pm-step><pm-step label="Verify" description="Enter a code"></pm-step><pm-step label="Codes" description="For a lost phone"></pm-step></pm-steps>
@@ -1000,14 +1164,19 @@ describe('components', () => {
         return { compact: !!steps.querySelector('pm-step')!.shadowRoot!.querySelector('.pm-step-text.pm-visually-hidden'), narrow: !!month.shadowRoot!.querySelector('.pm-scheduler-month[data-narrow]'), height: Math.round(steps.getBoundingClientRect().height + month.getBoundingClientRect().height) };
       };
       try {
+        // Narrow from the first paint: decided when they are first drawn, before any frame.
+        type Updating = Element & { updateComplete: Promise<unknown> };
+        for (let i = 0; i < 2; i++) await Promise.all([steps, month, ...steps.querySelectorAll('pm-step')].map((e) => (e as Updating).updateComplete));
+        const first = [!!steps.querySelector('pm-step')!.shadowRoot!.querySelector('.pm-step-text.pm-visually-hidden'), !!month.shadowRoot!.querySelector('.pm-scheduler-month[data-narrow]')];
         const narrow = await look();
         host.style.inlineSize = '960px';
         const wide = await look();
         host.style.inlineSize = '288px';
         const again = await look();
-        return { seen, narrow: [narrow.compact, narrow.narrow], wide: [wide.compact, wide.narrow], again: [again.compact, again.narrow], moved: narrow.height !== wide.height };
-      } finally { removeEventListener('error', note); host.remove(); }
+        return { seen, first, narrow: [narrow.compact, narrow.narrow], wide: [wide.compact, wide.narrow], again: [again.compact, again.narrow], moved: narrow.height !== wide.height };
+      } finally { removeEventListener('error', note); around.disconnect(); host.remove(); }
     });
+    expect(out.first).toEqual([true, true]);
     expect(out.narrow).toEqual([true, true]);
     expect(out.wide).toEqual([false, false]);
     expect(out.again).toEqual([true, true]);
@@ -1594,6 +1763,169 @@ describe('components', () => {
     expect(out).toEqual({ followed: { clicks: ['#cmd-followed'], hash: true }, cancelled: { clicks: [], hash: true }, left: 0 });
   });
 
+  test('command palette: rich items: an icon or an image before the text, a badge, muted meta, the shortcut and an end icon after it, from attributes and from data', async () => {
+    const out = await page.evaluate(async () => {
+      const host = document.createElement('div');
+      const avatar = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect width='10' height='10' fill='%237c5cff'/%3E%3C/svg%3E";
+      host.innerHTML = `<pm-command id="cmd-rich" shortcut="">
+        <pm-command-item value="a" icon="star" badge="New" meta="Docs" shortcut="Ctrl A" icon-end="star" description="With everything">Starred</pm-command-item>
+        <pm-command-item value="b"><svg slot="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>Own icon</pm-command-item>
+      </pm-command>`;
+      document.body.append(host);
+      const el = host.querySelector('pm-command') as HTMLElement & { show(): void; hide(): void; items: unknown[]; updateComplete: Promise<unknown> };
+      const row = (o: Element) => [...o.children].map((c) => c.className.replace(/^pm-/, ''));
+      try {
+        el.show();
+        await el.updateComplete;
+        const root = el.shadowRoot!;
+        const [a, b] = [...root.querySelectorAll('[role="option"]')];
+        const fromAttributes = {
+          row: row(a!),
+          icon: a!.querySelector('.pm-command-icon pm-icon')?.getAttribute('name'),
+          drawn: a!.querySelector('.pm-command-icon')!.getBoundingClientRect().width > 0,
+          badge: a!.querySelector('.pm-badge')?.textContent, meta: a!.querySelector('.pm-command-meta')?.textContent,
+          // The text is what names the option; what stands around it is decorative.
+          hidden: [...a!.querySelectorAll('.pm-command-icon')].every((i) => i.getAttribute('aria-hidden') === 'true'),
+          ownIcon: b!.querySelector('.pm-command-icon circle') !== null,
+          ownIconLabel: b!.querySelector('.pm-option-label')?.textContent,
+        };
+        el.items = [{ value: 'ada', label: 'Ada Lovelace', image: avatar, meta: 'Owner' }];
+        await el.updateComplete;
+        const option = root.querySelector('[role="option"]')!;
+        const img = option.querySelector<HTMLImageElement>('img.pm-command-image')!;
+        await img.decode().catch(() => {});
+        const fromData = { row: row(option), alt: img.getAttribute('alt'), width: Math.round(img.getBoundingClientRect().width) > 0 };
+        return { fromAttributes, fromData };
+      } finally { el.hide(); host.remove(); }
+    });
+    expect(out).toEqual({
+      fromAttributes: {
+        row: ['command-icon', 'command-text', 'badge', 'command-meta', 'kbd', 'command-icon pm-command-end'],
+        icon: 'star', drawn: true, badge: 'New', meta: 'Docs', hidden: true, ownIcon: true, ownIconLabel: 'Own icon',
+      },
+      fromData: { row: ['command-image', 'option-label', 'command-meta'], alt: '', width: true },
+    });
+  });
+
+  test('command palette: group-display="inline" keeps results in score order across groups, each with its group over its label', async () => {
+    const out = await page.evaluate(async () => {
+      const host = document.createElement('div');
+      host.innerHTML = `<pm-command id="cmd-inline" shortcut="">
+        <pm-command-item value="setup" group="Getting started">Store setup</pm-command-item>
+        <pm-command-item value="intro" group="Getting started" description="Pages that hold a store">Introduction</pm-command-item>
+        <pm-command-item value="persist" group="State">Persisting stores</pm-command-item>
+      </pm-command>`;
+      document.body.append(host);
+      const el = host.querySelector('pm-command') as HTMLElement & { show(): void; hide(): void; groupDisplay?: string; updateComplete: Promise<unknown> };
+      const read = async () => {
+        const root = el.shadowRoot!;
+        const input = root.querySelector('input')!;
+        input.value = 'store';
+        input.dispatchEvent(new Event('input'));
+        await el.updateComplete;
+        return {
+          labels: [...root.querySelectorAll('.pm-option-label')].map((n) => n.textContent),
+          headings: root.querySelectorAll('.pm-listbox-group').length,
+          inline: [...root.querySelectorAll('.pm-command-group')].map((n) => n.textContent),
+        };
+      };
+      try {
+        el.show();
+        await el.updateComplete;
+        const headed = await read();
+        el.groupDisplay = 'inline';
+        await el.updateComplete;
+        return { headed, inline: await read() };
+      } finally { el.hide(); host.remove(); }
+    });
+    // Under headings a group's items stay together, a weak match before a better one of the next group; inline, every
+    // result takes the place of its score.
+    expect(out).toEqual({
+      headed: { labels: ['Store setup', 'Introduction', 'Persisting stores'], headings: 2, inline: [] },
+      inline: { labels: ['Store setup', 'Persisting stores', 'Introduction'], headings: 0, inline: ['Getting started', 'State', 'Getting started'] },
+    });
+  });
+
+  test('command palette: an item written as markup is shown as written, and searched, chosen and followed like any other', async () => {
+    const out = await page.evaluate(async () => {
+      const host = document.createElement('div');
+      host.innerHTML = `<pm-command id="cmd-written" shortcut="">
+        <pm-command-item value="plain">Plain</pm-command-item>
+        <pm-command-item value="grace" label="Grace Hopper" href="#cmd-grace"><b class="who">Grace</b> <i class="status">away</i></pm-command-item>
+      </pm-command>`;
+      document.body.append(host);
+      const el = host.querySelector('pm-command') as HTMLElement & { show(): void; hide(): void; open: boolean; updateComplete: Promise<unknown> };
+      const clicks: string[] = [];
+      const router = (e: MouseEvent) => {
+        const link = e.composedPath().find((n): n is HTMLAnchorElement => n instanceof HTMLAnchorElement && n.hasAttribute('href'));
+        if (link) { clicks.push(link.getAttribute('href')!); e.preventDefault(); }
+      };
+      document.addEventListener('click', router);
+      let chosen: unknown;
+      el.addEventListener('pm-select', (e) => { chosen = (e as CustomEvent<{ value: string }>).detail.value; });
+      try {
+        el.show();
+        await el.updateComplete;
+        const root = el.shadowRoot!;
+        const written = host.querySelector<HTMLElement>('pm-command-item[value="grace"]')!;
+        const options = [...root.querySelectorAll<HTMLElement>('[role="option"]')];
+        const slot = options[1]!.querySelector('slot');
+        const shown = {
+          // Its own markup, in its own row, drawn where the row is.
+          slotted: slot?.assignedElements()[0] === written,
+          inRow: (() => { const r = options[1]!.getBoundingClientRect(), w = host.querySelector('.who')!.getBoundingClientRect(); return w.top >= r.top - 1 && w.bottom <= r.bottom + 1 && w.width > 0; })(),
+          // The plain item is drawn by the palette, not slotted.
+          plainSlotted: host.querySelector('pm-command-item[value="plain"]')!.hasAttribute('slot'),
+        };
+        const input = root.querySelector('input')!;
+        input.value = 'hopper';
+        input.dispatchEvent(new Event('input'));
+        await el.updateComplete;
+        const found = root.querySelectorAll('[role="option"]').length;
+        const activeId = input.getAttribute('aria-activedescendant');
+        const active = root.getElementById(activeId ?? '')?.querySelector('slot')?.assignedElements()[0] === written;
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true }));
+        await el.updateComplete;
+        return { shown, found, active, chosen, clicks, open: el.open };
+      } finally { document.removeEventListener('click', router); el.hide(); host.remove(); }
+    });
+    expect(out).toEqual({ shown: { slotted: true, inRow: true, plainSlotted: false }, found: 1, active: true, chosen: 'grace', clicks: ['#cmd-grace'], open: false });
+  });
+
+  test('command palette: renderItem draws the inside of each row (a node or text), told which row is active; undefined keeps the palette\'s own layout', async () => {
+    const out = await page.evaluate(async () => {
+      const host = document.createElement('div');
+      host.innerHTML = '<pm-command id="cmd-render" shortcut=""></pm-command>';
+      document.body.append(host);
+      type Item = { value: string; label: string; data?: unknown };
+      const el = host.querySelector('pm-command') as HTMLElement & { show(): void; hide(): void; items: Item[]; renderItem?: (item: Item, state: { active: boolean; query: string; index: number }) => unknown; updateComplete: Promise<unknown> };
+      const seen: string[] = [];
+      el.items = [{ value: 'a', label: 'Alpha', data: { colour: 'red' } }, { value: 'b', label: 'Beta' }, { value: 'c', label: 'Gamma' }];
+      el.renderItem = (item, state) => {
+        seen.push(`${item.value}:${state.index}:${state.active}`);
+        if (item.value === 'c') return undefined;
+        if (item.value === 'b') return `Text for ${item.label}`;
+        const node = document.createElement('span');
+        node.className = 'swatch';
+        node.textContent = `${item.label} in ${(item.data as { colour: string }).colour}`;
+        return node;
+      };
+      try {
+        el.show();
+        await el.updateComplete;
+        const root = el.shadowRoot!;
+        const options = [...root.querySelectorAll('[role="option"]')];
+        return {
+          drawn: options.map((o) => o.textContent!.trim()),
+          node: options[0]!.querySelector('.swatch') !== null,
+          own: options[2]!.querySelector('.pm-option-label')?.textContent,
+          seen: seen.slice(-3),
+        };
+      } finally { el.hide(); host.remove(); }
+    });
+    expect(out).toEqual({ drawn: ['Alpha in red', 'Text for Beta', 'Gamma'], node: true, own: 'Gamma', seen: ['a:0:true', 'b:1:false', 'c:2:false'] });
+  });
+
   test('calendar: title drills into month and year views; picking returns to days', async () => {
     const cal = page.locator('#cal');
     await cal.locator('.pm-calendar-title').click();
@@ -1702,6 +2034,28 @@ describe('components', () => {
     expect(await prop('spl', 'position')).toBe(10);
   });
 
+  test('splitter: collapse folds a pane away, the other fills the box; flush drops the frame', async () => {
+    const box = (part: string) => page.locator(`#spl`).evaluate((el, p) => {
+      const r = el.shadowRoot!.querySelector(`[part="${p}"]`)!.getBoundingClientRect();
+      return { w: Math.round(r.width), shown: r.width > 0 && r.height > 0 };
+    }, part);
+    const width = await page.locator('#spl').evaluate((el) => Math.round(el.shadowRoot!.querySelector('[part="base"]')!.clientWidth));
+    await page.locator('#spl').evaluate((el) => el.setAttribute('collapse', 'start'));
+    await eventually(async () => expect(await box('start')).toEqual({ w: 0, shown: false }));
+    expect((await box('separator')).shown).toBe(false);
+    expect(await box('end')).toEqual({ w: width, shown: true });
+    await page.locator('#spl').evaluate((el) => el.setAttribute('collapse', 'end'));
+    await eventually(async () => expect(await box('start')).toEqual({ w: width, shown: true }));
+    expect((await box('end')).shown).toBe(false);
+    await page.locator('#spl').evaluate((el) => el.removeAttribute('collapse'));
+    await eventually(async () => expect((await box('separator')).shown).toBe(true));
+    const border = () => page.locator('#spl').evaluate((el) => getComputedStyle(el.shadowRoot!.querySelector('[part="base"]')!).borderTopWidth);
+    expect(await border()).not.toBe('0px');
+    await page.locator('#spl').evaluate((el) => el.toggleAttribute('flush', true));
+    await eventually(async () => expect(await border()).toBe('0px'));
+    await page.locator('#spl').evaluate((el) => el.removeAttribute('flush'));
+  });
+
   test('toolbar: one tab stop, arrows skip disabled', async () => {
     expect(await page.locator('#tb button[tabindex="0"]').count()).toBe(1);
     await page.locator('#tb button', { hasText: 'One' }).focus();
@@ -1724,6 +2078,91 @@ describe('components', () => {
     await page.locator('#ctx-area').click({ button: 'right' });
     await eventually(async () => expect(await page.locator('#ctx-menu').evaluate((m) => m.matches(':popover-open'))).toBe(true));
     await page.keyboard.press('Escape');
+  });
+
+  test('context menu: a long press opens it and its release does not click the region; an action keeps the focus it moves', async () => {
+    await page.evaluate(() => {
+      const w = window as unknown as { regionClicks: number };
+      w.regionClicks = 0;
+      document.getElementById('ctx-area')!.addEventListener('click', () => { w.regionClicks++; });
+    });
+    await page.evaluate(() => {
+      const area = document.getElementById('ctx-area')!;
+      const r = area.getBoundingClientRect();
+      area.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true, composed: true, clientX: r.left + 4, clientY: r.top + 4 }));
+    });
+    await eventually(async () => expect(await page.locator('#ctx-menu').evaluate((m) => m.matches(':popover-open'))).toBe(true));
+    // The finger lifts: the click it makes on the region is not the reader's.
+    await page.evaluate(() => document.getElementById('ctx-area')!.click());
+    expect(await page.evaluate(() => (window as unknown as { regionClicks: number }).regionClicks)).toBe(0);
+    // Choosing an entry that puts the focus in a field (an inline rename): the field keeps it once the menu closes.
+    await page.evaluate(() => {
+      const field = Object.assign(document.createElement('input'), { id: 'ctx-field' });
+      document.getElementById('ctx-area')!.append(field);
+      document.getElementById('ctx-menu')!.addEventListener('pm-select', () => field.focus(), { once: true });
+      // pm-close comes after the menu's own close, where the focus would be moved back.
+      document.getElementById('ctx')!.addEventListener('pm-close', () => { (window as unknown as { ctxClosed: boolean }).ctxClosed = true; }, { once: true });
+    });
+    await page.locator('#ctx-menu [role="menuitem"]').first().click();
+    await eventually(async () => expect(await page.evaluate(() => (window as unknown as { ctxClosed?: boolean }).ctxClosed)).toBe(true));
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('ctx-field');
+    // Later clicks on the region are its own again: the first one once the long press's moment has passed counts.
+    await eventually(async () => {
+      await page.evaluate(() => document.getElementById('ctx-area')!.click());
+      expect(await page.evaluate(() => (window as unknown as { regionClicks: number }).regionClicks)).toBe(1);
+    });
+    await page.evaluate(() => document.getElementById('ctx-field')!.remove());
+  });
+
+  test('menu: the keys skip hidden entries', async () => {
+    await page.evaluate(() => { document.querySelector<HTMLElement>('#ctx-menu [role="menuitem"]')!.hidden = true; });
+    await page.locator('#ctx-area').focus();
+    await page.keyboard.press('Shift+F10');
+    await eventually(async () => expect(await page.evaluate(() => document.activeElement?.textContent)).toBe('Delete'));
+    await page.keyboard.press('ArrowDown');
+    expect(await page.evaluate(() => document.activeElement?.textContent)).toBe('Delete');
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => { document.querySelector<HTMLElement>('#ctx-menu [role="menuitem"]')!.hidden = false; });
+  });
+
+  test('tree: controls in an item keep their clicks and keys; a data-reveal action shows on focus', async () => {
+    await page.evaluate(() => {
+      const tree = document.createElement('pm-tree');
+      tree.id = 'tree-ctl';
+      tree.setAttribute('label', 'Project');
+      tree.innerHTML = `<pm-tree-item label="src" value="src" expanded id="tc-src"><button slot="end" data-reveal id="tc-more" aria-label="More">…</button>
+          <pm-tree-item label="a.ts" value="src/a.ts" id="tc-a"></pm-tree-item>
+          <pm-tree-item value="src/b.ts" id="tc-b"><input slot="label" id="tc-input" aria-label="Name" value="b"></pm-tree-item>
+        </pm-tree-item>`;
+      document.body.append(tree);
+      const w = window as unknown as { treeSelects: string[] };
+      w.treeSelects = [];
+      tree.addEventListener('pm-select', (e) => w.treeSelects.push((e as CustomEvent<{ value: string }>).detail.value));
+    });
+    const selects = () => page.evaluate(() => (window as unknown as { treeSelects: string[] }).treeSelects);
+    const more = page.locator('#tc-more');
+    // The "more" button is out of sight until its item has focus.
+    expect(await more.evaluate((b) => getComputedStyle(b).opacity)).toBe('0');
+    await page.locator('#tc-a').focus();
+    await page.keyboard.press('ArrowUp');
+    await eventually(async () => expect(await more.evaluate((b) => getComputedStyle(b).opacity)).toBe('1'));
+    // Its click is its own: the folder neither collapses nor is selected.
+    await more.click();
+    expect(await page.locator('#tc-src').getAttribute('aria-expanded')).toBe('true');
+    expect(await selects()).toEqual([]);
+    // A field in the label slot takes the keys a tree would use: letters, arrows, Enter, Space.
+    await page.locator('#tc-input').click();
+    await page.keyboard.press('End');
+    await page.keyboard.type('x y');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Enter');
+    expect(await page.locator('#tc-input').inputValue()).toBe('bx y');
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('tc-input');
+    expect(await selects()).toEqual([]);
+    // The row itself still selects.
+    await page.locator('#tc-a').click();
+    expect(await selects()).toEqual(['src/a.ts']);
+    await page.evaluate(() => document.getElementById('tree-ctl')!.remove());
   });
 
   test('nav: current item, parent opens automatically and toggles', async () => {
@@ -1893,7 +2332,9 @@ describe('components', () => {
 
   test('banner: dismiss hides it and is remembered; image: fallback on error, zoom opens a lightbox', async () => {
     await page.evaluate(() => (document.getElementById('bn')!.shadowRoot!.querySelector('.pm-banner-close') as HTMLElement).click());
-    expect(await page.evaluate(() => [document.getElementById('bn')!.hidden, localStorage.getItem('pm-banner:fixture')])).toEqual([true, '1']);
+    // Remembered at once; hidden once its exit has run.
+    expect(await page.evaluate(() => localStorage.getItem('pm-banner:fixture'))).toBe('1');
+    await page.waitForFunction(() => document.getElementById('bn')!.hidden);
     await page.waitForFunction(() => document.getElementById('im-bad')!.shadowRoot!.querySelector('.pm-image-fallback'));
     expect(await page.evaluate(() => document.getElementById('im-bad')!.shadowRoot!.querySelector('.pm-image-fallback')!.textContent!.trim())).toBe('Missing photo');
     await page.waitForFunction(() => document.getElementById('im')!.shadowRoot!.querySelector('.pm-image-zoom'));
@@ -2248,6 +2689,80 @@ describe('components', () => {
     expect(await got('pm-copy')).toBeTruthy();
   });
 
+  test('code block: a command (prompt, compact) draws its prompt, which is not copied, and puts Copy at the end of the line with no bar', async () => {
+    await page.evaluate(() => {
+      const box = document.createElement('div');
+      box.id = 'cb-cmd-box';
+      box.innerHTML = '<pm-code-block id="cb-cmd" compact prompt="$" language="shell">npm create acme</pm-code-block>';
+      document.body.append(box);
+    });
+    await page.waitForFunction(() => document.getElementById('cb-cmd')?.shadowRoot?.querySelector('pre'));
+    const shape = await page.evaluate(() => {
+      const r = document.getElementById('cb-cmd')!.shadowRoot!;
+      const line = r.querySelector('.pm-code-line')!;
+      const pre = r.querySelector('pre')!.getBoundingClientRect();
+      const copy = r.querySelector('[part="copy"]')!.getBoundingClientRect();
+      return {
+        bar: !!r.querySelector('.pm-code-bar'),
+        prompt: getComputedStyle(line, '::before').content,
+        text: line.textContent,
+        copyBeside: copy.left >= pre.right - 1 && Math.abs(copy.top + copy.height / 2 - (pre.top + pre.height / 2)) < 2,
+        label: r.querySelector('pre')!.getAttribute('aria-label'),
+      };
+    });
+    expect(shape.bar).toBe(false);
+    expect(shape.prompt).toContain('$');
+    expect(shape.text).toBe('npm create acme');
+    expect(shape.copyBeside).toBe(true);
+    expect(shape.label).toBe('Command');
+    await page.evaluate(() => (document.getElementById('cb-cmd')!.shadowRoot!.querySelector('[part="copy"]') as HTMLElement).click());
+    await eventually(async () => expect(await clipboardText(page)).toBe('npm create acme'));
+    await page.evaluate(() => document.getElementById('cb-cmd-box')!.remove());
+  });
+
+  test('code block: Shiki\'s two themes (light and dark as custom properties) show the colours of the mode in use', async () => {
+    const colours = () => page.evaluate(() => ['cb-shiki', 'cb-shiki-class'].map((id) => getComputedStyle(document.querySelector(`#${id} .tok`)!).color));
+    await page.evaluate(async () => {
+      const box = document.createElement('div');
+      box.id = 'cb-shiki-box';
+      const pre = '<pre class="shiki" style="--shiki-light:#111111;--shiki-dark:#eeeeee" tabindex="0"><code><span class="line"><span class="tok" style="--shiki-light:#d73a49;--shiki-dark:#ff7b72">const</span> a = 1</span></code></pre>';
+      box.innerHTML = `<pm-code-block id="cb-shiki">${pre}</pm-code-block><div class="pm-code" id="cb-shiki-class">${pre}</div>`;
+      document.body.append(box);
+      await (box.firstElementChild as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
+    });
+    const root = await page.evaluate(() => document.documentElement.getAttribute('data-mode'));
+    await page.evaluate(() => document.documentElement.setAttribute('data-mode', 'light'));
+    expect(await colours()).toEqual(['rgb(215, 58, 73)', 'rgb(215, 58, 73)']);
+    await page.evaluate(() => document.documentElement.setAttribute('data-mode', 'dark'));
+    expect(await colours()).toEqual(['rgb(255, 123, 114)', 'rgb(255, 123, 114)']);
+    await page.evaluate((m) => { if (m === null) document.documentElement.removeAttribute('data-mode'); else document.documentElement.setAttribute('data-mode', m); document.getElementById('cb-shiki-box')!.remove(); }, root);
+  });
+
+  test('code block: Shiki\'s CSS-variables theme takes the theme\'s token colours, in both modes', async () => {
+    // createCssVariablesTheme writes `color: var(--shiki-token-keyword)` on spans: the block names those roles.
+    const read = () => page.evaluate(() => {
+      const probe = document.getElementById('cb-vars-probe')!;
+      const tok = (id: string) => getComputedStyle(document.querySelector(`#${id} .kw`)!).color;
+      return { block: tok('cb-vars'), cls: tok('cb-vars-class'), want: getComputedStyle(probe).color };
+    });
+    await page.evaluate(async () => {
+      const box = document.createElement('div');
+      box.id = 'cb-vars-box';
+      const pre = '<pre class="shiki" style="background-color:var(--shiki-background);color:var(--shiki-foreground)"><code><span class="line"><span class="kw" style="color:var(--shiki-token-keyword)">const</span> a = 1</span></code></pre>';
+      box.innerHTML = `<pm-code-block id="cb-vars">${pre}</pm-code-block><div class="pm-code" id="cb-vars-class">${pre}</div><span id="cb-vars-probe" style="color:color-mix(in oklab, var(--pm-color-accent-text) 78%, var(--pm-color-fg))">x</span>`;
+      document.body.append(box);
+      await (box.firstElementChild as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
+    });
+    const root = await page.evaluate(() => document.documentElement.getAttribute('data-mode'));
+    for (const mode of ['light', 'dark']) {
+      await page.evaluate((m) => document.documentElement.setAttribute('data-mode', m), mode);
+      const c = await read();
+      expect(c.block).toBe(c.want);
+      expect(c.cls).toBe(c.want);
+    }
+    await page.evaluate((m) => { if (m === null) document.documentElement.removeAttribute('data-mode'); else document.documentElement.setAttribute('data-mode', m); document.getElementById('cb-vars-box')!.remove(); }, root);
+  });
+
   test('code block: a <pre> highlighted elsewhere is shown as it is, with the bar, Wrap, max-lines and Copy of its text', async () => {
     // What a docs site's build writes (Shiki: colours on spans, light and dark as custom properties). Before, the
     // block showed only its text, highlighted again by its own highlighter, and the site's colours were lost.
@@ -2255,7 +2770,7 @@ describe('components', () => {
       const el = document.getElementById('cb-pre')!;
       const root = el.shadowRoot!;
       const pre = el.querySelector('pre')!;
-      const slot = root.querySelector('slot');
+      const slot = root.querySelector<HTMLSlotElement>('slot:not([name])');
       return {
         own: !!root.querySelector('[part="pre"]'),
         slotted: slot ? slot.assignedElements().map((n) => n.localName) : [],
@@ -2265,7 +2780,7 @@ describe('components', () => {
         value: (el as HTMLElement & { value: string }).value,
         focusable: pre.tabIndex === 0,
         wrap: getComputedStyle(pre).whiteSpace,
-        collapsed: root.querySelector('.pm-code')!.hasAttribute('data-collapsed') && getComputedStyle(pre).overflow === 'hidden',
+        collapsed: root.querySelector('.pm-code')!.hasAttribute('data-collapsed') && getComputedStyle(pre).overflowY === 'hidden',
       };
     });
     await page.evaluate(async () => {
@@ -2295,9 +2810,63 @@ describe('components', () => {
       });
       expect(await page.evaluate(() => {
         const root = document.getElementById('cb-pre')!.shadowRoot!;
-        return [!!root.querySelector('[part="pre"] .t-k'), !!root.querySelector('slot')];
+        return [!!root.querySelector('[part="pre"] .t-k'), !!root.querySelector<HTMLSlotElement>('slot:not([name])')];
       })).toEqual([true, false]);
     } finally { await page.evaluate(() => document.getElementById('cb-pre-box')?.remove()); }
+  });
+
+  test('code block: versions of one snippet (<pre data-variant>) behind a switch in the bar; a sync key shows one choice in every block, kept for the next page', async () => {
+    await page.evaluate(() => localStorage.removeItem('pm-code-variants'));
+    const block = (id: string, extra = '') => `<pm-code-block id="${id}" label="app.tsx" sync="lang-test" ${extra}><pre data-variant="TSX"><code>const a: number = 1</code></pre><pre data-variant="JSX" data-label="app.jsx"><code>const a = 1</code></pre></pm-code-block>`;
+    // A choice's name and the switch's text can differ: one key for .ts and .tsx snippets, "JS" or "JSX" on the switch.
+    const read = (id: string) => page.evaluate((id) => {
+      const el = document.getElementById(id) as HTMLElement & { variant?: string; value: string };
+      const root = el.shadowRoot!;
+      return {
+        switch: [...root.querySelectorAll('.pm-code-switch button')].map((b) => `${b.textContent}${b.getAttribute('aria-pressed') === 'true' ? '*' : ''}`),
+        shown: [...el.querySelectorAll(':scope > pre')].filter((p) => p.getBoundingClientRect().height > 0).map((p) => (p as HTMLElement).dataset.variant),
+        label: root.querySelector('.pm-code-label')!.textContent,
+        value: el.value,
+        wrap: !!root.querySelector('[part="wrap"]'),
+        action: (root.querySelector('slot[name="actions"]') as HTMLSlotElement | null)?.assignedElements().map((a) => a.textContent) ?? [],
+      };
+    }, id);
+    await page.evaluate(async (html) => {
+      const box = document.createElement('div');
+      box.id = 'cb-var-box';
+      box.innerHTML = html;
+      document.body.append(box);
+      await Promise.all([...box.querySelectorAll('pm-code-block')].map((b) => (b as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete));
+    }, block('cb-v1', 'hide-wrap') + block('cb-v2').replace('</pm-code-block>', '<button slot="actions" type="button">Run</button></pm-code-block>') + '<pm-code-block id="cb-v3" sync="other"><pre data-variant="npm">npm i x</pre><pre data-variant="bun">bun add x</pre></pm-code-block><pm-code-block id="cb-v5" sync="lang-test"><pre data-variant="TSX" data-variant-label="TS"><code>let b: string</code></pre><pre data-variant="JSX" data-variant-label="JS"><code>let b</code></pre></pm-code-block>');
+    try {
+      expect(await read('cb-v1')).toEqual({ switch: ['TSX*', 'JSX'], shown: ['TSX'], label: 'app.tsx', value: 'const a: number = 1', wrap: false, action: [] });
+      expect((await read('cb-v2')).action).toEqual(['Run']);
+      await page.evaluate(() => {
+        const w = window as unknown as { cbChanges: string[] };
+        w.cbChanges = [];
+        for (const id of ['cb-v1', 'cb-v2']) document.getElementById(id)!.addEventListener('pm-change', (e) => w.cbChanges.push(`${id}:${(e as CustomEvent<{ variant: string }>).detail.variant}`));
+      });
+      await page.evaluate(() => (document.getElementById('cb-v1')!.shadowRoot!.querySelectorAll('.pm-code-switch button')[1] as HTMLElement).click());
+      await eventually(async () => expect((await read('cb-v2')).shown).toEqual(['JSX']));
+      // The chosen one fires, the one that follows it does not.
+      expect(await page.evaluate(() => (window as unknown as { cbChanges: string[] }).cbChanges)).toEqual(['cb-v1:JSX']);
+      expect(await page.evaluate(() => document.getElementById('cb-v2')!.getAttribute('variant'))).toBe('JSX');
+      expect(await read('cb-v1')).toEqual({ switch: ['TSX', 'JSX*'], shown: ['JSX'], label: 'app.jsx', value: 'const a = 1', wrap: false, action: [] });
+      // Another key keeps its own choice.
+      expect((await read('cb-v3')).shown).toEqual(['npm']);
+      expect((await read('cb-v5')).switch).toEqual(['TS', 'JS*']);
+      // Kept for the next page (and the stylesheet for blocks a client router brings in before they are defined).
+      expect(await page.evaluate(() => [localStorage.getItem('pm-code-variants'), document.getElementById('pm-code-variants')?.textContent?.includes('data-variant="JSX"')])).toEqual(['{"lang-test":"JSX"}', true]);
+      await page.evaluate(async (html) => {
+        const box = document.getElementById('cb-var-box')!;
+        box.insertAdjacentHTML('beforeend', html);
+        await (box.lastElementChild as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
+      }, block('cb-v4'));
+      expect((await read('cb-v4')).shown).toEqual(['JSX']);
+      // Copy copies the version shown.
+      await page.evaluate(() => (document.getElementById('cb-v4')!.shadowRoot!.querySelector('[part="copy"]') as HTMLElement).click());
+      await eventually(async () => expect(await clipboardText(page)).toBe('const a = 1'));
+    } finally { await page.evaluate(() => { document.getElementById('cb-var-box')?.remove(); document.getElementById('pm-code-variants')?.remove(); localStorage.removeItem('pm-code-variants'); }); }
   });
 
   test('qr code: draws a 29-module symbol with a quiet zone, names it, and explains an empty value', async () => {
@@ -2425,7 +2994,8 @@ describe('components', () => {
     const active = (id: string) => inShadow<string | null>(id, `(r) => r.querySelector('[data-active]')?.id ?? null`);
     await eventually(async () => expect(await active('ts-one')).toBe('t-docs'));
     // The panel is as wide as the field or its rows, not as wide as the screen.
-    const widths = await inShadow<number[]>('ts-one', `(r) => [r.querySelector('.pm-tree-panel').getBoundingClientRect().width, r.querySelector('button').getBoundingClientRect().width, innerWidth]`);
+    // Layout widths: the panel scales in as it opens, and its drawn box is smaller until it has.
+    const widths = await inShadow<number[]>('ts-one', `(r) => [r.querySelector('.pm-tree-panel').offsetWidth, r.querySelector('button').getBoundingClientRect().width, innerWidth]`);
     expect(widths[0]!).toBeGreaterThanOrEqual(Math.floor(widths[1]!));
     expect(widths[0]!).toBeLessThan(Math.max(widths[1]! + 1, 420));
     await page.keyboard.press('ArrowRight');
@@ -2563,7 +3133,7 @@ describe('components', () => {
     await updated(page.locator('#sch'));
   });
 
-  test('block editor: clean value, Markdown shortcuts, slash menu, marks, alignment, undo, reorder, JSON and Markdown, form', async () => {
+  test('block editor: clean value, Markdown shortcuts, slash menu in its transition, marks, alignment, undo, reorder, JSON and Markdown, form', async () => {
     const value = () => prop<string>('be', 'value');
     const doc = page.locator('#be .pm-be-doc');
     // Script, handlers, javascript: links and an iframe that is not a video player are gone.
@@ -2601,9 +3171,12 @@ describe('components', () => {
     await page.keyboard.type('---');
     await page.keyboard.press('Enter');
     expect(await value()).toMatch(/<\/pre><hr>$/);
-    // The slash menu: filter, choose with Enter; "/" is taken out of the text.
+    // The slash menu: filter, choose with Enter; "/" is taken out of the text. It moves as the editor's transition says.
+    await page.evaluate(() => document.getElementById('be')!.setAttribute('transition', 'slide-down'));
     await page.keyboard.type('/call');
     await page.waitForFunction(() => document.querySelector('#be .pm-be-menu')!.matches(':popover-open'));
+    expect(await page.locator('#be .pm-be-menu').getAttribute('data-transition')).toBe('slide-down');
+    await page.evaluate(() => document.getElementById('be')!.removeAttribute('transition'));
     expect(await page.locator('#be .pm-be-menu [role="option"]').allTextContents()).toEqual(['Callout']);
     expect(await doc.getAttribute('aria-activedescendant')).toBeTruthy();
     await page.keyboard.press('Enter');
@@ -3536,6 +4109,8 @@ describe('components', () => {
   });
 
   test('notification center: unread badge, grouped list, read on choose, mark all, keys, empty state', async () => {
+    // Its items dated today as the list opens (the fixture may have loaded before midnight).
+    await page.evaluate(() => { const w = window as unknown as { ncItems: () => unknown[] }; (document.getElementById('nc') as HTMLElement & { notifications: unknown[] }).notifications = w.ncItems(); });
     const trigger = page.locator('#nc [part="trigger"]');
     expect(await trigger.getAttribute('aria-label')).toBe('Notifications, 2 unread');
     // The bell is drawn (its paths are SVG elements, with a size).
@@ -3575,14 +4150,16 @@ describe('components', () => {
     expect(await page.locator('#nc .pm-notify').evaluate((el) => el.matches(':popover-open'))).toBe(false);
   });
 
-  test('composer mentions: @ opens the people, keys choose, the name is written in, pm-send reports the ids', async () => {
+  test('composer mentions: @ opens the people in its transition, keys choose, the name is written in, pm-send reports the ids', async () => {
     const area = page.locator('#comp-m textarea');
     const popup = page.locator('#comp-m [part="mentions"]');
     const options = () => page.locator('#comp-m [role="option"]').allTextContents();
     expect(await area.getAttribute('aria-autocomplete')).toBe('list');
+    await page.evaluate(() => document.getElementById('comp-m')!.setAttribute('transition', 'fade'));
     await area.click();
     await page.keyboard.type('Thanks @');
     await page.waitForFunction(() => document.getElementById('comp-m')!.shadowRoot!.querySelector('[part="mentions"]')!.matches(':popover-open'));
+    expect(await popup.getAttribute('data-transition')).toBe('fade');
     expect((await options()).map((t) => t.trim())).toEqual(['Ada LovelaceEngineering', 'Grace Hopper', 'Alan Turing']);
     expect(await area.getAttribute('aria-activedescendant')).toMatch(/-0$/);
     await page.keyboard.type('a');
@@ -3613,7 +4190,7 @@ describe('components', () => {
     expect(await prop('comp-m', 'value')).toBe('');
   });
 
-  test('file upload crop: a picture opens in the crop dialog, keys and zoom move it, Apply adds the cropped picture', async () => {
+  test('file upload crop: a picture opens in the crop dialog in its transition, keys and zoom move it, Apply adds the cropped picture', async () => {
     // A 400×200 picture: left half red, right half blue.
     const add = () => page.evaluate(async () => {
       const c = Object.assign(document.createElement('canvas'), { width: 400, height: 200 });
@@ -3624,8 +4201,10 @@ describe('components', () => {
     });
     const dialog = page.locator('#fu-crop .pm-crop');
     const view = () => page.locator('#fu-crop .pm-crop-img').evaluate((el) => (el as HTMLElement).style.transform);
+    await page.evaluate(() => document.getElementById('fu-crop')!.setAttribute('transition', 'slide-up'));
     await add();
     await page.waitForFunction(() => document.getElementById('fu-crop')!.shadowRoot!.querySelector<HTMLDialogElement>('.pm-crop')!.open);
+    expect(await dialog.getAttribute('data-transition')).toBe('slide-up');
     // Not added until it is cropped; the square frame and the focus are on the picture.
     expect(await prop<File[]>('fu-crop', 'files')).toEqual([]);
     const frame = await page.locator('#fu-crop .pm-crop-frame').boundingBox();

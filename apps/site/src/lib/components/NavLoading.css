@@ -1,14 +1,5 @@
 /* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
 @scope (.s-nav-loading) to (:is([class^="s-"], [class*=" s-"]):not(.s-nav-loading)) {
-  :is(:scope, :scope *):is(.nav-loading-bar) {
-    position: fixed;
-    inset: 0 0 auto;
-    z-index: calc(var(--pm-z-sticky) + 2);
-    border-radius: 0;
-    box-shadow: none;
-    background-color: transparent;
-    pointer-events: none;
-  }
   /* Under the header, above the tab bar (native mode): the page's own area. */
   :is(:scope, :scope *):is(.nav-loading-veil) {
     position: fixed;

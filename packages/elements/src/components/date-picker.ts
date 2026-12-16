@@ -5,6 +5,7 @@ import { defineElement } from '../base';
 import { deprecated } from '../deprecate';
 import { attachBelow, hidePopup, showPopup } from '../floating';
 import { enableSheetDrag } from '../sheet';
+import { transitionSheet } from '../transition-sheet';
 import sheetCss from '../styles/sheet';
 import inputCss from '../styles/input';
 import listboxCss from '../styles/listbox';
@@ -12,6 +13,7 @@ import { PmCalendar, parseISODate, toISODate, todayISO } from './calendar';
 import { PmFormControl, type PmFormControlEvents } from './form-control';
 import { elementLocale } from '../locale';
 import { inheritedBoolean } from '../attribute-properties';
+import type { TransitionName } from '../transition';
 
 /** `pm-input` is `never`: the value changes when a choice is made, which is `pm-change`. */
 export interface PmDatePickerEvents extends PmFormControlEvents { 'pm-input': never; 'pm-open': void; 'pm-close': void }
@@ -31,43 +33,46 @@ export interface PmDatePickerEvents extends PmFormControlEvents { 'pm-input': ne
  * @fires pm-open - The popup opened.
  * @fires pm-close - The popup closed.
  * @example <pm-date-picker label="Due date" min="2026-01-01"></pm-date-picker>
+ * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How its calendar opens and closes (default scale, from the field; a phone sheet slides up).
  */
 export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
   static override componentName = 'date-picker';
-  static override styles = [...PmFormControl.styles, inputCss, listboxCss, sheetCss, css`
+  static override styles = [...PmFormControl.styles, transitionSheet, inputCss, listboxCss, sheetCss, css`
     .popup { padding: var(--pm-space-3); }
-    .popup[data-sheet] { padding: 1.75rem var(--pm-space-4) max(var(--pm-space-4), var(--pm-safe-bottom, 0px)); }
+    .popup[data-sheet] { padding: calc(var(--pm-space-6) + var(--pm-space-1)) var(--pm-space-4) max(var(--pm-space-4), var(--pm-safe-bottom, 0px)); }
     .popup[data-sheet]:popover-open { display: grid; justify-items: center; }
     .pm-input-group > .pm-input { padding-inline-end: var(--pm-control-height-md); }
     .trigger { position: absolute; inset-inline-end: var(--pm-space-1); }
     .body { display: flex; gap: var(--pm-space-3); }
-    .presets { display: grid; align-content: start; gap: 2px; padding-inline-end: var(--pm-space-3); border-inline-end: 1px solid var(--pm-color-border); min-inline-size: 9rem; }
-    .presets button, .foot button { padding: .4rem .6rem; min-block-size: 2rem; border: 0; border-radius: var(--pm-radius-md); background: none; color: inherit; font: inherit; font-size: var(--pm-font-size-sm); text-align: start; cursor: pointer; }
+    .presets { display: grid; align-content: start; gap: var(--pm-space-0-5); padding-inline-end: var(--pm-space-3); border-inline-end: var(--pm-border-width, 1px) solid var(--pm-color-border); min-inline-size: 9rem; }
+    .presets button, .foot button { padding: var(--pm-space-1-5) var(--pm-space-2-5); min-block-size: var(--pm-control-height-sm); border: 0; border-radius: var(--pm-radius-control); background: none; color: inherit; font: inherit; font-size: var(--pm-font-size-sm); text-align: start; cursor: pointer; }
     @media (hover: hover) { .presets button:hover, .foot button:hover:not(:disabled) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
     .presets button[aria-pressed="true"] { background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-semibold); }
-    .presets button:focus-visible, .foot button:focus-visible { outline: 2px solid var(--pm-color-ring); }
-    .foot { display: flex; justify-content: space-between; gap: var(--pm-space-2); margin-block-start: var(--pm-space-2); padding-block-start: var(--pm-space-2); border-block-start: 1px solid var(--pm-color-border); }
+    .presets button:focus-visible, .foot button:focus-visible { outline: var(--pm-ring); }
+    .foot { display: flex; justify-content: space-between; gap: var(--pm-space-2); margin-block-start: var(--pm-space-2); padding-block-start: var(--pm-space-2); border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border); }
     .foot button { color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-medium); }
     .foot button:disabled { opacity: .4; cursor: not-allowed; }
     @media (width < 40rem) { .body { flex-direction: column; } .presets { border: 0; padding: 0; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); } }
   `];
-  static override properties: PropertyDeclarations = {
+  static override properties: PropertyDeclarations = { transition: { reflect: true },
     mobile: { reflect: true, converter: inheritedBoolean },
     min: {}, max: {}, locale: {}, range: { type: Boolean }, placeholder: {}, isDateDisabled: { attribute: false },
     months: { type: Number }, presets: { type: Array }, hideFooter: { type: Boolean, attribute: 'hide-footer' },
     todayLabel: { attribute: 'today-label' }, clearLabel: { attribute: 'clear-label' }, presetsLabel: { attribute: 'presets-label' },
     open: { type: Boolean, reflect: true }, _text: { state: true },
   };
+  /** How its popup opens and closes: the `transition` attribute. */
+  declare transition?: TransitionName | undefined;
   /** Native mobile pattern on phones; not set means as the ancestors say, `false` opts out. */
-  declare mobile?: boolean;
-  declare min?: string;
-  declare max?: string;
-  declare locale?: string;
+  declare mobile?: boolean | undefined;
+  declare min?: string | undefined;
+  declare max?: string | undefined;
+  declare locale?: string | undefined;
   declare range: boolean;
-  declare placeholder?: string;
-  declare isDateDisabled?: (iso: string) => boolean;
+  declare placeholder?: string | undefined;
+  declare isDateDisabled?: ((iso: string) => boolean) | undefined;
   /** Months shown side by side in the popup (1–3). */
-  declare months?: number;
+  declare months?: number | undefined;
   /**
    * Quick picks beside the calendar: [{ label, value }]. Values are ISO dates or relative tokens (`today`, `-7d`,
    * `+1w`, `-3m`, `-1y`, `month-start`, `month-end`, `year-start`, `year-end`), joined with "/" for ranges.
@@ -76,15 +81,15 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
   /** Hide the Today / Clear footer. */
   declare hideFooter: boolean;
   /** Text of the footer's Today button (default "Today", or "Go to today" with `range`). */
-  declare todayLabel?: string;
+  declare todayLabel?: string | undefined;
   /** Text of the footer's Clear button (default "Clear"). */
   declare clearLabel: string;
   /** Accessible name of the list of `presets` (default "Quick picks"). */
   declare presetsLabel: string;
   /** The popup is open. Setting it opens or closes it. */
   declare open: boolean;
-  declare _text?: string;
-  #detach?: () => void;
+  declare _text?: string | undefined;
+  #detach?: (() => void) | undefined;
   constructor() { super(); this.range = false; this.open = false; this.hideFooter = false; this.clearLabel = 'Clear'; this.presetsLabel = 'Quick picks'; }
 
   /** Resolve a preset token ("today", "-7d", "month-start", ISO…) to an ISO date. */
@@ -278,7 +283,7 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
           @keydown=${(e: KeyboardEvent) => { if (e.key === 'ArrowDown' && e.altKey || e.key === 'ArrowDown' && this.range) { e.preventDefault(); this.show(); } else if (e.key === 'Enter') this.#commitText(); }} />
         <button type="button" class="pm-input-action trigger" part="trigger" aria-label="Choose date" ?disabled=${this.off || this.readonly}
           @click=${() => this.toggle()}>
-          <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
         </button>
       </div>
       <div class="pm-listbox-popup popup" popover="manual" part="popup" role="dialog" aria-modal="false" aria-label=${this.label ? `Choose ${this.label}` : 'Choose date'}

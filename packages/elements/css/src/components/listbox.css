@@ -1,5 +1,8 @@
 /* Listbox popup — options for combobox, command palette and select-like controls */
 @layer pm.components {
+  /* State and press (motion.css's words): colours change smoothly, and it gives a little when pressed. */
+  :where(.pm-option) { transition: var(--pm-transition-state), var(--pm-transition-press); }
+  :where(.pm-option):where(:active):where(:not(:disabled, [aria-disabled="true"])) { scale: var(--pm-press-scale-sm); }
   :where(.pm-listbox) {
     margin: 0;
     padding: var(--pm-space-1);
@@ -14,31 +17,46 @@
     margin: 0;
     padding: 0;
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
-    border-radius: var(--pm-radius-lg);
     background: var(--pm-sf-image), var(--pm-sf-float-bg);
     backdrop-filter: var(--pm-sf-float-backdrop);
     color: var(--pm-color-fg);
-    box-shadow: var(--pm-sf-float-shadow);
     overflow: hidden;
+    /* Role: scales in from the edge next to its field. Its states are drawn here, as overlay.css draws the other
+       top-layer surfaces (the controls that open it do not load overlay.css). */
+    --_t-in-sc: var(--_t-scale-in);
+    --_t-out-sc: var(--_t-scale-out);
+    --_t-origin: top;
+    opacity: var(--_t-out-op);
+    translate: var(--_t-out-tr);
+    scale: var(--_t-out-sc);
+    transform-origin: var(--pm-transition-origin, var(--_t-origin, center));
+    transition: var(--_t-out-list);
+    transition-behavior: allow-discrete;
+    &:is(:popover-open, .\:popover-open):where(:not([data-closing])) {
+      opacity: 1;
+      translate: 0 0;
+      scale: 1;
+      transition: var(--_t-in-list);
+      @starting-style { opacity: var(--_t-in-op); translate: var(--_t-in-tr); scale: var(--_t-in-sc); }
+    }
   }
   :where(.pm-option) {
     display: flex;
     align-items: center;
     gap: var(--pm-space-2);
     min-block-size: calc(var(--pm-control-height-sm) + 2px);
-    padding: 0 var(--pm-space-2-5, 0.625rem);
-    border-radius: var(--pm-radius-sm);
+    padding: 0 var(--pm-space-2-5);
+    border-radius: var(--pm-radius-control);
     color: var(--pm-color-fg);
     font-size: var(--pm-font-size-sm);
     cursor: pointer;
     user-select: none;
     & :where(.pm-option-check) { inline-size: 1rem; flex: none; color: var(--pm-tone-text); visibility: hidden; }
     & :where(.pm-option-label) { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    & :where(.pm-option-hint) { color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); }
+    & :where(.pm-option-hint) { color: var(--pm-color-fg-muted); }
     & :where(mark) { background: none; color: var(--pm-tone-text); font-weight: var(--pm-font-weight-semibold); }
-    &[data-active] { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
+    &[data-active] { background: var(--pm-sf-hover); }
     &[aria-selected="true"] :where(.pm-option-check) { visibility: visible; }
-    &[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
   }
   /* The list a select-like control opens (pm-phone-input's countries, pm-data-table's choices): as wide as its
      rows, never narrower than the control, a search row on top when the list is long. On a phone a sheet. */
@@ -48,17 +66,16 @@
   }
   :where(.pm-listbox-search) { padding: var(--pm-space-2); border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border); }
   :where(.pm-option) :where(.pm-option-lead) { flex: none; font-size: 1.125em; line-height: 1; }
-  :where(.pm-listbox-group) { padding: var(--pm-space-2) var(--pm-space-2-5, 0.625rem) var(--pm-space-1); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); }
-  :where(.pm-listbox-empty) { padding: var(--pm-space-6) var(--pm-space-3); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); text-align: center; }
+  :where(.pm-listbox-group) { padding: var(--pm-space-2) var(--pm-space-2-5) var(--pm-space-1); color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-semibold); }
+  :where(.pm-listbox-empty) { padding: var(--pm-space-6) var(--pm-space-3); color: var(--pm-color-fg-muted); text-align: center; }
   :where(.pm-listbox-empty[data-error]) { color: var(--pm-color-danger-text); }
   :where(.pm-listbox-retry) {
-    margin-inline-start: var(--pm-space-1); min-block-size: 1.5rem; padding: 0 var(--pm-space-2);
-    border: var(--pm-border-width, 1px) solid var(--pm-color-border-strong); border-radius: var(--pm-radius-sm); background: none; color: var(--pm-color-fg);
-    font: inherit; cursor: pointer;
-    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
-    &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 1px; }
+    margin-inline-start: var(--pm-space-1); min-block-size: var(--pm-control-height-xs); padding: 0 var(--pm-space-2);
+    border: var(--pm-border-width, 1px) solid var(--pm-color-border-strong); background: none; color: var(--pm-color-fg);
+    font: inherit;
+    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); } }
   }
-  @media (forced-colors: active) { :where(.pm-option[data-active]) { outline: 2px solid Highlight; outline-offset: -2px; } }
+  @media (forced-colors: active) { :where(.pm-option[data-active]) { outline: 2px solid Highlight; outline-offset: calc(0px - var(--pm-border-width-strong)); } }
   /* The list's name: shown as the heading of a bottom sheet (sheet.css), not over an anchored dropdown. */
   :where(.pm-listbox-title) { display: none; }
 }

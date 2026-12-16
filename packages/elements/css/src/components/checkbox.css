@@ -10,14 +10,15 @@
     inline-size: var(--_size);
     block-size: var(--_size);
     margin: 0;
-    border: 1.5px solid var(--pm-sf-control-border);
-    border-radius: var(--pm-radius-xs);
+    border: var(--pm-border-width-strong) solid var(--pm-sf-control-border);
+    border-radius: var(--pm-radius-chip);
     background: var(--pm-sf-control-bg);
     box-shadow: var(--pm-sf-control-shadow);
     color: var(--pm-tone-on-solid);
     cursor: pointer;
     vertical-align: middle;
-    transition: background-color var(--pm-duration-fast), border-color var(--pm-duration-fast);
+    transition: var(--pm-transition-state), var(--pm-transition-press);
+    &:where(:active:not(:disabled)) { scale: var(--pm-press-scale); }
 
     &::before {
       content: "";
@@ -26,9 +27,7 @@
       background: currentColor;
       scale: 0;
       mask: var(--pm-check-mask) center / contain no-repeat;
-      @media (prefers-reduced-motion: no-preference) {
-        transition: scale var(--pm-duration-normal) var(--pm-ease-spring);
-      }
+      transition: scale var(--pm-duration-move) var(--pm-ease-bounce); /* the tick pops in, where motion may move */
     }
     /* Radios with nothing chosen also match :indeterminate, so that state is limited to checkboxes. */
     &:is(:checked, [type="checkbox"]:indeterminate) {
@@ -38,7 +37,6 @@
     }
     &:where([type="checkbox"]):indeterminate::before { mask-image: var(--pm-dash-mask); }
     @media (hover: hover) { &:hover:not(:disabled, :checked) { border-color: var(--pm-tone-border-strong); } }
-    &:disabled { opacity: 0.55; cursor: not-allowed; }
     &:is(:user-invalid, [aria-invalid="true"]) { border-color: var(--pm-color-danger-border-strong); }
   }
   :where(.pm-radio) {
@@ -54,11 +52,10 @@
     display: inline-flex;
     align-items: center;
     gap: var(--pm-space-2);
-    /* The whole label is the target: as tall as the touch size on touch screens. */
-    min-block-size: var(--pm-touch-min-sm, auto);
-    font-size: var(--pm-font-size-sm);
-    cursor: pointer;
-    &:has(:disabled) { cursor: not-allowed; color: var(--pm-color-fg-muted); }
+    /* The whole label is the target: as tall and at least as wide as the touch size on touch screens (a switch with
+       its words elsewhere is a label of its own). */
+    min-block-size: var(--pm-touch-min-sm, auto); min-inline-size: var(--pm-touch-min-sm, auto);
+    &:has(:disabled) { color: var(--pm-color-fg-muted); }
   }
   /* Read-only: the choice shows and cannot be changed. */
   :where([data-readonly]) :where(.pm-check-label), :where(.pm-checkbox, .pm-radio, .pm-switch)[aria-readonly="true"] { cursor: default; }
@@ -72,7 +69,7 @@
   :where(.pm-check-label)[data-size="xs"] { gap: var(--pm-space-1); font-size: var(--pm-font-size-xs); }
   :where(.pm-check-label)[data-size="xl"] { gap: var(--pm-space-3); font-size: var(--pm-font-size-lg); }
   /* The hint under a checkbox or switch (outside a .pm-field, which styles its own). */
-  :where(.pm-hint) { margin-block-start: var(--pm-space-1); font-size: var(--pm-font-size-xs); color: var(--pm-color-fg-muted); }
+  :where(.pm-hint) { margin-block-start: var(--pm-space-1); color: var(--pm-color-fg-muted); }
   @media (forced-colors: active) {
     :where(.pm-checkbox, .pm-radio):checked { background: Highlight; border-color: Highlight; }
   }

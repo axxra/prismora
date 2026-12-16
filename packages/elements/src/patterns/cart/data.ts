@@ -2,6 +2,7 @@
  * Sample cart of the cart page. Replace `lines`, `deliveries` and `codes` with what your store returns: the
  * totals are worked out by `totals`, and the page and `behavior.ts` read nothing else.
  */
+import { formatCurrency } from '../../utils/format';
 
 export interface Line { id: string; name: string; variant: string; price: number; quantity: number; max: number; icon: string; tone: string }
 export const lines: Line[] = [
@@ -20,7 +21,7 @@ export const FREE_FROM = 250;
 /** Discount codes and the share they take off. Your server checks these in a real store. */
 export const codes: Record<string, number> = { WELCOME10: 0.1, FIELD20: 0.2 };
 
-export const money = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
+export const money = (n: number) => formatCurrency(n, 'USD', 'en-US');
 
 /** Everything the summary shows, from the lines, the delivery choice and the code. */
 export function totals(list: Pick<Line, 'price' | 'quantity'>[], delivery: string, code: string) {

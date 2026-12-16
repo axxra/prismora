@@ -3,10 +3,10 @@ import { PmElement, defineElement } from '../base';
 import { reducedMotion } from '../reduced-motion';
 import carouselCss from '../styles/carousel';
 
-const icon = (d: string) => html`<svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d=${d}/></svg>`;
+const icon = (d: string) => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d=${d}/></svg>`;
 const PAUSE = 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z';
 const PLAY = 'M8 5.5v13l10.5-6.5z';
-const chevron = (flip = false) => html`<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style=${flip ? 'scale: -1 1' : ''}><path d="M15 6l-6 6 6 6"/></svg>`;
+const chevron = (flip = false) => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style=${flip ? 'scale: -1 1' : ''}><path d="M15 6l-6 6 6 6"/></svg>`;
 
 export interface PmCarouselEvents { 'pm-change': { index: number }; 'pm-toggle': { paused: boolean } }
 
@@ -40,7 +40,7 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
     :host { display: block; }
     .pm-carousel-track ::slotted(*) { scroll-snap-align: start; min-inline-size: 0; }
     .pm-carousel-track { position: relative; }
-    .pm-carousel-track:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
+    .pm-carousel-track:focus-visible { outline: var(--pm-ring); outline-offset: var(--pm-ring-offset); }
   `];
   static override properties: PropertyDeclarations = { prevLabel: { attribute: 'prev-label' }, nextLabel: { attribute: 'next-label' },
     label: {}, perView: { type: Number, attribute: 'per-view' }, gap: {}, loop: { type: Boolean }, autoplay: { type: Number },
@@ -50,13 +50,13 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
   };
   declare label: string;
   /** Name of the previous button (default "Previous slide"), for another language. */
-  declare prevLabel?: string;
+  declare prevLabel?: string | undefined;
   /** Name of the next button (default "Next slide"). */
-  declare nextLabel?: string;
+  declare nextLabel?: string | undefined;
   /** Slides visible at once. */
   declare perView: number;
   /** CSS gap between slides. */
-  declare gap?: string;
+  declare gap?: string | undefined;
   /** Wrap around at the ends. */
   declare loop: boolean;
   /** Autoplay interval in ms (0 = off; at least 1500). */
@@ -64,9 +64,9 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
   /** Autoplay is stopped (by the Play / Pause button, keyboard focus, or code). */
   declare paused: boolean;
   /** Name of the button while slides play (default "Pause slides"). */
-  declare pauseLabel?: string;
+  declare pauseLabel?: string | undefined;
   /** Name of the button while paused (default "Play slides"). */
-  declare playLabel?: string;
+  declare playLabel?: string | undefined;
   /** Hide the previous/next buttons. */
   declare hideControls: boolean;
   /** Hide the slide position dots. */
@@ -75,12 +75,12 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
   declare _count: number;
   /** Reduced motion: autoplay does not run, so there is nothing to pause. */
   declare _still: boolean;
-  #timer?: ReturnType<typeof setInterval>;
+  #timer?: ReturnType<typeof setInterval> | undefined;
   #hovered = false;
   #visible = true;
-  #io?: IntersectionObserver;
-  #mo?: MutationObserver;
-  #mq?: MediaQueryList;
+  #io?: IntersectionObserver | undefined;
+  #mo?: MutationObserver | undefined;
+  #mq?: MediaQueryList | undefined;
 
   constructor() {
     super();
@@ -215,8 +215,8 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
     this.emit('pm-change', { index: i });
   }
 
-  #target?: number;
-  #release?: ReturnType<typeof setTimeout>;
+  #target?: number | undefined;
+  #release?: ReturnType<typeof setTimeout> | undefined;
   #scrollRaf = 0;
   #onScrollThrottled = () => {
     cancelAnimationFrame(this.#scrollRaf);

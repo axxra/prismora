@@ -13,7 +13,7 @@ export const ThemeSwitch = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   props: {
     variant: { type: String as PropType<'segmented' | 'toggle'>, default: undefined },
-    size: { type: String as PropType<'sm' | 'md'>, default: undefined },
+    size: { type: String as PropType<'sm' | 'md' | 'lg'>, default: undefined },
     label: { type: String as PropType<string>, default: undefined },
     showLabels: { type: Boolean as PropType<boolean>, default: undefined },
     modes: { type: String as PropType<string>, default: undefined },

@@ -1,5 +1,6 @@
 import { nextId, SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
+import { transitionSheet } from '../transition-sheet';
 import blockEditorCss from '../styles/block-editor';
 import buttonCss from '../styles/button';
 import fieldCss from '../styles/field';
@@ -8,6 +9,8 @@ import listboxCss from '../styles/listbox';
 import { attachBelow, hidePopup, showPopup } from '../floating';
 import { type DocBlock, TONES, WIDTHS, embedUrl, fromBlocks, readingStats, sanitizeBlocks, toBlocks, toMarkdown } from '../block-editor/content';
 import { svg } from '../block-editor/icons';
+import { TRANSITIONS } from '../transition';
+import { isMac } from '../is-mac';
 
 export { embedUrl, fromBlocks, sanitizeBlocks, toBlocks, toMarkdown, type DocBlock } from '../block-editor/content';
 
@@ -18,7 +21,7 @@ export interface PmBlockEditorEvents {
 }
 
 /** What a block can be turned into (the slash menu, the block menu and the toolbar's block type). */
-interface Kind { id: string; label: string; icon: string; hint?: string; words: string; text: boolean }
+interface Kind { id: string; label: string; icon: string; hint?: string | undefined; words: string; text: boolean }
 const KINDS: Kind[] = [
   { id: 'p', label: 'Text', icon: 'pilcrow', words: 'paragraph text plain', text: true },
   { id: 'h1', label: 'Heading 1', icon: 'heading1', hint: '#', words: 'title h1 heading', text: true },
@@ -55,10 +58,10 @@ const ALIGNS = [
 ];
 const TEXT_BLOCKS = new Set(['P', 'H1', 'H2', 'H3', 'H4', 'BLOCKQUOTE', 'ASIDE', 'PRE', 'UL', 'OL']);
 const SAFE_URL = /^(https?:|mailto:|tel:|\/(?!\/)|#)/i;
-const CHECK = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
-const MOD = typeof navigator !== 'undefined' && /Mac|iP(hone|ad|od)/.test(navigator.platform) ? '⌘' : 'Ctrl';
+const CHECK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+const MOD = isMac() ? '⌘' : 'Ctrl';
 
-interface MenuItem { id: string; label: string; icon?: string; hint?: string; group?: string; checked?: boolean; danger?: boolean }
+interface MenuItem { id: string; label: string; icon?: string | undefined; hint?: string | undefined; group?: string | undefined; checked?: boolean | undefined; danger?: boolean | undefined }
 type Snapshot = { html: string; sel: number[][] | null };
 type Saved = { a: Node; ao: number; f: Node; fo: number };
 
@@ -96,6 +99,7 @@ type Saved = { a: Node; ao: number; f: Node; fo: number };
  * @fires pm-change - The content changed and the editor lost focus.
  * @fires pm-upload-error - A picture could not be uploaded. `detail.file`, `detail.error`.
  * @example <pm-block-editor label="Article" name="body" stats></pm-block-editor>
+ * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How its slash-command and mention lists open and close (default scale, from the text).
  */
 export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
   /**
@@ -144,10 +148,10 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
   #menuItems: MenuItem[] = [];
   #menuActive = 0;
   #menuPick: ((id: string) => void) | null = null;
-  #menuDetach?: () => void;
+  #menuDetach?: (() => void) | undefined;
   #slash: { block: HTMLElement; node: Text; start: number } | null = null;
   #askDone: ((v: string) => void) | null = null;
-  #askDetach?: () => void;
+  #askDetach?: (() => void) | undefined;
   #cell: HTMLTableCellElement | null = null;
   #executing = false;
 
@@ -274,7 +278,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
   #renderBar() {
     const b = (cmd: string, label: string, icon: string, keys = '', pressed?: boolean) => {
       const n = document.createElement('button');
-      n.type = 'button'; n.className = 'pm-be-tool'; n.dataset.cmd = cmd; n.title = keys ? `${label} (${keys.replace('Mod', MOD)})` : label;
+      n.type = 'button'; n.className = 'pm-be-tool'; n.dataset['cmd'] = cmd; n.title = keys ? `${label} (${keys.replace('Mod', MOD)})` : label;
       n.setAttribute('aria-label', label);
       if (pressed !== undefined) n.setAttribute('aria-pressed', String(pressed));
       n.innerHTML = svg(icon);
@@ -284,7 +288,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     };
     const sep = () => { const s = document.createElement('span'); s.className = 'pm-be-sep'; s.setAttribute('role', 'separator'); return s; };
     const type = document.createElement('button');
-    type.type = 'button'; type.className = 'pm-be-tool pm-be-type'; type.dataset.cmd = 'type'; type.setAttribute('aria-haspopup', 'menu');
+    type.type = 'button'; type.className = 'pm-be-tool pm-be-type'; type.dataset['cmd'] = 'type'; type.setAttribute('aria-haspopup', 'menu');
     type.innerHTML = `<span class="pm-be-type-label">Text</span>${svg('type')}`;
     type.setAttribute('aria-label', 'Block type: Text');
     type.disabled = this.#locked;
@@ -323,7 +327,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     // Toolbars keep the text selection while pressed with a pointer.
     for (const bar of [this.#bar, this.#bubble]) {
       bar.addEventListener('pointerdown', (e) => { if ((e.target as HTMLElement).closest('button')) e.preventDefault(); });
-      bar.addEventListener('click', (e) => { const t = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-cmd]'); if (t && !t.disabled) this.#command(t.dataset.cmd!, t); });
+      bar.addEventListener('click', (e) => { const t = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-cmd]'); if (t && !t.disabled) this.#command(t.dataset['cmd']!, t); });
       bar.addEventListener('keydown', this.#onBarKey);
     }
     this.#menu.addEventListener('pointerdown', (e) => e.preventDefault());
@@ -1144,6 +1148,9 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     this.#menu.setAttribute('aria-label', label);
     this.#renderMenu();
     this.#caret.style.cssText = `position:fixed;left:${at.left}px;top:${at.top}px;width:${Math.max(1, at.width)}px;height:${Math.max(1, at.height)}px`;
+    // Its lists move as the editor's transition says: they sit in the page, where showPopup finds no shadow host.
+    const chosen = this.getAttribute('transition');
+    if (chosen) this.#menu.dataset['transition'] = chosen;
     showPopup(this.#menu);
     // A menu from the end half of the editor lines up with its button's end edge, so it stays over the editor.
     this.#menuDetach = attachBelow(this.#menu, this.#caret, { matchWidth: false, gap: 6, align: this.#alignFor(at), within: this.#shell });
@@ -1330,7 +1337,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     if (!this.#bubble.firstChild) {
       this.#bubble.replaceChildren(...MARKS.map((m, i) => {
         const b = document.createElement('button');
-        b.type = 'button'; b.className = 'pm-be-tool'; b.dataset.cmd = `mark:${m.id}`; b.tabIndex = i === 0 ? 0 : -1;
+        b.type = 'button'; b.className = 'pm-be-tool'; b.dataset['cmd'] = `mark:${m.id}`; b.tabIndex = i === 0 ? 0 : -1;
         b.title = `${m.label} (${m.keys.replace('Mod', MOD)})`; b.setAttribute('aria-label', m.label); b.setAttribute('aria-pressed', 'false');
         b.innerHTML = svg(m.icon);
         return b;
@@ -1363,9 +1370,9 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
       try { return document.queryCommandState(m === 'strike' ? 'strikeThrough' : m); } catch { return false; }
     };
     for (const bar of [this.#bar, this.#bubble]) {
-      for (const b of bar.querySelectorAll<HTMLButtonElement>('[data-cmd^="mark:"]')) b.setAttribute('aria-pressed', String(on(b.dataset.cmd!.slice(5) as Mark)));
+      for (const b of bar.querySelectorAll<HTMLButtonElement>('[data-cmd^="mark:"]')) b.setAttribute('aria-pressed', String(on(b.dataset['cmd']!.slice(5) as Mark)));
     }
-    for (const b of this.#bar.querySelectorAll<HTMLButtonElement>('[data-cmd^="kind:"]')) b.setAttribute('aria-pressed', String(b.dataset.cmd === `kind:${kind}`));
+    for (const b of this.#bar.querySelectorAll<HTMLButtonElement>('[data-cmd^="kind:"]')) b.setAttribute('aria-pressed', String(b.dataset['cmd'] === `kind:${kind}`));
     const type = this.#bar.querySelector('.pm-be-type-label');
     if (type) { const label = KIND[kind]?.label ?? 'Text'; type.textContent = label; type.parentElement!.setAttribute('aria-label', `Block type: ${label}`); }
     const undo = this.#bar.querySelector<HTMLButtonElement>('[data-cmd="undo"]');
@@ -1472,12 +1479,12 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
   }
 }
 
-const BLOCK_EDITOR_ATTRS = { label: String, name: String, placeholder: String, hint: String, error: String, required: Boolean, readonly: Boolean, stats: Boolean, toolbar: ['full', 'minimal'] } as const;
+const BLOCK_EDITOR_ATTRS = { label: String, name: String, placeholder: String, hint: String, error: String, required: Boolean, readonly: Boolean, stats: Boolean, toolbar: ['full', 'minimal'], transition: TRANSITIONS } as const;
 export interface PmBlockEditor extends AttributeProps<typeof BLOCK_EDITOR_ATTRS>, ContextProps {}
 attributeProperties(PmBlockEditor, BLOCK_EDITOR_ATTRS);
 contextAttributes(PmBlockEditor);
 
-defineElement('pm-block-editor', PmBlockEditor, [fieldCss, inputCss, buttonCss, listboxCss, blockEditorCss]);
+defineElement('pm-block-editor', PmBlockEditor, [transitionSheet, fieldCss, inputCss, buttonCss, listboxCss, blockEditorCss]);
 
 declare global {
   interface HTMLElementTagNameMap {

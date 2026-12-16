@@ -6,14 +6,18 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * With many articles, replace the filter in `show` with a request to your search service.
  */
+import type { PmList } from '../../components/list';
+import type { PmInput } from '../../components/input';
+import type { PmEmptyState } from '../../components/empty-state';
 import type { HelpData } from './data';
+import { closestTarget, part, refs } from '../../utils/dom';
 
 export function setup(root: HTMLElement, data: HelpData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
-  const search = ref<HTMLElement & { value: string }>('search');
-  const rows = [...ref('articles').querySelectorAll<HTMLElement & { heading: string }>('[data-category]')];
+  const ref = refs(root);
+  const search = ref<PmInput>('search');
+  const rows = [...ref<PmList>('articles').querySelectorAll<HTMLElement & { heading: string }>('[data-category]')];
   let category = '';
 
   /** The topics, or the articles of one topic, or the articles that match the search. */
@@ -25,15 +29,16 @@ export function setup(root: HTMLElement, data: HelpData): () => void {
     if (!listing) return;
     let shown = 0;
     rows.forEach((row, i) => {
-      const article = data.articles[i]!;
+      const article = data.articles[i];
+      if (!article) return;
       const text = article.title.toLowerCase();
       row.hidden = words.length ? !words.every((word) => text.includes(word)) : article.category !== category;
       if (!row.hidden) shown++;
     });
     const topic = data.categories.find((c) => c.id === category)?.title;
     ref('results-title').textContent = words.length ? `${shown} ${shown === 1 ? 'article' : 'articles'} for “${search.value.trim()}”` : (topic ?? 'Articles');
-    ref('articles').hidden = shown === 0;
-    ref('none').hidden = shown > 0;
+    ref<PmList>('articles').hidden = shown === 0;
+    ref<PmEmptyState>('none').hidden = shown > 0;
   };
   search.addEventListener('pm-input', () => { category = ''; show(); }, on);
   ref<HTMLFormElement>('search-form').addEventListener('submit', (e) => { e.preventDefault(); show(); }, on);
@@ -48,15 +53,16 @@ export function setup(root: HTMLElement, data: HelpData): () => void {
     },
     all: () => { category = ''; search.value = ''; show(); },
     helpful: (button) => {
-      const row = button.parentElement!;
+      const row = button.parentElement;
+      if (!row) return;
       const yes = button.dataset['answer'] === 'yes';
-      row.querySelector('[data-thanks]')!.textContent = yes ? 'Thanks for telling us.' : 'Sorry about that. We will improve this answer. Support is below if you need a person.';
+      part(row, '[data-thanks]').textContent = yes ? 'Thanks for telling us.' : 'Sorry about that. We will improve this answer. Support is below if you need a person.';
       for (const other of row.querySelectorAll<HTMLElement>('[data-action="helpful"]')) other.hidden = true;
     },
   };
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    if (button) actions[button.dataset['action']!]?.(button);
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    if (button) actions[button.dataset['action'] ?? '']?.(button);
   }, on);
 
   return () => off.abort();

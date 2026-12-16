@@ -5,14 +5,26 @@ import type * as React from 'react';
 import type { PmCommandItem } from '@prismora/elements/command';
 import { createComponent } from '../create-component';
 
-/** An action in a command palette (data only, not rendered itself). — `<pm-command-item>` */
+/** An action in a command palette: its attributes are drawn by the palette as a row, or its own markup is shown as — `<pm-command-item>` */
 export interface CommandItemProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
-  /** Value reported in pm-select (defaults to the text). */
+  /** Value reported in pm-select (defaults to the label). */
   value?: string;
+  /** The text the search matches, when the item holds markup of its own (defaults to its text). */
+  label?: string;
   /** Group heading. */
   group?: string;
   /** A second line under the label, muted (at most two lines). The search matches it too. */
   description?: string;
+  /** A registered icon's name, drawn before the text (or put an `<svg slot="icon">` inside). */
+  icon?: string;
+  /** An image or avatar URL, drawn before the text. */
+  image?: string;
+  /** Muted text at the end of the row: a section, a path, a type. */
+  meta?: string;
+  /** A short badge after the label ("New", "Beta"). */
+  badge?: string;
+  /** A registered icon's name, drawn at the end of the row. */
+  iconEnd?: string;
   /** Extra search words, space or comma separated. */
   keywords?: string;
   /** Shortcut hint shown on the right, e.g. "Ctrl N". */
@@ -24,4 +36,4 @@ export interface CommandItemProps extends Omit<React.HTMLAttributes<HTMLElement>
 
   children?: React.ReactNode;
 }
-export const CommandItem = /* @__PURE__ */ createComponent<PmCommandItem, CommandItemProps>('pm-command-item', { }, () => import('@prismora/elements/command'));
+export const CommandItem = /* @__PURE__ */ createComponent<PmCommandItem, CommandItemProps>('pm-command-item', { }, () => import('@prismora/elements/command'), 'iconEnd');

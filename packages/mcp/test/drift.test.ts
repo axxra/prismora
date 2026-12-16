@@ -9,9 +9,12 @@
 import { describe, expect, test } from 'bun:test';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import ts from 'typescript';
 import { HARMONIES, ROLES } from '@prismora/elements/color';
 import { CATALOG, FRAMEWORKS } from '@prismora/elements/catalog';
 import { MANIFEST } from '@prismora/elements/manifest';
+import { SIZES, VARIANTS } from '@prismora/elements/base';
+import { compareVersions, versionLine } from '@prismora/elements/version';
 import { PATTERNS } from '@prismora/elements/patterns';
 import { TONES } from '@prismora/elements/ai';
 import { ICON_GROUPS, ICON_WORDS } from '@prismora/icons/meta';
@@ -131,9 +134,34 @@ describe('continuous integration', () => {
       expect(/bun-version:|BUN_VERSION/.test(text), `Edit .github/workflows/${file}: remove the Bun version written there (package.json has it).`).toBe(false);
     }
   });
+
+  test('one Node version: .node-version, read by every workflow', () => {
+    // Publishing with provenance (release.yml) needs npm 11.5 or later, which comes with Node 24.
+    expect(Number(/^(\d+)/.exec(read('.node-version').trim())?.[1]), 'Write the Node major version (24 or later) in .node-version.').toBeGreaterThanOrEqual(24);
+    for (const file of readdirSync(join(ROOT, '.github/workflows'))) {
+      const text = read(`.github/workflows/${file}`);
+      const setups = text.split('actions/setup-node').length - 1;
+      expect(text.split('node-version-file: .node-version').length - 1, `Edit .github/workflows/${file}: every actions/setup-node step takes \`node-version-file: .node-version\`, not a version of its own.`).toBe(setups);
+      expect(/node-version:|NODE_VERSION/.test(text), `Edit .github/workflows/${file}: remove the Node version written there (.node-version has it).`).toBe(false);
+    }
+  });
+
+  test('a release runs the same unit tests as a pull request: `bun run test`, not a part of it', () => {
+    const release = read('.github/workflows/release.yml');
+    const runs = [...release.matchAll(/^\s+(?:- )?run: (.+)$/gm)].map((m) => m[1]!);
+    expect(runs, 'Edit .github/workflows/release.yml: it runs `bun run test` (the script of package.json, which ci.yml runs too).').toContain('bun run test');
+    expect(runs.filter((r) => /^bun test\b/.test(r)), 'Edit .github/workflows/release.yml: run `bun run test`, not `bun test <some folders>`, so a release checks what CI checks.').toEqual([]);
+    for (const step of ['bun run build', 'bun run typecheck', 'bun run pack']) expect(runs, `Edit .github/workflows/release.yml: it runs \`${step}\` before publishing.`).toContain(step);
+  });
 });
 
 describe('components', () => {
+  test("AGENTS.md's component API contract lists the values of SIZES, VARIANTS, the tones and SURFACES", () => {
+    const contract = read('AGENTS.md').split('## Component API contract')[1]?.split('\n## ')[0]?.replace(/\s+/g, ' ') ?? '';
+    const listed = (name: string) => /\(([a-z|]+)\)/.exec(contract.split(`\`${name}\``)[1] ?? '')?.[1]?.split('|');
+    const lists: [string, readonly string[]][] = [['variant', VARIANTS], ['size', SIZES], ['tone', MANIFEST.contextAttributes['tone'] ?? []], ['surface', SURFACES]];
+    for (const [name, values] of lists) expect(listed(name), `Edit "Component API contract" in AGENTS.md: \`${name}\` (${values.join('|')}).`).toEqual([...values]);
+  });
   test('the shared attributes of the manifest are the values of the tokens, the surfaces and the motion levels', () => {
     const expected: Record<string, readonly string[]> = { tone: ROLES, surface: SURFACES, radius: Object.keys(RADIUS_PRESETS), density: Object.keys(DENSITY_PRESETS), motion: MOTION_LEVELS };
     for (const [name, values] of Object.entries(expected)) {
@@ -202,9 +230,10 @@ describe('command line', () => {
   });
 
   test('the theme a new project starts from sets what init asks for', () => {
-    // init.ts reads these four from DEFAULT_THEME as a string and three choices.
+    // init.ts reads the colour and the surface from DEFAULT_THEME; corners and density start from the parameters' own
+    // defaults (STYLE_CONTROLS), which a theme does not declare.
     expect(typeof DEFAULT_THEME.seed, 'DEFAULT_THEME.seed in packages/elements/src/theme/config.ts must be a colour string: the CLI prints it in its help and writes it to new projects.').toBe('string');
-    for (const key of ['surface', 'radius', 'density'] as const) expect(DEFAULT_THEME[key], `DEFAULT_THEME.${key} in packages/elements/src/theme/config.ts must be set: \`prismora init\` starts from it.`).toBeDefined();
+    for (const key of ['surface'] as const) expect(DEFAULT_THEME[key], `DEFAULT_THEME.${key} in packages/elements/src/theme/config.ts must be set: \`prismora init\` starts from it.`).toBeDefined();
   });
 
   test('the home page and llms.txt name every kind `prismora init` sets up', () => {
@@ -251,6 +280,16 @@ describe('numbers in prose', () => {
     expect([Number(type?.[1]), Number(type?.[2])], `Edit README.md ("N self-hosted OFL variable fonts and M pairings"): there are ${fonts} fonts (FONTS) and ${pairings} pairings (FONT_PAIRINGS).`).toEqual([fonts, pairings]);
   });
 
+  test('the typography docs and the elements README count what ships', () => {
+    // The typography page is an island: the count is written there, not imported, so the font list stays on the server.
+    const typography = /ships (\d+) variable fonts/.exec(read('apps/site/src/routes/docs/typography/+page.tsx'));
+    expect(Number(typography?.[1]), `Edit apps/site/src/routes/docs/typography/+page.tsx ("ships N variable fonts"): there are ${fonts} (FONTS).`).toBe(fonts);
+    // "N+" is the count rounded down to a hundred, so it stays true as elements are added and says so once it is not.
+    const over = /: (\d+)\+ accessible web components/.exec(read('packages/elements/README.md'));
+    const elements = MANIFEST.components.length;
+    expect(Number(over?.[1]), `Edit packages/elements/README.md ("N+ accessible web components"): there are ${elements}, so ${Math.floor(elements / 100) * 100}+.`).toBe(Math.floor(elements / 100) * 100);
+  });
+
   test('icon counts: the icons README, the docs description and the upgrade guide', () => {
     // seo.ts keeps the sentence as text: importing the icon list there would put it in every page of the site.
     const places: [file: string, found: RegExpExecArray | null][] = [
@@ -283,6 +322,13 @@ describe('numbers in prose', () => {
         ['README.md', kb(/one button ≈ ?([\d.]+) KB gzip/.exec(readme))],
         ['apps/site/src/routes/+page.tsx', kb(/<code>@prismora\/elements\/button<\/code><\/td><td>≈ ?([\d.]+) KB/.exec(home))],
       ]],
+      ['the theme runtime without a bundler', kb(/\['packages\/elements\/dist\/theme\/browser\.js', ([\d.]+)\]/.exec(budgets)), [
+        ['AGENTS.md', kb(/`\.\/theme\/browser` is a ≈([\d.]+) KB build/.exec(read('AGENTS.md')))],
+        ['packages/elements/README.md', kb(/no-flash script, ≈([\d.]+) KB gzip\)/.exec(read('packages/elements/README.md')))],
+        ['apps/site/src/routes/docs/cdn/+page.tsx', kb(/The ≈([\d.]+) KB\s+browser runtime/.exec(read('apps/site/src/routes/docs/cdn/+page.tsx')))],
+        ['examples/html/README.md', kb(/uses the ≈([\d.]+) KB `@prismora\/elements\/dist\/theme/.exec(read('examples/html/README.md')))],
+        ['examples/html/index.html', kb(/with the ≈([\d.]+) KB browser runtime/.exec(read('examples/html/index.html')))],
+      ]],
       ['the React button', kb(/entry: 'react-button',[^}]*maxGzipKB: ([\d.]+)/.exec(treeshake)), [
         ['apps/site/src/routes/+page.tsx', kb(/<code>Button<\/code> from <code>@prismora\/elements\/react<\/code><\/td><td>≈ ?([\d.]+) KB/.exec(home))],
       ]],
@@ -291,10 +337,20 @@ describe('numbers in prose', () => {
       expect(budget, `The budget of ${what} was not found in tests/budget.test.ts or tests/treeshake.test.ts: update this test.`).toBeGreaterThan(0);
       for (const [file, size] of said) {
         expect(size, `Edit ${file}: the size of ${what} ("≈N KB") was not found where this test looks for it.`).toBeGreaterThan(0);
-        expect(Math.abs(size - budget), `Edit ${file}: it says ${what} is ≈${size} KB, and its budget is ${budget} KB. Write the measured size, rounded, in ${said.map(([f]) => f).join(', ')}.`).toBeLessThanOrEqual(1);
+        // The budget rounded to whole kilobytes (or exactly): "3 KB" for a 3.8 KB budget is off by most of a kilobyte.
+        expect(Math.abs(size - budget), `Edit ${file}: it says ${what} is ≈${size} KB, and its budget is ${budget} KB. Write the measured size, rounded, in ${said.map(([f]) => f).join(', ')}.`).toBeLessThanOrEqual(0.5);
       }
       expect(new Set(said.map(([, size]) => size)).size, `The size of ${what} differs between ${said.map(([f, size]) => `${f} (≈${size} KB)`).join(', ')}.`).toBe(1);
     }
+  });
+});
+
+describe('roadmap', () => {
+  test('ROADMAP.md plans only releases that have not shipped (what shipped is in CHANGELOG.md)', () => {
+    const released = /^## (\d+\.\d+\.\d+)/m.exec(read('CHANGELOG.md'))?.[1] ?? '';
+    expect(released, 'No released version found in CHANGELOG.md: update this test.').not.toBe('');
+    const planned = [...read('ROADMAP.md').matchAll(/^## (\d+\.\d+)\b/gm)].map((m) => m[1] ?? '');
+    expect(planned.filter((line) => compareVersions(line, versionLine(released)) <= 0), `Edit ROADMAP.md: ${released} has shipped. Remove the sections of released lines (what shipped is in CHANGELOG.md) and move what did not ship to a coming release.`).toEqual([]);
   });
 });
 
@@ -326,16 +382,15 @@ describe('docs site', () => {
 
   test('the motion page leaves out exactly the presets the stylesheet does not have', () => {
     // data-animate: `fade` is the rule without a value, the others have one each.
-    const css = read('packages/elements/css/src/utilities.css');
+    const css = read('packages/elements/css/src/layout.css');
     const inCss = new Set(['fade', ...[...css.matchAll(/\[data-animate="([a-z-]+)"\]/g)].map((m) => m[1]!)]);
     const scriptOnly = strings(declaration(read('apps/site/src/routes/docs/motion/+page.tsx'), 'SCRIPT_ONLY'));
-    expect(sorted(inCss).filter((p) => !(PRESETS as readonly string[]).includes(p)), 'A data-animate preset of packages/elements/css/src/utilities.css is missing from PRESETS in packages/elements/src/motion/index.ts.').toEqual([]);
-    expect(sorted(scriptOnly), 'Edit SCRIPT_ONLY in apps/site/src/routes/docs/motion/+page.tsx: the presets of PRESETS (packages/elements/src/motion) without a [data-animate="…"] rule in packages/elements/css/src/utilities.css.').toEqual(sorted(PRESETS.filter((p) => !inCss.has(p))));
+    expect(sorted(inCss).filter((p) => !(PRESETS as readonly string[]).includes(p)), 'A data-animate preset of packages/elements/css/src/layout.css is missing from PRESETS in packages/elements/src/motion/index.ts.').toEqual([]);
+    expect(sorted(scriptOnly), 'Edit SCRIPT_ONLY in apps/site/src/routes/docs/motion/+page.tsx: the presets of PRESETS (packages/elements/src/motion) without a [data-animate="…"] rule in packages/elements/css/src/layout.css.').toEqual(sorted(PRESETS.filter((p) => !inCss.has(p))));
   });
 
-  test('the generator shows every harmony and every motion level, and starts from the default theme', () => {
+  test('the generator shows every harmony, and starts from the default theme', () => {
     expect(sorted(generator.HARMONIES)).toEqual(sorted(HARMONIES));
-    expect(sorted(generator.MOTIONS)).toEqual(sorted(MOTION_LEVELS));
     // Component defaults: each one is an attribute of that element, with values to choose from.
     expect(generator.COMPONENT_DEFAULTS.filter((d) => !d.values.length).map((d) => `${d.component}.${d.prop}`), 'Edit COMPONENT_DEFAULTS in apps/site/src/lib/generator/model.ts: these are not enum attributes in the manifest.').toEqual([]);
     expect(generator.DEFAULT_CONFIG).toMatchObject({ ...DEFAULT_THEME, name: generator.DEFAULT_CONFIG.name });
@@ -366,5 +421,127 @@ describe('the site address', () => {
     // The changelog's released sections keep the links they were written with; the site opens both.
     const out = Bun.spawnSync(['git', 'grep', '-n', 'https://prismora\\.design', '--', '.', ':!CHANGELOG.md', ':!bun.lock'], { cwd: ROOT }).stdout.toString().trim();
     expect(out ? out.split('\n') : [], 'Write https://www.prismora.design: the bare domain only redirects to it.').toEqual([]);
+  });
+});
+
+describe('one helper for each job', () => {
+  /** Files (outside the tests) whose text matches `pattern`, a git grep regular expression. */
+  const filesWith = (pattern: string) => {
+    const found = Bun.spawnSync(['git', 'grep', '--untracked', '-l', '-E', pattern, '--', 'packages', 'apps', 'tools', ':!*.test.ts', ':!**/test/**', ':!packages/elements/src/patterns/sources.ts'], { cwd: ROOT });
+    // 1 is "nothing found"; anything else is a pattern git cannot read.
+    if (found.exitCode > 1) throw new Error(`git grep -E ${pattern}: ${found.stderr.toString()}`);
+    return found.stdout.toString().trim().split('\n').filter(Boolean).sort();
+  };
+
+  test('a file is saved by utils/download', () => {
+    // file-upload makes object URLs for the previews of files it was given, not to save one. The data table saves its
+    // CSV in its own few lines: the shared helper costs more bytes than its bundle budget (tests/treeshake.test.ts) has.
+    expect(filesWith('createObjectURL'), 'Save a file with downloadFile / downloadCsv / downloadJson of packages/elements/src/utils/download.ts instead of making the link yourself.')
+      .toEqual(['packages/elements/src/components/data-table.ts', 'packages/elements/src/components/file-upload.ts', 'packages/elements/src/utils/download.ts']);
+  });
+
+  test('relative time is written by utils/format', () => {
+    expect(filesWith('RelativeTimeFormat\\('), 'Call formatRelative of packages/elements/src/utils/format.ts instead of a RelativeTimeFormat of your own.').toEqual(['packages/elements/src/utils/format.ts']);
+  });
+
+  test('JSON for an inline script is escaped by scriptJson of the theme module', () => {
+    expect(filesWith('u2028'), 'Import scriptJson from packages/elements/src/theme/runtime.ts (`@prismora/elements/theme`) instead of escaping JSON for a script yourself.').toEqual(['packages/elements/src/theme/runtime.ts']);
+  });
+
+  test('whether to move is decided by reduced-motion.ts', () => {
+    // Elements that follow the setting as it changes keep a MediaQueryList of their own; nothing reads it once.
+    expect(filesWith("prefers-reduced-motion: reduce\\)'\\)\\.matches"), 'Call reducedMotion (packages/elements/src/reduced-motion.ts) or prefersReducedMotion (utils/dom): data-motion on the page or a component decides first, across shadow roots.')
+      .toEqual(['packages/elements/src/reduced-motion.ts']);
+  });
+
+  test('an Apple keyboard is told by is-mac.ts', () => {
+    // A page's inline script takes APPLE_KEYS_SCRIPT from it, so the rule is written once.
+    expect(filesWith('navigator\\.platform'), 'Call isMac or use APPLE_KEYS_SCRIPT (packages/elements/src/is-mac.ts) instead of reading navigator.platform.')
+      .toEqual(['packages/elements/src/is-mac.ts']);
+  });
+
+  test('the saved theme has one key, THEME_STORAGE_KEY, and one way to change it', () => {
+    expect(filesWith("'pm-theme'"), 'Import THEME_STORAGE_KEY (and savedTheme / saveTheme to read and change what is saved) from packages/elements/src/theme-options.ts.').toEqual(['packages/elements/src/theme-options.ts']);
+  });
+
+  test("the colour modes are MODES of theme-options.ts", () => {
+    expect(filesWith("'light' \\| 'dark' \\| 'system'|'system' \\| 'light' \\| 'dark'|\\['light', 'dark', 'system'\\]|\\['system', 'light', 'dark'\\]"), 'Import MODES or ModePreference (packages/elements/src/theme-options.ts, re-exported by @prismora/elements/theme) instead of writing the modes out.').toEqual(['packages/elements/src/theme-options.ts']);
+  });
+
+  test('stylesheets are read by tools/css-rules.ts', () => {
+    expect(filesWith('function splitList|function styleRules'), 'Import splitList / styleRules from tools/css-rules.ts instead of walking a stylesheet again.').toEqual(['tools/css-rules.ts']);
+    expect(filesWith('replace\\(/\\\\/\\\\\\*\\[\\\\s\\\\S\\]'), 'Import withoutComments from tools/css-rules.ts: it leaves a "/*" inside a string alone.').toEqual([]);
+  });
+
+  test('versions are compared by compareVersions of packages/elements/src/version.ts', () => {
+    expect(filesWith("const (newer|lineOf) = \\(|function (newer|lineOf|compareLines)\\("), 'Import compareVersions / versionLine from packages/elements/src/version.ts (`@prismora/elements/version`): it orders pre-releases as semver does.').toEqual([]);
+  });
+
+  test('text is indented by indent.ts', () => {
+    expect(filesWith("split\\('\\\\n'\\)\\.map\\(\\(l\\) => \\(l \\? by \\+ l"), 'Import indent from packages/elements/src/indent.ts.').toEqual(['packages/elements/src/indent.ts']);
+  });
+
+  test('a card number is checked by isCardNumber of utils/validate', () => {
+    expect(filesWith('n > 9 \\? n - 9'), 'Import isCardNumber from packages/elements/src/utils/validate.ts instead of a Luhn check of your own.').toEqual(['packages/elements/src/utils/validate.ts']);
+  });
+
+  test('"an object with keys" is isRecord of utils/validate, and an answer\'s components are uiOf of the AI module', () => {
+    expect(filesWith("=== 'object' && [a-z]+ !== null && !Array\\.isArray"), 'Import isRecord from @prismora/elements/utils/validate instead of a guard of your own.').toEqual(['packages/elements/src/utils/validate.ts']);
+    expect(filesWith("'ui' in value"), 'Read an answer with uiOf from @prismora/elements/ai.').toEqual(['packages/elements/src/ai/check.ts']);
+  });
+
+  test('names are spelled by utils/names (camelCase, kebabCase, pascalCase, componentName, eventProp)', () => {
+    const own = ["replace\\(/-\\(\\\\w\\)/g", "replace\\(/-\\(\\[a-z\\]\\)/g", "\\(\\[a-z0-9\\]\\)\\(\\[A-Z\\]\\)", "replace\\(/\\(\\^\\|-\\)", "split\\('-'\\)\\.map\\(\\(p\\) => p\\[0\\]"];
+    // The icons package spells its export names itself (elements do not depend on it; its test compares the two).
+    expect(own.flatMap(filesWith).filter((f) => f !== 'packages/icons/src/names.ts'), 'Import the spelling from @prismora/elements/utils/names instead of a replace of your own.').toEqual(['packages/elements/src/utils/names.ts', 'packages/elements/src/utils/names.ts']);
+  });
+
+  test('the browser is launched and Chrome found by tools/browser.ts', () => {
+    expect(filesWith("CHROME_PATH \\?\\?"), 'Import CHROME_PATH (or launch) from tools/browser.ts.').toEqual(['tools/browser.ts']);
+    expect(filesWith("from '(\\.\\./)+tests/"), 'Tools and the site import the browser and the server from tools/browser.ts, not from the tests.').toEqual([]);
+  });
+
+  test('elements keep what they remember with persisted of utils/storage', () => {
+    // The theme (its browser bundle is at its budget, and its own no-flash script reads the same key before the page
+    // paints), the code-block choices (read entry by entry, and by their own pre-paint script) and the data table (at its
+    // bundle budget, tests/treeshake.test.ts) read storage themselves.
+    expect(filesWith('localStorage\\.(get|set|remove)Item').filter((f) => f.startsWith('packages/elements/src/') && !f.includes('/patterns/')), 'Keep the value with persisted from packages/elements/src/utils/storage.ts.').toEqual(['packages/elements/src/components/data-table.ts', 'packages/elements/src/theme-options.ts', 'packages/elements/src/theme/runtime.ts', 'packages/elements/src/utils/code-variants.ts']);
+  });
+
+  test('the site and the repository are named by SITE_URL and REPO_URL (packages/elements/src/version.ts)', () => {
+    // Code only: a test states the address it expects, and prose (Markdown, comments) may name it.
+    const code = (pattern: string) => filesWith(pattern).filter((f) => /\.tsx?$/.test(f) && !/(^|\/)tests?\/|\.test\.ts$|patterns\/sources\.ts$/.test(f));
+    expect(code("['\"`(]https://(www\\.)?prismora\\.design|github\\.com/axxra/prismora"), 'Import SITE_URL / REPO_URL from @prismora/elements/version.').toEqual(['packages/elements/src/version.ts']);
+  });
+
+  test("a demo's attributes are read by demoAttrs of the site (apps/site/src/lib/api.ts), in the site and its tests", () => {
+    expect(filesWith('function demoAttrs'), 'Import demoAttrs from apps/site/src/lib/api.ts.').toEqual(['apps/site/src/lib/api.ts']);
+  });
+
+  test('templates and the AI renderer find their parts with utils/dom and the element classes, without casts', () => {
+    // `part`/`refs` throw on a missing part and the element classes type what is found; a cast or a `!` would hide
+    // both again. `as const` is not a cast.
+    const dir = join(ROOT, 'packages/elements/src/patterns');
+    const files = [...readdirSync(dir).filter((d) => existsSync(join(dir, d, 'behavior.ts'))).map((d) => `packages/elements/src/patterns/${d}/behavior.ts`), 'packages/elements/src/ai/render.ts'];
+    const escapes = files.flatMap((file) => {
+      const src = ts.createSourceFile(file, read(file), ts.ScriptTarget.Latest, true);
+      const found: string[] = [];
+      const at = (n: ts.Node) => `${file}:${src.getLineAndCharacterOfPosition(n.getStart()).line + 1}`;
+      const visit = (n: ts.Node): void => {
+        if ((ts.isAsExpression(n) || ts.isTypeAssertionExpression(n)) && n.type.getText() !== 'const') found.push(`${at(n)} as ${n.type.getText()}`);
+        if (ts.isNonNullExpression(n)) found.push(`${at(n)} ${n.getText()}`);
+        if (n.kind === ts.SyntaxKind.AnyKeyword) found.push(`${at(n)} any`);
+        ts.forEachChild(n, visit);
+      };
+      visit(src);
+      return found;
+    });
+    expect(escapes, 'Use part/refs/closestTarget from utils/dom, the Pm… element classes, and isKey/isOneOf/optionOf for what a control reports.').toEqual([]);
+  });
+
+  test('templates write money, dates and numbers with utils/format', () => {
+    const inTemplates = (pattern: string) => filesWith(pattern).filter((f) => f.startsWith('packages/elements/src/patterns/'));
+    // A data table's column formats its own cells (`formatOptions`); the settings page previews a reader's own choice.
+    expect(inTemplates("style: 'currency'|Intl\\.DateTimeFormat\\('en-[A-Z]+', \\{ dateStyle|toLocaleString\\("), 'Write money with formatCurrency, a date with formatDate and a number with formatNumber (packages/elements/src/utils/format.ts), once per template in its data.ts.').toEqual([]);
   });
 });

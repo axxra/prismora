@@ -1,3 +1,4 @@
+import { REPO_URL } from '@prismora/elements/version'
 import { Code } from '#lib/components/Code.tsx'
 
 export default function SsrPage() {
@@ -59,7 +60,7 @@ The inside of an element (its shadow DOM) is built in the browser. Text you pass
   HTML and readable by search engines; what an element draws from data (the rows of{' '}<code>pm-data-table</code>, a
   chart) appears after its script runs. For content that must be in the HTML, render it as children or as plain HTML
   with the CSS classes (<code>&lt;table class="pm-table"&gt;</code>). Rendering shadow DOM on the server (declarative
-  shadow DOM) is planned: see the{' '}<a href="https://github.com/axxra/prismora/blob/main/ROADMAP.md">roadmap</a>.
+  shadow DOM) is planned: see the{' '}<a href={`${REPO_URL}/blob/main/ROADMAP.md`}>roadmap</a>.
 </p>
 <p>Problems with hydration warnings or{' '}<code>window is not defined</code>? See{' '}<a href="/docs/troubleshooting#ssr">troubleshooting</a>.</p></>
   )

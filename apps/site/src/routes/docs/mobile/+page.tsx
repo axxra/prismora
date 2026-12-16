@@ -61,7 +61,8 @@ export default function MobilePage() {
 <tr><td>Pagination</td><td colspan={2}>Collapses to ‹ 5 / 20 ›</td></tr>
 <tr><td>Command palette</td><td colspan={2}>Full-width top sheet, so the keyboard never covers results</td></tr>
 <tr><td>Toasts</td><td colspan={2}>Full width, swipe sideways to dismiss, sit above the tab bar</td></tr>
-<tr><td>Controls</td><td colspan={2}>Touch targets of at least 44 px and 16 px input text on touch screens (no zoom on focus); safe-area insets respected</td></tr></tbody></table>
+<tr><td>Controls</td><td colspan={2}>Touch targets of at least 44 px each way on touch screens, small sizes too: a link that is not in a line of text (a row or column of links, a breadcrumb) is as tall as a finger, a chip you press grows its hit area past itself and a row of chips leaves a finger's height between rows; 16 px input text (no zoom on focus); safe-area insets respected</td></tr>
+<tr><td>Wide content</td><td colspan={2}>Nothing makes the page scroll sideways: a table, code or a row of tabs scrolls in its own box, a toolbar is one row that is swiped with its edges fading (or wraps, with <code>wrap</code>), button groups wrap, and the docs layout and site patterns never grow past the screen</td></tr></tbody></table>
 <h2 id="turn-on">Turn it on</h2>
 <p>The nearest{' '}<code>mobile</code>{' '}attribute wins, through shadow roots.{' '}<code>mobile="false"</code>{' '}opts one area or component out.</p>
 <Code code={`<!-- whole app -->

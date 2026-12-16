@@ -36,7 +36,7 @@ export class PmPullRefresh extends PmElement<PmPullRefreshEvents> {
   /** Announced while refreshing. */
   declare label: string;
   declare _pull: number;
-  #from?: { y: number; x: number; pulling: boolean };
+  #from?: { y: number; x: number; pulling: boolean } | undefined;
 
   constructor() { super(); this.refreshing = false; this.threshold = 72; this.disabled = false; this.label = 'Refreshing…'; this._pull = 0; }
 

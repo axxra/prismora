@@ -6,6 +6,8 @@
   import '@prismora/elements/splitter';
 
   interface Props {
+    collapse?: 'start' | 'end';
+    flush?: boolean;
     position?: number;
     min?: number;
     max?: number;

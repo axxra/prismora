@@ -8,10 +8,10 @@ import {
   parseColor,
   toOklchString,
 } from '../color/index';
-import { DENSITY_PRESETS, FONT_PAIRINGS, type FontPairingId, RADIUS_PRESETS, fontStack, pairingDeclarations, primitiveDeclarations, shadowDeclarations } from '../tokens/index';
-import { motionDeclarations } from '../motion/index';
+import { DENSITY_PRESETS, FONT_PAIRINGS, type FontPairingId, RADIUS_ALIASES, fontStack, pairingDeclarations, primitiveDeclarations, shadowDeclarations, tunedDeclarations } from '../tokens/index';
 import { DEFAULT_THEME, type MotionLevel, type NamedTheme, type PaletteOptions, type ThemeConfig } from './config';
-import { STYLE_COLORS, STYLE_CONTROLS, type StyleGroup, type StyleOptions, controlValue } from './controls';
+import { STYLE_COLORS, STYLE_CONTROLS, type StyleGroup, type StyleOptions, type TuningOptions, controlValue } from './controls';
+import { CURRENT_MARK_NAMES, currentColorDeclarations, currentDerivedDeclarations, currentMarkDeclarations, currentSwitchDeclarations } from './current';
 import { shadowColorDeclarations, surfaceDeclarations, surfacesCss } from './surfaces';
 
 export interface ResolvedTheme {
@@ -50,9 +50,31 @@ export const TONE_KEYS = ['solid', 'solid-hover', 'on-solid', 'soft', 'soft-hove
 /** The neutral tone has no colour of its own: its soft fills are the surface's, so they show on every surface. */
 const NEUTRAL_FILLS: Partial<Record<(typeof TONE_KEYS)[number], string>> = { soft: 'var(--pm-sf-neutral)', 'soft-hover': 'var(--pm-sf-hover)', 'soft-active': 'var(--pm-sf-active)' };
 
-/** `--pm-tone-*` declarations pointing at a colour role. */
-export function toneDeclarations(role = 'accent'): string[] {
+/**
+ * `--pm-tone-*` declarations pointing at a colour role. `written`: a tone set on the element or an area (data-tone), not
+ * the page's default. The quiet pair (`--pm-tone-quiet`, `--pm-tone-quiet-hover`) is what the quietest action (a ghost
+ * button) is drawn in: the page's text unless a tone is written, then that tone. The accent is for solid, soft and
+ * link actions; a toolbar of ghost buttons does not compete with them.
+ */
+export function toneDeclarations(role = 'accent', written = false): string[] {
+  return [...toneColorDeclarations(role), ...toneDerivedDeclarations(written)];
+}
+
+/** The `--pm-tone-*` colours of one role. */
+export function toneColorDeclarations(role = 'accent'): string[] {
   return TONE_KEYS.map((k) => `--pm-tone-${k}: ${(role === 'neutral' && NEUTRAL_FILLS[k]) || `var(--pm-color-${role}-${k})`};`);
+}
+
+/**
+ * What is worked out from the tone where it is declared, the same for every role: the quiet pair and the current
+ * item's colours. A sheet that declares several tones writes them once, for all of them (`[data-tone]`).
+ */
+export function toneDerivedDeclarations(written = false): string[] {
+  return [
+    `--pm-tone-quiet: ${written ? 'var(--pm-tone-text)' : 'var(--pm-color-fg)'};`,
+    `--pm-tone-quiet-hover: ${written ? 'var(--pm-tone-soft)' : 'var(--pm-sf-hover)'};`,
+    ...currentColorDeclarations(),
+  ];
 }
 
 /** Resolve the root theme and every named theme into light & dark palettes. */
@@ -106,7 +128,7 @@ function colorDeclarations(t: ResolvedTheme): string[] {
 }
 
 /** The declarations a config's style options stand for. Nothing for what is not set, or is not a number or a colour. */
-export function styleDeclarations(options: StyleOptions): string[] {
+export function styleDeclarations(options: StyleOptions & TuningOptions | StyleOptions & { [K in keyof TuningOptions]?: unknown }): string[] {
   const out: string[] = [];
   const read = (group: StyleGroup, key: string) => (options[group] as Record<string, unknown> | undefined)?.[key];
   for (const c of STYLE_CONTROLS) {
@@ -127,17 +149,24 @@ export function styleDeclarations(options: StyleOptions): string[] {
  */
 export const attrSelector = (attr: string) => `:root${attr}, ${attr}`;
 
-const MOTION_SCALE = { none: 0, reduced: 0.5, full: 1 } as const satisfies Record<MotionLevel, number>;
-/** Every motion level, for option lists. */
+/**
+ * The duration scale each older motion level stands for.
+ * @deprecated Since 0.10, removed in 1.0: `motion` is a number (`--pm-motion-scale`). `data-motion="<name>"` keeps working until then.
+ */
+export const MOTION_SCALE = { none: 0, reduced: 0.5, full: 1 } as const satisfies Record<MotionLevel, number>;
+/**
+ * Every motion level, for option lists.
+ * @deprecated Since 0.10, removed in 1.0: motion is a number.
+ */
 export const MOTION_LEVELS = Object.keys(MOTION_SCALE) as MotionLevel[];
 
 export interface BuildOptions {
   /** Wrap output in `@layer pm.themes` (default true). */
-  layer?: boolean;
+  layer?: boolean | undefined;
   /** Include surface definitions and preset attribute selectors (default true). */
-  includeSurfaces?: boolean;
+  includeSurfaces?: boolean | undefined;
   /** Root selector for the default theme (default `:root`). */
-  selector?: string;
+  selector?: string | undefined;
 }
 
 /** Compile a theme config into a standalone CSS string. */
@@ -153,7 +182,6 @@ export function buildThemeCss(input: ThemeConfig, opts: BuildOptions = {}): stri
     // data-mode on a parent), or a light page would show the subtree dark on a dark system, and the other way round.
     ...(selector === ':root' ? ['color-scheme: light dark;'] : []),
     ...primitiveDeclarations({
-      ...(typo.scale !== undefined && { typeRatio: typo.scale }),
       ...(typo.growth !== undefined && { rootGrowth: typo.growth }),
       ...pairingOptions(typo.font),
       ...(typo.sans !== undefined && { fontSans: typo.sans }),
@@ -162,17 +190,13 @@ export function buildThemeCss(input: ThemeConfig, opts: BuildOptions = {}): stri
       ...(typo.mono !== undefined && { fontMono: typo.mono }),
       ...(typo.body !== undefined && { fontBody: typo.body }),
     }),
-    ...motionDeclarations(),
-    `--pm-radius-factor: ${RADIUS_PRESETS[config.radius ?? 'rounded']};`,
-    // Pill keeps the normal scale for cards and panels and rounds controls fully (same as data-radius="pill").
-    ...(config.radius === 'pill' ? ['--pm-radius-control: 9999px;'] : []),
-    `--pm-density: ${DENSITY_PRESETS[config.density ?? 'comfortable']};`,
-    `--pm-motion-scale: ${MOTION_SCALE[config.motion ?? 'full']};`,
+    ...tunedDeclarations(),
+    ...currentMarkDeclarations(config.currentMark),
     `--pm-surface: ${config.surface ?? 'flat'};`,
     ...surfaceDeclarations(config.surface ?? 'flat'),
     ...colorDeclarations(root),
     // After the colours: a shadow colour from the config replaces the one worked out from the palette.
-    ...styleDeclarations(config),
+    ...styleDeclarations({ ...config, ...tuningOptions(config) }),
     // var() resolves where declared: element-scoped themes must re-point the tone context at their own colours.
     ...(selector === ':root' ? [] : toneDeclarations('accent')),
     ...componentDefaultDeclarations(config),
@@ -200,6 +224,9 @@ export function buildThemeCss(input: ThemeConfig, opts: BuildOptions = {}): stri
     blocks.push(`${attrSelector(`[data-theme="${t.name}"]`)} {\n  ${scheme}${[...colorDeclarations(t), ...style, ...shadowDeclarations()].join('\n  ')}${sfDecls}\n}`);
   }
 
+  // The tokens worked out from the parameters, declared again wherever a parameter may be set below the root.
+  blocks.push(`${TUNED_SCOPES} {\n  ${tunedDeclarations().join('\n  ')}\n}`);
+
   if (includeSurfaces) {
     blocks.push(surfacesCss(named.filter((t) => input.themes?.[t.name]?.surface).map((t) => t.name)));
     blocks.push(presetAttributesCss());
@@ -215,26 +242,65 @@ export function buildThemeCss(input: ThemeConfig, opts: BuildOptions = {}): stri
 /** Theme-level pairing (`typography.font`) as primitive options; explicit sans/display/serif/mono still win. */
 function pairingOptions(id?: string) {
   if (!id || !(id in FONT_PAIRINGS)) return {};
-  const p = FONT_PAIRINGS[id as FontPairingId] as (typeof FONT_PAIRINGS)[FontPairingId] & { body?: 'sans' | 'serif' };
+  const p = FONT_PAIRINGS[id as FontPairingId] as (typeof FONT_PAIRINGS)[FontPairingId] & { body?: 'sans' | 'serif' | undefined };
   const f = p.families;
   return { fontSans: fontStack(f.sans, 'sans'), fontDisplay: fontStack(f.display, 'sans'), fontSerif: fontStack(f.serif, 'serif'), fontMono: fontStack(f.mono, 'mono'), fontBody: p.body ?? 'sans' };
 }
 
+/**
+ * Where a parameter may be set below the root and the tokens built from it are worked out again: a named theme, a
+ * surface, `data-tune` (any element whose `style` sets parameters) and the older preset attributes.
+ */
+export const TUNED_SCOPES = '[data-theme], [data-surface], [data-tune], [data-radius], [data-density], [data-motion]';
+
+const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+/**
+ * A config's parameters, with the older names read as the numbers they stand for: `radius: 'soft'` is
+ * `{ base: 12 }`, `radius: 12` is `{ base: 12 }`, `density: 'compact'` is `{ density: 0.85 }`, `motion: 'reduced'` is
+ * `{ speed: 0.5 }`.
+ */
+export function tuningOptions(config: Pick<ThemeConfig, 'radius' | 'density' | 'motion' | 'space' | 'typography' | 'icon'>): TuningOptions {
+  const { radius, density, motion } = config;
+  const r = isNumber(radius) ? { base: radius } : typeof radius === 'string' ? (RADIUS_ALIASES as Record<string, TuningOptions['radius']>)[radius] : radius;
+  const dens = isNumber(density) ? density : typeof density === 'string' ? (DENSITY_PRESETS as Record<string, number>)[density] : undefined;
+  const speed = isNumber(motion) ? motion : typeof motion === 'string' ? (MOTION_SCALE as Record<string, number>)[motion] : motion?.speed;
+  const spring = typeof motion === 'object' ? motion.spring : undefined;
+  const { scale, base, headingWeight, bodyLeading, headingLeading, tracking, headingTracking, code } = config.typography ?? {};
+  const out: TuningOptions = {
+    space: { ...(dens !== undefined && { density: dens }), ...config.space },
+    typography: Object.fromEntries(Object.entries({ scale, base, headingWeight, bodyLeading, headingLeading, tracking, headingTracking, code }).filter(([, v]) => v !== undefined)),
+  };
+  if (r) out.radius = { ...r };
+  if (config.icon) out.icon = config.icon;
+  if (speed !== undefined || spring !== undefined) out.motion = { ...(speed !== undefined && { speed }), ...(spring !== undefined && { spring }) };
+  return out;
+}
+
+/** Declarations of a set of parameters (custom property → CSS value). */
+const paramDecls = (o: TuningOptions) => styleDeclarations(o).join(' ');
+
 function presetAttributesCss(): string {
-  const r = Object.entries(RADIUS_PRESETS).map(
-    ([k, v]) => `${attrSelector(`[data-radius="${k}"]`)} { --pm-radius-factor: ${k === 'pill' ? 1 : v};${k === 'pill' ? ' --pm-radius-control: 9999px;' : ''} }`,
-  );
-  const d = Object.entries(DENSITY_PRESETS).map(([k, v]) => `${attrSelector(`[data-density="${k}"]`)} { --pm-density: ${v}; }`);
-  const m = Object.entries(MOTION_SCALE).map(([k, v]) => `${attrSelector(`[data-motion="${k}"]`)} { --pm-motion-scale: ${v}; }`);
+  // The older preset attributes, each a set of parameters now. Deprecated: listed for removal in 1.0.
+  const r = Object.entries(RADIUS_ALIASES).map(([k, v]) => `${attrSelector(`[data-radius="${k}"]`)} { ${paramDecls({ radius: v })} }`);
+  const d = Object.entries(DENSITY_PRESETS).map(([k, v]) => `${attrSelector(`[data-density="${k}"]`)} { ${paramDecls({ space: { density: v } })} }`);
+  // data-motion is the visitor's own setting: reduced and none also stop movement (only fades remain, or nothing).
+  const m = Object.entries(MOTION_SCALE).map(([k, v]) => `${attrSelector(`[data-motion="${k}"]`)} { ${paramDecls({ motion: { speed: v } })} --pm-motion-moves: ${k === 'full' ? 1 : 0}; }`);
   // Font pairings: data-font on any element switches every family below it (and its own text).
   const f = Object.keys(FONT_PAIRINGS).map((k) => `${attrSelector(`[data-font="${k}"]`)} { ${pairingDeclarations(k as FontPairingId).join(' ')} }`);
+  // data-current-mark on any element: how the navigation in it marks where you are (see theme/current.ts).
+  const c = [
+    ...CURRENT_MARK_NAMES.map((k) => `${attrSelector(`[data-current-mark="${k}"]`)} { ${currentSwitchDeclarations(k).join(' ')} }`),
+    `${attrSelector('[data-current-mark]')} { ${currentDerivedDeclarations().join(' ')} }`,
+  ];
   return [
     ...r,
     ...d,
     ...m,
     ...f,
+    ...c,
     `${attrSelector('[data-font]')} { font-family: var(--pm-font-sans); }`,
-    '@media (prefers-reduced-motion: reduce) { :root:not([data-motion]) { --pm-motion-scale: 0.5; } }',
+    '@media (prefers-reduced-motion: reduce) { :root:not([data-motion]) { --pm-motion-scale: 0.5; --pm-motion-moves: 0; } }',
   ].join('\n');
 }
 
@@ -252,7 +318,7 @@ function forcedColorsCss(): string {
 function componentDefaultDeclarations(config: ThemeConfig): string[] {
   const out: string[] = [];
   for (const [comp, props] of Object.entries(config.components ?? {})) {
-    for (const [prop, value] of Object.entries(props)) out.push(`--pm-default-${comp}-${prop}: ${value};`);
+    for (const [prop, value] of Object.entries(props ?? {})) if (value !== undefined && value !== null) out.push(`--pm-default-${comp}-${prop}: ${value};`);
   }
   return out;
 }

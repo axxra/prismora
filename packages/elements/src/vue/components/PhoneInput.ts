@@ -12,6 +12,7 @@ export const PhoneInput = /* @__PURE__ */ defineComponent({
   name: 'PmPhoneInput',
   inheritAttrs: false,
   props: {
+    transition: { type: String as PropType<'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'>, default: undefined },
     country: { type: String as PropType<string>, default: undefined },
     countries: { type: String as PropType<string>, default: undefined },
     placeholder: { type: String as PropType<string>, default: undefined },

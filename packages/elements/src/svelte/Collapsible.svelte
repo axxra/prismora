@@ -13,12 +13,17 @@
     previewSize?: string;
     moreLabel?: string;
     lessLabel?: string;
+    transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
     surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
     radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
     density?: 'compact' | 'comfortable' | 'spacious';
     motion?: 'none' | 'reduced' | 'full';
     elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+    onPmOpenStart?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-open-start'>>) => void;
+    onPmOpenEnd?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-open-end'>>) => void;
+    onPmCloseStart?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-close-start'>>) => void;
+    onPmCloseEnd?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-close-end'>>) => void;
     onPmToggle?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-toggle'>>) => void;
     onPmOpen?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-open'>>) => void;
     onPmClose?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-close'>>) => void;
@@ -28,7 +33,11 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmToggle, onPmOpen, onPmClose, trigger, ...rest }: Props = $props();
+  let {  children, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, onPmToggle, onPmOpen, onPmClose, trigger, ...rest }: Props = $props();
+  const handlePmOpenStart = (e: Event) => { onPmOpenStart?.(e as CustomEvent); };
+  const handlePmOpenEnd = (e: Event) => { onPmOpenEnd?.(e as CustomEvent); };
+  const handlePmCloseStart = (e: Event) => { onPmCloseStart?.(e as CustomEvent); };
+  const handlePmCloseEnd = (e: Event) => { onPmCloseEnd?.(e as CustomEvent); };
   const handlePmToggle = (e: Event) => { onPmToggle?.(e as CustomEvent); };
   const handlePmOpen = (e: Event) => { onPmOpen?.(e as CustomEvent); };
   const handlePmClose = (e: Event) => { onPmClose?.(e as CustomEvent); };
@@ -40,6 +49,10 @@
 </script>
 
 <pm-collapsible bind:this={element} {...out.attrs}
+  onpm-open-start={handlePmOpenStart}
+  onpm-open-end={handlePmOpenEnd}
+  onpm-close-start={handlePmCloseStart}
+  onpm-close-end={handlePmCloseEnd}
   onpm-toggle={handlePmToggle}
   onpm-open={handlePmOpen}
   onpm-close={handlePmClose}

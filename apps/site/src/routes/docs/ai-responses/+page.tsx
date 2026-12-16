@@ -1,8 +1,10 @@
+import { REPO_URL } from '@prismora/elements/version'
 import './AiResponsesPage.css'
 import { onCleanup as onDestroy } from 'fyrqo'
 import { attach, each, state, watch, onMount, refTo } from '#lib/reactive.ts'
 import { scrollable } from '#lib/scrollable.ts'
-import { UI_CATALOG, UI_TYPES, type UiComponent, uiPrompt } from '@prismora/elements/ai'
+import { prefersReducedMotion } from '@prismora/elements/utils/dom'
+import { UI_CATALOG, UI_LIMITS, UI_TYPES, type UiComponent, uiPrompt } from '@prismora/elements/ai'
 import { Code } from '#lib/components/Code.tsx'
 
 export default function AiResponsesPage() {
@@ -83,7 +85,7 @@ export default function AiResponsesPage() {
     function stream(text: string, asked: string) {
       clearInterval(timer);
       question.value = asked;
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { source.value = text; streaming.value = false; return; }
+      if (prefersReducedMotion()) { source.value = text; streaming.value = false; return; }
       source.value = '';
       streaming.value = true;
       let at = 0;
@@ -233,9 +235,9 @@ Let the model in your product answer with interface instead of a wall of text: n
   charts, next steps as buttons, questions as forms. All of it in your theme, and safe to draw while it streams.
 </p>
 <div class="site-demo-box ai-demo s-ai-responses-page"><div class="pm-cluster pm-gap-2" role="group" aria-label="Example questions">{each(Object.entries(SAMPLES), ([id, sample]) => (<><button class="pm-button" data-variant="outline" data-size="sm" onClick={() => play(id)}>{sample.label}</button></>))}</div>
-<div class="ai-cols"><section aria-label="What the model writes"><h2 class="ai-label" id="what-the-model-writes">What the model writes</h2>
+<div class="ai-cols"><section aria-label="What the model writes"><h2 class="pm-eyebrow ai-label" id="what-the-model-writes">What the model writes</h2>
 <pre class="ai-source" role="region" aria-label="The model's answer as text" ref={attach(scrollable)}>{source.value}</pre></section>
-<section aria-label="What the reader sees"><h2 class="ai-label" id="what-the-reader-sees">What the reader sees</h2>
+<section aria-label="What the reader sees"><h2 class="pm-eyebrow ai-label" id="what-the-reader-sees">What the reader sees</h2>
 {/* A card holding the conversation: the question is Prismora's chat message (sent), the answer pm-ai-response. */}
 <div class="pm-card ai-answer"><div class="pm-message ai-question" data-from="me"><p class="pm-message-bubble">{question.value}</p></div>
 <pm-ai-response heading-level="3" ref={refTo(answer)}></pm-ai-response></div></section></div>
@@ -301,7 +303,7 @@ A form checks its required fields before it reports, and is locked once it was s
 <li><strong>Only the catalogue.</strong>{' '}Unknown components and props are left out; values are checked against their kind. There is no way to set a style, a class, an event handler or an arbitrary attribute.</li>
 <li><strong>Addresses are checked.</strong>{' '}Links may be http(s), mailto, tel or paths of your site; pictures http(s) or inline PNG, JPEG, GIF and WebP. Never{' '}<code>javascript:</code>{' '}or{' '}<code>data:</code>{' '}documents. Links to other sites open in a new tab without access to yours.</li>
 <li><strong>Pictures can leak.</strong>{' '}The address of a picture is requested as soon as it is drawn, and can carry text from the conversation to another server. Set{' '}<code>images="off"</code>, or allow only your own hosts with{' '}<code>allowUrl</code>, when the model reads content you do not control.</li>
-<li><strong>Limits.</strong>{' '}At most 400 components and 12 levels of nesting in one block.</li>
+<li><strong>Limits.</strong>{' '}At most {UI_LIMITS.nodes} components and {UI_LIMITS.depth} levels of nesting in one block (<code>UI_LIMITS</code>; give <code>checkUi</code> others).</li>
 <li><strong>Actions are yours.</strong>{' '}Nothing is sent or changed until your{' '}<code>pm-action</code>{' '}handler does it.</li></ul>
 <Code lang="markup" code={limits} />
 <h2 class="s-ai-responses-page" id="frameworks">Frameworks</h2>
@@ -337,6 +339,7 @@ The fenced block is the default because it works with every model, streams with 
 <tbody><tr><td><code>uiPrompt({'{ actions?, types? }'})</code></td><td>The instructions for the model.</td></tr>
 <tr><td><code>uiSchema(options)</code>,{' '}<code>uiTool(options)</code></td><td>JSON Schema of the components, and the{' '}<code>show_ui</code>{' '}tool that carries it.</td></tr>
 <tr><td><code>checkUi(value, limits?)</code></td><td>Cleans what a model wrote:{' '}<code>{'{ nodes, problems }'}</code>.</td></tr>
+<tr><td><code>uiOf(value)</code></td><td>The components of an answer: a{' '}<code>ui</code>{' '}block as it is, the{' '}<code>show_ui</code>{' '}tool's input without its{' '}<code>{'{ ui }'}</code>.</td></tr>
 <tr><td><code>renderMarkdown(text, options?)</code>,{' '}<code>renderUi(ui, options?)</code></td><td>Draw without the element; return a fragment.</td></tr>
 <tr><td><code>watchActions(root, report)</code></td><td>Reports the actions used inside what you drew.</td></tr>
 <tr><td><code>parseMarkdown</code>,{' '}<code>parsePartial</code>,{' '}<code>safeUrl</code></td><td>The parts, for your own renderer.</td></tr>
@@ -349,7 +352,7 @@ defines a protocol of messages between an agent and a client with a component ca
 <a href="https://github.com/vercel-labs/json-render" rel="noopener">json-render</a>{' '}renders a model's JSON through a
   catalogue of your own components. Prismora's format is deliberately small: Markdown with JSON blocks and a fixed
   catalogue, which any chat model can write without an agent framework. It is not compatible with those protocols
-  today; an adapter that draws A2UI messages with Prismora elements is on the{' '}<a href="https://github.com/axxra/prismora/blob/main/ROADMAP.md" rel="noopener">roadmap</a>.
+  today; an adapter that draws A2UI messages with Prismora elements is on the{' '}<a href={`${REPO_URL}/blob/main/ROADMAP.md`} rel="noopener">roadmap</a>.
 </p></>
   )
 }

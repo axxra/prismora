@@ -5,7 +5,7 @@ import type { EventDetail } from '@prismora/elements/base';
 import type { PmCodeBlock } from '@prismora/elements/code-block';
 import '@prismora/elements/code-block';
 /** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
-const ATTR: Record<string, string> = { lineNumbers: 'line-numbers', maxLines: 'max-lines', hideCopy: 'hide-copy' };
+const ATTR: Record<string, string> = { lineNumbers: 'line-numbers', maxLines: 'max-lines', hideCopy: 'hide-copy', hideWrap: 'hide-wrap' };
 
 /** Code snippet with syntax colours, Wrap and Copy buttons, and optional line numbers. It sits in the page as a well — `<pm-code-block>` */
 export const CodeBlock = /* @__PURE__ */ defineComponent({
@@ -19,6 +19,11 @@ export const CodeBlock = /* @__PURE__ */ defineComponent({
     wrap: { type: Boolean as PropType<boolean>, default: undefined },
     maxLines: { type: Number as PropType<number>, default: undefined },
     hideCopy: { type: Boolean as PropType<boolean>, default: undefined },
+    hideWrap: { type: Boolean as PropType<boolean>, default: undefined },
+    variant: { type: String as PropType<string>, default: undefined },
+    sync: { type: String as PropType<string>, default: undefined },
+    prompt: { type: String as PropType<string>, default: undefined },
+    compact: { type: Boolean as PropType<boolean>, default: undefined },
     tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
     surface: { type: String as PropType<'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic'>, default: undefined },
     radius: { type: String as PropType<'none' | 'sharp' | 'rounded' | 'soft' | 'pill'>, default: undefined },
@@ -26,14 +31,16 @@ export const CodeBlock = /* @__PURE__ */ defineComponent({
     motion: { type: String as PropType<'none' | 'reduced' | 'full'>, default: undefined },
     elevation: { type: String as PropType<'0' | '1' | '2' | '3' | '4' | '5'>, default: undefined },
   },
-  emits: ['pm-copy'] as unknown as {
+  emits: ['pm-copy', 'pm-change'] as unknown as {
     'pm-copy': (event: CustomEvent<EventDetail<PmCodeBlock, 'pm-copy'>>) => true;
+    'pm-change': (event: CustomEvent<EventDetail<PmCodeBlock, 'pm-change'>>) => true;
   },
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs };
       for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : undefined) : (v as unknown) === false ? undefined : v;
       p['onPm-copy'] = (ev: CustomEvent<EventDetail<PmCodeBlock, 'pm-copy'>>) => { emit('pm-copy', ev); };
+      p['onPm-change'] = (ev: CustomEvent<EventDetail<PmCodeBlock, 'pm-change'>>) => { emit('pm-change', ev); };
       return h('pm-code-block', p, slots.default?.());
     };
   },

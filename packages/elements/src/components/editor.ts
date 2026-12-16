@@ -42,7 +42,7 @@ export function sanitizeRichText(input: string): string {
   return box.innerHTML;
 }
 
-type Tool = { id: string; label: string; icon: string; command: string; value?: string; state?: string; block?: string };
+type Tool = { id: string; label: string; icon: string; command: string; value?: string | undefined; state?: string; block?: string | undefined };
 const TOOLS: Record<string, Tool> = {
   bold: { id: 'bold', label: 'Bold', icon: 'bold', command: 'bold', state: 'bold' },
   italic: { id: 'italic', label: 'Italic', icon: 'italic', command: 'italic', state: 'italic' },
@@ -99,13 +99,13 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
   static get observedAttributes() { return ['label', 'value', 'placeholder', 'hint', 'error', 'required', 'disabled', 'readonly', 'toolbar', 'maxlength']; }
   #internals = this.attachInternals?.();
   #id = nextId('ed');
-  #area?: HTMLElement;
-  #box?: HTMLElement;
-  #bar?: HTMLElement;
-  #linkRow?: HTMLElement;
-  #label?: HTMLElement;
-  #hint?: HTMLElement;
-  #error?: HTMLElement;
+  #area?: HTMLElement | undefined;
+  #box?: HTMLElement | undefined;
+  #bar?: HTMLElement | undefined;
+  #linkRow?: HTMLElement | undefined;
+  #label?: HTMLElement | undefined;
+  #hint?: HTMLElement | undefined;
+  #error?: HTMLElement | undefined;
   /** Last selection inside the editor, as plain positions (a live Range would follow later selection changes). */
   #saved: { anchor: Node; anchorOffset: number; focus: Node; focusOffset: number } | null = null;
   #initial = '';
@@ -165,7 +165,7 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
     this.#area.innerHTML = sanitizeRichText(early ? `${early.value ?? ''}` : this.#initial);
     try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch { /* not supported: browser default */ }
 
-    this.#bar.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-tool]'); if (b && !b.disabled) this.#run(TOOLS[b.dataset.tool!]!); });
+    this.#bar.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-tool]'); if (b && !b.disabled) this.#run(TOOLS[b.dataset['tool']!]!); });
     this.#bar.addEventListener('keydown', this.#onBarKey);
     // Keep the text selection when a toolbar button is pressed with the pointer.
     this.#bar.addEventListener('pointerdown', (e) => { if ((e.target as HTMLElement).closest('button')) e.preventDefault(); });
@@ -229,7 +229,7 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
       const tool = TOOLS[id];
       if (!tool) continue;
       const b = document.createElement('button');
-      b.type = 'button'; b.dataset.tool = id; b.title = tool.label;
+      b.type = 'button'; b.dataset['tool'] = id; b.title = tool.label;
       // The icon is decorative: the button's name is its label.
       b.innerHTML = svg(tool.icon);
       b.setAttribute('aria-label', tool.label);
@@ -293,7 +293,7 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
     const inside = this.#inArea(document.getSelection()?.anchorNode);
     const block = inside ? this.#blockTag() : '';
     for (const b of this.#bar.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')) {
-      const tool = TOOLS[b.dataset.tool!]!;
+      const tool = TOOLS[b.dataset['tool']!]!;
       let on = false;
       if (inside) {
         if (tool.block) on = block === tool.block;

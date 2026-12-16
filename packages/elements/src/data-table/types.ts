@@ -3,33 +3,33 @@ import type { Row, SortState, TableColumn } from '../table-core';
 
 export interface DataTableColumn<R extends Row = Row> extends TableColumn<R> {
   /** Filter control in the header's filter row. `number` accepts `>10`, `<=5`, `10..20`, `!=0`. */
-  filter?: 'text' | 'select' | 'number' | false;
+  filter?: 'text' | 'select' | 'number' | false | undefined;
   /** Choices for `filter: 'select'` and the cell editor (default: the column's distinct values). */
   options?: (string | { value: string; label: string })[];
   /** Custom filter test. */
-  filterFn?: (row: R, query: string) => boolean;
+  filterFn?: ((row: R, query: string) => boolean) | undefined;
   /** Freeze the column at the start or end edge while scrolling sideways. */
-  pin?: 'start' | 'end';
+  pin?: 'start' | 'end' | undefined;
   /** Start hidden (users can show it from the Columns menu). */
-  hidden?: boolean;
+  hidden?: boolean | undefined;
   /** Allow hiding from the Columns menu (default true). */
-  hideable?: boolean;
+  hideable?: boolean | undefined;
   /** Drag the header edge to resize (default true). */
-  resizable?: boolean;
+  resizable?: boolean | undefined;
   /** Minimum width in px when resizing (default 56). */
-  minWidth?: number;
+  minWidth?: number | undefined;
   /** Header group: consecutive columns with the same group share a merged header cell. */
-  group?: string;
+  group?: string | undefined;
   /** Merge consecutive equal cells vertically (rowspan). Pass a function to decide what "equal" means. */
-  merge?: boolean | ((a: R, b: R) => boolean);
+  merge?: (boolean | ((a: R, b: R) => boolean)) | undefined;
   /** Merge this cell across the next N-1 columns for a row (colspan). */
-  colSpan?: (row: R) => number;
+  colSpan?: ((row: R) => number) | undefined;
   /** Footer summary over all filtered rows. */
-  aggregate?: 'sum' | 'avg' | 'min' | 'max' | 'count' | ((rows: R[]) => unknown);
+  aggregate?: ('sum' | 'avg' | 'min' | 'max' | 'count' | ((rows: R[]) => unknown)) | undefined;
   /** Inline editing (double-click, Enter or F2). Commits fire a cancelable `pm-cell-edit`. */
-  editable?: boolean | ((row: R) => boolean);
+  editable?: (boolean | ((row: R) => boolean)) | undefined;
   /** Value written by `toCsv()` (default: the raw value). */
-  exportValue?: (row: R) => unknown;
+  exportValue?: ((row: R) => unknown) | undefined;
 }
 
 /** Everything a user can change; save it (or set `persist`) to restore their view. */
@@ -41,7 +41,7 @@ export interface DataTableState {
   pins: Record<string, 'start' | 'end' | null>;
   widths: Record<string, number>;
   order: string[];
-  groupBy?: string;
+  groupBy?: string | undefined;
   pageSize: number;
 }
 
@@ -63,4 +63,4 @@ export interface DataTableQuery {
 }
 
 /** A page of rows, with the total row count on the server (for paging). A bare array means "these are all the rows". */
-export type DataTableResult<R> = R[] | { rows: R[]; total?: number };
+export type DataTableResult<R> = R[] | { rows: R[]; total?: number | undefined };

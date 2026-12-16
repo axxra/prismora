@@ -6,9 +6,9 @@ import { attributeProperties, type AttributeProps } from '../attribute-propertie
 
 export interface TourStep {
   /** CSS selector of the element this step points at. Without it (or when nothing matches) the card is centred. */
-  target?: string;
+  target?: string | undefined;
   title: string;
-  text?: string;
+  text?: string | undefined;
 }
 
 export interface PmTourEvents {
@@ -39,8 +39,8 @@ export class PmTour extends SafeHTMLElement<PmTourEvents> {
   static get observedAttributes() { return ['steps']; }
   #steps: TourStep[] = [];
   #index = -1;
-  #card?: HTMLElement;
-  #ring?: HTMLElement;
+  #card?: HTMLElement | undefined;
+  #ring?: HTMLElement | undefined;
   #returnTo: HTMLElement | null = null;
   #raf = 0;
 
@@ -58,7 +58,7 @@ export class PmTour extends SafeHTMLElement<PmTourEvents> {
     this.addEventListener('command', this.#onCommand);
   }
   #onCommand = (e: Event) => {
-    const c = (e as Event & { command?: string }).command;
+    const c = (e as Event & { command?: string | undefined }).command;
     if (c === '--start') this.start(); else if (c === '--skip') this.skip();
   };
   disconnectedCallback() { this.#end(); }
@@ -96,7 +96,7 @@ export class PmTour extends SafeHTMLElement<PmTourEvents> {
     card.setAttribute('aria-label', this.getAttribute('label') ?? 'Tour');
     card.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); this.skip(); } });
     card.addEventListener('click', (e) => {
-      const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset.act;
+      const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset['act'];
       if (act === 'next') this.next(); else if (act === 'back') this.back(); else if (act === 'skip') this.skip();
     });
     this.append(ring, card);
@@ -126,7 +126,7 @@ export class PmTour extends SafeHTMLElement<PmTourEvents> {
     this.#index = index;
     const last = index === this.#steps.length - 1;
     const el = (tag: string, cls: string, text: string) => { const n = document.createElement(tag); n.className = cls; n.textContent = text; return n; };
-    const button = (act: string, text: string, variant: string) => { const b = el('button', 'pm-button', text) as HTMLButtonElement; b.type = 'button'; b.dataset.act = act; b.dataset.size = 'sm'; b.dataset.variant = variant; if (variant !== 'solid') b.dataset.tone = 'neutral'; return b; };
+    const button = (act: string, text: string, variant: string) => { const b = el('button', 'pm-button', text) as HTMLButtonElement; b.type = 'button'; b.dataset['act'] = act; b.dataset['size'] = 'sm'; b.dataset['variant'] = variant; if (variant !== 'solid') b.dataset['tone'] = 'neutral'; return b; };
     const foot = el('div', 'pm-tour-foot', '');
     foot.append(el('span', 'pm-tour-count', `${index + 1} of ${this.#steps.length}`));
     if (!last) foot.append(button('skip', 'Skip', 'ghost'));

@@ -9,6 +9,7 @@ export const Toolbar = /* @__PURE__ */ defineComponent({
   props: {
     label: { type: String as PropType<string>, default: undefined },
     orientation: { type: String as PropType<'horizontal' | 'vertical'>, default: undefined },
+    wrap: { type: Boolean as PropType<boolean>, default: undefined },
     tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
     surface: { type: String as PropType<'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic'>, default: undefined },
     radius: { type: String as PropType<'none' | 'sharp' | 'rounded' | 'soft' | 'pill'>, default: undefined },

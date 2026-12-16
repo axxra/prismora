@@ -7,19 +7,28 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * In a real site, loading the roles and sending an application are requests to your server.
  */
+import type { PmTextarea } from '../../components/textarea';
+import type { PmSwitch } from '../../components/switch';
+import type { PmSelect } from '../../components/select';
+import type { PmResult } from '../../components/result';
+import type { PmList } from '../../components/list';
+import type { PmInput } from '../../components/input';
+import type { PmFilterBar } from '../../components/filter-bar';
+import type { PmFileUpload } from '../../components/file-upload';
+import type { PmButton } from '../../components/button';
 import type { PmDrawer } from '../../components/drawer';
 import type { CareersData, RoleRow } from './data';
+import { closestTarget, refs } from '../../utils/dom';
 
-type Field = HTMLElement & { value: string; error?: string; focus(): void };
 
 export function setup(root: HTMLElement, data: CareersData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
-  const bar = ref<Field & { active: number }>('filters');
-  const department = ref<Field>('department');
-  const location = ref<Field>('location');
-  const remote = ref<HTMLElement & { checked: boolean }>('remote');
+  const ref = refs(root);
+  const bar = ref<PmFilterBar>('filters');
+  const department = ref<PmSelect>('department');
+  const location = ref<PmSelect>('location');
+  const remote = ref<PmSwitch>('remote');
   const region = ref('region');
   let query = bar.value ?? '';
 
@@ -51,7 +60,7 @@ export function setup(root: HTMLElement, data: CareersData): () => void {
     remote.checked = false;
     apply();
   };
-  bar.addEventListener('pm-search', (e) => { query = (e as CustomEvent<{ value: string }>).detail.value; apply(); }, on);
+  bar.addEventListener('pm-search', (e) => { query = e.detail.value; apply(); }, on);
   bar.addEventListener('pm-clear', clear, on);
   for (const el of [department, location, remote]) el.addEventListener('pm-change', apply, on);
 
@@ -66,10 +75,10 @@ export function setup(root: HTMLElement, data: CareersData): () => void {
   /* ---- The job detail and the application ---- */
   const drawer = ref<PmDrawer>('detail');
   const form = ref<HTMLFormElement>('apply');
-  const applied = ref<HTMLElement & { description?: string }>('applied');
-  const fields = { name: ref<Field>('apply-name'), email: ref<Field>('apply-email'), link: ref<Field>('apply-link'), note: ref<Field>('apply-note') };
-  const cv = ref<HTMLElement & { files: File[]; error?: string }>('apply-cv');
-  const send = ref<HTMLElement & { hidden: boolean }>('send');
+  const applied = ref<PmResult>('applied');
+  const fields = { name: ref<PmInput>('apply-name'), email: ref<PmInput>('apply-email'), link: ref<PmInput>('apply-link'), note: ref<PmTextarea>('apply-note') };
+  const cv = ref<PmFileUpload>('apply-cv');
+  const send = ref<PmButton>('send');
   let open: RoleRow | undefined;
 
   const items = (list: HTMLElement, lines: string[]) => list.replaceChildren(...lines.map((line) => Object.assign(document.createElement('li'), { textContent: line })));
@@ -92,9 +101,9 @@ export function setup(root: HTMLElement, data: CareersData): () => void {
     send.hidden = false;
     drawer.show();
   };
-  ref('roles').addEventListener('pm-select', (e) => {
-    const row = (e.target as Element).closest<HTMLElement>('[data-id]');
-    if (row) openRole(row.dataset['id']!);
+  ref<PmList>('roles').addEventListener('pm-select', (e) => {
+    const row = closestTarget<HTMLElement>(e, '[data-id]');
+    if (row) openRole(row.dataset['id'] ?? '');
   }, on);
 
   /* Replace this with a request to your applicant tracking system. */
@@ -125,8 +134,8 @@ export function setup(root: HTMLElement, data: CareersData): () => void {
     'close-detail': () => void drawer.close(),
   };
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    if (button) actions[button.dataset['action']!]?.();
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    if (button) actions[button.dataset['action'] ?? '']?.();
   }, on);
 
   return () => { clearTimeout(timer); off.abort(); };

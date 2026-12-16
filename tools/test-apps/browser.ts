@@ -8,10 +8,8 @@
  */
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
-import { serve } from '../../tests/serve';
+import { CHROME_PATH, serve } from '../browser';
 import type { App } from './apps';
-
-const CHROME = process.env.CHROME_PATH ?? '/usr/bin/google-chrome';
 
 async function waitForPort(port: number, ms = 60_000) {
   const end = Date.now() + ms;
@@ -35,7 +33,7 @@ export async function browserTest(app: App, dir: string) {
     stop = () => { try { process.kill(-proc.pid, 'SIGTERM'); } catch { proc.kill(); } };
     try { await waitForPort(port); } catch (e) { stop(); throw e; }
   }
-  const browser = await chromium.launch({ executablePath: CHROME, headless: true });
+  const browser = await chromium.launch({ executablePath: CHROME_PATH, headless: true });
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
@@ -64,9 +62,9 @@ export async function browserTest(app: App, dir: string) {
     await step('select', async () => { await page.locator('#plan select').selectOption('team'); await waitState('plan team'); });
     await step('dialog opens and closes', async () => {
       await page.locator('#open-dialog').click();
-      await page.waitForFunction(() => (document.querySelector('#dlg') as HTMLElement & { open?: boolean })?.open === true, null, { timeout: 5000 });
+      await page.waitForFunction(() => (document.querySelector('#dlg') as HTMLElement & { open?: boolean | undefined })?.open === true, null, { timeout: 5000 });
       await page.keyboard.press('Escape');
-      await page.waitForFunction(() => (document.querySelector('#dlg') as HTMLElement & { open?: boolean })?.open === false, null, { timeout: 5000 });
+      await page.waitForFunction(() => (document.querySelector('#dlg') as HTMLElement & { open?: boolean | undefined })?.open === false, null, { timeout: 5000 });
     });
     await step('icon renders', () => page.waitForFunction(() => !!document.querySelector('#ok')?.shadowRoot?.querySelector('svg'), null, { timeout: 5000 }));
     if (app.addFramework) {

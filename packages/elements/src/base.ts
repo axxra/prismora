@@ -1,10 +1,15 @@
 import { css, LitElement, type PropertyDeclarations, type PropertyValues } from 'lit';
 import foundationCss from './styles/foundation';
 import { attributeProperties } from './attribute-properties';
+import { watchInputModality } from './input-modality';
 
 export type Tone = 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
-export type Size = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-export type Variant = 'solid' | 'soft' | 'outline' | 'ghost' | 'link';
+/** The sizes every element that has a `size` takes, smallest first. */
+export const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
+export type Size = (typeof SIZES)[number];
+/** The looks of a button and of every element drawn like one (`variant`). */
+export const VARIANTS = ['solid', 'soft', 'outline', 'ghost', 'link'] as const;
+export type Variant = (typeof VARIANTS)[number];
 export type Surface = 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
 export type Radius = 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
 export type Density = 'compact' | 'comfortable' | 'spacious';
@@ -43,6 +48,7 @@ export interface SafeHTMLElement<E extends object = Record<never, never>> {
 export class SafeHTMLElement<E extends object = Record<never, never>> extends NativeElement {
   constructor() {
     super();
+    watchInputModality();
     // A framework may have set properties before the element was defined (elements loaded in a later chunk, or
     // hydration). Those sit on the instance and hide the accessors: hand them to the accessors once the class is
     // ready. (Elements built on Lit get the same from Lit.)
@@ -70,17 +76,17 @@ export type ContextAttr = (typeof CONTEXT_ATTRS)[number];
 /** The per-instance theme properties: on every `PmElement`, and on a light-DOM element through `contextAttributes`. */
 export interface ContextProps {
   /** Colour role. Inherited by descendants unless they set their own. */
-  tone?: Tone;
+  tone?: Tone | undefined;
   /** Surface style override for this component (and its descendants). */
-  surface?: Surface;
+  surface?: Surface | undefined;
   /** Corner radius override for this component (and its descendants). */
-  radius?: Radius;
+  radius?: Radius | undefined;
   /** Spacing density override for this component (and its descendants). */
-  density?: Density;
+  density?: Density | undefined;
   /** Motion override for this component (and its descendants). */
-  motion?: Motion;
+  motion?: Motion | undefined;
   /** Shadow depth override for this component (and its descendants). */
-  elevation?: Elevation;
+  elevation?: Elevation | undefined;
 }
 
 /** Write a context value to its `data-*` twin on the host, which the theme CSS keys on; no value removes it. */
@@ -97,7 +103,7 @@ export function mirrorContext(host: Element, key: ContextAttr, value: unknown): 
  */
 export function contextAttributes(ctor: typeof SafeHTMLElement, keys: readonly ContextAttr[] = CONTEXT_ATTRS): void {
   attributeProperties(ctor, Object.fromEntries(keys.map((k) => [k, String])));
-  const statics = ctor as unknown as { observedAttributes?: readonly string[] };
+  const statics = ctor as unknown as { observedAttributes?: readonly string[] | undefined };
   const observed = [...(statics.observedAttributes ?? []), ...keys];
   Object.defineProperty(ctor, 'observedAttributes', { configurable: true, get: () => observed });
   const proto = ctor.prototype as HTMLElement & { attributeChangedCallback?(name: string, old: string | null, value: string | null): void };
@@ -140,9 +146,20 @@ export interface PmElement<E extends object = Record<never, never>> {
  */
 export class PmElement<E extends object = Record<never, never>> extends LitElement {
   // `hidden` must win over each element's own :host display (the browser's [hidden] rule loses to :host styles).
-  static override styles = [foundationCss, css`:host([hidden]) { display: none !important; }`];
+  // An element's own icons are on the icon scale (16 and 20 px at the default, following --pm-icon-base); a
+  // component's CSS that sizes them wins (no specificity here).
+  static override styles = [foundationCss, css`:host([hidden]) { display: none !important; }
+    :where(svg[viewBox="0 0 24 24"][width="16"]) { inline-size: var(--pm-icon-sm); block-size: var(--pm-icon-sm); }
+    :where(svg[viewBox="0 0 24 24"][width="20"]) { inline-size: var(--pm-icon-md); block-size: var(--pm-icon-md); }`];
   /** Component name used for `--pm-default-<name>-<prop>` lookups. */
   static componentName = '';
+  /**
+   * The props besides the context ones that a theme may give a default (`components: { tabs: { variant: 'pills' } }`).
+   * Each is mirrored, as written or from the theme, to `data-<prop>` on the host, and every style (the element's own
+   * and the page's) keys on that and never on the written attribute: a default from the theme draws exactly as the
+   * same value written on the element.
+   */
+  static themed: readonly string[] = [];
 
   static override properties: PropertyDeclarations = {
     tone: { reflect: true },
@@ -154,17 +171,17 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
   };
 
   /** Colour role. Inherited by descendants unless they set their own. */
-  declare tone?: Tone;
+  declare tone?: Tone | undefined;
   /** Surface style override for this component (and its descendants). */
-  declare surface?: Surface;
+  declare surface?: Surface | undefined;
   /** Corner radius override for this component (and its descendants). */
-  declare radius?: Radius;
+  declare radius?: Radius | undefined;
   /** Spacing density override for this component (and its descendants). */
-  declare density?: Density;
+  declare density?: Density | undefined;
   /** Motion override for this component (and its descendants). */
-  declare motion?: Motion;
+  declare motion?: Motion | undefined;
   /** Shadow depth override for this component (and its descendants). */
-  declare elevation?: Elevation;
+  declare elevation?: Elevation | undefined;
   /**
    * Type only: the events this element fires and their detail.
    * @ignore Not a property: it stays out of custom-elements.json.
@@ -203,6 +220,7 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    if (!this.hasUpdated) watchInputModality();
     super.willUpdate(changed);
     // First render: unset context props fall back to `--pm-default-<component>-<prop>` theme defaults.
     const first = !this.hasUpdated;
@@ -213,6 +231,19 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
       const value = this[key] ?? (style ? this.defaultFor(key, style) : undefined);
       if (value || !first) mirrorContext(this, key, value);
     }
+    const changedKeys: ReadonlyMap<PropertyKey, unknown> = changed;
+    for (const key of (this.constructor as typeof PmElement).themed) {
+      if (!first && !changedKeys.has(key)) continue;
+      const own: unknown = Reflect.get(this, key);
+      const value = own !== undefined && own !== null && own !== '' ? String(own) : this.defaultFor(key, style);
+      if (value) this.setAttribute(`data-${key}`, value);
+      else this.removeAttribute(`data-${key}`);
+    }
+  }
+
+  /** What a themed prop is: as written on the element, else the theme's default for it (see `themed`). */
+  protected themedValue(prop: string): string | undefined {
+    return this.getAttribute(`data-${prop}`) ?? undefined;
   }
 
   /** Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`. */

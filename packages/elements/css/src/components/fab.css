@@ -1,6 +1,9 @@
 /* Floating action button element with a speed dial: <pm-fab label="Create" icon="plus">actions…</pm-fab>.
    (The class .pm-fab in helpers.css makes any one button float; this is the element with a menu of actions.) */
 @layer pm.components {
+  /* State and press (motion.css's words): colours change smoothly, and it gives a little when pressed. */
+  :where(.pm-fab) { transition: var(--pm-transition-state), var(--pm-transition-press); }
+  :where(.pm-fab):where(:active):where(:not(:disabled, [aria-disabled="true"])) { scale: var(--pm-press-scale); }
   /* The host, in the page. */
   :where(pm-fab) {
     position: fixed; z-index: 30;
@@ -24,13 +27,12 @@
   :where(.pm-fab-dial) {
     position: relative; display: grid; justify-items: end;
     & :where(.pm-fab-main) {
-      min-inline-size: 3.5rem; min-block-size: 3.5rem; padding-inline: var(--pm-space-4);
-      border-radius: var(--pm-radius-full); box-shadow: var(--pm-sf-float-shadow);
+      min-inline-size: var(--pm-control-height-xl); min-block-size: var(--pm-control-height-xl); padding-inline: var(--pm-space-4);
       gap: var(--pm-space-2); font-weight: var(--pm-font-weight-semibold);
     }
-    &:where([data-size="sm"]) :where(.pm-fab-main) { min-inline-size: 2.75rem; min-block-size: 2.75rem; padding-inline: var(--pm-space-3); }
-    & :where(.pm-fab-icon) { display: inline-grid; place-items: center; font-size: 1.375rem; transition: rotate var(--pm-duration-normal) var(--pm-ease-standard); }
-    & :where(.pm-fab-icon svg) { inline-size: 1.375rem; block-size: 1.375rem; }
+    &:where([data-size="sm"]) :where(.pm-fab-main) { min-inline-size: calc((var(--pm-control-height-md) + var(--pm-control-height-lg)) / 2); min-block-size: calc((var(--pm-control-height-md) + var(--pm-control-height-lg)) / 2); padding-inline: var(--pm-space-3); }
+    & :where(.pm-fab-icon) { display: inline-grid; place-items: center; font-size: var(--pm-font-size-xl); transition: rotate var(--pm-duration-move) var(--pm-ease-standard); }
+    & :where(.pm-fab-icon) { --pm-icon-size: var(--pm-icon-lg); } & :where(.pm-fab-icon svg) { inline-size: var(--pm-icon-lg); block-size: var(--pm-icon-lg); }
     /* A plus turns into a close mark. */
     &:where([data-open]) :where(.pm-fab-icon[data-turn]) { rotate: 45deg; }
     & :where(.pm-fab-actions) {
@@ -39,7 +41,7 @@
       inline-size: max-content; max-inline-size: calc(100vw - 2rem);
       visibility: hidden; opacity: 0; translate: 0 0.5rem;
       @media (prefers-reduced-motion: no-preference) {
-        transition: opacity var(--pm-duration-normal) var(--pm-ease-standard), translate var(--pm-duration-normal) var(--pm-ease-decelerate), visibility 0s var(--pm-duration-normal);
+        transition: opacity var(--pm-duration-normal) var(--pm-ease-standard), translate var(--pm-duration-move) var(--pm-ease-decelerate), visibility 0s var(--pm-duration-normal);
       }
     }
     &:where([data-open]) :where(.pm-fab-actions) { visibility: visible; opacity: 1; translate: 0 0; transition-delay: 0s; }

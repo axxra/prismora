@@ -16,11 +16,11 @@ export class PmEmptyState extends PmElement {
   static override styles = [...PmElement.styles, emptyStateCss, css`:host { display: block; }`];
   static override properties: PropertyDeclarations = { icon: { reflect: true }, heading: {}, headingLevel: { type: Number, attribute: 'heading-level' }, description: {}, bordered: { type: Boolean, reflect: true } };
   /** Registered icon name (see `registerIcons`); an `icon` slot overrides it. */
-  declare icon?: string;
-  declare heading?: string;
+  declare icon?: string | undefined;
+  declare heading?: string | undefined;
   /** Heading level for the document outline (default 2). */
-  declare headingLevel?: number;
-  declare description?: string;
+  declare headingLevel?: number | undefined;
+  declare description?: string | undefined;
   /** Dashed outline (drop zones, empty panels). */
   declare bordered: boolean;
   constructor() { super(); this.bordered = false; }

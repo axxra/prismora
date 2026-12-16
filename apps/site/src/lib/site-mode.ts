@@ -8,10 +8,15 @@ export function siteMode(): Mode {
   return m === 'light' || m === 'dark' ? m : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
-/** What Display settings put on <html>: the mode shown, and the theme, surface, corners and density picked ('' for none). */
+/**
+ * What Display settings put on <html>: the mode shown, the theme and surface picked, and the corners and density
+ * tuned (numbers in the parameters' units, `--pm-radius` and `--pm-density`), '' for none.
+ */
 export interface SiteLook { mode: Mode; theme: string; surface: string; radius: string; density: string }
 
-const LOOK_ATTRIBUTES = ['data-mode', 'data-theme', 'data-surface', 'data-radius', 'data-density'];
+const LOOK_ATTRIBUTES = ['data-mode', 'data-theme', 'data-surface', 'style'];
+/** The number of a tuned parameter, without its unit ('' when not tuned). */
+const tuned = (root: HTMLElement, token: string) => { const n = Number.parseFloat(root.style.getPropertyValue(token)); return Number.isFinite(n) ? String(n) : ''; };
 
 /**
  * The site's look as <html> carries it, for what is drawn outside this page's styles: a preview in a frame, which is
@@ -25,7 +30,7 @@ export function useSiteLook(): { readonly current: SiteLook } {
     const dark = matchMedia('(prefers-color-scheme: dark)');
     const read = () => {
       const d = root.dataset;
-      look.value = { mode: siteMode(), theme: d.theme ?? '', surface: d.surface ?? '', radius: d.radius ?? '', density: d.density ?? '' };
+      look.value = { mode: siteMode(), theme: d.theme ?? '', surface: d.surface ?? '', radius: tuned(root, '--pm-radius'), density: tuned(root, '--pm-density') };
     };
     read();
     const seen = new MutationObserver(read);

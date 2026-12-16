@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { UI_CATALOG, UI_TYPES, type UiComponent, type UiFields, type UiKind, type UiType, checkUi, describeComponents, inlineText, isOpen, parseInline, parseMarkdown, parsePartial, renderMarkdown, renderUi, safeUrl, uiPrompt, uiSchema, uiTool } from '../src/ai/index';
+import { UI_CATALOG, UI_TYPES, type UiComponent, type UiFields, type UiKind, type UiType, checkUi, describeComponents, inlineText, isOpen, parseInline, parseMarkdown, parsePartial, renderMarkdown, renderUi, safeUrl, uiOf, uiPrompt, uiSchema, uiTool } from '../src/ai/index';
 import type { ApiManifest } from '../src/manifest';
 
 const manifest = JSON.parse(readFileSync(join(import.meta.dir, '../components.json'), 'utf8')) as ApiManifest;
@@ -259,4 +259,13 @@ describe('catalogue and elements agree', () => {
     expect(made.every((el) => [...el.attrs.keys()].every((name) => !name.startsWith('on')))).toBe(true);
     expect(made.flatMap((el) => [...el.attrs.values()]).some((value) => /javascript:/i.test(value))).toBe(false);
   });
+});
+
+test('uiOf: the show_ui input without its { ui } wrapper; a block, a list or a component with a ui prop as they are', () => {
+  const list = [{ type: 'text', text: 'Hi' }];
+  expect(uiOf({ ui: list })).toBe(list);
+  expect(uiOf(list)).toBe(list);
+  const component = { type: 'card', ui: 'kept' };
+  expect(uiOf(component)).toBe(component);
+  expect(uiOf(null)).toBe(null);
 });

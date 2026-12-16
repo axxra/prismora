@@ -5,17 +5,19 @@
  * It uses only the DOM and the elements' own properties, methods and events, so the same file works in React, Vue,
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  */
+import type { PmResult } from '../../components/result';
+import type { PmInput } from '../../components/input';
 import type { LandingData } from './data';
+import { closestTarget, refs } from '../../utils/dom';
 
-type Field = HTMLElement & { value: string; error?: string; focus(): void };
 
 export function setup(root: HTMLElement, _data: LandingData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+  const ref = refs(root);
   const form = ref<HTMLFormElement>('signup');
-  const email = ref<Field>('email');
-  const done = ref<HTMLElement & { description?: string }>('done');
+  const email = ref<PmInput>('email');
+  const done = ref<PmResult>('done');
 
   /* ---- Sign-up: replace this with a request to your API ---- */
   form.addEventListener('submit', (e) => {
@@ -33,7 +35,7 @@ export function setup(root: HTMLElement, _data: LandingData): () => void {
   }, on);
   email.addEventListener('pm-input', () => { if (email.error) email.error = ''; }, on);
   root.addEventListener('click', (e) => {
-    if (!(e.target as Element).closest('[data-action="again"]')) return;
+    if (!closestTarget(e, '[data-action="again"]')) return;
     done.hidden = true;
     form.hidden = false;
     email.value = '';

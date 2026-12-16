@@ -7,16 +7,24 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * In a real store, Refresh asks your carrier's API and the delivery change is a request to your server.
  */
+import type { PmTimeline } from '../../components/timeline';
+import type { PmSwitch } from '../../components/switch';
+import type { PmSteps } from '../../components/steps';
+import type { PmRadioGroup } from '../../components/radio-group';
+import type { PmInput } from '../../components/input';
+import type { PmBadge } from '../../components/badge';
 import type { PmDialog } from '../../components/dialog';
 import { toast } from '../../toast';
+import { closestTarget, refs } from '../../utils/dom';
 import type { ScanEvent, TrackingData } from './data';
+import { optionOf } from '../../utils/collection';
 
-type Field = HTMLElement & { value: string; error?: string; focus(): void };
 
 export function setup(root: HTMLElement, data: TrackingData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => (root.querySelector<T>(`[data-ref="${name}"]`) ?? document.querySelector<T>(`[data-ref="${name}"]`))!;
+  // A top-layer dialog may be rendered outside the page root in an app: look in the document too.
+  const ref = <T extends Element = HTMLElement>(name: string) => (root.querySelector(`[data-ref="${name}"]`) ? refs(root)<T>(name) : refs(document)<T>(name));
   const region = ref('region');
   const queue: ScanEvent[] = [...data.upcoming];
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -25,13 +33,13 @@ export function setup(root: HTMLElement, data: TrackingData): () => void {
   const show = (scan: ScanEvent) => {
     const item = Object.assign(document.createElement('pm-timeline-item'), { heading: scan.heading, time: scan.time, datetime: scan.datetime, icon: scan.icon });
     item.textContent = scan.place;
-    ref('timeline').prepend(item);
+    ref<PmTimeline>('timeline').prepend(item);
     const done = scan.step === data.steps.length - 1;
-    (ref('steps') as HTMLElement & { current: number }).current = done ? data.steps.length : scan.step;
+    ref<PmSteps>('steps').current = done ? data.steps.length : scan.step;
     ref('map').setAttribute('aria-label', scan.map);
     ref('place').textContent = scan.place;
     ref('headline').textContent = done ? 'Delivered' : scan.step === 3 ? 'Out for delivery today' : data.headline;
-    Object.assign(ref('status'), done ? { tone: 'success', textContent: 'Delivered' } : { tone: 'info', textContent: scan.step === 3 ? 'Out for delivery' : data.status });
+    Object.assign(ref<PmBadge>('status'), done ? { tone: 'success', textContent: 'Delivered' } : { tone: 'info', textContent: scan.step === 3 ? 'Out for delivery' : data.status });
     if (done) for (const el of root.querySelectorAll<HTMLElement & { disabled: boolean }>('[data-action="change"], [data-ref="notify"]')) el.disabled = true;
   };
 
@@ -48,13 +56,13 @@ export function setup(root: HTMLElement, data: TrackingData): () => void {
   };
 
   /* ---- Text me when it is close ---- */
-  const notify = ref<HTMLElement & { checked: boolean }>('notify');
+  const notify = ref<PmSwitch>('notify');
   notify.addEventListener('pm-change', () => toast({ title: notify.checked ? 'We will text you when the van is 3 stops away' : 'No text messages for this order', id: 'notify' }), on);
 
   /* ---- Change the delivery: checked, then the details follow ---- */
   const dialog = ref<PmDialog>('change-dialog');
-  const choice = ref<Field>('choice');
-  const detail = ref<Field & { label: string; hidden: boolean; required: boolean }>('detail');
+  const choice = ref<PmRadioGroup>('choice');
+  const detail = ref<PmInput>('detail');
   const follow = () => {
     const kind = choice.value;
     detail.hidden = kind !== 'neighbour' && kind !== 'safe';
@@ -64,7 +72,7 @@ export function setup(root: HTMLElement, data: TrackingData): () => void {
   };
   choice.addEventListener('pm-change', follow, on);
   const save = () => {
-    const option = data.deliveries.find((d) => d.value === choice.value) ?? data.deliveries[0]!;
+    const option = optionOf(data.deliveries, choice.value);
     const note = detail.value.trim();
     if (!detail.hidden && note.length < 3) {
       detail.error = choice.value === 'neighbour' ? 'Say which neighbour, such as “14, Grace”.' : 'Describe the place, such as “behind the blue gate”.';
@@ -85,8 +93,8 @@ export function setup(root: HTMLElement, data: TrackingData): () => void {
     'save-change': save,
   };
   const onClick = (e: Event) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    if (button) actions[button.dataset['action']!]?.();
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    if (button) actions[button.dataset['action'] ?? '']?.();
   };
   root.addEventListener('click', onClick, on);
   if (!root.contains(dialog)) dialog.addEventListener('click', onClick, on);

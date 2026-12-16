@@ -13,6 +13,7 @@
     sticky?: boolean;
     storageKey?: string;
     live?: boolean;
+    transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
     surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
     radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -20,6 +21,10 @@
     motion?: 'none' | 'reduced' | 'full';
     elevation?: '0' | '1' | '2' | '3' | '4' | '5';
     onPmDismiss?: (event: CustomEvent<EventDetail<PmBanner, 'pm-dismiss'>>) => void;
+    onPmOpenStart?: (event: CustomEvent<EventDetail<PmBanner, 'pm-open-start'>>) => void;
+    onPmOpenEnd?: (event: CustomEvent<EventDetail<PmBanner, 'pm-open-end'>>) => void;
+    onPmCloseStart?: (event: CustomEvent<EventDetail<PmBanner, 'pm-close-start'>>) => void;
+    onPmCloseEnd?: (event: CustomEvent<EventDetail<PmBanner, 'pm-close-end'>>) => void;
     /** Snippet for the `icon` slot — Custom icon. */
     iconSlot?: Snippet;
     /** Snippet for the `actions` slot — Buttons after the message. */
@@ -28,8 +33,12 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmDismiss, iconSlot, actions, ...rest }: Props = $props();
+  let {  children, onPmDismiss, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, iconSlot, actions, ...rest }: Props = $props();
   const handlePmDismiss = (e: Event) => { onPmDismiss?.(e as CustomEvent); };
+  const handlePmOpenStart = (e: Event) => { onPmOpenStart?.(e as CustomEvent); };
+  const handlePmOpenEnd = (e: Event) => { onPmOpenEnd?.(e as CustomEvent); };
+  const handlePmCloseStart = (e: Event) => { onPmCloseStart?.(e as CustomEvent); };
+  const handlePmCloseEnd = (e: Event) => { onPmCloseEnd?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { storageKey: 'storage-key' };
   let element: HTMLElement | undefined = $state();
@@ -39,4 +48,8 @@
 
 <pm-banner bind:this={element} {...out.attrs}
   onpm-dismiss={handlePmDismiss}
+  onpm-open-start={handlePmOpenStart}
+  onpm-open-end={handlePmOpenEnd}
+  onpm-close-start={handlePmCloseStart}
+  onpm-close-end={handlePmCloseEnd}
 >{@render children?.()}{#if iconSlot}<div slot="icon" style="display: contents">{@render iconSlot()}</div>{/if}{#if actions}<div slot="actions" style="display: contents">{@render actions()}</div>{/if}</pm-banner>

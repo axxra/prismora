@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>Prismora control heights, tab alignment and code variants</title>
+  <link rel="stylesheet" href="/packages/elements/css/dist/prismora.css" />
+  <script type="module" src="/packages/elements/dist/prismora.standalone.js"></script>
+  <style>body { padding: 2rem; display: grid; gap: 1.5rem; } .row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }</style>
+</head>
+<body>
+  <main>
+    <h1>Control heights</h1>
+    <!-- One row per size: every control of that size, which must all be as tall as each other. Filled by the script
+         below from one list, so each size has the same controls. -->
+    <div id="rows"></div>
+    <!-- Tabs placed in their row by align, which must hold before the element is defined too. -->
+    <div id="aligned" style="inline-size: 40rem">
+      <pm-tabs align="center" label="Centred" variant="pills"><pm-tab>One</pm-tab><pm-tab>Two</pm-tab><pm-tab-panel>First</pm-tab-panel><pm-tab-panel>Second</pm-tab-panel></pm-tabs>
+      <pm-tabs align="end" label="At the end"><pm-tab>One</pm-tab><pm-tab>Two</pm-tab><pm-tab-panel>First</pm-tab-panel><pm-tab-panel>Second</pm-tab-panel></pm-tabs>
+      <pm-tabs align="stretch" label="Stretched"><pm-tab>One</pm-tab><pm-tab>Two</pm-tab><pm-tab-panel>First</pm-tab-panel><pm-tab-panel>Second</pm-tab-panel></pm-tabs>
+      <pm-tabs label="At the start"><pm-tab>One</pm-tab><pm-tab>Two</pm-tab><pm-tab-panel>First</pm-tab-panel><pm-tab-panel>Second</pm-tab-panel></pm-tabs>
+    </div>
+    <!-- Code blocks with versions of one snippet: before definition the first shows, or the reader's saved choice. -->
+    <div id="variants">
+      <pm-code-block label="app.tsx" sync="lang"><pre data-variant="TSX"><code>const a: number = 1</code></pre><pre data-variant="JSX"><code>const a = 1</code></pre><button slot="actions" type="button">Run</button></pm-code-block>
+      <pm-code-block label="install" sync="pm"><pre data-variant="npm"><code>npm i x</code></pre><pre data-variant="bun"><code>bun add x</code></pre></pm-code-block>
+    </div>
+    <header class="pm-site-header" id="header">
+      <a href="#" class="pm-site-brand">Brand</a>
+      <div class="pm-site-actions">
+        <button type="button" class="pm-search-trigger" aria-label="Search"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/></svg><span class="pm-search-trigger-text">Search docs</span><kbd class="pm-kbd">⌘K</kbd></button>
+        <pm-theme-switch></pm-theme-switch>
+        <a class="pm-button" data-variant="ghost" data-icon href="#" aria-label="GitHub"><svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg></a>
+        <pm-button variant="ghost" icon aria-label="Menu"><svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor"/></svg></pm-button>
+      </div>
+    </header>
+  </main>
+  <script type="module">
+    const icon = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg>';
+    const controls = (s) => [
+      ['pm-button', `<pm-button size="${s}">Save</pm-button>`],
+      ['pm-button icon', `<pm-button size="${s}" icon aria-label="Add">${icon}</pm-button>`],
+      ['.pm-button', `<button type="button" class="pm-button" data-size="${s}">Save</button>`],
+      ['.pm-button icon', `<a href="#" class="pm-button" data-icon data-variant="ghost" data-size="${s}" aria-label="Home">${icon}</a>`],
+      ['pm-segmented', `<pm-segmented size="${s}" label="View" hide-label value="a"><pm-segment value="a">List</pm-segment><pm-segment value="b">Grid</pm-segment></pm-segmented>`],
+      ['.pm-segmented', `<div class="pm-segmented" data-size="${s}" role="radiogroup" aria-label="View"><button type="button" class="pm-segment" role="radio" aria-checked="true">List</button><button type="button" class="pm-segment" role="radio" aria-checked="false">Grid</button></div>`],
+      ['pm-theme-switch', `<pm-theme-switch size="${s}"></pm-theme-switch>`],
+      ['pm-theme-switch labels', `<pm-theme-switch size="${s}" show-labels></pm-theme-switch>`],
+      ['pm-theme-switch toggle', `<pm-theme-switch size="${s}" variant="toggle"></pm-theme-switch>`],
+      ['pm-copy-button', `<pm-copy-button size="${s}" value="x"></pm-copy-button>`],
+      ['pm-input', `<pm-input size="${s}" label="Name" hide-label></pm-input>`],
+      ['.pm-input', `<input class="pm-input" data-size="${s}" aria-label="Name" style="inline-size: 8rem">`],
+      ['pm-select', `<pm-select size="${s}" label="Pick" hide-label value="a"><option value="a">Alpha</option></pm-select>`],
+      ['.pm-select', `<select class="pm-select" data-size="${s}" aria-label="Pick" style="inline-size: 8rem"><option>Alpha</option></select>`],
+      ['pm-combobox', `<pm-combobox size="${s}" label="Pick" hide-label options='["Alpha"]' value="Alpha" style="inline-size: 8rem"></pm-combobox>`],
+      ['.pm-search-trigger', `<button type="button" class="pm-search-trigger" data-size="${s}">${icon}<span class="pm-search-trigger-text">Search</span><kbd class="pm-kbd">⌘K</kbd></button>`],
+      ['.pm-toggle', `<button type="button" class="pm-toggle" data-size="${s}" aria-pressed="false">Bold</button>`],
+    ];
+    const rows = document.getElementById('rows');
+    for (const s of ['sm', 'md', 'lg']) {
+      const row = document.createElement('div');
+      row.className = 'row'; row.dataset.size = s;
+      row.innerHTML = controls(s).map(([name, html]) => `<span data-control="${name}" style="display: contents">${html}</span>`).join('');
+      rows.append(row);
+    }
+  </script>
+</body>
+</html>

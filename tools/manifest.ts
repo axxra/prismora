@@ -6,7 +6,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import ts from 'typescript';
-import { camelCase } from '../packages/elements/src/attribute-properties';
+import { camelCase } from '../packages/elements/src/utils/names';
 import type { ApiAttribute, ApiComponent, ApiEvent, ApiManifest, ApiMember } from '../packages/elements/src/manifest';
 export type { ApiAttribute, ApiComponent };
 
@@ -83,6 +83,14 @@ function split(text: string, separator: string): string[] {
   return out.map((p) => p.trim()).filter(Boolean);
 }
 
+/** The strings of the constant list a `(typeof NAME)[number]` type names, declared in `file` as `const NAME = [...] as const`. */
+function listed(type: string, file: string, where: string): string[] {
+  const name = /\(typeof\s+(\w+)\)/.exec(type)?.[1] ?? '';
+  const list = new RegExp(`^(?:export\\s+)?const\\s+${name}\\s*=\\s*\\[([^\\]]*)\\]\\s*as\\s+const`, 'm').exec(source(file));
+  if (!list) throw new Error(`${where}: ${type} names no \`const ${name} = [...] as const\` in ${file}.`);
+  return [...(list[1] ?? '').matchAll(/'([^']*)'/g)].map((m) => m[1] ?? '');
+}
+
 /** Object types of the platform (and Lit) that need no declaration in the package. */
 const BUILT_IN = /^(Date|File|Blob|URL|RegExp|Map|Set|Node|Element|HTML\w*Element|TemplateResult)$/;
 
@@ -98,6 +106,8 @@ function resolveType(text = 'string', file = BASE, where = text): Resolved {
     // A field name of a type parameter (`keyof R & string`, the row key of a generic table): text in HTML, and in the
     // wrappers the element's own type, so a name that is not a field of the app's row type does not compile.
     else if (/^keyof\s+[A-Z]\w*(\s*&\s*string)?$/.test(p)) return { type: 'string', tsType: parts.join(' | ') };
+    // The items of a constant list (`(typeof SIZES)[number]`, with `const SIZES = ['xs', …] as const`): its strings.
+    else if (/^\(typeof\s+\w+\)\[number\]$/.test(p)) for (const v of listed(p, file, where)) values.add(v);
     // Arrays, records, object literals and generic types are set as properties (or JSON in the attribute).
     else if (/\[\]$|^\{|^\(|^[A-Z]\w*<.*>$/.test(p) || BUILT_IN.test(p)) return { type: 'json', tsType: parts.join(' | ') };
     else if (/^[A-Z]\w*$/.test(p)) {
@@ -207,7 +217,7 @@ function eventMap(name: string, file: string): Map<string, string> | undefined {
 }
 
 /** Every class the analyzer saw: its module and the class it extends. */
-const classes = new Map<string, { file: string; superclass?: string }>(cem.modules.flatMap((m: { path: string; declarations?: { kind: string; name: string; superclass?: { name: string } }[] }) =>
+const classes = new Map<string, { file: string; superclass?: string | undefined }>(cem.modules.flatMap((m: { path: string; declarations?: { kind: string; name: string; superclass?: { name: string } }[] }) =>
   (m.declarations ?? []).filter((d) => d.kind === 'class').map((d) => [d.name, { file: m.path, superclass: d.superclass?.name }] as const)));
 /** The event map of a class: `<ClassName>Events` in its module, or else the map of the class it extends (`PmDrawer` fires what `PmDialog` fires). */
 function eventsOf(className: string): { name: string; file: string; map: Map<string, string> } | undefined {
@@ -346,14 +356,14 @@ for (const mod of cem.modules) {
       ...(generic.length ? { typeParameters: generic } : {}),
       module: `@prismora/elements/${file.replace(/^src\/components\//, '').replace(/\.ts$/, '')}`,
       description,
-      formAssociated: (d.members ?? []).some((m: { name: string; static?: boolean }) => m.name === 'formAssociated' && m.static),
+      formAssociated: (d.members ?? []).some((m: { name: string; static?: boolean | undefined }) => m.name === 'formAssociated' && m.static),
       attributes,
       properties,
       events,
-      slots: (d.slots ?? []).map((s: { name: string; description?: string }) => ({ name: s.name, description: s.description })),
-      parts: (d.cssParts ?? []).map((p: { name: string; description?: string }) => ({ name: p.name, description: p.description })),
+      slots: (d.slots ?? []).map((s: { name: string; description?: string | undefined }) => ({ name: s.name, description: s.description })),
+      parts: (d.cssParts ?? []).map((p: { name: string; description?: string | undefined }) => ({ name: p.name, description: p.description })),
       methods: (d.members ?? [])
-        .filter((m: { kind: string; privacy?: string; name: string; static?: boolean }) => m.kind === 'method' && !m.privacy && !m.static && !m.name.startsWith('#') && !['render', 'connectedCallback', 'disconnectedCallback', 'attributeChangedCallback', 'formResetCallback', 'formStateRestoreCallback', 'formDisabledCallback'].includes(m.name))
+        .filter((m: { kind: string; privacy?: string | undefined; name: string; static?: boolean | undefined }) => m.kind === 'method' && !m.privacy && !m.static && !m.name.startsWith('#') && !['render', 'connectedCallback', 'disconnectedCallback', 'attributeChangedCallback', 'formResetCallback', 'formStateRestoreCallback', 'formDisabledCallback'].includes(m.name))
         .map((m: { name: string }) => m.name),
       // An element that fires what its base class does (pm-switch, pm-drawer) lists the map it inherits.
       types: [...new Set([...exportedTypes(file), ...(events.length && typed && typed.file !== file ? [typed.name] : []), ...dataTypes.flatMap((t) => importedTypes(t, file))])],
@@ -383,5 +393,43 @@ const out: ApiManifest = {
   components,
 };
 writeFileSync(join(pkg, 'components.json'), `${JSON.stringify(out, null, 2)}\n`);
+
+/*
+ * The theme's per-element defaults (`components` of a theme config), typed from the elements themselves: an element
+ * takes defaults when its class names itself (`static componentName = 'button'`), for its design-context attributes
+ * and for each prop in its `themed` list or read with `defaultFor('…')`. Values are the attribute's own values. So a prop an element does
+ * not read from the theme, or a value it does not take, is a type error in the config.
+ */
+const defaultsOf: string[] = [];
+const valueType = (a: ApiAttribute) => (a.values?.length ? a.values.map((v) => `'${v}'`).join(' | ') : a.type === 'number' ? 'number | string' : 'string');
+for (const c of components) {
+  const file = join('src/components', `${c.module.replace('@prismora/elements/', '')}.ts`);
+  if (!existsSync(join(pkg, file))) continue;
+  const all = source(file);
+  // The element's own class body: a module may hold several elements (an accordion and its items).
+  const start = all.search(new RegExp(`class ${c.className}\\b`));
+  if (start < 0) continue;
+  const next = all.slice(start + 1).search(/\n(?:export )?class /);
+  const text = next < 0 ? all.slice(start) : all.slice(start, start + 1 + next);
+  const name = /static (?:override )?componentName = '([a-z-]+)'/.exec(text)?.[1];
+  if (!name) continue;
+  // The props it reads from the theme: its `themed` list (mirrored to data-*), and any it reads itself.
+  const themed = /static (?:override )?themed = \[([^\]]*)\]/.exec(text)?.[1] ?? '';
+  const read = new Set([...text.matchAll(/defaultFor\('([a-zA-Z]+)'\)/g), ...themed.matchAll(/'([a-zA-Z]+)'/g)].map((m) => m[1]!));
+  const props = c.attributes.filter((a) => a.context || read.has(a.property));
+  if (!props.length) continue;
+  if (defaultsOf.some((d) => d.includes(`'${name}'?:`))) throw new Error(`Two elements take theme defaults as '${name}': give each its own componentName`);
+  defaultsOf.push(`  /** <${c.tag}> */\n  '${name}'?: { ${props.map((a) => `${a.property}?: ${valueType(a)} | undefined`).join('; ')} } | undefined;`);
+}
+writeFileSync(join(pkg, 'src/theme/component-defaults.ts'), `// Generated by tools/manifest.ts from the elements' attributes and their \`defaultFor\` reads — do not edit.
+
+/**
+ * Default props per element in a theme config: \`{ button: { variant: 'soft' } }\`. Only what an element reads from
+ * the theme. A type, not an interface, so a tool that offers every element's props by name can read it as a record.
+ */
+export type ComponentDefaults = {
+${defaultsOf.join('\n')}
+};
+`);
 console.log(`manifest: ${components.length} components → packages/elements/components.json`);
 if (managed.length) console.log(`manifest: set by the parent element, so not offered as properties: ${managed.join(', ')}`);

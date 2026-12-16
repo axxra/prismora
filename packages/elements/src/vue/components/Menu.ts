@@ -10,6 +10,7 @@ export const Menu = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   props: {
     mobile: { type: Boolean as PropType<boolean>, default: undefined },
+    transition: { type: String as PropType<'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'>, default: undefined },
     tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
     surface: { type: String as PropType<'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic'>, default: undefined },
     radius: { type: String as PropType<'none' | 'sharp' | 'rounded' | 'soft' | 'pill'>, default: undefined },
@@ -17,13 +18,21 @@ export const Menu = /* @__PURE__ */ defineComponent({
     motion: { type: String as PropType<'none' | 'reduced' | 'full'>, default: undefined },
     elevation: { type: String as PropType<'0' | '1' | '2' | '3' | '4' | '5'>, default: undefined },
   },
-  emits: ['pm-select'] as unknown as {
+  emits: ['pm-open-start', 'pm-open-end', 'pm-close-start', 'pm-close-end', 'pm-select'] as unknown as {
+    'pm-open-start': (event: CustomEvent<EventDetail<PmMenu, 'pm-open-start'>>) => true;
+    'pm-open-end': (event: CustomEvent<EventDetail<PmMenu, 'pm-open-end'>>) => true;
+    'pm-close-start': (event: CustomEvent<EventDetail<PmMenu, 'pm-close-start'>>) => true;
+    'pm-close-end': (event: CustomEvent<EventDetail<PmMenu, 'pm-close-end'>>) => true;
     'pm-select': (event: CustomEvent<EventDetail<PmMenu, 'pm-select'>>) => true;
   },
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs };
       for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[k] = (v as unknown) === false && k !== 'mobile' ? undefined : v;
+      p['onPm-open-start'] = (ev: CustomEvent<EventDetail<PmMenu, 'pm-open-start'>>) => { emit('pm-open-start', ev); };
+      p['onPm-open-end'] = (ev: CustomEvent<EventDetail<PmMenu, 'pm-open-end'>>) => { emit('pm-open-end', ev); };
+      p['onPm-close-start'] = (ev: CustomEvent<EventDetail<PmMenu, 'pm-close-start'>>) => { emit('pm-close-start', ev); };
+      p['onPm-close-end'] = (ev: CustomEvent<EventDetail<PmMenu, 'pm-close-end'>>) => { emit('pm-close-end', ev); };
       p['onPm-select'] = (ev: CustomEvent<EventDetail<PmMenu, 'pm-select'>>) => { emit('pm-select', ev); };
       return h('pm-menu', p, slots.default?.());
     };

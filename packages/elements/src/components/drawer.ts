@@ -2,6 +2,7 @@ import { type PropertyDeclarations } from 'lit';
 import { defineElement } from '../base';
 import { deprecated } from '../deprecate';
 import { PmDialog } from './dialog';
+import { transitionSheet } from '../transition-sheet';
 import drawerCss from '../styles/drawer';
 
 /**
@@ -21,7 +22,7 @@ import drawerCss from '../styles/drawer';
  * @example <pm-drawer heading="Filters" side="end">…</pm-drawer>
  */
 export class PmDrawer extends PmDialog {
-  static override styles = [...PmDialog.styles, drawerCss];
+  static override styles = [...PmDialog.styles, transitionSheet, drawerCss];
   static override componentName = 'drawer';
   static override properties: PropertyDeclarations = { side: { reflect: true } };
   /** Edge the drawer slides in from: `start`, `end` (default), `top`, or `bottom` (a bottom sheet). */
@@ -44,6 +45,11 @@ export class PmDrawer extends PmDialog {
   get #phone() { return this._compact ? this.mobileVariant ?? 'sheet' : undefined; }
   protected override get sheet() { return this.side === 'bottom' || this.#phone === 'sheet'; }
   protected override get edge() { return this.#phone === 'sheet' ? 'bottom' : this.side === 'end' ? undefined : this.side; }
+  protected override get roleTransition() {
+    if (this.sheet) return 'slide-up' as const;
+    if (this.#phone === 'center') return 'scale' as const;
+    return this.side === 'start' ? 'slide-start' as const : this.side === 'top' ? 'slide-down' as const : 'slide-end' as const;
+  }
   /** `mobile-variant="center"` on a phone draws it as a dialog. */
   protected override get cls() { return this.#phone === 'center' ? 'pm-dialog' : 'pm-drawer'; }
 }

@@ -12,6 +12,8 @@ export interface TreeSelectProps extends Omit<React.HTMLAttributes<HTMLElement>,
 sets `value` (joined with commas); read `values` when an option's value can hold a comma. The
 `values='["a","b"]'` attribute of 0.2.0 still works; prefer `value="a,b"`. */
   values?: string;
+  /** How its popup opens and closes: the `transition` attribute. */
+  transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** Nested options: `{ value, label, children? }`. Values must be unique across all levels. */
   options?: NonNullable<PmTreeSelect['options']>;
   /** The chosen value; with `multiple`, the ticked items (the ones without children) joined with commas. */

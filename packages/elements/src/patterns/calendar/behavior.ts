@@ -6,25 +6,35 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * Moving an event is done in its dialog (date and times), which works from the keyboard and on touch screens alike.
  */
+import type { PmTimePicker } from '../../components/time-picker';
+import type { PmSwitch } from '../../components/switch';
+import type { PmSelect } from '../../components/select';
+import type { PmList } from '../../components/list';
+import type { PmInput } from '../../components/input';
+import type { PmDatePicker } from '../../components/date-picker';
+import type { PmCheckboxGroup } from '../../components/checkbox-group';
+import type { PmButton } from '../../components/button';
 import type { PmDialog } from '../../components/dialog';
 import type { PmScheduler } from '../../components/scheduler';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
+import { downloadFile } from '../../utils/download';
 import { type CalendarData, type CalendarEvent, upcoming, when } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
+import { closestTarget, refs } from '../../utils/dom';
+import { isRecord } from '../../utils/validate';
 
-type Field = HTMLElement & { value: string; error?: string };
 
 export function setup(root: HTMLElement, data: CalendarData): () => void {
   // The shell around the page: workspace switcher and command palette.
   const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = Field>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+  const ref = refs(root);
   const scheduler = ref<PmScheduler>('scheduler');
   const region = ref<HTMLElement>('region');
   const dialog = ref<PmDialog>('event-dialog');
-  const allDay = ref<HTMLElement & { checked: boolean }>('ev-all-day');
+  const allDay = ref<PmSwitch>('ev-all-day');
   const tones = new Map(data.calendars.map((c) => [c.value, c.tone]));
   let events: CalendarEvent[] = data.events.map((e) => ({ ...e }));
   let shown = new Set(data.shown.split(',').filter(Boolean));
@@ -38,11 +48,11 @@ export function setup(root: HTMLElement, data: CalendarData): () => void {
     scheduler.events = visible;
     const items = upcoming(visible, data.date).map((e) =>
       Object.assign(document.createElement('pm-list-item'), { interactive: true, heading: e.title, description: when(e), iconStart: 'clock', value: e.id }));
-    ref<HTMLElement>('upcoming').replaceChildren(...items);
+    ref<PmList>('upcoming').replaceChildren(...items);
     ref<HTMLElement>('upcoming-none').hidden = items.length > 0;
     if (region.dataset['state'] !== 'loading' && region.dataset['state'] !== 'error') region.dataset['state'] = shown.size ? 'ready' : 'empty';
   };
-  ref('calendars').addEventListener('pm-change', (e) => { shown = new Set((e as CustomEvent<{ values: string[] }>).detail.values); render(); }, on);
+  ref<PmCheckboxGroup>('calendars').addEventListener('pm-change', (e) => { shown = new Set(e.detail.values); render(); }, on);
 
   /* ---- The event dialog: one form for a new event and for an existing one ---- */
   // The pickers are hidden, not their row: a layout class's display wins over the hidden attribute.
@@ -55,32 +65,32 @@ export function setup(root: HTMLElement, data: CalendarData): () => void {
     const end = String(event.end);
     const fields: [string, string][] = [['ev-title', event.title ?? ''], ['ev-calendar', event.calendar ?? 'team'], ['ev-date', start.slice(0, 10)],
       ['ev-start', event.allDay ? '09:00' : start.slice(11, 16)], ['ev-end', event.allDay ? '10:00' : end.slice(11, 16)], ['ev-where', event.where ?? '']];
-    for (const [name, value] of fields) { const f = ref(name); f.value = value; f.error = ''; }
+    for (const [name, value] of fields) { const f = ref<PmInput | PmSelect | PmDatePicker | PmTimePicker>(name); f.value = value; f.error = ''; }
     allDay.checked = !!event.allDay;
     times();
-    ref<HTMLElement>('ev-delete').hidden = !editing;
+    ref<PmButton>('ev-delete').hidden = !editing;
     dialog.show();
   };
   const day = () => scheduler.date ?? data.date;
-  scheduler.addEventListener('pm-slot-click', (e) => open((e as CustomEvent<{ start: string; end: string }>).detail), on);
-  scheduler.addEventListener('pm-event-click', (e) => { const id = (e as CustomEvent<{ event: CalendarEvent }>).detail.event.id; const ev = events.find((x) => x.id === id); if (ev) open({ ...ev, start: String(ev.start), end: String(ev.end) }); }, on);
-  ref('upcoming').addEventListener('pm-select', (e) => {
-    const ev = events.find((x) => x.id === (e as CustomEvent<{ value?: string }>).detail.value);
+  scheduler.addEventListener('pm-slot-click', (e) => open(e.detail), on);
+  scheduler.addEventListener('pm-event-click', (e) => { const id = e.detail.event.id; const ev = events.find((x) => x.id === id); if (ev) open({ ...ev, start: String(ev.start), end: String(ev.end) }); }, on);
+  ref<PmList>('upcoming').addEventListener('pm-select', (e) => {
+    const ev = events.find((x) => x.id === (e instanceof CustomEvent && isRecord(e.detail) && typeof e.detail['value'] === 'string' ? e.detail['value'] : undefined));
     if (!ev) return;
     scheduler.date = String(ev.start).slice(0, 10);
     open({ ...ev, start: String(ev.start), end: String(ev.end) });
   }, on);
 
   const save = () => {
-    const title = ref('ev-title').value.trim();
-    const date = ref('ev-date').value;
-    const [start, end] = [ref('ev-start').value, ref('ev-end').value];
-    ref('ev-title').error = title ? '' : 'Give the event a title.';
-    ref('ev-date').error = date ? '' : 'Choose a day.';
-    ref('ev-end').error = allDay.checked || !start || !end || end > start ? '' : 'The event must end after it starts.';
-    if (!title || !date || ref('ev-end').error) return;
-    const calendar = ref('ev-calendar').value || 'team';
-    const where = ref('ev-where').value.trim();
+    const title = ref<PmInput>('ev-title').value.trim();
+    const date = ref<PmDatePicker>('ev-date').value;
+    const [start, end] = [ref<PmTimePicker>('ev-start').value, ref<PmTimePicker>('ev-end').value];
+    ref<PmInput>('ev-title').error = title ? '' : 'Give the event a title.';
+    ref<PmDatePicker>('ev-date').error = date ? '' : 'Choose a day.';
+    ref<PmTimePicker>('ev-end').error = allDay.checked || !start || !end || end > start ? '' : 'The event must end after it starts.';
+    if (!title || !date || ref<PmTimePicker>('ev-end').error) return;
+    const calendar = ref<PmSelect>('ev-calendar').value || 'team';
+    const where = ref<PmInput>('ev-where').value.trim();
     const event: CalendarEvent = {
       id: editing?.id ?? `n${next++}`, title, calendar, tone: tones.get(calendar) ?? 'accent',
       start: allDay.checked ? `${date}T00:00` : `${date}T${start}`, end: allDay.checked ? `${date}T23:59` : `${date}T${end}`,
@@ -89,7 +99,7 @@ export function setup(root: HTMLElement, data: CalendarData): () => void {
     const moved = editing && String(editing.start) !== event.start;
     events = editing ? events.map((e) => (e.id === event.id ? event : e)) : [...events, event];
     shown.add(calendar);
-    ref('calendars').value = [...shown].join(',');
+    ref<PmCheckboxGroup>('calendars').value = [...shown].join(',');
     scheduler.date = date;
     void dialog.close();
     render();
@@ -109,11 +119,7 @@ export function setup(root: HTMLElement, data: CalendarData): () => void {
     const stamp = (iso: string) => iso.replace(/[-:]/g, '').slice(0, 13).padEnd(13, '0').concat('00');
     const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lumen//Calendar//EN', ...events.filter((e) => shown.has(e.calendar)).flatMap((e) => [
       'BEGIN:VEVENT', `UID:${e.id}@lumen.example`, `SUMMARY:${e.title}`, `DTSTART:${stamp(String(e.start))}`, `DTEND:${stamp(String(e.end))}`, ...(e.where ? [`LOCATION:${e.where}`] : []), 'END:VEVENT']), 'END:VCALENDAR'];
-    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/calendar' })), download: 'calendar.ics' });
-    link.click();
-    // Kept for a minute: Firefox reads a download's blob after the click returns (late on a busy machine), and a
-    // URL revoked before then fails the download with an InvalidStateError.
-    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+    downloadFile('calendar.ics', lines.join('\r\n'), 'text/calendar');
   };
 
   /* ---- Buttons ---- */
@@ -131,13 +137,13 @@ export function setup(root: HTMLElement, data: CalendarData): () => void {
       render();
       toast({ title: `${event.title} deleted` });
     },
-    'show-all': () => { shown = new Set(data.calendars.map((c) => c.value)); ref('calendars').value = [...shown].join(','); render(); },
+    'show-all': () => { shown = new Set(data.calendars.map((c) => c.value)); ref<PmCheckboxGroup>('calendars').value = [...shown].join(','); render(); },
     refresh,
     export: exportIcs,
   };
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    const run = button && actions[button.dataset['action']!];
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    const run = button && actions[button.dataset['action'] ?? ''];
     if (run) void run();
   }, on);
 

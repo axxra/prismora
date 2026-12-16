@@ -28,13 +28,13 @@ export class PmCheckboxGroup extends PmChoiceGroup<PmCheckboxGroupEvents> {
   static override properties: PropertyDeclarations = { orientation: { reflect: true }, variant: { reflect: true }, min: { type: Number }, max: { type: Number } };
   declare orientation: 'vertical' | 'horizontal';
   /** list (default) or card. */
-  declare variant?: 'list' | 'card';
+  declare variant?: 'list' | 'card' | undefined;
   /** Fewest options that must be chosen. */
-  declare min?: number;
+  declare min?: number | undefined;
   /** Most options that can be chosen; the rest are disabled once reached. */
-  declare max?: number;
+  declare max?: number | undefined;
   #items: { value: string; label: string; description: string; disabled: boolean }[] = [];
-  #observer?: MutationObserver;
+  #observer?: MutationObserver | undefined;
 
   constructor() { super(); this.orientation = 'vertical'; }
 

@@ -39,7 +39,21 @@ const BUDGETS: [file: string, kb: number][] = [
   // 13.22 KB on 0.8.0, 13.65 with them.
   // +0.1 (Unreleased): pm-tabs before it is defined, its tabs in a row and every panel shown (reset.css). Measured:
   // 13.65 KB before, 13.76 with it.
-  ['packages/elements/css/dist/foundation.css', 13.8], // +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
+  // +1.5 (Unreleased): the site and docs patterns (sections, split, points, features, steps, logos, stats, hero,
+  // announcement, shell command, facts, docs layout, pager, table of contents) +0.5; corners, space, type, icons and
+  // motion as parameters that every part reads by role +0.5; the motion vocabulary (state, press, enter, indicator,
+  // expand) +0.7; the transition choices moved to their own sheet (components/transition.css), so they are not here.
+  // Then the focus ring as a parameter (its width and gap, one rule) and the page-level helpers moved here from the
+  // utilities every element carries. Measured: 13.77 KB before, 15.34 with them.
+  // +0.3 (Unreleased): the keyframes more than one sheet uses (spin, the page change's) live in motion.css, part of the
+  // foundation, so a page with only the foundation animates. Measured: 15.5 KB.
+  // +0.2 (Unreleased): commands as code blocks, choice cards with panels, illustrated card media, the section
+  // rhythm, Shiki's CSS-variables theme, list resets on grids and code above a card's link. Measured: 15.53 KB on
+  // af7da4b5 (already over the old budget), 15.63 with them.
+  // +0.7 (Unreleased): the theme's current-item mark and quiet tone (written once for every tone), the ring room,
+  // touch-size links and chip rows, the script focus rule, a heading link that stays in its column and the theme
+  // switch and segmented stand-ins at their touch size. Measured: 16.37 KB with them.
+  ['packages/elements/css/dist/foundation.css', 16.4], // -0.2 (Unreleased): Lightning CSS minifies what ships. +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
   // +0.4 KB (0.2.0): style controls. Shadows, glass, gradient and neumorphic surfaces are no longer fixed values: each
   // is worked out from the light direction, shadow depth, softness, strength and colour, and the surface's own
   // controls (packages/elements/src/theme/controls.ts), and worked out again wherever a surface is set.
@@ -51,7 +65,14 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.1 (0.2.1): --pm-sf-modal-shadow, so a dialog or sheet keeps a lit rim on neumorphic instead of a glow.
   // +0.2 (0.5.0): layout width, gutter, section-space and root-size tokens (fluid sizes for large screens).
   // +0.1 (0.6.0): --pm-sf-reach and --pm-sf-raise-reach (how far shadows reach), so toolbars and grids of cards keep room for them.
-  ['packages/elements/css/dist/theme.css', 7.0],
+  // +0.8 (Unreleased): the parameters (corner roles, spacing and type scales, icon sizes, heading weight and tracking,
+  // code size) +0.5 and the motion parameters and their tokens (duration scale, spring, the vocabulary's transitions)
+  // +0.3, and the root's tone, which elements read from the document now that their own sheets no longer declare it
+  // +0.1. Measured: 6.97 KB before, 7.88 with them.
+  // +0.4 (Unreleased): the current-item mark (`currentMark`: its switches at the root and in each data-current-mark
+  // scope, what is worked out from them once), the strong border width, the ring room and inset, the named loop speeds
+  // and the quiet tone. Measured: 8.25 KB with them.
+  ['packages/elements/css/dist/theme.css', 8.3],
   // + indicator, tab/nav counts, list swipe actions, pull to refresh, server-data loading/error states ≈ 1.1 KB CSS;
   // + remote data (combobox, command, data table, select, tree), indicator, pull to refresh, swipe ≈ 6.7 KB JS.
   // +4.5 KB (2026-12): chart, sparkline, meter, description list, banner, image, chat, form summary, choice cards and page helpers.
@@ -117,7 +138,27 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.1 (Unreleased): a pm-command item's description, a muted line or two under its label. Measured: 45.38 KB
   // before, 45.46 with it.
   // +0.1 (Unreleased): pm-tabs before it is defined, as foundation.css above. Measured: 45.46 KB before, 45.56 with it.
-  ['packages/elements/css/dist/prismora.css', 45.6],
+  // +6.7 (Unreleased): the site and docs patterns +3.1 (with the code block's own sheet, the score rings and the page
+  // progress bar), the parameters +0.9, the motion vocabulary in every element's sheet +1.1, the transitions (the
+  // choices, each overlay's open and closed states, regions, page changes) +1.5, then points of any column count,
+  // grids that scroll sideways on a narrow screen, a scope's own text settings and a footer that stays whole +0.1.
+  // Then the recipes layer (the focus ring's roles written once, with the list of what joins each) in place of the
+  // copies in 49 sheets +0.5. Measured: 45.57 KB before, 52.79 with them.
+  // The page shell, page changes, the busy state, the docs article's rhythm, the empty table header and the xs art
+  // tile came in at +0.4 (Unreleased); Lightning CSS minifying what ships took 0.4 off. Measured: 52.70 KB.
+  // +0.6 (Unreleased): pm-toc's and pm-nav-filter's rules (the contents' indicator and disclosure, the filter's field,
+  // count and sticky place in a docs navigation), the combobox's link options before definition and the shared keyframes
+  // moved to the foundation. Measured: 53.4 KB.
+  // +0.6 (Unreleased): commands as code blocks, choice cards with panels, illustrated card media, the section
+  // rhythm, Shiki's CSS-variables theme, list resets on grids and code above a card's link. Measured: 53.50 KB on
+  // af7da4b5 (already over the old budget), 53.96 with them.
+  // +0.1 (Unreleased): the larger shared section space after a small section, no fieldset frame on a choice grid and
+  // card media shown whole (data-fit="contain"). Measured: 53.96 KB before, 54.04 with them.
+  // +1.9 (Unreleased): every element on the theme's corner roles, border widths, type scale, spacing and motion tokens (calc() of tokens where literals were), the current-item mark (`currentMark`), focus-ring room in boxes that clip, 44 px touch targets, fields on one box, the quiet tone of ghost buttons and the page-chrome stand-ins. Measured: 55.98 KB with them.
+  // +0.1 (Unreleased): current-item bars drawn straight as their own line on lists, trees and the tab bar, the code
+  // block's actions kept together, a segment's press reaching over the well's inset and a gap between wrapped rows, an
+  // avatar its own size with its status dot. Measured: 56.08 KB with them.
+  ['packages/elements/css/dist/prismora.css', 56.1],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -155,7 +196,18 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.1 (2026-12-12): the same field, pin, rating, transfer and calendar rules as prismora.css above. Measured: 38.02
   // KB before, 38.07 with them.
   // +0.1 (Unreleased): the same command item description as prismora.css above. Measured: 38.09 KB before, 38.16 with it.
-  ['packages/elements/css/dist/core.css', 38.2],
+  // +6.5 (Unreleased): as prismora.css above, without the theme. Measured: 38.24 KB before, 44.65 now.
+  // +0.6 (Unreleased): the same contents, page filter and link option rules as prismora.css above. Measured: 45.3 KB.
+  // +0.1 (Unreleased): the code block's bar a step off its background, with its muted labels a step stronger for AA
+  // contrast on it. Measured: 45.3 KB before, 45.36 with it.
+  // +0.5 (Unreleased): commands as code blocks, choice cards with panels, illustrated card media, the section
+  // rhythm, Shiki's CSS-variables theme, list resets on grids and code above a card's link. Measured: 45.43 KB on
+  // af7da4b5 (already over the old budget), 45.87 with them.
+  // +0.1 (Unreleased): the larger shared section space after a small section, no fieldset frame on a choice grid and
+  // card media shown whole (data-fit="contain"). Measured: 45.87 KB before, 45.95 with them.
+  // +1.6 (Unreleased): the same as prismora.css above. Measured: 47.58 KB with them.
+  // +0.1 (Unreleased): the same as prismora.css above. Measured: 47.68 KB with them.
+  ['packages/elements/css/dist/core.css', 47.7],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/elements/css/dist/utilities.css', 3.1],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
@@ -232,7 +284,32 @@ const BUDGETS: [file: string, kb: number][] = [
   // a link (0.04).
   // +0.3 (Unreleased): pm-code-block showing a <pre> highlighted elsewhere as it is (slotted, with its styles for the
   // block, Wrap and max-lines). Measured: 244.64 KB before, 244.90 with it.
-  ['packages/elements/dist/prismora.standalone.js', 244.9],
+  // +10.9 (Unreleased): the site and docs patterns and the code block's variants +3.3, the parameters +1.1, the motion
+  // vocabulary +2.2, transitions (src/transition.ts, the lifecycle events of every element that opens and closes, the
+  // transition sheet carried by each of them, page changes) +4.3. Measured: 244.90 KB before, 255.76 with them.
+  // +3.1 (Unreleased): two elements, pm-toc (the section being read, a disclosure below a width) and pm-nav-filter
+  // (narrows a navigation as you type, with its count and keys), and the combobox's link options. Measured: 258.9 KB.
+  // +0.4 (Unreleased): controls inside pm-tree items (their clicks and keys), its label slot and data-reveal actions,
+  // pm-menu skipping hidden entries, pm-context-menu's long-press click and kept focus, and the code block's bar.
+  // Measured: 258.9 KB before, 259.31 with them.
+  // +0.8 (Unreleased): commands as code blocks, choice cards with panels, illustrated card media, the section
+  // rhythm, Shiki's CSS-variables theme, list resets on grids and code above a card's link. Measured: 259.42 KB on
+  // af7da4b5 (already over the old budget), 260.02 with them.
+  // +0.3 (Unreleased): tabs and segmented controls draw the chosen item's own mark and the indicator only while the
+  // choice slides (the page looks as served in every engine), the indicator sized in fractions of a pixel, and the
+  // pressed-in toc toggle and illustrated card media on neumorphic. Measured: 260.02 KB before, 260.37 with them.
+  // +2.1 (Unreleased): the same CSS as prismora.css above in the element sheets, theme defaults reflected to
+  // data-<prop> (PmElement.themed), the input modality behind the ring of a script's focus and followNavigation().
+  // Measured: 262.43 KB with them.
+  // +0.1 (Unreleased): the same CSS as prismora.css above in the element sheets, steps and the month calendar choosing
+  // their layout before the first paint, and the theme keeping the preferences a page was written with. Measured: 262.58 KB.
+  ['packages/elements/dist/prismora.standalone.js', 262.6],
+  // The theme controller without a bundler (dist/theme/browser.js): what a page that saves a visitor's choices loads.
+  // -0.3 (Unreleased): it reads the parameters' numbers (theme/params.ts), not their labels and descriptions.
+  // Measured: 4.01 KB before, 3.73 after.
+  // +0.1 (Unreleased): the preferences a page was written with (<html data-motion>, …) are kept, and come back on a
+  // reset. Measured: 3.91 KB.
+  ['packages/elements/dist/theme/browser.js', 3.9],
 ];
 
 describe('size budgets (gzip KB)', () => {

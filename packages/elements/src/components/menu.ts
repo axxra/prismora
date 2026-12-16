@@ -1,13 +1,15 @@
 import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
 import { byId, invokerOf } from '../id-ref';
 import { fallbackPosition } from '../position';
+import { transitionSheet } from '../transition-sheet';
 import overlayCss from '../styles/overlay';
 import popoverCss from '../styles/popover';
 import sheetCss from '../styles/sheet';
 import { enableSheetDrag, isCompact } from '../sheet';
 import { attributeProperties, type AttributeProps, INHERITED } from '../attribute-properties';
+import { TRANSITIONS, followPopover, type TransitionEvents } from '../transition';
 
-export interface PmMenuEvents { 'pm-select': { item: HTMLElement; checked?: boolean } }
+export interface PmMenuEvents extends TransitionEvents { 'pm-select': { item: HTMLElement; checked?: boolean | undefined } }
 
 /**
  * Menu (role="menu") opened from a button with `popovertarget`. Arrow keys, Home/End and typeahead.
@@ -17,8 +19,17 @@ export interface PmMenuEvents { 'pm-select': { item: HTMLElement; checked?: bool
  * A submenu is a nested `<pm-menu id="x">` opened by an item with `popovertarget="x"`: it opens on hover, click and
  * Arrow Right, and closes with Arrow Left or Escape. An item with `disabled` or `aria-disabled="true"` (the one a
  * link can carry) is passed by the keys and does nothing when pressed: a disabled link does not follow its address.
+ * A menu of links to places (versions, languages) marks the one you are in with `aria-current` on its link, the
+ * theme's way of marking where you are (`currentMark`), in the element and in the plain-HTML `.pm-menu`. A
+ * `<span class="pm-menu-note">` after an item's name sits at the end of its row: a version switcher is a button
+ * showing the version and a menu of `<a role="menuitem" href="…" aria-current="true">v1.4.0<span class="pm-menu-note">Latest</span></a>`.
  * @attr {boolean} mobile - Native mobile pattern on phones: opens as a swipeable bottom sheet (inherits from ancestors such as `<html mobile>`; `mobile="false"` opts out).
  * @tag pm-menu
+ * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How it opens and closes (default scale, from its trigger; `custom`: the app animates in `pm-open-start` and `pm-close-start`).
+ * @fires pm-open-start - It is opening (`detail.waitUntil(promise)` holds the end).
+ * @fires pm-open-end - It has opened and its enter transition has finished.
+ * @fires pm-close-start - It is closing: still on screen while its exit runs.
+ * @fires pm-close-end - It has closed, after its exit transition.
  * @slot - Menu items: `<button role="menuitem">`, `<a role="menuitem">`, `<hr>` separators, nested `<pm-menu>` submenus.
  * @fires pm-select - An item was chosen. `detail.checked` is there for checkbox and radio items.
  * @example <button popovertarget="m" aria-haspopup="menu">Actions</button>
@@ -34,15 +45,17 @@ export class PmMenu extends SafeHTMLElement<PmMenuEvents> {
     this.classList.add('pm-menu');
     this.setAttribute('role', 'menu');
     if (!this.hasAttribute('popover')) this.setAttribute('popover', 'auto');
-    this.addEventListener('toggle', this.#onToggle as EventListener);
+    this.addEventListener('toggle', this.#onToggle);
     this.addEventListener('keydown', this.#onKey);
     this.addEventListener('click', this.#onClick);
-    this.addEventListener('beforetoggle', this.#onBefore as EventListener);
+    this.addEventListener('beforetoggle', this.#onBefore);
     this.addEventListener('pointerover', this.#onOver);
     this.toggleAttribute('data-submenu', !!this.parentElement?.closest('pm-menu'));
     this.#undrag ??= enableSheetDrag(this, () => { try { this.hidePopover(); } catch { /* closed */ } });
+    this.#unfollow ??= followPopover(this, 'scale', () => invokerOf(this));
   }
-  #undrag?: () => void;
+  #undrag?: (() => void) | undefined;
+  #unfollow?: (() => void) | undefined;
   /** Decide sheet vs anchored before the first frame, so the menu never jumps. */
   #onBefore = (e: ToggleEvent) => {
     if (e.newState !== 'open') return;
@@ -54,8 +67,10 @@ export class PmMenu extends SafeHTMLElement<PmMenuEvents> {
   disconnectedCallback() {
     this.#undrag?.();
     this.#undrag = undefined;
-    this.removeEventListener('toggle', this.#onToggle as EventListener);
-    this.removeEventListener('beforetoggle', this.#onBefore as EventListener);
+    this.#unfollow?.();
+    this.#unfollow = undefined;
+    this.removeEventListener('toggle', this.#onToggle);
+    this.removeEventListener('beforetoggle', this.#onBefore);
     this.removeEventListener('keydown', this.#onKey);
     this.removeEventListener('click', this.#onClick);
     this.removeEventListener('pointerover', this.#onOver);
@@ -148,14 +163,18 @@ export class PmMenu extends SafeHTMLElement<PmMenuEvents> {
   };
 }
 
-/** A menu item that cannot be chosen: `disabled`, or `aria-disabled="true"` (the one a link can carry). */
-const isOff = (el: Element) => el.hasAttribute('disabled') || el.getAttribute('aria-disabled') === 'true';
+/**
+ * A menu item that cannot be chosen: `disabled`, `aria-disabled="true"` (the one a link can carry), or `hidden` (one
+ * menu that shows other entries for each thing it opens on), itself or in a hidden group.
+ */
+const isOff = (el: Element) =>
+  el.hasAttribute('disabled') || el.getAttribute('aria-disabled') === 'true' || el.closest('[hidden]') !== null;
 
-const MENU_ATTRS = { mobile: INHERITED } as const;
+const MENU_ATTRS = { mobile: INHERITED, transition: TRANSITIONS } as const;
 export interface PmMenu extends AttributeProps<typeof MENU_ATTRS>, ContextProps {}
 attributeProperties(PmMenu, MENU_ATTRS);
 contextAttributes(PmMenu);
-defineElement('pm-menu', PmMenu, [overlayCss, popoverCss, sheetCss]);
+defineElement('pm-menu', PmMenu, [transitionSheet, overlayCss, popoverCss, sheetCss]);
 
 declare global {
   interface HTMLElementTagNameMap {

@@ -5,7 +5,287 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 
 ## Unreleased
 
+### One look, the theme's
+- Every element follows the theme's corner, border, type, focus and motion settings: corners take the surface,
+  control or chip role (circles and hairlines aside), an inner corner is its box's less the gap, borders are
+  `--pm-border-width` or `--pm-border-width-strong`, type sizes come from the type scale, heights, padding and gaps
+  from the control-height and space tokens, rings from `--pm-ring`, and loops run at named speeds (`--pm-loop-spin`,
+  `-pulse`, `-sweep`, `-blink`). A test scans every stylesheet and element style for a literal, with a short list
+  of reasoned exceptions.
+- A theme's component defaults (`components: { tabs: { variant: 'pills' } }`) draw exactly as the same attribute:
+  the element reflects what it is to `data-<prop>` and its styles key on that. Tabs with pills draw one mark.
+- One way to show where you are: `currentMark` in a theme (`track`, `bar`, `soft`, `pill`; `data-current-mark` on a
+  section) marks the current item of the table of contents, a nav, tabs, a tab bar, a menu of places, a list and a
+  tree the same way, with one mark each, from `--pm-current-fg`, `-bg` and `-mark`
+  ([where you are](https://www.prismora.design/docs/theming#current-mark)).
+- A box that scrolls keeps room inside its edges for the focus ring of what is at them (`--pm-ring-room`): the docs
+  page list, the contents column, a scroll area, a carousel. What only a script focuses (a page's title after a
+  client-side page change) shows the ring after the keyboard, not after a click.
+- Fields share one box: a native select, `pm-select`, `pm-combobox`, an input and a search field have the same
+  height, padding, border, corners and ring at every size. A compact code block keeps the block's corners and well;
+  a collapsed one scrolls sideways.
+- A ghost button is drawn in the page's text unless a tone is written; the accent is for solid, soft and link.
+- Nothing sticks out on a phone: the docs layout, the site patterns and the contents never grow past the screen (a
+  long heading is cut with an ellipsis), a heading's link sits inside the column where there is no margin for it, a
+  table straight in its frame scrolls, and a code block's bar wraps. On touch screens every control, link row and chip
+  is a 44 px target (a link button and a short chip included), a tag's remove button wins over what touches it, and
+  an open collapsible no longer cuts what reaches past its content. `pm-toolbar` takes `wrap` to wrap instead of
+  scrolling.
+- Page chrome holds its look before script: a theme switch draws its well, a segmented control has its
+  touch size, and a shortcut written for both
+  keyboards (`.pm-key-apple`, `.pm-key-other`) shows the right one from the first paint (`APPLE_KEYS_SCRIPT`).
+- `followNavigation()` follows a router's own start and end events: the page-change animation and the busy bar
+  (`data-busy`), the marker removed once the browser has finished the animations
+  ([following a router](https://www.prismora.design/docs/transitions#router)). A menu item takes a note at its end
+  (`.pm-menu-note`), for a version switcher.
+- The page change (`data-page-transition`) moves the window's picture of the page, not a picture of the whole
+  `main`: on a long page a browser took main's picture whole, which made Safari's page change slow and
+  memory-hungry and made Chrome give up on it ("Snapshot capture failed"). It looks the same; the header and a
+  side list still stay where they are.
+
+### Parameters instead of presets
+- Corners, space, type, icons and motion are numbers you can set to any value, at build time or at runtime: the base
+  radius (`--pm-radius`) and the ratio of each corner role, density, spacing, control height, the type base size and
+  scale ratio, heading weight, body and heading line height, letter spacing, inline code size, icon size and stroke,
+  and the duration scale. Each is a custom property Prismora never declares, read with its default, and the theme
+  config takes it as a number (`radius: 12`, `space: { density: 0.9 }`, `typography: { headingWeight: 700 }`,
+  `icon: { size: 1 }`, `motion: { speed: 1.2 }`). Every token derived from them is a calculation, so any value in
+  between works and a section can be tuned on its own: a section with a surface, a theme or tuned values also sets its
+  text's line height and letter spacing from them
+  ([parameters](https://www.prismora.design/docs/theming#parameters)). **Migration:** none needed: the named choices
+  still read as numbers. They are deprecated, to be removed in 1.0 (see the
+  [upgrade guide](https://www.prismora.design/docs/upgrading#v0-10-parameters)).
+- Three corner roles: a surface (`--pm-radius-surface`, cards, dialogs, popovers, panels, code blocks), a control
+  (`--pm-radius-control`, buttons, inputs, menu items, tabs) and a chip (`--pm-radius-chip`, tags, kbd, inline code,
+  tooltips). Every component uses one of them, so changing the radius changes every surface, control and chip
+  together. Badges and counts are chips too; only true circles (avatars, dots, a switch's thumb) stay round. A control inside a box (a segment, a pill tab, a toolbar button) takes the box's radius less the gap
+  around it. A control ratio of 4 or more makes controls fully round: pill is no longer a separate setting. A
+  control's squircle corner turns into a plain round end as its radius nears half its height
+  (`--pm-corner-control`), so round controls are round.
+- Headings have one weight (`--pm-font-weight-heading`) and one size per level (`--pm-font-size-title`, `-h2`, `-h3`,
+  `-h4`; `-section` for a section's intro, `-hero` for a hero; `-label` for the small headings of a nav or footer),
+  in prose, in pages and in the site patterns.
+- Icons come in three sizes (`--pm-icon-sm`, `-md`, `-lg`, 16, 20 and 24 px at the default) and a feature tile
+  (`--pm-icon-tile`). An icon's `size` of `xs` draws as `sm` and `xl` as `lg`.
+- Inline code is one size relative to the text around it (`--pm-code-size`, 0.9em), in prose, in the editors and
+  anywhere else.
+- A card with `data-size="sm"` has less padding and the same corners as any card.
+- `pm-theme-settings` offers corners and density as sliders, saved with the visitor's tuning.
+- A `.pm-label` anywhere in a `.pm-field` is drawn as the field's label (beside a value, in a row of its own).
+- The site patterns' `.pm-cta` holds a decoration drawn behind its text (it is positioned and clips it), and the
+  pager's card titles are the size of any card title.
+- `.pm-features`, `.pm-site-steps`, `.pm-logos` and `.pm-stats`: a grid of features, numbered steps, a strip of
+  logos and a row of large figures, with every value from tokens
+  ([utilities](https://www.prismora.design/components/utilities#features)).
+- `data-narrow="scroll"` on `.pm-features`, `.pm-site-steps` and `.pm-grid`: on a screen under 40rem the items are one
+  row that scrolls sideways and snaps, each `--pm-narrow-item` wide (82%) so the next peeks in, out to the gutter, with
+  no scrollbar drawn, instead of many screens of scrolling.
+- `.pm-site-points` takes any column count: `data-columns` from 2 to 4 or `--pm-points-columns`, fewer where a column
+  would be narrower than `--pm-points-min`, one under 40rem.
+- `--pm-radius-factor` is gone: set `--pm-radius`. **Migration:** `--pm-radius-factor: 1.5` is `--pm-radius: 12px`.
+- The CLI's `--radius` and `--density` and the MCP server's `generate_theme` take numbers; the names still read,
+  deprecated.
+
+### One foundation
+- One typed list of parameters (`@prismora/elements/theme`, `PARAMS`): each one's token, group, range, step, unit and
+  default. The theme builder, the theme controller, the tuning panel, the docs table and export all read it.
+  `ThemeController.tune()` takes the parameters' own names only (`'--pm-radius'`, `'--pm-ring-width'`, …): a misspelt
+  one is a type error, and saved values for a name that is not a parameter are left out. `ThemeConfig['components']`
+  is typed per element: each element's name and the attributes it reads from there, with their values
+  (`components: { button: { variant: 'soft' } }`).
+- The focus ring is two parameters, its width (`--pm-ring-width`, 1 to 4 px, 2 by default) and its gap
+  (`--pm-ring-offset`, 0 to 4 px, 2), set in the theme, on a section or by a visitor, and drawn by one rule for every
+  element. A new layer, `pm.recipes`, between the theme and the components, holds what many elements share, written
+  once with the list of what joins it: the ring outside, inside a row or a cell, on a field's edge, close to a small
+  target, or on another part. **Migration:** none, unless your CSS layers name Prismora's: the order is now
+  `pm.reset, pm.base, pm.themes, pm.recipes, pm.components, pm.utilities`.
+- A control that is off (`disabled`, `aria-disabled="true"` or `data-disabled`) is dimmed the same way on every element,
+  by one recipe: buttons, fields, checks, switches, sliders, segments, toggles, tabs, menu and list items, pagers,
+  pickers and the editors' tools. Some were lighter or darker than others before.
+- Elements read the parameters and every token worked out from them from the page, and no longer declare them in their
+  own styles: an element's styles are smaller (a button 11.1 KB instead of 11.6 with its runtime). The page's theme
+  (`theme.css`, or `prismora.css`) carries the root's accent tone as well.
+- The page-level helpers (`.pm-grid`, `.pm-container`, `.pm-center`, `.pm-spacer`, gradient text, the reveal and
+  stagger animations, parallax) are in `layout.css`, which `prismora.css` and `core.css` include, rather than in the
+  utilities every element carries. `utilities.css` keeps the stack, cluster, divider and text helpers.
+- `.pm-search-trigger` has its own sheet (`css/components/search-trigger.css`), and the transitions of regions that
+  open and close (`transition-region.css`) are apart from an overlay's: an element carries only what it draws. A sheet
+  a rule moved out of imports the sheet it moved to (`button.css` and `site.css` import `search-trigger.css`,
+  `extras.css` imports `code.css`, `helpers.css` imports `sticky.css`), so importing the old path keeps styling every
+  class it styled; a test holds every per-component sheet to what it styled at the last release.
+- Corners, shadows, transitions, cursors, control heights and font sizes are decided in `recipes.css` as well: each
+  recipe (control, field, surface, item, chip, overlay, indicator, type) lists the element rules that take its value,
+  and the build writes that value into each element's own rule, so an element's styles, their cascade and their size
+  stay what they were. A test keeps element sheets from writing one of these values a recipe gives; what they still
+  write of their own is counted, with the reason, and the count only falls. Round tracks and handles use
+  `--pm-radius-full` (as wide as before).
+- The shipped stylesheets are minified with Lightning CSS (no browser targets, so nothing is rewritten for older
+  browsers): `prismora.css` 52.7 KB and `core.css` 44.7 KB gzip, about 0.4 KB less each.
+- The types work in an app with the strictest settings (`exactOptionalPropertyTypes`,
+  `noPropertyAccessFromIndexSignature`, `noUnusedLocals`, …): every optional property also takes `undefined`.
+
+### Motion
+
+- Motion has a second parameter, expressiveness (`--pm-motion-spring`, 0 to 1, 0.5 by default; `motion: { spring }`
+  in a theme config), beside the duration scale. The spring, bounce and gentle easings, how deep a press goes and how
+  far and from how small an overlay enters are worked out from it (`--pm-ease-spring`, `--pm-press-scale`,
+  `--pm-enter-distance`, `--pm-enter-scale`, `--pm-hover-lift`). The duration and easing names stay as they were.
+- One vocabulary every element moves by, five tokens: `--pm-transition-state` (colours, shadows, the focus ring),
+  `-press`, `-enter` (exit is its reverse), `-indicator` and `-expand`; and the classes `.pm-press`, `.pm-enter` and
+  `.pm-expand` to give your own markup the same motion.
+- Buttons, segments, toggles, tags, check boxes, switches, pager buttons, menu items, options and link cards give a
+  little when pressed; interactive cards lift under the pointer by expressiveness.
+- Every overlay (popover, menu, dialog, drawer, sheet, tooltip, toast, listbox, the select picker, the command palette)
+  enters and leaves with a fade and a small movement from `@starting-style`, `display` and `overlay` transitions; a
+  popover grows from the corner next to its trigger. Toasts make room for each other as one comes or goes.
+- Tabs and segmented controls have one indicator that slides to the chosen tab or segment (plain markup:
+  `data-animated` where anchor positioning exists).
+- Accordions, `.pm-details` and collapsibles open to their own height where the browser can interpolate to `auto`.
+- The tick of a check box pops in, the thumb of a switch stretches when pressed, the copy button draws its tick, and
+  kanban cards and sortable items glide to their new places (`flip()` from `@prismora/elements/motion` for your own
+  lists). The theme switch's reveal keeps time with the duration scale.
+- Reduced motion everywhere: where the visitor asks for it, with `data-motion="reduced"` or `"none"`, or at a duration
+  scale of 0, nothing moves (`--pm-motion-move` is 0): presses, indicators, heights and slides change at once and only
+  fades and colour changes remain. The skeleton's sweep stops there too.
+
+### Transitions
+
+- Everything that opens and closes takes a `transition` attribute and property: `none`, `fade`, `scale`, `slide-up`,
+  `slide-down`, `slide-start`, `slide-end`, `expand` or `custom`: `<pm-dialog>`, `<pm-drawer>`, `<pm-command>`,
+  `<pm-popover>`, `<pm-menu>`, `<pm-tooltip>`, the list of `<pm-select>` and `<pm-combobox>`,
+  `<pm-notification-center>`, `<pm-accordion>` and `<pm-accordion-item>`, `<pm-collapsible>`, `<pm-banner>`, toasts
+  (`<pm-toaster transition>`, `toast({ transition })`) and page changes (`<pm-app transition>`,
+  `viewTransition(update, kind, { transition })`). Without one each moves as its role does: a dialog scales, a drawer
+  slides from its side, a tooltip fades, an accordion item expands. Plain markup takes `data-transition`.
+- One instance is tuned with `--pm-transition-duration`, `--pm-transition-easing`, `--pm-enter-distance` and
+  `--pm-enter-scale`, and its exit apart with `--pm-exit-duration`, `--pm-exit-easing`, `--pm-exit-distance` and
+  `--pm-exit-scale`. Popovers and menus grow from their trigger (`--pm-transition-origin`).
+- Each of them fires `pm-open-start`, `pm-open-end`, `pm-close-start` and `pm-close-end`, typed in its event map. A
+  close keeps the element on screen until its exit has finished, then hides (or removes) it; a dialog, drawer or
+  command palette gives focus back only then. Opened again during its exit, it turns back with no end fired for the
+  close.
+- `custom` moves nothing itself: animate in the start events with any library or `element.animate()` and pass the
+  promise to `detail.waitUntil()`; the element waits for it.
+- Every choice keeps to the motion parameters: where motion is reduced (or with `data-motion="reduced"`) it is a fade
+  at most, and at a duration scale of 0 it is at once.
+- `<pm-banner>` has `hide()` and `show()`: it leaves and comes back by its transition.
+- The choices are a sheet of their own, `components/transition.css`, in `prismora.css` and `core.css` and carried by
+  each element that opens and closes; an element that never opens anything (a button, a field) ships none of it.
+  A page that loads `foundation.css` and single component sheets adds `components/transition.css`
+  for plain-markup overlays and `data-transition`.
+- `toast()` on its own carries the transition sheet, so a toast moves by its transition without `prismora.css`.
+- The date, time and colour pickers, the cascader, the tree select, the phone input, the data table's choice lists,
+  the file upload's crop dialog, and the composer's and block editor's lists take `transition` too: their popup or
+  sheet moves as the element's attribute says.
+- Every element ships less: its sheets leave the order of the layers to the shared foundation (`styles/layers` for
+  what a light-DOM element adopts into the document) and the comments of elements' own CSS are kept out of what
+  ships. 0.2 KB (gzip) less for a button (10.9 KB), about 0.25 KB less for one that opens and closes (the command
+  palette 17.5, the data table 38.5). The transitions stay part of the element: loading them later by `import()`
+  made a bundler that preloads dynamic imports write a table of chunks into every app entry that reached one,
+  which cost an app more than it saved.
+
 ### Elements
+- A command is a code block: `pm-code-block`'s `prompt="$"` draws a prompt before each line, never copied or selected,
+  and `compact` leaves the bar out for a line or two, with Copy at the end of the code, in the block's well and corners.
+  An install command under a headline and the code blocks of a page are then one component.
+- `.pm-choice-grid` takes `data-columns="2"` to `"4"` (at most that many columns, so the cards fill even rows) and
+  `data-panels`: the element after each card goes under all of them and shows while that card is checked, with no
+  script, for a choice that shows what it picks (a host's config, a plan's terms).
+- `.pm-card-media` holding an illustration (an inline `<svg>`) draws it flush with the card's edges on a step of the
+  card's surface, lit from below in the card's tone: an illustrated card has one frame.
+- A `.pm-scroll-area` that is a pane's body (`.pm-pane > .pm-pane-body`) takes the height the pane leaves it, with no
+  `--pm-scroll-height` to set. `pm-context-menu` no longer writes a `style` attribute: its region is a block from the
+  stylesheet.
+- The sentence of a `.pm-feature`, a `.pm-site-steps` step and a `.pm-site-points` point, and the labels of
+  `.pm-facts`, are body text (they were the small size): the one text a feature or a step has reads as the page's
+  text, set apart by its muted colour and leading, and a row of facts under a headline is legible.
+- Two `.pm-site-section`s in a row share the space between them (one section space, where there were two), so the
+  rhythm down a landing page is even. The shared space is the larger of the two: after a small section
+  (`data-space="sm"`), the next one makes up the difference above itself.
+- `.pm-card-media[data-fit="contain"]` shows its image or video whole (a logo, a product shot, a diagram): centred at
+  its own proportions and only shrunk to fit, where the default crops it to 16:9 to fill the media.
+- `.pm-choice-grid` on a `<fieldset>` (the group its radios belong in) has no fieldset frame, padding or margin: the
+  browser's groove no longer draws around the cards and their panels.
+- Code highlighted by Shiki's CSS-variables theme takes the theme's token colours in `pm-code-block` and `.pm-code`
+  (keywords in the accent, strings, constants, functions and parameters in their tones, comments muted): code
+  highlighted at build time follows the palette and both colour modes, like the block's own highlighting.
+- A `ul` or `ol` that is a `.pm-grid`, `.pm-stack` or `.pm-cluster` drops its bullets and indent: a grid of cards stays a
+  list for assistive tech.
+- In a card whose title link covers the card (`.pm-card-link`), a code block sits above the link like a button or a
+  field does: its code can be selected and copied.
+- `pm-splitter`'s `collapse="start | end"` folds one pane away while the other fills the box, with no separator (a
+  panel the reader closes, one pane at a time on a narrow screen); the folded pane stays in the document and keeps its
+  state. `flush` draws no frame, for a split view that fills a window or sits in another's pane.
+- `pm-combobox`'s link options take `data-group`: the heading they are listed under, as `<optgroup>` gives options
+  (a "go to" over a site's sections).
+- `.pm-pane[data-screen]` is exactly the screen's height, with no floor or cap: a full-screen workspace whose regions
+  scroll on their own while the page never does. `data-inset` gives a pane room inside its edges
+  (`--pm-pane-inset`), so a region's rows do not touch its frame.
+- `pm-tree-item` has a `label` slot, for a label in markup (an inline rename's field, a label with a mark), and an
+  element in its `end` slot marked `data-reveal` (a "more" button) shows while the row is hovered or has focus, and
+  always on touch screens.
+- `.pm-site-split`: a section's text beside one visual on twelve columns, the visual never wider than half the
+  content (`data-reverse` puts it first), and `.pm-site-points`, a list of points that are each one link and one
+  sentence ([utilities](https://www.prismora.design/components/utilities#site-split)).
+- A card that is itself a link (`<a class="pm-card">`) keeps its text colours and is not underlined.
+- `.pm-page-progress`: a thin bar across the top of the window while the next page loads, fed by your router through
+  `--pm-progress` and `--pm-progress-visible`.
+- `.pm-alert` without a `.pm-alert-icon` starts its title and body at the same edge (the title sat in the icon's column),
+  and an alert stretched by a grid row keeps its body right under the title.
+- The sticky header (`.pm-sticky`) has its own sheet (`css/components/sticky.css`): its scroll-state query stopped
+  Bun's CSS bundler (1.4) on all of `helpers.css`. `.pm-skip-link` moved to `site.css` with the other site pieces.
+- `.pm-brand` sizes a logo `<svg>` or `<img>` that has no size of its own (`--pm-brand-mark`, 1.65em), and
+  `.pm-prose` no longer draws its border and padding around the `<pre>` of a code block, and code is never centred by
+  a centred section around it.
+- `.pm-score`: a figure out of 100 in a ring (an audit score); the plain-HTML `.pm-meter` takes `--pm-value` and
+  `data-fill="gradient"`; both fill as they scroll into view with `data-reveal`
+  ([utilities](https://www.prismora.design/components/utilities#score)).
+- A product site's front page without page CSS: `.pm-hero[data-layout="split"]` with `.pm-hero-copy`
+  (`--pm-hero-columns`; the headline is `--pm-font-size-hero`), `.pm-hero[data-fill]`, `.pm-announce`, `.pm-shell-command` (with the
+  prompt you name in `data-prompt`, drawn and not copied), `.pm-facts` and `.pm-gradient-text[data-motion="sweep"]`
+  (`--pm-gradient-sweep-duration`); an undefined `pm-copy-button` holds its box
+  ([utilities](https://www.prismora.design/components/utilities#hero-split)).
+- `.pm-menu`: a link with `aria-current` (the version, language or workspace you are in) is drawn in the accent's
+  text with a check mark after it.
+- `.pm-docs`: a docs page's layout (page list from 50rem, the article, a table of contents from 72rem, the asides
+  sticking under the header, `.pm-docs-open` for the phone's button); `.pm-prose[data-divided]` and `.pm-anchor`
+  (heading links); `.pm-site-nav[data-current="accent"]`; a `.pm-nav` in a sheet gets rows for a thumb
+  ([utilities](https://www.prismora.design/components/utilities#docs)).
+- `pm-code-block` and `.pm-code` show code highlighted by Shiki for two themes (`defaultColor: false`) in the
+  colours of the colour mode in use, with no CSS of your own.
+- Docs pages without page CSS: `.pm-pager` (the previous and the next page as two cards, `rel="prev"` and
+  `rel="next"`, stacked when narrow), `.pm-skip-link` (out of sight until focused), `.pm-toc` subsections
+  (`data-level="3"`), and `followHeadings(nav)` in `utils/dom`, which marks the section being read in a table of
+  contents ([utilities](https://www.prismora.design/components/utilities#pager)).
+- `pm-code-block` shows several versions of one snippet (TSX and JSX, npm, pnpm and bun): one `<pre data-variant="…">`
+  each (with its own `data-label`, a file name, and `data-variant-label`, the switch's text when it differs from the
+  name), a switch in the bar, and Copy copies the one shown. `sync="key"`
+  shows one choice in every block of that key, on the page, on the next page and the next visit; with
+  `codeVariantScript` from `@prismora/elements/utils` in the page's `<head>`, server-rendered blocks show the saved
+  choice before first paint, with no flash. Without JavaScript the first version shows. Also `variant`, `choose()`,
+  `pm-change`, `hide-wrap`, and an `actions` slot for buttons of your own in the bar. Before it is defined, a block of
+  highlighted `<pre>` is drawn in its well under a bar of the same height, so the code does not move when it starts
+  ([utilities](https://www.prismora.design/components/utilities#h-code-variants)).
+- `pm-tabs` `align="start|center|end|stretch"`: where the tabs stand in their row (start by default; stretch shares
+  the row out between them), also before the element is defined, so a centred row of server-rendered tabs does not
+  move when the element starts. A row too narrow for its tabs still scrolls from its start.
+- `pm-command` items are rows of their own: an icon (`icon`, a registered icon's name, or an `<svg slot="icon">` of the
+  item) or an image or avatar (`image`) before the text, a badge (`badge`), muted text such as a section or a path
+  (`meta`), the shortcut and an icon at the end (`icon-end`) after it, on `pm-command-item` and on a `CommandItem`
+  (with `icon-key`, `image-key` and `meta-key` for server results, and `data` for anything of the app's own).
+  Custom rows two ways: a `<pm-command-item>` holding markup of its own is shown as written (its `label`, or its
+  text, is what the search matches), and `renderItem(item, { active, query, index })` draws the inside of each row
+  of items given as data (a Lit template, a node or text; `undefined` keeps the palette's layout). Keyboard,
+  filtering, `aria-activedescendant` and links work the same with custom content. `group-display="inline"` keeps
+  results in the order of their score across groups, each with its group over its label (a docs search), and
+  `--pm-command-list-height` sets how tall the results grow before they scroll.
+- One control height per size: `.pm-search-trigger`, a button drawn as a search field (icon, placeholder text, the
+  shortcut at the end) that opens a command palette, is as tall as a button, an input, a segmented control and a theme
+  switch of its size (`data-size`, `data-icon` for the icon alone; in `.pm-site-header` it keeps its icon only on
+  narrow screens), so a header of a search trigger, a theme switch and icon buttons lines up with no app CSS.
+  `pm-theme-switch` takes `size="lg"`, and holds the box of every size before it is defined. A browser test renders
+  every control at sm, md and lg, with and without touch and before definition, and fails on one that is off
+  ([tokens](https://www.prismora.design/docs/tokens#control-height)).
 - `pm-command` items take a description: a muted line or two under the label (a page's description in a docs
   search), matched by the search too. `description` on `pm-command-item`, `description` on a `CommandItem`, and
   `description-key` for server results (default `description`).
@@ -16,8 +296,143 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - `pm-code-block` takes code highlighted elsewhere (at build time or on the server, by Shiki or any highlighter) as its
   `<pre>` child: that `<pre>` is shown as it is, never highlighted again, with the bar (label, Wrap, Copy) and
   `max-lines`, and Copy copies its text. Code given as text is highlighted by the block as before.
+- `scriptJson` (`@prismora/elements/theme`): a value as JSON for a literal inside an inline `<script>`, with `<`, `>`
+  and the line separators escaped so no value can end the script. `noFlashScript` is written with it. <!-- docs: none, a helper for inline scripts described by its JSDoc -->
+- `MODES` (`@prismora/elements/theme`): the colour modes a visitor can choose, `light`, `dark` and `system`, in the
+  order the switches show them; `ModePreference` is its type, and `pm-theme-switch`, `pm-theme-settings` and the CLI's
+  `--mode` read it. <!-- docs: none, a list that names what the docs already describe -->
+- `compareVersions` and `versionLine` (`@prismora/elements/version`): versions in semver order, a pre-release before
+  its release (`1.0.0-rc.1` < `1.0.0`), a tag's `v` ignored; and a version's release line ("0.2" for "0.2.1"). The
+  CLI's "a newer release is available" check, the release tools and the site's version menu use them, so a
+  pre-release is never offered as newer than its release. <!-- docs: none, helpers described by their JSDoc -->
+- `SITE_URL` and `REPO_URL` (`@prismora/elements/version`): the addresses of the docs site and the repository, which
+  the CLI, the MCP server, the catalogue's examples and the site read. <!-- docs: none, constants described by their JSDoc -->
+- `isCardNumber` (`@prismora/elements/utils/validate`): whether a card number can be one, by its Luhn check digit,
+  13 to 19 digits with spaces or dashes between them. The checkout and billing templates check their card field with
+  it ([utilities](https://www.prismora.design/components/utilities#h-validate)). `isRecord`, beside it: whether a
+  value read from outside (parsed JSON, a message) is an object with keys, not null or a list.
+- `@prismora/elements/utils/names`: `camelCase`, `kebabCase`, `pascalCase`, `componentName` (`pm-button-group` →
+  `ButtonGroup`) and `eventProp` (`pm-change` → `onPmChange`), the one spelling rule the elements, the framework
+  wrappers, the catalogue, the CLI, the MCP server and the API tables use
+  ([utilities](https://www.prismora.design/components/utilities#h-names)).
+- `uiOf` (`@prismora/elements/ai`): the components of a model's answer, from a ```ui block or the `{ ui }` input of
+  the `show_ui` tool; `pm-ai-response` and the MCP server's check read answers with it.
+- `formatDate` takes `Intl.DateTimeFormat` options as a fifth argument (`{ timeZone: 'UTC' }` writes a date-only
+  ISO string as that day wherever the reader is). The templates write every amount, date and count with
+  `formatCurrency`, `formatDate` and `formatNumber`, one money format per template, so the code an app gets shows how
+  ([utilities](https://www.prismora.design/components/utilities#h-format)).
+- `SIZES` and `VARIANTS` (`@prismora/elements/base`): the values of the shared `size` and `variant` attributes, as
+  lists; `Size` and `Variant` are their types, and llms.txt and the AI docs write them from these lists.
+  <!-- docs: none, the docs already list these values and now read them from here -->
+- `followHeadings` (`@prismora/elements/utils/dom`) also follows a scrolling container the page sits in, and takes
+  `onChange` to be told the id of the section being read instead of having the links marked (a framework that draws
+  `aria-current` itself). The article and docs templates use it, so their contents mark the section a link to it
+  lands on, as the docs site does.
+- `UI_LIMITS` (`@prismora/elements/ai`): the nesting depth and number of components `checkUi` keeps to when given no
+  limits of its own (12 and 400); the [AI responses](https://www.prismora.design/docs/ai-responses#safety) guide
+  reads them from here.
+- `part`, `refs` and `closestTarget` (`@prismora/elements/utils/dom`): the element a selector or a `data-ref` finds,
+  throwing with the selector when the markup lacks it, typed by its tag or by the element class you name
+  (`ref<PmInput>('email')`); and the element a delegated event came from. `isKey` and `isOneOf`
+  (`utils/validate`) and `optionOf` (`utils/collection`) turn the text a control reports into one of your keys,
+  values or options. The templates use them, so their behaviour has no casts
+  ([utilities](https://www.prismora.design/components/utilities)).
+- `pm-combobox` takes `<a href>` children as options that open their link when chosen (a version switcher, "jump
+  to a page"): the text is the label, `data-description` the hint at the end of the row, `data-value` the value, and
+  without a `value` the link marked `aria-current` is the choice, following the page as it changes. Choosing one fires
+  `pm-change` and clicks the link, so a client router takes it; cancel the event to open it yourself. An option given
+  by `options` takes `href` too. Until the element is defined the current link stands in the field, and with no script
+  every link shows, so the choice works without JavaScript.
+- `pm-toc` marks the section being read in an article's contents as the page scrolls. It wraps the plain
+  `<nav class="pm-toc">` the server writes (which works without it), sets `aria-current="location"` on the link of the
+  section in view, slides an indicator to it with the motion vocabulary, and keeps that link in sight in a long list by
+  scrolling the box the list scrolls in, never the page. `collapse` (a media query, or empty for always) makes it a
+  disclosure: a button naming the list and the section being read, which opens the links; choosing one closes it.
+  `offset` moves the line where a section counts as read; `pm-change` says which section it is now. Links that a
+  client router rewrites are followed at once. The `.pm-docs` pattern shows a collapsing contents above the article on
+  narrow screens instead of hiding it.
+- `pm-nav-filter` puts a field above a navigation that narrows its links as you type. It works on the links the page
+  already has (`.pm-nav` markup, `pm-nav`, any list of links), so without JavaScript the whole list shows. A link
+  matches when every word typed is in its text or its group's heading; a group with none left is hidden, links the
+  page hid itself stay hidden, and the words are marked with the CSS highlight API where the browser has it. A status
+  under the field says how many are left (`count-label`, "{count} of {total}") or that none are (`empty-label`, with a
+  button that clears). Enter opens the first link left, Down and Up move through them, Escape clears, and `shortcut`
+  names a key that focuses the field from anywhere but another field. `pm-filter` reports the text and the count.
+
+### Page patterns without sizes of your own
+- Loading shapes for an article or a card: `.pm-skeleton` takes `data-shape="heading"` (a line at the title size,
+  about half the width), `"eyebrow"` (the label size, about 7rem), `"lead"` (the large size) and `"block"` (an image,
+  a chart or code: 12rem tall, with a surface's corner), and `data-width="short|half|long"` varies the length of a
+  line.
+- `.pm-measure` takes `data-measure="narrow"` and `"wide"`, as `.pm-prose` does.
+- `.pm-grid[data-min="xs"]`: columns from 9rem, for swatches and small tiles.
+- An icon written as the svg itself (`<svg class="pm-icon">`, as `icon()` from `@prismora/icons` writes it) is on the
+  icon scale and reads `--pm-icon-stroke`, whatever its `width`, `height` and `stroke-width` attributes say. A `size`
+  given to `icon()` holds over the scale (it writes `--pm-icon-size`).
+- `.pm-shell` on `<body>`, or on a wrapper where a layout cannot put a class on body: the page is a column, `main` takes the rest of the window and never scrolls sideways, and a
+  link to an id lands below a sticky header (`--pm-header-height`).
+- `data-page-transition` on `<html>`: on a page change `main` fades out and the new one rises in, with the motion
+  vocabulary's times and easing, while the site header and the docs' or app's side list stay where they are. Nothing
+  moves when reduced motion is asked for.
+- Busy: `aria-busy="true"` on `main` or on a `[data-busy-region]`, or `data-busy` on `<html>`, dims what is loading after
+  a short wait and keeps the pointer off it; `data-busy="Still loading…"` adds a note in the corner if the wait is long.
+- An eyebrow label just above `.pm-toc` ("On this page") stands a step clear of the first link.
+- A list as an alert's body (`<ul class="pm-alert-body">`, `<ol>`, or a list in `<pm-alert>`) has no margin, its
+  markers just inside the column and the body's size, in prose too.
+- `.pm-stat[data-align="center"]` (`align="center"` on `<pm-stat>`) centres the label, value and footer, and
+  `data-size="xl"` makes the value one step of the type scale larger than `lg`.
+- Docs: the article's head block, an alert under it, the pager and a button after the pager keep one rhythm, and the
+  version picker at the top of the page list is as wide as the list. A `.pm-table` header row with nothing in it (a
+  Markdown table without titles) is not drawn.
+- `.pm-art[data-size="xs"]`: a small tile as tall as a control.
+- `.pm-pane[data-fill]` is as tall as the box it is in rather than the screen, so panes nest: in a split view's pane,
+  a grid cell or another pane's body, a toolbar stays put over a `.pm-pane-body` that fills what is left (an editor,
+  a frame, a log).
 
 ### Fixes
+- Tabs and segmented controls draw the chosen item's own mark, and the indicator only while the choice slides to
+  another item: a page looks the same before and after its scripts run in every engine (in Firefox the indicator
+  stood a pixel wider than the segment), and a choice set and taken back leaves the markup as it was. Where nothing
+  moves, the marks change at once. The indicator takes the item's size in fractions of a pixel.
+- `pm-toc`'s collapsed toggle and a card's illustrated media are pressed in on neumorphic, as fields are, instead of
+  flat.
+- `<pm-splitter flush>` draws no corners or shadow either. It kept the surface radius and clipped to it, so content
+  flush with a corner lost a few pixels, such as the top of a heading's first letter.
+- Numbered steps (`.pm-site-steps`) in a split's copy column read top to bottom, one per row, instead of a row that
+  left the last step alone. `.pm-grid[data-min="2xs"]` (6rem) fits rings and small figures, such as `.pm-score`, four
+  to a row in a half-width card.
+
+- A control inside a `pm-tree-item` keeps its own clicks and keys: a button in the `end` slot no longer selects or
+  collapses its item, and a field (an inline rename) gets the letters, arrows, Enter and Space the tree used for
+  type-ahead and moving.
+- `pm-menu`'s keys skip hidden entries, so one menu can show other entries for each thing it opens on.
+- `pm-context-menu`: the click a long press ends with no longer reaches the region (it opened the row the menu was
+  for), and an entry that moves the focus (to an inline rename's field) keeps it when the menu closes.
+- A code block's bar and its "Show all" row are a step off the code's own background, so the bar reads as the
+  block's head and not as a gap in it, and their muted labels and buttons are a step stronger to keep AA contrast on
+  that fill.
+- A long URL, path or identifier in an alert wraps inside it. The alert's text column could grow to the word's width,
+  so an error that quoted a path ran past the alert's edge.
+- `followHeadings` (and so `pm-toc`) counts the page's `scroll-padding-top` in where a link lands its heading. On a
+  page that keeps room for a sticky header that way, following a link to a section left the previous one marked.
+- A code block's bar and its "show all" row are a step off the code's own background (darker in light mode, lighter in
+  dark), so they read as part of the block. They used the quiet fill of a container's head, a step off the page: on
+  the recessed code background that was nearly the page's own colour, and the bar looked like a gap in the block.
+- The page change of `site.css` (`data-page-transition`) no longer draws the old page over the new one. Its keyframes
+  were in `app.css`, so a page that imported `site.css` without `app.css` got no animation, and both pages showed at
+  once. Keyframes more than one sheet uses now live in `motion.css`, part of the foundation, and an element's shadow
+  stylesheet carries those it uses (`pm-spinner` did not spin in a browser whose shadow roots miss the document's
+  keyframes). The old page now leaves before the new one arrives, the main area no longer stretches between the two
+  pages' sizes, and a side list or header only one of the two pages has comes and goes with the page.
+- Every stylesheet an app imports by default bundles with Bun's CSS bundler (`bun build x.css`) and Lightning CSS
+  again. The sticky header's shadow while stuck (a scroll-state container query, which Bun cannot parse yet) moved to
+  an opt-in sheet, `css/components/sticky-stuck.css`, that neither `prismora.css`, `core.css` nor `helpers.css`
+  imports; import it yourself where your bundler takes it. Every `@property` is at the top level of its sheet (inside
+  `@layer` it is invalid). A test bundles every default sheet with both bundlers and fails on any error or warning.
+- A dialog's or drawer's footer never gives up height to a long body and stays above what the body scrolls, so its
+  actions are whole on a short screen however far the fields are scrolled.
+- `pm-segmented` before it is defined draws its segments with the inner corner the defined control gives them (the
+  well's corner less the space around them), so nothing changes shape when it starts.
 - A plain-HTML drawer that is a native popover (`<nav popover class="pm-drawer" data-side="bottom">`, opened by a
   `popovertarget` button, the drawer of a page without script) slides onto the screen from its side, with the
   backdrop, as a `<dialog class="pm-drawer">` does. Before, it opened off the screen and transparent: the open rule
@@ -34,6 +449,24 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
   the newest release; a place further down than that page is long could not be reached, the entry kept the place
   that could, and the page then restored that one (Firefox: 1548 px instead of 3321). The page now goes back to the
   place the entry had when Back was pressed.
+- Every download in the templates and the theme generator, and `pm-data-table`'s outside it, is saved by `downloadFile` /
+  `downloadCsv` of `@prismora/elements/utils/download`, which now also takes CSV text made already. So the wallet's
+  statement and the dashboard's export start with the byte-order mark Excel needs for accents, and the wallet's
+  cells go through the same formula guard as every other CSV (a description starting with `=` is not run as a
+  formula). `pm-data-table` keeps its own few lines for this: its bundle budget leaves no room for the shared ones.
+- `formatRelative` of `@prismora/elements` (the one beside `PmRelativeTime`, locale second) is now
+  `formatRelative` of `@prismora/elements/utils/format` with its arguments in that order, so the two say the same
+  thing: an invalid date gives empty text instead of throwing a `RangeError`. The utils one takes `numeric` as a
+  fourth argument (`'always'` says "1 day ago").
+- One rule decides whether something moves, everywhere: the nearest `data-motion` (a component's `motion`, or what
+  the theme set), across shadow roots, then the reader's system setting. `motionLevel()` and `animate()` of
+  `@prismora/elements/motion` now see the `motion` of the component a part is drawn in (they stopped at its shadow
+  root), and the theme controller's colour transition plays under `data-motion="full"` even when the system asks
+  for less motion, as every element already did. The templates and the site read the same rule.
+- `pm-block-editor` tells an Apple keyboard by the rule every other element uses, so its shortcut hints say ⌘ where
+  the shortcuts take ⌘.
+- `pm-app`, `pm-banner` and `pm-cookie-consent` keep what they remember with `persisted` (`utils/storage`), under
+  the same keys and in the same form as before; the cookie choice read back is checked for its shape.
 
 ## 0.9.0 (2026-12-12)
 

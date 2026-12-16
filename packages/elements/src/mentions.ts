@@ -10,7 +10,7 @@ export interface MentionCandidate {
   /** The name written after `@`. */
   label: string;
   /** A second line in the list (a role, an email). */
-  description?: string;
+  description?: string | undefined;
 }
 
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();

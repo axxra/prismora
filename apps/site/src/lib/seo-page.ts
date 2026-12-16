@@ -1,12 +1,14 @@
 /**
  * What a page needs to write its search and social tags: the shape of its metadata and the tags worked out from it.
- * No imports: every page loads this, so the manifest, the catalogue and the templates stay out of it. `seo.ts` holds
+ * Only the project's addresses are imported: every page loads this, so the manifest, the catalogue and the templates stay out of it. `seo.ts` holds
  * the metadata itself and passes each page its own from the server.
  */
+import { REPO_URL, SITE_URL } from '@prismora/elements/version';
+
 export const SITE = {
   name: 'Prismora',
-  url: 'https://www.prismora.design',
-  repo: 'https://github.com/axxra/prismora',
+  url: SITE_URL,
+  repo: REPO_URL,
   tagline: 'One seed, every theme',
   description:
     'Open-source design system: accessible themes from one colour, web components, glass, gradient and neumorphic surfaces, for every framework.',

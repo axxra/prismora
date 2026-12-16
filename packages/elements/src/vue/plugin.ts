@@ -68,6 +68,7 @@ import { Menu } from './components/Menu';
 import { Menubar } from './components/Menubar';
 import { Meter } from './components/Meter';
 import { Nav } from './components/Nav';
+import { NavFilter } from './components/NavFilter';
 import { NavGroup } from './components/NavGroup';
 import { NavItem } from './components/NavItem';
 import { NotificationCenter } from './components/NotificationCenter';
@@ -115,6 +116,7 @@ import { TimePicker } from './components/TimePicker';
 import { Timeline } from './components/Timeline';
 import { TimelineItem } from './components/TimelineItem';
 import { Toaster } from './components/Toaster';
+import { Toc } from './components/Toc';
 import { Toggle } from './components/Toggle';
 import { ToggleGroup } from './components/ToggleGroup';
 import { Toolbar } from './components/Toolbar';
@@ -200,6 +202,7 @@ export const Prismora = {
     app.component('PmMenubar', Menubar);
     app.component('PmMeter', Meter);
     app.component('PmNav', Nav);
+    app.component('PmNavFilter', NavFilter);
     app.component('PmNavGroup', NavGroup);
     app.component('PmNavItem', NavItem);
     app.component('PmNotificationCenter', NotificationCenter);
@@ -247,6 +250,7 @@ export const Prismora = {
     app.component('PmTimeline', Timeline);
     app.component('PmTimelineItem', TimelineItem);
     app.component('PmToaster', Toaster);
+    app.component('PmToc', Toc);
     app.component('PmToggle', Toggle);
     app.component('PmToggleGroup', ToggleGroup);
     app.component('PmToolbar', Toolbar);
@@ -334,6 +338,7 @@ declare module 'vue' {
     PmMenubar: typeof Menubar;
     PmMeter: typeof Meter;
     PmNav: typeof Nav;
+    PmNavFilter: typeof NavFilter;
     PmNavGroup: typeof NavGroup;
     PmNavItem: typeof NavItem;
     PmNotificationCenter: typeof NotificationCenter;
@@ -381,6 +386,7 @@ declare module 'vue' {
     PmTimeline: typeof Timeline;
     PmTimelineItem: typeof TimelineItem;
     PmToaster: typeof Toaster;
+    PmToc: typeof Toc;
     PmToggle: typeof Toggle;
     PmToggleGroup: typeof ToggleGroup;
     PmToolbar: typeof Toolbar;

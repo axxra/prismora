@@ -39,15 +39,15 @@ export class PmFilterBar extends PmElement<PmFilterBarEvents> {
   /** The search text. */
   declare value: string;
   /** Text in the empty search field (default: the label). */
-  declare placeholder?: string;
+  declare placeholder?: string | undefined;
   /** Accessible name of the bar and its search field (default "Search"). */
-  declare label?: string;
+  declare label?: string | undefined;
   /** How many filters are applied: above 0, "Clear all" shows even with an empty search. */
   declare active: number;
   /** Milliseconds after the last key press before `pm-search` fires (default 250). */
   declare debounce: number;
   /** Text of the clear button (default "Clear all"). */
-  declare clearLabel?: string;
+  declare clearLabel?: string | undefined;
   /** The search field and the clear button cannot be used. */
   declare disabled: boolean;
 
@@ -86,7 +86,7 @@ export class PmFilterBar extends PmElement<PmFilterBarEvents> {
     const filtered = !!this.value || this.active > 0;
     return html`<div class="pm-filter-bar" part="base" role="search" aria-label=${label}>
       <span class="pm-filter-field">
-        <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
         <input class="pm-input" part="search" type="search" aria-label=${label} placeholder=${this.placeholder ?? label} .value=${this.value}
           ?disabled=${this.disabled} autocomplete="off" enterkeyhint="search" @input=${this.#onInput} @keydown=${this.#onKey} />
       </span>

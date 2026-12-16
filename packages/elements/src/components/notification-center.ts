@@ -10,6 +10,7 @@ import {
   NOTIFICATION_STRINGS, groupByDay, timeLabel, timeOf, unreadCount,
   type NotificationItem, type NotificationStrings,
 } from '../notification-center/logic';
+import { transitionSheet } from '../transition-sheet';
 import buttonCss from '../styles/button';
 import emptyStateCss from '../styles/empty-state';
 import indicatorCss from '../styles/indicator';
@@ -17,10 +18,11 @@ import notifyCss from '../styles/notification-center';
 import overlayCss from '../styles/overlay';
 import popoverCss from '../styles/popover';
 import sheetCss from '../styles/sheet';
+import { PanelPresence, type TransitionEvents, type TransitionName } from '../transition';
 
 export { NOTIFICATION_STRINGS, type NotificationItem, type NotificationStrings };
 
-export interface PmNotificationCenterEvents {
+export interface PmNotificationCenterEvents extends TransitionEvents {
   'pm-select': { id: string; item: NotificationItem };
   'pm-read': { ids: string[] };
   'pm-open': void;
@@ -28,7 +30,7 @@ export interface PmNotificationCenterEvents {
 }
 
 // The paths are `svg` templates: in an `html` one they would be HTML elements, which draw nothing.
-const icon = (body: SVGTemplateResult) => html`<svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+const icon = (body: SVGTemplateResult) => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 const BELL = icon(svg`<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path>`);
 const CHECKS = icon(svg`<path d="M18 6 7 17l-5-5"></path><path d="m22 10-7.5 7.5L13 16"></path>`);
 
@@ -51,14 +53,22 @@ const CHECKS = icon(svg`<path d="M18 6 7 17l-5-5"></path><path d="m22 10-7.5 7.5
  * @fires pm-read - Notifications were marked read: `ids`.
  * @fires pm-open - The panel opened.
  * @fires pm-close - The panel closed.
+ * @fires pm-open-start - The panel is opening (`detail.waitUntil(promise)` holds the end).
+ * @fires pm-open-end - The panel has opened and its enter transition has finished.
+ * @fires pm-close-start - The panel is closing: still on screen while its exit runs.
+ * @fires pm-close-end - The panel has closed, after its exit transition.
+ * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How the panel opens and closes (default scale, from the bell).
  * @example <pm-notification-center notifications='[{"id":"1","title":"Ada commented on Roadmap","time":"2026-12-09T09:41:00"}]'></pm-notification-center>
  */
 export class PmNotificationCenter extends PmElement<PmNotificationCenterEvents> {
   static override componentName = 'notification-center';
-  static override styles = [...PmElement.styles, buttonCss, indicatorCss, overlayCss, popoverCss, sheetCss, emptyStateCss, notifyCss, css`:host { display: inline-flex; vertical-align: middle; }`];
+  static override styles = [...PmElement.styles, transitionSheet, buttonCss, indicatorCss, overlayCss, popoverCss, sheetCss, emptyStateCss, notifyCss, css`:host { display: inline-flex; vertical-align: middle; }`];
   static override properties: PropertyDeclarations = {
-    notifications: { type: Array }, open: { type: Boolean, reflect: true }, strings: { attribute: false },
+    notifications: { type: Array }, open: { type: Boolean, reflect: true }, strings: { attribute: false }, transition: { reflect: true },
   };
+  /** How the panel opens and closes (see the Transitions docs); unset, it scales from the bell. */
+  declare transition?: TransitionName | undefined;
+  #presence = new PanelPresence(this, () => 'scale');
   /** The notifications, in any order (they are shown newest first). */
   declare notifications: NotificationItem[];
   /** The panel is open. */
@@ -66,7 +76,7 @@ export class PmNotificationCenter extends PmElement<PmNotificationCenterEvents> 
   /** UI text (title, "Mark all as read", day names, the empty state); see `NOTIFICATION_STRINGS`. */
   declare strings: Partial<NotificationStrings>;
   #id = nextId('notify');
-  #undrag?: () => void;
+  #undrag?: (() => void) | undefined;
 
   constructor() { super(); this.notifications = []; this.open = false; this.strings = {}; }
 
@@ -99,6 +109,7 @@ export class PmNotificationCenter extends PmElement<PmNotificationCenterEvents> 
   override disconnectedCallback() {
     super.disconnectedCallback();
     this.#undrag?.(); this.#undrag = undefined;
+    this.#presence.disconnect();
   }
   protected override firstUpdated() { this.#wire(); }
 
@@ -108,12 +119,13 @@ export class PmNotificationCenter extends PmElement<PmNotificationCenterEvents> 
   }
 
   protected override updated(changed: PropertyValues<this>) {
+    this.#presence.sync(this.#panel);
     if (!changed.has('open')) return;
     const panel = this.#panel;
     if (!panel) return;
     const shown = panel.matches(':popover-open');
     if (this.open && !shown) {
-      try { (panel.showPopover as (o?: { source?: HTMLElement }) => void)({ source: this.#trigger ?? undefined }); } catch { try { panel.showPopover(); } catch { /* no popover support */ } }
+      try { (panel.showPopover as (o?: { source?: HTMLElement | undefined }) => void)({ source: this.#trigger ?? undefined }); } catch { try { panel.showPopover(); } catch { /* no popover support */ } }
     } else if (!this.open && shown) {
       try { panel.hidePopover(); } catch { /* already closed */ }
     }

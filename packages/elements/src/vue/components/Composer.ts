@@ -12,6 +12,7 @@ export const Composer = /* @__PURE__ */ defineComponent({
   name: 'PmComposer',
   inheritAttrs: false,
   props: {
+    transition: { type: String as PropType<'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'>, default: undefined },
     value: { type: String as PropType<string>, default: undefined },
     label: { type: String as PropType<string>, default: undefined },
     placeholder: { type: String as PropType<string>, default: undefined },

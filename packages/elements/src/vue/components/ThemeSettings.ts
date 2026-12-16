@@ -4,7 +4,7 @@ import { defineComponent, h, type PropType } from 'vue';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmThemeSettings } from '@prismora/elements/theme-settings';
 import '@prismora/elements/theme-settings';
-/** Display settings for the people using your app: colour mode, theme, surface, corners, density, text size, motion — `<pm-theme-settings>` */
+/** Display settings for the people using your app: colour mode, theme, surface, corners and density (sliders, any — `<pm-theme-settings>` */
 export const ThemeSettings = /* @__PURE__ */ defineComponent({
   name: 'PmThemeSettings',
   inheritAttrs: false,

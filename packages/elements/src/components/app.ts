@@ -5,6 +5,8 @@ import appCss from '../styles/app';
 import appBarCss from '../styles/app-bar';
 import type { NavPresentation, PmNav } from './nav';
 import { attributeProperties, type AttributeProps, INHERITED } from '../attribute-properties';
+import { TRANSITIONS } from '../transition';
+import { persisted } from '../utils/storage';
 
 /** How the shell shows its navigation now. */
 export type AppNav = 'sidebar' | 'icons' | 'rail' | 'drawer' | 'bar' | 'top' | 'none';
@@ -38,6 +40,7 @@ const NAV_PRESENTATION: Record<AppNav, NavPresentation> = { sidebar: 'list', ico
  * @attr {'rail' | 'sidebar' | 'drawer'} tablet-nav - Navigation on tablets: rail (default; icons only on the web, icon over label in native mode), the full sidebar, or a drawer.
  * @attr {number} max-tabs - Most tabs in the phone tab bar (default 5); further items go under "More".
  * @attr {boolean} detail-open - Show the detail pane (`showDetail()` / `hideDetail()`).
+ * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How a page change moves when `viewTransition()` runs it (default the navigation's own: forward slides in, back slides back, tabs fade).
  * @fires pm-layout-change - The size class, mode or navigation changed.
  * @fires pm-collapse - The sidebar was folded or unfolded.
  * @fires pm-nav-toggle - The drawer opened or closed.
@@ -58,7 +61,7 @@ export class PmApp extends SafeHTMLElement<PmAppEvents> {
   /** The sidebar became a popover here (one the page wrote is not touched). */
   #madePopover = false;
   #off: (() => void)[] = [];
-  #children?: MutationObserver;
+  #children?: MutationObserver | undefined;
   #returnFocus: HTMLElement | null = null;
   #detailWasOpen = false;
 
@@ -83,12 +86,13 @@ export class PmApp extends SafeHTMLElement<PmAppEvents> {
   get #side() { return this.querySelector<HTMLElement>(':scope > .pm-app-side'); }
   get #detail() { return this.querySelector<HTMLElement>(':scope > .pm-app-detail'); }
   get #navs() { return [...this.querySelectorAll<PmNav>(':scope > .pm-app-side pm-nav')].filter((n) => n.closest('pm-app') === this); }
-  get #key() { const k = this.getAttribute('persist'); return k ? `pm-app:${k}` : null; }
+  /** The folded sidebar kept under `persist`: 1 folded, 0 open. */
+  get #folded() { const k = this.getAttribute('persist'); return k ? persisted(`pm-app:${k}`, 0, { sync: false }) : undefined; }
 
   connectedCallback() {
     this.classList.add('pm-app');
     // Restore the folded sidebar before the first layout, so the page does not jump.
-    try { if (this.#key && localStorage.getItem(this.#key) === '1') this.setAttribute('collapsed', ''); } catch { /* storage unavailable */ }
+    if (this.#folded?.get() === 1) this.setAttribute('collapsed', '');
     this.#off = [onAppSize(() => this.#sync()), onMobileChange(() => this.#sync())];
     this.addEventListener('toggle', this.#onToggle, true);
     this.addEventListener('keydown', this.#onKey);
@@ -108,7 +112,7 @@ export class PmApp extends SafeHTMLElement<PmAppEvents> {
   attributeChangedCallback(name: string, old: string | null, value: string | null) {
     if (!this.isConnected || old === value) return;
     if (name === 'collapsed') {
-      try { if (this.#key) localStorage.setItem(this.#key, value === null ? '0' : '1'); } catch { /* storage unavailable */ }
+      this.#folded?.set(value === null ? 0 : 1);
       this.#emit('pm-collapse', { collapsed: value !== null });
     }
     if (name === 'detail-open') this.#detailChanged();
@@ -156,11 +160,11 @@ export class PmApp extends SafeHTMLElement<PmAppEvents> {
     this.#size = size;
     this.#native = native;
     const nav = this.#resolve();
-    const changed = this.dataset.size !== size || this.hasAttribute('data-native') !== native || this.dataset.nav !== nav;
+    const changed = this.dataset['size'] !== size || this.hasAttribute('data-native') !== native || this.dataset['nav'] !== nav;
     this.#nav = nav;
-    this.dataset.size = size;
+    this.dataset['size'] = size;
     this.toggleAttribute('data-native', native);
-    this.dataset.nav = nav;
+    this.dataset['nav'] = nav;
     const side = this.#side;
     // The drawer is the sidebar itself, shown as a popover: Esc and a tap outside close it.
     const drawer = nav === 'drawer' || nav === 'icons';
@@ -211,7 +215,7 @@ export class PmApp extends SafeHTMLElement<PmAppEvents> {
   #emit<K extends keyof PmAppEvents>(name: K, detail: PmAppEvents[K]) { this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true })); }
 }
 
-const APP_ATTRS = { layout: ['sidebar', 'rail', 'top'], collapsible: Boolean, persist: String, mobile: INHERITED, 'mobile-nav': ['bar', 'drawer', 'none'], 'tablet-nav': ['rail', 'sidebar', 'drawer'], 'max-tabs': Number } as const;
+const APP_ATTRS = { layout: ['sidebar', 'rail', 'top'], collapsible: Boolean, persist: String, mobile: INHERITED, 'mobile-nav': ['bar', 'drawer', 'none'], 'tablet-nav': ['rail', 'sidebar', 'drawer'], 'max-tabs': Number, transition: TRANSITIONS } as const;
 export interface PmApp extends AttributeProps<typeof APP_ATTRS>, ContextProps {}
 attributeProperties(PmApp, APP_ATTRS);
 contextAttributes(PmApp);

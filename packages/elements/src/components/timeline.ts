@@ -13,7 +13,7 @@ export class PmTimeline extends PmElement {
   static override componentName = 'timeline';
   static override styles = [...PmElement.styles, timelineCss, css`:host { display: block; } [part='base'] { display: grid; margin: 0; padding: 0; }`];
   static override properties: PropertyDeclarations = { label: {} };
-  declare label?: string;
+  declare label?: string | undefined;
   override connectedCallback() { super.connectedCallback(); this.setAttribute('role', 'list'); }
   // The list's name belongs on the element with role="list" (an inner named element would sit between list and items).
   override updated(changed: Map<PropertyKey, unknown>) {
@@ -37,12 +37,12 @@ export class PmTimelineItem extends PmElement {
   static override styles = [...PmElement.styles, timelineCss, css`:host { display: block; } .pm-timeline-item { padding-block-end: var(--pm-space-5); } .pm-timeline-item::before { display: block; } :host(:last-of-type) .pm-timeline-item { padding-block-end: 0; } :host(:last-of-type) .pm-timeline-item::before { display: none; }`];
   static override properties: PropertyDeclarations = { icon: { reflect: true }, heading: {}, time: {}, datetime: {} };
   /** Registered icon name (see `registerIcons`); an `icon` slot overrides it. */
-  declare icon?: string;
-  declare heading?: string;
+  declare icon?: string | undefined;
+  declare heading?: string | undefined;
   /** Display time, e.g. "2 min ago". */
-  declare time?: string;
+  declare time?: string | undefined;
   /** Machine-readable time for `<time datetime>`. */
-  declare datetime?: string;
+  declare datetime?: string | undefined;
   override connectedCallback() { super.connectedCallback(); this.setAttribute('role', 'listitem'); }
   override render() {
     return html`<div class="pm-timeline-item" part="base">

@@ -8,20 +8,31 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, `data-step` and `data-action`.
  * Replace `available` and `create` (in data.ts) with requests to your server.
  */
+import type { PmSwitch } from '../../components/switch';
+import type { PmSteps } from '../../components/steps';
+import type { PmSelect } from '../../components/select';
+import type { PmSegmented } from '../../components/segmented';
+import type { PmResult } from '../../components/result';
+import type { PmRadioGroup } from '../../components/radio-group';
+import type { PmProgress } from '../../components/progress';
+import type { PmList } from '../../components/list';
+import type { PmInput } from '../../components/input';
+import type { PmCheckboxGroup } from '../../components/checkbox-group';
+import type { PmButton } from '../../components/button';
 import { type OnboardingData, available, create, slugOf } from './data';
+import { closestTarget, refs } from '../../utils/dom';
 
-type Field = HTMLElement & { value: string; error?: string; hint?: string; focus(): void };
 
 export function setup(root: HTMLElement, data: OnboardingData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
-  const steps = ref<HTMLElement & { current: number }>('steps');
+  const ref = refs(root);
+  const steps = ref<PmSteps>('steps');
   const forms = [...root.querySelectorAll<HTMLFormElement>('[data-step]')];
-  const name = ref<Field>('name');
-  const slug = ref<Field>('slug');
-  const invite = ref<Field>('invite');
-  const list = ref('invites');
+  const name = ref<PmInput>('name');
+  const slug = ref<PmInput>('slug');
+  const invite = ref<PmInput>('invite');
+  const list = ref<PmList>('invites');
   const invites: { email: string; role: string }[] = [];
   const labelOf = (options: { value: string; label: string }[], value: string) => options.find((o) => o.value === value)?.label ?? '';
   let step = 0;
@@ -50,7 +61,7 @@ export function setup(root: HTMLElement, data: OnboardingData): () => void {
   const showInvites = () => {
     list.hidden = invites.length === 0;
     ref('no-invites').hidden = invites.length > 0;
-    ref('next-1').textContent = invites.length ? 'Continue' : 'Skip for now';
+    ref<PmButton>('next-1').textContent = invites.length ? 'Continue' : 'Skip for now';
   };
   const add = () => {
     const email = invite.value.trim().toLowerCase();
@@ -59,7 +70,7 @@ export function setup(root: HTMLElement, data: OnboardingData): () => void {
       : invites.some((i) => i.email === email) ? `${email} is already on the list.`
       : invites.length >= data.maxInvites ? `You can invite ${data.maxInvites} people now, and more later.` : '';
     if (invite.error) { invite.focus(); return; }
-    const role = ref<Field>('role').value || data.role;
+    const role = ref<PmSelect>('role').value || data.role;
     invites.push({ email, role });
     const item = Object.assign(document.createElement('pm-list-item'), { heading: email, description: labelOf(data.roles, role), iconStart: 'mail' });
     item.dataset['email'] = email;
@@ -80,7 +91,7 @@ export function setup(root: HTMLElement, data: OnboardingData): () => void {
   const header = (to: number) => {
     ref('step-count').textContent = `Step ${to + 1} of ${names.length}`;
     ref('step-next').textContent = names[to + 1] ? `Next: ${names[to + 1]}` : 'Last step';
-    ref<HTMLElement & { value: number }>('step-progress').value = to + 1;
+    ref<PmProgress>('step-progress').value = to + 1;
   };
 
   const go = (to: number) => {
@@ -89,15 +100,15 @@ export function setup(root: HTMLElement, data: OnboardingData): () => void {
     header(to);
     forms.forEach((form, i) => { form.hidden = i !== to; });
     if (to === 3) {
-      const use = (ref<Field>('use').value || '').split(',').filter(Boolean).map((value) => labelOf(data.uses, value));
+      const use = (ref<PmCheckboxGroup>('use').value || '').split(',').filter(Boolean).map((value) => labelOf(data.uses, value));
       const texts: Record<string, string> = {
         name: name.value.trim(),
         slug: `lumen.example/${slug.value.trim()}`,
-        size: labelOf(data.sizes, ref<Field>('size').value || data.size),
+        size: labelOf(data.sizes, ref<PmSegmented>('size').value || data.size),
         invites: invites.length ? invites.map((i) => i.email).join(', ') : 'None yet',
         use: use.length ? use.join(', ') : 'Not chosen',
-        theme: labelOf(data.themes, ref<Field>('theme').value || data.theme),
-        summary: ref<HTMLElement & { checked: boolean }>('summary').checked ? 'Yes' : 'No',
+        theme: labelOf(data.themes, ref<PmRadioGroup>('theme').value || data.theme),
+        summary: ref<PmSwitch>('summary').checked ? 'Yes' : 'No',
       };
       for (const [key, text] of Object.entries(texts)) ref(`sum-${key}`).textContent = text;
     }
@@ -107,7 +118,7 @@ export function setup(root: HTMLElement, data: OnboardingData): () => void {
     e.preventDefault();
     if (i === 0) {
       name.error = name.value.trim() ? '' : 'Enter a name for the workspace.';
-      const button = ref<HTMLElement & { loading: boolean }>('next-0');
+      const button = ref<PmButton>('next-0');
       button.loading = true;
       const free = await checkSlug();
       if (off.signal.aborted) return;
@@ -118,33 +129,33 @@ export function setup(root: HTMLElement, data: OnboardingData): () => void {
     // An address that was typed but not added yet (Enter in the field, or Continue): add it and stay on the step.
     if (i === 1 && invite.value.trim()) { add(); return; }
     if (i === 2) {
-      const use = ref<Field>('use');
+      const use = ref<PmCheckboxGroup>('use');
       use.error = use.value ? '' : 'Choose at least one.';
       if (use.error) return;
     }
     if (i < 3) { go(i + 1); return; }
-    const button = ref<HTMLElement & { loading: boolean }>('create');
+    const button = ref<PmButton>('create');
     button.loading = true;
     await create({ name: name.value.trim(), slug: slug.value.trim(), invites: invites.length });
     if (off.signal.aborted) return;
     button.loading = false;
     ref('flow').hidden = true;
-    (ref('done') as HTMLElement & { description?: string }).description = `${name.value.trim()} is at lumen.example/${slug.value.trim()}.${invites.length ? ` ${invites.length} ${invites.length === 1 ? 'invitation is' : 'invitations are'} on the way.` : ''}`;
-    ref('done').hidden = false;
+    ref<PmResult>('done').description = `${name.value.trim()} is at lumen.example/${slug.value.trim()}.${invites.length ? ` ${invites.length} ${invites.length === 1 ? 'invitation is' : 'invitations are'} on the way.` : ''}`;
+    ref<PmResult>('done').hidden = false;
   }, on));
-  ref('use').addEventListener('pm-change', () => { (ref('use') as Field).error = ''; }, on);
+  ref<PmCheckboxGroup>('use').addEventListener('pm-change', () => { ref<PmCheckboxGroup>('use').error = ''; }, on);
 
   steps.addEventListener('pm-change', (e) => {
-    const index = (e as CustomEvent<{ index: number }>).detail.index;
+    const index = e.detail.index;
     if (index < step) go(index); else steps.current = step;
   }, on);
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
     const action = button?.dataset['action'];
     if (action === 'back') go(Math.max(0, step - 1));
     if (action === 'add') add();
-    if (action === 'remove') {
-      const item = button!.closest<HTMLElement>('[data-email]')!;
+    const item = button?.closest<HTMLElement>('[data-email]');
+    if (action === 'remove' && item) {
       invites.splice(invites.findIndex((i) => i.email === item.dataset['email']), 1);
       item.remove();
       showInvites();

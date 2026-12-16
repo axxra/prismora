@@ -5,6 +5,7 @@ import { defineElement } from '../base';
 import { deprecated } from '../deprecate';
 import { attachBelow, hidePopup, showPopup } from '../floating';
 import { enableSheetDrag } from '../sheet';
+import { transitionSheet } from '../transition-sheet';
 import sheetCss from '../styles/sheet';
 import inputCss from '../styles/input';
 import listboxCss from '../styles/listbox';
@@ -12,6 +13,7 @@ import timePickerCss from '../styles/time-picker';
 import { PmFormControl, type PmFormControlEvents } from './form-control';
 import { elementLocale } from '../locale';
 import { inheritedBoolean } from '../attribute-properties';
+import type { TransitionName } from '../transition';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 /** Parse "14:30", "2:30 pm", "1430", "9" into "HH:MM" (24 h), or undefined. */
@@ -39,37 +41,40 @@ export interface PmTimePickerEvents extends PmFormControlEvents { 'pm-input': ne
  * @fires pm-open - The popup opened.
  * @fires pm-close - The popup closed.
  * @example <pm-time-picker label="Start time" value="09:30" step="15"></pm-time-picker>
+ * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How its list opens and closes (default scale, from the field; a phone sheet slides up).
  */
 export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
   static override componentName = 'time-picker';
-  static override styles = [...PmFormControl.styles, inputCss, listboxCss, sheetCss, timePickerCss, css`
+  static override styles = [...PmFormControl.styles, transitionSheet, inputCss, listboxCss, sheetCss, timePickerCss, css`
     .pm-input-group > .pm-input { padding-inline-end: var(--pm-control-height-md); }
     .trigger { position: absolute; inset-inline-end: var(--pm-space-1); }
     .popup { padding: var(--pm-space-2); }
-    .popup[data-sheet] { padding: 1.75rem var(--pm-space-4) max(var(--pm-space-4), var(--pm-safe-bottom, 0px)); }
+    .popup[data-sheet] { padding: calc(var(--pm-space-6) + var(--pm-space-1)) var(--pm-space-4) max(var(--pm-space-4), var(--pm-safe-bottom, 0px)); }
     .popup[data-sheet]:popover-open { display: grid; justify-items: center; }
   `];
-  static override properties: PropertyDeclarations = {
+  static override properties: PropertyDeclarations = { transition: { reflect: true },
     mobile: { reflect: true, converter: inheritedBoolean },
     min: {}, max: {}, step: { type: Number }, locale: {}, hourCycle: { attribute: 'hour-cycle' }, placeholder: {},
     open: { type: Boolean, reflect: true }, _text: { state: true },
   };
+  /** How its popup opens and closes: the `transition` attribute. */
+  declare transition?: TransitionName | undefined;
   /** Native mobile pattern on phones; not set means as the ancestors say, `false` opts out. */
-  declare mobile?: boolean;
+  declare mobile?: boolean | undefined;
   /** Earliest time, "HH:MM". */
-  declare min?: string;
+  declare min?: string | undefined;
   /** Latest time, "HH:MM". */
-  declare max?: string;
+  declare max?: string | undefined;
   /** Minute step in the popup (1–60). Typed values may be any minute. */
   declare step: number;
-  declare locale?: string;
+  declare locale?: string | undefined;
   /** Force 12- or 24-hour display. */
-  declare hourCycle?: '12' | '24';
-  declare placeholder?: string;
+  declare hourCycle?: '12' | '24' | undefined;
+  declare placeholder?: string | undefined;
   /** The popup is open. Setting it opens or closes it. */
   declare open: boolean;
-  declare _text?: string;
-  #detach?: () => void;
+  declare _text?: string | undefined;
+  #detach?: (() => void) | undefined;
   constructor() { super(); this.step = 5; this.open = false; }
 
   protected override willUpdate(changed: PropertyValues<this>) {
@@ -238,7 +243,7 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
           @keydown=${(e: KeyboardEvent) => { if (e.key === 'ArrowDown' && e.altKey) { e.preventDefault(); this.show(); } else if (e.key === 'Enter') this.#commitText(); }} />
         <button type="button" class="pm-input-action trigger" part="trigger" aria-label="Choose time" ?disabled=${this.off || this.readonly}
           @click=${() => this.toggle()}>
-          <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
         </button>
       </div>
       <div class="pm-listbox-popup popup" popover="manual" part="popup" role="dialog" aria-label=${this.label ? `Choose ${this.label}` : 'Choose time'}

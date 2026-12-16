@@ -6,24 +6,34 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`, the texts
  * that show the person's details by `data-field`. In a real app saving and sending are requests to your server.
  */
+import type { PmToggle } from '../../components/toggle-group';
+import type { PmTimeline } from '../../components/timeline';
+import type { PmTextarea } from '../../components/textarea';
+import type { PmTag } from '../../components/tag';
+import type { PmSelect } from '../../components/select';
+import type { PmSegmented } from '../../components/segmented';
+import type { PmInput } from '../../components/input';
+import type { PmButton } from '../../components/button';
+import type { PmAvatar } from '../../components/avatar';
 import type { PmDialog } from '../../components/dialog';
 import { toast } from '../../toast';
 import type { ProfileData } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
+import { closestTarget, refs } from '../../utils/dom';
+import { optionOf } from '../../utils/collection';
 
-type Field = HTMLElement & { value: string; error?: string; focus(): void };
 
 export function setup(root: HTMLElement, data: ProfileData): () => void {
   // The shell around the page: workspace switcher and command palette.
   const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+  const ref = refs(root);
   const person = { ...data.person };
   let followers = person.followers;
 
   /* ---- Follow ---- */
-  const follow = ref<HTMLElement & { pressed: boolean }>('follow');
+  const follow = ref<PmToggle>('follow');
   follow.addEventListener('pm-change', () => {
     followers += follow.pressed ? 1 : -1;
     follow.textContent = follow.pressed ? 'Following' : 'Follow';
@@ -31,31 +41,31 @@ export function setup(root: HTMLElement, data: ProfileData): () => void {
   }, on);
 
   /* ---- Status: the avatar and the tag follow the select ---- */
-  const status = ref<Field>('status');
+  const status = ref<PmSelect>('status');
   status.addEventListener('pm-change', () => {
-    const now = data.statuses.find((s) => s.value === status.value) ?? data.statuses[0]!;
-    (ref('avatar') as HTMLElement & { status: string }).status = now.value;
-    Object.assign(ref('status-tag'), { tone: now.tone, textContent: now.label });
+    const now = optionOf(data.statuses, status.value);
+    ref<PmAvatar>('avatar').status = now.value;
+    Object.assign(ref<PmTag>('status-tag'), { tone: now.tone, textContent: now.label });
   }, on);
 
   /* ---- Activity: filter by kind, and show the older entries ---- */
-  const kind = ref<Field>('kind');
+  const kind = ref<PmSegmented>('kind');
   let older = false;
   const showActivity = () => {
     const want = kind.value || 'all';
-    ref('activity').querySelectorAll<HTMLElement>('[data-kind]').forEach((el, i) => {
-      el.hidden = (data.activity[i]!.older && !older) || (want !== 'all' && el.dataset['kind'] !== want);
+    ref<PmTimeline>('activity').querySelectorAll<HTMLElement>('[data-kind]').forEach((el, i) => {
+      el.hidden = (!!data.activity[i]?.older && !older) || (want !== 'all' && el.dataset['kind'] !== want);
     });
-    ref('older').hidden = older;
+    ref<PmButton>('older').hidden = older;
   };
   kind.addEventListener('pm-change', showActivity, on);
 
   /* ---- Edit profile ---- */
   const edit = ref<PmDialog>('edit-dialog');
-  const fields = { name: ref<Field>('edit-name'), role: ref<Field>('edit-role'), location: ref<Field>('edit-location'), bio: ref<Field>('edit-bio') };
+  const fields = { name: ref<PmInput>('edit-name'), role: ref<PmInput>('edit-role'), location: ref<PmInput>('edit-location'), bio: ref<PmTextarea>('edit-bio') };
   const show = () => {
     for (const key of ['name', 'role', 'location', 'bio'] as const) for (const el of root.querySelectorAll(`[data-field="${key}"]`)) el.textContent = person[key];
-    (ref('avatar') as HTMLElement & { name: string }).name = person.name;
+    ref<PmAvatar>('avatar').name = person.name;
   };
   const save = () => {
     fields.name.error = fields.name.value.trim() ? '' : 'Enter a name.';
@@ -71,7 +81,7 @@ export function setup(root: HTMLElement, data: ProfileData): () => void {
 
   /* ---- Message ---- */
   const message = ref<PmDialog>('message-dialog');
-  const text = ref<Field>('message-text');
+  const text = ref<PmTextarea>('message-text');
   let to = person.name;
   const send = () => {
     text.error = text.value.trim() ? '' : 'Write a message.';
@@ -99,8 +109,8 @@ export function setup(root: HTMLElement, data: ProfileData): () => void {
     send,
   };
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    if (button) actions[button.dataset['action']!]?.(button);
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    if (button) actions[button.dataset['action'] ?? '']?.(button);
   }, on);
   root.addEventListener('pm-copy', () => toast({ title: 'Email address copied', id: 'copied' }), on);
 

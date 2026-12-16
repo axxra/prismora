@@ -41,7 +41,7 @@ export function revealInRow(row: HTMLElement | null | undefined, item: Element |
 /** The arrow for one side: shown only while that side has more, and only where there is a mouse (see the styles). */
 export function rowArrow(side: 'left' | 'right', over: Overflow, onClick: () => void): TemplateResult {
   return html`<button type="button" class="pm-row-arrow" part="scroll-button" data-side=${side} tabindex="-1" aria-hidden="true"
-    ?hidden=${!over[side]} @click=${onClick}><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor"
+    ?hidden=${!over[side]} @click=${onClick}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
     stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style=${side === 'right' ? 'scale:-1 1' : nothing}><path d="M15 6l-6 6 6 6"/></svg></button>`;
 }
 

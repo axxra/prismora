@@ -28,7 +28,8 @@ import type { Browser, BrowserContext } from 'playwright-core';
 import { CATALOG } from '../packages/elements/src/catalog';
 import { MANIFEST } from '../packages/elements/src/manifest';
 import { unseenKeys } from './props-unseen';
-import { SITE_BUILD, elementDefined, elementsDefined, launch, serve } from './serve';
+import { elementDefined, elementsDefined, launch, serve } from './serve';
+import { SITE_BUILD } from '../tools/browser';
 
 setDefaultTimeout(240_000);
 
@@ -66,6 +67,8 @@ const NEEDS: Record<string, Record<string, string | null>> = {
   'pm-app-bar.menu-label': { 'nav-toggle': '' },
   'pm-button.target': { href: '#probe' },
   'pm-app.collapsible': { collapsed: '' },
+  'pm-nav-filter.count-label': { value: 'install' },
+  'pm-nav-filter.empty-label': { value: 'Probe' },
   'pm-step.disabled': { '^clickable': '' },
   'pm-tree-item.checked': { '^selection': 'checkbox' },
   'pm-tree-item.indeterminate': { '^selection': 'checkbox' },
@@ -86,6 +89,7 @@ const NEEDS: Record<string, Record<string, string | null>> = {
  */
 const TRY: Record<string, string[]> = {
   'pm-slider.marks': ['[25, 50, 75]'],
+  'pm-toc.collapse': [''], // a media query: the probe text is none, so it matches nowhere; empty collapses everywhere
   'pm-cookie-consent.categories': ['[{"id":"probe","label":"Probe text","description":"Tried by the test"}]'],
   'pm-slider.locale': ['de-DE'],
   'pm-table.sort': ['{"key":"seats","direction":"desc"}'],
@@ -105,11 +109,13 @@ const TRY: Record<string, string[]> = {
 const AT: Record<string, string> = {
   'pm-nav-item.expanded': 'pm-nav-item:has(pm-nav-item)',
   'pm-fab.href': 'pm-fab:not(:has(pm-button))',
+  'pm-toc.open': 'pm-toc[collapse]',
+  'pm-toc.label': 'pm-toc[collapse]',
 };
 
 const NORMALISES = new Set(['pm-phone-input.value', 'pm-tree-select.values', 'pm-block-editor.value']); // values: the 0.2.0 attribute, read as a list; the block editor's value is its document (loose text becomes a paragraph)
-/** Elements that move by themselves (a clock): two looks a moment apart differ whatever is set. */
-const TICKING = new Set(['pm-countdown']);
+/** Elements that move by themselves (a clock, a spinner turning): two looks a moment apart differ whatever is set. */
+const TICKING = new Set(['pm-countdown', 'pm-spinner']);
 /**
  * Not back exactly as it was after the attribute is removed, for a reason that is not a fault.
  */
@@ -202,7 +208,7 @@ async function opens(el: HTMLElement & { updateComplete?: Promise<unknown> }) {
   await el.updateComplete; await new Promise((r) => setTimeout(r, 120));
 }
 
-async function probe(args: { tag: string; selector?: string; parent?: string; setup: string; attrs: Attr[]; context: Record<string, string[]>; needs: Record<string, Record<string, string | null>>; tries: Record<string, string[]> }) {
+async function probe(args: { tag: string; selector?: string | undefined; parent?: string | undefined; setup: string; attrs: Attr[]; context: Record<string, string[]>; needs: Record<string, Record<string, string | null>>; tries: Record<string, string[]> }) {
   // No transitions while probing: what is compared is where things end up. (`motion` itself is checked by its token.)
   document.documentElement.dataset.motion = 'none';
   const el = document.querySelector(args.selector ?? args.tag) as (HTMLElement & Record<string, unknown> & { updateComplete?: Promise<unknown> }) | null;
@@ -277,7 +283,7 @@ async function probe(args: { tag: string; selector?: string; parent?: string; se
     if (a.html !== b.html) { let i = 0; while (a.html[i] === b.html[i]) i++; return `html: …${a.html.slice(Math.max(0, i - 30), i + 40)} → …${b.html.slice(Math.max(0, i - 30), i + 40)}`; }
     return '';
   };
-  const TOKENS: Record<string, string[]> = { tone: ['--pm-tone-solid'], surface: ['--pm-surface'], radius: ['--pm-radius-factor', '--pm-radius-control'], density: ['--pm-density'], motion: ['--pm-motion-scale'], elevation: ['--pm-sf-shadow'] };
+  const TOKENS: Record<string, string[]> = { tone: ['--pm-tone-solid'], surface: ['--pm-surface'], radius: ['--pm-radius', '--pm-radius-control'], density: ['--pm-density'], motion: ['--pm-motion-scale'], elevation: ['--pm-sf-shadow'] };
   const tokens = (name: string) => (TOKENS[name] ?? []).map((t) => getComputedStyle(el).getPropertyValue(t)).join('|');
   const STRINGS = ['Probe text', 'star', '2', 'de-DE', '#probe', 'EUR', 'bottom', 'end', 'vertical', '2031-03-14', '14:30', '#336699'];
   const results = [];

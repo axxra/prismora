@@ -1,4 +1,6 @@
 import { Code } from '#lib/components/Code.tsx'
+import { SIZES, VARIANTS } from '@prismora/elements/base'
+import { SITE_URL } from '@prismora/elements/version'
 import { HARMONIES, ROLES } from '@prismora/elements/color'
 import { FRAMEWORKS } from '@prismora/elements/catalog'
 import { DEFAULT_THEME, EXPORT_FORMATS, MOTION_LEVELS, SURFACES } from '@prismora/elements/theme'
@@ -36,7 +38,7 @@ export default function AiPage() {
 <Code code={`npx @prismora/cli init                         # interactive: framework, theme, files to change
 npx @prismora/cli theme generate --seed "#0ea5e9" --surface glass -o theme.css
 npx @prismora/cli theme build prismora.theme.ts -o theme.css
-npx @prismora/cli theme import "https://www.prismora.design/generator#t=1.…" -o theme.css
+npx @prismora/cli theme import "${SITE_URL}/generator#t=1.…" -o theme.css
 npx @prismora/cli add dashboard --write        # a template in your framework, into your pages folder
 npx @prismora/cli doctor                      # versions, wiring, contrast audit of your theme`} />
 <table class="pm-table"><thead><tr><th>Command</th><th>Does</th></tr></thead>
@@ -57,7 +59,8 @@ npx @prismora/cli doctor                      # versions, wiring, contrast audit
 <tbody><tr><td><code>-y</code>,{' '}<code>--yes</code></td><td>No questions: applies the flags given and the defaults. Needed where there is no terminal; without it,{' '}<code>init</code>{' '}prints the plan and exits with code 1.</td></tr>
 <tr><td><code>-f</code>,{' '}<code>--framework &lt;name&gt;</code></td><td>The framework, when you do not want the detected one (see{' '}<a href="/docs/frameworks">Frameworks</a>;{' '}<code>prismora init --help</code>{' '}lists the names).</td></tr>
 <tr><td><code>--seed &lt;colour&gt;</code></td><td>Brand colour, any CSS colour (default{' '}<code>{String(DEFAULT_THEME.seed)}</code>).</td></tr>
-<tr><td><code>--surface</code>{' '}·{' '}<code>--radius</code>{' '}·{' '}<code>--density</code></td><td>{SURFACES.join(', ')}{' '}·{' '}{Object.keys(RADIUS_PRESETS).join(', ')}{' '}·{' '}{Object.keys(DENSITY_PRESETS).join(', ')}</td></tr>
+<tr><td><code>--surface</code></td><td>{SURFACES.join(', ')}</td></tr>
+<tr><td><code>--radius</code>{' '}·{' '}<code>--density</code></td><td>Numbers: the base corner radius in pixels (0–40, default 8) · the density (0.6–1.6, default 1). The older names ({Object.keys(RADIUS_PRESETS).join(', ')} · {Object.keys(DENSITY_PRESETS).join(', ')}) still read, deprecated.</td></tr>
 <tr><td><code>--font</code></td><td>The font pairing: {Object.keys(FONT_PAIRINGS).join(', ')}.</td></tr>
 <tr><td><code>--mode</code>{' '}·{' '}<code>--mobile</code></td><td>system, light, dark{' '}·{' '}native or web layout on phones.</td></tr>
 <tr><td><code>--css &lt;file&gt;</code>{' '}·{' '}<code>--dir &lt;folder&gt;</code></td><td>Where the theme CSS goes: a file, or a folder for{' '}<code>prismora.theme.css</code>.</td></tr>
@@ -69,8 +72,8 @@ npx @prismora/cli doctor                      # versions, wiring, contrast audit
 <p>Paste this into your project's{' '}<code>AGENTS.md</code>{' '}or{' '}<code>CLAUDE.md</code>:</p>
 <Code code={`## UI: Prismora
 - Use Prismora components (<pm-*> / @prismora/<framework>) and tokens (--pm-*); never hard-code colours, radii or shadows.
-- Shared props on every component: variant (solid|soft|outline|ghost|link), tone (${ROLES.join('|')}),
-  size (xs–xl), surface (${SURFACES.join('|')}), radius, density, motion.
+- Shared props on every component: variant (${VARIANTS.join('|')}), tone (${ROLES.join('|')}),
+  size (${SIZES.join('|')}), surface (${SURFACES.join('|')}), radius, density, motion.
 - Every form control needs a label (label="…"); icon-only buttons need label="…".
 - Before writing a component, read its API: MCP get_component, or /llms-full.txt.
 - Validate generated markup with MCP validate_markup.`} /></>

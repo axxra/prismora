@@ -20,6 +20,7 @@ export const BlockEditor = /* @__PURE__ */ defineComponent({
     readonly: { type: Boolean as PropType<boolean>, default: undefined },
     stats: { type: Boolean as PropType<boolean>, default: undefined },
     toolbar: { type: String as PropType<'full' | 'minimal'>, default: undefined },
+    transition: { type: String as PropType<'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'>, default: undefined },
     tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
     surface: { type: String as PropType<'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic'>, default: undefined },
     radius: { type: String as PropType<'none' | 'sharp' | 'rounded' | 'soft' | 'pill'>, default: undefined },

@@ -12,11 +12,11 @@ const noop = () => {};
 // ---- Keyboard shortcuts ----
 export interface HotkeyOptions {
   /** Where to listen (default: the document). */
-  target?: Document | HTMLElement;
+  target?: Document | HTMLElement | undefined;
   /** Also fire while the reader types in a field (default false; shortcuts with Ctrl, Cmd or Alt, and Escape, always fire). */
-  inFields?: boolean;
+  inFields?: boolean | undefined;
   /** Call `preventDefault()` on a match (default true). */
-  preventDefault?: boolean;
+  preventDefault?: boolean | undefined;
 }
 const typing = (e: Event) => {
   const el = e.composedPath()[0] as HTMLElement | undefined;
@@ -118,18 +118,112 @@ export function watchBreakpoint(fn: (bp: Breakpoint) => void): () => void {
 export const prefersReducedMotion = (): boolean => reducedMotion();
 
 // ---- Visibility ----
-export interface InViewOptions { /** Stop after the first time it is seen. */ once?: boolean; /** Grow or shrink the area that counts, e.g. `'200px'` to load early. */ margin?: string; /** Part that must be visible, 0 to 1. */ threshold?: number }
+export interface InViewOptions { /** Stop after the first time it is seen. */ once?: boolean | undefined; /** Grow or shrink the area that counts, e.g. `'200px'` to load early. */ margin?: string | undefined; /** Part that must be visible, 0 to 1. */ threshold?: number | undefined }
 /** Call `fn(true)` when the element scrolls into view and `fn(false)` when it leaves (lazy loading, "seen" tracking, starting animations). */
 export function inView(el: Element, fn: (visible: boolean, entry: IntersectionObserverEntry) => void, options: InViewOptions = {}): () => void {
   if (typeof IntersectionObserver !== 'function') return noop;
+  // Only what was given: an IntersectionObserverInit property may be left out but not set to undefined.
+  const init: IntersectionObserverInit = {};
+  if (options.margin !== undefined) init.rootMargin = options.margin;
+  if (options.threshold !== undefined) init.threshold = options.threshold;
   const io = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       fn(entry.isIntersecting, entry);
       if (entry.isIntersecting && options.once) io.disconnect();
     }
-  }, { rootMargin: options.margin, threshold: options.threshold });
+  }, init);
   io.observe(el);
   return () => io.disconnect();
+}
+
+// ---- Parts of markup ----
+/**
+ * The element `selector` finds in `scope`, for markup that must have it (a template's parts): one that is missing
+ * throws, naming the selector, instead of failing later on `null`. A tag name types it (`part(row, 'pm-progress')`);
+ * for another selector `T` names what it is (`part<PmInput>(form, '[name="email"]')`).
+ */
+export function part<K extends keyof HTMLElementTagNameMap>(scope: ParentNode, selector: K): HTMLElementTagNameMap[K];
+export function part<T extends Element = HTMLElement>(scope: ParentNode, selector: string): T;
+export function part(scope: ParentNode, selector: string): Element {
+  const el = scope.querySelector(selector);
+  if (!el) throw new Error(`Nothing matches ${selector} in this markup`);
+  return el;
+}
+/** The element an event came from, or its nearest ancestor that matches `selector`: what a delegated listener acts on. */
+export function closestTarget<T extends Element = HTMLElement>(e: Event, selector: string): T | null {
+  return e.target instanceof Element ? e.target.closest<T>(selector) : null;
+}
+/** `part` by `data-ref` (or another attribute): `const ref = refs(root)`, then `ref('total')` or `ref<PmInput>('email')`. */
+export const refs = (root: ParentNode, attribute = 'data-ref') =>
+  <T extends Element = HTMLElement>(name: string): T => part<T>(root, `[${attribute}="${name}"]`);
+
+// ---- Table of contents ----
+export interface FollowHeadingsOptions {
+  /** More room at the top, in pixels, on top of each heading's own `scroll-margin-top` (where a link to it lands). */
+  offset?: number | undefined;
+  /**
+   * Called with the id of the section being read each time it changes. Given, the links are left as they are: draw
+   * the mark yourself (a framework that renders `aria-current` from state).
+   */
+  onChange?: ((id: string) => void) | undefined;
+}
+/**
+ * Mark the link of a table of contents (`.pm-toc`) whose section is being read: `aria-current="location"` on the
+ * `a[href="#id"]` of the last heading scrolled up to where a link to it lands (the page's `scroll-padding-top` plus
+ * the heading's `scroll-margin-top`), the first one
+ * before that, and the last one the page can show once it can scroll no further. Links to ids the page lacks are
+ * left alone. It follows the page and any scrolling container the page sits in.
+ */
+export function followHeadings(toc: ParentNode, options: FollowHeadingsOptions = {}): () => void {
+  if (!hasDom()) return noop;
+  const pairs: { link: Element; target: HTMLElement; margin: number }[] = [];
+  for (const link of toc.querySelectorAll('a[href^="#"]')) {
+    let id = link.getAttribute('href')?.slice(1) ?? '';
+    try { id = decodeURIComponent(id); } catch { /* the id as written */ }
+    const target = id ? document.getElementById(id) : null;
+    if (target) pairs.push({ link, target, margin: 0 });
+  }
+  if (!pairs.length) return noop;
+  // A link lands its heading below the page's scroll-padding-top (a sticky header's room) plus the heading's own
+  // scroll-margin-top: a heading scrolled there is the one being read.
+  const measure = () => {
+    const padding = Number.parseFloat(getComputedStyle(document.scrollingElement ?? document.documentElement).scrollPaddingTop) || 0;
+    for (const p of pairs) p.margin = padding + (Number.parseFloat(getComputedStyle(p.target).scrollMarginTop) || 0) + (options.offset ?? 0);
+  };
+  let shown: Element | undefined;
+  const mark = () => {
+    frame = 0;
+    const root = document.scrollingElement ?? document.documentElement;
+    const end = root.scrollTop + innerHeight >= root.scrollHeight - 2;
+    let current = pairs[0];
+    for (const p of pairs) {
+      const top = p.target.getBoundingClientRect().top;
+      // One pixel of slack: a link scrolls its heading to a fraction of a pixel below the margin.
+      if (top <= p.margin + 1 || (end && root.scrollTop > 0 && top < innerHeight)) current = p;
+    }
+    if (!current || current.link === shown) return;
+    shown = current.link;
+    if (options.onChange) { options.onChange(current.target.id); return; }
+    for (const p of pairs) {
+      if (p === current) p.link.setAttribute('aria-current', 'location');
+      else p.link.removeAttribute('aria-current');
+    }
+  };
+  let frame = 0;
+  const later = () => { if (!frame) frame = requestAnimationFrame(mark); };
+  const resized = () => { measure(); later(); };
+  measure();
+  mark();
+  // In the capture phase: a scroll of the page reaches the document, and so does one of a container it sits in.
+  document.addEventListener('scroll', later, { passive: true, capture: true });
+  addEventListener('resize', resized, { passive: true });
+  addEventListener('hashchange', later);
+  return () => {
+    cancelAnimationFrame(frame);
+    document.removeEventListener('scroll', later, { capture: true });
+    removeEventListener('resize', resized);
+    removeEventListener('hashchange', later);
+  };
 }
 
 // ---- Scroll lock ----

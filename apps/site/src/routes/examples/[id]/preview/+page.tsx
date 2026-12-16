@@ -8,7 +8,7 @@ import { previewMessage, sendReady } from '#lib/preview-protocol.ts'
 import { error, type RequestContext } from 'fyrqo/server'
 import { PATTERNS, type Pattern, patternById } from '@prismora/elements/patterns'
 
-export const entries = () => PATTERNS.map((p) => ({ id: p.id }))
+export const prerender = { entries: () => PATTERNS.map((p) => ({ id: p.id })) }
 
 export const loader = ({ params }: RequestContext) => {
   const pattern = patternById(params.id ?? '')

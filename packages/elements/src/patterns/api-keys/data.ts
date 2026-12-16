@@ -4,6 +4,7 @@
  * The page and `behavior.ts` read nothing else.
  */
 import type { DataTableColumn } from '../../data-table/types';
+import { formatDate } from '../../utils/format';
 
 export type Scope = 'read' | 'write' | 'admin';
 export type KeyStatus = 'Active' | 'Expires soon' | 'Expired';
@@ -42,7 +43,7 @@ export const EXPIRIES = [
   { value: '0', label: 'Never' },
 ];
 
-const day = (iso: string) => new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(iso));
+export const day = (iso: string) => formatDate(iso, 'medium', 'en-US', false, { timeZone: 'UTC' });
 const DAY = 86_400_000;
 
 /** Active, expiring within 30 days of `asof`, or expired. */

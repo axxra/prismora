@@ -6,33 +6,43 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * In a real store, adding to the cart and publishing a review are requests to your server.
  */
+import type { PmToggle } from '../../components/toggle-group';
+import type { PmTextarea } from '../../components/textarea';
+import type { PmSegmented } from '../../components/segmented';
+import type { PmRating } from '../../components/rating';
+import type { PmNumberInput } from '../../components/number-input';
+import type { PmInput } from '../../components/input';
+import type { PmEmptyState } from '../../components/empty-state';
+import type { PmButton } from '../../components/button';
+import type { PmBadge } from '../../components/badge';
 import type { PmDialog } from '../../components/dialog';
 import type { PmTabs } from '../../components/tabs';
 import { toast } from '../../toast';
 import { type ProductData, type Review, inStock, summary } from './data';
+import { closestTarget, refs } from '../../utils/dom';
+import { optionOf } from '../../utils/collection';
 
-type Field = HTMLElement & { value: string; error?: string; focus(): void };
 
 export function setup(root: HTMLElement, data: ProductData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
-  const colour = ref<Field>('colour');
-  const size = ref<Field>('size');
-  const quantity = ref<Field & { max: number }>('quantity');
-  const add = ref<HTMLElement & { disabled: boolean }>('add');
+  const ref = refs(root);
+  const colour = ref<PmSegmented>('colour');
+  const size = ref<PmSegmented>('size');
+  const quantity = ref<PmNumberInput>('quantity');
+  const add = ref<PmButton>('add');
   const counter = ref<HTMLElement & { count: number }>('cart-count');
   let inCart = data.cart;
   let all: Review[] = [...data.reviews];
 
   /* ---- The choice: price, stock, quantity limit and the colour of the photos ---- */
   const choose = () => {
-    const c = data.colours.find((o) => o.value === colour.value) ?? data.colours[0]!;
-    const s = data.sizes.find((o) => o.value === size.value) ?? data.sizes[1]!;
+    const c = optionOf(data.colours, colour.value);
+    const s = optionOf(data.sizes, size.value, 1);
     const left = inStock(c.value, s.value);
     ref('price').textContent = `$${s.price}`;
     ref('fits').textContent = s.fits;
-    Object.assign(ref('stock'), left === 0 ? { tone: 'danger', textContent: 'Out of stock' } : left <= 5 ? { tone: 'warning', textContent: `Only ${left} left` } : { tone: 'success', textContent: 'In stock' });
+    Object.assign(ref<PmBadge>('stock'), left === 0 ? { tone: 'danger', textContent: 'Out of stock' } : left <= 5 ? { tone: 'warning', textContent: `Only ${left} left` } : { tone: 'success', textContent: 'In stock' });
     quantity.max = Math.max(1, Math.min(10, left));
     if (Number(quantity.value) > quantity.max) quantity.value = `${quantity.max}`;
     add.disabled = left === 0;
@@ -48,7 +58,7 @@ export function setup(root: HTMLElement, data: ProductData): () => void {
     e.preventDefault();
     const { c, s, left } = choose();
     if (!left) return;
-    const count = Math.max(1, Math.min(quantity.max, Math.round(Number(quantity.value)) || 1));
+    const count = Math.max(1, Math.min(quantity.max ?? Number.POSITIVE_INFINITY, Math.round(Number(quantity.value)) || 1));
     inCart += count;
     counter.count = inCart;
     toast({
@@ -58,11 +68,11 @@ export function setup(root: HTMLElement, data: ProductData): () => void {
       action: { label: 'Undo', onClick: () => { inCart -= count; counter.count = inCart; } },
     });
   }, on);
-  const saved = ref<HTMLElement & { pressed: boolean }>('save');
+  const saved = ref<PmToggle>('save');
   saved.addEventListener('pm-change', () => toast({ title: saved.pressed ? 'Saved for later' : 'Removed from saved', id: 'saved' }), on);
 
   /* ---- Reviews: filter, and the summary follows new reviews ---- */
-  const filter = ref<Field>('filter');
+  const filter = ref<PmSegmented>('filter');
   const list = ref('reviews');
   const showReviews = () => {
     const want = filter.value || 'all';
@@ -72,9 +82,9 @@ export function setup(root: HTMLElement, data: ProductData): () => void {
       card.hidden = !(want === 'all' || (want === 'low' ? rating <= 3 : rating === Number(want)));
       if (!card.hidden) shown++;
     }
-    ref('no-reviews').hidden = shown > 0;
+    ref<PmEmptyState>('no-reviews').hidden = shown > 0;
     const now = summary(all);
-    (ref('average') as HTMLElement & { value: number }).value = now.average;
+    ref<PmRating>('average').value = now.average;
     ref('review-text').textContent = now.text;
   };
   filter.addEventListener('pm-change', showReviews, on);
@@ -88,10 +98,10 @@ export function setup(root: HTMLElement, data: ProductData): () => void {
     return el;
   };
   const publish = () => {
-    const rating = ref<HTMLElement & { value: number; error?: string }>('new-rating');
-    const name = ref<Field>('new-name');
-    const title = ref<Field>('new-title');
-    const text = ref<Field>('new-text');
+    const rating = ref<PmRating>('new-rating');
+    const name = ref<PmInput>('new-name');
+    const title = ref<PmInput>('new-title');
+    const text = ref<PmTextarea>('new-text');
     rating.error = Number(rating.value) > 0 ? '' : 'Choose a rating.';
     name.error = name.value.trim() ? '' : 'Enter your name.';
     title.error = title.value.trim() ? '' : 'Add a title.';
@@ -121,15 +131,15 @@ export function setup(root: HTMLElement, data: ProductData): () => void {
   const actions: Record<string, () => void> = {
     write: () => {
       ref<HTMLFormElement>('review-form').reset();
-      for (const name of ['new-rating', 'new-name', 'new-title', 'new-text']) (ref(name) as HTMLElement & { error?: string }).error = '';
+      for (const name of ['new-rating', 'new-name', 'new-title', 'new-text']) ref<PmRating | PmInput | PmTextarea>(name).error = '';
       void dialog.show();
     },
     'cancel-review': () => void dialog.close(),
     'send-review': publish,
   };
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    if (button) actions[button.dataset['action']!]?.();
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    if (button) actions[button.dataset['action'] ?? '']?.();
   }, on);
 
   return () => off.abort();

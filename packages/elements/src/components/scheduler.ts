@@ -1,19 +1,19 @@
-import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
 import buttonCss from '../styles/button';
 import schedulerCss from '../styles/scheduler';
 import { elementLocale } from '../locale';
 
 export interface SchedulerEvent {
-  id?: string;
+  id?: string | undefined;
   title: string;
   /** Start and end as ISO date-times ("2026-12-14T10:00") or Date objects. */
   start: string | Date;
   end: string | Date;
   /** Colour role: accent (default), secondary, success, warning, danger, info or neutral. */
-  tone?: string;
+  tone?: string | undefined;
   /** Shown in the row above the hours instead of on the time grid. */
-  allDay?: boolean;
+  allDay?: boolean | undefined;
 }
 /** What the scheduler shows: a month of days, a week or one day of hours. */
 export type SchedulerView = 'month' | 'week' | 'day';
@@ -109,7 +109,7 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
   /** The events to show: { id, title, start, end, tone, allDay }. An array, or JSON in the attribute. */
   declare events: SchedulerEvent[];
   /** A day in the period to show, as YYYY-MM-DD (default today). */
-  declare date?: string;
+  declare date?: string | undefined;
   /** month, week (default) or day. Narrow containers show one day instead of a week. */
   declare view: SchedulerView;
   /** First hour on the grid, 0 to 23 (default 7). */
@@ -121,14 +121,14 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
   /** Accessible name of the calendar. */
   declare label: string;
   /** Language for day and month names (default: the page language). */
-  declare locale?: string;
+  declare locale?: string | undefined;
   /** Maximum height of the grid before it scrolls: any CSS length (default 32rem). */
-  declare height?: string;
+  declare height?: string | undefined;
   /** Leave out Saturday and Sunday in the week view. */
   declare hideWeekends: boolean;
   declare _narrow: boolean;
   declare _now: number;
-  #resize?: ResizeObserver;
+  #resize?: ResizeObserver | undefined;
   #frame = 0;
   #timer = 0;
 
@@ -139,20 +139,24 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
   }
   override connectedCallback() {
     super.connectedCallback();
+    // A change of width is drawn in the next frame, never in the one its size was reported in: a narrow month has
+    // shorter days, and a height changed there, seen by an observer of anything around it (a router's of <html>), is
+    // a "ResizeObserver loop" error, which error monitors record.
     this.#resize = new ResizeObserver(([entry]) => {
-      const narrow = (entry?.contentRect.width ?? 999) < 544;
-      if (narrow === this._narrow) return;
-      this._narrow = narrow;
-      // A narrow month has shorter days, so the change redraws the calendar at another height. Seen by this observer
-      // in the frame it reported in, that is a "ResizeObserver loop" error, which error monitors record: it looks away
-      // until the next frame (and is told the size again then, so a resize in between is not lost).
-      this.#resize?.unobserve(this);
-      this.#frame = requestAnimationFrame(() => this.#resize?.observe(this));
+      const width = entry?.contentRect.width ?? 999;
+      cancelAnimationFrame(this.#frame);
+      this.#frame = requestAnimationFrame(() => this.#fit(width));
     });
     this.#resize.observe(this);
     this.#timer = window.setInterval(() => { this._now = Date.now(); }, 60_000);
   }
   override disconnectedCallback() { super.disconnectedCallback(); this.#resize?.disconnect(); cancelAnimationFrame(this.#frame); clearInterval(this.#timer); }
+  /** Narrow or not before the first paint, so no frame is drawn the other way. */
+  protected override firstUpdated(changed: PropertyValues<this>): void {
+    super.firstUpdated(changed);
+    this.#fit(this.clientWidth);
+  }
+  #fit(width: number) { this._narrow = width < 544; }
 
   get #locale() { return elementLocale(this, this.locale); }
   get #focus(): Date {
@@ -285,7 +289,7 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
             const allDay = this.#allDay(d);
             return html`<div class="pm-scheduler-day-head" ?data-today=${sameDay(d, today)}>
               <h3 aria-label=${fmtFull.format(d)}>${fmtDay.format(d)} <b>${d.getDate()}</b></h3>
-              <button type="button" class="pm-scheduler-add" aria-label="Add event on ${fmtFull.format(d)}" title="Add event" @click=${() => this.#slot(d, 120)}><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+              <button type="button" class="pm-scheduler-add" aria-label="Add event on ${fmtFull.format(d)}" title="Add event" @click=${() => this.#slot(d, 120)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
               ${allDay.length ? html`<div class="pm-scheduler-allday">${allDay.map((ev) => evButton(ev, 'all day'))}</div>` : nothing}
             </div>`;
           })}

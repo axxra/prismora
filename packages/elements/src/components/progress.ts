@@ -11,9 +11,9 @@ import progressCss from '../styles/progress';
 export class PmProgress extends PmElement {
   static override componentName = 'progress';
   static override styles = [...PmElement.styles, progressCss,
+    // A block, so the bar does not sit on a text line with empty space above it.
     css`
       :host { display: block; }
-      /* A block, so the bar does not sit on a text line with empty space above it. */
       .pm-progress { display: block; }
       .head { display: flex; justify-content: space-between; gap: var(--pm-space-2); margin-block-end: var(--pm-space-1-5, 0.375rem);
         font-size: var(--pm-font-size-sm); font-weight: 500; color: var(--pm-color-fg); }
@@ -25,8 +25,8 @@ export class PmProgress extends PmElement {
       .ring .track { stroke: var(--pm-sf-active); }
       .ring .bar { stroke: currentColor; stroke-linecap: round; }
       @media (prefers-reduced-motion: no-preference) { .ring .bar { transition: stroke-dashoffset var(--pm-duration-slow) var(--pm-ease-standard); } }
-      .ring[data-indeterminate] svg { animation: pm-ring-spin 1s linear infinite; }
-      @media (prefers-reduced-motion: reduce) { .ring[data-indeterminate] svg { animation-duration: 4s; } }
+      .ring[data-indeterminate] svg { animation: pm-ring-spin var(--pm-loop-spin) linear infinite; }
+      @media (prefers-reduced-motion: reduce) { .ring[data-indeterminate] svg { animation-duration: calc(var(--pm-loop-spin) * var(--pm-loop-reduced)); } }
       @keyframes pm-ring-spin { to { rotate: 270deg; } }
       .ring .pct { font-size: calc(var(--_s) * 0.26); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--pm-color-fg); }
       @media (forced-colors: active) { .ring .bar { stroke: Highlight; } .ring .track { stroke: GrayText; } }
@@ -37,13 +37,13 @@ export class PmProgress extends PmElement {
     variant: { reflect: true },
     hideLabel: { type: Boolean, attribute: 'hide-label' }, showValue: { type: Boolean, attribute: 'show-value' },
   };
-  declare value?: number;
+  declare value?: number | undefined;
   declare max: number;
   /** Visible label and accessible name. */
-  declare label?: string;
-  declare size?: 'sm' | 'md' | 'lg';
+  declare label?: string | undefined;
+  declare size?: 'sm' | 'md' | 'lg' | undefined;
   /** `linear` (default) or `circular`. */
-  declare variant?: 'linear' | 'circular';
+  declare variant?: 'linear' | 'circular' | undefined;
   /** Keep the label as accessible name only. */
   declare hideLabel: boolean;
   /** Show the percentage next to the label. */

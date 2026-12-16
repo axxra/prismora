@@ -8,13 +8,16 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import * as nodeModule from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
 import { parseColor } from '@prismora/elements/color';
-import { DEFAULT_THEME, SURFACES, buildThemeCss, noFlashScript, type Surface, type ThemeConfig } from '@prismora/elements/theme';
+import { SITE_URL } from '@prismora/elements/version';
+import { isRecord } from '@prismora/elements/utils/validate';
+import { DEFAULT_THEME, MODES, STYLE_CONTROLS, SURFACES, buildThemeCss, noFlashScript, type ModePreference, type Surface, type ThemeConfig } from '@prismora/elements/theme';
 import type { Framework } from '@prismora/elements/catalog';
-import { FONT_PAIRINGS, RADIUS_PRESETS, DENSITY_PRESETS, type Density, type RadiusPreset } from '@prismora/elements/tokens';
+import { FONT_PAIRINGS, RADIUS_ALIASES, DENSITY_PRESETS, type Density, type RadiusPreset } from '@prismora/elements/tokens';
 import { type Choice, Prompter } from './prompt';
 
 export type Kind = 'fyrqo' | 'next' | 'react-router' | 'tanstack-start' | 'react' | 'preact' | 'nuxt' | 'vue' | 'sveltekit' | 'svelte' | 'solid-start' | 'solid' | 'qwik' | 'astro' | 'angular' | 'lit' | 'html';
-export type PackageManager = 'bun' | 'pnpm' | 'yarn' | 'npm';
+const PACKAGE_MANAGERS = ['bun', 'pnpm', 'yarn', 'npm'] as const;
+export type PackageManager = (typeof PACKAGE_MANAGERS)[number];
 
 /** The frameworks `init` knows. `wrapper` is the import path of their components (a subpath of @prismora/elements). */
 export const KINDS: Record<Kind, { label: string; dep?: string; also?: string[]; fw: Framework; wrapper?: string }> = {
@@ -67,17 +70,46 @@ export interface Project {
   deps: Record<string, string>;
   /** prismora.json from an earlier init ({} when there is none or it cannot be read). */
   settings: Settings;
+  /** prismora.json as written, keys the CLI does not know included: what is written back, with the new settings. */
+  settingsJson: Record<string, unknown>;
   /** Theme config already in the project (path relative to cwd). */
-  themeFile?: string;
+  themeFile?: string | undefined;
   /** Set when cwd is a workspace root: folders of the workspace's apps that use a known framework. */
-  workspace?: { apps: string[] };
+  workspace?: { apps: string[] } | undefined;
   /** Flag the package manager needs to add packages at a workspace root (pnpm -w, yarn 1 -W). */
-  rootFlag?: string;
+  rootFlag?: string | undefined;
 }
 
-const readJson = (file: string): Record<string, any> | undefined => {
+/** A JSON file as data to check, or undefined when it is missing or not JSON. */
+const readJson = (file: string): unknown => {
   try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return undefined; }
 };
+/** A package.json's dependencies and devDependencies by name (entries that are not a version range are left out). */
+const depsOf = (pkg: unknown): Record<string, string> => {
+  const out: Record<string, string> = {};
+  if (!isRecord(pkg)) return out;
+  for (const field of [pkg['dependencies'], pkg['devDependencies']]) {
+    if (isRecord(field)) for (const [name, range] of Object.entries(field)) if (typeof range === 'string') out[name] = range;
+  }
+  return out;
+};
+const packageManager = (name: string | undefined) => PACKAGE_MANAGERS.find((p) => p === name);
+
+/** prismora.json as the CLI reads it: the settings it knows, each of its type (anything else is not a setting). */
+export function settingsOf(json: unknown): Settings {
+  const out: Settings = {};
+  if (!isRecord(json)) return out;
+  for (const key of ['$schema', 'framework', 'theme', 'css', 'pages', 'font'] as const) {
+    const value = json[key];
+    if (typeof value === 'string') out[key] = value;
+  }
+  if (typeof json['version'] === 'number') out.version = json['version'];
+  const mode = MODES.find((m) => m === json['mode']);
+  if (mode) out.mode = mode;
+  const mobile = (['native', 'web'] as const).find((m) => m === json['mobile']);
+  if (mobile) out.mobile = mobile;
+  return out;
+}
 const kindOf = (deps: Record<string, string>): Kind | undefined =>
   DETECT_ORDER.find((k) => [KINDS[k].dep!, ...(KINDS[k].also ?? [])].some((d) => d in deps));
 
@@ -102,17 +134,19 @@ function detectPm(cwd: string): PackageManager {
   const dirs = ancestors(cwd);
   for (const dir of dirs) for (const [file, pm] of LOCKFILES) if (existsSync(join(dir, file))) return pm;
   for (const dir of dirs) {
-    const m = /^(bun|pnpm|yarn|npm)@/.exec(readJson(join(dir, 'package.json'))?.packageManager ?? '');
-    if (m) return m[1] as PackageManager;
+    const pkg = readJson(join(dir, 'package.json'));
+    const field = isRecord(pkg) && typeof pkg['packageManager'] === 'string' ? pkg['packageManager'] : '';
+    const named = packageManager(/^(\w+)@/.exec(field)?.[1]);
+    if (named) return named;
   }
-  const agent = /^(bun|pnpm|yarn|npm)\//.exec(process.env.npm_config_user_agent ?? '');
-  return (agent?.[1] as PackageManager | undefined) ?? 'npm';
+  return packageManager(/^(\w+)\//.exec(process.env.npm_config_user_agent ?? '')?.[1]) ?? 'npm';
 }
 
 /** Workspace globs of a root package.json / pnpm-workspace.yaml (`apps/*`, `packages/*`), or undefined. */
-function workspaceGlobs(cwd: string, pkg: Record<string, any>): string[] | undefined {
-  const ws = Array.isArray(pkg.workspaces) ? pkg.workspaces : pkg.workspaces?.packages;
-  if (Array.isArray(ws)) return ws;
+function workspaceGlobs(cwd: string, pkg: unknown): string[] | undefined {
+  const field = isRecord(pkg) ? pkg['workspaces'] : undefined;
+  const ws: unknown = isRecord(field) ? field['packages'] : field;
+  if (Array.isArray(ws)) return ws.filter((g): g is string => typeof g === 'string');
   const yaml = join(cwd, 'pnpm-workspace.yaml');
   if (!existsSync(yaml)) return undefined;
   return [...readFileSync(yaml, 'utf8').matchAll(/^\s*-\s*['"]?([^'"#\n]+?)['"]?\s*$/gm)].map((m) => m[1]!);
@@ -128,8 +162,7 @@ function workspaceApps(cwd: string, globs: string[]) {
     if (star < 0) dirs = [base];
     else { try { dirs = readdirSync(join(cwd, base), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => join(base, d.name)); } catch { /* no such folder */ } }
     for (const d of dirs) {
-      const p = readJson(join(cwd, d, 'package.json'));
-      if (p && kindOf({ ...p.dependencies, ...p.devDependencies })) apps.push(d.replaceAll('\\', '/'));
+      if (kindOf(depsOf(readJson(join(cwd, d, 'package.json'))))) apps.push(d.replaceAll('\\', '/'));
     }
   }
   return apps;
@@ -138,21 +171,23 @@ function workspaceApps(cwd: string, globs: string[]) {
 export function detectProject(cwd: string): Project {
   const pkgPath = join(cwd, 'package.json');
   const hasPkg = existsSync(pkgPath);
-  let pkg: Record<string, any> = {};
+  let pkg: unknown = {};
   if (hasPkg) {
     try { pkg = JSON.parse(readFileSync(pkgPath, 'utf8')); } catch (e) {
       throw new Error(`package.json is not valid JSON (${e instanceof Error ? e.message : e}). Fix it, then run the command again.`);
     }
   }
-  const deps: Record<string, string> = { ...pkg.dependencies, ...pkg.devDependencies };
+  const deps = depsOf(pkg);
   const has = (f: string) => existsSync(join(cwd, f));
   const pm = detectPm(cwd);
   const globs = hasPkg ? workspaceGlobs(cwd, pkg) : undefined;
-  const settings = (readJson(join(cwd, 'prismora.json')) as Settings | undefined) ?? {};
+  const saved = readJson(join(cwd, 'prismora.json'));
+  const settings = settingsOf(saved);
   const yarn1 = pm === 'yarn' && has('yarn.lock') && /yarn lockfile v1/.test(readFileSync(join(cwd, 'yarn.lock'), 'utf8').slice(0, 200));
   return {
     cwd, kind: kindOf(deps) ?? 'html', pm, hasPkg, ts: has('tsconfig.json') || 'typescript' in deps, deps,
     settings,
+    settingsJson: isRecord(saved) ? saved : {},
     themeFile: settings.theme && has(settings.theme) ? settings.theme : CONFIG_FILES.find(has),
     ...(globs ? { workspace: { apps: workspaceApps(cwd, globs) }, rootFlag: pm === 'pnpm' ? '-w' : yarn1 ? '-W' : undefined } : {}),
   };
@@ -172,10 +207,12 @@ export interface InitOptions {
   kind: Kind;
   seed: string;
   surface: Surface;
-  radius: RadiusPreset;
-  density: Density;
+  /** The base corner radius in pixels (`radius` of the theme config). */
+  radius: number;
+  /** Padding inside components and control heights, 1 as designed. */
+  density: number;
   font: string;
-  mode: 'system' | 'light' | 'dark';
+  mode: ModePreference;
   mobile: 'native' | 'web';
   css: string;
   wire: boolean;
@@ -186,7 +223,7 @@ export interface InitOptions {
 
 export type Change =
   | { type: 'create' | 'edit'; file: string; content: string; summary: string }
-  | { type: 'manual'; summary: string; code?: string };
+  | { type: 'manual'; summary: string; code?: string | undefined };
 
 /* ------------------------------------------------------------------ defaults */
 
@@ -218,7 +255,13 @@ export function defaultCssPath(p: Project, kind: Kind) {
 }
 
 /** The theme a new project starts from is the system's own default (it sets all four). */
-const THEME = DEFAULT_THEME as ThemeConfig & { seed: string; surface: Surface; radius: RadiusPreset; density: Density };
+const THEME = DEFAULT_THEME as ThemeConfig & { seed: string; surface: Surface };
+/** A tunable parameter's own default and range (the style controls), by its id: `radius.base`. */
+const param = (id: string) => {
+  const c = STYLE_CONTROLS.find((x) => x.id === id);
+  if (!c) throw new Error(`No style control ${id}`);
+  return c;
+};
 
 /** Defaults for init. A project that was set up before keeps what prismora.json recorded (framework, CSS path, …). */
 export function defaultOptions(p: Project, given: Partial<InitOptions> = {}): InitOptions {
@@ -226,7 +269,7 @@ export function defaultOptions(p: Project, given: Partial<InitOptions> = {}): In
   const kind = given.kind ?? (s.framework && isKind(s.framework) ? s.framework : p.kind);
   return {
     kind,
-    seed: THEME.seed, surface: THEME.surface, radius: THEME.radius, density: THEME.density,
+    seed: THEME.seed, surface: THEME.surface, radius: param('radius.base').default, density: param('space.density').default,
     font: s.font ?? (kind === 'html' ? 'system' : 'inter'),
     mode: s.mode ?? 'system',
     mobile: s.mobile ?? 'native',
@@ -251,6 +294,25 @@ const SURFACE_HINTS: Record<Surface, { label: string; hint: string }> = {
 };
 const SURFACE_CHOICES: Choice<Surface>[] = SURFACES.map((value) => ({ value, ...SURFACE_HINTS[value] }));
 
+/** A number inside a parameter's range, or why not. */
+export const validParam = (id: string, v: string) => {
+  const c = param(id);
+  const n = Number(v);
+  return v.trim() !== '' && Number.isFinite(n) && n >= c.min && n <= c.max ? undefined : `Enter a number from ${c.min} to ${c.max}.`;
+};
+
+/**
+ * A corner or density flag: a number, or one of the older names (deprecated), read as the number it stands for.
+ * Undefined when it is neither.
+ */
+export function tunableFlag(kind: 'radius' | 'density', v: string): number | undefined {
+  const id = kind === 'radius' ? 'radius.base' : 'space.density';
+  if (validParam(id, v) === undefined) return Number(v);
+  if (kind === 'radius' && v in RADIUS_ALIASES) return RADIUS_ALIASES[v as RadiusPreset].base;
+  if (kind === 'density' && v in DENSITY_PRESETS) return DENSITY_PRESETS[v as Density];
+  return undefined;
+}
+
 export const validSeed = (v: string) => {
   try { parseColor(v); return undefined; } catch { return 'Enter a colour such as #7c5cff, rgb(124 92 255) or oklch(0.62 0.21 285).'; }
 };
@@ -264,12 +326,12 @@ export async function ask(p: Project, given: Partial<InitOptions>, prompt: Promp
   const keep = !!p.themeFile;
   const seed = given.seed ?? (keep ? d.seed : await prompt.text('Brand colour (any CSS colour)', { default: d.seed, validate: validSeed }));
   const surface = given.surface ?? (keep ? d.surface : await prompt.select('Surface style', SURFACE_CHOICES, d.surface));
-  const radius = given.radius ?? (keep ? d.radius : await prompt.select('Corners', (Object.keys(RADIUS_PRESETS) as RadiusPreset[]).map((r) => ({ value: r, label: r[0]!.toUpperCase() + r.slice(1) })), d.radius));
-  const density = given.density ?? (keep ? d.density : await prompt.select('Density', (Object.keys(DENSITY_PRESETS) as Density[]).map((r) => ({ value: r, label: r[0]!.toUpperCase() + r.slice(1) })), d.density));
+  const radius = given.radius ?? (keep ? d.radius : Number(await prompt.text(`Corner radius in pixels (${param('radius.base').min} square to ${param('radius.base').max} very round)`, { default: String(d.radius), validate: (v) => validParam('radius.base', v) })));
+  const density = given.density ?? (keep ? d.density : Number(await prompt.text(`Density (1 as designed, ${param('space.density').min} tight to ${param('space.density').max} airy)`, { default: String(d.density), validate: (v) => validParam('space.density', v) })));
   const font = given.font ?? await prompt.select('Fonts', Object.entries(FONT_PAIRINGS).map(([id, f]) => ({ value: id, label: f.label, hint: f.description })), d.font);
   const mode = given.mode ?? await prompt.select('Default colour mode', [
     { value: 'system', label: 'Follow the system', hint: 'light or dark from the OS' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' },
-  ] as Choice<InitOptions['mode']>[], d.mode);
+  ] satisfies Choice<InitOptions['mode']>[], d.mode);
   const mobile = given.mobile ?? await prompt.select('On phones', [
     { value: 'native', label: 'Native feel', hint: 'bottom sheets, swipe actions, tab bar' },
     { value: 'web', label: 'Responsive web', hint: 'same components, web layout' },
@@ -396,10 +458,10 @@ export function plan(p: Project, o: InitOptions, existing?: ThemeConfig): Change
   const existingConfig = p.themeFile;
 
   const settings: Settings = {
-    $schema: 'https://www.prismora.design/schema/prismora.json', version: SETTINGS_VERSION, framework: o.kind, theme: existingConfig ?? configFile, css: o.css,
+    $schema: `${SITE_URL}/schema/prismora.json`, version: SETTINGS_VERSION, framework: o.kind, theme: existingConfig ?? configFile, css: o.css,
     pages: p.settings.framework === o.kind && p.settings.pages ? p.settings.pages : defaultPagesDir(p, o.kind), font: o.font, mode: o.mode, mobile: o.mobile,
   };
-  if (existsSync(join(p.cwd, 'prismora.json'))) edit('prismora.json', `${JSON.stringify({ ...p.settings, ...settings }, null, 2)}\n`, 'project settings for prismora add');
+  if (existsSync(join(p.cwd, 'prismora.json'))) edit('prismora.json', `${JSON.stringify({ ...p.settingsJson, ...settings }, null, 2)}\n`, 'project settings for prismora add');
   else create('prismora.json', `${JSON.stringify(settings, null, 2)}\n`, 'project settings for prismora add');
 
   if (o.wire) wire(p, o, { read, edit, create, manual });
@@ -705,7 +767,7 @@ export function agentsNotes(o: InitOptions, configFile: string) {
 
 - Use Prismora components (\`<pm-*>\` elements${fw.wrapper ? ` or the ${fw.wrapper} wrappers` : ''}) and layout classes (\`pm-stack\`, \`pm-cluster\`, \`pm-grid\`, \`pm-container\`) before writing custom UI.
 - Never hard-code colours, spacing or radii: use \`--pm-*\` tokens. To change the theme, edit \`${configFile}\` and run \`npx @prismora/cli theme build\` (writes \`${o.css}\`); never edit the generated CSS.
-- API reference: https://www.prismora.design/llms.txt (or the MCP server: \`npx -y @prismora/mcp\`). Validate markup with \`npx @prismora/cli validate <file>\`.
+- API reference: ${SITE_URL}/llms.txt (or the MCP server: \`npx -y @prismora/mcp\`). Validate markup with \`npx @prismora/cli validate <file>\`.
 - Start screens from a template: \`npx @prismora/cli list patterns\`, then \`npx @prismora/cli add <pattern> --framework ${fw.fw}\`.
 `;
 }

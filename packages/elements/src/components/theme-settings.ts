@@ -1,26 +1,26 @@
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
-import { SETTING_ATTRS, THEME_SETTINGS, THEME_STORAGE_KEY, sameSettings, type ThemeSettingKey, type ThemeSettingsState } from '../theme-options';
+import { MODES, type ModePreference, SETTING_ATTRS, THEME_SETTINGS, THEME_TUNES, saveTheme, sameSettings, type ThemeSettingKey, type ThemeSettingsState } from '../theme-options';
+import { transitionSheet } from '../transition-sheet';
 import buttonCss from '../styles/button';
 import fieldCss from '../styles/field';
 import inputCss from '../styles/input';
 import segmentedCss from '../styles/segmented';
 import selectCss from '../styles/select';
+import sliderCss from '../styles/slider';
 
-type Mode = 'light' | 'dark' | 'system';
+type Mode = ModePreference;
 type Key = ThemeSettingKey | 'theme' | 'mode';
 type State = ThemeSettingsState;
 /** A `ThemeController` from @prismora/elements/theme, or anything with the same three members. */
 export interface ThemeSettingsController { state: State; set(patch: State): unknown; subscribe(fn: (s: State) => void): () => void }
 
-export interface PmThemeSettingsEvents { 'pm-change': { key: Key; value: string | null } }
+export interface PmThemeSettingsEvents { 'pm-change': { key: Key | string; value: string | null } }
 
 const WORDS: Record<string, string> = { sm: 'Small', md: 'Default', lg: 'Large', xl: 'Extra large' };
 const word = (v: string) => WORDS[v] ?? v[0]!.toUpperCase() + v.slice(1);
 const GROUPS: { key: ThemeSettingKey; label: string }[] = [
   { key: 'surface', label: 'Surface' },
-  { key: 'radius', label: 'Corners' },
-  { key: 'density', label: 'Density' },
   { key: 'textSize', label: 'Text size' },
   { key: 'motion', label: 'Motion' },
   { key: 'transition', label: 'Theme transition' },
@@ -32,8 +32,8 @@ const ICONS: Record<Mode, string> = {
 };
 
 /**
- * Display settings for the people using your app: colour mode, theme, surface, corners, density, text size, motion
- * and theme transition.
+ * Display settings for the people using your app: colour mode, theme, surface, corners and density (sliders, any
+ * value), text size, motion and theme transition.
  *
  * It has a Reset button. Put it in a drawer or on a settings page.
  *
@@ -41,26 +41,28 @@ const ICONS: Record<Mode, string> = {
  * `ThemeController` read them, so they apply before the first paint on the next visit. Give it a `controller`
  * (a `ThemeController`) to drive that instead, with its view transitions, in sync with the rest of your app.
  * @tag pm-theme-settings
- * @fires pm-change - A setting changed (`key`, and `value`, or null for the default).
+ * @fires pm-change - A setting changed (`key`, and `value`, or null for the default; a slider's key is its custom property).
  * @example <pm-theme-settings themes="ocean, forest"></pm-theme-settings>
  */
 export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
   static override componentName = 'theme-settings';
-  static override styles = [...PmElement.styles, buttonCss, fieldCss, inputCss, segmentedCss, selectCss, css`
+  static override styles = [...PmElement.styles, transitionSheet, buttonCss, fieldCss, inputCss, segmentedCss, selectCss, sliderCss, css`
     :host { display: block; } :host([hidden]) { display: none; }
     [part='base'] { display: grid; gap: var(--pm-space-4); }
     .pm-segment { position: relative; } .pm-segment input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-    .pm-segment:has(:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
+    .pm-segment:has(:focus-visible) { outline: var(--pm-ring); outline-offset: var(--pm-ring-offset); }
     .pm-segmented { inline-size: 100%; } .pm-segment { flex: 1; justify-content: center; }
-    .pm-segment svg { inline-size: 1.1em; block-size: 1.1em; flex: none; }
+    .pm-segment svg { inline-size: var(--pm-icon-sm); block-size: var(--pm-icon-sm); flex: none; }
+    .tune-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--pm-space-2); }
+    .tune-head output { font-size: var(--pm-font-size-sm); font-variant-numeric: tabular-nums; }
     .reset { justify-self: start; }
   `];
   static override properties: PropertyDeclarations = { themes: {},
     // Its own accessor below: a controller that holds what is already showing must not draw the settings again.
     controller: { attribute: false, noAccessor: true }, defaultLabels: { attribute: false }, _s: { state: true } };
   /** Theme names to offer (comma separated), besides the default one. Without it there is no theme choice. */
-  declare themes?: string;
-  #controller?: ThemeSettingsController;
+  declare themes?: string | undefined;
+  #controller?: ThemeSettingsController | undefined;
   /** A `ThemeController` to drive instead of the attributes and storage. */
   get controller(): ThemeSettingsController | undefined { return this.#controller; }
   set controller(next: ThemeSettingsController | undefined) {
@@ -69,9 +71,9 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
     this.#follow();
   }
   /** What the empty choice of a setting says, where "Theme default" does not say enough (`{ surface: 'Theme default (glass)', motion: 'Follow device' }`). */
-  declare defaultLabels?: Partial<Record<Key, string>>;
+  declare defaultLabels?: Partial<Record<Key, string>> | undefined;
   declare _s: State;
-  #off?: () => void;
+  #off?: (() => void) | undefined;
 
   constructor() { super(); this._s = {}; }
 
@@ -103,8 +105,11 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
   /** The choices now on the page. */
   #read(): State {
     const root = document.documentElement;
-    const s: State = { mode: root.dataset.mode === 'light' || root.dataset.mode === 'dark' ? root.dataset.mode : 'system' };
+    const s: State = { mode: root.dataset['mode'] === 'light' || root.dataset['mode'] === 'dark' ? root.dataset['mode'] : 'system' };
     for (const [k, attr] of Object.entries(SETTING_ATTRS)) s[k as Key] = root.getAttribute(attr);
+    const tune: Record<string, string> = {};
+    for (const { token } of THEME_TUNES) { const v = root.style.getPropertyValue(token).trim(); if (v) tune[token] = v; }
+    s.tune = Object.keys(tune).length ? tune : null;
     return s;
   }
 
@@ -115,24 +120,48 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
     if (this.controller) void this.controller.set({ [key]: key === 'mode' ? (v ?? 'system') : v });
     else {
       const root = document.documentElement;
-      if (key === 'mode') { if (v === 'light' || v === 'dark') root.dataset.mode = v; else delete root.dataset.mode; }
+      if (key === 'mode') { if (v === 'light' || v === 'dark') root.dataset['mode'] = v; else delete root.dataset['mode']; }
       else if (v) root.setAttribute(SETTING_ATTRS[key], v); else root.removeAttribute(SETTING_ATTRS[key]);
-      try {
-        const saved = JSON.parse(localStorage.getItem(THEME_STORAGE_KEY) ?? '{}') as Record<string, unknown>;
-        localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ ...saved, [key]: key === 'mode' ? (v ?? 'system') : v }));
-      } catch { /* storage blocked: applies for this visit */ }
+      saveTheme((saved) => ({ ...saved, [key]: key === 'mode' ? (v ?? 'system') : v }));
     }
     this.emit('pm-change', { key, value: v });
   }
 
+  /**
+   * Set a parameter of the sliders (`--pm-radius`, `--pm-density`) to a number in its unit, or null for the theme's
+   * own. Saved with the visitor's other tuning.
+   */
+  tune(token: string, value: number | null) {
+    const t = THEME_TUNES.find((x) => x.token === token);
+    if (!t) return;
+    const css = value === null ? null : `${Math.min(t.max, Math.max(t.min, value))}${t.unit}`;
+    const tune = { ...this._s.tune };
+    if (css === null) delete tune[t.token]; else tune[t.token] = css;
+    const next = Object.keys(tune).length ? tune : null;
+    this._s = { ...this._s, tune: next };
+    if (this.controller) void this.controller.set({ tune: next });
+    else {
+      const root = document.documentElement;
+      if (css === null) root.style.removeProperty(token); else root.style.setProperty(token, css);
+      saveTheme((saved) => {
+        const was = saved['tune'];
+        const all: Record<string, unknown> = was && typeof was === 'object' ? { ...was } : {};
+        if (css === null) delete all[token]; else all[token] = css;
+        return { ...saved, tune: all };
+      });
+    }
+    this.emit('pm-change', { key: token, value: css });
+  }
+
   /** Every setting back to the theme's own, and the mode to the system's. */
   reset() {
-    for (const k of ['mode', 'theme', ...GROUPS.map((g) => g.key)] as Key[]) if (this._s[k] && !(k === 'mode' && this._s[k] === 'system')) this.set(k, null);
+    for (const k of ['mode', 'theme', 'radius', 'density', ...GROUPS.map((g) => g.key)] as Key[]) if (this._s[k] && !(k === 'mode' && this._s[k] === 'system')) this.set(k, null);
+    for (const { token } of THEME_TUNES) if (this._s.tune?.[token]) this.tune(token, null);
   }
 
   override render() {
     const themes = (this.themes ?? '').split(',').map((t) => t.trim()).filter(Boolean);
-    const mode = (this._s.mode ?? 'system') as Mode;
+    const mode: Mode = MODES.find((m) => m === this._s.mode) ?? 'system';
     const select = (key: Key, label: string, options: readonly string[], none: string) => html`<div class="pm-field">
       <label class="pm-label" for=${`ts-${key}`}>${label}</label>
       <select id=${`ts-${key}`} class="pm-select" data-size="sm" part=${`select ${key}`} @change=${(e: Event) => this.set(key, (e.target as HTMLSelectElement).value)}>
@@ -144,13 +173,24 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
       <div class="pm-field">
         <span class="pm-label" id="ts-mode">Colour mode</span>
         <div class="pm-segmented" data-size="sm" role="radiogroup" aria-labelledby="ts-mode">
-          ${(['light', 'dark', 'system'] as Mode[]).map((m) => html`<label class="pm-segment" ?data-checked=${mode === m}>
+          ${MODES.map((m) => html`<label class="pm-segment" ?data-checked=${mode === m}>
             <input type="radio" name="mode" value=${m} .checked=${mode === m} @change=${() => this.set('mode', m === 'system' ? null : m)} />
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[m]}></path></svg>${word(m)}</label>`)}
         </div>
       </div>
       ${themes.length ? select('theme', 'Theme', themes, 'Default') : nothing}
-      ${GROUPS.map((g) => (g.key === 'textSize'
+      ${GROUPS.slice(0, 1).map((g) => select(g.key, g.label, THEME_SETTINGS[g.key], 'Theme default'))}
+      ${THEME_TUNES.map((t) => {
+        const id = `ts-${t.token.slice(5)}`;
+        const raw = this._s.tune?.[t.token];
+        const value = raw === undefined ? t.default : Number.parseFloat(raw);
+        return html`<div class="pm-field">
+          <div class="tune-head"><label class="pm-label" for=${id}>${t.label}</label><output class="pm-muted" for=${id}>${t.unit === 'px' ? `${value} px` : `${value}×`}</output></div>
+          <input id=${id} class="pm-slider" type="range" part=${`slider ${t.token.slice(5)}`} min=${t.min} max=${t.max} step=${t.step} .value=${String(value)}
+            style=${`--pm-value: ${((value - t.min) / (t.max - t.min)) * 100}%`} @input=${(e: Event) => this.tune(t.token, Number((e.target as HTMLInputElement).value))} />
+        </div>`;
+      })}
+      ${GROUPS.slice(1).map((g) => (g.key === 'textSize'
         ? select(g.key, g.label, THEME_SETTINGS.textSize.filter((t) => t !== 'md'), 'Default')
         : select(g.key, g.label, THEME_SETTINGS[g.key], 'Theme default')))}
       <button type="button" class="pm-button reset" data-variant="ghost" data-tone="neutral" data-size="sm" part="reset" @click=${() => this.reset()}>Reset to defaults</button>

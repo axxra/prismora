@@ -21,6 +21,7 @@ export const Drawer = /* @__PURE__ */ defineComponent({
     dismiss: { type: String as PropType<'any' | 'closerequest' | 'none'>, default: undefined },
     mobileVariant: { type: String as PropType<'sheet' | 'center' | 'fullscreen'>, default: undefined },
     closeLabel: { type: String as PropType<string>, default: undefined },
+    transition: { type: String as PropType<'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'>, default: undefined },
     tone: { type: String as PropType<'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'>, default: undefined },
     surface: { type: String as PropType<'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic'>, default: undefined },
     radius: { type: String as PropType<'none' | 'sharp' | 'rounded' | 'soft' | 'pill'>, default: undefined },
@@ -28,10 +29,14 @@ export const Drawer = /* @__PURE__ */ defineComponent({
     motion: { type: String as PropType<'none' | 'reduced' | 'full'>, default: undefined },
     elevation: { type: String as PropType<'0' | '1' | '2' | '3' | '4' | '5'>, default: undefined },
   },
-  emits: ['pm-open', 'pm-close', 'pm-request-close'] as unknown as {
+  emits: ['pm-open', 'pm-close', 'pm-request-close', 'pm-open-start', 'pm-open-end', 'pm-close-start', 'pm-close-end'] as unknown as {
     'pm-open': (event: CustomEvent<EventDetail<PmDrawer, 'pm-open'>>) => true;
     'pm-close': (event: CustomEvent<EventDetail<PmDrawer, 'pm-close'>>) => true;
     'pm-request-close': (event: CustomEvent<EventDetail<PmDrawer, 'pm-request-close'>>) => true;
+    'pm-open-start': (event: CustomEvent<EventDetail<PmDrawer, 'pm-open-start'>>) => true;
+    'pm-open-end': (event: CustomEvent<EventDetail<PmDrawer, 'pm-open-end'>>) => true;
+    'pm-close-start': (event: CustomEvent<EventDetail<PmDrawer, 'pm-close-start'>>) => true;
+    'pm-close-end': (event: CustomEvent<EventDetail<PmDrawer, 'pm-close-end'>>) => true;
   },
   setup(props, { attrs, slots, emit }) {
     return () => {
@@ -40,6 +45,10 @@ export const Drawer = /* @__PURE__ */ defineComponent({
       p['onPm-open'] = (ev: CustomEvent<EventDetail<PmDrawer, 'pm-open'>>) => { emit('pm-open', ev); };
       p['onPm-close'] = (ev: CustomEvent<EventDetail<PmDrawer, 'pm-close'>>) => { emit('pm-close', ev); };
       p['onPm-request-close'] = (ev: CustomEvent<EventDetail<PmDrawer, 'pm-request-close'>>) => { emit('pm-request-close', ev); };
+      p['onPm-open-start'] = (ev: CustomEvent<EventDetail<PmDrawer, 'pm-open-start'>>) => { emit('pm-open-start', ev); };
+      p['onPm-open-end'] = (ev: CustomEvent<EventDetail<PmDrawer, 'pm-open-end'>>) => { emit('pm-open-end', ev); };
+      p['onPm-close-start'] = (ev: CustomEvent<EventDetail<PmDrawer, 'pm-close-start'>>) => { emit('pm-close-start', ev); };
+      p['onPm-close-end'] = (ev: CustomEvent<EventDetail<PmDrawer, 'pm-close-end'>>) => { emit('pm-close-end', ev); };
       return h('pm-drawer', p, slots.default?.());
     };
   },

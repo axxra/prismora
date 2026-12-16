@@ -51,6 +51,23 @@
           "description": "Only one item open at a time."
         },
         {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How its items open and close, unless an item sets its own (see the Transitions docs); unset, they expand."
+        },
+        {
           "name": "tone",
           "property": "tone",
           "type": "enum",
@@ -173,6 +190,23 @@
           "description": "Cannot be opened or closed by the user (its current state stays)."
         },
         {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How it opens and closes: `expand` (unset: to its height), `none`, `fade`, `scale`, `slide-up`, `slide-down`,\n`slide-start`, `slide-end` (the height changes at once, the content moves) or `custom`. Unset, the accordion's."
+        },
+        {
           "name": "tone",
           "property": "tone",
           "type": "enum",
@@ -262,6 +296,26 @@
           "name": "pm-toggle",
           "description": "The item opened or closed.",
           "detail": "{ open: boolean }"
+        },
+        {
+          "name": "pm-open-start",
+          "description": "It is opening (`detail.waitUntil(promise)` holds the end).",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-open-end",
+          "description": "It has opened and its transition has finished.",
+          "detail": "TransitionEnd"
+        },
+        {
+          "name": "pm-close-start",
+          "description": "It is closing: its content stays on screen while its exit runs.",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-close-end",
+          "description": "It has closed, after its exit transition.",
+          "detail": "TransitionEnd"
         }
       ],
       "slots": [
@@ -682,6 +736,23 @@
           "property": "detailOpen",
           "type": "boolean",
           "description": "Show the detail pane (`showDetail()` / `hideDetail()`)."
+        },
+        {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How a page change moves when `viewTransition()` runs it (default the navigation's own: forward slides in, back slides back, tabs fade)."
         },
         {
           "name": "tone",
@@ -1598,6 +1669,23 @@
           "description": "Announce to screen readers when it appears."
         },
         {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How it leaves when dismissed and comes back with `show()` (see the Transitions docs); unset, it fades."
+        },
+        {
           "name": "tone",
           "property": "tone",
           "type": "enum",
@@ -1687,6 +1775,26 @@
           "name": "pm-dismiss",
           "description": "The close button was pressed (cancelable).",
           "detail": "void"
+        },
+        {
+          "name": "pm-open-start",
+          "description": "`show()` brought it back (`detail.waitUntil(promise)` holds the end).",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-open-end",
+          "description": "It is shown and its transition has finished.",
+          "detail": "TransitionEnd"
+        },
+        {
+          "name": "pm-close-start",
+          "description": "It is being dismissed: still on screen while its exit runs.",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-close-end",
+          "description": "It is hidden, after its exit transition.",
+          "detail": "TransitionEnd"
         }
       ],
       "slots": [
@@ -1704,7 +1812,10 @@
         }
       ],
       "parts": [],
-      "methods": [],
+      "methods": [
+        "hide",
+        "show"
+      ],
       "types": [
         "PmBannerEvents"
       ],
@@ -1786,6 +1897,23 @@
             "minimal"
           ],
           "description": "`full` (default), `minimal` (formatting bar and slash menu only)."
+        },
+        {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How its slash-command and mention lists open and close (default scale, from the text)."
         },
         {
           "name": "tone",
@@ -3214,6 +3342,23 @@
       "formAssociated": true,
       "attributes": [
         {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How its popup opens and closes: the `transition` attribute."
+        },
+        {
           "name": "options",
           "property": "options",
           "type": "json",
@@ -3616,7 +3761,7 @@
         {
           "name": "pm-select",
           "description": "A data point was clicked or chosen with Enter. `detail.values` has one value per series; in a heat map, scatter or bubble chart it holds the point's values (`[x, y, size]` for a point) and `detail.series` the row or series.",
-          "detail": "{ index: number; label: string; values: (number | undefined)[]; series?: number }"
+          "detail": "{ index: number; label: string; values: (number | undefined)[]; series?: number | undefined }"
         }
       ],
       "slots": [],
@@ -4380,7 +4525,7 @@
       "tag": "pm-code-block",
       "className": "PmCodeBlock",
       "module": "@prismora/elements/code-block",
-      "description": "Code snippet with syntax colours, Wrap and Copy buttons, and optional line numbers. It sits in the page as a well\nof the surface in use, in the page's text colours, as on www.prismora.design.\n\nPut the code in the `code` property, or as text inside the element (escape `<` as `&lt;` in HTML). The language\nis detected when not given. Long snippets can start collapsed with `max-lines`.\n\nCode highlighted before it reaches the page (at build time or on the server, by Shiki or any highlighter) goes in\nas its `<pre>`: `<pm-code-block label=\"app.ts\"><pre>…highlighted markup…</pre></pm-code-block>`. That `<pre>` is\nshown as it is (its own colours, never highlighted again), with the bar (label, Wrap, Copy) and `max-lines`; Copy\ncopies its text. `line-numbers` applies to text only.",
+      "description": "Code snippet with syntax colours, Wrap and Copy buttons, and optional line numbers. It sits in the page as a well\nof the surface in use, in the page's text colours, as on www.prismora.design.\n\nPut the code in the `code` property, or as text inside the element (escape `<` as `&lt;` in HTML). The language\nis detected when not given. Long snippets can start collapsed with `max-lines`.\n\nCode highlighted before it reaches the page (at build time or on the server, by Shiki or any highlighter) goes in\nas its `<pre>`: `<pm-code-block label=\"app.ts\"><pre>…highlighted markup…</pre></pm-code-block>`. That `<pre>` is\nshown as it is (its own colours, never highlighted again), with the bar (label, Wrap, Copy) and `max-lines`; Copy\ncopies its text. `line-numbers` applies to text only. Shiki's two themes (`themes: { light, dark }`,\n`defaultColor: false`) show the colours of the colour mode in use, with no script. Shiki's CSS-variables theme\n(`createCssVariablesTheme`, prefix `--shiki-`) takes the theme's own token colours instead, so build-time code\nfollows the palette like the block's highlighting.\n\nSeveral versions of one snippet (TSX and JSX, npm, pnpm and bun) go in one block as several `<pre data-variant=\"…\">`\n(each may name its own `data-label`, a file name, and `data-variant-label`, the switch's text when it is not the\nname: `data-variant=\"js\" data-variant-label=\"JSX\"`): a switch in the bar shows one at a time, and Copy copies it. With\n`sync=\"key\"` every block of that key shows the same choice: on the page, on the next page and the next visit (it is\nkept in `localStorage`), and before first paint when `codeVariantScript` from `@prismora/elements/utils` is in the\npage's `<head>`. Without JavaScript the first version shows.\n\nA command to run is a code block too: `prompt=\"$\"` draws a prompt before each line (it is not copied, nor selected\nwith the line), and `compact` leaves the bar out for a snippet of a line or two, with Copy at the end of the code.",
       "formAssociated": false,
       "attributes": [
         {
@@ -4435,6 +4580,38 @@
           "type": "boolean",
           "default": "false",
           "description": "Hide the copy button."
+        },
+        {
+          "name": "hide-wrap",
+          "property": "hideWrap",
+          "type": "boolean",
+          "default": "false",
+          "description": "Hide the Wrap button."
+        },
+        {
+          "name": "variant",
+          "property": "variant",
+          "type": "string",
+          "description": "The variant shown, by its `data-variant` name (default: the saved choice of `sync`, else the first)."
+        },
+        {
+          "name": "sync",
+          "property": "sync",
+          "type": "string",
+          "description": "A key shared by blocks that show the same choice of variant, kept across pages and visits (\"code-lang\")."
+        },
+        {
+          "name": "prompt",
+          "property": "prompt",
+          "type": "string",
+          "description": "A prompt drawn before each line of a command (`$`, `>`, `PS>`): shown, never copied or selected. For code given as text."
+        },
+        {
+          "name": "compact",
+          "property": "compact",
+          "type": "boolean",
+          "default": "false",
+          "description": "No bar: a snippet of a line or two, with Copy at the end of the code (an install command under a headline)."
         },
         {
           "name": "tone",
@@ -4526,16 +4703,26 @@
           "name": "pm-copy",
           "description": "The code was copied.",
           "detail": "{ value: string }"
+        },
+        {
+          "name": "pm-change",
+          "description": "The reader chose another variant (not fired in the other blocks that follow it with `sync`).",
+          "detail": "{ variant: string }"
         }
       ],
       "slots": [
         {
           "name": "",
-          "description": "The code, as text (used when `code` is not set), or a `<pre>` of code highlighted elsewhere, shown as it is."
+          "description": "The code, as text (used when `code` is not set), or a `<pre>` of code highlighted elsewhere, shown as it is, or several `<pre data-variant>`, one shown at a time."
+        },
+        {
+          "name": "actions",
+          "description": "Buttons of your own in the bar, before Wrap and Copy (run, open in a playground)."
         }
       ],
       "parts": [],
       "methods": [
+        "choose",
         "copy"
       ],
       "types": [
@@ -4587,6 +4774,23 @@
           "property": "lessLabel",
           "type": "string",
           "description": "Button text while open, with `preview-size` (default \"Show less\")."
+        },
+        {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How it opens and closes: `expand` (unset: to its height), `none`, `fade`, `scale`, `slide-up`, `slide-down`,\n`slide-start`, `slide-end` (the height changes at once, the content moves) or `custom`."
         },
         {
           "name": "tone",
@@ -4675,6 +4879,26 @@
       "properties": [],
       "events": [
         {
+          "name": "pm-open-start",
+          "description": "It is opening (`detail.waitUntil(promise)` holds the end).",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-open-end",
+          "description": "It has opened and its transition has finished.",
+          "detail": "TransitionEnd"
+        },
+        {
+          "name": "pm-close-start",
+          "description": "It is closing: its content stays on screen while its exit runs.",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-close-end",
+          "description": "It has closed, after its exit transition.",
+          "detail": "TransitionEnd"
+        },
+        {
           "name": "pm-toggle",
           "description": "Before it opens or closes (cancelable). `detail.open` is the new state.",
           "detail": "{ open: boolean }"
@@ -4733,6 +4957,23 @@
           "type": "boolean",
           "description": "Native mobile pattern on phones; not set means as the ancestors say, `false` opts out.",
           "inherited": true
+        },
+        {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How its popup opens and closes: the `transition` attribute."
         },
         {
           "name": "alpha",
@@ -4969,9 +5210,26 @@
       "tag": "pm-combobox",
       "className": "PmCombobox",
       "module": "@prismora/elements/combobox",
-      "description": "Combobox / autocomplete: a searchable select.\n\nSingle or `multiple` (selections become tags; `value` joins them with commas, `values` lists them), `creatable` entries, `clearable` and grouped options. Options come\nfrom child `<option>` / `<optgroup>` elements or the `options` property. Keyboard: ↓/↑ move, Enter selects, Esc\ncloses, Backspace removes the last tag.\n\nServer-side search: set `src` to a URL template (`src=\"/api/users?q={query}\"`) and say where the list is in the\nJSON (`options-path=\"data\"`) and which fields to use (`value-key=\"id\" label-key=\"name\"`), or set the `loader`\nproperty to your own `async (query, { signal }) => items` and optionally `mapOption` to format each item.\nRequests are debounced (`debounce`, default 250 ms), start after `min-chars` characters, cancel when superseded,\nand show loading, empty and error (with Retry) states. Selected values keep their labels across searches.\nWithout either, you can still filter yourself: `filter=\"none\"`, listen for `pm-search` and set `options`.",
+      "description": "Combobox / autocomplete: a searchable select.\n\nSingle or `multiple` (selections become tags; `value` joins them with commas, `values` lists them), `creatable` entries, `clearable` and grouped options. Options come\nfrom child `<option>` / `<optgroup>` elements or the `options` property. Keyboard: ↓/↑ move, Enter selects, Esc\ncloses, Backspace removes the last tag.\n\nServer-side search: set `src` to a URL template (`src=\"/api/users?q={query}\"`) and say where the list is in the\nJSON (`options-path=\"data\"`) and which fields to use (`value-key=\"id\" label-key=\"name\"`), or set the `loader`\nproperty to your own `async (query, { signal }) => items` and optionally `mapOption` to format each item.\nRequests are debounced (`debounce`, default 250 ms), start after `min-chars` characters, cancel when superseded,\nand show loading, empty and error (with Retry) states. Selected values keep their labels across searches.\nWithout either, you can still filter yourself: `filter=\"none\"`, listen for `pm-search` and set `options`.\n\nLinks: `<a href>` children are options that open their link when chosen (a version switcher, \"jump to page\"). The\ntext is the label, `data-description` the hint at the end of the row, `data-group` the heading it is listed under\n(a site's sections) and `data-value` the value (default the `href`); without a `value`, the link marked\n`aria-current` is the chosen one. Choosing one fires `pm-change` and\nthen clicks the link, so a client router takes it without a full page load; cancel `pm-change` to open it yourself.\nUntil the element is defined the current link stands in the field, and with no script at all every link shows as a\nlist, so the choice works without JavaScript. An option given by `options` with an `href` opens it the same way.",
       "formAssociated": true,
       "attributes": [
+        {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How its list opens and closes (see the Transitions docs); unset, it scales from the field."
+        },
         {
           "name": "multiple",
           "property": "multiple",
@@ -5251,6 +5509,11 @@
       ],
       "events": [
         {
+          "name": "pm-change",
+          "description": "An option was chosen (or the value cleared). Cancel it to keep a link option from opening.",
+          "detail": "{ value: string; values: string[] }"
+        },
+        {
           "name": "pm-search",
           "description": "The query changed.",
           "detail": "{ query: string }"
@@ -5271,9 +5534,24 @@
           "detail": "{ query: string; error: unknown }"
         },
         {
-          "name": "pm-change",
-          "description": "When the value is committed.",
-          "detail": "{ value: string; values: string[] }"
+          "name": "pm-open-start",
+          "description": "The list is opening (`detail.waitUntil(promise)` holds the end).",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-open-end",
+          "description": "The list has opened and its enter transition has finished.",
+          "detail": "TransitionEnd"
+        },
+        {
+          "name": "pm-close-start",
+          "description": "The list is closing: still on screen while its exit runs.",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-close-end",
+          "description": "The list has closed, after its exit transition.",
+          "detail": "TransitionEnd"
         }
       ],
       "slots": [],
@@ -5296,7 +5574,7 @@
       "tag": "pm-command",
       "className": "PmCommand",
       "module": "@prismora/elements/command",
-      "description": "Command palette (⌘K / Ctrl+K): a modal search over actions and pages, grouped, fuzzy-matched, keyboard driven.\n\nItems come from child `<pm-command-item>` elements or the `items` property. Open with the shortcut, `el.show()`,\nor an invoker: `<pm-button commandfor=\"cmd\" command=\"--open\">`.\n\nServer search: set `src` (`src=\"/api/search?q={query}\"`, with `items-path`, `value-key`, `label-key`,\n`description-key`, `group-key`, `href-key`) or the `loader` property (`async (query, { signal }) => items`, `mapItem` to format).\nLocal commands still match instantly; server results follow under their own group (`results-group`), debounced,\nwith loading and error (Retry) states.",
+      "description": "Command palette (⌘K / Ctrl+K): a modal search over actions and pages, grouped, fuzzy-matched, keyboard driven.\n\nItems come from child `<pm-command-item>` elements or the `items` property. Open with the shortcut, `el.show()`,\nor an invoker: `<pm-button commandfor=\"cmd\" command=\"--open\">`.\n\nEach item is a row: an icon (`icon`, a registered icon's name, or its own `<svg slot=\"icon\">`) or an image or avatar\n(`image`) before the text; the label, with a description under it (and its group over it with\n`group-display=\"inline\"`); then a badge (`badge`), muted text (`meta`: a section, a path), a shortcut and an icon at\nthe end (`icon-end`). Anything else is drawn two ways: a `<pm-command-item>` with markup of its own inside is shown\nas written (any markup; its `label`, or its text, is what the search matches), and items given as data are drawn by\nthe `renderItem` property, `(item, { active, query, index }) => template | Node | string`, which returns\n`undefined` for the palette's own layout. Keyboard, filtering, `aria-activedescendant` and links work the same\nwith custom content; the content must not hold links or buttons of its own.\n\nServer search: set `src` (`src=\"/api/search?q={query}\"`, with `items-path`, `value-key`, `label-key`,\n`description-key`, `group-key`, `href-key`, `icon-key`, `image-key`, `meta-key`) or the `loader` property\n(`async (query, { signal }) => items`, `mapItem` to format).\nLocal commands still match instantly; server results follow under their own group (`results-group`), debounced,\nwith loading and error (Retry) states.",
       "formAssociated": false,
       "attributes": [
         {
@@ -5382,6 +5660,51 @@
           "type": "string",
           "default": "Results",
           "description": "Group heading for server results without their own group."
+        },
+        {
+          "name": "icon-key",
+          "property": "iconKey",
+          "type": "string",
+          "description": "Item field for the name of a registered icon before the text (default `icon`)."
+        },
+        {
+          "name": "image-key",
+          "property": "imageKey",
+          "type": "string",
+          "description": "Item field for an image or avatar URL before the text (default `image`, then `avatar`)."
+        },
+        {
+          "name": "meta-key",
+          "property": "metaKey",
+          "type": "string",
+          "description": "Item field for muted text at the end of the row (default `meta`)."
+        },
+        {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How it opens and closes: `none`, `fade`, `scale` (unset), `slide-up`, `slide-down`, `slide-start`, `slide-end`,\n`expand` or `custom` (the app animates in `pm-open-start` and `pm-close-start`)."
+        },
+        {
+          "name": "group-display",
+          "property": "groupDisplay",
+          "type": "enum",
+          "values": [
+            "heading",
+            "inline"
+          ],
+          "description": "heading (default): each group under its heading. inline: results in the order of their score, each with its group as a small line over its label."
         },
         {
           "name": "debounce",
@@ -5492,6 +5815,10 @@
         {
           "name": "mapItem",
           "description": "Turn one server item into a command item."
+        },
+        {
+          "name": "renderItem",
+          "description": "Draw the inside of each result row yourself: `(item, { active, query, index }) => template | Node | string | undefined`."
         }
       ],
       "events": [
@@ -5511,6 +5838,26 @@
           "detail": "void"
         },
         {
+          "name": "pm-open-start",
+          "description": "It is opening (`detail.waitUntil(promise)` holds the end; see `transition`).",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-open-end",
+          "description": "It has opened and its enter transition has finished.",
+          "detail": "TransitionEnd"
+        },
+        {
+          "name": "pm-close-start",
+          "description": "It is closing: still on screen while its exit runs.",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-close-end",
+          "description": "It has closed, after its exit transition.",
+          "detail": "TransitionEnd"
+        },
+        {
           "name": "pm-load",
           "description": "Server results arrived.",
           "detail": "{ query: string; items: CommandItem[] }"
@@ -5522,7 +5869,40 @@
         }
       ],
       "slots": [],
-      "parts": [],
+      "parts": [
+        {
+          "name": "dialog",
+          "description": "The palette's dialog."
+        },
+        {
+          "name": "input",
+          "description": "The search field."
+        },
+        {
+          "name": "icon",
+          "description": "An item's icon before its text."
+        },
+        {
+          "name": "image",
+          "description": "An item's image or avatar."
+        },
+        {
+          "name": "group",
+          "description": "An item's group over its label (`group-display=\"inline\"`)."
+        },
+        {
+          "name": "badge",
+          "description": "An item's badge."
+        },
+        {
+          "name": "meta",
+          "description": "An item's muted text at the end of its row."
+        },
+        {
+          "name": "icon-end",
+          "description": "An item's icon at the end of its row."
+        }
+      ],
       "methods": [
         "show",
         "hide",
@@ -5530,6 +5910,9 @@
       ],
       "types": [
         "CommandItem",
+        "CommandItemState",
+        "CommandItemRenderer",
+        "CommandGroupDisplay",
         "CommandLoader",
         "PmCommandEvents"
       ],
@@ -5539,14 +5922,20 @@
       "tag": "pm-command-item",
       "className": "PmCommandItem",
       "module": "@prismora/elements/command",
-      "description": "An action in a command palette (data only, not rendered itself).",
+      "description": "An action in a command palette: its attributes are drawn by the palette as a row, or its own markup is shown as\nwritten.\n\nText alone (with an optional `<svg slot=\"icon\">` or `<img slot=\"icon\">`) is the label, and the attributes add the\nrest of the row. Any other markup inside (an avatar and two lines, a colour swatch, a status) is shown as written,\nlaid out as a row; `label` is then what the search matches and what `pm-select` reports.",
       "formAssociated": false,
       "attributes": [
         {
           "name": "value",
           "property": "value",
           "type": "string",
-          "description": "Value reported in pm-select (defaults to the text)."
+          "description": "Value reported in pm-select (defaults to the label)."
+        },
+        {
+          "name": "label",
+          "property": "label",
+          "type": "string",
+          "description": "The text the search matches, when the item holds markup of its own (defaults to its text)."
         },
         {
           "name": "group",
@@ -5559,6 +5948,36 @@
           "property": "description",
           "type": "string",
           "description": "A second line under the label, muted (at most two lines). The search matches it too."
+        },
+        {
+          "name": "icon",
+          "property": "icon",
+          "type": "string",
+          "description": "A registered icon's name, drawn before the text (or put an `<svg slot=\"icon\">` inside)."
+        },
+        {
+          "name": "image",
+          "property": "image",
+          "type": "string",
+          "description": "An image or avatar URL, drawn before the text."
+        },
+        {
+          "name": "meta",
+          "property": "meta",
+          "type": "string",
+          "description": "Muted text at the end of the row: a section, a path, a type."
+        },
+        {
+          "name": "badge",
+          "property": "badge",
+          "type": "string",
+          "description": "A short badge after the label (\"New\", \"Beta\")."
+        },
+        {
+          "name": "icon-end",
+          "property": "iconEnd",
+          "type": "string",
+          "description": "A registered icon's name, drawn at the end of the row."
         },
         {
           "name": "keywords",
@@ -5587,11 +6006,23 @@
       ],
       "properties": [],
       "events": [],
-      "slots": [],
+      "slots": [
+        {
+          "name": "",
+          "description": "The label as text, or any markup, shown as written."
+        },
+        {
+          "name": "icon",
+          "description": "An icon of your own markup (`<svg>`, `<img>`), drawn before the label."
+        }
+      ],
       "parts": [],
       "methods": [],
       "types": [
         "CommandItem",
+        "CommandItemState",
+        "CommandItemRenderer",
+        "CommandGroupDisplay",
         "CommandLoader",
         "PmCommandEvents"
       ],
@@ -5766,6 +6197,23 @@
       "description": "Message composer: a text box that grows with its content and a send button.\n\nEnter sends, Shift+Enter adds a line (on phones Enter adds a line and the button sends). While `busy`, the button\nbecomes Stop and fires `pm-stop`.\n\nMentions: give `mentions` a list of people (`{ id, label, description }`) and typing `@` opens a list of them that\nnarrows as the name is typed. Up / Down move in it, Enter or Tab writes the chosen name in (\"@Ada Lovelace\"),\nEscape closes it; the pointer works too. `pm-send` reports the ids of the people the message still mentions.",
       "formAssociated": false,
       "attributes": [
+        {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How its popup opens and closes: the `transition` attribute."
+        },
         {
           "name": "value",
           "property": "value",
@@ -5957,7 +6405,7 @@
       "tag": "pm-context-menu",
       "className": "PmContextMenu",
       "module": "@prismora/elements/context-menu",
-      "description": "Context menu: right-click (or long-press, Shift+F10, the Menu key) inside this element opens the `pm-menu`\nreferenced by `menu` at the pointer. The region itself stays fully interactive.",
+      "description": "Context menu: right-click (or long-press, Shift+F10, the Menu key) inside this element opens the `pm-menu`\nreferenced by `menu` at the pointer. The region itself stays fully interactive.\n\nThe click a long press ends with does not reach the region. `pm-open`'s `target` is what was pressed, so one menu\ncan serve many items (set its entries before it opens: on `contextmenu`, `keydown` and `pointerdown` in the region,\nwhich reach the item first).",
       "formAssociated": false,
       "attributes": [
         {
@@ -6632,6 +7080,23 @@
       "formAssociated": false,
       "attributes": [
         {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How its popup opens and closes: the `transition` attribute."
+        },
+        {
           "name": "columns",
           "property": "columns",
           "type": "json",
@@ -7086,6 +7551,23 @@
           "type": "boolean",
           "description": "Native mobile pattern on phones; not set means as the ancestors say, `false` opts out.",
           "inherited": true
+        },
+        {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How its popup opens and closes: the `transition` attribute."
         },
         {
           "name": "min",
@@ -7682,6 +8164,23 @@
           "description": "Accessible name of the close button (default \"Close\")."
         },
         {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How it opens and closes: `none`, `fade`, `scale`, `slide-up`, `slide-down`, `slide-start`, `slide-end`, `expand`\nor `custom` (the app animates in `pm-open-start` and `pm-close-start`). Unset, it scales (a drawer slides from\nits side, a phone sheet from the bottom)."
+        },
+        {
           "name": "tone",
           "property": "tone",
           "type": "enum",
@@ -7781,6 +8280,26 @@
           "name": "pm-request-close",
           "description": "The user asked to close it (cancelable: `preventDefault()` keeps it open). `detail.reason` says how.",
           "detail": "{ reason: CloseReason }"
+        },
+        {
+          "name": "pm-open-start",
+          "description": "It is opening (`detail.waitUntil(promise)` holds the end; see `transition`).",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-open-end",
+          "description": "It has opened and its enter transition has finished.",
+          "detail": "TransitionEnd"
+        },
+        {
+          "name": "pm-close-start",
+          "description": "It is closing: still on screen while its exit runs (`detail.waitUntil(promise)` holds it there).",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-close-end",
+          "description": "It has closed, after its exit transition.",
+          "detail": "TransitionEnd"
         }
       ],
       "slots": [
@@ -8031,6 +8550,23 @@
           "description": "Accessible name of the close button (default \"Close\")."
         },
         {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How it opens and closes: `none`, `fade`, `scale`, `slide-up`, `slide-down`, `slide-start`, `slide-end`, `expand`\nor `custom` (the app animates in `pm-open-start` and `pm-close-start`). Unset, it scales (a drawer slides from\nits side, a phone sheet from the bottom)."
+        },
+        {
           "name": "tone",
           "property": "tone",
           "type": "enum",
@@ -8130,6 +8666,26 @@
           "name": "pm-request-close",
           "description": "The user asked to close it (cancelable: `preventDefault()` keeps it open). `detail.reason` says how.",
           "detail": "{ reason: CloseReason }"
+        },
+        {
+          "name": "pm-open-start",
+          "description": "It is opening (`detail.waitUntil(promise)` holds the end; see `transition`).",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-open-end",
+          "description": "It has opened and its enter transition has finished.",
+          "detail": "TransitionEnd"
+        },
+        {
+          "name": "pm-close-start",
+          "description": "It is closing: still on screen while its exit runs (`detail.waitUntil(promise)` holds it there).",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-close-end",
+          "description": "It has closed, after its exit transition.",
+          "detail": "TransitionEnd"
         }
       ],
       "slots": [
@@ -8714,6 +9270,23 @@
       "description": "File upload: drag-and-drop zone, file picker and paste (Ctrl/⌘+V on the focused zone), with type/size/count\nchecks, image previews and a removable file list.\n\nShow upload progress per file with `setProgress(file, %)` and `setStatus(file, 'done' | 'error', message)`.\n`capture` opens the camera on phones. Form-associated: submits the chosen files under `name`.\n\n`crop` adds a crop step for pictures: each one opens in a dialog with a frame of the shape asked for (`crop=\"1\"`\nsquare, `\"16/9\"`, `\"4:3\"`; empty for the picture's own shape). The picture is dragged, zoomed (slider, wheel,\npinch) and moved with the arrow keys under the frame; Apply keeps the cropped picture (drawn on a canvas, in the\npicture's own type) instead of the original, Cancel leaves it out. A cropped picture in the list can be cropped\nagain from the original. The dialog's text is in `strings` (`CROP_STRINGS`).",
       "formAssociated": true,
       "attributes": [
+        {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How its popup opens and closes: the `transition` attribute."
+        },
         {
           "name": "name",
           "property": "name",
@@ -11146,7 +11719,7 @@
       "tag": "pm-menu",
       "className": "PmMenu",
       "module": "@prismora/elements/menu",
-      "description": "Menu (role=\"menu\") opened from a button with `popovertarget`. Arrow keys, Home/End and typeahead.\n\nItems: `<button role=\"menuitem\">` or `<a role=\"menuitem\">`. `role=\"menuitemcheckbox\"` toggles and\n`role=\"menuitemradio\"` picks one within its `role=\"group\"` (or the menu); both show a tick from `aria-checked`.\nA submenu is a nested `<pm-menu id=\"x\">` opened by an item with `popovertarget=\"x\"`: it opens on hover, click and\nArrow Right, and closes with Arrow Left or Escape. An item with `disabled` or `aria-disabled=\"true\"` (the one a\nlink can carry) is passed by the keys and does nothing when pressed: a disabled link does not follow its address.",
+      "description": "Menu (role=\"menu\") opened from a button with `popovertarget`. Arrow keys, Home/End and typeahead.\n\nItems: `<button role=\"menuitem\">` or `<a role=\"menuitem\">`. `role=\"menuitemcheckbox\"` toggles and\n`role=\"menuitemradio\"` picks one within its `role=\"group\"` (or the menu); both show a tick from `aria-checked`.\nA submenu is a nested `<pm-menu id=\"x\">` opened by an item with `popovertarget=\"x\"`: it opens on hover, click and\nArrow Right, and closes with Arrow Left or Escape. An item with `disabled` or `aria-disabled=\"true\"` (the one a\nlink can carry) is passed by the keys and does nothing when pressed: a disabled link does not follow its address.\nA menu of links to places (versions, languages) marks the one you are in with `aria-current` on its link, the\ntheme's way of marking where you are (`currentMark`), in the element and in the plain-HTML `.pm-menu`. A\n`<span class=\"pm-menu-note\">` after an item's name sits at the end of its row: a version switcher is a button\nshowing the version and a menu of `<a role=\"menuitem\" href=\"…\" aria-current=\"true\">v1.4.0<span class=\"pm-menu-note\">Latest</span></a>`.",
       "formAssociated": false,
       "attributes": [
         {
@@ -11155,6 +11728,23 @@
           "type": "boolean",
           "description": "Native mobile pattern on phones: opens as a swipeable bottom sheet (inherits from ancestors such as `<html mobile>`; `mobile=\"false\"` opts out).",
           "inherited": true
+        },
+        {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How it opens and closes (default scale, from its trigger; `custom`: the app animates in `pm-open-start` and `pm-close-start`)."
         },
         {
           "name": "tone",
@@ -11243,9 +11833,29 @@
       "properties": [],
       "events": [
         {
+          "name": "pm-open-start",
+          "description": "It is opening (`detail.waitUntil(promise)` holds the end).",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-open-end",
+          "description": "It has opened and its enter transition has finished.",
+          "detail": "TransitionEnd"
+        },
+        {
+          "name": "pm-close-start",
+          "description": "It is closing: still on screen while its exit runs.",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-close-end",
+          "description": "It has closed, after its exit transition.",
+          "detail": "TransitionEnd"
+        },
+        {
           "name": "pm-select",
           "description": "An item was chosen. `detail.checked` is there for checkbox and radio items.",
-          "detail": "{ item: HTMLElement; checked?: boolean }"
+          "detail": "{ item: HTMLElement; checked?: boolean | undefined }"
         }
       ],
       "slots": [
@@ -11722,6 +12332,175 @@
       "examples": []
     },
     {
+      "tag": "pm-nav-filter",
+      "className": "PmNavFilter",
+      "module": "@prismora/elements/nav-filter",
+      "description": "Nav filter: a field above a navigation that narrows its links to the ones whose text matches what you type.\n\nWrap the navigation the server writes (`.pm-nav` markup, a `pm-nav`, or any list of links): it works on those links\nas they are, and without JavaScript the whole list shows. A link matches when every word typed is in its text or in\nthe heading of its group, so a group's name finds all of its links; a group with no link left is hidden, and the\nwords are marked in the text where the browser can (the CSS highlight API, `::highlight(pm-nav-filter)`). Under the\nfield a status says how many are left, out of how many (`count-label`), or that none are (`empty-label`, with a\nbutton that clears the field). Keys: Enter opens the first link left, Down moves to it and Up and Down move between\nthe links left, Escape empties the field (from a link, it goes back to the field). `shortcut` names a key that\nfocuses the field from anywhere on the page but another field (`shortcut=\"/\"`), shown in the empty field. A list\nthat is drawn again (a framework, a client router) is filtered again at once.",
+      "formAssociated": false,
+      "attributes": [
+        {
+          "name": "value",
+          "property": "value",
+          "type": "string",
+          "default": "",
+          "description": "The text the links are filtered by."
+        },
+        {
+          "name": "label",
+          "property": "label",
+          "type": "string",
+          "description": "Accessible name of the field (default \"Filter\"); also its placeholder unless `placeholder` is set."
+        },
+        {
+          "name": "placeholder",
+          "property": "placeholder",
+          "type": "string",
+          "description": "Text in the empty field (default: the label)."
+        },
+        {
+          "name": "shortcut",
+          "property": "shortcut",
+          "type": "string",
+          "description": "A key that focuses the field from anywhere but another field (`/`), shown in the empty field."
+        },
+        {
+          "name": "count-label",
+          "property": "countLabel",
+          "type": "string",
+          "description": "The status while filtering, with `{count}` and `{total}` (default \"{count} of {total}\")."
+        },
+        {
+          "name": "empty-label",
+          "property": "emptyLabel",
+          "type": "string",
+          "description": "The status when no link matches (default \"No matches\")."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "description": "Corner radius override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "description": "Spacing density override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "description": "Motion override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "Shadow depth override for this component (and its descendants).",
+          "context": true
+        }
+      ],
+      "properties": [],
+      "events": [
+        {
+          "name": "pm-filter",
+          "description": "The text changed: what it is, and how many links it leaves.",
+          "detail": "{ value: string; count: number; total: number }"
+        }
+      ],
+      "slots": [
+        {
+          "name": "",
+          "description": "The navigation: links in groups (`.pm-nav-group` with a `.pm-nav-heading`, `pm-nav-group`, `[role=\"group\"]`)."
+        }
+      ],
+      "parts": [
+        {
+          "name": "controls",
+          "description": "The field and the status line together, above the links (to keep them in sight as the links scroll)."
+        },
+        {
+          "name": "input",
+          "description": "The text field."
+        },
+        {
+          "name": "status",
+          "description": "The line under the field that says how many links are left."
+        },
+        {
+          "name": "clear",
+          "description": "The button that empties the field when nothing matches."
+        }
+      ],
+      "methods": [
+        "clear",
+        "focus"
+      ],
+      "types": [
+        "PmNavFilterEvents"
+      ],
+      "examples": []
+    },
+    {
       "tag": "pm-nav-group",
       "className": "PmNavGroup",
       "module": "@prismora/elements/nav",
@@ -12029,6 +12808,23 @@
       "formAssociated": false,
       "attributes": [
         {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How the panel opens and closes (see the Transitions docs); unset, it scales from the bell."
+        },
+        {
           "name": "notifications",
           "property": "notifications",
           "type": "json",
@@ -12153,6 +12949,26 @@
           "name": "pm-close",
           "description": "The panel closed.",
           "detail": "void"
+        },
+        {
+          "name": "pm-open-start",
+          "description": "The panel is opening (`detail.waitUntil(promise)` holds the end).",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-open-end",
+          "description": "The panel has opened and its enter transition has finished.",
+          "detail": "TransitionEnd"
+        },
+        {
+          "name": "pm-close-start",
+          "description": "The panel is closing: still on screen while its exit runs.",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-close-end",
+          "description": "The panel has closed, after its exit transition.",
+          "detail": "TransitionEnd"
         }
       ],
       "slots": [
@@ -12647,6 +13463,23 @@
       "formAssociated": true,
       "attributes": [
         {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How its popup opens and closes: the `transition` attribute."
+        },
+        {
           "name": "country",
           "property": "country",
           "type": "string",
@@ -13136,7 +13969,7 @@
             "start",
             "end"
           ],
-          "description": "Side of the trigger it opens on (default bottom); flips when there is no room. Regions are plain markup inside it: a `<header>` (a title and a line under it), a `<div class=\"pm-popover-body\">` and a `<footer>` for actions. With a body, the header and footer stay in place and the body scrolls when the popover is as tall as the screen (or as its own `max-block-size`)."
+          "description": "Side of the trigger it opens on (default bottom); flips when there is no room."
         },
         {
           "name": "popover",
@@ -13147,6 +13980,23 @@
             "manual"
           ],
           "description": "Light-dismiss behaviour (default auto)."
+        },
+        {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How it opens and closes (default scale, from its trigger; `custom`: the app animates in `pm-open-start` and `pm-close-start`)."
         },
         {
           "name": "tone",
@@ -13233,7 +14083,28 @@
         }
       ],
       "properties": [],
-      "events": [],
+      "events": [
+        {
+          "name": "pm-open-start",
+          "description": "It is opening (`detail.waitUntil(promise)` holds the end).",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-open-end",
+          "description": "It has opened and its enter transition has finished.",
+          "detail": "TransitionEnd"
+        },
+        {
+          "name": "pm-close-start",
+          "description": "It is closing: still on screen while its exit runs.",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-close-end",
+          "description": "It has closed, after its exit transition. Regions are plain markup inside it: a `<header>` (a title and a line under it), a `<div class=\"pm-popover-body\">` and a `<footer>` for actions. With a body, the header and footer stay in place and the body scrolls when the popover is as tall as the screen (or as its own `max-block-size`).",
+          "detail": "TransitionEnd"
+        }
+      ],
       "slots": [
         {
           "name": "",
@@ -13242,7 +14113,9 @@
       ],
       "parts": [],
       "methods": [],
-      "types": [],
+      "types": [
+        "PmPopoverEvents"
+      ],
       "examples": []
     },
     {
@@ -15360,10 +16233,27 @@
       "formAssociated": true,
       "attributes": [
         {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How its list opens and closes (see the Transitions docs); unset, it scales from the field."
+        },
+        {
           "name": "placeholder",
           "property": "placeholder",
           "type": "string",
-          "description": "Empty first choice shown until a value is picked (required selects then fail validation until chosen)."
+          "description": "Hint text shown while empty (not a replacement for `label`)."
         },
         {
           "name": "autocomplete",
@@ -15578,12 +16468,32 @@
         {
           "name": "pm-load",
           "description": "Options arrived from the server.",
-          "detail": "{ options: (SelectOption & { group?: string })[] }"
+          "detail": "{ options: (SelectOption & { group?: string | undefined })[] }"
         },
         {
           "name": "pm-load-error",
           "description": "Loading options failed.",
           "detail": "{ error: unknown }"
+        },
+        {
+          "name": "pm-open-start",
+          "description": "The list is opening (`detail.waitUntil(promise)` holds the end).",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-open-end",
+          "description": "The list has opened and its enter transition has finished.",
+          "detail": "TransitionEnd"
+        },
+        {
+          "name": "pm-close-start",
+          "description": "The list is closing: still on screen while its exit runs.",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-close-end",
+          "description": "The list has closed, after its exit transition.",
+          "detail": "TransitionEnd"
         },
         {
           "name": "pm-input",
@@ -16635,9 +17545,26 @@
       "tag": "pm-splitter",
       "className": "PmSplitter",
       "module": "@prismora/elements/splitter",
-      "description": "Resizable split view (window splitter pattern). Two panes, a draggable separator with arrow-key support\n(±1%, Shift ±10%, Home/End to the limits, Enter to collapse/restore).",
+      "description": "Resizable split view (window splitter pattern). Two panes, a draggable separator with arrow-key support\n(±1%, Shift ±10%, Home/End to the limits, Enter to collapse/restore).\n\n`collapse=\"start\"` or `collapse=\"end\"` folds that pane away: the other fills the whole box and the separator goes,\nuntil the attribute is removed (a panel the reader closes, or one pane at a time on a narrow screen). The folded\npane stays in the document, so what it holds (a frame's page, an editor) keeps its state. `flush` draws no frame:\nfor a split view that fills a window, or one inside another's pane.",
       "formAssociated": false,
       "attributes": [
+        {
+          "name": "collapse",
+          "property": "collapse",
+          "type": "enum",
+          "values": [
+            "start",
+            "end"
+          ],
+          "description": "The pane folded away (the other fills the box), or none."
+        },
+        {
+          "name": "flush",
+          "property": "flush",
+          "type": "boolean",
+          "default": "false",
+          "description": "No border or background of its own."
+        },
         {
           "name": "position",
           "property": "position",
@@ -16853,9 +17780,20 @@
           "values": [
             "sm",
             "md",
-            "lg"
+            "lg",
+            "xl"
           ],
-          "description": "Size: sm, md or lg (md when not set)."
+          "description": "Size of the value: sm to xl, one step of the type scale each."
+        },
+        {
+          "name": "align",
+          "property": "align",
+          "type": "enum",
+          "values": [
+            "start",
+            "center"
+          ],
+          "description": "`center`: label, value and footer centred (a headline figure)."
         },
         {
           "name": "tone",
@@ -17636,6 +18574,7 @@
       "parts": [],
       "methods": [],
       "types": [
+        "TabsAlign",
         "PmTabsEvents"
       ],
       "examples": []
@@ -17658,6 +18597,7 @@
       "parts": [],
       "methods": [],
       "types": [
+        "TabsAlign",
         "PmTabsEvents"
       ],
       "examples": []
@@ -17921,6 +18861,18 @@
           "description": "`auto` (default): arrow keys select. `manual`: arrow keys move focus, Enter/Space selects."
         },
         {
+          "name": "align",
+          "property": "align",
+          "type": "enum",
+          "values": [
+            "start",
+            "center",
+            "end",
+            "stretch"
+          ],
+          "description": "Where the tabs stand in their row: start (default), center, end, or stretch (the row shared out between them). Also before the element is defined."
+        },
+        {
           "name": "tone",
           "property": "tone",
           "type": "enum",
@@ -18024,6 +18976,7 @@
         "select"
       ],
       "types": [
+        "TabsAlign",
         "PmTabsEvents"
       ],
       "examples": []
@@ -18446,7 +19399,7 @@
       "tag": "pm-theme-settings",
       "className": "PmThemeSettings",
       "module": "@prismora/elements/theme-settings",
-      "description": "Display settings for the people using your app: colour mode, theme, surface, corners, density, text size, motion\nand theme transition.\n\nIt has a Reset button. Put it in a drawer or on a settings page.\n\nOn its own it sets the attributes on `<html>` and saves the choices where the no-flash script and\n`ThemeController` read them, so they apply before the first paint on the next visit. Give it a `controller`\n(a `ThemeController`) to drive that instead, with its view transitions, in sync with the rest of your app.",
+      "description": "Display settings for the people using your app: colour mode, theme, surface, corners and density (sliders, any\nvalue), text size, motion and theme transition.\n\nIt has a Reset button. Put it in a drawer or on a settings page.\n\nOn its own it sets the attributes on `<html>` and saves the choices where the no-flash script and\n`ThemeController` read them, so they apply before the first paint on the next visit. Give it a `controller`\n(a `ThemeController`) to drive that instead, with its view transitions, in sync with the rest of your app.",
       "formAssociated": false,
       "attributes": [
         {
@@ -18552,14 +19505,15 @@
       "events": [
         {
           "name": "pm-change",
-          "description": "A setting changed (`key`, and `value`, or null for the default).",
-          "detail": "{ key: Key; value: string | null }"
+          "description": "A setting changed (`key`, and `value`, or null for the default; a slider's key is its custom property).",
+          "detail": "{ key: Key | string; value: string | null }"
         }
       ],
       "slots": [],
       "parts": [],
       "methods": [
         "set",
+        "tune",
         "reset"
       ],
       "types": [
@@ -18591,9 +19545,10 @@
           "type": "enum",
           "values": [
             "sm",
-            "md"
+            "md",
+            "lg"
           ],
-          "description": "sm or md (default): the height of a button of the same size, in both variants."
+          "description": "sm, md (default) or lg: the height of every other control of the same size (a button, an input, a search trigger), in both variants."
         },
         {
           "name": "label",
@@ -18732,6 +19687,23 @@
           "type": "boolean",
           "description": "Native mobile pattern on phones; not set means as the ancestors say, `false` opts out.",
           "inherited": true
+        },
+        {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How its popup opens and closes: the `transition` attribute."
         },
         {
           "name": "min",
@@ -19254,6 +20226,23 @@
           "description": "Keep `position` on phones instead of centring."
         },
         {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How its toasts come and go (default a slide from the edge they stack at); a toast's own `transition` option wins. Each toast fires `pm-open-start`, `pm-open-end`, `pm-close-start` and `pm-close-end`, which bubble to the toaster."
+        },
+        {
           "name": "tone",
           "property": "tone",
           "type": "enum",
@@ -19345,6 +20334,155 @@
         "show"
       ],
       "types": [],
+      "examples": []
+    },
+    {
+      "tag": "pm-toc",
+      "className": "PmToc",
+      "module": "@prismora/elements/toc",
+      "description": "On this page: the links to an article's sections, with the section being read marked as the page scrolls.\n\nIt wraps the plain-HTML list the server writes (`<nav class=\"pm-toc\">` of `<a href=\"#id\">` links), which works and\nis drawn without JavaScript. Once defined it marks the link of the section in view with `aria-current=\"location\"`,\nslides an indicator to it with the motion vocabulary, and scrolls the box it scrolls in (never the page) to keep\nthat link in sight in a long list. A subsection's link takes `data-level=\"3\"`.\n\n`collapse` makes it a disclosure: one button naming the list and the section being read, which opens the links\nunder it; choosing a link closes it. Give it a media query to collapse on narrow screens only\n(`collapse=\"(width < 72rem)\"`), or no value to collapse everywhere. A page that rewrites the links (a client\nrouter moving to the next article) is followed: the element marks the new links as soon as they are in.",
+      "formAssociated": false,
+      "attributes": [
+        {
+          "name": "label",
+          "property": "label",
+          "type": "string",
+          "description": "Text of the disclosure's button, before the section being read (default \"On this page\")."
+        },
+        {
+          "name": "collapse",
+          "property": "collapse",
+          "type": "string",
+          "description": "A disclosure instead of a list: a media query to do so only where it matches, or empty for always."
+        },
+        {
+          "name": "offset",
+          "property": "offset",
+          "type": "number",
+          "default": "0",
+          "description": "Pixels below a heading's own scroll margin where its section counts as being read (default 0)."
+        },
+        {
+          "name": "open",
+          "property": "open",
+          "type": "boolean",
+          "default": "false",
+          "description": "The disclosure is open (with `collapse`)."
+        },
+        {
+          "name": "tone",
+          "property": "tone",
+          "type": "enum",
+          "values": [
+            "accent",
+            "secondary",
+            "neutral",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "description": "Colour role. Inherited by descendants unless they set their own.",
+          "context": true
+        },
+        {
+          "name": "surface",
+          "property": "surface",
+          "type": "enum",
+          "values": [
+            "flat",
+            "outline",
+            "gradient",
+            "glass",
+            "neumorphic"
+          ],
+          "description": "Surface style override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "radius",
+          "property": "radius",
+          "type": "enum",
+          "values": [
+            "none",
+            "sharp",
+            "rounded",
+            "soft",
+            "pill"
+          ],
+          "description": "Corner radius override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "density",
+          "property": "density",
+          "type": "enum",
+          "values": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "description": "Spacing density override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "motion",
+          "property": "motion",
+          "type": "enum",
+          "values": [
+            "none",
+            "reduced",
+            "full"
+          ],
+          "description": "Motion override for this component (and its descendants).",
+          "context": true
+        },
+        {
+          "name": "elevation",
+          "property": "elevation",
+          "type": "enum",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "Shadow depth override for this component (and its descendants).",
+          "context": true
+        }
+      ],
+      "properties": [],
+      "events": [
+        {
+          "name": "pm-change",
+          "description": "The section being read changed.",
+          "detail": "{ id: string }"
+        }
+      ],
+      "slots": [
+        {
+          "name": "",
+          "description": "The list: a `<nav class=\"pm-toc\">` of `<a href=\"#id\">` links."
+        }
+      ],
+      "parts": [
+        {
+          "name": "toggle",
+          "description": "The disclosure's button (with `collapse`)."
+        },
+        {
+          "name": "list",
+          "description": "The box of the links, which draws the indicator."
+        }
+      ],
+      "methods": [
+        "toggle"
+      ],
+      "types": [
+        "PmTocEvents"
+      ],
       "examples": []
     },
     {
@@ -19726,7 +20864,7 @@
       "tag": "pm-toolbar",
       "className": "PmToolbar",
       "module": "@prismora/elements/toolbar",
-      "description": "Toolbar that groups related controls into one Tab stop, moved through with the arrow keys.\n\nUses role=\"toolbar\"; Home/End jump to the ends.\n\nLight DOM, so it works around any buttons, toggles or inputs. Separate groups with `<pm-divider\norientation=\"vertical\">`.",
+      "description": "Toolbar that groups related controls into one Tab stop, moved through with the arrow keys.\n\nUses role=\"toolbar\"; Home/End jump to the ends.\n\nLight DOM, so it works around any buttons, toggles or inputs. Separate groups with `<pm-divider\norientation=\"vertical\">`. Narrower than its controls (a phone), it stays one row that is swiped, its edges fading\nwhere there is more; `wrap` lets it wrap onto more rows instead (the whole of a short toolbar in sight).",
       "formAssociated": false,
       "attributes": [
         {
@@ -19744,6 +20882,12 @@
             "vertical"
           ],
           "description": "Arrow-key direction and layout."
+        },
+        {
+          "name": "wrap",
+          "property": "wrap",
+          "type": "boolean",
+          "description": "Wrap onto more rows where it runs out of room, instead of one row that is swiped."
         },
         {
           "name": "tone",
@@ -19856,6 +21000,23 @@
           "description": "id of the trigger element."
         },
         {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How it opens and closes (default fade; `custom`: the app animates in `pm-open-start` and `pm-close-start`)."
+        },
+        {
           "name": "tone",
           "property": "tone",
           "type": "enum",
@@ -19940,7 +21101,28 @@
         }
       ],
       "properties": [],
-      "events": [],
+      "events": [
+        {
+          "name": "pm-open-start",
+          "description": "It is opening (`detail.waitUntil(promise)` holds the end).",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-open-end",
+          "description": "It has opened and its enter transition has finished.",
+          "detail": "TransitionEnd"
+        },
+        {
+          "name": "pm-close-start",
+          "description": "It is closing: still on screen while its exit runs.",
+          "detail": "TransitionStart"
+        },
+        {
+          "name": "pm-close-end",
+          "description": "It has closed, after its exit transition.",
+          "detail": "TransitionEnd"
+        }
+      ],
       "slots": [
         {
           "name": "",
@@ -19949,7 +21131,9 @@
       ],
       "parts": [],
       "methods": [],
-      "types": [],
+      "types": [
+        "PmTooltipEvents"
+      ],
       "examples": []
     },
     {
@@ -20305,7 +21489,7 @@
       "tag": "pm-tree",
       "className": "PmTree",
       "module": "@prismora/elements/tree",
-      "description": "Tree view (file browsers, nested navigation).\n\nFull keyboard support per the WAI-ARIA tree pattern: ↑/↓ move, → expands or enters, ← collapses or goes to the\nparent, Home/End, Enter/Space select, type-ahead. `selection=\"checkbox\"`: tri-state checkboxes that cascade to\nchildren and parents (Space toggles; `values` lists checked leaves). `filter` shows matching items and their\nancestors, highlighted. `lazy` items load children on first expand (`pm-load`).\n\nChildren from an API: set `src` (`src=\"/api/folders/{value}/children\"`, `{value}` is the expanded item's value)\nor the `loader` property (`async (item, { signal }) => items`); the tree then builds the child items itself from\n`label-key`, `value-key`, `lazy-key` (has children to load), `icon-key` and `children-key` (nested items), or from\n`mapItem`. Failures collapse the item again and fire `pm-load-error`.",
+      "description": "Tree view (file browsers, nested navigation).\n\nFull keyboard support per the WAI-ARIA tree pattern: ↑/↓ move, → expands or enters, ← collapses or goes to the\nparent, Home/End, Enter/Space select, type-ahead. `selection=\"checkbox\"`: tri-state checkboxes that cascade to\nchildren and parents (Space toggles; `values` lists checked leaves). `filter` shows matching items and their\nancestors, highlighted. `lazy` items load children on first expand (`pm-load`).\n\nChildren from an API: set `src` (`src=\"/api/folders/{value}/children\"`, `{value}` is the expanded item's value)\nor the `loader` property (`async (item, { signal }) => items`); the tree then builds the child items itself from\n`label-key`, `value-key`, `lazy-key` (has children to load), `icon-key` and `children-key` (nested items), or from\n`mapItem`. Failures collapse the item again and fire `pm-load-error`.\n\nControls inside an item (a button or an input in its `end` or `label` slot) keep their own clicks and keys: they\nneither select the item nor move through the tree.",
       "formAssociated": false,
       "attributes": [
         {
@@ -20700,8 +21884,12 @@
           "description": "Icon before the label."
         },
         {
+          "name": "label",
+          "description": "The label as markup (in place of `label`'s text): an inline rename's input, a label with a badge."
+        },
+        {
           "name": "end",
-          "description": "Trailing content (count, badge, actions)."
+          "description": "Trailing content (count, badge, actions). An element marked `data-reveal` (an item's \"more\" button) shows while the row is hovered or the item or the element has focus, and always where there is no hover (touch)."
         }
       ],
       "parts": [],
@@ -20728,6 +21916,23 @@
           "property": "values",
           "type": "string",
           "description": "The chosen values as a list: the ticked items with `multiple`, otherwise the one choice (or none). Setting it\nsets `value` (joined with commas); read `values` when an option's value can hold a comma. The\n`values='[\"a\",\"b\"]'` attribute of 0.2.0 still works; prefer `value=\"a,b\"`."
+        },
+        {
+          "name": "transition",
+          "property": "transition",
+          "type": "enum",
+          "values": [
+            "none",
+            "fade",
+            "scale",
+            "slide-up",
+            "slide-down",
+            "slide-start",
+            "slide-end",
+            "expand",
+            "custom"
+          ],
+          "description": "How its popup opens and closes: the `transition` attribute."
         },
         {
           "name": "options",

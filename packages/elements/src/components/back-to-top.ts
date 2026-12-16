@@ -22,11 +22,11 @@ export class PmBackToTop extends PmElement {
   /** Pixels scrolled before the button appears (default 600). */
   declare threshold: number;
   /** Accessible name (default "Back to top"). */
-  declare label?: string;
+  declare label?: string | undefined;
   /** Corner: end (default), start or center. */
-  declare position?: 'end' | 'start' | 'center';
+  declare position?: 'end' | 'start' | 'center' | undefined;
   /** Id of a scrolling element to watch and scroll instead of the page. */
-  declare target?: string;
+  declare target?: string | undefined;
   declare _shown: boolean;
 
   constructor() { super(); this.threshold = 600; this._shown = false; }
@@ -55,7 +55,7 @@ export class PmBackToTop extends PmElement {
   override render() {
     return html`<button type="button" part="base" class="pm-button pm-fab pm-back-to-top" data-icon data-variant="soft" data-position=${this.position ?? 'end'} ?data-contained=${!!this.target}
       ?data-hidden=${!this._shown} aria-label=${this.label ?? 'Back to top'} @click=${this.#go}>
-      <slot><svg viewBox="0 0 24 24" width="1.25em" height="1.25em" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></slot>
+      <slot><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></slot>
     </button>`;
   }
 }

@@ -82,7 +82,7 @@ theme.tune({ '--pm-shadow-depth': 1.5 });             // a visitor's own fine-tu
 | Import | Gives |
 |---|---|
 | `@prismora/elements/theme` | `defineTheme()`, the theme CSS compiler, exporters, share links, `ThemeController`, `noFlashScript`, `STYLE_CONTROLS` and `SURFACE_TOKENS` ([Theming](https://www.prismora.design/docs/theming)) |
-| `@prismora/elements/theme/browser` | The runtime alone (`ThemeController` and the no-flash script, about 3 KB), built for pages without a bundler ([CDN](https://www.prismora.design/docs/cdn#theme)) |
+| `@prismora/elements/theme/browser` | The runtime alone (`ThemeController` and the no-flash script, ≈4 KB gzip), built for pages without a bundler ([CDN](https://www.prismora.design/docs/cdn#theme)) |
 | `@prismora/elements/tokens` | Spacing, radius, type scale, font pairings, elevation, z-index and breakpoints ([Tokens](https://www.prismora.design/docs/tokens)) |
 | `@prismora/elements/color` | OKLCH palettes from one seed, harmonies, gamut mapping, WCAG/APCA contrast ([Colour](https://www.prismora.design/docs/color)) |
 | `@prismora/elements/motion` | Durations, easings and spring curves as CSS `linear()` functions, view transition helpers ([Motion](https://www.prismora.design/docs/motion)) |

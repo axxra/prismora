@@ -8,13 +8,16 @@ import {
   centredView, cropRect, frameSize, moveBy, outputSize, outputType, parseRatio, scaleAt, zoomLevel, zoomTo,
   type CropView, type Size,
 } from '../file-upload/crop';
+import { transitionSheet } from '../transition-sheet';
 import buttonCss from '../styles/button';
 import cropCss from '../styles/crop';
 import dialogCss from '../styles/dialog';
 import fieldCss from '../styles/field';
 import fileCss from '../styles/file-upload';
 import overlayCss from '../styles/overlay';
+import { takeTransition } from '../floating';
 import sliderCss from '../styles/slider';
+import type { TransitionName } from '../transition';
 
 /** Text of the crop step; override any of it with the `strings` property (e.g. for translations). `{name}` is filled in. */
 export const CROP_STRINGS = {
@@ -66,31 +69,34 @@ const croppable = (f: File) => f.type.startsWith('image/') && f.type !== 'image/
  * @fires pm-reject - A file was refused: wrong type, too large, or more files than allowed.
  * @fires pm-crop - A picture was cropped: the cropped `file` and the `original`.
  * @example <pm-file-upload label="Attachments" accept="image/*,.pdf" multiple max-size="5242880"></pm-file-upload>
+ * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How its crop dialog opens and closes (default scale).
  */
 export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
   static override componentName = 'file-upload';
-  static override styles = [...PmFieldElement.styles, fieldCss, fileCss, buttonCss, overlayCss, dialogCss, sliderCss, cropCss, css`:host { display: block; } :host([hidden]) { display: none; } input[type=file] { display: none; }`];
-  static override properties: PropertyDeclarations = {
+  static override styles = [...PmFieldElement.styles, transitionSheet, fieldCss, fileCss, buttonCss, overlayCss, dialogCss, sliderCss, cropCss, css`:host { display: block; } :host([hidden]) { display: none; } input[type=file] { display: none; }`];
+  static override properties: PropertyDeclarations = { transition: { reflect: true },
     name: { reflect: true }, label: {}, hint: {}, error: {}, accept: {}, multiple: { type: Boolean }, maxSize: { type: Number, attribute: 'max-size' },
     maxFiles: { type: Number, attribute: 'max-files' }, disabled: { type: Boolean, reflect: true }, required: { type: Boolean, reflect: true },
     files: { attribute: false }, capture: {}, hideLabel: { type: Boolean, attribute: 'hide-label' }, _dragging: { state: true }, _message: { state: true },
     crop: {}, strings: { attribute: false }, _crop: { state: true },
   };
+  /** How its popup opens and closes: the `transition` attribute. */
+  declare transition?: TransitionName | undefined;
   /** Crop pictures before they are added: the frame's shape (`"1"`, `"16/9"`, `"4:3"`), or empty for the picture's own. */
-  declare crop?: string;
+  declare crop?: string | undefined;
   /** Text of the crop step; see `CROP_STRINGS`. */
   declare strings: Partial<CropStrings>;
   /** The picture being cropped: its file, the file it replaces (when cropped again), its address, sizes and view. */
-  declare _crop: { file: File; replaces?: File; url: string; img: Size; frame: Size; view: CropView } | null;
+  declare _crop: { file: File; replaces?: File | undefined; url: string; img: Size; frame: Size; view: CropView } | null;
   /** Pictures waiting for their crop step. */
   #queue: File[] = [];
   /** The original of each cropped picture, to crop it again from the whole picture. */
   #originals = new WeakMap<File, File>();
   #pointers = new Map<number, { x: number; y: number }>();
-  #image?: HTMLImageElement;
+  #image?: HTMLImageElement | undefined;
   /** Phones: open the camera directly (`user` front, `environment` back). */
-  declare capture?: 'user' | 'environment';
-  #state = new Map<File, { progress?: number; status?: 'uploading' | 'done' | 'error'; message?: string }>();
+  declare capture?: 'user' | 'environment' | undefined;
+  #state = new Map<File, { progress?: number | undefined; status?: 'uploading' | 'done' | 'error'; message?: string | undefined }>();
   /** Upload progress 0–100 for a file (shows a bar; 100 marks it done). */
   setProgress(file: File, percent: number) {
     const p = Math.max(0, Math.min(100, percent));
@@ -109,25 +115,25 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
     this.addFiles(files);
   };
   /** Form field name: the files are submitted under it (default "files"). */
-  declare name?: string;
+  declare name?: string | undefined;
   /** Visible label (use `hide-label` to hide it visually). */
-  declare label?: string;
+  declare label?: string | undefined;
   /** Help text under the drop zone, linked to it for screen readers. */
-  declare hint?: string;
+  declare hint?: string | undefined;
   /** Allowed types, like the native attribute: ".pdf,image/*". */
-  declare accept?: string;
+  declare accept?: string | undefined;
   /** Accept more than one file. */
   declare multiple: boolean;
   /** Maximum size per file, in bytes. */
-  declare maxSize?: number;
+  declare maxSize?: number | undefined;
   /** Most files accepted when `multiple` is set. */
-  declare maxFiles?: number;
+  declare maxFiles?: number | undefined;
   /** Not interactive and not submitted. */
   declare disabled: boolean;
   /** Hide the label visually; it stays the accessible name. */
   declare hideLabel: boolean;
   /** Custom error message (e.g. a server-side rejection). Setting it marks the field invalid. */
-  declare error?: string;
+  declare error?: string | undefined;
   /** The form cannot be submitted until a file is chosen. */
   declare required: boolean;
   /** Selected files. */
@@ -179,6 +185,7 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
     await this.updateComplete;
     const dialog = this.#dialog;
     if (!dialog) return;
+    takeTransition(dialog);
     if (!dialog.open) dialog.showModal();
     this.#fit();
     dialog.querySelector<HTMLElement>('.pm-crop-frame')?.focus();
@@ -384,7 +391,7 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
         aria-labelledby=${[this.label ? `${this.#id}-l` : '', `${this.#id}-z`, this.accept || this.maxSize ? `${this.#id}-a` : ''].filter(Boolean).join(' ')} aria-describedby=${[this.hint ? this.field.hintId : '', error ? this.field.errorId : ''].filter(Boolean).join(' ') || nothing} aria-invalid=${this.field.invalid ? 'true' : nothing} aria-disabled=${this.off ? 'true' : nothing}
         @click=${this.#browse} @paste=${this.#onPaste} @keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.#browse(); } }}
         @dragenter=${(e: DragEvent) => this.#onDrag(e, true)} @dragover=${(e: DragEvent) => this.#onDrag(e, true)} @dragleave=${(e: DragEvent) => this.#onDrag(e, false)} @drop=${this.#onDrop}>
-        <span class="pm-dropzone-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg></span>
+        <span class="pm-dropzone-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg></span>
         <span id=${`${this.#id}-z`}>${hasCustom ? html`<slot></slot>` : html`<strong>Choose ${this.multiple ? 'files' : 'a file'}</strong> or drag ${this.multiple ? 'them' : 'it'} here`}</span>
         ${this.accept || this.maxSize ? html`<span class="pm-text-xs" id=${`${this.#id}-a`}>${[this.accept?.replace(/,/g, ', '), this.maxSize ? `up to ${this.#size(this.maxSize)}` : ''].filter(Boolean).join(' · ')}</span>` : nothing}
       </div>
@@ -393,12 +400,12 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
       <span class="pm-error" id=${this.field.errorId} part="error" role="alert" ?hidden=${!error}>${error}</span>
       ${this.files.length ? html`<ul class="pm-file-list" part="list" aria-label="Selected files">
         ${this.files.map((f) => { const st = this.#state.get(f); return html`<li class="pm-file" part="file" data-status=${st?.status ?? nothing}>${this.#thumb(f)}
-          <span style="min-inline-size: 0; display: grid; gap: 2px"><span class="pm-file-name">${f.name}</span>
+          <span style="min-inline-size: 0; display: grid; gap: var(--pm-space-0-5)"><span class="pm-file-name">${f.name}</span>
             <span class="pm-file-meta">${this.#size(f.size)}${st?.status === 'done' ? ' · Uploaded' : st?.status === 'error' ? html` · <span class="pm-file-error">${st.message ?? 'Upload failed'}</span>` : st?.progress !== undefined ? ` · ${Math.round(st.progress)}%` : ''}</span>
             ${st?.status === 'uploading' && st.progress !== undefined ? html`<span class="pm-file-progress" role="progressbar" aria-label=${`Uploading ${f.name}`} aria-valuenow=${Math.round(st.progress)} aria-valuemin="0" aria-valuemax="100"><span style=${`inline-size:${st.progress}%`}></span></span>` : nothing}</span>
           ${this.readonly ? nothing : html`${this.#cropping && croppable(f) ? html`<button type="button" class="pm-button pm-file-crop" data-variant="ghost" data-tone="neutral" data-size="sm"
             aria-label=${this.#t('edit', f.name)} title=${this.#t('edit', f.name)} @click=${() => void this.#cropNext(f, this.#originals.get(f) ?? f)}>
-            <svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"></path><path d="M18 22V8a2 2 0 0 0-2-2H2"></path></svg></button>` : nothing}<button type="button" class="pm-input-action pm-tag-remove" style="position: static; margin: 0; inline-size: 2rem; block-size: 2rem; border: 0; background: none; color: inherit; cursor: pointer; border-radius: var(--pm-radius-sm)"
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"></path><path d="M18 22V8a2 2 0 0 0-2-2H2"></path></svg></button>` : nothing}<button type="button" class="pm-input-action pm-tag-remove" style="position: static; margin: 0; inline-size: var(--pm-control-height-sm); block-size: var(--pm-control-height-sm); border: 0; background: none; color: inherit; cursor: pointer; border-radius: var(--pm-radius-control)"
             aria-label=${`Remove ${f.name}`} @click=${() => this.removeFile(f)}>✕</button>`}</li>`; })}
       </ul>` : nothing}
       ${this.#cropping ? this.#renderCrop() : nothing}

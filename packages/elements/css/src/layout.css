@@ -24,10 +24,14 @@
   .pm-switcher { display: flex; flex-wrap: wrap; gap: var(--pm-gap, var(--pm-space-4)); --_at: var(--pm-switch-at, 40rem); }
   .pm-switcher > * { flex-grow: 1; flex-basis: calc((var(--_at) - 100%) * 999); min-inline-size: 0; }
   /* Grid options (page level, so not in utilities.css, which every element also carries).
-     data-min: narrower or wider columns; data-fit: a short row stretches to the full width instead of leaving a gap. */
+     data-min: narrower (2xs for rings and small figures, xs for swatches and tiles, sm) or wider (lg) columns; data-fit: a short row stretches to the full width instead of leaving a gap. */
+  .pm-grid[data-min="2xs"] { --pm-grid-min: 6rem; }
+  .pm-grid[data-min="xs"] { --pm-grid-min: 9rem; }
   .pm-grid[data-min="sm"] { --pm-grid-min: 12rem; }
   .pm-grid[data-min="lg"] { --pm-grid-min: 20rem; }
   .pm-grid[data-fit] { grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--pm-grid-min, 16rem)), 1fr)); }
+  /* A list laid out as a grid, a stack or a cluster (cards, swatches, tags) is a list for assistive tech, not bullets. */
+  :where(ul, ol):where(.pm-grid, .pm-stack, .pm-cluster) { list-style: none; margin-block: 0; padding-inline-start: 0; }
   /* Form fields side by side while each has room (--pm-field-min, 11rem), one under the other when not. */
   .pm-field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--pm-field-min, 11rem)), 1fr)); gap: var(--pm-gap, var(--pm-space-4)); align-items: start; }
   /* Horizontal lane of fixed-width columns or cards (boards, carousels of cards); give it tabindex="0" and a label. */
@@ -44,7 +48,6 @@
     scroll-padding-inline: var(--pm-space-1);
     padding-block-end: var(--pm-space-2);
     & > * { scroll-snap-align: start; }
-    &:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
   }
 
   /* ---------- Helpers for the layout primitives (stack, cluster, grid, split) ---------- */
@@ -86,12 +89,13 @@
   /* Title and description at the start, actions at the end; the actions move under the title when there is no room. */
   .pm-page-header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--pm-space-3) var(--pm-space-4); }
   .pm-page-header > :first-child { flex: 1 1 16rem; display: grid; gap: var(--pm-space-1); min-inline-size: 0; }
-  .pm-page-title { margin: 0; font-size: var(--pm-font-size-2xl); font-weight: var(--pm-font-weight-bold); line-height: 1.2; letter-spacing: -0.015em; }
+  /* One style for every page title, in an app or in docs: the same as an h1 and a prose h1. */
+  .pm-page-title { margin: 0; font-family: var(--pm-font-display); font-size: var(--pm-font-size-title); font-weight: var(--pm-font-weight-heading); line-height: var(--pm-line-height-tight); letter-spacing: var(--pm-tracking-tight); text-wrap: balance; }
   .pm-page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-2); }
   /* A titled part of a page. */
   .pm-section { display: flex; flex-direction: column; gap: var(--pm-gap, var(--pm-space-4)); min-inline-size: 0; }
   .pm-section-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pm-space-2) var(--pm-space-3); }
-  .pm-section-title { margin: 0; font-size: var(--pm-font-size-lg); font-weight: var(--pm-font-weight-semibold); line-height: 1.3; }
+  .pm-section-title { margin: 0; font-family: var(--pm-font-display); font-size: var(--pm-font-size-h3); font-weight: var(--pm-font-weight-heading); line-height: var(--pm-line-height-snug); letter-spacing: var(--pm-tracking-tight); }
   /* Bento: twelve columns measured against the grid's own width. Children take data-span="3 | 4 | 6 | 8 | 9 | 12";
      below 64rem thirds and quarters pair up, below 40rem everything is one column (quarters stay in pairs: KPI tiles). */
   .pm-bento { container-type: inline-size; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--pm-gap, var(--pm-space-4)); }
@@ -125,6 +129,15 @@
   .pm-pane { display: flex; flex-direction: column; gap: var(--pm-gap, var(--pm-space-3)); block-size: clamp(22rem, 100dvh - var(--pm-pane-offset, var(--_pane, 11rem)), 64rem); min-block-size: 0; }
   .pm-pane > .pm-pane-body { flex: 1 1 0; min-block-size: 0; }
   .pm-pane[data-width="prose"] { inline-size: min(100%, 46rem); margin-inline: auto; }
+  /* data-fill: as tall as the box it is in rather than the screen (a pane inside a split view, a grid cell, another
+     pane's body), so panes nest: a toolbar over a body that fills what is left, at any depth. */
+  .pm-pane[data-fill] { block-size: 100%; }
+  /* data-screen: exactly the screen's height, with no floor or cap: a full-screen workspace (an editor, a map) whose
+     regions each scroll on their own while the page never does. */
+  .pm-pane[data-screen] { block-size: 100dvh; }
+  /* data-inset: room inside its edges (--pm-pane-inset, default the small space), for a region of a workspace whose
+     rows (a toolbar, a list, a status line) should not touch its frame. */
+  .pm-pane[data-inset] { box-sizing: border-box; padding: var(--pm-pane-inset, var(--pm-space-2)); }
   @media (width < 40rem) { .pm-pane { --_pane: 15rem; } }
   /* One centred column on a full screen: sign-in, errors, coming soon. */
   .pm-centered-page { display: grid; grid-template-columns: minmax(0, var(--pm-container, var(--pm-width-dialog))); place-content: center; gap: var(--pm-space-6); box-sizing: border-box; min-block-size: 100dvh; padding: var(--pm-space-6) var(--pm-space-4); }
@@ -136,8 +149,10 @@
   :where([data-state="error"]) [data-show]:not([data-show~="error"]) { display: none; }
 
   /* Brand lockup: a mark and a name (<a class="pm-brand"><pm-icon></pm-icon><span class="pm-brand-name">Acme</span></a>). */
-  .pm-brand { display: inline-flex; align-items: center; gap: var(--pm-space-2); min-block-size: 2.5rem; padding-inline: var(--pm-space-2); color: inherit; font-size: var(--pm-font-size-lg); font-weight: var(--pm-font-weight-bold); letter-spacing: -0.01em; text-decoration: none; }
+  .pm-brand { display: inline-flex; align-items: center; gap: var(--pm-space-2); min-block-size: var(--pm-control-height-md); padding-inline: var(--pm-space-2); color: inherit; font-size: var(--pm-font-size-lg); font-weight: var(--pm-font-weight-bold); letter-spacing: -0.01em; text-decoration: none; }
   .pm-brand > :where(pm-icon, svg, img):first-child { flex: none; color: var(--pm-color-accent-text); }
+  /* A logo as an <svg> or <img> without a size of its own: the mark's height, its width from its aspect ratio. */
+  .pm-brand > :where(svg:not([height]), img:not([height])):first-child { block-size: var(--pm-brand-mark, 1.65em); inline-size: auto; }
   /* The page's main actions. In the flow on wide screens; in native mode on phones it is pinned to the bottom edge,
      above the tab bar, so the primary action is always in reach of a thumb. data-pinned pins it in web mode too. */
   .pm-action-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-2); }
@@ -226,5 +241,107 @@
     :where(pm-toaster, .pm-action-bar), [data-print="hide"] { display: none; }
     :where(.pm-app-content) { padding: 0; inline-size: auto; }
     :where(pm-card, .pm-card) { break-inside: avoid; }
+  }
+
+  /* ---------- Page-level helpers (moved from utilities.css: no element draws them inside its shadow root) ---------- */
+  .pm-grid {
+    display: grid;
+    gap: var(--pm-gap, var(--pm-space-4));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--pm-grid-min, 16rem)), 1fr));
+  }
+  /* Sideways on a narrow screen: a grid of features, cards or steps (.pm-features, .pm-grid, .pm-site-steps with
+     data-narrow="scroll") becomes one row that scrolls and snaps under 40rem, each item --pm-narrow-item wide (82%) so
+     the next one peeks in, bleeding to the gutter, with no scrollbar drawn. Give it tabindex="0" and an aria-label: the
+     keyboard scrolls it, and a screen reader says what it holds. */
+  :is(.pm-features, .pm-grid, .pm-site-steps):where([data-narrow="scroll"]) {
+    @media (width < 40rem) {
+      grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: var(--pm-narrow-item, 82%);
+      overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
+      margin-inline: calc(var(--pm-gutter) * -1); padding-inline: var(--pm-gutter); scroll-padding-inline: var(--pm-gutter);
+      &::-webkit-scrollbar { display: none; }
+      & > * { scroll-snap-align: start; min-inline-size: 0; }
+    }
+  }
+  .pm-container { inline-size: min(100% - 2 * var(--pm-gutter), var(--pm-container, var(--pm-width-page))); margin-inline: auto; }
+  .pm-center { display: grid; place-items: center; }
+  .pm-spacer { flex: 1; }
+  .pm-gradient-text {
+    background: linear-gradient(110deg in oklch, var(--pm-color-accent-text), var(--pm-color-secondary-text));
+    background-clip: text;
+    color: transparent;
+    @media (forced-colors: active) { background: none; color: CanvasText; }
+  }
+  /* data-motion="sweep": the colours move slowly through the text (a headline's few words), once every
+     --pm-gradient-sweep-duration (8s); still with reduced motion. */
+  .pm-gradient-text[data-motion="sweep"] {
+    background-image: linear-gradient(100deg in oklch, var(--pm-color-accent-text), var(--pm-color-accent-solid) 30%, var(--pm-color-secondary-text) 60%, var(--pm-color-accent-text));
+    background-size: 200% auto;
+    @media (prefers-reduced-motion: no-preference) { animation: pm-gradient-sweep var(--pm-gradient-sweep-duration, 8s) linear infinite; }
+  }
+  @keyframes pm-gradient-sweep { to { background-position: -200% 0; } }
+
+  /* ---------- Motion presets: data-animate="fade|scale|slide-up|slide-down|blur|pop" ----------
+     Entry animations play on insertion via @starting-style; spatial movement only without reduced motion. */
+  [data-animate] {
+    transition: opacity var(--pm-duration-slow) var(--pm-ease-standard);
+    @starting-style { opacity: 0; }
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        opacity var(--pm-duration-slow) var(--pm-ease-standard),
+        translate calc(var(--pm-duration-slow) * var(--pm-motion-move, 1)) var(--pm-ease-spring),
+        scale calc(var(--pm-duration-slow) * var(--pm-motion-move, 1)) var(--pm-ease-spring),
+        filter var(--pm-duration-slow) var(--pm-ease-standard);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-animate="scale"] { @starting-style { scale: 0.95; } }
+    [data-animate="pop"] { @starting-style { scale: 0.8; } }
+    [data-animate="slide-up"] { @starting-style { translate: 0 1rem; } }
+    [data-animate="slide-down"] { @starting-style { translate: 0 -1rem; } }
+    [data-animate="blur"] { @starting-style { filter: blur(8px); } }
+    /* Stagger children: uses sibling-index() where available, else a fixed nth-child ladder. */
+    [data-stagger] > * { transition-delay: calc(var(--pm-stagger-i, 0) * var(--pm-duration-instant)); }
+    [data-stagger] > :nth-child(2) { --pm-stagger-i: 1; }
+    [data-stagger] > :nth-child(3) { --pm-stagger-i: 2; }
+    [data-stagger] > :nth-child(4) { --pm-stagger-i: 3; }
+    [data-stagger] > :nth-child(5) { --pm-stagger-i: 4; }
+    [data-stagger] > :nth-child(6) { --pm-stagger-i: 5; }
+    [data-stagger] > :nth-child(n + 7) { --pm-stagger-i: 6; }
+    @supports (order: sibling-index()) {
+      [data-stagger] > * { --pm-stagger-i: calc(sibling-index() - 1); }
+    }
+  }
+
+  /* ---------- Scroll-driven reveal (progressive; content is fully visible without support) ---------- */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      [data-reveal] {
+        animation: pm-reveal linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 60%;
+      }
+      [data-parallax] {
+        animation: pm-parallax linear both;
+        animation-timeline: view();
+      }
+    }
+  }
+  @keyframes pm-reveal {
+    from { opacity: 0; translate: 0 2rem; scale: 0.98; }
+  }
+  @keyframes pm-parallax {
+    from { translate: 0 calc(var(--pm-parallax, 40px) * -1); }
+    to { translate: 0 var(--pm-parallax, 40px); }
+  }
+
+  /* View transitions: the theme switcher uses ::view-transition-new(root); keep its blend normal. */
+  ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
+  /* Rows of chips you press in the page, on a touch screen: a finger's height from one row to the next, so the hit
+     area each chip grows past itself (recipes.css) does not lie over the next row's. */
+  @media (pointer: coarse) {
+    :where(*):has(> :where(a.pm-badge, a.pm-tag, button.pm-tag, .pm-tag:has(.pm-tag-remove)), > li > :where(a.pm-badge, a.pm-tag)),
+    .pm-cluster:has(> :where(a.pm-badge, a.pm-tag, button.pm-tag, .pm-tag:has(.pm-tag-remove)), > li > :where(a.pm-badge, a.pm-tag)) {
+      row-gap: max(var(--pm-gap, var(--pm-space-2)), calc(var(--pm-touch-min) - var(--pm-space-5)));
+    }
   }
 }

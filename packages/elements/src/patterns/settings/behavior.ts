@@ -7,38 +7,49 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * Each block stands alone: when a part moves into your own state, delete its block here.
  */
+import type { PmSwitch } from '../../components/switch';
+import type { PmList, PmListItem } from '../../components/list';
+import type { PmSelect } from '../../components/select';
+import type { PmSegmented } from '../../components/segmented';
+import type { PmTextarea } from '../../components/textarea';
+import type { PmInput } from '../../components/input';
+import type { PmButton } from '../../components/button';
+import type { PmAvatar } from '../../components/avatar';
+import type { PmAlert } from '../../components/alert';
 import type { PmDialog } from '../../components/dialog';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
+import { downloadJson } from '../../utils/download';
 import { type Profile, type SettingsData, preview, save, taken } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
+import { closestTarget, refs } from '../../utils/dom';
 
-type Field = HTMLElement & { value: string; error?: string; focus(): void };
-type Button = HTMLElement & { disabled: boolean; loading: boolean };
-type Switch = HTMLElement & { checked: boolean; disabled: boolean };
+/** The profile's fields, in the order of the form. */
+const PROFILE = ['name', 'username', 'email', 'bio'] as const;
 
 export function setup(root: HTMLElement, data: SettingsData): () => void {
   // The shell around the page: workspace switcher and command palette.
   const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+  const ref = refs(root);
   const all = <T extends HTMLElement = HTMLElement>(selector: string) => [...root.querySelectorAll<T>(selector)];
   const saved = (title = 'Saved') => toast({ title, tone: 'success', id: 'settings-saved', duration: 2500 });
 
   /* ---- Profile: checked on save, with unsaved changes shown ---- */
   let stored: Profile = { ...data.profile };
-  const fields = Object.fromEntries(all<Field>('[data-field]').map((el) => [el.dataset['field']!, el])) as Record<'name' | 'username' | 'email' | 'bio', Field>;
-  const changed = () => (Object.keys(fields) as (keyof typeof fields)[]).some((key) => fields[key].value !== stored[key]);
+  const field = refs(root, 'data-field');
+  const fields = { name: field<PmInput>('name'), username: field<PmInput>('username'), email: field<PmInput>('email'), bio: field<PmTextarea>('bio') };
+  const changed = () => PROFILE.some((key) => fields[key].value !== stored[key]);
   const showProfile = () => {
     ref('shown-name').textContent = stored.name;
     ref('shown-address').textContent = `lumen.app/${stored.username}`;
-    (ref('avatar') as HTMLElement & { name: string }).name = stored.name;
+    ref<PmAvatar>('avatar').name = stored.name;
   };
   const dirty = () => {
     const is = changed();
-    ref<Button>('save').disabled = !is;
-    ref<Button>('discard').disabled = !is;
+    ref<PmButton>('save').disabled = !is;
+    ref<PmButton>('discard').disabled = !is;
     ref('profile-status').textContent = is ? 'Unsaved changes' : 'No changes';
   };
   const check = () => {
@@ -54,20 +65,21 @@ export function setup(root: HTMLElement, data: SettingsData): () => void {
   ref<HTMLFormElement>('profile-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!changed() || !check()) return;
-    const button = ref<Button>('save');
+    const button = ref<PmButton>('save');
     button.loading = true;
     const next = await save({ ...stored, name: fields.name.value.trim(), username: fields.username.value.trim(), email: fields.email.value.trim(), bio: fields.bio.value });
     if (off.signal.aborted) return;
     button.loading = false;
     stored = next;
-    for (const key of Object.keys(fields) as (keyof typeof fields)[]) fields[key].value = stored[key];
+    for (const key of PROFILE) fields[key].value = stored[key];
     showProfile();
     dirty();
     saved('Profile saved');
   }, on);
 
   /* ---- Preferences: saved as they change; the preview shows the result ---- */
-  const prefs = Object.fromEntries(all<Field>('[data-pref]').map((el) => [el.dataset['pref']!, el])) as Record<'language' | 'zone' | 'hour', Field>;
+  const pref = refs(root, 'data-pref');
+  const prefs = { language: pref<PmSelect>('language'), zone: pref<PmSelect>('zone'), hour: pref<PmSegmented>('hour') };
   const showPreview = () => {
     ref('preview').textContent = preview(prefs.language.value || stored.language, prefs.zone.value || stored.zone, prefs.hour.value || stored.hour);
   };
@@ -81,8 +93,8 @@ export function setup(root: HTMLElement, data: SettingsData): () => void {
   void customElements.whenDefined('pm-select').then(() => { if (!off.signal.aborted) showPreview(); });
 
   /* ---- Notifications: every switch saves; "pause" turns the whole list off without losing the choices ---- */
-  const switches = all<Switch>('[data-event]');
-  const pause = ref<Switch>('pause');
+  const switches = all<PmSwitch>('[data-event]');
+  const pause = ref<PmSwitch>('pause');
   const showEvents = () => {
     const active = switches.filter((s) => s.checked).length;
     ref('events-status').textContent = pause.checked ? 'Paused. Your choices are kept.' : `${active} of ${switches.length} on. Changes are saved at once.`;
@@ -99,15 +111,15 @@ export function setup(root: HTMLElement, data: SettingsData): () => void {
   /* ---- Password ---- */
   ref<HTMLFormElement>('password-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const current = ref<Field>('current');
-    const next = ref<Field>('new');
-    const repeat = ref<Field>('repeat');
+    const current = ref<PmInput>('current');
+    const next = ref<PmInput>('new');
+    const repeat = ref<PmInput>('repeat');
     current.error = current.value ? '' : 'Enter your current password.';
     next.error = next.value.length < 12 ? 'Use at least 12 characters.' : next.value === current.value ? 'Choose a password you have not used here.' : '';
     repeat.error = repeat.value === next.value ? '' : 'The two passwords are not the same.';
     const wrong = [current, next, repeat].find((field) => field.error);
     if (wrong) { wrong.focus(); return; }
-    const button = ref<Button>('change');
+    const button = ref<PmButton>('change');
     button.loading = true;
     await save(null);
     if (off.signal.aborted) return;
@@ -120,9 +132,9 @@ export function setup(root: HTMLElement, data: SettingsData): () => void {
   }, on);
 
   /* ---- Two-step verification: turning it off asks first ---- */
-  const twoStep = ref<Switch>('two-step');
+  const twoStep = ref<PmSwitch>('two-step');
   const showTwoStep = () => {
-    const note = ref<HTMLElement & { tone: string; heading: string; icon: string }>('two-step-note');
+    const note = ref<PmAlert>('two-step-note');
     Object.assign(note, twoStep.checked
       ? { tone: 'success', icon: 'shield-check', heading: 'Two-step verification is on' }
       : { tone: 'warning', icon: 'alert-triangle', heading: 'Two-step verification is off' });
@@ -135,20 +147,20 @@ export function setup(root: HTMLElement, data: SettingsData): () => void {
 
   /* ---- Passkeys and sessions: rows are removed; the buttons follow what is left ---- */
   const others = () => all('[data-ref="sessions"] [data-id]').filter((row) => row.querySelector('[data-action="sign-out"]:not([hidden])'));
-  const showSessions = () => { ref<Button>('sign-out-others').disabled = others().length === 0; };
+  const showSessions = () => { ref<PmButton>('sign-out-others').disabled = others().length === 0; };
   let keys = data.passkeys.length;
 
   /* ---- Delete: the name must be typed ---- */
   const dialog = ref<PmDialog>('delete-dialog');
-  const typed = ref<Field>('delete-name');
-  typed.addEventListener('pm-input', () => { ref<Button>('confirm-delete').disabled = typed.value.trim() !== data.workspace; }, on);
+  const typed = ref<PmInput>('delete-name');
+  typed.addEventListener('pm-input', () => { ref<PmButton>('confirm-delete').disabled = typed.value.trim() !== data.workspace; }, on);
   const remove = () => {
     if (typed.value.trim() !== data.workspace) return;
     void dialog.close();
     typed.value = '';
-    ref<Button>('confirm-delete').disabled = true;
-    ref('deleting').hidden = false;
-    ref('delete').hidden = true;
+    ref<PmButton>('confirm-delete').disabled = true;
+    ref<PmAlert>('deleting').hidden = false;
+    ref<PmButton>('delete').hidden = true;
     toast({ title: 'The workspace will be deleted in 30 days', tone: 'warning' });
   };
   ref<HTMLFormElement>('delete-form').addEventListener('submit', (e) => { e.preventDefault(); remove(); }, on);
@@ -156,11 +168,12 @@ export function setup(root: HTMLElement, data: SettingsData): () => void {
   /* ---- Buttons ---- */
   const actions: Record<string, (button: HTMLElement) => void | Promise<void>> = {
     discard: () => {
-      for (const key of Object.keys(fields) as (keyof typeof fields)[]) Object.assign(fields[key], { value: stored[key], error: '' });
+      for (const key of PROFILE) Object.assign(fields[key], { value: stored[key], error: '' });
       dirty();
     },
     'remove-passkey': async (button) => {
-      const item = button.closest<HTMLElement & { heading: string }>('[data-id]')!;
+      const item = button.closest<PmListItem>('[data-id]');
+      if (!item) return;
       if (!(await confirm({ title: `Remove the passkey of ${item.heading}?`, description: 'That device then signs in with your password.', confirmLabel: 'Remove', tone: 'danger' }))) return;
       item.remove();
       saved('Passkey removed');
@@ -172,12 +185,13 @@ export function setup(root: HTMLElement, data: SettingsData): () => void {
       button.slot = 'end';
       button.dataset['action'] = 'remove-passkey';
       item.append(button);
-      ref('passkeys').append(item);
+      ref<PmList>('passkeys').append(item);
       // Ask your server for a challenge, then call navigator.credentials.create({ publicKey }) with it.
       saved('Passkey added');
     },
     'sign-out': (button) => {
-      const item = button.closest<HTMLElement & { heading: string }>('[data-id]')!;
+      const item = button.closest<PmListItem>('[data-id]');
+      if (!item) return;
       item.remove();
       showSessions();
       saved(`Signed out of ${item.heading}`);
@@ -191,25 +205,20 @@ export function setup(root: HTMLElement, data: SettingsData): () => void {
     },
     export: () => {
       const choices = Object.fromEntries(switches.map((s) => [`${s.dataset['event']}.${s.dataset['channel']}`, s.checked]));
-      const file = new Blob([JSON.stringify({ profile: stored, notifications: choices }, null, 2)], { type: 'application/json' });
-      const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: 'my-data.json' });
-      link.click();
-      // Kept for a minute: Firefox reads a download's blob after the click returns (late on a busy machine), and a
-      // URL revoked before then fails the download with an InvalidStateError.
-      setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+      downloadJson('my-data.json', { profile: stored, notifications: choices });
     },
     delete: () => void dialog.show(),
     'cancel-delete': () => void dialog.close(),
     'confirm-delete': remove,
     keep: () => {
-      ref('deleting').hidden = true;
-      ref('delete').hidden = false;
+      ref<PmAlert>('deleting').hidden = true;
+      ref<PmButton>('delete').hidden = false;
       saved('The workspace is kept');
     },
   };
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    if (button) void actions[button.dataset['action']!]?.(button);
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    if (button) void actions[button.dataset['action'] ?? '']?.(button);
   }, on);
 
   return () => { off.abort(); stopShell(); };

@@ -29,7 +29,7 @@ const DRAW: Record<ChartType, (c: ChartContext) => Drawn> = {
 };
 
 export interface PmChartEvents {
-  'pm-select': { index: number; label: string; values: (number | undefined)[]; series?: number };
+  'pm-select': { index: number; label: string; values: (number | undefined)[]; series?: number | undefined };
 }
 
 /** Counts charts, so each has its own well filter id. */
@@ -72,37 +72,37 @@ export class PmChart extends PmElement<PmChartEvents> {
     loading: { type: Boolean }, emptyText: { attribute: 'empty-text' }, _w: { state: true }, _active: { state: true },
   };
   /** bar (default), line, area, combo, donut, scatter, radar, funnel, heatmap or gauge. */
-  declare type?: ChartType;
+  declare type?: ChartType | undefined;
   /** Accessible name and table caption, e.g. "Revenue by month". */
-  declare label?: string;
+  declare label?: string | undefined;
   /** Category names along the x axis (donut slices, radar spokes, funnel stages, heat-map columns); for a scatter chart with points, the names of its axes (x, y, size): `labels="Jan,Feb,Mar"` or an array. */
   declare labels: string[];
   /** One or more data series: `[{ name, values, tone?, kind?, axis?, points?, prefix?, suffix? }]`. */
   declare series: ChartSeries[];
   /** Shorthand for a single series. */
-  declare values?: number[];
+  declare values?: number[] | undefined;
   /** Plot height in pixels (default 240; 200 for a donut or gauge; by row count for a funnel or heat map). */
-  declare height?: number;
+  declare height?: number | undefined;
   /** Stack bars or areas instead of placing them side by side. */
-  declare stacked?: boolean;
+  declare stacked?: boolean | undefined;
   /** Hide the legend (shown by default for two or more series, for donuts and for a heat map's scale). */
-  declare hideLegend?: boolean;
+  declare hideLegend?: boolean | undefined;
   /** Text before each value, e.g. "$" (a series with its own `prefix` or `suffix` uses only its own). */
-  declare valuePrefix?: string;
+  declare valuePrefix?: string | undefined;
   /** Text after each value, e.g. "%" (a series with its own `prefix` or `suffix` uses only its own). */
-  declare valueSuffix?: string;
+  declare valueSuffix?: string | undefined;
   /** Lowest value of the value axis (the y axis, a radar's centre, a heat map's lightest step, a gauge's start); worked out from the data when not set. */
-  declare min?: number;
+  declare min?: number | undefined;
   /** Highest value of the value axis (a gauge's end, a heat map's darkest step); worked out from the data when not set. */
-  declare max?: number;
+  declare max?: number | undefined;
   /** Show a placeholder while data loads. */
-  declare loading?: boolean;
+  declare loading?: boolean | undefined;
   /** Message when there is no data (default "No data"). */
-  declare emptyText?: string;
+  declare emptyText?: string | undefined;
   declare _w: number;
   declare _active: number;
 
-  #ro?: ResizeObserver;
+  #ro?: ResizeObserver | undefined;
   #frame = 0;
   constructor() { super(); this.labels = []; this.series = []; this._w = 0; this._active = -1; }
 
@@ -179,7 +179,7 @@ export class PmChart extends PmElement<PmChartEvents> {
       const p = points[si]?.[k];
       return this.emit('pm-select', { index: categorical ? p?.x ?? k : k, label: p?.label ?? data[si]?.name ?? '', values: [p?.x, p?.y, p?.size], series: si });
     }
-    this.emit('pm-select', { index: k, label: this.#labelAt(k), values: data.map((s) => s.values[k]) });
+    return this.emit('pm-select', { index: k, label: this.#labelAt(k), values: data.map((s) => s.values[k]) });
   }
 
   /** The title and rows of item `i`: its tooltip and what is read aloud. */
@@ -234,7 +234,7 @@ export class PmChart extends PmElement<PmChartEvents> {
       const [lo, hi] = heatRange(this.#context());
       return html`<div class="pm-chart-legend pm-chart-scale" part="legend" aria-hidden="true"><span>${this.#fmt(lo, true)}</span>${Array.from({ length: HEAT_STEPS }, (_, k) => html`<span class="pm-chart-swatch" style="--_c:${heatFill(k + 1)}"></span>`)}<span>${this.#fmt(hi, true)}</span></div>`;
     }
-    let items: { name: string; color: string; value?: string; line?: boolean }[] = [];
+    let items: { name: string; color: string; value?: string | undefined; line?: boolean }[] = [];
     if (type === 'donut') items = Array.from({ length: this.#count }, (_, i) => ({ name: this.#labelAt(i), color: this.#slice(i), value: this.#fmt(data[0]!.values[i] ?? 0) }));
     else if (type !== 'funnel' && type !== 'gauge' && data.length > 1) {
       const kinds = kindsOf({ type, data }); const axes = axesOf({ type, data }, kinds); const two = axes.includes('secondary');

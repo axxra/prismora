@@ -10,26 +10,26 @@ import avatarCss from '../styles/avatar';
  */
 export class PmAvatarGroup extends PmElement {
   static override componentName = 'avatar-group';
+  // On neumorphic the stack rises as one piece; each avatar keeps only its ring, so none shades the next.
+  // The overlap follows the size, so initials are never covered by the next avatar.
   static override styles = [...PmElement.styles, avatarCss, css`
     :host { display: inline-flex; }
-    /* On neumorphic the stack rises as one piece; each avatar keeps only its ring, so none shades the next. */
-    [part='base'] { display: inline-flex; align-items: center; border-radius: var(--pm-radius-full); box-shadow: var(--pm-sf-line-raise); }
-    ::slotted(*) { box-shadow: 0 0 0 2px var(--pm-sf-opaque); border-radius: 50%; --pm-sf-line-raise: 0 0 0 transparent; }
-    /* The overlap follows the size, so initials are never covered by the next avatar. */
+    [part='base'] { display: inline-flex; align-items: center; border-radius: var(--pm-radius-control); box-shadow: var(--pm-sf-line-raise); }
+    ::slotted(*) { box-shadow: 0 0 0 var(--pm-border-width-strong) var(--pm-sf-opaque); border-radius: 50%; --pm-sf-line-raise: 0 0 0 transparent; }
     :host { --_overlap: 0.5rem; }
     :host([size='xs']) { --_overlap: 0.25rem; }
     :host([size='sm']) { --_overlap: 0.375rem; }
     :host([size='lg']) { --_overlap: 0.625rem; }
     :host([size='xl']) { --_overlap: 0.875rem; }
     ::slotted(:not(:first-child)), .pm-avatar { margin-inline-start: calc(var(--_overlap) * -1); }
-    .pm-avatar { box-shadow: 0 0 0 2px var(--pm-sf-opaque); font-size: 0.8em; }
+    .pm-avatar { box-shadow: 0 0 0 var(--pm-border-width-strong) var(--pm-sf-opaque); font-size: 0.8em; }
   `];
   static override properties: PropertyDeclarations = { max: { type: Number }, size: { reflect: true }, label: {}, _extra: { state: true } };
   /** Show at most this many avatars, then "+N". */
-  declare max?: number;
-  declare size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  declare max?: number | undefined;
+  declare size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | undefined;
   /** Accessible group name, e.g. "Project members". */
-  declare label?: string;
+  declare label?: string | undefined;
   declare _extra: number;
   constructor() { super(); this._extra = 0; }
 

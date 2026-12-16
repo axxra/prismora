@@ -15,9 +15,9 @@ export class PmBreadcrumb extends PmElement {
   /** Accessible name of the navigation landmark. */
   declare label: string;
   /** Collapse middle items when there are more than this many. */
-  declare max?: number;
+  declare max?: number | undefined;
   /** Separator character (default "/"). */
-  declare separator?: string;
+  declare separator?: string | undefined;
   declare _expanded: boolean;
   constructor() { super(); this.label = 'Breadcrumb'; this._expanded = false; }
 
@@ -62,7 +62,7 @@ export class PmBreadcrumbItem extends PmElement<ItemSignals> {
     .pm-breadcrumb-more + .sep::before { content: var(--pm-breadcrumb-separator, "/"); color: var(--pm-color-border-strong); }
   `];
   static override properties: PropertyDeclarations = { href: {}, current: { type: Boolean, reflect: true }, collapsedBefore: { type: Boolean, attribute: false } };
-  declare href?: string;
+  declare href?: string | undefined;
   /** Marks the current page (set automatically on the last item). */
   declare current: boolean;
   declare collapsedBefore: boolean;

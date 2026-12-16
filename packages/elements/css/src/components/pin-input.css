@@ -11,12 +11,11 @@
     block-size: calc(var(--pm-control-height-lg) * 1.15);
     padding: 0;
     text-align: center;
-    font-size: var(--pm-font-size-xl);
     font-weight: var(--pm-font-weight-semibold);
     font-variant-numeric: tabular-nums;
     caret-color: var(--pm-tone-solid);
   }
-  :where(.pm-pin[data-size="sm"]) :where(.pm-pin-cell) { flex-basis: var(--pm-control-height-md); block-size: var(--pm-control-height-md); font-size: var(--pm-font-size-md); }
+  :where(.pm-pin[data-size="sm"]) :where(.pm-pin-cell) { flex-basis: var(--pm-control-height-md); }
   :where(.pm-pin-sep) { align-self: center; color: var(--pm-color-fg-muted); }
   /* No mark (separator-text=""): the groups are set apart by a wider gap. */
   :where(.pm-pin-sep:empty) { inline-size: var(--pm-space-2); }

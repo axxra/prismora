@@ -15,6 +15,8 @@ export interface ToasterProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
   max?: number;
   /** Keep `position` on phones instead of centring. */
   keepPosition?: boolean;
+  /** How its toasts come and go (default a slide from the edge they stack at); a toast's own `transition` option wins. Each toast fires `pm-open-start`, `pm-open-end`, `pm-close-start` and `pm-close-end`, which bubble to the toaster. */
+  transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */

@@ -24,6 +24,10 @@ export interface DialogProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   mobileVariant?: 'sheet' | 'center' | 'fullscreen';
   /** Accessible name of the close button (default "Close"). */
   closeLabel?: string;
+  /** How it opens and closes: `none`, `fade`, `scale`, `slide-up`, `slide-down`, `slide-start`, `slide-end`, `expand`
+or `custom` (the app animates in `pm-open-start` and `pm-close-start`). Unset, it scales (a drawer slides from
+its side, a phone sheet from the bottom). */
+  transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */
@@ -39,6 +43,10 @@ export interface DialogProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   onPmOpen?: (event: CustomEvent<EventDetail<PmDialog, 'pm-open'>>) => void;
   onPmClose?: (event: CustomEvent<EventDetail<PmDialog, 'pm-close'>>) => void;
   onPmRequestClose?: (event: CustomEvent<EventDetail<PmDialog, 'pm-request-close'>>) => void;
+  onPmOpenStart?: (event: CustomEvent<EventDetail<PmDialog, 'pm-open-start'>>) => void;
+  onPmOpenEnd?: (event: CustomEvent<EventDetail<PmDialog, 'pm-open-end'>>) => void;
+  onPmCloseStart?: (event: CustomEvent<EventDetail<PmDialog, 'pm-close-start'>>) => void;
+  onPmCloseEnd?: (event: CustomEvent<EventDetail<PmDialog, 'pm-close-end'>>) => void;
   children?: React.ReactNode;
 }
-export const Dialog = /* @__PURE__ */ createComponent<PmDialog, DialogProps>('pm-dialog', { onPmOpen: 'pm-open', onPmClose: 'pm-close', onPmRequestClose: 'pm-request-close' }, () => import('@prismora/elements/dialog'), 'mobileVariant closeLabel', '', 'mobile');
+export const Dialog = /* @__PURE__ */ createComponent<PmDialog, DialogProps>('pm-dialog', { onPmOpen: 'pm-open', onPmClose: 'pm-close', onPmRequestClose: 'pm-request-close', onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end' }, () => import('@prismora/elements/dialog'), 'mobileVariant closeLabel', '', 'mobile');

@@ -7,12 +7,12 @@ import { namedIcon } from '../named-icon';
 /** One tree item as data (for `appendItems`, `loader` results via `mapItem`). */
 export interface TreeItemData {
   label: string;
-  value?: string;
+  value?: string | undefined;
   /** Has children that load on first expand. */
-  lazy?: boolean;
+  lazy?: boolean | undefined;
   /** Registered icon name. */
-  icon?: string;
-  children?: TreeItemData[];
+  icon?: string | undefined;
+  children?: TreeItemData[] | undefined;
 }
 
 export interface PmTreeEvents {
@@ -34,6 +34,9 @@ export interface PmTreeEvents {
  * or the `loader` property (`async (item, { signal }) => items`); the tree then builds the child items itself from
  * `label-key`, `value-key`, `lazy-key` (has children to load), `icon-key` and `children-key` (nested items), or from
  * `mapItem`. Failures collapse the item again and fire `pm-load-error`.
+ *
+ * Controls inside an item (a button or an input in its `end` or `label` slot) keep their own clicks and keys: they
+ * neither select the item nor move through the tree.
  * @tag pm-tree
  * @slot - `pm-tree-item` elements (nest them for children).
  * @fires pm-select - An item was selected.
@@ -48,34 +51,34 @@ export class PmTree extends PmElement<PmTreeEvents> {
   static override properties: PropertyDeclarations = { label: {}, value: { reflect: true }, selection: { reflect: true }, filter: {}, emptyText: { attribute: 'empty-text' }, _empty: { state: true },
     src: {}, loader: { attribute: false }, mapItem: { attribute: false }, childrenPath: { attribute: 'children-path' }, labelKey: { attribute: 'label-key' },
     valueKey: { attribute: 'value-key' }, lazyKey: { attribute: 'lazy-key' }, iconKey: { attribute: 'icon-key' }, childrenKey: { attribute: 'children-key' } };
-  declare label?: string;
+  declare label?: string | undefined;
   /** Value of the selected item. */
-  declare value?: string;
+  declare value?: string | undefined;
   /** `single` (default) or `checkbox` (tri-state, cascading). */
-  declare selection?: 'single' | 'checkbox';
+  declare selection?: 'single' | 'checkbox' | undefined;
   /** Show only items whose label contains this text (plus their ancestors). */
-  declare filter?: string;
+  declare filter?: string | undefined;
   /** Shown when the filter matches nothing. */
-  declare emptyText?: string;
+  declare emptyText?: string | undefined;
   declare _empty: boolean;
   /** URL for an item's children; `{value}` is replaced with the expanded item's value. Response: JSON. */
-  declare src?: string;
+  declare src?: string | undefined;
   /** Your own children loader (takes precedence over `src`): `async ({ value, item }, { signal }) => items`. */
   declare loader?: (parent: { value: string; item: PmTreeItem }, ctx: { signal: AbortSignal }) => Promise<unknown>;
   /** Turn one server item into tree item data. */
-  declare mapItem?: (item: unknown) => TreeItemData;
+  declare mapItem?: ((item: unknown) => TreeItemData) | undefined;
   /** Where the list is in the response (dotted path; empty = the response itself). */
-  declare childrenPath?: string;
+  declare childrenPath?: string | undefined;
   /** Item field for the label (default `label`, then `name`, then `title`). */
-  declare labelKey?: string;
+  declare labelKey?: string | undefined;
   /** Item field for the value (default `value`, then `id`). */
-  declare valueKey?: string;
+  declare valueKey?: string | undefined;
   /** Item field that says it has children to load on expand (default `lazy`, then `hasChildren`). */
-  declare lazyKey?: string;
+  declare lazyKey?: string | undefined;
   /** Item field with a registered icon name (default `icon`). */
-  declare iconKey?: string;
+  declare iconKey?: string | undefined;
   /** Item field with nested child items (default `children`). */
-  declare childrenKey?: string;
+  declare childrenKey?: string | undefined;
   #loads = new AbortController();
   #saved = new Map<PmTreeItem, boolean>();
   #seeded = false;
@@ -135,15 +138,15 @@ export class PmTree extends PmElement<PmTreeEvents> {
     this._empty = show.size === 0;
   }
   #typed = '';
-  #typedTimer?: ReturnType<typeof setTimeout>;
+  #typedTimer?: ReturnType<typeof setTimeout> | undefined;
 
   override connectedCallback() {
     super.connectedCallback();
     this.setAttribute('role', 'tree');
     this.addEventListener('keydown', this.#onKey);
-    this.addEventListener('pm-tree-activate', this.#onActivate as EventListener);
+    this.addEventListener('pm-tree-activate', this.#onActivate);
     this.addEventListener('focusin', this.#onFocus);
-    this.addEventListener('pm-load', this.#onLoad as unknown as EventListener);
+    this.addEventListener('pm-load', this.#onLoad);
     this.#loads = new AbortController();
   }
   override disconnectedCallback() {
@@ -176,9 +179,11 @@ export class PmTree extends PmElement<PmTreeEvents> {
     };
     parent.append(...items.map(make));
   }
-  #onLoad = async (e: CustomEvent<{ item: PmTreeItem; value: string }>) => {
-    if (!this.loader && !this.src) return;
-    const { item, value } = e.detail;
+  // An item fires both on itself (light DOM, so the target is the item): read from it, not from the event's detail.
+  #onLoad = async (e: Event) => {
+    const item = e.target;
+    if (!(item instanceof PmTreeItem) || (!this.loader && !this.src)) return;
+    const value = item.itemValue;
     const signal = this.#loads.signal;
     try {
       const data = this.loader ? await this.loader({ value, item }, { signal }) : await fetchJson(buildUrl(this.src!, { value }), signal);
@@ -244,9 +249,11 @@ export class PmTree extends PmElement<PmTreeEvents> {
     if (it instanceof PmTreeItem) for (const i of this.querySelectorAll<PmTreeItem>('pm-tree-item')) i.tabIndex = i === it ? 0 : -1;
   };
 
-  #onActivate = (e: CustomEvent<{ item: PmTreeItem }>) => {
-    if (this.#checkbox) this.setChecked(e.detail.item, !e.detail.item.checked);
-    else this.select(e.detail.item);
+  #onActivate = (e: Event) => {
+    const item = e.target;
+    if (!(item instanceof PmTreeItem)) return;
+    if (this.#checkbox) this.setChecked(item, !item.checked);
+    else this.select(item);
   };
 
   /** Select an item (emits pm-select). */
@@ -258,6 +265,8 @@ export class PmTree extends PmElement<PmTreeEvents> {
   }
 
   #onKey = (e: KeyboardEvent) => {
+    // A field inside an item (an inline rename) keeps its keys: typing, arrows and Enter are its own.
+    if (editable(e.composedPath()[0])) return;
     const cur = (e.target as Element).closest?.('pm-tree-item');
     if (!(cur instanceof PmTreeItem)) return;
     const vis = this.visibleItems();
@@ -300,6 +309,12 @@ export class PmTree extends PmElement<PmTreeEvents> {
   };
 }
 
+/** Whether keys pressed on this element are its own (a text field, a select, editable content). */
+const editable = (t: EventTarget | undefined): boolean =>
+  t instanceof HTMLElement && (t.isContentEditable || t.matches('input, textarea, select'));
+/** Controls whose clicks are their own, not the item's. */
+const CONTROL = 'button, a[href], input, select, textarea, label, [contenteditable]:not([contenteditable="false"]), [role="button"], [role="menuitem"]';
+
 export interface PmTreeItemEvents { 'pm-toggle': { expanded: boolean } }
 /** What an item fires for its tree: `pm-load` is documented there, and only the tree hears `pm-tree-activate`. */
 type ItemSignals = Pick<PmTreeEvents, 'pm-load'> & { 'pm-tree-activate': { item: PmTreeItem } };
@@ -309,7 +324,9 @@ type ItemSignals = Pick<PmTreeEvents, 'pm-load'> & { 'pm-tree-activate': { item:
  * @tag pm-tree-item
  * @slot - Child `pm-tree-item` elements.
  * @slot icon - Icon before the label.
- * @slot end - Trailing content (count, badge, actions).
+ * @slot label - The label as markup (in place of `label`'s text): an inline rename's input, a label with a badge.
+ * @slot end - Trailing content (count, badge, actions). An element marked `data-reveal` (an item's "more" button) shows
+ * while the row is hovered or the item or the element has focus, and always where there is no hover (touch).
  * @fires pm-toggle - Branch expanded or collapsed.
  * @example <pm-tree-item label="Documents" expanded><pm-tree-item label="Report.pdf"></pm-tree-item></pm-tree-item>
  */
@@ -318,8 +335,14 @@ export class PmTreeItem extends PmElement<PmTreeItemEvents & ItemSignals> {
   static override styles = [...PmElement.styles, treeCss, css`
     :host { display: block; outline: none; }
     :host([hidden]) { display: none; }
-    :host(:focus-visible) > .pm-tree-row { outline: 2px solid var(--pm-color-ring); outline-offset: -2px; }
+    :host(:focus-visible) > .pm-tree-row { outline: var(--pm-ring); outline-offset: var(--pm-ring-inset); }
     :host([disabled]) > .pm-tree-row { opacity: 0.5; cursor: not-allowed; }
+    .pm-tree-row > slot[name="end"]::slotted([data-reveal]) { opacity: 0; transition: opacity var(--pm-duration-fast, 0.15s) ease; }
+    @media (hover: hover) { .pm-tree-row:hover > slot[name="end"]::slotted([data-reveal]) { opacity: 1; } }
+    :host(:focus-visible) > .pm-tree-row > slot[name="end"]::slotted([data-reveal]),
+    .pm-tree-row > slot[name="end"]::slotted([data-reveal]:focus-visible),
+    .pm-tree-row > slot[name="end"]::slotted([data-reveal][aria-expanded="true"]) { opacity: 1; }
+    @media (hover: none) { .pm-tree-row > slot[name="end"]::slotted([data-reveal]) { opacity: 1; } }
   `];
   static override properties: PropertyDeclarations = { icon: { reflect: true },
     label: {}, value: {}, expanded: { type: Boolean, reflect: true }, selected: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true },
@@ -327,7 +350,7 @@ export class PmTreeItem extends PmElement<PmTreeItemEvents & ItemSignals> {
     _hasChildren: { state: true },
   };
   /** Registered icon name (see `registerIcons`); an `icon` slot overrides it. */
-  declare icon?: string;
+  declare icon?: string | undefined;
   /** Checkbox state (tree `selection="checkbox"`). */
   declare checked: boolean;
   /** Some (not all) children are checked. Set by the tree. */
@@ -336,8 +359,8 @@ export class PmTreeItem extends PmElement<PmTreeItemEvents & ItemSignals> {
   declare lazy: boolean;
   /** Children are loading (cleared when they arrive). */
   declare loading: boolean;
-  declare label?: string;
-  declare value?: string;
+  declare label?: string | undefined;
+  declare value?: string | undefined;
   declare expanded: boolean;
   declare selected: boolean;
   declare disabled: boolean;
@@ -398,7 +421,7 @@ export class PmTreeItem extends PmElement<PmTreeItemEvents & ItemSignals> {
           ? html`<svg viewBox="0 0 24 24" width="0.8em" height="0.8em" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 12h12"/></svg>`
           : this.checked ? html`<svg viewBox="0 0 24 24" width="0.8em" height="0.8em" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>` : nothing}</span>` : nothing}
         <slot name="icon">${namedIcon(this.icon)}</slot>
-        <span part="label" style="flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">${this.#label()}</span>
+        <span part="label" style="flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap"><slot name="label">${this.#label()}</slot></span>
         <slot name="end"></slot>
       </div>
       <div class="pm-tree-group" role="group" part="group" ?hidden=${!this.expanded}><slot @slotchange=${this.#onChildren}></slot></div>`;
@@ -413,6 +436,11 @@ export class PmTreeItem extends PmElement<PmTreeItemEvents & ItemSignals> {
 
   #onRow = (e: Event) => {
     if (this.disabled) return;
+    // A control in the row (a "more" button, a rename field) was clicked: the click is its own.
+    for (const n of e.composedPath()) {
+      if (n === e.currentTarget) break;
+      if (n instanceof Element && n.matches(CONTROL)) return;
+    }
     e.stopPropagation();
     this.focus();
     const box = (this.closest('pm-tree') as PmTree | null)?.selection === 'checkbox';

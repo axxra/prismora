@@ -7,25 +7,29 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * Replace `check` and `resend` (in data.ts) with requests to your server.
  */
+import type { PmResult } from '../../components/result';
+import type { PmPinInput } from '../../components/pin-input';
+import type { PmCheckbox } from '../../components/checkbox';
+import type { PmButton } from '../../components/button';
+import type { PmAlert } from '../../components/alert';
 import { type VerifyData, check, resend } from './data';
+import { closestTarget, refs } from '../../utils/dom';
 
-type Field = HTMLElement & { value: string; error?: string; disabled: boolean; focus(): void };
-type Button = HTMLElement & { loading: boolean; disabled: boolean };
 
 export function setup(root: HTMLElement, data: VerifyData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
-  const code = ref<Field>('code');
-  const submit = ref<Button>('submit');
-  const again = ref<Button>('resend');
+  const ref = refs(root);
+  const code = ref<PmPinInput>('code');
+  const submit = ref<PmButton>('submit');
+  const again = ref<PmButton>('resend');
   let left = data.tries;
   let app = false;
   let busy = false;
   let timer: ReturnType<typeof setInterval> | undefined;
 
   const lock = (locked: boolean) => {
-    ref('locked').hidden = !locked;
+    ref<PmAlert>('locked').hidden = !locked;
     code.disabled = locked;
     submit.disabled = locked;
   };
@@ -42,9 +46,9 @@ export function setup(root: HTMLElement, data: VerifyData): () => void {
     submit.loading = false;
     if (right) {
       for (const part of ['form', 'intro', 'demo', 'help', 'locked']) ref(part).hidden = true;
-      const trusted = ref<HTMLElement & { checked: boolean }>('trust').checked;
-      (ref('done') as HTMLElement & { description?: string }).description = trusted ? 'This device is trusted for 30 days.' : 'You are asked for a code again next time.';
-      ref('done').hidden = false;
+      const trusted = ref<PmCheckbox>('trust').checked;
+      ref<PmResult>('done').description = trusted ? 'This device is trusted for 30 days.' : 'You are asked for a code again next time.';
+      ref<PmResult>('done').hidden = false;
       return;
     }
     left -= 1;
@@ -87,15 +91,15 @@ export function setup(root: HTMLElement, data: VerifyData): () => void {
       app = !app;
       ref('title').textContent = app ? 'Open your authenticator app' : 'Check your phone';
       ref('lead').textContent = app ? 'Enter the 6-digit code the app shows for Lumen.' : `Enter the 6-digit code we sent to ${data.phone}. It works for 10 minutes.`;
-      ref('method').textContent = app ? 'Send a code to my phone' : 'Use an authenticator app';
+      ref<PmButton>('method').textContent = app ? 'Send a code to my phone' : 'Use an authenticator app';
       again.hidden = app;
       Object.assign(code, { value: '', error: '' });
       code.focus();
     },
   };
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    if (button) void actions[button.dataset['action']!]?.();
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    if (button) void actions[button.dataset['action'] ?? '']?.();
   }, on);
 
   return () => { off.abort(); clearInterval(timer); };

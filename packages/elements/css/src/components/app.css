@@ -37,7 +37,6 @@
     overscroll-behavior: contain;
     border-inline-end: var(--pm-border-width, 1px) solid var(--pm-sf-border);
     background: var(--pm-sf-image), var(--pm-app-side-bg, var(--pm-sf-region-bg));
-    box-shadow: var(--pm-sf-region-shadow);
     -webkit-backdrop-filter: var(--pm-sf-region-backdrop);
     backdrop-filter: var(--pm-sf-region-backdrop);
     /* The sidebar may carry `popover` (it opens as a drawer on small screens): in the page it is a normal column. */
@@ -119,12 +118,11 @@
     padding-block: max(var(--pm-space-4), var(--pm-safe-top, 0px)) max(var(--pm-space-4), var(--pm-safe-bottom, 0px));
     border-inline-end: 0;
     background: var(--pm-sf-image), var(--pm-sf-float-bg);
-    box-shadow: var(--pm-sf-float-shadow);
     -webkit-backdrop-filter: var(--pm-sf-float-backdrop);
     backdrop-filter: var(--pm-sf-float-backdrop);
     &::backdrop { background: var(--pm-color-overlay); }
     @media (prefers-reduced-motion: no-preference) {
-      transition: translate var(--pm-duration-moderate) var(--pm-ease-emphasized), display var(--pm-duration-moderate) allow-discrete, overlay var(--pm-duration-moderate) allow-discrete;
+      transition: translate var(--pm-duration-move) var(--pm-ease-emphasized), display var(--pm-duration-moderate) allow-discrete, overlay var(--pm-duration-moderate) allow-discrete;
       @starting-style { translate: -100% 0; }
       &:dir(rtl) { @starting-style { translate: 100% 0; } }
     }
@@ -148,7 +146,7 @@
       align-items: center;
       inline-size: auto;
       block-size: auto;
-      min-block-size: 3.5rem;
+      min-block-size: var(--pm-control-height-xl);
       padding: 0 var(--pm-space-4);
       overflow: visible;
       border-inline-end: 0;
@@ -179,10 +177,8 @@
     padding: var(--pm-space-5) var(--pm-space-4);
     border-inline-start: var(--pm-border-width, 1px) solid var(--pm-sf-border);
     background: var(--pm-sf-image), var(--pm-sf-region-bg);
-    box-shadow: var(--pm-sf-region-shadow);
     -webkit-backdrop-filter: var(--pm-sf-region-backdrop);
     backdrop-filter: var(--pm-sf-region-backdrop);
-    &:focus { outline: none; }
   }
   :where(pm-app, .pm-app):where(:not([detail-open])) > :where(.pm-app-detail) { display: none; }
   :where(pm-app, .pm-app):where([data-size="phone"], [data-size="tablet"]:not([data-native])) > :where(.pm-app-detail) {
@@ -194,11 +190,10 @@
     inline-size: min(28rem, 100% - 3rem);
     block-size: auto;
     background: var(--pm-sf-image), var(--pm-sf-float-bg);
-    box-shadow: var(--pm-sf-float-shadow);
     -webkit-backdrop-filter: var(--pm-sf-float-backdrop);
     backdrop-filter: var(--pm-sf-float-backdrop);
     @media (prefers-reduced-motion: no-preference) {
-      transition: translate var(--pm-duration-moderate) var(--pm-ease-emphasized), display var(--pm-duration-moderate) allow-discrete;
+      transition: translate var(--pm-duration-move) var(--pm-ease-emphasized), display var(--pm-duration-moderate) allow-discrete;
       @starting-style { translate: 100% 0; }
       &:dir(rtl) { @starting-style { translate: -100% 0; } }
     }
@@ -224,6 +219,24 @@
     html:where([data-pm-nav="push"], [data-pm-nav="pop"])::view-transition-old(root) { animation: pm-nav-out var(--pm-duration-moderate) var(--pm-ease-emphasized) both; }
     html:where([data-pm-nav="push"], [data-pm-nav="pop"])::view-transition-new(root) { animation: pm-nav-in var(--pm-duration-moderate) var(--pm-ease-emphasized) both; }
     html:where([data-pm-nav="tab"])::view-transition-group(root) { animation-duration: var(--pm-duration-fast); }
+  }
+  /* A page change with a transition chosen (viewTransition(update, kind, { transition }), or pm-app's attribute):
+     the new page enters from that look over the old one, which fades. */
+  @media (prefers-reduced-motion: no-preference) {
+    html:where([data-pm-transition]) {
+      --pm-page-from: 0 0;
+      --pm-page-scale: 1;
+      &:where([data-pm-transition="scale"]) { --pm-page-scale: var(--pm-enter-scale, 0.95); }
+      &:where([data-pm-transition="slide-up"]) { --pm-page-from: 0 calc(var(--pm-enter-distance, 0.5rem) * 4); }
+      &:where([data-pm-transition="slide-down"]) { --pm-page-from: 0 calc(var(--pm-enter-distance, 0.5rem) * -4); }
+      &:where([data-pm-transition="slide-start"]) { --pm-page-from: calc(var(--pm-enter-distance, 0.5rem) * -4 * var(--pm-nav-flip, 1)) 0; }
+      &:where([data-pm-transition="slide-end"]) { --pm-page-from: calc(var(--pm-enter-distance, 0.5rem) * 4 * var(--pm-nav-flip, 1)) 0; }
+      &:where([data-pm-transition="expand"]) { --pm-page-scale: 1 calc(1 - (1 - var(--pm-enter-scale, 0.95)) * 2); }
+      &:where(:dir(rtl)) { --pm-nav-flip: -1; }
+    }
+    html:where([data-pm-transition])::view-transition-old(root) { animation: pm-page-out var(--pm-duration-normal) var(--pm-ease-accelerate) both; }
+    html:where([data-pm-transition])::view-transition-new(root) { animation: pm-page-in var(--pm-duration-moderate) var(--pm-ease-decelerate) both; transform-origin: top; }
+    html:where([data-pm-transition="custom"])::view-transition-old(root), html:where([data-pm-transition="custom"])::view-transition-new(root) { animation: none; }
   }
 
   /* ---------- Class only, or before the element loads: responsive web from the viewport ---------- */

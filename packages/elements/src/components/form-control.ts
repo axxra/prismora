@@ -41,17 +41,17 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
   };
 
   /** Form field name: the value is submitted under it. */
-  declare name?: string;
+  declare name?: string | undefined;
   /** Current value (submitted with the form). */
   declare value: string;
   /** Visible label (required for accessibility; use `hide-label` to visually hide it). */
-  declare label?: string;
+  declare label?: string | undefined;
   /** Help text under the field, linked to it for screen readers. */
-  declare hint?: string;
+  declare hint?: string | undefined;
   /** Custom error message. Setting it marks the control invalid. */
-  declare error?: string;
+  declare error?: string | undefined;
   /** Control size. */
-  declare size?: Size;
+  declare size?: Size | undefined;
   /** The form cannot be submitted until this has a value. */
   declare required: boolean;
   /** Not interactive and not submitted. */

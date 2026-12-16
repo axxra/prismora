@@ -1,5 +1,6 @@
 /* Button — <button class="pm-button" data-variant="solid|soft|outline|ghost|link" data-tone data-size> */
 @layer pm.components {
+  /* State and press (motion.css's words): colours change smoothly, and it gives a little when pressed. */
   :where(.pm-button) {
     --_h: var(--pm-control-height-md);
     --_px: calc(var(--pm-space-4) * var(--pm-density, 1));
@@ -16,11 +17,10 @@
     align-items: center;
     justify-content: center;
     gap: 0.5em;
-    min-block-size: var(--_h);
     min-inline-size: var(--_h);
     padding-inline: var(--_px);
     border: var(--pm-border-width, 1px) solid var(--_border);
-    border-radius: var(--pm-radius-control, var(--pm-radius-md));
+    border-radius: var(--pm-radius-control);
     background: var(--_image), var(--_bg);
     color: var(--_fg);
     box-shadow: var(--_shadow);
@@ -30,36 +30,19 @@
     line-height: 1;
     white-space: nowrap;
     text-decoration: none;
-    cursor: pointer;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
-    corner-shape: squircle;
-    transition:
-      background-color var(--pm-duration-fast) var(--pm-ease-standard),
-      border-color var(--pm-duration-fast) var(--pm-ease-standard),
-      color var(--pm-duration-fast) var(--pm-ease-standard),
-      box-shadow var(--pm-duration-normal) var(--pm-ease-standard);
-
-    @media (prefers-reduced-motion: no-preference) {
-      transition:
-        background-color var(--pm-duration-fast) var(--pm-ease-standard),
-        border-color var(--pm-duration-fast) var(--pm-ease-standard),
-        color var(--pm-duration-fast) var(--pm-ease-standard),
-        box-shadow var(--pm-duration-normal) var(--pm-ease-standard),
-        scale var(--pm-duration-normal) var(--pm-ease-spring);
-    }
+    corner-shape: var(--pm-corner-control, squircle);
 
     @media (hover: hover) { &:hover:not(:disabled, [aria-disabled="true"]) { --_bg: var(--_bg-hover); } }
     &:active:not(:disabled, [aria-disabled="true"]) {
       --_shadow: var(--_shadow-active);
-      @media (prefers-reduced-motion: no-preference) { scale: 0.97; }
+      scale: var(--pm-press-scale);
     }
-    &:is(:disabled, [aria-disabled="true"]) {
-      cursor: not-allowed;
-      opacity: 0.55;
-      box-shadow: none;
-    }
-    & > svg { inline-size: 1.15em; block-size: 1.15em; flex: none; }
+    &:is(:disabled, [aria-disabled="true"]) { box-shadow: none; }
+    /* Icons on the icon scale: small in xs to md buttons, medium in lg and xl ones (a pm-icon slotted in reads the same). */
+    --pm-icon-size: var(--_icon, var(--pm-icon-sm));
+    & > svg { inline-size: var(--pm-icon-size); block-size: var(--pm-icon-size); flex: none; }
   }
 
   /* Variants */
@@ -80,10 +63,12 @@
     --_shadow: var(--pm-sf-line-raise);
     --_shadow-active: var(--pm-sf-line-press);
   }
+  /* The quietest action, in the page's text and hover fill unless a tone is written (--pm-tone-quiet): the accent is
+     for solid, soft and link. */
   :where(.pm-button[data-variant="ghost"]) {
     --_bg: transparent;
-    --_bg-hover: var(--pm-tone-soft);
-    --_fg: var(--pm-tone-text);
+    --_bg-hover: var(--pm-tone-quiet-hover, var(--pm-tone-soft));
+    --_fg: var(--pm-tone-quiet, var(--pm-tone-text));
     --_image: none;
     /* Flat on every surface but neumorphic, where every button is a piece you press. */
     --_shadow: var(--pm-sf-line-raise);
@@ -98,6 +83,8 @@
     --_shadow-active: none;
     --_px: 0;
     min-inline-size: 0;
+    /* A short word is still a finger's width on a touch screen. */
+    @media (pointer: coarse) { min-inline-size: var(--pm-touch-min); }
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }
@@ -105,16 +92,17 @@
   /* Sizes */
   :where(.pm-button[data-size="xs"]) { --_h: var(--pm-control-height-xs); --_px: calc(var(--pm-space-2) * var(--pm-density, 1)); --_fs: var(--pm-font-size-xs); }
   :where(.pm-button[data-size="sm"]) { --_h: var(--pm-control-height-sm); --_px: calc(var(--pm-space-3) * var(--pm-density, 1)); --_fs: var(--pm-font-size-sm); }
-  :where(.pm-button[data-size="lg"]) { --_h: var(--pm-control-height-lg); --_px: calc(var(--pm-space-5) * var(--pm-density, 1)); --_fs: var(--pm-font-size-md); }
-  :where(.pm-button[data-size="xl"]) { --_h: var(--pm-control-height-xl); --_px: calc(var(--pm-space-6) * var(--pm-density, 1)); --_fs: var(--pm-font-size-lg); }
+  :where(.pm-button[data-size="lg"]) { --_icon: var(--pm-icon-md); --_h: var(--pm-control-height-lg); --_px: calc(var(--pm-space-5) * var(--pm-density, 1)); --_fs: var(--pm-font-size-md); }
+  :where(.pm-button[data-size="xl"]) { --_icon: var(--pm-icon-md); --_h: var(--pm-control-height-xl); --_px: calc(var(--pm-space-6) * var(--pm-density, 1)); --_fs: var(--pm-font-size-lg); }
 
   /* Icon-only button: square, needs aria-label */
   :where(.pm-button[data-icon]) {
     --_px: 0;
     inline-size: var(--_h);
-    /* The glyph is the whole label: a little larger than in a text button. */
-    --pm-icon-size: 1.3em;
-    & > svg { inline-size: 1.3em; block-size: 1.3em; }
+    /* The glyph is the whole label: a step larger than in a text button from md up. */
+    --_icon: var(--pm-icon-md);
+    &:where([data-size="xs"], [data-size="sm"]) { --_icon: var(--pm-icon-sm); }
+    &:where([data-size="lg"], [data-size="xl"]) { --_icon: var(--pm-icon-lg); }
   }
 
   /* Loading: keep width, show spinner, block interaction */
@@ -129,11 +117,10 @@
       margin: auto;
       inline-size: 1.1em;
       block-size: 1.1em;
-      border: 2px solid var(--_fg);
+      border: var(--pm-border-width-strong) solid var(--_fg);
       border-inline-end-color: transparent;
-      border-radius: 50%;
       @media (prefers-reduced-motion: no-preference) {
-        animation: pm-spin 0.7s linear infinite;
+        animation: pm-spin var(--pm-loop-spin) linear infinite;
       }
     }
   }
@@ -144,18 +131,18 @@
     isolation: isolate;
     & > :where(.pm-button) { border-radius: 0; }
     & > :where(.pm-button:first-child) {
-      border-start-start-radius: var(--pm-radius-control, var(--pm-radius-md));
-      border-end-start-radius: var(--pm-radius-control, var(--pm-radius-md));
+      border-start-start-radius: var(--pm-radius-control);
+      border-end-start-radius: var(--pm-radius-control);
     }
     & > :where(.pm-button:last-child) {
-      border-start-end-radius: var(--pm-radius-control, var(--pm-radius-md));
-      border-end-end-radius: var(--pm-radius-control, var(--pm-radius-md));
+      border-start-end-radius: var(--pm-radius-control);
+      border-end-end-radius: var(--pm-radius-control);
     }
     & > :where(.pm-button:not(:first-child)) { margin-inline-start: calc(0px - var(--pm-border-width, 1px)); }
     & > :where(.pm-button:focus-visible) { z-index: 1; }
     /* Joined: on neumorphic the group rises as one and its buttons sit flat in it, so no seam casts a shadow on the
        next button (pressed, a button still goes in). Other surfaces keep each button's own shadow. */
-    border-radius: var(--pm-radius-control, var(--pm-radius-md));
+    border-radius: var(--pm-radius-control);
     box-shadow: var(--pm-sf-line-raise);
     & > :where(.pm-button:not(:active)) { box-shadow: var(--pm-sf-joined-shadow, var(--_shadow)); }
     /* A seam between joined buttons that have no border of their own (soft, ghost, solid; outline shows its border):
@@ -172,8 +159,6 @@
       }
     }
   }
-
-  @keyframes pm-spin { to { rotate: 1turn; } }
 
   @media (forced-colors: active) {
     :where(.pm-button) { border-color: ButtonText; }

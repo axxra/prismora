@@ -18,6 +18,8 @@ export interface TabsProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCh
   orientation?: 'horizontal' | 'vertical';
   /** `auto` (default): arrow keys select. `manual`: arrow keys move focus, Enter/Space selects. */
   activation?: 'auto' | 'manual';
+  /** Where the tabs stand in their row: start (default), center, end, or stretch (the row shared out between them). Also before the element is defined. */
+  align?: 'start' | 'center' | 'end' | 'stretch';
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */

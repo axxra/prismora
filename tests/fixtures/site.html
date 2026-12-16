@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>Prismora product site fixture</title>
+  <link rel="stylesheet" href="/packages/elements/css/dist/prismora.css" />
+  <script type="module" src="/packages/elements/dist/prismora.standalone.js"></script>
+</head>
+<body>
+  <div class="pm-page-progress" id="progress" aria-hidden="true"></div>
+  <section class="pm-hero" data-layout="split" id="split">
+    <div class="pm-hero-copy" id="copy">
+      <a class="pm-announce" id="announce" href="#"><span class="pm-badge" data-variant="solid">2.0</span>Shared workspaces<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <h1>Ship it, <span class="pm-gradient-text" data-motion="sweep" id="sweep">today.</span></h1>
+      <p class="pm-lead">A lead.</p>
+      <div class="pm-shell-command" id="shell" data-prompt="$"><code>npm create acme my-app-with-a-long-name</code><pm-copy-button value="npm create acme" id="copy-btn"></pm-copy-button></div>
+      <div class="pm-shell-command" id="shell-bare"><code>npm create acme</code></div>
+      <ul class="pm-facts" id="facts"><li><strong>99.9%</strong> uptime</li><li><strong>12k</strong> teams</li></ul>
+    </div>
+    <div id="media" style="block-size: 20rem; background: var(--pm-sf-well)"></div>
+  </section>
+  <section id="numbers" style="display: grid; gap: 1rem; padding: 2rem; inline-size: 30rem">
+    <div class="pm-meter" data-fill="gradient" data-reveal id="meter"><div class="pm-meter-head"><span>Storage</span><span class="pm-meter-value">1.6 GB</span></div><div class="pm-meter-track"><div class="pm-meter-fill" style="--pm-value: 40"></div></div></div>
+    <div class="pm-score" data-tone="success" data-reveal style="--pm-value: 100" id="score"><span class="pm-score-value">100</span><span class="pm-score-label">Performance</span></div>
+    <div class="pm-score" data-size="sm" style="--pm-value: 50" id="score-half"><span class="pm-score-value">50</span><span class="pm-score-label">SEO</span></div>
+  </section>
+  <section class="pm-hero" data-fill id="fill"><p class="pm-eyebrow">404</p><h1 class="pm-display">Gone.</h1></section>
+  <section class="pm-site-section">
+    <div class="pm-site-split" id="split">
+      <div class="pm-site-split-copy" id="split-copy"><p class="pm-eyebrow">Rendering</p><h2>Text beside a visual</h2><p class="pm-lead">A lead sentence.</p>
+        <ul class="pm-site-points" id="points"><li><a href="#a" id="point-link">Point</a><p>One sentence.</p></li><li><a href="#b">Another</a><p>One more.</p></li></ul></div>
+      <figure class="pm-card pm-site-split-visual" id="split-visual"><p>Visual</p></figure>
+    </div>
+    <div class="pm-site-split" id="split-reverse" data-reverse>
+      <div class="pm-site-split-copy"><h2>Reversed</h2></div>
+      <figure class="pm-card pm-site-split-visual" id="split-reverse-visual"><p>Visual</p></figure>
+    </div>
+    <a class="pm-card" href="#c" id="card-anchor"><span>A card that is a link</span></a>
+  </section>
+</body>
+</html>

@@ -13,6 +13,7 @@ export const ColorPicker = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   props: {
     mobile: { type: Boolean as PropType<boolean>, default: undefined },
+    transition: { type: String as PropType<'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'>, default: undefined },
     alpha: { type: Boolean as PropType<boolean>, default: undefined },
     inline: { type: Boolean as PropType<boolean>, default: undefined },
     swatches: { type: [Array, Object, String] as PropType<NonNullable<PmColorPicker['swatches']>>, default: undefined },

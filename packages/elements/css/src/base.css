@@ -9,44 +9,65 @@
     /* The root size (the user's, growing on large screens) times the user's text size. */
     font-size: calc(var(--pm-root-size, 1rem) * var(--pm-text-scale, 1));
     line-height: var(--pm-line-height-normal);
+    letter-spacing: var(--pm-tracking-normal);
     accent-color: var(--pm-color-accent-solid);
     scrollbar-color: var(--pm-color-border-strong) transparent;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
+  /* A scope that takes parameters of its own (a section with a surface, a theme or tuned values) sets its text with
+     them: line height and letter spacing inherit as values, so the root's would not follow the scope's tokens. */
+  :where([data-theme], [data-surface], [data-tune], [data-radius], [data-density], [data-motion]):where(:not(html)) {
+    line-height: var(--pm-line-height-normal);
+    letter-spacing: var(--pm-tracking-normal);
+  }
   /* User text size: every rem-based token (type, space, controls, widths) scales with the root size. */
   :where(html[data-text-size="sm"]) { --pm-text-scale: 0.9375; }
   :where(html[data-text-size="lg"]) { --pm-text-scale: 1.125; }
   :where(html[data-text-size="xl"]) { --pm-text-scale: 1.25; }
+  /* One weight for every heading, one size per level (tokens/index.ts, HEADING_STEPS): h1 is a page title. */
   :where(h1, h2, h3, h4) {
     font-family: var(--pm-font-display);
+    font-weight: var(--pm-font-weight-heading);
     line-height: var(--pm-line-height-tight);
-    letter-spacing: -0.015em;
+    letter-spacing: var(--pm-tracking-tight);
     text-wrap: balance;
   }
-  :where(h1) { font-size: var(--pm-font-size-4xl); font-weight: var(--pm-font-weight-bold); }
-  :where(h2) { font-size: var(--pm-font-size-3xl); font-weight: var(--pm-font-weight-bold); }
-  :where(h3) { font-size: var(--pm-font-size-2xl); font-weight: var(--pm-font-weight-semibold); }
-  :where(h4) { font-size: var(--pm-font-size-xl); font-weight: var(--pm-font-weight-semibold); }
+  :where(h1) { font-size: var(--pm-font-size-title); }
+  :where(h2) { font-size: var(--pm-font-size-h2); }
+  :where(h3) { font-size: var(--pm-font-size-h3); line-height: var(--pm-line-height-snug); }
+  :where(h4) { font-size: var(--pm-font-size-h4); line-height: var(--pm-line-height-snug); }
   :where(p, li) { text-wrap: pretty; }
   :where(a) { color: var(--pm-color-accent-text); text-underline-offset: 0.2em; text-decoration-thickness: 0.08em; }
   @media (hover: hover) { :where(a:hover) { text-decoration-thickness: 0.14em; } }
-  :where(code, kbd, samp, pre) { font-family: var(--pm-font-mono); font-size: 0.92em; }
+  /* Code is one size relative to the text around it, wherever it is (prose, tables, cards, headings). */
+  :where(code, kbd, samp, pre) { font-family: var(--pm-font-mono); font-size: var(--pm-code-size, 0.9em); }
   :where(hr) { border: 0; border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border); margin-block: var(--pm-space-6); }
   ::selection { background: var(--pm-color-selection); }
 
   /* One consistent, high-contrast focus ring (≥ 3:1) for every interactive element. */
   :where(:focus-visible) {
-    outline: 2px solid var(--pm-color-ring);
-    outline-offset: 2px;
+    outline: var(--pm-ring, var(--pm-ring-width, 2px) solid var(--pm-color-ring));
+    outline-offset: var(--pm-ring-offset, 2px);
   }
+  /* What only a script focuses (tabindex="-1" on what is not a control: a page's title or main after a client-side
+     page change, a skip link's target) shows the ring after the keyboard, not after a click (data-pm-input, set by
+     the elements' script, input-modality.ts): there it is noise round the title of every page. */
+  :where(:root[data-pm-input="pointer"] [tabindex="-1"]:not(a, button, input, select, textarea, summary, [role], [contenteditable]):focus-visible) { outline: none; }
 
   /* ---------- Touch & mobile ---------- */
-  /* Native-size hit targets on touch screens (44 px, Apple HIG / Material 48 dp ≈ 44 CSS px). */
+  /* Native-size hit targets on touch screens (44 px, Apple HIG / Material 48 dp ≈ 44 CSS px, WCAG 2.5.5), the small
+     sizes too: a finger is no smaller next to a dense toolbar. */
   @media (pointer: coarse) {
-    :where(:root) { --pm-touch-min: 2.75rem; --pm-touch-min-sm: 2.25rem; }
+    :where(:root) { --pm-touch-min: 2.75rem; --pm-touch-min-sm: 2.75rem; }
     /* iOS zooms into fields with text under 16 px; keep form text at 16 px on touch screens. */
     :where(input:not([type=checkbox], [type=radio], [type=range]), select, textarea) { font-size: max(1rem, 1em); }
+    /* A link that is not in a line of text (a row or a column of links, an icon link) is a whole target, as tall as a
+       finger and no narrower. An inline link keeps its line: min sizes do not apply to an inline box. Chips that are
+       links grow their hit area instead (recipes.css), not their look. */
+    :where(a[href]:not(.pm-badge, .pm-tag)) { min-block-size: var(--pm-touch-min); min-inline-size: var(--pm-touch-min); align-content: center; }
+    /* A list of links, one to an item, is a column of targets too. */
+    :where(li) > :where(a[href]:only-child:not(.pm-badge, .pm-tag)) { display: inline-block; }
   }
   /* No 300 ms double-tap delay and no grey tap flash on controls; content still pinch-zooms. */
   :where(a, button, input, select, textarea, label, summary, [role="button"], [tabindex]) {

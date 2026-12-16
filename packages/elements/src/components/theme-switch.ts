@@ -2,8 +2,9 @@ import { css, html, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import buttonCss from '../styles/button';
 import segmentedCss from '../styles/segmented';
+import { MODES, type ModePreference, saveTheme } from '../theme-options';
 
-type Mode = 'light' | 'dark' | 'system';
+type Mode = ModePreference;
 export interface Controller { state: { mode: Mode }; set(patch: { mode: Mode }, origin?: { x: number; y: number }): unknown; subscribe(fn: (s: { mode: Mode }) => void): () => void }
 
 const ICONS: Record<Mode, string> = {
@@ -28,28 +29,28 @@ export interface PmThemeSwitchEvents { 'pm-change': { mode: Mode } }
  */
 export class PmThemeSwitch extends PmElement<PmThemeSwitchEvents> {
   static override componentName = 'theme-switch';
-  static override styles = [...PmElement.styles, buttonCss, segmentedCss, css`:host { display: inline-block; } :host([hidden]) { display: none; }
+  static override styles = [...PmElement.styles, buttonCss, segmentedCss, css`:host { display: inline-block; vertical-align: middle; } :host([hidden]) { display: none; }
     .pm-segment { position: relative; } input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-    .pm-segment:has(:focus-visible) { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }`];
+    .pm-segment:has(:focus-visible) { outline: var(--pm-ring); outline-offset: var(--pm-ring-offset); }`];
   static override properties: PropertyDeclarations = { variant: { reflect: true }, size: { reflect: true }, label: {}, showLabels: { type: Boolean, attribute: 'show-labels' }, modes: {},
     // Its own accessor below: a controller that says what is already showing must not draw the switch again.
     controller: { attribute: false, noAccessor: true }, _mode: { state: true } };
   /** segmented (default: light, dark, system) or toggle (one button, light ↔ dark). */
-  declare variant?: 'segmented' | 'toggle';
-  /** sm or md (default): the height of a button of the same size, in both variants. */
-  declare size?: 'sm' | 'md';
+  declare variant?: 'segmented' | 'toggle' | undefined;
+  /** sm, md (default) or lg: the height of every other control of the same size (a button, an input, a search trigger), in both variants. */
+  declare size?: 'sm' | 'md' | 'lg' | undefined;
   /** Accessible name (default "Colour mode"). */
-  declare label?: string;
+  declare label?: string | undefined;
   /** Show the words next to the icons. */
-  declare showLabels?: boolean;
+  declare showLabels?: boolean | undefined;
   /** The choices shown, space-separated: any of light, dark and system (default all three). */
-  declare modes?: string;
+  declare modes?: string | undefined;
   declare _mode: Mode;
-  #controller?: Controller;
-  #off?: () => void;
-  #mq?: MediaQueryList;
+  #controller?: Controller | undefined;
+  #off?: (() => void) | undefined;
+  #mq?: MediaQueryList | undefined;
   /** Without a controller: the page's `data-mode`, which every switch on the page writes and all of them follow. */
-  #page?: MutationObserver;
+  #page?: MutationObserver | undefined;
   /** A `ThemeController` to drive instead of the built-in storage. */
   get controller(): Controller | undefined { return this.#controller; }
   set controller(next: Controller | undefined) {
@@ -75,7 +76,7 @@ export class PmThemeSwitch extends PmElement<PmThemeSwitchEvents> {
   }
   override disconnectedCallback() { super.disconnectedCallback(); this.#mq?.removeEventListener('change', this.#onMq); this.#off?.(); this.#off = undefined; this.#page?.disconnect(); }
   #readPage = () => {
-    const attr = document.documentElement.dataset.mode;
+    const attr = document.documentElement.dataset['mode'];
     this._mode = attr === 'light' || attr === 'dark' ? attr : 'system';
   };
   /**
@@ -101,7 +102,7 @@ export class PmThemeSwitch extends PmElement<PmThemeSwitchEvents> {
   }
 
   /** Where the last choice was tapped or clicked: a controller's colour change grows from there. */
-  #point?: { x: number; y: number };
+  #point?: { x: number; y: number } | undefined;
   #onPointer = (e: PointerEvent) => { this.#point = { x: e.clientX, y: e.clientY }; };
   #set(mode: Mode, from?: Element) {
     if (mode === this._mode) return;
@@ -112,24 +113,24 @@ export class PmThemeSwitch extends PmElement<PmThemeSwitchEvents> {
     this.#point = undefined;
     if (this.controller) void this.controller.set({ mode }, origin);
     else {
-      if (mode === 'system') delete document.documentElement.dataset.mode; else document.documentElement.dataset.mode = mode;
-      try { const s = JSON.parse(localStorage.getItem('pm-theme') ?? '{}'); localStorage.setItem('pm-theme', JSON.stringify({ ...s, mode })); } catch { /* storage blocked: applies for this visit */ }
+      if (mode === 'system') delete document.documentElement.dataset['mode']; else document.documentElement.dataset['mode'] = mode;
+      saveTheme((saved) => ({ ...saved, mode }));
     }
     this.emit('pm-change', { mode });
   }
 
   override render() {
-    const icon = (m: Mode) => html`<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[m]}></path></svg>`;
+    const icon = (m: Mode) => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[m]}></path></svg>`;
     const NAMES: Record<Mode, string> = { light: 'Light', dark: 'Dark', system: 'System' };
     if (this.variant === 'toggle') {
       const next = this.resolved === 'dark' ? 'light' : 'dark';
       return html`<button type="button" part="base" class="pm-button" data-variant="ghost" data-tone="neutral" data-size=${this.size ?? 'md'} ?data-icon=${!this.showLabels}
         aria-label=${`Switch to ${next} mode`} @pointerdown=${this.#onPointer} @click=${(e: Event) => this.#set(next, e.currentTarget as Element)}>${icon(this.resolved)}${this.showLabels ? NAMES[this.resolved] : ''}</button>`;
     }
-    const offered = (['light', 'dark', 'system'] as Mode[]).filter((m) => !this.modes || this.modes.split(/\s+/).includes(m));
+    const offered = MODES.filter((m) => !this.modes || this.modes.split(/\s+/).includes(m));
     // Without System, the mode showing now is the one checked while the device's applies.
     const checked = offered.includes(this._mode) ? this._mode : this.resolved;
-    return html`<div part="base" class="pm-segmented" data-size=${this.size ?? 'md'} role="radiogroup" aria-label=${this.label ?? 'Colour mode'}>
+    return html`<div part="base" class="pm-segmented" data-animated data-size=${this.size ?? 'md'} role="radiogroup" aria-label=${this.label ?? 'Colour mode'}>
       ${offered.map((m) => html`<label class="pm-segment" ?data-checked=${checked === m} title=${NAMES[m]}>
         <input type="radio" name="mode" value=${m} .checked=${checked === m} aria-label=${NAMES[m]} @pointerdown=${this.#onPointer} @change=${(e: Event) => this.#set(m, (e.currentTarget as Element).parentElement!)} />${icon(m)}${this.showLabels ? NAMES[m] : ''}</label>`)}
     </div>`;

@@ -4,6 +4,7 @@
  * here by `query`, the same function the behaviour runs on every change; the page reads nothing else.
  * Replace the `.pm-art` placeholders in the cards with your photos.
  */
+import { formatCurrency } from '../../utils/format';
 
 export interface Product {
   id: string;
@@ -74,7 +75,7 @@ export const products: Product[] = [
 export interface Query { search: string; types: string[]; colours: string[]; price: [number, number]; inStock: boolean; sort: string; page: number }
 export const START: Query = { search: '', types: [], colours: [], price: [...PRICE], inStock: false, sort: 'popular', page: 1 };
 
-const money = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
+const money = (n: number) => formatCurrency(n, 'USD', 'en-US', { maximumFractionDigits: 0 });
 
 /** A product as a card shows it. */
 export function card(item: Product) {

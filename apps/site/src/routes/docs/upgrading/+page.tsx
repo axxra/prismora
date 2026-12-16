@@ -1,3 +1,4 @@
+import { REPO_URL } from '@prismora/elements/version'
 import { Code } from '#lib/components/Code.tsx'
 
 export default function UpgradingPage() {
@@ -11,6 +12,22 @@ npx @prismora/cli doctor    # one version everywhere, no duplicate copies, style
   version you moved to below, build, and look at your pages once in light and dark. The full list of changes is in
   the{' '}<a href="/docs/changelog">changelog</a>.
 </p>
+<h2 id="v0-10">0.9 to 0.10</h2>
+<p>No change is needed: everything you wrote keeps working. The named choices of corners, density and motion are
+  deprecated, and will be removed in 1.0.</p>
+<h3 id="v0-10-parameters">Corners, density and motion are numbers</h3>
+<p>Replace a name with the number it stands for (the full list is under{' '}<a href="/docs/theming#deprecated-names">Deprecated names</a>):</p>
+<Code code={`// prismora.theme.ts
+radius: 'soft'          →  radius: 12                  // the base radius in pixels
+radius: 'pill'          →  radius: { base: 8, control: 10 }
+density: 'compact'      →  space: { density: 0.85 }
+motion: 'reduced'       →  motion: { speed: 0.5 }
+
+<!-- markup -->
+data-radius="soft"      →  style="--pm-radius: 12px"
+data-density="compact"  →  style="--pm-density: 0.85"
+--pm-radius-factor: 1.5 →  --pm-radius: 12px`} />
+<p><code>data-motion</code>{' '}on{' '}<code>&lt;html&gt;</code>{' '}stays: it is the visitor's own setting (none, reduced, full). In your own CSS, use the corner roles{' '}<code>--pm-radius-surface</code>,{' '}<code>--pm-radius-control</code>{' '}and{' '}<code>--pm-radius-chip</code>{' '}rather than a step such as{' '}<code>--pm-radius-lg</code>, so your pieces follow the theme's corners with Prismora's.</p>
 <h2 id="v0-9">0.8 to 0.9</h2>
 <p>Most projects need no change. Check the first point if you write pagination as plain HTML, the second if the
   options of a multiple choice can have a comma in their value, the third if your Content-Security-Policy allows
@@ -132,7 +149,7 @@ import '@prismora/elements/css/components/filter-bar.css';`} />
   people the message names (an empty list without mentions).</li></ul>
 <h2 id="v0-7">0.6 to 0.7</h2>
 <p>Prismora is one package now:{' '}<code>@prismora/elements</code>{' '}has the elements, the CSS, the theme engine, tokens,
-  colour, motion and the React, Vue, Svelte, Solid and Angular wrappers, as subpaths (<a href="https://github.com/axxra/prismora/blob/main/docs/rfcs/0001-one-package.md">why</a>).
+  colour, motion and the React, Vue, Svelte, Solid and Angular wrappers, as subpaths (<a href={`${REPO_URL}/blob/main/docs/rfcs/0001-one-package.md`}>why</a>).
   Your app keeps working without a change: each old package has one last release, 0.7.0, that re-exports its new path.
   Those get no updates, so move your imports when you can.</p>
 <h3 id="v0-7-imports">Imports</h3>
@@ -253,7 +270,7 @@ import '@prismora/elements/define';   // or import only the elements you use`} /
 <p>
 Run{' '}<code>npx @prismora/cli doctor</code>{' '}first: it finds mixed versions and duplicate copies, the usual causes.
   Then see{' '}<a href="/docs/troubleshooting">troubleshooting</a>, or open an{' '}
-<a href="https://github.com/axxra/prismora/issues/new/choose">issue</a>{' '}with the smallest markup that shows it.
+<a href={`${REPO_URL}/issues/new/choose`}>issue</a>{' '}with the smallest markup that shows it.
 </p></>
   )
 }

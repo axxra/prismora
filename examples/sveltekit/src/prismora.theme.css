@@ -3,57 +3,17 @@
   :root {
     color-scheme: light dark;
     --pm-space-0: 0;
-    --pm-space-1: 0.25rem;
-    --pm-space-2: 0.5rem;
-    --pm-space-3: 0.75rem;
-    --pm-space-4: 1rem;
-    --pm-space-5: 1.25rem;
-    --pm-space-6: 1.5rem;
-    --pm-space-8: 2rem;
-    --pm-space-10: 2.5rem;
-    --pm-space-12: 3rem;
-    --pm-space-16: 4rem;
-    --pm-space-20: 5rem;
-    --pm-space-24: 6rem;
     --pm-space-px: 1px;
-    --pm-space-0-5: 0.125rem;
-    --pm-space-1-5: 0.375rem;
-    --pm-space-2-5: 0.625rem;
-    --pm-radius-xs: calc(2px * var(--pm-radius-factor, 1));
-    --pm-radius-sm: calc(4px * var(--pm-radius-factor, 1));
-    --pm-radius-md: calc(8px * var(--pm-radius-factor, 1));
-    --pm-radius-lg: calc(12px * var(--pm-radius-factor, 1));
-    --pm-radius-xl: calc(16px * var(--pm-radius-factor, 1));
-    --pm-radius-2xl: calc(24px * var(--pm-radius-factor, 1));
     --pm-radius-full: 9999px;
-    --pm-font-size-xs: 0.6944rem;
-    --pm-font-size-sm: 0.8333rem;
-    --pm-font-size-md: 1rem;
-    --pm-font-size-lg: clamp(1.128rem, 1.0998rem + 0.1252vw, 1.2rem);
-    --pm-font-size-xl: clamp(1.2672rem, 1.1996rem + 0.3005vw, 1.44rem);
-    --pm-font-size-2xl: clamp(1.417rem, 1.2952rem + 0.5409vw, 1.728rem);
-    --pm-font-size-3xl: clamp(1.5759rem, 1.3812rem + 0.8655vw, 2.0736rem);
-    --pm-font-size-4xl: clamp(1.7418rem, 1.4497rem + 1.2983vw, 2.4883rem);
-    --pm-font-size-5xl: clamp(2.0902rem, 1.7397rem + 1.5579vw, 2.986rem);
     --pm-font-weight-regular: 400;
     --pm-font-weight-medium: 500;
     --pm-font-weight-semibold: 600;
     --pm-font-weight-bold: 700;
-    --pm-line-height-tight: 1.15;
-    --pm-line-height-snug: 1.3;
-    --pm-line-height-normal: 1.5;
-    --pm-line-height-relaxed: 1.65;
     --pm-font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     --pm-font-display: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     --pm-font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace;
     --pm-font-serif: 'Source Serif 4 Variable', ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, Cambria, 'Times New Roman', serif;
     --pm-font-body: var(--pm-font-sans);
-    --pm-tracking-tighter: -0.03em;
-    --pm-tracking-tight: -0.015em;
-    --pm-tracking-normal: 0;
-    --pm-tracking-wide: 0.025em;
-    --pm-tracking-wider: 0.06em;
-    --pm-tracking-widest: 0.12em;
     --pm-measure-narrow: 45ch;
     --pm-measure-normal: 65ch;
     --pm-measure-wide: 80ch;
@@ -87,27 +47,113 @@
     --pm-blur-md: 12px;
     --pm-blur-lg: 20px;
     --pm-blur-xl: 32px;
-    --pm-control-height-xs: max(calc(1.5rem * var(--pm-density, 1)), var(--pm-touch-min-sm, 0px));
-    --pm-control-height-sm: max(calc(2rem * var(--pm-density, 1)), var(--pm-touch-min-sm, 0px));
-    --pm-control-height-md: max(calc(2.5rem * var(--pm-density, 1)), var(--pm-touch-min, 0px));
-    --pm-control-height-lg: max(calc(3rem * var(--pm-density, 1)), var(--pm-touch-min, 0px));
-    --pm-control-height-xl: max(calc(3.5rem * var(--pm-density, 1)), var(--pm-touch-min, 0px));
+    --pm-radius-xs: calc(var(--pm-radius, 8px) * 0.25);
+    --pm-radius-sm: calc(var(--pm-radius, 8px) * 0.5);
+    --pm-radius-md: calc(var(--pm-radius, 8px) * 1);
+    --pm-radius-lg: calc(var(--pm-radius, 8px) * 1.5);
+    --pm-radius-xl: calc(var(--pm-radius, 8px) * 2);
+    --pm-radius-2xl: calc(var(--pm-radius, 8px) * 3);
+    --pm-radius-surface: calc(var(--pm-radius, 8px) * var(--pm-radius-surface-ratio, 2));
+    --pm-radius-control: calc(var(--pm-radius, 8px) * var(--pm-radius-control-ratio, 1));
+    --pm-radius-chip: calc(var(--pm-radius, 8px) * var(--pm-radius-chip-ratio, 0.5));
+    --pm-radius-pill: calc(var(--pm-radius, 8px) * var(--pm-radius-chip-ratio, 0.5) * 4);
+    --pm-corner-control: superellipse(clamp(1, calc(3 - 4 * tan(atan2(var(--pm-radius-control), var(--pm-control-height-md)))), 2));
+    --pm-space-1: calc(0.25rem * var(--pm-spacing, 1));
+    --pm-space-2: calc(0.5rem * var(--pm-spacing, 1));
+    --pm-space-3: calc(0.75rem * var(--pm-spacing, 1));
+    --pm-space-4: calc(1rem * var(--pm-spacing, 1));
+    --pm-space-5: calc(1.25rem * var(--pm-spacing, 1));
+    --pm-space-6: calc(1.5rem * var(--pm-spacing, 1));
+    --pm-space-8: calc(2rem * var(--pm-spacing, 1));
+    --pm-space-10: calc(2.5rem * var(--pm-spacing, 1));
+    --pm-space-12: calc(3rem * var(--pm-spacing, 1));
+    --pm-space-16: calc(4rem * var(--pm-spacing, 1));
+    --pm-space-20: calc(5rem * var(--pm-spacing, 1));
+    --pm-space-24: calc(6rem * var(--pm-spacing, 1));
+    --pm-space-0-5: calc(0.125rem * var(--pm-spacing, 1));
+    --pm-space-1-5: calc(0.375rem * var(--pm-spacing, 1));
+    --pm-space-2-5: calc(0.625rem * var(--pm-spacing, 1));
+    --pm-font-size-xs: calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), -2) * 1rem);
+    --pm-font-size-sm: calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), -1) * 1rem);
+    --pm-font-size-md: calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 0) * 1rem);
+    --pm-font-size-lg: clamp(calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 1) * 0.94rem), calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 1) * (0.94rem + 0.06 * (100vw - 22.5rem) / 57.5)), calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 1) * 1rem));
+    --pm-font-size-xl: clamp(calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 2) * 0.88rem), calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 2) * (0.88rem + 0.12 * (100vw - 22.5rem) / 57.5)), calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 2) * 1rem));
+    --pm-font-size-2xl: clamp(calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 3) * 0.82rem), calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 3) * (0.82rem + 0.18 * (100vw - 22.5rem) / 57.5)), calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 3) * 1rem));
+    --pm-font-size-3xl: clamp(calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 4) * 0.76rem), calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 4) * (0.76rem + 0.24 * (100vw - 22.5rem) / 57.5)), calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 4) * 1rem));
+    --pm-font-size-4xl: clamp(calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 5) * 0.7rem), calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 5) * (0.7rem + 0.3 * (100vw - 22.5rem) / 57.5)), calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 5) * 1rem));
+    --pm-font-size-5xl: clamp(calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 6) * 0.7rem), calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 6) * (0.7rem + 0.3 * (100vw - 22.5rem) / 57.5)), calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 6) * 1rem));
+    --pm-font-size-hero: clamp(calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 8) * 0.7rem), calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 8) * (0.7rem + 0.3 * (100vw - 22.5rem) / 57.5)), calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 8) * 1rem));
+    --pm-font-size-section: var(--pm-font-size-4xl);
+    --pm-font-size-title: var(--pm-font-size-3xl);
+    --pm-font-size-h2: var(--pm-font-size-2xl);
+    --pm-font-size-h3: var(--pm-font-size-lg);
+    --pm-font-size-h4: var(--pm-font-size-md);
+    --pm-font-size-label: var(--pm-font-size-xs);
+    --pm-font-weight-heading: var(--pm-heading-weight, 600);
+    --pm-line-height-tight: var(--pm-heading-leading, 1.15);
+    --pm-line-height-snug: calc(var(--pm-heading-leading, 1.15) + 0.15);
+    --pm-line-height-normal: var(--pm-body-leading, 1.5);
+    --pm-line-height-relaxed: calc(var(--pm-body-leading, 1.5) + 0.15);
+    --pm-tracking-tighter: calc(var(--pm-heading-tracking, -0.015em) * 2);
+    --pm-tracking-tight: var(--pm-heading-tracking, -0.015em);
+    --pm-tracking-normal: var(--pm-body-tracking, 0em);
+    --pm-tracking-wide: calc(var(--pm-body-tracking, 0em) + 0.025em);
+    --pm-tracking-wider: calc(var(--pm-body-tracking, 0em) + 0.06em);
+    --pm-tracking-widest: calc(var(--pm-body-tracking, 0em) + 0.12em);
+    --pm-control-height-xs: max(calc(var(--pm-control-height, 2.5rem) * 0.6 * var(--pm-density, 1)), var(--pm-touch-min-sm, 0px));
+    --pm-control-height-sm: max(calc(var(--pm-control-height, 2.5rem) * 0.8 * var(--pm-density, 1)), var(--pm-touch-min-sm, 0px));
+    --pm-control-height-md: max(calc(var(--pm-control-height, 2.5rem) * 1 * var(--pm-density, 1)), var(--pm-touch-min, 0px));
+    --pm-control-height-lg: max(calc(var(--pm-control-height, 2.5rem) * 1.2 * var(--pm-density, 1)), var(--pm-touch-min, 0px));
+    --pm-control-height-xl: max(calc(var(--pm-control-height, 2.5rem) * 1.4 * var(--pm-density, 1)), var(--pm-touch-min, 0px));
+    --pm-icon-sm: calc(var(--pm-icon-base, 1rem) * 1);
+    --pm-icon-md: calc(var(--pm-icon-base, 1rem) * 1.25);
+    --pm-icon-lg: calc(var(--pm-icon-base, 1rem) * 1.5);
+    --pm-icon-tile: calc(var(--pm-icon-base, 1rem) * 2.5);
+    --pm-ring: var(--pm-ring-width, 2px) solid var(--pm-color-ring);
+    --pm-ring-inset: calc(-1 * var(--pm-ring-width, 2px));
+    --pm-border-width-strong: calc(var(--pm-border-width, 1px) * 2);
+    --pm-ring-room: calc(var(--pm-ring-width, 2px) + max(0px, var(--pm-ring-offset, 2px)));
     --pm-duration-instant: calc(50ms * var(--pm-motion-scale, 1));
     --pm-duration-fast: calc(120ms * var(--pm-motion-scale, 1));
     --pm-duration-normal: calc(200ms * var(--pm-motion-scale, 1));
     --pm-duration-moderate: calc(280ms * var(--pm-motion-scale, 1));
     --pm-duration-slow: calc(400ms * var(--pm-motion-scale, 1));
     --pm-duration-slower: calc(600ms * var(--pm-motion-scale, 1));
+    --pm-loop-spin: 800ms;
+    --pm-loop-pulse: 1600ms;
+    --pm-loop-sweep: 1400ms;
+    --pm-loop-blink: 1100ms;
+    --pm-loop-reduced: 3;
     --pm-ease-standard: cubic-bezier(0.2, 0, 0, 1);
     --pm-ease-decelerate: cubic-bezier(0, 0, 0, 1);
     --pm-ease-accelerate: cubic-bezier(0.3, 0, 1, 1);
     --pm-ease-emphasized: cubic-bezier(0.3, 0, 0, 1.0);
-    --pm-ease-spring: linear(0, 0.049, 0.161, 0.291, 0.428, 0.573, 0.691, 0.792, 0.874, 0.942, 0.987, 1.018, 1.039, 1.048, 1.051, 1.048, 1.043, 1.037, 1.029, 1.023, 1.017, 1.011, 1.007, 1.003, 1.001, 0.999, 0.998, 0.998, 0.997, 0.998, 0.998, 0.998, 0.998, 0.999, 0.999, 0.999, 1, 1, 1, 1);
-    --pm-ease-bounce: linear(0, 0.137, 0.425, 0.753, 1.037, 1.226, 1.307, 1.294, 1.22, 1.119, 1.018, 0.947, 0.91, 0.904, 0.922, 0.951, 0.983, 1.009, 1.025, 1.03, 1.027, 1.019, 1.009, 1, 0.994, 0.991, 0.991, 0.993, 0.996, 0.999, 1.001, 1.003, 1.003, 1.003, 1.002, 1.001, 1, 0.999, 0.999, 1);
-    --pm-ease-gentle: linear(0, 0.031, 0.103, 0.191, 0.296, 0.394, 0.489, 0.584, 0.662, 0.735, 0.794, 0.846, 0.885, 0.917, 0.945, 0.964, 0.98, 0.99, 0.998, 1.004, 1.007, 1.009, 1.01, 1.01, 1.009, 1.008, 1.008, 1.007, 1.006, 1.005, 1.004, 1.003, 1.002, 1.002, 1.001, 1.001, 1.001, 1, 1, 1);
-    --pm-radius-factor: 1;
-    --pm-density: 1;
-    --pm-motion-scale: 1;
+    --pm-motion-move: calc(clamp(0, var(--pm-motion-scale, 1) * 100, 1) * var(--pm-motion-moves, 1));
+    --pm-ease-spring: cubic-bezier(0.3, calc(1 + 1.1 * var(--pm-motion-spring, 0.5) * var(--pm-motion-move)), 0.4, 1);
+    --pm-ease-bounce: cubic-bezier(0.3, calc(1 + 2 * var(--pm-motion-spring, 0.5) * var(--pm-motion-move)), 0.35, 1);
+    --pm-ease-gentle: cubic-bezier(0.25, calc(1 + 0.4 * var(--pm-motion-spring, 0.5) * var(--pm-motion-move)), 0.4, 1);
+    --pm-press-scale: calc(1 - (0.015 + 0.03 * var(--pm-motion-spring, 0.5)) * var(--pm-motion-move));
+    --pm-press-scale-sm: calc(1 - (0.004 + 0.012 * var(--pm-motion-spring, 0.5)) * var(--pm-motion-move));
+    --pm-hover-lift: calc(-1px * (1 + 2 * var(--pm-motion-spring, 0.5)) * var(--pm-motion-move));
+    --pm-enter-scale: calc(1 - (0.02 + 0.06 * var(--pm-motion-spring, 0.5)) * var(--pm-motion-move));
+    --pm-enter-distance: calc((0.25rem + 0.5rem * var(--pm-motion-spring, 0.5)) * var(--pm-motion-move));
+    --pm-duration-move-fast: calc(var(--pm-duration-fast) * var(--pm-motion-move));
+    --pm-duration-move: calc(var(--pm-duration-moderate) * var(--pm-motion-move));
+    --pm-transition-state: color var(--pm-duration-fast) var(--pm-ease-standard), background-color var(--pm-duration-fast) var(--pm-ease-standard), border-color var(--pm-duration-fast) var(--pm-ease-standard), box-shadow var(--pm-duration-fast) var(--pm-ease-standard), outline-color var(--pm-duration-fast) var(--pm-ease-standard), outline-offset var(--pm-duration-move-fast) var(--pm-ease-standard), text-decoration-color var(--pm-duration-fast) var(--pm-ease-standard), opacity var(--pm-duration-fast) var(--pm-ease-standard);
+    --pm-transition-press: scale var(--pm-duration-move-fast) var(--pm-ease-spring), translate var(--pm-duration-move) var(--pm-ease-spring);
+    --pm-transition-enter: opacity var(--pm-duration-normal) var(--pm-ease-decelerate), translate var(--pm-duration-move) var(--pm-ease-spring), scale var(--pm-duration-move) var(--pm-ease-spring), display var(--pm-duration-normal), overlay var(--pm-duration-normal);
+    --pm-transition-indicator: inset var(--pm-duration-move) var(--pm-ease-gentle), translate var(--pm-duration-move) var(--pm-ease-gentle), inline-size var(--pm-duration-move) var(--pm-ease-gentle), block-size var(--pm-duration-move) var(--pm-ease-gentle), opacity var(--pm-duration-fast) var(--pm-ease-standard);
+    --pm-transition-expand: block-size var(--pm-duration-move) var(--pm-ease-standard), opacity var(--pm-duration-normal) var(--pm-ease-standard), content-visibility var(--pm-duration-move), display var(--pm-duration-move);
+    --pm-current-bar: 1;
+    --pm-current-track: 1;
+    --pm-current-fill: 0;
+    --pm-current-raise: 0;
+    --pm-current-mark-width: calc(var(--pm-current-bar) * var(--pm-border-width-strong));
+    --pm-current-track-width: calc(var(--pm-current-track) * var(--pm-border-width, 1px));
+    --pm-current-edge-width: calc(var(--pm-current-raise) * var(--pm-border-width, 1px));
+    --pm-current-fg: var(--pm-tone-text);
+    --pm-current-mark: var(--pm-tone-solid);
+    --pm-current-bg: color-mix(in oklab, color-mix(in oklab, var(--pm-sf-raise-bg) calc(var(--pm-current-raise) * 100%), var(--pm-tone-soft)) calc((var(--pm-current-fill) + var(--pm-current-raise)) * 100%), transparent);
     --pm-surface: gradient;
     --pm-sf-page: var(--pm-color-bg-canvas);
     --pm-sf-page-image: none;
@@ -333,11 +379,113 @@
     --pm-shadow-color-soft: light-dark(color-mix(in oklab, var(--pm-shadow-ink) calc(8%*var(--pm-shadow-strength, 1)), transparent), color-mix(in oklab, var(--pm-shadow-ink) calc(30%*var(--pm-shadow-strength, 1)), transparent));
     --pm-shadow-color: light-dark(color-mix(in oklab, var(--pm-shadow-ink) calc(14%*var(--pm-shadow-strength, 1)), transparent), color-mix(in oklab, var(--pm-shadow-ink) calc(45%*var(--pm-shadow-strength, 1)), transparent));
     --pm-shadow-color-strong: light-dark(color-mix(in oklab, var(--pm-shadow-ink) calc(24%*var(--pm-shadow-strength, 1)), transparent), color-mix(in oklab, var(--pm-shadow-ink) calc(60%*var(--pm-shadow-strength, 1)), transparent));
+    --pm-radius: 8px;
+    --pm-density: 1;
   }
 
   :root[data-mode="light"], [data-mode="light"] { color-scheme: light; }
 
   :root[data-mode="dark"], [data-mode="dark"] { color-scheme: dark; }
+
+  [data-theme], [data-surface], [data-tune], [data-radius], [data-density], [data-motion] {
+    --pm-radius-xs: calc(var(--pm-radius, 8px) * 0.25);
+    --pm-radius-sm: calc(var(--pm-radius, 8px) * 0.5);
+    --pm-radius-md: calc(var(--pm-radius, 8px) * 1);
+    --pm-radius-lg: calc(var(--pm-radius, 8px) * 1.5);
+    --pm-radius-xl: calc(var(--pm-radius, 8px) * 2);
+    --pm-radius-2xl: calc(var(--pm-radius, 8px) * 3);
+    --pm-radius-surface: calc(var(--pm-radius, 8px) * var(--pm-radius-surface-ratio, 2));
+    --pm-radius-control: calc(var(--pm-radius, 8px) * var(--pm-radius-control-ratio, 1));
+    --pm-radius-chip: calc(var(--pm-radius, 8px) * var(--pm-radius-chip-ratio, 0.5));
+    --pm-radius-pill: calc(var(--pm-radius, 8px) * var(--pm-radius-chip-ratio, 0.5) * 4);
+    --pm-corner-control: superellipse(clamp(1, calc(3 - 4 * tan(atan2(var(--pm-radius-control), var(--pm-control-height-md)))), 2));
+    --pm-space-1: calc(0.25rem * var(--pm-spacing, 1));
+    --pm-space-2: calc(0.5rem * var(--pm-spacing, 1));
+    --pm-space-3: calc(0.75rem * var(--pm-spacing, 1));
+    --pm-space-4: calc(1rem * var(--pm-spacing, 1));
+    --pm-space-5: calc(1.25rem * var(--pm-spacing, 1));
+    --pm-space-6: calc(1.5rem * var(--pm-spacing, 1));
+    --pm-space-8: calc(2rem * var(--pm-spacing, 1));
+    --pm-space-10: calc(2.5rem * var(--pm-spacing, 1));
+    --pm-space-12: calc(3rem * var(--pm-spacing, 1));
+    --pm-space-16: calc(4rem * var(--pm-spacing, 1));
+    --pm-space-20: calc(5rem * var(--pm-spacing, 1));
+    --pm-space-24: calc(6rem * var(--pm-spacing, 1));
+    --pm-space-0-5: calc(0.125rem * var(--pm-spacing, 1));
+    --pm-space-1-5: calc(0.375rem * var(--pm-spacing, 1));
+    --pm-space-2-5: calc(0.625rem * var(--pm-spacing, 1));
+    --pm-font-size-xs: calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), -2) * 1rem);
+    --pm-font-size-sm: calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), -1) * 1rem);
+    --pm-font-size-md: calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 0) * 1rem);
+    --pm-font-size-lg: clamp(calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 1) * 0.94rem), calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 1) * (0.94rem + 0.06 * (100vw - 22.5rem) / 57.5)), calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 1) * 1rem));
+    --pm-font-size-xl: clamp(calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 2) * 0.88rem), calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 2) * (0.88rem + 0.12 * (100vw - 22.5rem) / 57.5)), calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 2) * 1rem));
+    --pm-font-size-2xl: clamp(calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 3) * 0.82rem), calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 3) * (0.82rem + 0.18 * (100vw - 22.5rem) / 57.5)), calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 3) * 1rem));
+    --pm-font-size-3xl: clamp(calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 4) * 0.76rem), calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 4) * (0.76rem + 0.24 * (100vw - 22.5rem) / 57.5)), calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 4) * 1rem));
+    --pm-font-size-4xl: clamp(calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 5) * 0.7rem), calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 5) * (0.7rem + 0.3 * (100vw - 22.5rem) / 57.5)), calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 5) * 1rem));
+    --pm-font-size-5xl: clamp(calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 6) * 0.7rem), calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 6) * (0.7rem + 0.3 * (100vw - 22.5rem) / 57.5)), calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 6) * 1rem));
+    --pm-font-size-hero: clamp(calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 8) * 0.7rem), calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 8) * (0.7rem + 0.3 * (100vw - 22.5rem) / 57.5)), calc(var(--pm-type-base, 1) * pow(var(--pm-type-ratio, 1.2), 8) * 1rem));
+    --pm-font-size-section: var(--pm-font-size-4xl);
+    --pm-font-size-title: var(--pm-font-size-3xl);
+    --pm-font-size-h2: var(--pm-font-size-2xl);
+    --pm-font-size-h3: var(--pm-font-size-lg);
+    --pm-font-size-h4: var(--pm-font-size-md);
+    --pm-font-size-label: var(--pm-font-size-xs);
+    --pm-font-weight-heading: var(--pm-heading-weight, 600);
+    --pm-line-height-tight: var(--pm-heading-leading, 1.15);
+    --pm-line-height-snug: calc(var(--pm-heading-leading, 1.15) + 0.15);
+    --pm-line-height-normal: var(--pm-body-leading, 1.5);
+    --pm-line-height-relaxed: calc(var(--pm-body-leading, 1.5) + 0.15);
+    --pm-tracking-tighter: calc(var(--pm-heading-tracking, -0.015em) * 2);
+    --pm-tracking-tight: var(--pm-heading-tracking, -0.015em);
+    --pm-tracking-normal: var(--pm-body-tracking, 0em);
+    --pm-tracking-wide: calc(var(--pm-body-tracking, 0em) + 0.025em);
+    --pm-tracking-wider: calc(var(--pm-body-tracking, 0em) + 0.06em);
+    --pm-tracking-widest: calc(var(--pm-body-tracking, 0em) + 0.12em);
+    --pm-control-height-xs: max(calc(var(--pm-control-height, 2.5rem) * 0.6 * var(--pm-density, 1)), var(--pm-touch-min-sm, 0px));
+    --pm-control-height-sm: max(calc(var(--pm-control-height, 2.5rem) * 0.8 * var(--pm-density, 1)), var(--pm-touch-min-sm, 0px));
+    --pm-control-height-md: max(calc(var(--pm-control-height, 2.5rem) * 1 * var(--pm-density, 1)), var(--pm-touch-min, 0px));
+    --pm-control-height-lg: max(calc(var(--pm-control-height, 2.5rem) * 1.2 * var(--pm-density, 1)), var(--pm-touch-min, 0px));
+    --pm-control-height-xl: max(calc(var(--pm-control-height, 2.5rem) * 1.4 * var(--pm-density, 1)), var(--pm-touch-min, 0px));
+    --pm-icon-sm: calc(var(--pm-icon-base, 1rem) * 1);
+    --pm-icon-md: calc(var(--pm-icon-base, 1rem) * 1.25);
+    --pm-icon-lg: calc(var(--pm-icon-base, 1rem) * 1.5);
+    --pm-icon-tile: calc(var(--pm-icon-base, 1rem) * 2.5);
+    --pm-ring: var(--pm-ring-width, 2px) solid var(--pm-color-ring);
+    --pm-ring-inset: calc(-1 * var(--pm-ring-width, 2px));
+    --pm-border-width-strong: calc(var(--pm-border-width, 1px) * 2);
+    --pm-ring-room: calc(var(--pm-ring-width, 2px) + max(0px, var(--pm-ring-offset, 2px)));
+    --pm-duration-instant: calc(50ms * var(--pm-motion-scale, 1));
+    --pm-duration-fast: calc(120ms * var(--pm-motion-scale, 1));
+    --pm-duration-normal: calc(200ms * var(--pm-motion-scale, 1));
+    --pm-duration-moderate: calc(280ms * var(--pm-motion-scale, 1));
+    --pm-duration-slow: calc(400ms * var(--pm-motion-scale, 1));
+    --pm-duration-slower: calc(600ms * var(--pm-motion-scale, 1));
+    --pm-loop-spin: 800ms;
+    --pm-loop-pulse: 1600ms;
+    --pm-loop-sweep: 1400ms;
+    --pm-loop-blink: 1100ms;
+    --pm-loop-reduced: 3;
+    --pm-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --pm-ease-decelerate: cubic-bezier(0, 0, 0, 1);
+    --pm-ease-accelerate: cubic-bezier(0.3, 0, 1, 1);
+    --pm-ease-emphasized: cubic-bezier(0.3, 0, 0, 1.0);
+    --pm-motion-move: calc(clamp(0, var(--pm-motion-scale, 1) * 100, 1) * var(--pm-motion-moves, 1));
+    --pm-ease-spring: cubic-bezier(0.3, calc(1 + 1.1 * var(--pm-motion-spring, 0.5) * var(--pm-motion-move)), 0.4, 1);
+    --pm-ease-bounce: cubic-bezier(0.3, calc(1 + 2 * var(--pm-motion-spring, 0.5) * var(--pm-motion-move)), 0.35, 1);
+    --pm-ease-gentle: cubic-bezier(0.25, calc(1 + 0.4 * var(--pm-motion-spring, 0.5) * var(--pm-motion-move)), 0.4, 1);
+    --pm-press-scale: calc(1 - (0.015 + 0.03 * var(--pm-motion-spring, 0.5)) * var(--pm-motion-move));
+    --pm-press-scale-sm: calc(1 - (0.004 + 0.012 * var(--pm-motion-spring, 0.5)) * var(--pm-motion-move));
+    --pm-hover-lift: calc(-1px * (1 + 2 * var(--pm-motion-spring, 0.5)) * var(--pm-motion-move));
+    --pm-enter-scale: calc(1 - (0.02 + 0.06 * var(--pm-motion-spring, 0.5)) * var(--pm-motion-move));
+    --pm-enter-distance: calc((0.25rem + 0.5rem * var(--pm-motion-spring, 0.5)) * var(--pm-motion-move));
+    --pm-duration-move-fast: calc(var(--pm-duration-fast) * var(--pm-motion-move));
+    --pm-duration-move: calc(var(--pm-duration-moderate) * var(--pm-motion-move));
+    --pm-transition-state: color var(--pm-duration-fast) var(--pm-ease-standard), background-color var(--pm-duration-fast) var(--pm-ease-standard), border-color var(--pm-duration-fast) var(--pm-ease-standard), box-shadow var(--pm-duration-fast) var(--pm-ease-standard), outline-color var(--pm-duration-fast) var(--pm-ease-standard), outline-offset var(--pm-duration-move-fast) var(--pm-ease-standard), text-decoration-color var(--pm-duration-fast) var(--pm-ease-standard), opacity var(--pm-duration-fast) var(--pm-ease-standard);
+    --pm-transition-press: scale var(--pm-duration-move-fast) var(--pm-ease-spring), translate var(--pm-duration-move) var(--pm-ease-spring);
+    --pm-transition-enter: opacity var(--pm-duration-normal) var(--pm-ease-decelerate), translate var(--pm-duration-move) var(--pm-ease-spring), scale var(--pm-duration-move) var(--pm-ease-spring), display var(--pm-duration-normal), overlay var(--pm-duration-normal);
+    --pm-transition-indicator: inset var(--pm-duration-move) var(--pm-ease-gentle), translate var(--pm-duration-move) var(--pm-ease-gentle), inline-size var(--pm-duration-move) var(--pm-ease-gentle), block-size var(--pm-duration-move) var(--pm-ease-gentle), opacity var(--pm-duration-fast) var(--pm-ease-standard);
+    --pm-transition-expand: block-size var(--pm-duration-move) var(--pm-ease-standard), opacity var(--pm-duration-normal) var(--pm-ease-standard), content-visibility var(--pm-duration-move), display var(--pm-duration-move);
+  }
 
   :root[data-surface], [data-surface] {
     --pm-shadow-color-soft: light-dark(color-mix(in oklab, var(--pm-shadow-ink) calc(8%*var(--pm-shadow-strength, 1)), transparent), color-mix(in oklab, var(--pm-shadow-ink) calc(30%*var(--pm-shadow-strength, 1)), transparent));
@@ -619,17 +767,17 @@
     :is(:root, [data-surface], [data-theme]):not(#_) { --pm-glass-opacity: 92%; --pm-sf-border: var(--pm-color-border-strong); }
   }
 
-  :root[data-radius="none"], [data-radius="none"] { --pm-radius-factor: 0; }
-  :root[data-radius="sharp"], [data-radius="sharp"] { --pm-radius-factor: 0.5; }
-  :root[data-radius="rounded"], [data-radius="rounded"] { --pm-radius-factor: 1; }
-  :root[data-radius="soft"], [data-radius="soft"] { --pm-radius-factor: 1.5; }
-  :root[data-radius="pill"], [data-radius="pill"] { --pm-radius-factor: 1; --pm-radius-control: 9999px; }
+  :root[data-radius="none"], [data-radius="none"] { --pm-radius: 0px; }
+  :root[data-radius="sharp"], [data-radius="sharp"] { --pm-radius: 4px; }
+  :root[data-radius="rounded"], [data-radius="rounded"] { --pm-radius: 8px; }
+  :root[data-radius="soft"], [data-radius="soft"] { --pm-radius: 12px; }
+  :root[data-radius="pill"], [data-radius="pill"] { --pm-radius: 8px; --pm-radius-control-ratio: 10; }
   :root[data-density="compact"], [data-density="compact"] { --pm-density: 0.85; }
   :root[data-density="comfortable"], [data-density="comfortable"] { --pm-density: 1; }
   :root[data-density="spacious"], [data-density="spacious"] { --pm-density: 1.18; }
-  :root[data-motion="none"], [data-motion="none"] { --pm-motion-scale: 0; }
-  :root[data-motion="reduced"], [data-motion="reduced"] { --pm-motion-scale: 0.5; }
-  :root[data-motion="full"], [data-motion="full"] { --pm-motion-scale: 1; }
+  :root[data-motion="none"], [data-motion="none"] { --pm-motion-scale: 0; --pm-motion-moves: 0; }
+  :root[data-motion="reduced"], [data-motion="reduced"] { --pm-motion-scale: 0.5; --pm-motion-moves: 0; }
+  :root[data-motion="full"], [data-motion="full"] { --pm-motion-scale: 1; --pm-motion-moves: 1; }
   :root[data-font="system"], [data-font="system"] { --pm-font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-display: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-serif: ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, Cambria, 'Times New Roman', serif; --pm-font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace; --pm-font-body: var(--pm-font-sans); }
   :root[data-font="inter"], [data-font="inter"] { --pm-font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-display: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-serif: 'Source Serif 4 Variable', ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, Cambria, 'Times New Roman', serif; --pm-font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace; --pm-font-body: var(--pm-font-sans); }
   :root[data-font="figtree"], [data-font="figtree"] { --pm-font-sans: 'Figtree Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-display: 'Figtree Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-serif: 'Lora Variable', ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, Cambria, 'Times New Roman', serif; --pm-font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace; --pm-font-body: var(--pm-font-sans); }
@@ -638,8 +786,13 @@
   :root[data-font="grotesk"], [data-font="grotesk"] { --pm-font-sans: 'DM Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-display: 'Space Grotesk Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-serif: 'Lora Variable', ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, Cambria, 'Times New Roman', serif; --pm-font-mono: 'Fira Code Variable', ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace; --pm-font-body: var(--pm-font-sans); }
   :root[data-font="friendly"], [data-font="friendly"] { --pm-font-sans: 'Nunito Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-display: 'Nunito Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-serif: 'Lora Variable', ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, Cambria, 'Times New Roman', serif; --pm-font-mono: 'Fira Code Variable', ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace; --pm-font-body: var(--pm-font-sans); }
   :root[data-font="editorial"], [data-font="editorial"] { --pm-font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-display: 'Fraunces Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-serif: 'Source Serif 4 Variable', ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, Cambria, 'Times New Roman', serif; --pm-font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace; --pm-font-body: var(--pm-font-serif); }
+  :root[data-current-mark="track"], [data-current-mark="track"] { --pm-current-bar: 1; --pm-current-track: 1; --pm-current-fill: 0; --pm-current-raise: 0; }
+  :root[data-current-mark="bar"], [data-current-mark="bar"] { --pm-current-bar: 1; --pm-current-track: 0; --pm-current-fill: 0; --pm-current-raise: 0; }
+  :root[data-current-mark="soft"], [data-current-mark="soft"] { --pm-current-bar: 0; --pm-current-track: 0; --pm-current-fill: 1; --pm-current-raise: 0; }
+  :root[data-current-mark="pill"], [data-current-mark="pill"] { --pm-current-bar: 0; --pm-current-track: 0; --pm-current-fill: 0; --pm-current-raise: 1; }
+  :root[data-current-mark], [data-current-mark] { --pm-current-mark-width: calc(var(--pm-current-bar) * var(--pm-border-width-strong)); --pm-current-track-width: calc(var(--pm-current-track) * var(--pm-border-width, 1px)); --pm-current-edge-width: calc(var(--pm-current-raise) * var(--pm-border-width, 1px)); --pm-current-fg: var(--pm-tone-text); --pm-current-mark: var(--pm-tone-solid); --pm-current-bg: color-mix(in oklab, color-mix(in oklab, var(--pm-sf-raise-bg) calc(var(--pm-current-raise) * 100%), var(--pm-tone-soft)) calc((var(--pm-current-fill) + var(--pm-current-raise)) * 100%), transparent); }
   :root[data-font], [data-font] { font-family: var(--pm-font-sans); }
-  @media (prefers-reduced-motion: reduce) { :root:not([data-motion]) { --pm-motion-scale: 0.5; } }
+  @media (prefers-reduced-motion: reduce) { :root:not([data-motion]) { --pm-motion-scale: 0.5; --pm-motion-moves: 0; } }
 
   @media (forced-colors: active) {
     :root, [data-theme] {

@@ -7,7 +7,16 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * Replace `slotsFor` and `book` (in data.ts) with requests to your server.
  */
+import type { PmResult } from '../../components/result';
+import type { PmRadioGroup } from '../../components/radio-group';
+import type { PmListItem } from '../../components/list';
+import type { PmInput } from '../../components/input';
+import type { PmEmptyState } from '../../components/empty-state';
+import type { PmButton } from '../../components/button';
+import { downloadFile } from '../../utils/download';
 import { type BookingData, book, isWeekend, longDate, nextWorkday, slotsFor } from './data';
+import { closestTarget, refs } from '../../utils/dom';
+import { optionOf } from '../../utils/collection';
 
 type Field = HTMLElement & { value: string; error?: string; focus(): void };
 type Slot = HTMLElement & { value: string; pressed: boolean; disabled: boolean };
@@ -15,23 +24,23 @@ type Slot = HTMLElement & { value: string; pressed: boolean; disabled: boolean }
 export function setup(root: HTMLElement, data: BookingData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
-  const service = ref<Field>('service');
+  const ref = refs(root);
+  const service = ref<PmRadioGroup>('service');
   const calendar = ref<Field & { min: string; isDateDisabled?: (iso: string) => boolean }>('calendar');
   const slots = ref('slots');
-  const name = ref<Field>('name');
-  const email = ref<Field>('email');
+  const name = ref<PmInput>('name');
+  const email = ref<PmInput>('email');
   const form = ref<HTMLFormElement>('form');
-  const chosen = () => data.services.find((s) => s.value === (service.value || data.service)) ?? data.services[0]!;
+  const chosen = () => optionOf(data.services, service.value || data.service);
   let time = '';
   let reference = '';
 
   /* ---- The summary follows every choice ---- */
   const sum = () => {
     const s = chosen();
-    Object.assign(ref('sum-service'), { heading: s.label, description: `${s.minutes} minutes` });
-    Object.assign(ref('sum-date'), { heading: longDate(calendar.value) });
-    Object.assign(ref('sum-time'), { heading: time || 'Not chosen yet' });
+    Object.assign(ref<PmListItem>('sum-service'), { heading: s.label, description: `${s.minutes} minutes` });
+    Object.assign(ref<PmListItem>('sum-date'), { heading: longDate(calendar.value) });
+    Object.assign(ref<PmListItem>('sum-time'), { heading: time || 'Not chosen yet' });
     ref('price').textContent = s.price;
   };
   /* ---- The times of the chosen day, for the chosen length ---- */
@@ -41,12 +50,13 @@ export function setup(root: HTMLElement, data: BookingData): () => void {
     if (!free.some((slot) => slot.time === time)) time = '';
     slots.replaceChildren(...list.map((slot) => Object.assign(document.createElement('pm-toggle'), { value: slot.time, textContent: slot.time, disabled: slot.taken, pressed: slot.time === time })));
     slots.hidden = free.length === 0;
-    ref('full').hidden = free.length > 0;
+    ref<PmEmptyState>('full').hidden = free.length > 0;
     ref('free').textContent = `${free.length} free on ${longDate(calendar.value)}`;
     sum();
   };
   slots.addEventListener('pm-change', (e) => {
-    const picked = e.target as Slot;
+    const picked = closestTarget<Slot>(e, 'pm-toggle');
+    if (!picked) return;
     time = picked.pressed ? picked.value : '';
     for (const other of slots.querySelectorAll<Slot>('pm-toggle')) if (other !== picked) other.pressed = false;
     ref('time-error').hidden = true;
@@ -65,24 +75,24 @@ export function setup(root: HTMLElement, data: BookingData): () => void {
     if (!time) { slots.querySelector<Slot>('pm-toggle:not([disabled])')?.focus(); return; }
     const wrong = [name, email].find((field) => field.error);
     if (wrong) { wrong.focus(); return; }
-    const button = ref<HTMLElement & { loading: boolean }>('submit');
+    const button = ref<PmButton>('submit');
     button.loading = true;
     ({ reference } = await book({ service: chosen().value, date: calendar.value, time, name: name.value.trim(), email: address }));
     if (off.signal.aborted) return;
     button.loading = false;
-    (ref('done') as HTMLElement & { description?: string }).description = `${chosen().label} on ${longDate(calendar.value)} at ${time}. Reference ${reference}. A confirmation is on its way to ${address}.`;
+    ref<PmResult>('done').description = `${chosen().label} on ${longDate(calendar.value)} at ${time}. Reference ${reference}. A confirmation is on its way to ${address}.`;
     for (const part of ['form', 'intro']) ref(part).hidden = true;
-    ref('done').hidden = false;
+    ref<PmResult>('done').hidden = false;
   }, on);
-  form.addEventListener('pm-input', (e) => { const field = e.target as Field; if (field.error) field.error = ''; }, on);
+  form.addEventListener('pm-input', (e) => { const field = e.target; if (field instanceof HTMLElement && 'error' in field && field.error) field.error = ''; }, on);
 
   root.addEventListener('click', (e) => {
-    const action = (e.target as Element).closest<HTMLElement>('[data-action]')?.dataset['action'];
+    const action = closestTarget<HTMLElement>(e, '[data-action]')?.dataset['action'];
     if (action === 'again') {
       time = '';
       showSlots();
       for (const part of ['form', 'intro']) ref(part).hidden = false;
-      ref('done').hidden = true;
+      ref<PmResult>('done').hidden = true;
     }
     if (action === 'calendar') {
       // A calendar file (.ics) every calendar app can open.
@@ -93,11 +103,7 @@ export function setup(root: HTMLElement, data: BookingData): () => void {
       const pad = (n: number) => `${n}`.padStart(2, '0');
       const end = `${calendar.value.replaceAll('-', '')}T${pad(until.getHours())}${pad(until.getMinutes())}00`;
       const file = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lumen//Booking//EN', 'BEGIN:VEVENT', `UID:${reference}@lumen.example`, `DTSTART:${start}`, `DTEND:${end}`, `SUMMARY:${chosen().label} with Lumen`, `DESCRIPTION:Reference ${reference}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
-      const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([file], { type: 'text/calendar' })), download: `lumen-${reference}.ics` });
-      link.click();
-      // Kept for a minute: Firefox reads a download's blob after the click returns (late on a busy machine), and a
-      // URL revoked before then fails the download with an InvalidStateError.
-      setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+      downloadFile(`lumen-${reference}.ics`, file, 'text/calendar');
     }
   }, on);
 

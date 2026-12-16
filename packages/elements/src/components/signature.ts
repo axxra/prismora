@@ -29,11 +29,11 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
   /** Visible label (use `hide-label` to hide it visually). */
   declare label: string;
   /** Form field name: the PNG data URL is submitted under it. */
-  declare name?: string;
+  declare name?: string | undefined;
   /** Help text under the pad. */
-  declare hint?: string;
+  declare hint?: string | undefined;
   /** Custom error message. Setting it marks the field invalid. */
-  declare error?: string;
+  declare error?: string | undefined;
   /** The form cannot be submitted until something is drawn. */
   declare required: boolean;
   /** Not interactive and not submitted. */
@@ -41,7 +41,7 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
   /** Hide the label visually; it stays the accessible name. */
   declare hideLabel: boolean;
   /** Height of the drawing area: any CSS length (default 10rem). */
-  declare height?: string;
+  declare height?: string | undefined;
   /** Stroke thickness in pixels (default 2). */
   declare lineWidth: number;
   /** Text of the clear button. */
@@ -53,7 +53,7 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
   });
   #strokes: Point[][] = [];
   #current: Point[] | null = null;
-  #resize?: ResizeObserver;
+  #resize?: ResizeObserver | undefined;
 
   constructor() { super(); this.label = 'Signature'; this.required = false; this.disabled = false; this.lineWidth = 2; this.clearLabel = 'Clear'; this.hideLabel = false; this._empty = true; }
 

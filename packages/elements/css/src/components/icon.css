@@ -1,18 +1,21 @@
-/* Icon — <span class="pm-icon"><svg …></svg></span>; 24×24 stroke icons sized by font-size */
+/* Icon — <span class="pm-icon"><svg …></svg></span>, or the svg itself (<svg class="pm-icon">, as icon() from the
+   icon package writes it); 24×24 stroke icons on the icon scale: --pm-icon-sm (16 px),
+   -md (20 px), -lg (24 px), all from --pm-icon-base. A control or a part sets --pm-icon-size for the icons inside it. */
 @layer pm.components {
   :where(.pm-icon) {
     display: inline-grid;
     place-items: center;
-    inline-size: var(--pm-icon-size, 1em);
-    block-size: var(--pm-icon-size, 1em);
+    inline-size: var(--pm-icon-size, var(--pm-icon-sm));
+    block-size: var(--pm-icon-size, var(--pm-icon-sm));
     flex: none;
     color: inherit;
     vertical-align: -0.125em;
-    & > svg { inline-size: 100%; block-size: 100%; }
+    & > svg { inline-size: 100%; block-size: 100%; stroke-width: var(--pm-icon-stroke, 2); }
+    /* The svg itself: its width and height attributes and its stroke-width give way to the scale and the stroke. */
+    &:where(svg) { stroke-width: var(--pm-icon-stroke, 2); }
   }
-  :where(.pm-icon[data-size="xs"]) { --pm-icon-size: 0.75rem; }
-  :where(.pm-icon[data-size="sm"]) { --pm-icon-size: 1rem; }
-  :where(.pm-icon[data-size="md"]) { --pm-icon-size: 1.25rem; }
-  :where(.pm-icon[data-size="lg"]) { --pm-icon-size: 1.5rem; }
-  :where(.pm-icon[data-size="xl"]) { --pm-icon-size: 2rem; }
+  /* xs and xl are the next step of the scale (deprecated since 0.10: three sizes only). */
+  :where(.pm-icon:is([data-size="xs"], [data-size="sm"])) { --pm-icon-size: var(--pm-icon-sm); }
+  :where(.pm-icon[data-size="md"]) { --pm-icon-size: var(--pm-icon-md); }
+  :where(.pm-icon:is([data-size="lg"], [data-size="xl"])) { --pm-icon-size: var(--pm-icon-lg); }
 }

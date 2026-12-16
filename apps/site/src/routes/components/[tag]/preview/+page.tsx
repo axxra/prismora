@@ -17,7 +17,7 @@ import { error, type RequestContext } from 'fyrqo/server'
 import { TOP_LEVEL, catalogEntry as catalogEntryOf, component as componentOf } from '#lib/api.ts'
 import { CATALOG } from '@prismora/elements/catalog'
 
-export const entries = () => TOP_LEVEL.map((e) => ({ tag: e.tag.replace(/^pm-/, '') }))
+export const prerender = { entries: () => TOP_LEVEL.map((e) => ({ tag: e.tag.replace(/^pm-/, '') })) }
 
 export const loader = ({ params }: RequestContext) => {
   const tag = `pm-${params.tag}`

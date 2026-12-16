@@ -5,6 +5,7 @@ import { placeChosen } from '#lib/app-state.ts'
 import { PanelSheet, chooseInSheet, openSheet, sheetOpen } from './PanelSheet.tsx'
 import { icon } from '@prismora/icons'
 import { tableOfContents } from '#lib/site-icons.ts'
+import { followHeadings } from '@prismora/elements/utils/dom'
 
 type Heading = { level: number; id: string; text: string };
 
@@ -56,27 +57,20 @@ export function PageToc(props: {
       return out;
     });
 
-    // The last heading above the reading line (a third down the viewport); the first before any is reached.
-    watch(() => {
-      const ids = headings.value.map((h) => h.id);
-      active.value = ids[0] ?? '';
-      if (!ids.length) return;
-      const els = ids.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => !!el);
-      const pick = () => {
-        const line = innerHeight / 3;
-        let current = els[0]?.id ?? '';
-        for (const el of els) { if (el.getBoundingClientRect().top <= line) current = el.id; else break; }
-        if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) current = els.at(-1)?.id ?? current;
-        active.value = current;
-      };
-      pick();
-      addEventListener('scroll', pick, { passive: true });
-      addEventListener('resize', pick);
-      return () => { removeEventListener('scroll', pick); removeEventListener('resize', pick); };
-    });
+    // The section being read, by Prismora's rule (followHeadings): the last heading scrolled up to where its link
+    // lands, the first before any, the last once the page can scroll no further. Drawn from `active`, which the docs
+    // menu reads too. Again whenever the list of links is drawn again.
+    watch(() => { active.value = headings.value[0]?.id ?? ''; });
+    const follow = (nav: HTMLElement) => {
+      void headings.value;
+      let stop: (() => void) | undefined;
+      let gone = false;
+      void tick().then(() => { if (!gone) stop = followHeadings(nav, { onChange: (id) => { active.value = id; } }); });
+      return () => { gone = true; stop?.(); };
+    };
   return (
     <>{(headings.value.length > 1) ? (<><PanelSheet id="doc-toc-sheet" title={(props.title ?? 'On this page')} sheet={{ below: 80 }}>{/* A section chosen in the open sheet: the sheet closes, and then the page goes there (one history entry, not one on top of the sheet's own). */}
-<nav class="pm-nav site-doc-toc" aria-label="On this page" ref={attach((nav) => on<MouseEvent>(nav, 'click', (e) => { const id = sheetOpen('doc-toc-sheet') ? placeChosen(e) : undefined; if (!id) return; e.preventDefault(); void chooseInSheet('doc-toc-sheet', id); }))}><h2 class="pm-nav-heading site-from-80">{(props.title ?? 'On this page')}</h2>
+<nav class="pm-nav site-doc-toc" aria-label="On this page" ref={attach<HTMLElement>((nav) => on<MouseEvent>(nav, 'click', (e) => { const id = sheetOpen('doc-toc-sheet') ? placeChosen(e) : undefined; if (!id) return; e.preventDefault(); void chooseInSheet('doc-toc-sheet', id); }), follow)}><h2 class="pm-nav-heading site-from-80">{(props.title ?? 'On this page')}</h2>
 <div class="pm-nav-list" role="list">{each(tree.value, ({ h, children }) => (<>{/* A section holding the one being read stays marked; Prismora's nav fills only the deepest. */}
 <div class="pm-nav-item" role="listitem"><a class="pm-nav-link" href={`#${h.id}`} aria-current={active.value === h.id || children.some((c) => c.id === active.value) ? 'location' : undefined}><span class="pm-nav-label">{h.text}</span></a>
 {(children.length) ? (<><div class="pm-nav-children" data-guide role="list" aria-label={h.text}>{each(children, (c) => (<><div class="pm-nav-item" role="listitem"><a class="pm-nav-link" href={`#${c.id}`} aria-current={active.value === c.id ? 'location' : undefined}><span class="pm-nav-label">{c.text}</span></a></div></>))}</div></>) : null}</div></>))}</div></nav></PanelSheet>

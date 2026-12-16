@@ -23,9 +23,9 @@ export class PmSparkline extends PmElement {
   /** The numbers to plot, in order: `values="3,5,4,8"` or an array property. */
   declare values: number[];
   /** line (default), area or bar. */
-  declare type?: 'line' | 'area' | 'bar';
+  declare type?: 'line' | 'area' | 'bar' | undefined;
   /** Accessible name, e.g. "Revenue, last 7 days". */
-  declare label?: string;
+  declare label?: string | undefined;
 
   constructor() { super(); this.values = []; }
 

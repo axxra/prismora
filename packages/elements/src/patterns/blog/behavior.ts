@@ -6,18 +6,22 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * In a real site the filters would ask your CMS for the posts, and subscribing is a request to your server.
  */
+import type { PmSegmented } from '../../components/segmented';
+import type { PmResult } from '../../components/result';
+import type { PmPagination } from '../../components/pagination';
+import type { PmInput } from '../../components/input';
 import type { BlogData } from './data';
+import { closestTarget, refs } from '../../utils/dom';
 
-type Field = HTMLElement & { value: string; error?: string; focus(): void };
 
 export function setup(root: HTMLElement, data: BlogData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+  const ref = refs(root);
   const region = ref('region');
-  const category = ref<Field>('category');
+  const category = ref<PmSegmented>('category');
   const search = ref<HTMLElement & { value?: string; active: number; clear(): void }>('search');
-  const pager = ref<HTMLElement & { page: number; pages: number }>('pages');
+  const pager = ref<PmPagination>('pages');
   let page = 1;
 
   /* ---- Filters, search and pages ---- */
@@ -33,7 +37,7 @@ export function setup(root: HTMLElement, data: BlogData): () => void {
     const pages = Math.max(1, Math.ceil(found.length / data.pageSize));
     page = Math.min(page, pages);
     const onPage = new Set(found.slice((page - 1) * data.pageSize, page * data.pageSize).map((p) => p.slug));
-    for (const card of root.querySelectorAll<HTMLElement>('[data-slug]')) card.hidden = !onPage.has(card.dataset['slug']!);
+    for (const card of root.querySelectorAll<HTMLElement>('[data-slug]')) card.hidden = !onPage.has(card.dataset['slug'] ?? '');
     pager.pages = pages;
     pager.page = page;
     pager.hidden = pages < 2;
@@ -48,7 +52,7 @@ export function setup(root: HTMLElement, data: BlogData): () => void {
   // "Clear all" of the filter bar empties the search itself; the category is ours to reset.
   search.addEventListener('pm-clear', () => { category.value = 'all'; restart(); }, on);
   pager.addEventListener('pm-change', (e) => {
-    page = (e as CustomEvent<{ page: number }>).detail.page;
+    page = e.detail.page;
     show();
     ref('posts-title').scrollIntoView({ block: 'start' });
   }, on);
@@ -62,27 +66,27 @@ export function setup(root: HTMLElement, data: BlogData): () => void {
   };
 
   /* ---- Subscribe ---- */
-  const email = ref<Field>('email');
+  const email = ref<PmInput>('email');
   const form = ref<HTMLFormElement>('form');
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const address = email.value.trim();
     email.error = !address ? 'Enter your email.' : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) ? '' : 'Enter a full email address, like you@company.com.';
     if (email.error) { email.focus(); return; }
-    (ref('done') as HTMLElement & { description?: string }).description = `New posts go to ${address}, once a week at most.`;
+    ref<PmResult>('done').description = `New posts go to ${address}, once a week at most.`;
     form.hidden = true;
-    ref('done').hidden = false;
+    ref<PmResult>('done').hidden = false;
   }, on);
   email.addEventListener('pm-input', () => { if (email.error) email.error = ''; }, on);
 
   const actions: Record<string, () => void> = {
     clear: () => search.clear(),
     retry: reload,
-    again: () => { form.reset(); email.value = ''; form.hidden = false; ref('done').hidden = true; email.focus(); },
+    again: () => { form.reset(); email.value = ''; form.hidden = false; ref<PmResult>('done').hidden = true; email.focus(); },
   };
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    if (button && root.contains(button)) actions[button.dataset['action']!]?.();
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    if (button && root.contains(button)) actions[button.dataset['action'] ?? '']?.();
   }, on);
 
   show();

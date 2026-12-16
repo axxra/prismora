@@ -47,34 +47,53 @@ const others = (keep: (keyof typeof MARK)[]) => (Object.keys(MARK) as (keyof typ
 //   element's `motion`; (calendar, tables, command) an unreadable `locale` falls back to the page's language;
 // +0.2 (Svelte): props with a name of more than one word reach the element (props.ts).
 // The markup of choice groups left the form-control base in the same release (-0.1 for every single control).
+// +0.45 (Unreleased, every element): theme defaults reflected to data-<prop> (PmElement.themed), the input modality
+//   behind the ring of a script's focus (input-modality.ts), the quiet tone and current-item colours of a written tone
+//   in the shadow foundation, and the element sheets on the theme's tokens (calc() of tokens where literals were).
+//   Measured with them: button 11.34, input 14.12, react-button 12.2, vue-input 14.68, svelte-switch 13.12, data table
+//   39.0, date picker 22.56, command 18.04, react-combobox 21.75, table 14.32, toast() 7.05.
 const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[] = [
-  { entry: 'elements-button', keep: ['button'], maxGzipKB: 11.6 },
+  // Unreleased: the parameters and the motion vocabulary are read from the document, never declared in an element's sheets; the search trigger left the button's sheet. Measured: 11.60 KB before, 11.13 after.
+  { entry: 'elements-button', keep: ['button'], maxGzipKB: 11.4 },
   // +0.1 (0.2.0): Enter in the field submits the form (enter-submit.ts).
   // +0.1 (form control): the message of a field waits for the pointer's release so a click is not lost, and a cleared error disappears at once
+  // Unreleased: as elements-button. Measured: 14.20 KB before, 13.83 after.
   { entry: 'elements-input', keep: ['input'], maxGzipKB: 14.2 }, // incl. touch-target + 16px-on-touch rules, masked error icon; +0.6 for input masks and the password strength bar; +0.1 for page-wide state shared between copies of the package (shared.ts)
   // +0.1 (2026-12-11, audit): 12569 to 12744 bytes. A button reads a fieldset that is off apart from `disabled`, and the React wrapper puts a released prop back to the element's default and writes `false` for props that say "off".
-  { entry: 'react-button', keep: ['button'], maxGzipKB: 12.5 }, // +0.25: the wrapper writes the element's own attribute names and sets objects and false as properties once the element is defined (first render was losing them)
-  { entry: 'vue-input', keep: ['input'], maxGzipKB: 14.8 }, // +0.1 for shared.ts, +0.1 for Enter submission (see elements-input), +0.1 for borders that read --pm-border-width
-  { entry: 'svelte-switch', keep: ['switch'], maxGzipKB: 13.2 },
+  // Unreleased: as elements-button. Measured: 12.47 KB before, 12.00 after.
+  { entry: 'react-button', keep: ['button'], maxGzipKB: 12.25 }, // +0.25: the wrapper writes the element's own attribute names and sets objects and false as properties once the element is defined (first render was losing them)
+  // Unreleased: as elements-button. Measured: 14.76 KB before, 14.38 after.
+  { entry: 'vue-input', keep: ['input'], maxGzipKB: 14.7 }, // +0.1 for shared.ts, +0.1 for Enter submission (see elements-input), +0.1 for borders that read --pm-border-width
+  // Unreleased: as elements-button. Measured: 13.21 KB before, 12.84 after.
+  { entry: 'svelte-switch', keep: ['switch'], maxGzipKB: 13.15 },
   // Composite components bring exactly the parts they render.
   // Advanced table: search, filters, multi-sort, frozen/resizable/reorderable columns, header groups, pinned rows,
   // merged cells, grouping, detail rows, editing, aggregates, CSV, keyboard grid. Use <pm-table> (below) when you need none of it.
   // +0.1 (2026-12-11, audit): 37016 to 37143 bytes. `selected` reads a missing set as an empty one, a replaced request is given up when its replacement is asked for, and settle() in the base class.
   // +0.4 (2026-12-12, GPT audit B4, B5, B11, B12): 37143 to 37515 bytes. The form-control reset and first connect, the
   // selected rows kept across server pages, positional keys dropped on new rows, and the pm-export event and its note.
-  { entry: 'elements-data-table', keep: ['dataTable', 'pagination'], maxGzipKB: 36.7 }, // +0.8 (0.2.1): its filter sheets are swiped down to close and carry their title. +0.1 (0.2.1): popups can be kept over a container (floating.ts `within`). +0.1 (0.2.1, phone audit): a row checkbox's label fills its cell (the tap target). +0.5 (0.2.1): the narrow layout's sort-and-filter button, labelled filters and one-line toolbar. // +3.4 (0.2.1): Prismora's list picker (with the listbox and sheet styles) in place of the native selects of filters, page size and cell choices; +0.1 (0.2.1): the chevron of its selects (styles/chevron.ts); +0.1 for borders that read --pm-border-width; + cell/header templates, formats, server paging/sort/filter (remote.ts)
+  // +2.2 (Unreleased): its popups' transitions and lifecycle events (src/transition.ts and the transition sheet, shared by every element that opens and closes). Measured: 36.67 KB before, 38.86 after.
+  // Unreleased: element sheets that leave the layer order to the foundation and carry no comments, the transition part loaded with the element (a lazy import() made Bun write a preload table into every app entry that reached it, which cost more than it saved). Measured with everything counted: 38.73 KB before, 38.49 after.
+  { entry: 'elements-data-table', keep: ['dataTable', 'pagination'], maxGzipKB: 39.05 }, // +0.8 (0.2.1): its filter sheets are swiped down to close and carry their title. +0.1 (0.2.1): popups can be kept over a container (floating.ts `within`). +0.1 (0.2.1, phone audit): a row checkbox's label fills its cell (the tap target). +0.5 (0.2.1): the narrow layout's sort-and-filter button, labelled filters and one-line toolbar. // +3.4 (0.2.1): Prismora's list picker (with the listbox and sheet styles) in place of the native selects of filters, page size and cell choices; +0.1 (0.2.1): the chevron of its selects (styles/chevron.ts); +0.1 for borders that read --pm-border-width; + cell/header templates, formats, server paging/sort/filter (remote.ts)
   // +0.1 (2026-12-11, audit): 21524 to 21660 bytes. The form-control base: a fieldset that is off told apart from `disabled`, and the form value settled before pm-input and pm-change.
   // +0.2 (2026-12-12, GPT audit B4, B5, B9): 21660 to 21874 bytes. The form-control reset and first connect, and the value
   // checked whatever its source (impossible dates, bounds, disabled dates, ranges) with its messages.
-  { entry: 'elements-date-picker', keep: ['input', 'calendar'], maxGzipKB: 21.4 }, // +0.1 (0.2.1): the placement's sheet gesture is passed in. +0.1 (0.2.1): popups can be kept over a container (floating.ts `within`). +0.1 (0.2.1): hover only where a pointer hovers; month/year views, presets, footer, mobile bottom sheet + swipe
+  // +1.0 (Unreleased): its popup's transition and lifecycle events, as the data table. Measured: 21.40 KB before, 22.34 after.
+  // Unreleased: element sheets that leave the layer order to the foundation and carry no comments, the transition part loaded with the element (a lazy import() made Bun write a preload table into every app entry that reached it, which cost more than it saved). Measured with everything counted: 22.28 KB before, 22.13 after.
+  { entry: 'elements-date-picker', keep: ['input', 'calendar'], maxGzipKB: 22.6 }, // +0.1 (0.2.1): the placement's sheet gesture is passed in. +0.1 (0.2.1): popups can be kept over a container (floating.ts `within`). +0.1 (0.2.1): hover only where a pointer hovers; month/year views, presets, footer, mobile bottom sheet + swipe
   // +0.1 (Unreleased): 15606 to 15827 bytes. A command item's description (attribute, `description-key`, search, the
   // second line and its styles) and a chosen link followed as a click on a link.
-  { entry: 'elements-command', keep: ['command', 'dialog'], maxGzipKB: 15.5 },
+  // +2.4 (Unreleased): the command items (icon, image, badge, meta) +1.3, and its transition and lifecycle events with focus given back after the exit. Measured: 15.49 KB before, 17.87 after.
+  // Unreleased: element sheets that leave the layer order to the foundation and carry no comments, the transition part loaded with the element (a lazy import() made Bun write a preload table into every app entry that reached it, which cost more than it saved). Measured with everything counted: 17.78 KB before, 17.52 after.
+  { entry: 'elements-command', keep: ['command', 'dialog'], maxGzipKB: 18.1 },
   // +0.1 (form control): the message of a field waits for the pointer's release so a click is not lost, and a cleared error disappears at once
   // +0.2 (2026-12-11, audit): 19319 to 19654 bytes. Chosen values kept as a list (value-list.ts), the form-control base as for the date picker, and the React wrapper as for react-button.
   // +0.1 (2026-12-12, GPT audit B4, B5, B7): 19657 to 19671 bytes. The form-control reset, and `values` that join to the
   // same text updating the control.
-  { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 19.3 }, // + server search (remote.ts, key mapping, retry); +0.1 for shared.ts (see elements-input); +0.25 for the wrapper's first-render fix (see react-button)
+  // +2.1 (Unreleased): the list's transition and lifecycle events, as the data table. Measured: 19.24 KB before, 21.34 after.
+  // Unreleased: element sheets that leave the layer order to the foundation and carry no comments, the transition part loaded with the element (a lazy import() made Bun write a preload table into every app entry that reached it, which cost more than it saved). Measured with everything counted: 21.21 KB before, 21.02 after.
+  // +0.25 (Unreleased): links as options (a chosen one is followed, src/follow-link.ts). Measured: 21.32 KB.
+  { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 21.8 }, // + server search (remote.ts, key mapping, retry); +0.1 for shared.ts (see elements-input); +0.25 for the wrapper's first-render fix (see react-button)
 ];
 
 describe('tree-shaking (Vite production builds)', () => {
@@ -97,13 +116,18 @@ describe('tree-shaking (Vite production builds)', () => {
     // +0.2 (0.2.1): the shared scroll helper (row hover paused while the rows or the page scroll, a sliver of
     // overflow shown whole) and GPU scrolling with sticky dividers inside the fill.
     // +0.1 (0.2.1): the outline surface's line on soft pieces (badges and counts in cells) in the shared styles.
-    expect(out['elements-table']!.gzip / 1024).toBeLessThanOrEqual(14.3);
+    // Unreleased: as elements-button. Measured: 14.30 KB before, 14.06 after.
+    expect(out['elements-table']!.gzip / 1024).toBeLessThanOrEqual(14.35);
   });
 
   test('toast() alone ships no custom elements and no LitElement', () => {
     expect(has('toast', 'customElements.define')).toBe(false);
     expect(has('toast', 'litElementVersions')).toBe(false);
-    expect(out.toast!.gzip / 1024).toBeLessThanOrEqual(5.7); // +0.1 for shared.ts: toasts, ids and phone mode are page-wide across copies
+    // +1.5 (Unreleased): a toast moves by its transition and fires the lifecycle events (src/transition.ts) and carries the transition sheet, which toast() lacked without prismora.css. Measured: 5.61 KB before, 7.15 after.
+    // the transition sheet, so it moves without prismora.css. Measured: 5.61 KB before, 7.41 with them.
+    // Unreleased: element sheets that leave the layer order to the foundation and carry no comments, the transition part loaded with the element (a lazy import() made Bun write a preload table into every app entry that reached it, which cost more than it saved). Measured with everything counted: 7.08 KB before, 7.00 after.
+    // +0.01 (Unreleased): the shared keyframes the transition sheet names now come from motion.css. Measured: 7.001 KB.
+    expect(out.toast!.gzip / 1024).toBeLessThanOrEqual(7.05); // +0.1 for shared.ts: toasts, ids and phone mode are page-wide across copies
   });
 
   test('importing one icon ships one icon', () => {

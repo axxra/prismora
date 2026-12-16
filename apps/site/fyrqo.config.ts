@@ -59,7 +59,36 @@ export default defineConfig({
   // 997.91 KB in five builds with the fixes (+2.9 at most).
   // 999 → 1001 (2026-12-12): Dependabot's dev tools (lucide-static 1.90.0 redraws two icons) measured 999.09 and
   // 999.19 KB in CI's builds of #54, and builds of one tree differ by up to 0.9 KB (above), so 999 left no margin.
-  budgets: { clientJs: 1001, css: 24 },
+  // 1001 → 1005 (2026-12-13): 1004.12 KB measured (+5.0): rich pm-command items (icons, images, badges, meta, custom
+  // rows) +1.3 KB, pm-tabs align +0.2 KB, the frameworks page's router table for the page progress bar +0.6 KB, and
+  // pm-code-block variants, their switch and Shiki's two themes the rest, net of the code block's styles moving to a
+  // sheet of their own (−0.7 KB).
+  // 1005 → 1011 (2026-12-13): 1009.32 and 1009.57 KB measured (+5.5 at most over 1004.12): corners, space, type, icons and motion as
+  // parameters (the style controls that describe them and the tokens derived from them), the tuning panel
+  // in Display settings (sliders for every parameter, colours from any seed, export as CSS and theme config) and
+  // the sliders of pm-theme-settings and of the preview toolbar that replace their lists of presets.
+  // 1011 → 1015 (2026-12-13): 1013.27 KB measured (+3.7 over 1009.57): the motion vocabulary every element's styles
+  // share (state, press, enter, indicator, expand), the sliding indicator of tabs and segmented controls, reorders
+  // that glide (kanban, sortable), the copy button's drawn tick and the motion strip of the tuning panel.
+  // 1015 → 1025 (2026-12-13): 1021.56 KB measured (+8.3 over 1013.27): transitions chosen per element (the lifecycle
+  // every element that opens and closes shares: its four events, the close that waits for the exit, an open that
+  // turns a close back), the transition properties in the styles of every overlay and region, the Transitions page
+  // with every choice live on every element, and the choice in the tuning panel.
+  // 1025 → 1028 (2026-12-13): 1024.74 KB measured (+3.2 over 1021.56): Display settings as one panel (the choices
+  // that are a list, then every parameter as a slider with its value and its reset, the page scale and Follow the
+  // device beside the sliders they belong to, one Reset and one Export), the transition sheet carried by each element
+  // that opens and closes, and the transition follow-ups (page changes in a row, the region of an accordion item).
+  // 1028 → 1038 (2026-12-14): 1036.08 KB measured (+11.3 over 1024.74): two elements, pm-toc (the section being read
+  // marked as the page scrolls, its indicator, the disclosure on a narrow screen) and pm-nav-filter (a field that
+  // narrows a navigation's links, its count, its keys and its marks), with their demos, and the combobox's link options.
+  // 1038 → 1040 (2026-12-15): 1037.36 KB measured here, 1038.10 to 1038.31 on CI (its Bun, packageManager's): controls
+  // inside pm-tree items and its label slot, one context menu for many items, the code block's bar, splitter collapse
+  // and flush, combobox link groups and the demos of each.
+  // 1040 → 1044 (2026-12-15): 1041.02 KB measured here (+3.7 over 1037.36): theme defaults reflected to data-<prop>
+  // on every element (PmElement.themed), the input modality that keys the ring of a script's focus, followNavigation
+  // (the page change and busy bar after a router's own events), and the touch, ring-room and current-mark styles
+  // every element's sheet carries.
+  budgets: { clientJs: 1044, css: 24 },
   app: {
     lang: 'en',
     head: [

@@ -39,7 +39,7 @@ export class PmScrollArea extends PmElement<PmScrollAreaEvents> {
     _more: { state: true }, _overflows: { state: true },
   };
   /** Accessible name: with one, the box is a named region (landmark) that the reader can find and focus. */
-  declare label?: string;
+  declare label?: string | undefined;
   /** Which way it scrolls: `vertical` (default), `horizontal` (a row) or `both`. */
   declare orientation: 'vertical' | 'horizontal' | 'both';
   /** What marks an edge with more content past it: `fade` (default), `shadow` or `none`. */
@@ -47,8 +47,8 @@ export class PmScrollArea extends PmElement<PmScrollAreaEvents> {
   declare _more: string;
   declare _overflows: boolean;
 
-  #ro?: ResizeObserver;
-  #mo?: MutationObserver;
+  #ro?: ResizeObserver | undefined;
+  #mo?: MutationObserver | undefined;
   #atEnd = false;
   #frame = 0;
 

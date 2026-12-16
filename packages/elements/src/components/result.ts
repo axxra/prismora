@@ -35,22 +35,22 @@ export class PmResult extends PmElement {
     status: { reflect: true }, heading: {}, description: {}, code: {}, icon: {}, headingLevel: { type: Number, attribute: 'heading-level' },
   };
   /** Outcome: sets the icon and the colour (default `info`). */
-  declare status?: 'success' | 'error' | 'warning' | 'info';
+  declare status?: 'success' | 'error' | 'warning' | 'info' | undefined;
   /** The headline, e.g. "Payment received". */
-  declare heading?: string;
+  declare heading?: string | undefined;
   /** One or two sentences under the headline. */
-  declare description?: string;
+  declare description?: string | undefined;
   /** A short code above the headline, e.g. "404" or "Error 500". */
-  declare code?: string;
+  declare code?: string | undefined;
   /** Registered icon name instead of the status icon (see `registerIcons`). */
-  declare icon?: string;
+  declare icon?: string | undefined;
   /** Heading level of the headline, 1 to 6 (default 2). Use 1 when the result is the whole page. */
-  declare headingLevel?: number;
+  declare headingLevel?: number | undefined;
 
   override render() {
     const status = this.status && this.status in ICONS ? this.status : 'info';
     const level = Math.min(6, Math.max(1, Number(this.headingLevel) || 2));
-    return html`<div class="pm-result" part="base" data-tone=${this.tone ?? TONES[status]} role=${status === 'error' ? 'alert' : 'status'}>
+    return html`<div class="pm-result" part="base" data-tone=${this.themedValue('tone') ?? TONES[status]} role=${status === 'error' ? 'alert' : 'status'}>
       <span class="pm-result-icon" part="icon" aria-hidden="true"><slot name="icon">${this.icon ? namedIcon(this.icon)
         : html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[status]}</svg>`}</slot></span>
       ${this.code ? html`<span class="pm-result-code">${this.code}</span>` : nothing}

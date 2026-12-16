@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit';
 import { OuterScrollController, fitShortOverflow, markScrolling } from '../scrolling';
 import { PmElement, defineElement } from '../base';
+import { transitionSheet } from '../transition-sheet';
 import checkboxCss from '../styles/checkbox';
 import dataTableCss from '../styles/data-table';
 import skeletonCss from '../styles/skeleton';
@@ -22,6 +23,7 @@ import { ListPicker, type ListPickerConfig } from '../list-picker';
 import listboxCss from '../styles/listbox';
 import sheetCss from '../styles/sheet';
 import { elementLocale } from '../locale';
+import type { TransitionName } from '../transition';
 
 export type { Row, SortState, SortDirection } from '../table-core';
 export type { DataTableColumn, DataTableQuery, DataTableResult, DataTableState, DataTableStrings };
@@ -101,14 +103,14 @@ export interface PmDataTableEvents<R extends Row = Row> {
  * @fires pm-load-error - A server request failed.
  * @fires pm-end-reached - Scrolled near the bottom (load more rows). `detail.rows` is how many are loaded.
  * @example <pm-data-table label="Invoices" page-size="10" selectable searchable column-picker exportable></pm-data-table>
+ * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How its choice lists (filters, page size, cell choices) open and close (default scale, from the button; a phone sheet slides up).
  */
 export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvents<R>> {
-  #outerScroll = new OuterScrollController(this);
   static override componentName = 'data-table';
-  static override styles = [...PmElement.styles, tableCss, badgeCss, checkboxCss, skeletonCss, chevronCss, listboxCss, sheetCss, dataTableCss, css`/* Tables fill their container: the card layout uses a size container, which has no natural width of its own. */
-    :host { display: block; inline-size: 100%; min-inline-size: 0; } :host([hidden]) { display: none; }
+  // Tables fill their container: the card layout uses a size container, which has no natural width of its own.
+  static override styles = [...PmElement.styles, transitionSheet, tableCss, badgeCss, checkboxCss, skeletonCss, chevronCss, listboxCss, sheetCss, dataTableCss, css`    :host { display: block; inline-size: 100%; min-inline-size: 0; } :host([hidden]) { display: none; }
     tr[data-clickable] { cursor: pointer; } .count { font-variant-numeric: tabular-nums; }`];
-  static override properties: PropertyDeclarations = {
+  static override properties: PropertyDeclarations = { transition: { reflect: true },
     columns: { type: Array }, rows: { type: Array }, label: {}, rowKey: { attribute: 'row-key' }, stack: {},
     selectable: { type: Boolean }, selection: {}, selected: { attribute: false, noAccessor: true }, sorts: { attribute: false }, filter: {}, filters: { attribute: false },
     pageSize: { type: Number, attribute: 'page-size' }, page: { type: Number, reflect: true }, total: { type: Number },
@@ -120,12 +122,14 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     src: {}, loader: { attribute: false }, mapRow: { attribute: false }, rowsPath: { attribute: 'rows-path' }, totalPath: { attribute: 'total-path' },
     debounce: { type: Number },
   };
+  /** How its popup opens and closes: the `transition` attribute. */
+  declare transition?: TransitionName | undefined;
   /** Column definitions: key, label, type, sorting, filters, pinning, grouping, merging, editing and rendering. */
   declare columns: DataTableColumn<R>[];
   /** Row objects (or a JSON string). In `manual` mode, the current page from your server. */
   declare rows: R[];
   /** Accessible name (caption). */
-  declare label?: string;
+  declare label?: string | undefined;
   /**
    * Field that identifies a row (default "id"). A row without it is known by its position, and a selection made that
    * way is dropped when `rows` is replaced. With a row type, a field of it; `Row` (or `YourRow & Row`) takes any name.
@@ -134,7 +138,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   /** Show row checkboxes (see `selection` for single or multiple). */
   declare selectable: boolean;
   /** `multiple` (default, checkboxes) or `single` (radio buttons). */
-  declare selection?: 'single' | 'multiple';
+  declare selection?: 'single' | 'multiple' | undefined;
   #selected = new Set<string>();
   /** Selected row keys. */
   get selected(): Set<string> { return this.#selected; }
@@ -148,7 +152,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   /** Sort levels, first wins. */
   declare sorts: SortState[];
   /** Global search text (matches any visible column, raw or formatted). */
-  declare filter?: string;
+  declare filter?: string | undefined;
   /** Column filters by key. */
   declare filters: Record<string, string>;
   /** Rows per page (0 = no paging). */
@@ -156,14 +160,14 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   /** Current page, starting at 1. */
   declare page: number;
   /** Total rows on the server (with `manual`). */
-  declare total?: number;
+  declare total?: number | undefined;
   /** Rows are already sorted, filtered and paged by the server: render them and emit events with the query. */
   declare manual: boolean;
   declare loading: boolean;
   declare striped: boolean;
   /** Narrow containers (< 36rem): `auto` shows rows as labelled cards; `never` keeps a horizontally scrolling table. */
-  declare stack?: 'auto' | 'never';
-  declare emptyText?: string;
+  declare stack?: 'auto' | 'never' | undefined;
+  declare emptyText?: string | undefined;
   /** Emit pm-row-click and show a pointer on rows. */
   declare rowClickable: boolean;
   /** Show a search box in the toolbar. */
@@ -175,36 +179,36 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   /** Per-column actions menu in each header (default on; `column-menu="false"` to hide). */
   declare columnMenu: boolean;
   /** Group rows by this column key (collapsible group headers with counts). */
-  declare groupBy?: string;
+  declare groupBy?: string | undefined;
   /** Add a toggle that shows `renderDetail(row)` under the row. */
   declare expandable: boolean;
-  declare renderDetail?: (row: R) => unknown;
+  declare renderDetail?: ((row: R) => unknown) | undefined;
   /** Row keys pinned to the top (always visible, stay under the header while scrolling). */
   declare pinnedRows: string[];
   /** BCP 47 locale for number/date formatting. */
-  declare locale?: string;
+  declare locale?: string | undefined;
   /**
    * Scroll inside the table past this height, e.g. "28rem" (sticky header and footer). Rows that would overflow it by
    * less than a wheel notch are shown whole instead (a sliver of inner scroll catches the wheel); not in the narrow
    * card layout, where cards flow with the page.
    */
-  declare maxHeight?: string;
+  declare maxHeight?: string | undefined;
   /** Save the user's view (columns, sort, filters) in localStorage under this key. */
-  declare persist?: string;
+  declare persist?: string | undefined;
   /** Override UI text (see DATA_TABLE_STRINGS). */
   declare strings: Partial<DataTableStrings>;
   /** Rows-per-page choices shown in the footer, e.g. [10, 25, 50]. */
-  declare pageSizes?: number[];
+  declare pageSizes?: number[] | undefined;
   /** Server URL for rows; the query is added as parameters (or fills `{placeholders}`). Response: JSON. Implies `manual`. */
-  declare src?: string;
+  declare src?: string | undefined;
   /** Your own server loader (takes precedence over `src`). Implies `manual`. */
-  declare loader?: DataTableLoader;
+  declare loader?: DataTableLoader | undefined;
   /** Turn one server row into the row object the columns read. */
-  declare mapRow?: (item: unknown) => R;
+  declare mapRow?: ((item: unknown) => R) | undefined;
   /** Where the rows are in the response (dotted path; default: the response if it is an array, else `rows`, `data` or `items`). */
-  declare rowsPath?: string;
+  declare rowsPath?: string | undefined;
   /** Where the total row count is in the response (dotted path; default `total`, then `count`). */
-  declare totalPath?: string;
+  declare totalPath?: string | undefined;
   /** Milliseconds to wait after typing in search or filters before asking the server. */
   declare debounce: number;
 
@@ -215,7 +219,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   #kept = new Map<string, R>();
   /** What the last export left out, said in the toolbar until the selection changes. */
   #exportNote = '';
-  #remote = new RemoteRequest<DataTableQuery, { rows: R[]; total?: number }>(this, {
+  #remote = new RemoteRequest<DataTableQuery, { rows: R[]; total?: number | undefined }>(this, {
     debounce: () => this.debounce,
     run: async (query, ctx) => {
       const data = this.loader ? await this.loader(query, ctx) : await fetchJson(buildUrl(this.src!, queryParams(query), true), ctx.signal);
@@ -247,25 +251,27 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   }
   /** Fetch the current page from the server again (with `src` / `loader`). */
   reload() { if (this.#isRemote) this.#remote.request(this.query, true); }
-  #order?: string[];
+  #order?: string[] | undefined;
   #vis = new Map<string, boolean>();
   #pins = new Map<string, 'start' | 'end' | null>();
   #widths = new Map<string, number>();
   #collapsed = new Set<string>();
   #expanded = new Set<string>();
-  #anchor?: number;
-  #editing?: { key: string; col: string };
-  #menuCol?: string;
-  #dragCol?: string;
+  #anchor?: number | undefined;
+  #editing?: { key: string; col: string } | undefined;
+  #menuCol?: string | undefined;
+  #dragCol?: string | undefined;
   #resizing = false;
   #endAt = -1;
   #startKeys: string[] = [];
   #endKeys: string[] = [];
-  #ro?: ResizeObserver;
-  #focusAfter?: { key: string; col: string };
+  #ro?: ResizeObserver | undefined;
+  #focusAfter?: { key: string; col: string } | undefined;
 
   constructor() {
     super();
+    // Its outer scroll is a controller the element keeps by registering it; nothing else reads it.
+    new OuterScrollController(this);
     this.columns = []; this.rows = []; this.rowKey = 'id'; this.selectable = false; this.selected = new Set(); this.sorts = []; this.filters = {};
     this.pageSize = 0; this.page = 1; this.manual = false; this.loading = false; this.debounce = 300; this.striped = false; this.rowClickable = false;
     this.searchable = false; this.columnPicker = false; this.exportable = false; this.columnMenu = true; this.expandable = false; this.pinnedRows = [];
@@ -374,7 +380,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     this.emit('pm-state-change', s);
   }
 
-  #tplObserver?: MutationObserver;
+  #tplObserver?: MutationObserver | undefined;
   override connectedCallback() {
     super.connectedCallback();
     this.#tplObserver ??= watchTemplates(this);
@@ -386,7 +392,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
       requestAnimationFrame(() => this.#measure());
     }
     if (this.persist) {
-      try { const raw = localStorage.getItem(`pm-data-table:${this.persist}`); if (raw) this.state = JSON.parse(raw) as DataTableState; } catch { /* ignore */ }
+      try { const raw = localStorage.getItem(`pm-data-table:${this.persist}`); if (raw) this.state = JSON.parse(raw); } catch { /* ignore */ }
     }
   }
   override disconnectedCallback() { super.disconnectedCallback(); this.#ro?.disconnect(); this.#ro = undefined; this.#tplObserver?.disconnect(); this.#tplObserver = undefined; }
@@ -588,7 +594,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     // Only the columns without a width yet: one restored by `persist` or set before keeps its own, and the others keep
     // what they have now instead of falling back to the default.
     for (const th of this.renderRoot.querySelectorAll<HTMLElement>('thead th[data-col]')) {
-      const k = th.dataset.col!;
+      const k = th.dataset['col']!;
       if (!k.startsWith('__') && !this.#widths.has(k)) this.#widths.set(k, Math.ceil(th.getBoundingClientRect().width));
     }
   }
@@ -641,7 +647,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
       if (td && !td.hasAttribute('data-merged')) return td;
       if (!td) {
         // Covered by a colspan to the left.
-        const cells = this.#cellsOf(rows[j]!).filter((x) => Number(x.dataset.c) <= c);
+        const cells = this.#cellsOf(rows[j]!).filter((x) => Number(x.dataset['c']) <= c);
         if (cells.length) return cells[cells.length - 1]!;
       }
     }
@@ -667,7 +673,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     const tr = td.parentElement as HTMLTableRowElement;
     const rows = this.#rowsNav();
     const ri = rows.indexOf(tr);
-    const c = Number(td.dataset.c);
+    const c = Number(td.dataset['c']);
     const cells = this.#cellsOf(tr);
     const ci = cells.indexOf(td);
     let target: HTMLElement | null | undefined;
@@ -683,17 +689,17 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
       case 'Enter':
       case 'F2': {
         e.preventDefault();
-        const col = td.dataset.col;
-        const key = tr.dataset.key;
+        const col = td.dataset['col'];
+        const key = tr.dataset['key'];
         if (col && key && this.#canEdit(col, key)) { void this.#startEdit(key, col); return; }
         td.querySelector<HTMLElement>(FOCUSABLE)?.focus();
         return;
       }
       case ' ': {
-        if (!this.selectable || !tr.dataset.key) return;
+        if (!this.selectable || !tr.dataset['key']) return;
         e.preventDefault();
         const keys = this.#pageKeys;
-        this.#onSelect(tr.dataset.key, keys.indexOf(tr.dataset.key), keys, e);
+        this.#onSelect(tr.dataset['key'], keys.indexOf(tr.dataset['key']), keys, e);
         return;
       }
       default: return;
@@ -763,7 +769,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
    * `manual` the table has the page it shows, and the selected rows of the pages it showed before: a selected key
    * whose row it never had is not in the file (`pm-export` lists them).
    */
-  toCsv(opts: { selectedOnly?: boolean } = {}): string {
+  toCsv(opts: { selectedOnly?: boolean | undefined } = {}): string {
     return toCsv(this.visibleColumns, this.#exported(!!opts.selectedOnly));
   }
 
@@ -874,7 +880,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
 
   /* ---------------- Render ---------------- */
 
-  #pinAttrs(key: string): { pin?: 'start' | 'end'; style: string; edge: boolean } {
+  #pinAttrs(key: string): { pin?: 'start' | 'end' | undefined; style: string; edge: boolean } {
     const s = this.#startKeys.indexOf(key);
     if (s >= 0) return { pin: 'start', style: `inset-inline-start:var(--ps${s},0px);`, edge: s === this.#startKeys.length - 1 };
     const e = this.#endKeys.indexOf(key);
@@ -949,12 +955,12 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
         if (!this.#dragCol || this.#dragCol === c.key) return;
         e.preventDefault();
         const th = e.currentTarget as HTMLElement; const r = th.getBoundingClientRect();
-        th.dataset.drop = (e.clientX - r.left > r.width / 2) !== (getComputedStyle(this).direction === 'rtl') ? 'after' : 'before';
+        th.dataset['drop'] = (e.clientX - r.left > r.width / 2) !== (getComputedStyle(this).direction === 'rtl') ? 'after' : 'before';
       }}
-      @dragleave=${(e: DragEvent) => { delete (e.currentTarget as HTMLElement).dataset.drop; }}
+      @dragleave=${(e: DragEvent) => { delete (e.currentTarget as HTMLElement).dataset['drop']; }}
       @drop=${(e: DragEvent) => {
         e.preventDefault();
-        const th = e.currentTarget as HTMLElement; const after = th.dataset.drop === 'after'; delete th.dataset.drop;
+        const th = e.currentTarget as HTMLElement; const after = th.dataset['drop'] === 'after'; delete th.dataset['drop'];
         if (this.#dragCol) this.moveColumn(this.#dragCol, c.key, after);
         this.#dragCol = undefined;
       }}
@@ -976,7 +982,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
 
   #menu() {
     const c = this.columns.find((x) => x.key === this.#menuCol);
-    const item = (label: string, fn: () => void, opts: { disabled?: boolean; checked?: boolean } = {}) =>
+    const item = (label: string, fn: () => void, opts: { disabled?: boolean | undefined; checked?: boolean } = {}) =>
       html`<button type="button" role="menuitem" class="pm-dt-menuitem" ?disabled=${opts.disabled} aria-current=${opts.checked ? 'true' : nothing} @click=${() => this.#menuAction(fn)}>${label}</button>`;
     const vis = this.visibleColumns;
     const i = c ? vis.indexOf(c) : -1;

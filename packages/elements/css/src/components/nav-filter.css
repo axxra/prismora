@@ -1,0 +1,22 @@
+/* Nav filter: a field above a navigation that narrows its links as you type (<pm-nav-filter>). The element draws its
+   field and status in its shadow root, styled here. The words typed are marked in the links that are left with the
+   CSS highlight API, `::highlight(pm-nav-filter)`, which the element adds to the document itself (CSS bundlers cannot
+   read that selector yet); a browser without it filters the links without marks. */
+@layer pm.components {
+  /* The element's parts. The field takes the row; the key that focuses it sits at its end while it is empty. */
+  :where(.pm-nav-filter) {
+    display: grid; gap: var(--pm-space-2);
+    & :where(.pm-filter-field) { max-inline-size: none; }
+    & :where(.pm-filter-field) > :where(svg) { inline-size: 1em; block-size: 1em; }
+    & :where(.pm-input) { padding-inline: calc(var(--pm-space-3) + var(--pm-space-2) + 1em) calc(var(--pm-space-3) + 1.6em); }
+  }
+  :where(.pm-nav-filter-key) {
+    position: absolute; inset-inline-end: var(--pm-space-2); inset-block-start: 50%; translate: 0 -50%; pointer-events: none;
+  }
+  /* How many links are left: a line under the field while it has text (visually hidden otherwise, so it is still
+     there for a screen reader to announce the next count). */
+  :where(.pm-nav-filter-status) {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pm-space-2);
+    color: var(--pm-color-fg-muted);
+  }
+}

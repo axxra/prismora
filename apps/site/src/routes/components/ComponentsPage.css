@@ -10,4 +10,13 @@
   :is(:scope, :scope *):is(.card .pm-card-media) { margin-block-end: var(--pm-space-2); }
   :is(:scope, :scope *):is(.card code) { justify-self: start; }
   :is(:scope, :scope *):is(.about) { --pm-lines: 3; }
+  /* Foundations are two cards, not a row of five: they share the whole row, each its demo beside its text, so the
+     row has no empty end; one under the other where a row cannot hold two. */
+  :is(:scope, :scope *):is(.foundations) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); }
+  @media (width >= 48rem) {
+    :is(:scope, :scope *):is(.foundations .card) { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: var(--pm-space-5); align-content: center; }
+    /* The media fills the card's start side, edge to edge on three sides (its own rule bleeds it out at the top). */
+    :is(:scope, :scope *):is(.foundations .card .pm-card-media) { grid-row: 1 / span 3; align-self: stretch; margin-inline-end: 0; margin-block-end: calc(var(--_pad, var(--pm-space-5)) * -1); border-start-end-radius: 0; border-end-start-radius: inherit; }
+    :is(:scope, :scope *):is(.foundations .card > :not(.pm-card-media)) { grid-column: 2; }
+  }
 }

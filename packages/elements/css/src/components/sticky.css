@@ -1,0 +1,14 @@
+/* Sticky header: a header or action bar that stays in view while its section scrolls, with a shadow while stuck.
+   The shadow while stuck is a scroll-state container query, which some CSS bundlers cannot parse yet: it is in
+   sticky-stuck.css, which no other sheet (and neither prismora.css nor core.css) imports. Import it yourself where
+   your bundler takes it. */
+@layer pm.components {
+  /* ---------- Sticky: stays in view while its section scrolls. <header class="pm-sticky"> ----------
+     --pm-sticky-offset sets the gap from the top (e.g. below a fixed app bar). With sticky-stuck.css, and where the
+     browser supports scroll-state queries, its .pm-sticky-inner has a shadow only once it is actually stuck. */
+  :where(.pm-sticky) {
+    position: sticky; inset-block-start: var(--pm-sticky-offset, 0); z-index: 10; container-type: scroll-state;
+    background: var(--pm-sticky-bg, var(--pm-sf-opaque));
+    &:where([data-edge="bottom"]) { inset-block: auto var(--pm-sticky-offset, 0); }
+  }
+}

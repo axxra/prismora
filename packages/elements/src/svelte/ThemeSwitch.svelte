@@ -8,7 +8,7 @@
 
   interface Props {
     variant?: 'segmented' | 'toggle';
-    size?: 'sm' | 'md';
+    size?: 'sm' | 'md' | 'lg';
     label?: string;
     showLabels?: boolean;
     modes?: string;

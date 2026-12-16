@@ -2,24 +2,37 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import '@prismora/elements/command';
+  import { split } from './props';
 
   interface Props {
     value?: string;
+    label?: string;
     group?: string;
     description?: string;
+    icon?: string;
+    image?: string;
+    meta?: string;
+    badge?: string;
+    iconEnd?: string;
     keywords?: string;
     shortcut?: string;
     href?: string;
     disabled?: boolean;
 
-
+    /** Snippet for the `icon` slot — An icon of your own markup (`<svg>`, `<img>`), drawn before the label. */
+    iconSlot?: Snippet;
     children?: Snippet;
     [key: string]: unknown;
   }
 
-  let {  children, ...rest }: Props = $props();
+  let {  children, iconSlot, ...rest }: Props = $props();
+  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { iconEnd: 'icon-end' };
+  let element: HTMLElement | undefined = $state();
+  const out = $derived(split(rest, ATTR));
+  $effect(() => { if (element) Object.assign(element, out.props); });
 </script>
 
-<pm-command-item {...rest}
+<pm-command-item bind:this={element} {...out.attrs}
   
->{@render children?.()}</pm-command-item>
+>{@render children?.()}{#if iconSlot}<div slot="icon" style="display: contents">{@render iconSlot()}</div>{/if}</pm-command-item>

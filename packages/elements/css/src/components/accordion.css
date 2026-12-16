@@ -4,9 +4,7 @@
   :where(.pm-accordion) {
     display: grid;
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
-    border-radius: var(--pm-radius-lg);
     background: var(--pm-sf-image), var(--pm-sf-bg);
-    box-shadow: var(--pm-sf-region-shadow);
     backdrop-filter: var(--pm-sf-backdrop);
     overflow: clip;
   }
@@ -19,7 +17,6 @@
       gap: var(--pm-space-3);
       padding: calc(var(--pm-space-4) * var(--pm-density, 1));
       font-weight: var(--pm-font-weight-medium);
-      cursor: pointer;
       list-style: none;
       &::-webkit-details-marker { display: none; }
       &::after {
@@ -30,23 +27,25 @@
         background: currentColor;
         mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
         color: var(--pm-color-fg-muted);
-        @media (prefers-reduced-motion: no-preference) { transition: rotate var(--pm-duration-moderate) var(--pm-ease-standard); }
+        @media (prefers-reduced-motion: no-preference) { transition: rotate var(--pm-duration-move) var(--pm-ease-standard); }
       }
-      @media (hover: hover) { &:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
-      &:focus-visible { outline-offset: -2px; }
+      @media (hover: hover) { &:hover { background: var(--pm-sf-hover); } }
     }
     &[open] > summary::after { rotate: 180deg; }
-    & > summary[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
-    /* Smooth open/close with ::details-content + interpolate-size (progressive). */
+    /* Expand (motion.css): to the content's own height where the browser can (::details-content, interpolate-size),
+       at once elsewhere and where motion is reduced. */
+    interpolate-size: allow-keywords;
     &::details-content {
       block-size: 0;
       overflow: clip;
-      @media (prefers-reduced-motion: no-preference) {
-        transition: block-size var(--pm-duration-moderate) var(--pm-ease-standard), content-visibility var(--pm-duration-moderate);
-        transition-behavior: allow-discrete;
-      }
+      /* The transition properties of motion.css where the element draws it; the motion tokens in plain markup. */
+      transition: block-size var(--_t-d-out, var(--pm-duration-move)) var(--_t-e-out, var(--pm-ease-standard)), content-visibility calc(var(--_t-d-out, var(--pm-duration-move)) + var(--_t-hold, 0s)) allow-discrete;
     }
-    &[open]::details-content { block-size: auto; }
+    &[open]::details-content {
+      block-size: auto;
+      transition: block-size var(--_t-d-in, var(--pm-duration-move)) var(--pm-transition-easing, var(--pm-ease-standard)), content-visibility var(--_t-d-in, var(--pm-duration-move)) allow-discrete;
+    }
+    &[data-settled]::details-content { transition: none; }
     & > :where(:not(summary)) {
       padding: 0 calc(var(--pm-space-4) * var(--pm-density, 1)) calc(var(--pm-space-4) * var(--pm-density, 1));
       color: var(--pm-color-fg-muted);

@@ -5,6 +5,10 @@ import { PmElement, nextId, SafeHTMLElement, defineElement } from '../base';
 import { countLabel, formatCount } from '../count';
 import tabsCss from '../styles/tabs';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
+import { placeIndicator } from '../indicator';
+
+/** Where the tabs of `pm-tabs` stand in their row. */
+export type TabsAlign = 'start' | 'center' | 'end' | 'stretch';
 
 export interface PmTabsEvents {
   'pm-change': { index: number };
@@ -26,7 +30,13 @@ export interface PmTabsEvents {
  */
 export class PmTabs extends PmElement<PmTabsEvents> {
   static override componentName = 'tabs';
+  static override themed = ['variant'];
   static override styles = [...PmElement.styles, tabsCss, overflowRowCss,
+    // Pills hug their tabs (still scrolling when the row is too narrow); underline tabs span the row.
+    // align: where the tabs stand in the row. "safe": a row too narrow for its tabs scrolls from its start, never
+    // cutting the first ones off. Stretch shares the row out between the tabs (each tab's share is in tabs.css, which
+    // the tabs themselves follow).
+    // On touch the row is swiped (its edges fade where it goes on): arrows only where there is a mouse.
     css`
       :host { display: block; }
       ::slotted(pm-tab-panel) { display: block; }
@@ -34,39 +44,44 @@ export class PmTabs extends PmElement<PmTabsEvents> {
       .pm-tabs[data-orientation='vertical'] { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
       .pm-tablist-wrap { position: relative; display: flex; align-items: stretch; min-inline-size: 0; }
       .pm-tablist-wrap > .pm-tablist { flex: 1; min-inline-size: 0; scroll-behavior: smooth; }
-      /* Pills hug their tabs (still scrolling when the row is too narrow); underline tabs span the row. */
       .pm-tablist-wrap > .pm-tablist[data-variant="pills"] { flex: 0 1 auto; }
-      [data-orientation='vertical'] .pm-tablist { flex-direction: column; overflow: visible; border-block-end: 0; border-inline-end: 1px solid var(--pm-color-border); }
-      .pm-tab-scroll { flex: none; display: grid; place-items: center; inline-size: 1.75rem; padding: 0; border: 0; border-block-end: 1px solid var(--pm-color-border);
+      :host([align="center"]) .pm-tablist-wrap, :host([align="center"]) .pm-tablist { justify-content: safe center; }
+      :host([align="end"]) .pm-tablist-wrap, :host([align="end"]) .pm-tablist { justify-content: safe flex-end; }
+      :host([align="stretch"]) .pm-tablist-wrap > .pm-tablist { flex: 1 1 auto; }
+      :host([orientation="vertical"]) .pm-tabs[data-orientation="vertical"] .pm-tablist { justify-content: flex-start; }
+      [data-orientation='vertical'] .pm-tablist { flex-direction: column; overflow: visible; border-block-end: 0; border-inline-end: var(--pm-current-track-width, 1px) solid var(--pm-color-border); }
+      .pm-tab-scroll { flex: none; display: grid; place-items: center; inline-size: 1.75rem; padding: 0; border: 0; border-block-end: var(--pm-current-track-width, 1px) solid var(--pm-color-border);
         background: none; color: var(--pm-color-fg-muted); cursor: pointer; }
       @media (hover: hover) { .pm-tab-scroll:hover { color: var(--pm-color-fg); } }
       .pm-tab-scroll[hidden] { display: none; }
-      /* On touch the row is swiped (its edges fade where it goes on): arrows only where there is a mouse. */
+      .pm-tab-scroll svg { inline-size: var(--pm-icon-sm); block-size: var(--pm-icon-sm); }
       @media not ((hover: hover) and (pointer: fine)) { .pm-tab-scroll { display: none; } }
       @media (prefers-reduced-motion: reduce) { .pm-tablist-wrap > .pm-tablist { scroll-behavior: auto; } }
-      .pm-tablist[data-variant='pills'] ::slotted(pm-tab) { border-radius: var(--pm-radius-md); min-block-size: var(--pm-control-height-sm); }
+      .pm-tablist[data-variant='pills'] ::slotted(pm-tab) { border-radius: var(--pm-radius-control); min-block-size: var(--pm-control-height-sm); outline: var(--pm-border-width, 1px) solid transparent; }
       .pm-tablist[data-variant='pills'] ::slotted(pm-tab[aria-selected='true']) {
-        background: var(--pm-sf-raise-bg);
+        background: var(--_tab-pill, var(--pm-sf-raise-bg));
         color: var(--pm-color-fg);
-        box-shadow: var(--pm-sf-raise);
-        outline: 1px solid var(--pm-sf-border);
+        box-shadow: var(--_tab-pill, var(--pm-sf-raise));
+        outline: var(--pm-border-width, 1px) solid var(--_tab-pill, var(--pm-sf-border));
       }
     `,
   ];
   static override properties: PropertyDeclarations = {
-    selected: { type: Number, reflect: true }, label: {}, variant: { reflect: true }, orientation: { reflect: true }, activation: {},
+    selected: { type: Number, reflect: true }, label: {}, variant: { reflect: true }, orientation: { reflect: true }, activation: {}, align: { reflect: true },
     _over: { state: true },
   };
   declare selected: number;
   /** Tab list direction. */
-  declare orientation?: 'horizontal' | 'vertical';
+  declare orientation?: 'horizontal' | 'vertical' | undefined;
   /** `auto` (default): arrow keys select. `manual`: arrow keys move focus, Enter/Space selects. */
-  declare activation?: 'auto' | 'manual';
+  declare activation?: 'auto' | 'manual' | undefined;
   declare _over: { start: boolean; end: boolean };
-  #ro?: ResizeObserver;
+  #ro?: ResizeObserver | undefined;
   /** Accessible name of the tab list. */
-  declare label?: string;
-  declare variant?: 'line' | 'pills';
+  declare label?: string | undefined;
+  declare variant?: 'line' | 'pills' | undefined;
+  /** Where the tabs stand in their row: start (default), center, end, or stretch (the row shared out between them). Also before the element is defined. */
+  declare align?: TabsAlign | undefined;
 
   constructor() {
     super();
@@ -75,7 +90,7 @@ export class PmTabs extends PmElement<PmTabsEvents> {
   }
 
   /** Tab attributes that change what `#sync` renders (count badges, close buttons, disabled state). */
-  #mo?: MutationObserver;
+  #mo?: MutationObserver | undefined;
   override connectedCallback() {
     super.connectedCallback();
     this.#mo = new MutationObserver((records) => { if (records.some((r) => (r.target as Element).localName === 'pm-tab')) this.#sync(); });
@@ -90,7 +105,7 @@ export class PmTabs extends PmElement<PmTabsEvents> {
   }
 
   /** A column of tabs beside the panel needs room: on a narrow screen vertical tabs are laid out as a row. */
-  #narrow?: MediaQueryList;
+  #narrow?: MediaQueryList | undefined;
   #onNarrow = () => this.requestUpdate();
   get #vertical() { return this.orientation === 'vertical' && !this.#narrow?.matches; }
   get #rtl() { return this.isConnected && getComputedStyle(this).direction === 'rtl'; }
@@ -150,12 +165,12 @@ export class PmTabs extends PmElement<PmTabsEvents> {
 
   override render() {
     const arrow = (d: -1 | 1) => html`<button type="button" class="pm-tab-scroll" part="scroll-button" tabindex="-1" aria-hidden="true" ?hidden=${d < 0 ? !this._over.start : !this._over.end}
-      @click=${() => this.#scrollBy(d)}><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style=${d > 0 ? 'scale:-1 1' : ''}><path d="M15 6l-6 6 6 6"/></svg></button>`;
+      @click=${() => this.#scrollBy(d)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style=${d > 0 ? 'scale:-1 1' : ''}><path d="M15 6l-6 6 6 6"/></svg></button>`;
     return html`<div class="pm-tabs" data-orientation=${this.#vertical ? 'vertical' : 'horizontal'}>
       <div class="pm-tablist-wrap">
         ${arrow(-1)}
         <div part="tablist" class="pm-tablist" role="tablist" aria-label=${ifDefined(this.label)} aria-orientation=${this.#vertical ? 'vertical' : 'horizontal'}
-          data-variant=${ifDefined(this.variant ?? this.defaultFor('variant'))}
+          data-variant=${ifDefined(this.themedValue('variant'))}
           ?data-over-left=${this.#rtl ? this._over.end : this._over.start} ?data-over-right=${this.#rtl ? this._over.start : this._over.end}
           @keydown=${this.#onKey} @click=${this.#onClick} @scroll=${this.#measure}>
           <slot name="tab" @slotchange=${this.#sync}></slot>
@@ -171,8 +186,9 @@ export class PmTabs extends PmElement<PmTabsEvents> {
     if (changed.has('selected')) this.#sync();
     const l = this.#list();
     if (l && !this.#ro && typeof ResizeObserver !== 'undefined') {
-      this.#ro = new ResizeObserver(() => this.#measure());
+      this.#ro = new ResizeObserver(() => { this.#measure(); this.#place(); });
       this.#ro.observe(l);
+      for (const t of this.tabs) this.#ro.observe(t);
     }
     this.#measure();
   }
@@ -210,7 +226,7 @@ export class PmTabs extends PmElement<PmTabsEvents> {
         x = document.createElement('span');
         x.className = 'pm-tab-close';
         x.setAttribute('aria-hidden', 'true');
-        x.innerHTML = '<svg viewBox="0 0 24 24" width="0.9em" height="0.9em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M17 7L7 17M7 7l10 10"/></svg>';
+        x.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M17 7L7 17M7 7l10 10"/></svg>';
         tab.append(x);
         tab.setAttribute('aria-keyshortcuts', 'Delete');
       } else if (!closable && x) { x.remove(); tab.removeAttribute('aria-keyshortcuts'); }
@@ -233,7 +249,10 @@ export class PmTabs extends PmElement<PmTabsEvents> {
     });
     this.#slotted();
     requestAnimationFrame(this.#slotted);
+    this.#place();
   };
+  /** The underline (or the raised pill) slides to the chosen tab. */
+  #place = () => { placeIndicator(this.#list(), this.tabs[this.selected]); };
 
   /**
    * Chrome 158 leaves a panel out of the page when it is the only one hidden at the start: it is a child, the slot

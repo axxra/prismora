@@ -7,8 +7,17 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`, dishes by
  * `data-dish`. In a real app the order is a request to your server, which answers with the totals and the time.
  */
+import type { PmTextarea } from '../../components/textarea';
+import type { PmSegmented } from '../../components/segmented';
+import type { PmList } from '../../components/list';
+import type { PmInput } from '../../components/input';
+import type { PmIndicator } from '../../components/indicator';
+import type { PmEmptyState } from '../../components/empty-state';
+import type { PmButton } from '../../components/button';
+import type { PmAlert } from '../../components/alert';
 import type { PmDrawer } from '../../components/drawer';
 import { toast } from '../../toast';
+import { closestTarget, part, prefersReducedMotion, refs } from '../../utils/dom';
 import { type FoodData, dishById, fees, money, totals } from './data';
 
 type Field = HTMLElement & { value: string };
@@ -16,12 +25,12 @@ type Field = HTMLElement & { value: string };
 export function setup(root: HTMLElement, data: FoodData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+  const ref = refs(root);
   const cart = new Map<string, number>();
   const sheet = ref<PmDrawer>('cart');
-  const lines = ref('lines');
+  const lines = ref<PmList>('lines');
   const region = ref('region');
-  const mode = () => ref<Field>('mode').value || data.mode;
+  const mode = () => ref<PmSegmented>('mode').value || data.mode;
   const make = (tag: string, props: Record<string, unknown> = {}, className = '', children: (Node | string)[] = []) => {
     const el = Object.assign(document.createElement(tag), props);
     if (className) el.className = className;
@@ -32,8 +41,8 @@ export function setup(root: HTMLElement, data: FoodData): () => void {
   /* ---- The order: the count on each dish, the cart button, the pinned bar and the sheet follow the quantities ---- */
   const paint = () => {
     const sum = totals(cart, mode());
-    for (const badge of root.querySelectorAll<HTMLElement & { count: number }>('[data-count]')) badge.count = cart.get(badge.dataset['count']!) ?? 0;
-    ref<HTMLElement & { count: number }>('cart-count').count = sum.items;
+    for (const badge of root.querySelectorAll<HTMLElement & { count: number }>('[data-count]')) badge.count = cart.get(badge.dataset['count'] ?? '') ?? 0;
+    ref<PmIndicator>('cart-count').count = sum.items;
     ref('cart-bar').hidden = sum.items === 0;
     ref('bar-text').textContent = `View order · ${sum.itemsText} · ${sum.total}`;
     ref('subtotal').textContent = sum.subtotal;
@@ -41,15 +50,16 @@ export function setup(root: HTMLElement, data: FoodData): () => void {
     ref('service').textContent = sum.service;
     ref('total').textContent = sum.total;
     ref('sheet-total').textContent = sum.total;
-    ref('short').hidden = !sum.short;
+    ref<PmAlert>('short').hidden = !sum.short;
     ref('short-text').textContent = sum.short ? `Add ${sum.short} more to reach the smallest order of ${money(fees.minimum)}.` : '';
     ref('cart-full').hidden = sum.items === 0;
-    ref('cart-empty').hidden = sum.items > 0;
-    ref<HTMLElement & { disabled: boolean }>('checkout').disabled = sum.items === 0;
+    ref<PmEmptyState>('cart-empty').hidden = sum.items > 0;
+    ref<PmButton>('checkout').disabled = sum.items === 0;
     // One row per dish in the order; a row whose dish left the order goes.
-    for (const row of lines.querySelectorAll<HTMLElement>('[data-line]')) if (!cart.has(row.dataset['line']!)) row.remove();
+    for (const row of lines.querySelectorAll<HTMLElement>('[data-line]')) if (!cart.has(row.dataset['line'] ?? '')) row.remove();
     for (const [id, quantity] of cart) {
-      const dish = dishById(id)!;
+      const dish = dishById(id);
+      if (!dish) continue;
       let row = lines.querySelector<HTMLElement>(`[data-line="${id}"]`);
       if (!row) {
         const input = make('pm-number-input', { label: `Quantity of ${dish.name}`, hideLabel: true, size: 'sm', min: 0, max: 20 });
@@ -60,9 +70,9 @@ export function setup(root: HTMLElement, data: FoodData): () => void {
         row.dataset['line'] = id;
         lines.append(row);
       }
-      const input = row.querySelector<Field>('[data-quantity]')!;
+      const input = part<Field>(row, '[data-quantity]');
       if (input.value !== `${quantity}`) input.value = `${quantity}`;
-      row.querySelector('strong')!.textContent = money(dish.price * quantity);
+      part(row, 'strong').textContent = money(dish.price * quantity);
     }
   };
   const add = (id: string, by: number) => {
@@ -73,9 +83,9 @@ export function setup(root: HTMLElement, data: FoodData): () => void {
   };
   // A quantity of 0 in the sheet takes the dish out of the order.
   lines.addEventListener('pm-change', (e) => {
-    const input = (e.target as Element).closest<Field>('[data-quantity]');
+    const input = closestTarget<Field>(e, '[data-quantity]');
     if (!input) return;
-    const id = input.dataset['quantity']!;
+    const id = input.dataset['quantity'] ?? '';
     const quantity = Math.max(0, Math.min(20, Math.round(Number(input.value)) || 0));
     if (quantity) cart.set(id, quantity);
     else cart.delete(id);
@@ -83,26 +93,27 @@ export function setup(root: HTMLElement, data: FoodData): () => void {
   }, on);
 
   /* ---- Delivery or pick-up: the fee and the time follow ---- */
-  ref('mode').addEventListener('pm-change', () => {
+  ref<PmSegmented>('mode').addEventListener('pm-change', () => {
     ref('eta').textContent = mode() === 'pickup' ? `Ready in ${fees.pickupTime}` : fees.deliveryTime;
     paint();
   }, on);
 
   /* ---- The section switch jumps to its part of the menu ---- */
-  const jump = ref<Field>('jump');
+  const jump = ref<PmSegmented>('jump');
   jump.addEventListener('pm-change', () => {
-    root.querySelector(`[data-section="${jump.value}"]`)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    root.querySelector(`[data-section="${jump.value}"]`)?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
   }, on);
 
   /* ---- Search narrows the menu; nothing found is the empty state ---- */
-  const search = ref<Field>('search');
+  const search = ref<PmInput>('search');
   const narrow = () => {
     const words = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     let shown = 0;
     for (const section of root.querySelectorAll<HTMLElement>('[data-section]')) {
       let inSection = 0;
       for (const item of section.querySelectorAll<HTMLElement>('[data-dish]')) {
-        const dish = dishById(item.dataset['dish']!)!;
+        const dish = dishById(item.dataset['dish'] ?? '');
+        if (!dish) continue;
         const text = `${dish.name} ${dish.description} ${dish.note} ${section.dataset['title']}`.toLowerCase();
         item.hidden = !words.every((w) => text.includes(w));
         if (!item.hidden) inSection++;
@@ -120,12 +131,12 @@ export function setup(root: HTMLElement, data: FoodData): () => void {
     const sum = totals(cart, mode());
     if (!sum.items) return;
     if (sum.short) {
-      ref('short').hidden = false;
+      ref<PmAlert>('short').hidden = false;
       return;
     }
     const time = mode() === 'pickup' ? `Ready to collect in ${fees.pickupTime}` : `Arriving in ${fees.deliveryTime}`;
     cart.clear();
-    ref<Field>('note').value = '';
+    ref<PmTextarea>('note').value = '';
     paint();
     void sheet.close();
     toast({ title: 'Order placed', description: `${sum.itemsText}, ${sum.total}. ${time}.`, tone: 'success' });
@@ -140,7 +151,7 @@ export function setup(root: HTMLElement, data: FoodData): () => void {
   };
 
   const actions: Record<string, (button: HTMLElement) => void> = {
-    add: (button) => add(button.dataset['id']!, 1),
+    add: (button) => add(button.dataset['id'] ?? '', 1),
     'open-cart': () => void sheet.show(),
     'close-cart': () => void sheet.close(),
     checkout,
@@ -148,8 +159,8 @@ export function setup(root: HTMLElement, data: FoodData): () => void {
     retry: reload,
   };
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
-    if (button && root.contains(button)) actions[button.dataset['action']!]?.(button);
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
+    if (button && root.contains(button)) actions[button.dataset['action'] ?? '']?.(button);
   }, on);
 
   paint();

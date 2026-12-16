@@ -1,0 +1,113 @@
+/* Code block: <pm-code-block> and the plain-HTML .pm-code (its own sheet, so the element carries only its styles). */
+@layer pm.components {
+  /* ---------- Code block ---------- */
+  :where(.pm-code) {
+    /* Code is set into the page: a well of the surface in use (a quiet fill on flat, pressed in on neumorphic, a ring
+       on outline, a veil on glass), in the page's own text colours, so it reads like the rest of the page. */
+    --_fg: var(--pm-color-fg);
+    --_dim: var(--pm-color-fg-muted);
+    /* The bar and the "show all" row: one step off the well toward the text (darker in light, lighter in dark). The
+       quiet fill a container's head uses is a step off the page, which on a well is the page's own colour: the bar
+       then read as a gap in the block, not as its head. */
+    --_bar: color-mix(in oklab, var(--pm-sf-well), var(--_fg) 5%);
+    /* One column no wider than the block: an auto column grows with the longest line, so a long line was cut off by
+       `overflow: hidden` instead of scrolling inside the <pre>. */
+    position: relative; display: grid; grid-template-columns: minmax(0, 1fr); min-inline-size: 0;
+ overflow: hidden;
+    background: var(--pm-sf-well); color: var(--_fg);
+    & :where(.pm-code-bar, .pm-code-more) {
+      /* Its muted text is a step stronger too: the page's muted colour is set for the page, and on the darker bar it
+         fell just under AA (4.46:1 in light mode). */
+      --_dim: color-mix(in oklab, var(--pm-color-fg-muted), var(--_fg) 25%);
+    }
+    & :where(.pm-code-bar) {
+      /* Its buttons go to a second row in a narrow block rather than past its edge. */
+      display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-1); min-block-size: calc((var(--pm-control-height-sm) + var(--pm-control-height-md)) / 2); padding-inline: var(--pm-space-4) var(--pm-space-2);
+      border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border); background: var(--_bar);
+    }
+    /* The bar's actions (its own slot, Wrap, Copy) go to the next row together, at its end, when the bar is narrow. */
+    & :where(.pm-code-actions) { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--pm-space-1); margin-inline-start: auto; }
+    & :where(.pm-code-label) { margin-inline-end: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--_dim); font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.04em; }
+    & :where(.pm-code-btn) {
+      min-block-size: calc((var(--pm-control-height-xs) + var(--pm-control-height-sm)) / 2); padding-inline: var(--pm-space-2); border: 0; background: none; color: var(--_dim);
+      font: inherit; font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold);
+      &:active { scale: var(--pm-press-scale); }
+      @media (hover: hover) { &:hover { color: var(--_fg); background: var(--pm-sf-hover); } }
+      &[aria-pressed="true"] { color: var(--_fg); background: var(--pm-sf-active); }
+    }
+    /* Versions of one snippet (TSX / JSX, npm / pnpm / bun): a small switch in the bar, the one shown raised in the
+       accent's text colour, in the code's own type. */
+    & :where(.pm-code-switch) {
+      display: inline-flex; gap: var(--pm-space-0-5); padding: var(--pm-space-0-5); margin-inline-end: var(--pm-space-1);
+ background: var(--pm-sf-well);
+      & > :where(button) {
+        min-block-size: var(--pm-control-height-xs); min-inline-size: var(--pm-control-height-xs); padding-inline: var(--pm-space-2-5); border: 0;
+        background: none; color: var(--_dim); font: inherit; font-family: var(--pm-font-mono); font-size: var(--pm-font-size-xs);
+        font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.03em; line-height: 1;
+        &:active { scale: var(--pm-press-scale); }
+        @media (hover: hover) { &:hover { color: var(--_fg); } }
+        &[aria-pressed="true"] { background: var(--pm-sf-raise-bg); color: var(--pm-color-accent-text); box-shadow: var(--pm-sf-raise), 0 0 0 var(--pm-border-width, 1px) var(--pm-sf-border); }
+      }
+      @media (forced-colors: active) { & > :where([aria-pressed="true"]) { outline: 2px solid Highlight; } }
+    }
+    & :where(pre) {
+      margin: 0; padding: var(--pm-space-4); overflow: auto; border-radius: 0; background: none; box-shadow: none; color: inherit; tab-size: 2;
+      font-family: var(--pm-font-mono); line-height: 1.6;
+    }
+    & :where(code) { font: inherit; background: none; padding: 0; color: inherit; }
+    &:where([data-wrap]) :where(pre) { white-space: pre-wrap; overflow-wrap: anywhere; }
+    &:where([data-collapsed]) :where(pre) { max-block-size: var(--_max, 20rem); overflow: auto hidden; mask-image: linear-gradient(#000 70%, transparent); }
+    & :where(.pm-code-more) {
+      display: block; inline-size: 100%; min-block-size: calc((var(--pm-control-height-sm) + var(--pm-control-height-md)) / 2); border-radius: 0;
+      border-block-start: var(--pm-border-width, 1px) solid var(--pm-sf-border); background: var(--_bar);
+    }
+    /* Compact: no bar, the code and Copy on one row (a command under a headline, a one-line config). Less room above
+       and below the lines, so it sits in a row of buttons as a control does; the well and corners stay the block's. */
+    &:where([data-compact]) {
+      grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+      & :where(pre) { padding-block: var(--pm-space-3); scrollbar-width: none; }
+      & > :where(.pm-code-btn) { margin-inline-end: var(--pm-space-2); }
+    }
+    /* A prompt before each line of a command: drawn, so it is neither copied nor selected with the line. */
+    & :where([data-prompt])::before { content: attr(data-prompt) " "; content: attr(data-prompt) " " / ""; color: var(--pm-color-accent-text); user-select: none; }
+    /* Line numbers: one counter per line, kept out of selection and copying. */
+    &:where([data-lines]) :where(.pm-code-line) { counter-increment: pm-line; }
+    &:where([data-lines]) :where(code) { counter-reset: pm-line; }
+    &:where([data-lines]) :where(.pm-code-line)::before {
+      content: counter(pm-line); display: inline-block; inline-size: 2.5ch; margin-inline-end: var(--pm-space-4); color: var(--_dim); text-align: end; user-select: none; opacity: 0.7;
+    }
+    /* Token colours: the text colour of each role. They are measured against the canvas, and a well can be darker
+       than that (neumorphic presses code into the page), so each is drawn a step towards the text colour and keeps
+       4.5:1 there too. */
+    & :where(.t-c) { color: var(--_dim); font-style: italic; }
+    & :where(.t-k) { color: color-mix(in oklab, var(--pm-color-accent-text) 78%, var(--_fg)); }
+    & :where(.t-s) { color: color-mix(in oklab, var(--pm-color-success-text) 78%, var(--_fg)); }
+    & :where(.t-n, .t-f) { color: color-mix(in oklab, var(--pm-color-warning-text) 78%, var(--_fg)); }
+    & :where(.t-x) { color: color-mix(in oklab, var(--pm-color-info-text) 78%, var(--_fg)); }
+    & :where(.t-a) { color: color-mix(in oklab, var(--pm-color-secondary-text) 78%, var(--_fg)); }
+    & :where(.t-p) { color: var(--_dim); }
+    @media (forced-colors: active) { & :where([class^="t-"]) { color: inherit; } }
+  }
+
+  /* Code highlighted at build time by Shiki for two themes (`themes: { light, dark }, defaultColor: false`) carries
+     both colours as variables on each token: the one of the colour mode in use shows, with no script and no flash. */
+  :where(pm-code-block, .pm-code) :where(pre [style*="--shiki-light"], pre[style*="--shiki-light"]) {
+    color: var(--shiki-light); color: light-dark(var(--shiki-light), var(--shiki-dark, var(--shiki-light)));
+  }
+  /* Code highlighted at build time by Shiki's CSS-variables theme (createCssVariablesTheme, prefix `--shiki-`) names
+     each token by its role: the roles take the theme's colours, as the code block's own highlighting does, so the code
+     follows the palette, both colour modes and contrast, with no colours of its own. */
+  :where(pm-code-block, .pm-code) {
+    --shiki-foreground: var(--pm-color-fg);
+    --shiki-background: transparent;
+    --shiki-token-comment: var(--pm-color-fg-muted);
+    --shiki-token-punctuation: var(--pm-color-fg-muted);
+    --shiki-token-keyword: color-mix(in oklab, var(--pm-color-accent-text) 78%, var(--pm-color-fg));
+    --shiki-token-string: color-mix(in oklab, var(--pm-color-success-text) 78%, var(--pm-color-fg));
+    --shiki-token-string-expression: var(--shiki-token-string);
+    --shiki-token-constant: color-mix(in oklab, var(--pm-color-warning-text) 78%, var(--pm-color-fg));
+    --shiki-token-function: color-mix(in oklab, var(--pm-color-info-text) 78%, var(--pm-color-fg));
+    --shiki-token-parameter: color-mix(in oklab, var(--pm-color-secondary-text) 78%, var(--pm-color-fg));
+    --shiki-token-link: var(--pm-color-accent-text);
+  }
+}

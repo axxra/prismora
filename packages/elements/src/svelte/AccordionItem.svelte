@@ -9,6 +9,7 @@
     heading?: string;
     open?: boolean;
     disabled?: boolean;
+    transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
     surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
     radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -16,16 +17,28 @@
     motion?: 'none' | 'reduced' | 'full';
     elevation?: '0' | '1' | '2' | '3' | '4' | '5';
     onPmToggle?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-toggle'>>) => void;
+    onPmOpenStart?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-open-start'>>) => void;
+    onPmOpenEnd?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-open-end'>>) => void;
+    onPmCloseStart?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-close-start'>>) => void;
+    onPmCloseEnd?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-close-end'>>) => void;
     /** Snippet for the `heading` slot — Rich heading (text with a badge or an icon), instead of the `heading` attribute. */
     headingSlot?: Snippet;
     children?: Snippet;
     [key: string]: unknown;
   }
 
-  let {  children, onPmToggle, headingSlot, ...rest }: Props = $props();
+  let {  children, onPmToggle, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, headingSlot, ...rest }: Props = $props();
   const handlePmToggle = (e: Event) => { onPmToggle?.(e as CustomEvent); };
+  const handlePmOpenStart = (e: Event) => { onPmOpenStart?.(e as CustomEvent); };
+  const handlePmOpenEnd = (e: Event) => { onPmOpenEnd?.(e as CustomEvent); };
+  const handlePmCloseStart = (e: Event) => { onPmCloseStart?.(e as CustomEvent); };
+  const handlePmCloseEnd = (e: Event) => { onPmCloseEnd?.(e as CustomEvent); };
 </script>
 
 <pm-accordion-item {...rest}
   onpm-toggle={handlePmToggle}
+  onpm-open-start={handlePmOpenStart}
+  onpm-open-end={handlePmOpenEnd}
+  onpm-close-start={handlePmCloseStart}
+  onpm-close-end={handlePmCloseEnd}
 >{@render children?.()}{#if headingSlot}<div slot="heading" style="display: contents">{@render headingSlot()}</div>{/if}</pm-accordion-item>

@@ -1,4 +1,5 @@
-import { noFlashScript } from '@prismora/elements/theme';
+import { noFlashScript, scriptJson } from '@prismora/elements/theme';
+import { APPLE_KEYS_SCRIPT } from '@prismora/elements/utils';
 import { PAIRING_FONTS_HREF } from '#lib/generated/assets.ts';
 import { FIELD_KEY } from '#lib/hero/field.ts';
 import { pairingFontsLink } from '#lib/other-fonts.ts';
@@ -7,9 +8,6 @@ import { pairingFontsLink } from '#lib/other-fonts.ts';
  * The inline scripts src/hooks.ts writes into every page. They are the same on every page, so fyrqo.config.ts lists
  * their hashes in the Content Security Policy (Fyrqo hashes its own inline scripts and those in `app.head`).
  */
-
-/** JSON for a literal inside an inline <script>: `<`, `>` and the line separators escaped, so no value can end the script. */
-const scriptJson = (value: unknown) => JSON.stringify(value).replace(/[<>\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
 
 /** The pairings a page's markup shows (`data-font="…"`, the typography docs), as links its first paint waits for. */
 export function shownPairingLinks(html: string): string {
@@ -32,7 +30,8 @@ const stillField = `;try{if(localStorage.getItem('${FIELD_KEY}')==='still')docum
  * before the first paint, so the header is not drawn one way and then the other once the page has started.
  */
 const direction = `;try{if(localStorage.getItem('pm-site-dir')==='rtl')document.documentElement.dir='rtl'}catch(e){}`;
-const appleKeys = `;if(/Mac|iPhone|iPad/.test(navigator.platform))document.documentElement.dataset.apple=''`;
+// Prismora's: `data-apple` on <html>, which shows the ⌘ or the Ctrl of a shortcut written both ways (.pm-key-apple).
+const appleKeys = `;${APPLE_KEYS_SCRIPT}`;
 
 /** The no-flash script: the saved mode and theme (and the site's own: a stopped backdrop, the direction) apply before first paint. */
 export const NO_FLASH = `${noFlashScript}${stillField}${direction}${appleKeys}`;

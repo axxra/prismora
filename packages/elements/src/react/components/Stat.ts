@@ -21,8 +21,10 @@ export interface StatProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCh
   trend?: 'up' | 'down' | 'neutral';
   /** A decrease is good (e.g. error rate). */
   inverse?: boolean;
-  /** Size: sm, md or lg (md when not set). */
-  size?: 'sm' | 'md' | 'lg';
+  /** Size of the value: sm to xl, one step of the type scale each. */
+  size?: 'sm' | 'md' | 'lg' | 'xl';
+  /** `center`: label, value and footer centred (a headline figure). */
+  align?: 'start' | 'center';
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */

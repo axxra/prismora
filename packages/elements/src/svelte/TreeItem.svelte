@@ -25,16 +25,18 @@
     onPmToggle?: (event: CustomEvent<EventDetail<PmTreeItem, 'pm-toggle'>>) => void;
     /** Snippet for the `icon` slot — Icon before the label. */
     iconSlot?: Snippet;
-    /** Snippet for the `end` slot — Trailing content (count, badge, actions). */
+    /** Snippet for the `label` slot — The label as markup (in place of `label`'s text): an inline rename's input, a label with a badge. */
+    labelSlot?: Snippet;
+    /** Snippet for the `end` slot — Trailing content (count, badge, actions). An element marked `data-reveal` (an item's "more" button) shows while the row is hovered or the item or the element has focus, and always where there is no hover (touch). */
     end?: Snippet;
     children?: Snippet;
     [key: string]: unknown;
   }
 
-  let {  children, onPmToggle, iconSlot, end, ...rest }: Props = $props();
+  let {  children, onPmToggle, iconSlot, labelSlot, end, ...rest }: Props = $props();
   const handlePmToggle = (e: Event) => { onPmToggle?.(e as CustomEvent); };
 </script>
 
 <pm-tree-item {...rest}
   onpm-toggle={handlePmToggle}
->{@render children?.()}{#if iconSlot}<div slot="icon" style="display: contents">{@render iconSlot()}</div>{/if}{#if end}<div slot="end" style="display: contents">{@render end()}</div>{/if}</pm-tree-item>
+>{@render children?.()}{#if iconSlot}<div slot="icon" style="display: contents">{@render iconSlot()}</div>{/if}{#if labelSlot}<div slot="label" style="display: contents">{@render labelSlot()}</div>{/if}{#if end}<div slot="end" style="display: contents">{@render end()}</div>{/if}</pm-tree-item>

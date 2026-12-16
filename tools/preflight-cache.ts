@@ -14,6 +14,7 @@
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { CHROME_PATH } from './browser';
 import { findCli, knownOnMain } from './codeql';
 import type { Step } from './preflight';
 import { closure, pathTo, type Registry, type Trail } from './registry';
@@ -39,9 +40,9 @@ export interface Unit {
   node: string;
   kind: 'producer' | 'step' | 'suite' | 'group' | 'results';
   /** The browser of a suite or group. */
-  engine?: string;
+  engine?: string | undefined;
   /** The tag of a group. */
-  group?: string;
+  group?: string | undefined;
 }
 
 export interface RunRecord {
@@ -58,7 +59,7 @@ export interface RunRecord {
   /** What outside the repository was part of the hash. */
   env: { [key: string]: string };
   /** The hash of the results a group saved for its suite's lists. */
-  saved?: string;
+  saved?: string | undefined;
 }
 
 export interface Store { tree?: string; commit?: string; date?: string; units: { [id: string]: RunRecord } }
@@ -135,7 +136,7 @@ export function fontsHere(): { file?: string; why: string } {
 }
 
 /** Reads every outside input the units need, once per run. */
-export function environment(blobs: Map<string, string>, options: { engines: string[]; slow: number; base?: string; codeql: boolean }): Environment {
+export function environment(blobs: Map<string, string>, options: { engines: string[]; slow: number; base?: string | undefined; codeql: boolean }): Environment {
   const env: Environment = {};
   env.lockfile = blobs.get('bun.lock') ?? 'none';
   env.bun = Bun.version;
@@ -144,10 +145,10 @@ export function environment(blobs: Map<string, string>, options: { engines: stri
   env.os = `${process.platform} ${run(['uname', '-srm']).out} ${release}`.trim();
   env.scripts = SCRIPTS.map((s) => `${s} ${blobs.get(s) ?? 'none'}`).join(', ');
   const playwright = join(ROOT, 'node_modules/playwright-core/browsers.json');
-  const pinned = existsSync(playwright) ? (JSON.parse(readFileSync(playwright, 'utf8')) as { browsers: { name: string; revision: string; browserVersion?: string }[] }).browsers : [];
+  const pinned = existsSync(playwright) ? (JSON.parse(readFileSync(playwright, 'utf8')) as { browsers: { name: string; revision: string; browserVersion?: string | undefined }[] }).browsers : [];
   for (const engine of options.engines) {
     if (engine === 'chromium') {
-      const chrome = process.env.CHROME_PATH ?? '/usr/bin/google-chrome';
+      const chrome = CHROME_PATH;
       env['browser chromium'] = existsSync(chrome) ? `${chrome}: ${run([chrome, '--version']).out}` : `${chrome}: not installed`;
     } else {
       const b = pinned.find((p) => p.name === engine);

@@ -7,22 +7,26 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * Replace `ask` (in data.ts) with a request to your model.
  */
+import type { PmAiResponse } from '../../components/ai-response';
+import type { PmToggle } from '../../components/toggle-group';
+import type { PmList } from '../../components/list';
+import type { PmChat, PmChatMessage, PmComposer } from '../../components/chat';
 import { toast } from '../../toast';
 import { type AssistantData, ask } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
+import { closestTarget, refs } from '../../utils/dom';
+import { isRecord } from '../../utils/validate';
 
-type Bubble = HTMLElement & { streaming: boolean };
-type Answer = HTMLElement & { value: string; streaming: boolean };
 
 export function setup(root: HTMLElement, data: AssistantData): () => void {
   // The shell around the page: workspace switcher and command palette.
   const stopShell = setupShell(root);
   const off = new AbortController();
   const on = { signal: off.signal };
-  const ref = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
+  const ref = refs(root);
   const region = ref('region');
-  const thread = ref('thread');
-  const composer = ref<HTMLElement & { busy: boolean; focus(): void }>('composer');
+  const thread = ref<PmChat>('thread');
+  const composer = ref<PmComposer>('composer');
   /** Stops the answer that is streaming, if one is. */
   let stop: (() => void) | undefined;
 
@@ -51,8 +55,8 @@ export function setup(root: HTMLElement, data: AssistantData): () => void {
     if (!question || stop) return;
     region.dataset['state'] = 'ready';
     if (!again) thread.append(make('pm-chat-message', { from: 'me', name: 'You', textContent: question }));
-    const bubble = make('pm-chat-message', { from: 'them', name: 'Assistant', variant: 'plain', streaming: true }) as unknown as Bubble;
-    const body = make('pm-ai-response', { streaming: true }) as unknown as Answer;
+    const bubble: PmChatMessage = Object.assign(document.createElement('pm-chat-message'), { from: 'them', name: 'Assistant', variant: 'plain', streaming: true });
+    const body: PmAiResponse = Object.assign(document.createElement('pm-ai-response'), { streaming: true });
     bubble.append(body);
     thread.append(bubble);
     composer.busy = true;
@@ -67,27 +71,28 @@ export function setup(root: HTMLElement, data: AssistantData): () => void {
     }, again);
   };
 
-  composer.addEventListener('pm-send', (e) => say((e as CustomEvent<{ value: string }>).detail.value), on);
+  composer.addEventListener('pm-send', (e) => say(e.detail.value), on);
   composer.addEventListener('pm-stop', () => stop?.(), on);
-  ref('ideas').addEventListener('pm-select', (e) => say((e as CustomEvent<{ value: string }>).detail.value), on);
+  // Rows and answers fire these, and they bubble through the list and the thread, which declare no events of their own.
+  ref<PmList>('ideas').addEventListener('pm-select', (e) => { const value = e instanceof CustomEvent && isRecord(e.detail) && typeof e.detail['value'] === 'string' ? e.detail['value'] : undefined; if (value) say(value); }, on);
   // A follow-up question of an answer (or any other action in it) is the next message.
-  thread.addEventListener('pm-action', (e) => say((e as CustomEvent<{ text: string }>).detail.text), on);
+  thread.addEventListener('pm-action', (e) => { const text = e instanceof CustomEvent && isRecord(e.detail) && typeof e.detail['text'] === 'string' ? e.detail['text'] : undefined; if (text) say(text); }, on);
 
   /* ---- Feedback: one of the two, or none ---- */
   thread.addEventListener('pm-change', (e) => {
-    const toggle = (e.target as Element).closest<HTMLElement & { pressed: boolean }>('[data-feedback]');
+    const toggle = closestTarget<PmToggle>(e, '[data-feedback]');
     if (!toggle?.pressed) return;
-    const other = toggle.parentElement!.querySelector<HTMLElement & { pressed: boolean }>(`[data-feedback="${toggle.dataset['feedback'] === 'up' ? 'down' : 'up'}"]`);
+    const other = toggle.parentElement?.querySelector<PmToggle>(`[data-feedback="${toggle.dataset['feedback'] === 'up' ? 'down' : 'up'}"]`);
     if (other) other.pressed = false;
     toast({ title: 'Thanks for the feedback', id: 'feedback' });
   }, on);
 
   root.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('[data-action]');
+    const button = closestTarget<HTMLElement>(e, '[data-action]');
     const action = button?.dataset['action'];
-    if (action === 'suggest') say(button!.dataset['prompt'] ?? '');
-    if (action === 'retry' && !stop) {
-      const bubble = button!.closest<HTMLElement>('pm-chat-message')!;
+    if (action === 'suggest') say(button?.dataset['prompt'] ?? '');
+    const bubble = button?.closest('pm-chat-message');
+    if (action === 'retry' && !stop && bubble) {
       const prompt = bubble.dataset['prompt'] ?? '';
       bubble.remove();
       say(prompt, true);

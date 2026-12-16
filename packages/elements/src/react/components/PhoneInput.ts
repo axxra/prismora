@@ -8,6 +8,8 @@ import { createComponent } from '../create-component';
 
 /** Phone input: a country picker and a telephone field that give one international number. — `<pm-phone-input>` */
 export interface PhoneInputProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+  /** How its popup opens and closes: the `transition` attribute. */
+  transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** Selected country as a two-letter code, e.g. `GB`. Default: the region of the page's or the browser's language, else `US`. */
   country?: string;
   /** Offer only these countries, in this order: `countries="US,CA,MX"`. */

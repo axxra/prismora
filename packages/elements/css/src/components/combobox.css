@@ -7,8 +7,8 @@
     align-items: center;
     gap: var(--pm-space-1);
     min-block-size: var(--_h, var(--pm-control-height-md));
-    padding: 3px calc(var(--pm-control-height-md) - 4px) 3px var(--pm-space-1-5);
-    cursor: text;
+    /* Its text starts where an input's of its size does (--_px): the box's padding and the input's together. */
+    padding: calc(var(--pm-space-1) * 0.75) calc(2 * var(--_px, var(--pm-space-3)) + 1em - var(--pm-space-1-5)) calc(var(--pm-space-1) * 0.75) max(0px, calc(var(--_px, var(--pm-space-3)) - var(--pm-space-1-5)));
     & > :where(input) {
       flex: 1;
       min-inline-size: 6ch;
@@ -18,12 +18,10 @@
       background: transparent;
       color: inherit;
       font: inherit;
-      outline: none;
     }
     & > :where(.pm-tag) { --_h: 1.5rem; }
-    &:focus-within { outline: 2px solid var(--pm-color-ring); outline-offset: 0; --_border: var(--pm-color-ring); }
+    &:focus-within { --_border: var(--pm-color-ring); }
     &[data-invalid] { --_border: var(--pm-color-danger-border-strong); }
-    &[data-disabled] { opacity: 0.55; cursor: not-allowed; }
   }
   :where(.pm-combobox-icon) {
     position: absolute;
@@ -31,9 +29,11 @@
     inset-inline-end: 0;
     display: grid;
     place-items: center;
-    inline-size: var(--pm-control-height-md);
+    /* The arrow as a select's: the text's size, as far from the end as the text is from the start (--_px). */
+    inline-size: calc(2 * var(--_px, var(--pm-space-3)) + 1em);
     color: var(--pm-color-fg-muted);
     pointer-events: none;
+    & > :where(svg) { inline-size: 1em; block-size: 1em; }
   }
   :where(.pm-combobox-clear) { pointer-events: auto; }
 }

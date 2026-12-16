@@ -15,40 +15,40 @@ export type ColumnType = 'text' | 'number' | 'currency' | 'percent' | 'date' | '
 export interface TableColumn<R extends Row = Row> {
   key: string;
   label: string;
-  sortable?: boolean;
-  align?: 'start' | 'center' | 'end';
+  sortable?: boolean | undefined;
+  align?: 'start' | 'center' | 'end' | undefined;
   /** CSS width (e.g. "12rem"). */
-  width?: string;
+  width?: string | undefined;
   /** Formats values with Intl for the table's `locale` (numbers, dates and times never wrap; numbers align end). */
-  type?: ColumnType;
+  type?: ColumnType | undefined;
   /** `type: 'badge'`: tone per value, e.g. `{ "Paid": "success", "Overdue": "danger" }` (others are neutral). */
-  tones?: Record<string, Tone>;
+  tones?: Record<string, Tone> | undefined;
   /** ISO 4217 code for `type: 'currency'` (default USD). */
-  currency?: string;
+  currency?: string | undefined;
   /** Intl options merged into the type's formatter (JSON-friendly), e.g. `{ "maximumFractionDigits": 0 }` or `{ "dateStyle": "long" }`. */
-  formatOptions?: Intl.NumberFormatOptions & Intl.DateTimeFormatOptions;
+  formatOptions?: Intl.NumberFormatOptions & Intl.DateTimeFormatOptions | undefined;
   /** Text around the formatted value, e.g. prefix "~" or suffix " kg". */
-  prefix?: string;
-  suffix?: string;
+  prefix?: string | undefined;
+  suffix?: string | undefined;
   /** Custom display value (text is escaped). Runs instead of `type` formatting. */
-  format?: (value: unknown, row: R) => unknown;
+  format?: ((value: unknown, row: R) => unknown) | undefined;
   /** Custom sort value. */
-  sortValue?: (row: R) => unknown;
+  sortValue?: ((row: R) => unknown) | undefined;
   /** Cell content: text (escaped), a DOM node or a Lit template. Wins over templates and formatting. */
-  render?: (row: R) => unknown;
+  render?: ((row: R) => unknown) | undefined;
   /** Header content: text, a DOM node or a Lit template (default: `label`, which stays the accessible/CSV name). */
-  renderHeader?: (col: TableColumn<R>) => unknown;
+  renderHeader?: ((col: TableColumn<R>) => unknown) | undefined;
   /** Extra classes on the column's cells (string, or per row). */
   cellClass?: string | ((row: R) => string | undefined);
   /** Extra classes on the header cell. */
-  headerClass?: string;
+  headerClass?: string | undefined;
   /** Wrap long text (default: text wraps; numbers, dates, times and booleans don't). */
-  wrap?: boolean;
+  wrap?: boolean | undefined;
   /**
    * On narrow screens, where a row is a card: `'title'` shows the cell as the card's heading (no label, full width),
    * `'hide'` leaves it out. Default: a labelled line.
    */
-  stack?: 'title' | 'hide';
+  stack?: 'title' | 'hide' | undefined;
 }
 
 // One collator per locale given: building one is slow, and a sort compares thousands of times.
@@ -183,7 +183,7 @@ export const noWrap = <R extends Row>(c: TableColumn<R>) => c.wrap === false || 
 export const isNumeric = <R extends Row>(c: TableColumn<R>) => c.type === 'number' || c.type === 'currency' || c.type === 'percent' || c.type === 'bytes';
 export const alignOf = <R extends Row>(c: TableColumn<R>) => c.align ?? (isNumeric(c) ? 'end' : undefined);
 
-export const SORT_ICON = (dir?: SortDirection) => html`<svg viewBox="0 0 24 24" width="0.9em" height="0.9em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${
+export const SORT_ICON = (dir?: SortDirection) => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${
   dir === 'asc' ? html`<path d="M12 19V5M6 11l6-6 6 6"/>` : dir === 'desc' ? html`<path d="M12 5v14M6 13l6 6 6-6"/>` : html`<path d="M8 9l4-4 4 4M8 15l4 4 4-4"/>`}</svg>`;
 
 /** Accept JSON strings for array properties (attribute-style values passed as properties by some frameworks). */
@@ -210,6 +210,6 @@ export function watchTemplates(host: HTMLElement & { requestUpdate(): void }): M
 export function nameCustomHeaders(root: ParentNode) {
   for (const el of root.querySelectorAll<HTMLElement>('[data-custom-head]')) {
     const readable = /[\p{L}\p{N}]/u.test(el.textContent ?? '');
-    if (readable) el.removeAttribute('aria-label'); else el.setAttribute('aria-label', el.dataset.customHead!);
+    if (readable) el.removeAttribute('aria-label'); else el.setAttribute('aria-label', el.dataset['customHead']!);
   }
 }

@@ -11,6 +11,8 @@ import { join } from 'node:path';
 import { type Browser, type Page } from 'playwright-core';
 import { CATALOG } from '../packages/elements/src/catalog';
 import { serve, launch } from './serve';
+// The page's own reading of a demo's attributes: the controls are checked against what the page starts them from.
+import { demoAttrs } from '../apps/site/src/lib/api';
 
 // Starting a browser and the server can take more than the default 5 s on a busy CI machine.
 setDefaultTimeout(30_000);
@@ -44,14 +46,6 @@ const measure = (tag: string) => page.evaluate((t) => {
   const r = stage.getBoundingClientRect();
   return { own, stage: { w: Math.round(r.width), h: Math.round(r.height) }, text: (stage.textContent ?? '').trim().length + stage.querySelectorAll('*').length };
 }, tag);
-
-/** Attributes written on the demo's first opening tag. */
-function demoAttrs(demo: string, tag: string) {
-  const m = demo.match(new RegExp(`<${tag}((?:\\s+[\\w:-]+(?:=(?:"[^"]*"|'[^']*'))?)*)\\s*>`));
-  const out = new Map<string, string | true>();
-  for (const a of m?.[1]?.matchAll(/([\w:-]+)(?:=(?:"([^"]*)"|'([^']*)'))?/g) ?? []) out.set(a[1]!, a[2] ?? a[3] ?? true);
-  return out;
-}
 
 describe('every component page', () => {
   for (const entry of CATALOG.filter((e) => !e.childOf && chosen(e.tag))) {
@@ -87,7 +81,7 @@ describe('every component page', () => {
         }
         const kind = await ctl.evaluate((e) => (e as HTMLInputElement).type);
         if (kind === 'checkbox') {
-          expect(await ctl.isChecked(), `${tag}: "${name}" checkbox should match the demo`).toBe(attrs.has(name) && attrs.get(name) !== 'false');
+          expect(await ctl.isChecked(), `${tag}: "${name}" checkbox should match the demo`).toBe(name in attrs && attrs[name] !== false);
           await ctl.click();
           await page.waitForTimeout(120);
           const on = await ctl.isChecked();
@@ -95,7 +89,7 @@ describe('every component page', () => {
           await ctl.click();
           await page.waitForTimeout(120);
         } else if (kind === 'select-one') {
-          const v = attrs.get(name);
+          const v = attrs[name];
           if (typeof v === 'string') expect(await ctl.inputValue(), `${tag}: "${name}" select should match the demo`).toBe(v);
           const options = await ctl.locator('option').evaluateAll((o) => o.map((x) => (x as HTMLOptionElement).value).filter(Boolean));
           for (const o of options) {

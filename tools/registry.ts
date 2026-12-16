@@ -38,31 +38,31 @@ export const REGISTRY_FILE = 'tools/registry.json';
 
 export interface FileEntry {
   module: string;
-  imports?: string[];
-  lazy?: string[];
-  types?: string[];
-  reads?: string[];
+  imports?: string[] | undefined;
+  lazy?: string[] | undefined;
+  types?: string[] | undefined;
+  reads?: string[] | undefined;
   /** What its exports read, followed where the file is where a unit or a build starts (a route, a script). */
-  entryReads?: string[];
-  names?: string[];
+  entryReads?: string[] | undefined;
+  names?: string[] | undefined;
 }
 
-export interface ModuleEntry { package: string; area: string; tags?: string[]; files?: string[] }
+export interface ModuleEntry { package: string; area: string; tags?: string[] | undefined; files?: string[] }
 
 export interface UnitEntry {
   kind: 'producer' | 'step' | 'suite' | 'group' | 'results';
   /** The step's inputs (steps). */
-  inputs?: StepInputs;
+  inputs?: StepInputs | undefined;
   /** The suite of ci.yml (suites, groups). */
-  suite?: string;
+  suite?: string | undefined;
   /** The engines it runs in: chromium for the browser job, firefox and webkit for the engines job. */
-  engines?: string[];
+  engines?: string[] | undefined;
   /** Where its closure starts: the test file (a group: its suite's, and the files of a component's page). */
-  roots?: string[];
+  roots?: string[] | undefined;
   /** The elements a group exercises. */
-  covers?: string[];
+  covers?: string[] | undefined;
   /** Units whose results this one reads (the lists of a split suite read every group's). */
-  after?: string[];
+  after?: string[] | undefined;
 }
 
 export interface Registry {
@@ -106,7 +106,7 @@ function biomeGlob(pattern: string): RegExp {
 
 /** The files biome lints: biome.json's `files.includes`, its `!` patterns taken out. */
 export function biomeFiles(files: string[], root = ROOT): string[] {
-  const config = JSON.parse(readFileSync(join(root, 'biome.json'), 'utf8')) as { files?: { includes?: string[] } };
+  const config = JSON.parse(readFileSync(join(root, 'biome.json'), 'utf8')) as { files?: { includes?: string[] | undefined } };
   const patterns = config.files?.includes ?? ['**'];
   const keep = patterns.filter((p) => !p.startsWith('!')).map(biomeGlob);
   const drop = patterns.filter((p) => p.startsWith('!')).map((p) => biomeGlob(p.slice(1)));
@@ -120,7 +120,7 @@ interface Parsed {
   lazy: string[];
   types: string[];
   /** Strings that may name a file, with the top-level declaration they are in (none: the file's own code). */
-  strings: { text: string; in?: string }[];
+  strings: { text: string; in?: string | undefined }[];
   /** Top-level declarations and the other top-level names each one uses. */
   uses: Map<string, Set<string>>;
   /** Tags it draws: a JSX element `<pm-x>`, `<pm-x` in a string or template (Lit's `html`), or a string that is a tag. */
@@ -165,7 +165,10 @@ function parseScript(path: string, text: string, into = emptyParse(), withString
       const spec = literal(node.moduleSpecifier);
       if (spec !== undefined) {
         (node.isTypeOnly ? into.types : into.imports).push(spec);
-        if (!node.isTypeOnly) into.bindings.push({ spec, names: ['*'] });
+        // `export { a, b } from` passes on those names only; `export * from` all of them.
+        const clause = node.exportClause;
+        const names = clause && ts.isNamedExports(clause) ? clause.elements.filter((el) => !el.isTypeOnly).map((el) => (el.propertyName ?? el.name).text) : ['*'];
+        if (!node.isTypeOnly) into.bindings.push({ spec, names });
       }
       return;
     }
@@ -377,7 +380,7 @@ export function generate(root = ROOT, files = listFiles(root)): Registry {
   const fileSet = new Set(files);
   const artifacts = artifactsOf(files);
   // Packages: every package.json of the workspace, by name.
-  const rootJson = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { name: string; workspaces?: string[] };
+  const rootJson = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { name: string; workspaces?: string[] | undefined };
   const workspaceDirs = files.filter((f) => f.endsWith('/package.json') && (rootJson.workspaces ?? []).some((w) => new RegExp(`^${w.replaceAll('*', '[^/]+')}/package\\.json$`).test(f))).map((f) => posix.dirname(f));
   const packages = new Map<string, string>([[rootJson.name, '.']]);
   for (const dir of workspaceDirs) packages.set((JSON.parse(readFileSync(join(root, dir, 'package.json'), 'utf8')) as { name: string }).name, dir);

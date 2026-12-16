@@ -6,7 +6,10 @@
  * The document is touched only inside these functions, so the module can be imported on a server.
  */
 import { type UiNode, type UiType } from './catalog';
-import { type UiLimits, checkUi, isOpen, safeUrl } from './check';
+// Its tag's type (the HTMLElementTagNameMap entry), for an app that type-checks this module alone; nothing at run time.
+import type {} from '../components/code-block';
+import { isRecord } from '../utils/validate';
+import { type UiLimits, checkUi, isOpen, safeUrl, uiOf } from './check';
 import { type MdBlock, type MdInline, inlineText, parseInline, parseMarkdown } from './markdown';
 import { parsePartial } from './partial';
 
@@ -15,9 +18,9 @@ export interface UiActionDetail {
   /** The action's name, as the app declared it to the model (`reply` for a suggestion). */
   action: string;
   /** The data the model attached to the action. */
-  params?: Record<string, unknown>;
+  params?: Record<string, unknown> | undefined;
   /** A form's values by field name. */
-  values?: Record<string, unknown>;
+  values?: Record<string, unknown> | undefined;
   /** The text of the button or suggestion, or of the form's send button. */
   label: string;
   /** A sentence to send to the model as the next user message. */
@@ -26,28 +29,35 @@ export interface UiActionDetail {
 
 export interface UiRenderOptions extends UiLimits {
   /** Called with the tag of every custom element used, so it can be loaded (`pm-ai-response` imports it). */
-  need?: (tag: string) => void;
+  need?: ((tag: string) => void) | undefined;
   /** Heading level of a `#` heading in Markdown (default 3: an answer sits under the page's own headings). */
-  headingLevel?: number;
+  headingLevel?: number | undefined;
   /** Elements drawn before, by the JSON of their component: one that is unchanged is used again instead of rebuilt. */
-  reuse?: Map<string, HTMLElement>;
+  reuse?: Map<string, HTMLElement> | undefined;
   /** Filled with what this drawing built, to pass as `reuse` next time. */
-  built?: Map<string, HTMLElement>;
+  built?: Map<string, HTMLElement> | undefined;
   /** Problems found in the answer's components are added here. */
-  problems?: string[];
+  problems?: string[] | undefined;
 }
 
-type Attrs = Record<string, string | number | boolean | undefined | null>;
+type Attr = string | number | boolean | undefined | null;
+type Attrs = Record<string, Attr>;
+
+// A checked component's props have the kinds its catalogue entry declares (`checkUi`); these read them as such.
+const attr = (v: unknown): Attr => (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean' ? v : undefined);
+const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
+const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const records = (v: unknown) => list(v).filter(isRecord);
+/** The text fields of an item (a list row, a step, an option). */
+const texts = (r: Record<string, unknown>): Record<string, string | undefined> => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, str(v)]));
 type Kid = Node | string | undefined | null | false;
 
-interface Stored { action: string; params?: Record<string, unknown>; label: string }
+interface Stored { action: string; params?: Record<string, unknown> | undefined; label: string }
 const ACTIONS = new WeakMap<Element, Stored>();
 
 /** The built-in checks plus the page's own origin: an address of another site opens in a new tab. */
 const isExternal = (url: string) => /^https?:/i.test(url) && (typeof location === 'undefined' || !url.startsWith(`${location.origin}/`));
 
-/** The input of the `show_ui` tool is `{ ui: [...] }`; a block holds the components themselves. Both are accepted. */
-const unwrap = (value: unknown): unknown => (typeof value === 'object' && value !== null && !Array.isArray(value) && !('type' in value) && 'ui' in value ? (value as { ui: unknown }).ui : value);
 
 const LANGS: Record<string, string> = {
   js: 'js', jsx: 'js', ts: 'js', tsx: 'js', mjs: 'js', cjs: 'js', javascript: 'js', typescript: 'js',
@@ -107,7 +117,7 @@ class Renderer {
   code(text: string, lang = '', label?: string): HTMLElement {
     const name = lang.toLowerCase();
     const known = LANGS[name];
-    const el = this.h('pm-code-block', { language: known ?? (name ? 'text' : undefined), label: label ?? (known || !name ? undefined : lang) }) as HTMLElement & { code?: string };
+    const el = this.h('pm-code-block', { language: known ?? (name ? 'text' : undefined), label: label ?? (known || !name ? undefined : lang) });
     el.code = text;
     return el;
   }
@@ -122,7 +132,8 @@ class Renderer {
       case 'list': {
         const list = this.h(b.ordered ? 'ol' : 'ul', { start: b.ordered && b.start !== 1 ? b.start : undefined, class: b.items.some((i) => i.task !== undefined) ? 'pm-ai-tasks' : undefined });
         for (const item of b.items) {
-          const only = item.blocks.length === 1 && item.blocks[0]!.t === 'p' ? item.blocks[0] as MdBlock & { t: 'p' } : undefined;
+          const first = item.blocks[0];
+          const only = item.blocks.length === 1 && first?.t === 'p' ? first : undefined;
           const li = this.h('li', {}, item.task !== undefined && this.h('input', { type: 'checkbox', disabled: true, checked: item.task, 'aria-label': item.task ? 'Done' : 'To do' }));
           li.append(...(only ? this.inline(only.c) : item.blocks.map((x, n) => (n === 0 && x.t === 'p' ? this.h('span', {}, ...this.inline(x.c)) : this.block(x)))));
           list.append(li);
@@ -132,7 +143,7 @@ class Renderer {
       case 'quote': {
         if (!b.note) return this.h('blockquote', {}, ...b.blocks.map((x) => this.block(x)));
         const tone = { note: 'info', tip: 'success', important: 'accent', warning: 'warning', caution: 'danger' }[b.note];
-        return this.h('pm-alert', { tone, heading: b.note[0]!.toUpperCase() + b.note.slice(1) }, this.h('div', { class: 'pm-stack pm-gap-2' }, ...b.blocks.map((x) => this.block(x))));
+        return this.h('pm-alert', { tone, heading: b.note.charAt(0).toUpperCase() + b.note.slice(1) }, this.h('div', { class: 'pm-stack pm-gap-2' }, ...b.blocks.map((x) => this.block(x))));
       }
       case 'table': {
         const align = (n: number) => (b.align[n] && b.align[n] !== 'start' ? `pm-text-${b.align[n]}` : undefined);
@@ -151,7 +162,7 @@ class Renderer {
   uiBlock(json: string, open = false): HTMLElement {
     const box = this.h('div', { class: 'pm-ai-ui' });
     const parsed = parsePartial(json);
-    const check = checkUi(unwrap(parsed.value) ?? [], this.o);
+    const check = checkUi(uiOf(parsed.value) ?? [], this.o);
     box.append(...check.nodes.map((n) => this.node(n)));
     if (open) box.append(this.h('div', { class: 'pm-ai-pending', role: 'status' }, this.h('span', { class: 'pm-visually-hidden' }, 'Preparing')));
     else {
@@ -170,7 +181,7 @@ class Renderer {
   node(n: UiNode): HTMLElement {
     const key = isOpen(n) ? undefined : JSON.stringify(n);
     const kept = key ? this.o.reuse?.get(key) : undefined;
-    if (key && kept) { this.o.reuse!.delete(key); this.o.built?.set(key, kept); for (const el of [kept, ...kept.querySelectorAll('*')]) if (el.localName.startsWith('pm-')) this.o.need?.(el.localName); return kept; }
+    if (key && kept) { this.o.reuse?.delete(key); this.o.built?.set(key, kept); for (const el of [kept, ...kept.querySelectorAll('*')]) if (el.localName.startsWith('pm-')) this.o.need?.(el.localName); return kept; }
     const el = this.build(n);
     el.dataset['ui'] = n.type;
     if (key) this.o.built?.set(key, el);
@@ -178,88 +189,89 @@ class Renderer {
   }
 
   act(el: HTMLElement, action: unknown, params: unknown, label: string): HTMLElement {
-    if (typeof action === 'string' && action) ACTIONS.set(el, { action, ...(params ? { params: params as Record<string, unknown> } : {}), label });
+    if (typeof action === 'string' && action) ACTIONS.set(el, { action, ...(isRecord(params) ? { params } : {}), label });
     return el;
   }
 
   build(n: UiNode): HTMLElement {
     // The props were checked against the catalogue (`checkUi`): each has the kind its component declares.
-    const p = n as unknown as Record<string, any>;
-    const gap = { xs: 'pm-gap-1', sm: 'pm-gap-2', md: 'pm-gap-4', lg: 'pm-gap-6' }[p['gap'] as string] ?? '';
+    const p = (key: string) => attr(n[key]);
+    const gap = { xs: 'pm-gap-1', sm: 'pm-gap-2', md: 'pm-gap-4', lg: 'pm-gap-6' }[str(n['gap']) ?? ''] ?? '';
     const type: UiType = n.type;
     switch (type) {
       case 'stack': return this.h('div', { class: `pm-stack ${gap}`.trim() }, ...this.kids(n));
-      case 'row': return this.h('div', { class: `pm-cluster ${gap} ${{ center: 'pm-justify-center', end: 'pm-justify-end', between: 'pm-justify-between' }[p['align'] as string] ?? ''}`.replace(/\s+/g, ' ').trim() }, ...this.kids(n));
-      case 'grid': return this.h('div', { class: 'pm-grid', 'data-fit': true, 'data-min': p['min'] === 'md' ? undefined : p['min'] }, ...this.kids(n));
-      case 'card': return this.h('pm-card', { heading: p['heading'], description: p['description'] }, this.h('div', { class: 'pm-stack' }, ...this.kids(n)));
+      case 'row': return this.h('div', { class: `pm-cluster ${gap} ${{ center: 'pm-justify-center', end: 'pm-justify-end', between: 'pm-justify-between' }[str(n['align']) ?? ''] ?? ''}`.replace(/\s+/g, ' ').trim() }, ...this.kids(n));
+      case 'grid': return this.h('div', { class: 'pm-grid', 'data-fit': true, 'data-min': p('min') === 'md' ? undefined : p('min') }, ...this.kids(n));
+      case 'card': return this.h('pm-card', { heading: p('heading'), description: p('description') }, this.h('div', { class: 'pm-stack' }, ...this.kids(n)));
       case 'tabs': {
         const tabs = (n.children ?? []).filter((k): k is UiNode => typeof k !== 'string' && k.type === 'tab');
-        return this.h('pm-tabs', { label: p['label'] }, ...tabs.map((t) => this.h('pm-tab', {}, String(t['label']))), ...tabs.map((t) => this.h('pm-tab-panel', { 'data-ui': 'tab' }, this.h('div', { class: 'pm-stack' }, ...this.kids(t)))));
+        return this.h('pm-tabs', { label: p('label') }, ...tabs.map((t) => this.h('pm-tab', {}, String(t['label']))), ...tabs.map((t) => this.h('pm-tab-panel', { 'data-ui': 'tab' }, this.h('div', { class: 'pm-stack' }, ...this.kids(t)))));
       }
       case 'tab': return this.h('div', { class: 'pm-stack' }, ...this.kids(n));
-      case 'accordion': return this.h('pm-accordion', { single: p['single'] }, ...this.kids(n));
-      case 'section': return this.h('pm-accordion-item', { heading: p['heading'], open: p['open'] }, this.h('div', { class: 'pm-stack' }, ...this.kids(n)));
+      case 'accordion': return this.h('pm-accordion', { single: p('single') }, ...this.kids(n));
+      case 'section': return this.h('pm-accordion-item', { heading: p('heading'), open: p('open') }, this.h('div', { class: 'pm-stack' }, ...this.kids(n)));
       case 'divider': return this.h('pm-divider');
 
       case 'heading': {
-        const level = Math.min(4, Math.max(2, Number(p['level']) || 2));
-        return this.h(`h${level + 1}`, { class: `pm-heading ${level === 2 ? 'pm-text-lg' : level === 3 ? 'pm-text-md' : 'pm-text-sm'}` }, String(p['text']));
+        const level = Math.min(4, Math.max(2, Number(p('level')) || 2));
+        return this.h(`h${level + 1}`, { class: `pm-heading ${level === 2 ? 'pm-text-lg' : level === 3 ? 'pm-text-md' : 'pm-text-sm'}` }, String(p('text')));
       }
-      case 'text': return this.h('p', { class: `${{ sm: 'pm-text-sm', lg: 'pm-text-lg' }[p['size'] as string] ?? ''} ${p['muted'] ? 'pm-muted' : ''}`.trim() || undefined }, ...this.text(String(p['text'])));
-      case 'markdown': return this.h('div', { class: 'pm-prose', 'data-size': 'sm' }, ...this.markdown(String(p['text'])));
-      case 'badge': return this.h('pm-badge', { tone: p['tone'], variant: p['variant'] }, String(p['text']));
-      case 'status': return this.h('pm-status', { tone: p['tone'], pulse: p['pulse'] }, String(p['text']));
-      case 'alert': return this.h('pm-alert', { tone: p['tone'], heading: p['heading'] }, this.h('div', { class: 'pm-stack pm-gap-2' }, p['text'] && this.h('p', {}, ...this.text(String(p['text']))), ...this.kids(n)));
-      case 'code': return this.code(String(p['code']), p['language'], p['label']);
+      case 'text': return this.h('p', { class: `${{ sm: 'pm-text-sm', lg: 'pm-text-lg' }[str(n['size']) ?? ''] ?? ''} ${p('muted') ? 'pm-muted' : ''}`.trim() || undefined }, ...this.text(String(p('text'))));
+      case 'markdown': return this.h('div', { class: 'pm-prose', 'data-size': 'sm' }, ...this.markdown(String(p('text'))));
+      case 'badge': return this.h('pm-badge', { tone: p('tone'), variant: p('variant') }, String(p('text')));
+      case 'status': return this.h('pm-status', { tone: p('tone'), pulse: p('pulse') }, String(p('text')));
+      case 'alert': return this.h('pm-alert', { tone: p('tone'), heading: p('heading') }, this.h('div', { class: 'pm-stack pm-gap-2' }, p('text') ? this.h('p', {}, ...this.text(String(p('text')))) : undefined, ...this.kids(n)));
+      case 'code': return this.code(String(p('code')), str(n['language']), str(n['label']));
 
-      case 'stat': return this.h('pm-stat', { label: p['label'], value: p['value'], delta: p['delta'], trend: p['trend'], description: p['description'], icon: p['icon'] });
-      case 'table': return Object.assign(this.h('pm-table', { label: p['label'], striped: p['striped'] }), { columns: p['columns'], rows: p['rows'] });
-      case 'chart': return Object.assign(this.h('pm-chart', { type: p['kind'], label: p['label'], stacked: p['stacked'], min: p['min'], max: p['max'], height: p['height'], 'value-prefix': p['valuePrefix'], 'value-suffix': p['valueSuffix'] }),
-        { labels: p['labels'], ...(p['series'] ? { series: p['series'] } : {}), ...(p['values'] ? { values: p['values'] } : {}) });
-      case 'progress': return this.h('pm-progress', { label: p['label'], value: p['value'], max: p['max'], 'show-value': p['showValue'], variant: p['variant'] });
-      case 'rating': return this.h('pm-rating', { label: p['label'], value: p['value'], max: p['max'], name: p['name'], readonly: !p['name'] });
-      case 'details': return this.h('pm-description-list', { layout: p['layout'], columns: p['columns'], divided: true },
-        ...(p['items'] as { label: string; value: string }[]).map((i) => this.h('pm-description-item', { label: i.label }, ...this.text(i.value))));
-      case 'list': return this.h('pm-list', { label: p['label'], divided: p['divided'] }, ...(p['items'] as Record<string, string | undefined>[]).map((i) => {
+      case 'stat': return this.h('pm-stat', { label: p('label'), value: p('value'), delta: p('delta'), trend: p('trend'), description: p('description'), icon: p('icon') });
+      case 'table': return Object.assign(this.h('pm-table', { label: p('label'), striped: p('striped') }), { columns: n['columns'], rows: n['rows'] });
+      case 'chart': return Object.assign(this.h('pm-chart', { type: p('kind'), label: p('label'), stacked: p('stacked'), min: p('min'), max: p('max'), height: p('height'), 'value-prefix': p('valuePrefix'), 'value-suffix': p('valueSuffix') }),
+        { labels: n['labels'], ...(n['series'] ? { series: n['series'] } : {}), ...(n['values'] ? { values: n['values'] } : {}) });
+      case 'progress': return this.h('pm-progress', { label: p('label'), value: p('value'), max: p('max'), 'show-value': p('showValue'), variant: p('variant') });
+      case 'rating': return this.h('pm-rating', { label: p('label'), value: p('value'), max: p('max'), name: p('name'), readonly: !p('name') });
+      case 'details': return this.h('pm-description-list', { layout: p('layout'), columns: p('columns'), divided: true },
+        ...records(n['items']).map((i) => this.h('pm-description-item', { label: str(i['label']) }, ...this.text(str(i['value']) ?? ''))));
+      case 'list': return this.h('pm-list', { label: p('label'), divided: p('divided') }, ...records(n['items']).map((r) => {
+        const i = texts(r);
         const href = this.url(i['href']);
         const item = this.h('pm-list-item', { heading: i['heading'], description: i['description'], 'icon-start': i['icon'], href, interactive: !href && !!i['action'] },
           i['end'] && this.h('span', { slot: 'end', class: 'pm-text-sm pm-muted' }, i['end']));
-        return this.act(item, href ? undefined : i['action'], i['params'], i['heading']!);
+        return this.act(item, href ? undefined : r['action'], r['params'], i['heading'] ?? '');
       }));
       case 'steps': {
-        const items = p['items'] as Record<string, string | undefined>[];
-        return this.h('pm-steps', { current: p['current'], orientation: p['orientation'], label: p['label'] ?? 'Steps' }, ...items.map((i) => this.h('pm-step', { label: i['label'], description: i['description'], status: i['status'] })));
+        const items = records(n['items']).map(texts);
+        return this.h('pm-steps', { current: p('current'), orientation: p('orientation'), label: p('label') ?? 'Steps' }, ...items.map((i) => this.h('pm-step', { label: i['label'], description: i['description'], status: i['status'] })));
       }
-      case 'timeline': return this.h('pm-timeline', { label: p['label'] }, ...(p['items'] as Record<string, string | undefined>[]).map((i) =>
+      case 'timeline': return this.h('pm-timeline', { label: p('label') }, ...records(n['items']).map(texts).map((i) =>
         this.h('pm-timeline-item', { heading: i['heading'], time: i['time'], icon: i['icon'] }, ...(i['text'] ? this.text(i['text']) : []))));
-      case 'image': return this.h('figure', { class: 'pm-ai-figure' }, this.h('pm-image', { src: p['src'], alt: p['alt'], ratio: p['ratio'] }), p['caption'] && this.h('figcaption', {}, String(p['caption'])));
-      case 'avatar': return this.h('pm-avatar', { name: p['name'], src: p['src'], size: p['size'] });
-      case 'result': return this.h('pm-result', { status: p['status'], heading: p['heading'], description: p['description'], 'heading-level': 3 }, ...this.kids(n));
+      case 'image': return this.h('figure', { class: 'pm-ai-figure' }, this.h('pm-image', { src: p('src'), alt: p('alt'), ratio: p('ratio') }), p('caption') ? this.h('figcaption', {}, String(p('caption'))) : undefined);
+      case 'avatar': return this.h('pm-avatar', { name: p('name'), src: p('src'), size: p('size') });
+      case 'result': return this.h('pm-result', { status: p('status'), heading: p('heading'), description: p('description'), 'heading-level': 3 }, ...this.kids(n));
 
       case 'button': {
-        const href = this.url(p['href']);
-        const button = this.h('pm-button', { variant: p['variant'], tone: p['tone'], size: p['size'], 'icon-start': p['icon'], href, target: href && isExternal(href) ? '_blank' : undefined }, String(p['label']));
-        return this.act(button, href ? undefined : p['action'], p['params'], String(p['label']));
+        const href = this.url(p('href'));
+        const button = this.h('pm-button', { variant: p('variant'), tone: p('tone'), size: p('size'), 'icon-start': p('icon'), href, target: href && isExternal(href) ? '_blank' : undefined }, String(p('label')));
+        return this.act(button, href ? undefined : n['action'], n['params'], String(p('label')));
       }
       case 'suggestions': return this.h('div', { class: 'pm-cluster pm-gap-2', role: 'group', 'aria-label': 'Suggested replies' },
-        ...(p['items'] as string[]).map((s) => this.act(this.h('pm-button', { variant: 'outline', tone: 'neutral', size: 'sm' }, s), 'reply', undefined, s)));
+        ...list(n['items']).filter((s): s is string => typeof s === 'string').map((s) => this.act(this.h('pm-button', { variant: 'outline', tone: 'neutral', size: 'sm' }, s), 'reply', undefined, s)));
 
       case 'form': {
-        const label = String(p['submit'] ?? 'Send');
+        const label = String(p('submit') ?? 'Send');
         const form = this.h('form', { class: 'pm-stack' }, ...this.kids(n), this.h('div', { class: 'pm-cluster' }, this.h('pm-button', { type: 'submit' }, label)));
-        return this.act(form, p['action'], p['params'], label);
+        return this.act(form, n['action'], n['params'], label);
       }
-      case 'input': return this.h('pm-input', { ...this.field(p), type: p['kind'], placeholder: p['placeholder'], value: p['value'] });
-      case 'textarea': return this.h('pm-textarea', { ...this.field(p), placeholder: p['placeholder'], value: p['value'], rows: p['rows'] });
-      case 'select': return Object.assign(this.h('pm-select', { ...this.field(p), placeholder: p['placeholder'], value: p['value'] }), { options: p['options'] });
-      case 'choice': return this.h('pm-radio-group', { ...this.field(p), value: p['value'], variant: p['layout'] },
-        ...(p['options'] as { value: string; label?: string; description?: string }[]).map((o) => this.h('pm-radio', { value: o.value, description: o.description }, o.label ?? o.value)));
-      case 'checkbox': case 'switch': return this.h(`pm-${type}`, { name: p['name'], label: p['label'], hint: p['hint'], checked: p['checked'] });
-      case 'slider': return this.h('pm-slider', { ...this.field(p), min: p['min'], max: p['max'], step: p['step'], value: p['value'], unit: p['unit'], 'show-value': true });
-      case 'date': return this.h('pm-date-picker', { ...this.field(p), value: p['value'], min: p['min'], max: p['max'], range: p['range'] });
+      case 'input': return this.h('pm-input', { ...this.field(n), type: p('kind'), placeholder: p('placeholder'), value: p('value') });
+      case 'textarea': return this.h('pm-textarea', { ...this.field(n), placeholder: p('placeholder'), value: p('value'), rows: p('rows') });
+      case 'select': return Object.assign(this.h('pm-select', { ...this.field(n), placeholder: p('placeholder'), value: p('value') }), { options: n['options'] });
+      case 'choice': return this.h('pm-radio-group', { ...this.field(n), value: p('value'), variant: p('layout') },
+        ...records(n['options']).map(texts).map((o) => this.h('pm-radio', { value: o['value'], description: o['description'] }, o['label'] ?? o['value'])));
+      case 'checkbox': case 'switch': return this.h(`pm-${type}`, { name: p('name'), label: p('label'), hint: p('hint'), checked: p('checked') });
+      case 'slider': return this.h('pm-slider', { ...this.field(n), min: p('min'), max: p('max'), step: p('step'), value: p('value'), unit: p('unit'), 'show-value': true });
+      case 'date': return this.h('pm-date-picker', { ...this.field(n), value: p('value'), min: p('min'), max: p('max'), range: p('range') });
     }
   }
-  field(p: Record<string, unknown>): Attrs { return { name: p['name'] as string, label: p['label'] as string, hint: p['hint'] as string | undefined, required: p['required'] as boolean | undefined }; }
+  field(n: UiNode): Attrs { return { name: str(n['name']), label: str(n['label']), hint: str(n['hint']), required: n['required'] === true }; }
 }
 
 /** Markdown (with ```ui blocks) as elements. */
@@ -277,7 +289,7 @@ export const renderBlock = (block: MdBlock, options: UiRenderOptions = {}): Node
  * The input is checked first; what is not in the catalogue is left out and listed in `options.problems`.
  */
 export function renderUi(ui: unknown, options: UiRenderOptions = {}): DocumentFragment {
-  const check = checkUi(unwrap(ui) ?? [], options);
+  const check = checkUi(uiOf(ui) ?? [], options);
   options.problems?.push(...check.problems);
   const renderer = new Renderer(options);
   const out = document.createDocumentFragment();
@@ -312,13 +324,13 @@ export function watchActions(root: HTMLElement, report: (detail: UiActionDetail,
       values[name] = Object.hasOwn(values, name) ? [values[name], value].flat() : value;
     }
     // A box that is not ticked is not in the form's data: say "false" instead of saying nothing. Numbers stay numbers.
-    for (const box of form.querySelectorAll<HTMLElement & { checked?: boolean }>('pm-checkbox[name], pm-switch[name]')) values[box.getAttribute('name')!] = !!box.checked;
+    for (const box of form.querySelectorAll('pm-checkbox[name], pm-switch[name]')) values[box.getAttribute('name') ?? ''] = 'checked' in box && box.checked === true;
     for (const el of form.querySelectorAll<HTMLElement>('pm-slider[name], pm-rating[name], pm-input[type="number"][name]')) {
-      const name = el.getAttribute('name')!;
+      const name = el.getAttribute('name') ?? '';
       if (typeof values[name] === 'string' && values[name] !== '' && Number.isFinite(Number(values[name]))) values[name] = Number(values[name]);
     }
     // In the order of the form, whatever kind of field reported the value.
-    const order = [...form.querySelectorAll('[name]')].map((el) => el.getAttribute('name')!);
+    const order = [...form.querySelectorAll('[name]')].map((el) => el.getAttribute('name') ?? '');
     const sorted = Object.fromEntries(Object.entries(values).sort(([a], [b]) => order.indexOf(a) - order.indexOf(b)));
     const lines = Object.entries(sorted).map(([name, value]) => `${name}: ${Array.isArray(value) ? value.join(', ') : String(value)}`);
     report({ action: stored.action, ...(stored.params ? { params: stored.params } : {}), values: sorted, label: stored.label, text: [stored.label, ...lines].join('\n') }, form);

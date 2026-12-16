@@ -1,7 +1,11 @@
 /** The helpers that need no browser: formatters, list helpers, rate limiters and CSV. */
 import { describe, expect, test } from 'bun:test';
-import { chunk, fuzzyFilter, fuzzyScore, groupBy, sortBy, sumBy, uniqueBy } from '../src/utils/collection';
+import { CODE_VARIANTS_KEY, CODE_VARIANTS_STYLE, codeVariantCss, codeVariantScript } from '../src/utils/code-variants';
+import { chunk, fuzzyFilter, fuzzyScore, groupBy, optionOf, sortBy, sumBy, uniqueBy } from '../src/utils/collection';
 import { toCsv } from '../src/utils/download';
+import { isCardNumber, isKey, isOneOf, isRecord } from '../src/utils/validate';
+import { formatRelative as elementRelative } from '../src/components/relative-time';
+import { camelCase, componentName, eventProp, kebabCase, pascalCase } from '../src/utils/names';
 import { formatBytes, formatCompact, formatCurrency, formatDate, formatDuration, formatList, formatNumber, formatPercent, formatRelative, initials, pluralize } from '../src/utils/format';
 import { persisted } from '../src/utils/storage';
 import { debounce, sleep, throttle } from '../src/utils/timing';
@@ -27,11 +31,21 @@ describe('format', () => {
   test('dates, relative time and lists; a bad date is empty text, not "Invalid Date"', () => {
     expect(formatDate('2026-12-04T10:00:00Z', 'medium', 'en-US')).toBe('Dec 4, 2026');
     expect(formatDate('nope')).toBe('');
+    // A date-only ISO string is that day wherever the reader is, with the time zone it was written in.
+    expect(formatDate('2026-12-04', 'medium', 'en-US', false, { timeZone: 'UTC' })).toBe('Dec 4, 2026');
+    expect(formatDate('2026-12-04T10:00:00Z', 'medium', 'en-US', true, { timeZone: 'UTC' })).toBe('Dec 4, 2026, 10:00 AM');
     const now = new Date('2026-12-04T12:00:00Z');
     expect(formatRelative('2026-12-04T11:57:00Z', now, 'en-US')).toBe('3 minutes ago');
     expect(formatRelative('2026-12-06T12:00:00Z', now, 'en-US')).toBe('in 2 days');
     expect(formatRelative('2026-12-03T12:00:00Z', now, 'en-US')).toBe('yesterday');
     expect(formatRelative('nope', now)).toBe('');
+    expect(formatRelative('2026-12-03T12:00:00Z', now, 'en-US', 'always')).toBe('1 day ago');
+  });
+  test("the element module's formatRelative (locale second) is the same one, and an invalid date is empty text there too", () => {
+    const now = new Date('2026-12-04T12:00:00Z').getTime();
+    expect(elementRelative(new Date('2026-12-03T12:00:00Z'), 'en-US', now)).toBe(formatRelative('2026-12-03T12:00:00Z', now, 'en-US'));
+    expect(elementRelative(new Date('2026-12-03T12:00:00Z'), 'en-US', now, 'always')).toBe('1 day ago');
+    expect(elementRelative(new Date('nope'), 'en-US', now)).toBe('');
     expect(formatList(['Ada', 'Grace', 'Linus'], 'conjunction', 'en-US')).toBe('Ada, Grace, and Linus');
     expect(formatList(['card', 'bank'], 'disjunction', 'en-US')).toBe('card or bank');
   });
@@ -135,4 +149,68 @@ describe('csv and storage', () => {
     expect(all.breakpoint()).toBe('desktop');
     expect(all.downloadFile('a.txt', 'x')).toBe(false);
   });
+});
+
+describe('code variants', () => {
+  /** Runs the head script against a stand-in storage and document; returns the stylesheet it wrote. */
+  const run = (saved: string | null) => {
+    const styles: { id: string; textContent: string }[] = [];
+    const scope = {
+      localStorage: { getItem: (key: string) => (key === CODE_VARIANTS_KEY ? saved : null) },
+      document: { createElement: () => ({ id: '', textContent: '' }), head: { appendChild: (el: { id: string; textContent: string }) => styles.push(el) } },
+    };
+    new Function('localStorage', 'document', codeVariantScript)(scope.localStorage, scope.document);
+    return styles;
+  };
+
+  test('the head script writes the same rules as codeVariantCss, for the saved choices only', () => {
+    const choices = { 'code-lang': 'JSX', pm: 'pnpm' };
+    const [style, more] = run(JSON.stringify(choices));
+    expect(more).toBeUndefined();
+    expect(style!.id).toBe(CODE_VARIANTS_STYLE);
+    expect(style!.textContent).toBe(codeVariantCss(choices));
+    expect(style!.textContent).toContain('pm-code-block[sync="code-lang"]:not(:defined):has(>pre[data-variant="JSX"])>pre[data-variant="JSX"]{display:block}');
+  });
+
+  test('nothing saved, broken storage or names that could leave a selector write nothing', () => {
+    expect(run(null)).toEqual([]);
+    expect(run('not json')).toEqual([]);
+    expect(run(JSON.stringify({ 'a"b': 'x', lang: 'J"]{}*{color:red' }))).toEqual([]);
+    expect(codeVariantCss({ 'a"b': 'x', lang: 'J"]{}' })).toBe('');
+  });
+});
+
+test('isCardNumber: the Luhn check digit, 13 to 19 digits, spaces and dashes allowed between them', () => {
+  expect(isCardNumber('4242 4242 4242 4242')).toBe(true);
+  expect(isCardNumber('4242-4242-4242-4242')).toBe(true);
+  expect(isCardNumber('4242424242424241')).toBe(false);
+  expect(isCardNumber('424242424242')).toBe(false);
+  expect(isCardNumber('4242 4242 4242 424a')).toBe(false);
+  expect(isCardNumber('')).toBe(false);
+});
+
+test('isRecord: objects with keys, never null, a list or a primitive', () => {
+  expect([{}, { a: 1 }, Object.create(null)].map(isRecord)).toEqual([true, true, true]);
+  expect([null, undefined, [], [1], 'x', 1, true].map(isRecord)).toEqual([false, false, false, false, false, false, false]);
+});
+
+test('optionOf: the option of a value, else the fallback, else the first; no options throws', () => {
+  const sizes = [{ value: 's' }, { value: 'm' }, { value: 'l' }];
+  expect([optionOf(sizes, 'l'), optionOf(sizes, ''), optionOf(sizes, undefined, 1), optionOf(sizes, 'x', 9)].map((o) => o.value)).toEqual(['l', 's', 'm', 's']);
+  expect(() => optionOf([], 'a')).toThrow('no options');
+});
+
+test('isKey and isOneOf: own keys and listed values only', () => {
+  const periods = { '7d': 1, '30d': 2 };
+  expect(['7d', '30d', '1y', 'toString', 'constructor', undefined, 7].map((k) => isKey(periods, k))).toEqual([true, true, false, false, false, false, false]);
+  expect(['day', 'week', 'Day', '', undefined].map((v) => isOneOf(['day', 'week'], v))).toEqual([true, true, false, false, false]);
+});
+
+test('names: one spelling rule for attributes, properties, components and wrapper events', () => {
+  expect([camelCase('icon-start'), camelCase('grid-2x2'), camelCase('label')]).toEqual(['iconStart', 'grid2x2', 'label']);
+  expect([kebabCase('iconStart'), kebabCase('ButtonGroup'), kebabCase('label')]).toEqual(['icon-start', 'button-group', 'label']);
+  expect([pascalCase('button-group'), pascalCase('order-detail'), pascalCase('x')]).toEqual(['ButtonGroup', 'OrderDetail', 'X']);
+  expect([componentName('pm-button-group'), eventProp('pm-change'), eventProp('pm-before-close')]).toEqual(['ButtonGroup', 'onPmChange', 'onPmBeforeClose']);
+  // Back and forth: every attribute of every element is the kebab-case of its camelCase.
+  for (const name of ['icon-start', 'count-label', 'max-lines', 'heading-level']) expect(kebabCase(camelCase(name))).toBe(name);
 });

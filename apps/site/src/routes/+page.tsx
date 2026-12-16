@@ -38,7 +38,7 @@ export const loader = () => ({
   components: top.length,
   byCategory: CATEGORIES.map((c) => ({ c: c as string, items: top.filter((e) => e.category === c).map((e) => e.tag) })),
   icons: ICON_NAMES.length,
-  showcase: SHOWCASE_ICONS.map((name) => ({ name, svg: icon(iconByName(name), { label: name, size: 22 }) })),
+  showcase: SHOWCASE_ICONS.map((name) => ({ name, svg: icon(iconByName(name), { label: name }) })),
 });
 
 type PageData = ReturnType<typeof loader>
@@ -127,9 +127,9 @@ import { check } from '@prismora/icons';`} />
 <thead><tr><th scope="col">You import</th><th class="pm-text-end" scope="col">Shipped (gzip)</th></tr></thead>
 <tbody><tr><td><code>@prismora/elements/button</code></td><td>≈ 11 KB</td></tr>
 <tr><td><code>Button</code>{' '}from{' '}<code>@prismora/elements/react</code></td><td>≈ 12 KB</td></tr>
-<tr><td><code>toast</code></td><td>≈ 4 KB</td></tr>
+<tr><td><code>toast</code></td><td>≈ 7 KB</td></tr>
 <tr><td>one icon</td><td>&lt; 1 KB</td></tr>
-<tr><td><code>foundation.css</code></td><td>≈ 13 KB</td></tr></tbody></table></div></section>
+<tr><td><code>foundation.css</code></td><td>≈ 16 KB</td></tr></tbody></table></div></section>
 <section class="pm-container pm-stack home-section s-root-page"><div class="pm-cluster pm-justify-between pm-items-end"><div class="pm-stack section-head"><span class="pm-eyebrow">{props.data.icons}{' '}icons</span>
 <h2>Icons that match the system</h2>
 <p class="pm-muted pm-measure">One stroke style on a 24px grid. They inherit colour and size from text, and each is a separate export.</p></div>
@@ -145,7 +145,7 @@ import { check } from '@prismora/icons';`} />
 <section class="pm-container pm-stack home-section s-root-page"><div class="pm-stack section-head"><span class="pm-eyebrow">Questions</span>
 <h2>Good to know</h2></div>
 <div class="pm-grid faq" data-fit>{each(FAQ, (f) => (<><details class="pm-details"><summary>{f.q}</summary><p class="pm-muted" innerHTML={f.a.replace(/`([^`]+)`/g, '<code>$1</code>')} /></details></>))}</div></section>
-<section class="pm-container home-section s-root-page"><div class="pm-card cta" data-surface="gradient"><PrismField origin="center" intensity={0.7} />
+<section class="pm-container home-section s-root-page"><div class="pm-cta"><PrismField origin="center" intensity={0.7} />
 <h2>Pick a colour. Ship a product.</h2>
 <p class="pm-muted">Generate your theme in the browser, or set up a project in one command.</p>
 <div class="pm-cluster pm-justify-center"><a class="pm-button" data-size="lg" href="/generator">Open the theme generator</a>{' '}

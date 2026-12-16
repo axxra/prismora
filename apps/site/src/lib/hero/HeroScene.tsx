@@ -58,7 +58,7 @@ export function HeroScene() {
 <path d={EDGES} stroke="#fff" stroke-opacity=".6" stroke-width=".5" stroke-linecap="round"></path></g>{' '}
 <path class="spark" d={SPARK} fill="var(--pm-color-warning-solid)"></path></svg></svg>
 {/* Floating UI: Prismora's own pieces (glass cards, a button, a switch, a badge, swatches), recoloured by the theme. */}
-<div class="pm-card chip c1" data-surface="glass" data-size="sm"><span class="pm-cluster"><span class="pm-color-swatch dot" style={{ "--_c": cur.value.seed }}></span><code class="pm-text-xs">seed{' '}{cur.value.seed}</code></span></div>
+<div class="pm-card chip c1" data-surface="glass" data-size="sm"><span class="pm-cluster"><span class="pm-color-swatch dot" style={{ "--_c": cur.value.seed }}></span><span class="pm-text-xs"><code>seed{' '}{cur.value.seed}</code></span></span></div>
 <div class="chip c2"><span class="pm-button" data-size="sm">Get started</span></div>
 <div class="pm-card chip c3" data-surface="glass" data-size="sm"><label class="pm-cluster"><input class="pm-switch" type="checkbox" role="switch" checked={i.value % 2 === 0} tabindex={-1} /><span class="pm-text-sm">Dark mode</span></label></div>
 <div class="chip c4"><span class="pm-badge" data-tone="success" data-size="md">+12% this week</span></div>

@@ -32,10 +32,9 @@ export interface PmTableEvents<R extends Row = Row> {
  * @example <pm-table label="Plans" columns='[{"key":"name","label":"Plan","sortable":true},{"key":"price","label":"Price","type":"currency"}]' rows='[{"name":"Pro","price":12}]'></pm-table>
  */
 export class PmTable<R extends Row = Row> extends PmElement<PmTableEvents<R>> {
-  #outerScroll = new OuterScrollController(this);
   static override componentName = 'table';
-  static override styles = [...PmElement.styles, tableCss, badgeCss, skeletonCss, css`/* Tables fill their container: the card layout uses a size container, which has no natural width of its own. */
-    :host { display: block; inline-size: 100%; min-inline-size: 0; } :host([hidden]) { display: none; } tr[data-clickable] { cursor: pointer; }`];
+  // Tables fill their container: the card layout uses a size container, which has no natural width of its own.
+  static override styles = [...PmElement.styles, tableCss, badgeCss, skeletonCss, css`    :host { display: block; inline-size: 100%; min-inline-size: 0; } :host([hidden]) { display: none; } tr[data-clickable] { cursor: pointer; }`];
   static override properties: PropertyDeclarations = {
     columns: { type: Array }, rows: { type: Array }, label: {}, sort: { type: Object }, striped: { type: Boolean },
     loading: { type: Boolean, reflect: true }, emptyText: { attribute: 'empty-text' }, stack: {}, maxHeight: { attribute: 'max-height' },
@@ -46,18 +45,18 @@ export class PmTable<R extends Row = Row> extends PmElement<PmTableEvents<R>> {
   /** Row objects (or a JSON string). */
   declare rows: R[];
   /** Accessible name (caption). */
-  declare label?: string;
+  declare label?: string | undefined;
   /** Current sort: `{ key, direction }`. */
-  declare sort?: SortState;
+  declare sort?: SortState | undefined;
   declare striped: boolean;
   declare loading: boolean;
   declare emptyText: string;
   /** Narrow containers (< 36rem): `auto` shows rows as labelled cards; `never` keeps a scrolling table. */
-  declare stack?: 'auto' | 'never';
+  declare stack?: 'auto' | 'never' | undefined;
   /** Scroll inside the table past this height (header stays visible), e.g. "24rem". */
-  declare maxHeight?: string;
+  declare maxHeight?: string | undefined;
   /** BCP 47 locale for number/date formatting (default: the page's). */
-  declare locale?: string;
+  declare locale?: string | undefined;
   /** Rows are clickable and fire `pm-row-click`. */
   declare rowClickable: boolean;
   /** Rows are already sorted (server-side); just emit pm-sort. */
@@ -65,6 +64,8 @@ export class PmTable<R extends Row = Row> extends PmElement<PmTableEvents<R>> {
 
   constructor() {
     super();
+    // Its outer scroll is a controller the element keeps by registering it; nothing else reads it.
+    new OuterScrollController(this);
     this.columns = []; this.rows = []; this.striped = false; this.loading = false; this.emptyText = 'No results'; this.rowClickable = false; this.manual = false;
   }
 
@@ -83,7 +84,7 @@ export class PmTable<R extends Row = Row> extends PmElement<PmTableEvents<R>> {
     this.emit('pm-sort', this.sort ?? { key: c.key, direction: undefined });
   }
 
-  #tplObserver?: MutationObserver;
+  #tplObserver?: MutationObserver | undefined;
   override connectedCallback() { super.connectedCallback(); this.#tplObserver ??= watchTemplates(this); }
   override disconnectedCallback() { super.disconnectedCallback(); this.#tplObserver?.disconnect(); this.#tplObserver = undefined; }
 

@@ -4,13 +4,15 @@ import { FieldValidity } from '../field-validity';
 import { PmFieldElement } from './field-element';
 import { enableSheetDrag } from '../sheet';
 import { attachBelow, hidePopup, showPopup } from '../floating';
+import { transitionSheet } from '../transition-sheet';
 import fieldCss from '../styles/field';
 import inputCss from '../styles/input';
 import listboxCss from '../styles/listbox';
 import pickersCss from '../styles/pickers';
 import sheetCss from '../styles/sheet';
+import type { TransitionName } from '../transition';
 
-export interface CascaderOption { value: string; label: string; disabled?: boolean; children?: CascaderOption[] }
+export interface CascaderOption { value: string; label: string; disabled?: boolean | undefined; children?: CascaderOption[] }
 
 /** The chain of options from the top level down to `value`, or an empty list. */
 export function optionPath<T extends { value: string; children?: T[] }>(options: T[], value: string | undefined): T[] {
@@ -33,32 +35,35 @@ export interface PmCascaderEvents { 'pm-change': { value: string; path: string[]
  * @tag pm-cascader
  * @fires pm-change - A value was chosen or cleared.
  * @example <pm-cascader label="Location" name="city" options='[{"value":"de","label":"Germany","children":[{"value":"ber","label":"Berlin"}]}]'></pm-cascader>
+ * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How its panel opens and closes (default scale, from the field; a phone sheet slides up).
  */
 export class PmCascader extends PmFieldElement<PmCascaderEvents> {
   static override componentName = 'cascader';
   static override shadowRootOptions = { ...PmFieldElement.shadowRootOptions, delegatesFocus: true };
-  static override styles = [...PmFieldElement.styles, fieldCss, inputCss, listboxCss, sheetCss, pickersCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
-  static override properties: PropertyDeclarations = {
+  static override styles = [...PmFieldElement.styles, transitionSheet, fieldCss, inputCss, listboxCss, sheetCss, pickersCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
+  static override properties: PropertyDeclarations = { transition: { reflect: true },
     options: { type: Array }, value: {}, name: { reflect: true }, label: {}, placeholder: {}, hint: {}, error: {}, size: { reflect: true },
     required: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true }, anyLevel: { type: Boolean, attribute: 'any-level' },
     separator: {}, hideLabel: { type: Boolean, attribute: 'hide-label' }, _open: { state: true }, _trail: { state: true },
   };
+  /** How its popup opens and closes: the `transition` attribute. */
+  declare transition?: TransitionName | undefined;
   /** Nested options: `{ value, label, children? }`. Values must be unique across all levels. */
   declare options: CascaderOption[];
   /** Value of the chosen option. */
   declare value: string;
   /** Form field name: the value is submitted under it. */
-  declare name?: string;
+  declare name?: string | undefined;
   /** Visible label (use `hide-label` to hide it visually). */
   declare label: string;
   /** Shown while nothing is chosen. */
   declare placeholder: string;
   /** Help text under the field. */
-  declare hint?: string;
+  declare hint?: string | undefined;
   /** Custom error message. Setting it marks the field invalid. */
-  declare error?: string;
+  declare error?: string | undefined;
   /** Field size. */
-  declare size?: 'sm' | 'md' | 'lg';
+  declare size?: 'sm' | 'md' | 'lg' | undefined;
   /** The form cannot be submitted until a value is chosen. */
   declare required: boolean;
   /** Not interactive and not submitted. */
@@ -77,8 +82,8 @@ export class PmCascader extends PmFieldElement<PmCascaderEvents> {
     missingMessage: 'Please choose an option.', anchor: () => this.renderRoot.querySelector<HTMLElement>('button'),
   });
   /** The value when first connected (a move in the page is not a new default). */
-  #default?: string;
-  #detach?: () => void;
+  #default?: string | undefined;
+  #detach?: (() => void) | undefined;
 
   constructor() {
     super();

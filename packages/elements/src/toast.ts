@@ -1,9 +1,10 @@
 import { nextId } from './id';
 import { adoptDocumentStyles } from './register';
+import { transitionSheet } from './transition-sheet';
 import buttonCss from './styles/button';
 import overlayCss from './styles/overlay';
 import toastCss from './styles/toast';
-import { closeTopLayer } from './top-layer';
+import { Presence, transitionName, type TransitionName } from './transition';
 import { isPhone } from './sheet';
 import { shared } from './shared';
 
@@ -14,23 +15,30 @@ import { shared } from './shared';
 export type ToastPosition = 'top-start' | 'top-center' | 'top-end' | 'bottom-start' | 'bottom-center' | 'bottom-end';
 export type ToastTone = 'accent' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
 export interface ToastOptions {
-  title?: string;
-  description?: string;
-  tone?: ToastTone;
+  title?: string | undefined;
+  description?: string | undefined;
+  tone?: ToastTone | undefined;
   /** ms before auto-dismiss; 0 = persistent (default for danger/warning and toasts with an action). */
-  duration?: number;
+  duration?: number | undefined;
   action?: { label: string; onClick: () => void };
   /** Reuse an id to update a toast in place instead of stacking a new one. */
-  id?: string;
+  id?: string | undefined;
   /** Show a spinner instead of the tone icon (used by `toast.promise`). */
-  loading?: boolean;
+  loading?: boolean | undefined;
   /** Hide the close button. */
-  dismissible?: boolean;
+  dismissible?: boolean | undefined;
   /** Called after the toast is removed. */
-  onDismiss?: () => void;
+  onDismiss?: (() => void) | undefined;
+  /**
+   * How it comes and goes: `none`, `fade`, `scale`, `slide-up`, `slide-down`, `slide-start`, `slide-end`, `expand`
+   * or `custom`. Default: the toaster's `transition`, else a slide from the edge it stacks at. The toast element fires
+   * `pm-open-start`, `pm-open-end`, `pm-close-start` and `pm-close-end` (they bubble to the toaster); it is removed
+   * after its exit.
+   */
+  transition?: TransitionName | undefined;
 }
 
-const SVG = (d: string) => `<svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const SVG = (d: string) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const TOAST_ICONS: Record<string, string> = {
   success: SVG('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/>'),
   warning: SVG('<path d="M12 3.5L2.5 20h19z"/><path d="M12 10v4M12 17h.01"/>'),
@@ -44,7 +52,7 @@ const CLOSE = SVG('<path d="M18 6L6 18M6 6l12 12"/>');
 
 /** Region that holds toasts (created on demand; a `<pm-toaster>` element configures it). */
 function toaster(): HTMLElement {
-  adoptDocumentStyles([overlayCss, buttonCss, toastCss]);
+  adoptDocumentStyles([transitionSheet, overlayCss, buttonCss, toastCss]);
   let region = document.querySelector<HTMLElement>('pm-toaster, [data-pm-toaster]');
   if (!region) {
     region = document.createElement('div');
@@ -59,7 +67,7 @@ const positionOf = (): ToastPosition => (toaster().getAttribute('position') as T
 const maxOf = () => Number(toaster().getAttribute('max')) || 4;
 
 function announce(text: string, urgent = false) {
-  const doc = document as Document & { ariaNotify?: (t: string, o?: { priority?: string }) => void };
+  const doc = document as Document & { ariaNotify?: ((t: string, o?: { priority?: string | undefined }) => void) | undefined };
   if (typeof doc.ariaNotify === 'function') {
     doc.ariaNotify(text, urgent ? { priority: 'high' } : undefined);
     return;
@@ -82,7 +90,7 @@ function restack() {
   let offset = 0;
   const toasts = [...toaster().querySelectorAll<HTMLElement>('.pm-toast:not([data-closing])')].reverse();
   for (const t of toasts) {
-    t.dataset.position = pos;
+    t.dataset['position'] = pos;
     t.style.setProperty('--pm-toast-offset', `${offset}px`);
     offset += t.getBoundingClientRect().height + 8;
   }
@@ -112,12 +120,15 @@ export function toast(opts: ToastOptions | string): () => void {
     <button type="button" class="pm-button pm-toast-close" data-variant="ghost" data-tone="neutral" data-size="xs" data-icon aria-label="Close">${CLOSE}</button>`;
   let timer = 0;
   let current: ToastOptions = {};
+  const chosen = o.transition ?? transitionName(toaster().getAttribute('transition'));
+  if (chosen) el.dataset['transition'] = chosen;
+  const presence = new Presence(el, { surface: () => el, name: () => chosen ?? (positionOf().startsWith('top') ? 'slide-down' : 'slide-up') });
 
   const render = (n: ToastOptions) => {
     current = { ...current, ...n };
     if (n.loading === undefined && (n.tone || n.title)) current.loading = n.loading;
     const tone = current.tone ?? 'neutral';
-    el.dataset.tone = tone;
+    el.dataset['tone'] = tone;
     (el.querySelector('.pm-toast-icon') as HTMLElement).innerHTML = current.loading ? SPINNER : TOAST_ICONS[tone] ?? '';
     (el.querySelector('.pm-toast-title') as HTMLElement).textContent = current.title ?? '';
     const body = el.querySelector('.pm-toast-body') as HTMLElement;
@@ -129,8 +140,8 @@ export function toast(opts: ToastOptions | string): () => void {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'pm-button pm-toast-action';
-      btn.dataset.variant = 'soft';
-      btn.dataset.size = 'xs';
+      btn.dataset['variant'] = 'soft';
+      btn.dataset['size'] = 'xs';
       btn.textContent = current.action.label;
       const action = current.action;
       btn.addEventListener('click', () => { action.onClick(); void dismiss(); });
@@ -150,7 +161,10 @@ export function toast(opts: ToastOptions | string): () => void {
     LIVE.delete(id);
     if (!el.isConnected) return;
     const hadFocus = el.contains(document.activeElement);
-    await closeTopLayer(el, () => el.hidePopover());
+    // Out of the stack at once (the others make room), on screen until its exit has run, then gone.
+    el.setAttribute('data-closing', '');
+    restack();
+    await presence.close(() => { try { el.hidePopover(); } catch { /* closed */ } });
     el.remove();
     restack();
     current.onDismiss?.();
@@ -160,6 +174,7 @@ export function toast(opts: ToastOptions | string): () => void {
   toaster().append(el);
   el.showPopover();
   render(o);
+  void presence.opened();
   LIVE.set(id, { el, dismiss, update: (n) => { render(n); announce([n.title, n.description].filter(Boolean).join('. '), n.tone === 'danger'); } });
   announce([o.title, o.description, o.action ? 'Actions available' : ''].filter(Boolean).join('. '), o.tone === 'danger');
 

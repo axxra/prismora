@@ -3,8 +3,7 @@
  * The panel is left out on narrow screens. Sign-in uses the same layout with its panel filled from data.
  */
 import { displayCorner } from './display-settings';
-
-const pad = (text: string, by: string) => text.split('\n').map((l) => (l ? by + l : l)).join('\n');
+import { indent } from '../indent';
 
 const aside = `<aside class="pm-auth-aside" aria-label="About Lumen">
   <a href="/" class="pm-brand"><pm-icon name="zap"></pm-icon><span class="pm-brand-name">Lumen</span></a>
@@ -25,5 +24,5 @@ const aside = `<aside class="pm-auth-aside" aria-label="About Lumen">
 /** Wrap the form column (markup inside `<main>`) in the account frame. */
 export function authPage(content: string): string {
   const brand = '<a href="/" class="pm-brand"><pm-icon name="zap"></pm-icon><span class="pm-brand-name">Lumen</span></a>';
-  return `<div class="pm-auth">\n${pad(aside, '  ')}\n  <main class="pm-auth-main">\n    ${brand}\n${pad(content, '    ')}\n  </main>\n</div>\n${displayCorner}`;
+  return `<div class="pm-auth">\n${indent(aside, '  ')}\n  <main class="pm-auth-main">\n    ${brand}\n${indent(content, '    ')}\n  </main>\n</div>\n${displayCorner}`;
 }

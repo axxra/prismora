@@ -30,6 +30,8 @@ export interface BlockEditorProps extends Omit<React.HTMLAttributes<HTMLElement>
   stats?: boolean;
   /** `full` (default), `minimal` (formatting bar and slash menu only). */
   toolbar?: 'full' | 'minimal';
+  /** How its slash-command and mention lists open and close (default scale, from the text). */
+  transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */

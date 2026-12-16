@@ -13,11 +13,7 @@
     block-size: var(--_h);
     margin: 0;
     border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border);
-    border-radius: 999px;
     background: var(--pm-sf-active);
-    box-shadow: var(--pm-sf-control-shadow);
-    cursor: pointer;
-    transition: background-color var(--pm-duration-normal) var(--pm-ease-standard), border-color var(--pm-duration-normal);
 
     &::before {
       content: "";
@@ -26,25 +22,22 @@
       inset-inline-start: var(--_pad);
       inline-size: var(--_thumb);
       block-size: var(--_thumb);
-      border-radius: 50%;
       background: var(--pm-sf-raise-bg);
       /* Thumb outline keeps ≥ 3:1 against the off track */
-      box-shadow: 0 0 0 1px var(--pm-color-border-strong), var(--pm-sf-raise);
-      @media (prefers-reduced-motion: no-preference) {
-        transition: translate var(--pm-duration-moderate) var(--pm-ease-spring);
-      }
+      box-shadow: 0 0 0 var(--pm-border-width, 1px) var(--pm-color-border-strong), var(--pm-sf-raise);
+      transition: translate var(--pm-duration-move) var(--pm-ease-spring), scale var(--pm-duration-move-fast) var(--pm-ease-spring);
     }
+    /* Pressed, the thumb stretches a little toward where it goes (motion: press). */
+    &:where(:active:not(:disabled))::before { scale: calc(2 - var(--pm-press-scale)) var(--pm-press-scale); }
     &:checked {
       background: var(--pm-sf-solid-image), var(--pm-tone-solid);
       border-color: var(--pm-tone-solid);
       &::before {
         translate: calc(var(--_w) - var(--_thumb) - var(--_pad) * 2 - 2px) 0;
         background: var(--pm-tone-on-solid);
-        box-shadow: var(--pm-sf-raise);
       }
       &:dir(rtl)::before { translate: calc((var(--_w) - var(--_thumb) - var(--_pad) * 2 - 2px) * -1) 0; }
     }
-    &:disabled { opacity: 0.55; cursor: not-allowed; }
   }
   @media (forced-colors: active) {
     :where(.pm-switch):checked { background: Highlight; border-color: Highlight; }

@@ -48,13 +48,13 @@ export class PmPagination extends PmElement<PmPaginationEvents> {
   /** Current page (1-based). */
   declare page: number;
   /** Text of the previous button (default "Previous"; its name is "Previous page"), for another language. */
-  declare prevLabel?: string;
+  declare prevLabel?: string | undefined;
   /** Text of the next button (default "Next"; its name is "Next page"). */
-  declare nextLabel?: string;
+  declare nextLabel?: string | undefined;
   /** Number of pages (or use `total` + `page-size`). */
-  declare pages?: number;
+  declare pages?: number | undefined;
   /** Total number of items. */
-  declare total?: number;
+  declare total?: number | undefined;
   /** Rows per page, used with `total` to count pages. */
   declare pageSize: number;
   /** Pages shown either side of the current one. */
@@ -64,12 +64,12 @@ export class PmPagination extends PmElement<PmPaginationEvents> {
   /** `simple`: Previous · Page x of y · Next. */
   declare variant: 'full' | 'simple';
   /** Render links, e.g. "?page={page}". */
-  declare hrefTemplate?: string;
+  declare hrefTemplate?: string | undefined;
   declare label: string;
   /** Every page control is disabled (e.g. while a page loads). */
   declare disabled: boolean;
   /** Control size. */
-  declare size?: 'sm' | 'md' | 'lg';
+  declare size?: 'sm' | 'md' | 'lg' | undefined;
 
   constructor() {
     super();
@@ -107,7 +107,7 @@ export class PmPagination extends PmElement<PmPaginationEvents> {
   override render() {
     const n = this.pageCount;
     const page = Math.min(n, Math.max(1, this.page));
-    const arrow = (d: 'prev' | 'next') => html`<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style=${d === 'prev' ? '' : 'scale: -1 1'}><path d="M15 6l-6 6 6 6"/></svg>`;
+    const arrow = (d: 'prev' | 'next') => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style=${d === 'prev' ? '' : 'scale: -1 1'}><path d="M15 6l-6 6 6 6"/></svg>`;
     const prev = this.#item(page - 1, html`${arrow('prev')}<span>${this.prevLabel ?? 'Previous'}</span>`, { label: this.prevLabel ?? 'Previous page', disabled: page <= 1 });
     const next = this.#item(page + 1, html`<span>${this.nextLabel ?? 'Next'}</span>${arrow('next')}`, { label: this.nextLabel ?? 'Next page', disabled: page >= n });
     const middle = this.variant === 'simple'

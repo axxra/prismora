@@ -6,7 +6,8 @@
 import { afterAll, beforeAll, describe, expect, test, setDefaultTimeout } from 'bun:test';
 import { type Browser } from 'playwright-core';
 import { PATTERNS } from '../packages/elements/src/patterns';
-import { SITE_BUILD, collectGarbage, serve, launch } from './serve';
+import { collectGarbage, serve, launch } from './serve';
+import { SITE_BUILD } from '../tools/browser';
 
 // Starting a browser and the server can take more than the default 5 s on a busy CI machine.
 setDefaultTimeout(30_000);

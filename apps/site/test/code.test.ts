@@ -7,11 +7,12 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { Glob } from 'bun';
+import { withoutComments } from '../../../tools/css-rules.ts';
 
 const SRC = join(import.meta.dir, '../src');
 const cssFiles = [...new Glob('**/*.css').scanSync(SRC)].sort();
 const read = (rel: string) => readFileSync(join(SRC, rel), 'utf8');
-const code = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+const code = (css: string) => withoutComments(css);
 
 describe('site stylesheets', () => {
   test('a component\'s stylesheet is one @scope block that stops at other components', () => {

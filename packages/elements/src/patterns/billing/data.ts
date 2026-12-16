@@ -4,8 +4,11 @@
  * read nothing else. Card numbers never belong in your own code: use your provider's fields in a real app.
  */
 import type { DataTableColumn } from '../../data-table/types';
+import { formatCurrency } from '../../utils/format';
 
-export type Period = 'monthly' | 'yearly';
+/** How often a plan is billed. */
+export const PERIODS = ['monthly', 'yearly'] as const;
+export type Period = (typeof PERIODS)[number];
 export interface Plan { value: string; label: string; description: string; monthly: number; yearly: number }
 
 /** Price per seat and month, in US dollars, for each billing period. */
@@ -17,7 +20,7 @@ export const plans: Plan[] = [
 
 export const subscription = { plan: 'business', period: 'yearly' as Period, seats: 20, used: 17, renews: '1 January 2027' };
 
-const money = (n: number, digits = 0) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
+export const money = (n: number, digits = 0) => formatCurrency(n, 'USD', 'en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 /** What a plan costs for a billing period and a number of seats. */
 export function cost(plan: Plan, period: Period, seats: number): { each: string; total: string; amount: number } {

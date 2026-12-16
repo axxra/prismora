@@ -37,6 +37,9 @@ export default function TypographyPage(props: { url: URL }) {
       { id: 'wrapping', title: 'Balanced and pretty wrapping', note: '`pm-balance` evens out heading lines; `pm-pretty` avoids a single word on the last line of a paragraph.',
         code: `<h3 class="pm-heading pm-text-xl pm-balance">A heading that wraps onto two lines of similar length</h3>
   <p class="pm-pretty pm-measure">Body copy set to a comfortable measure, with the last line kept from ending on one short word.</p>` },
+      { id: 'measure', title: 'Line length', note: '`pm-measure` keeps a paragraph or a block to a readable line length; `data-measure="narrow"` or `"wide"` takes the shorter or the longer one, as on `pm-prose`.',
+        code: `<p class="pm-measure" data-measure="narrow">A narrow measure, for a lead under a centred heading or a short note beside a form.</p>
+  <p class="pm-measure" data-measure="wide">A wide measure, for running text in a wide column where the normal line length would leave too much room on the side.</p>` },
       { id: 'numbers', title: 'Numbers', note: 'Tabular figures keep columns of numbers aligned; slashed zero helps in codes and ids.',
         code: `<p class="pm-tabular">1,204.50<br>  318.07<br>9,871.00</p>
   <p class="pm-slashed-zero pm-font-mono">ID 0O08-B0O1</p>` },
@@ -80,10 +83,10 @@ export default function TypographyPage(props: { url: URL }) {
 <p class="pm-muted">Nine steps,{' '}<code>pm-text-xs</code>{' '}to{' '}<code>pm-text-5xl</code>. Larger steps are fluid: they shrink a little on small screens. The whole scale follows the user's Text size setting.</p>
 <div class="pm-card rows">{each([...SIZES].reverse(), (s) => (<><div class="row scale"><code>pm-text-{s}</code><span class={`pm-text-${s} pm-truncate`}>Design with one seed</span></div></>))}</div>
 <h2 id="weights">Weights, leading and tracking</h2>
-<div class="site-demo-box weights">{each(WEIGHTS, (w) => (<><p class={`pm-text-xl pm-weight-${w}`}>{w[0]!.toUpperCase() + w.slice(1)}{' '}<code class="pm-text-xs pm-muted">pm-weight-{w}</code></p></>))}
-<p class="pm-leading-tight">Tight leading for headings that wrap onto more than one line in a narrow column.{' '}<code class="pm-text-xs pm-muted">pm-leading-tight</code></p>
-<p class="pm-leading-relaxed">Relaxed leading for long paragraphs that need more room between lines to read well.{' '}<code class="pm-text-xs pm-muted">pm-leading-relaxed</code></p>
-<p class="pm-uppercase pm-text-sm">Uppercase with wider tracking{' '}<code class="pm-text-xs pm-muted">pm-uppercase</code></p></div>
+<div class="site-demo-box weights">{each(WEIGHTS, (w) => (<><p class={`pm-text-xl pm-weight-${w}`}>{w[0]!.toUpperCase() + w.slice(1)}{' '}<span class="pm-text-xs pm-muted"><code>pm-weight-{w}</code></span></p></>))}
+<p class="pm-leading-tight">Tight leading for headings that wrap onto more than one line in a narrow column.{' '}<span class="pm-text-xs pm-muted"><code>pm-leading-tight</code></span></p>
+<p class="pm-leading-relaxed">Relaxed leading for long paragraphs that need more room between lines to read well.{' '}<span class="pm-text-xs pm-muted"><code>pm-leading-relaxed</code></span></p>
+<p class="pm-uppercase pm-text-sm">Uppercase with wider tracking{' '}<span class="pm-text-xs pm-muted"><code>pm-uppercase</code></span></p></div>
 {each(UTILS, (u) => (<><h2 id={u.id}>{u.title}</h2>
 <p class="pm-muted" innerHTML={u.note.replace(/`([^`]+)`/g, '<code>$1</code>')} />
 <div class="site-demo-box util" innerHTML={u.code} />

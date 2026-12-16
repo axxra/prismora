@@ -94,7 +94,8 @@ describe('every template', () => {
   for (const id of ['dashboard', 'sign-in']) {
     test(`${id}: the settings drawer changes the page, is saved, survives a reload and resets`, async () => {
       const page = await open(id, 1280);
-      const root = () => page.evaluate(() => [document.documentElement.dataset.mode ?? null, document.documentElement.dataset.surface ?? null, document.documentElement.dataset.density ?? null]);
+      // Mode and surface as the root's attributes; density as the parameter the slider sets on the root.
+      const root = () => page.evaluate(() => [document.documentElement.dataset.mode ?? null, document.documentElement.dataset.surface ?? null, document.documentElement.style.getPropertyValue('--pm-density') || null]);
       const settings = page.locator('pm-theme-settings');
       await page.locator('pm-button[label="Display settings"]').click();
       await page.waitForFunction(() => (document.querySelector('#display-settings') as HTMLElement & { dialog: HTMLDialogElement }).dialog.open);
@@ -102,11 +103,11 @@ describe('every template', () => {
       expect(await settings.locator('select#ts-surface').evaluate((el) => { const c = getComputedStyle(el); return c.backgroundColor !== 'rgba(0, 0, 0, 0)' && c.fontSize !== '16px'; })).toBe(true);
       await settings.locator('label', { hasText: 'Dark' }).click();
       await settings.locator('select#ts-surface').selectOption('glass');
-      await settings.locator('select#ts-density').selectOption('compact');
-      expect(await root()).toEqual(['dark', 'glass', 'compact']);
-      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pm-theme')!))).toMatchObject({ mode: 'dark', surface: 'glass', density: 'compact' });
+      await settings.locator('input#ts-density').fill('0.8');
+      expect(await root()).toEqual(['dark', 'glass', '0.8']);
+      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pm-theme')!))).toMatchObject({ mode: 'dark', surface: 'glass', tune: { '--pm-density': '0.8' } });
       await page.reload({ waitUntil: 'networkidle' });
-      expect(await root()).toEqual(['dark', 'glass', 'compact']);
+      expect(await root()).toEqual(['dark', 'glass', '0.8']);
       await page.locator('pm-button[label="Display settings"]').click();
       expect(await settings.locator('select#ts-surface').inputValue()).toBe('glass');
       await settings.locator('[part="reset"]').click();
@@ -2081,6 +2082,14 @@ describe('feed and wallet: every control works', () => {
 
     const [file] = await Promise.all([page.waitForEvent('download'), page.locator('[data-action="statement"]').click()]);
     expect(file.suggestedFilename()).toBe('statement-december.csv');
+    // The shared CSV writer: a byte-order mark for Excel, quotes where a cell needs them, numbers as numbers.
+    const saved = await file.path();
+    if (!saved) throw new Error('the statement was not saved');
+    const bytes = new Uint8Array(await Bun.file(saved).arrayBuffer());
+    expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    const csv = new TextDecoder().decode(bytes.slice(3)).split('\r\n');
+    expect(csv[0]).toBe('Day,Time,Description,Category,Amount');
+    expect(csv).toContain('Monday 7 December,09:00,"Salary, Lumen Labs",Income,3200');
     await done(page);
   });
 
@@ -2737,7 +2746,7 @@ describe('invoice: every control works', () => {
   test('print shows only the invoice, in light colours, and puts the mode back', async () => {
     const page = await open('invoice', 1280, 'mode=dark', 1000);
     expect(await page.evaluate(() => document.documentElement.dataset.mode)).toBe('dark');
-    await page.evaluate(() => { window.print = () => { dispatchEvent(new Event('beforeprint')); (window as Window & { printed?: string }).printed = document.documentElement.dataset.mode; dispatchEvent(new Event('afterprint')); }; });
+    await page.evaluate(() => { window.print = () => { dispatchEvent(new Event('beforeprint')); (window as Window & { printed?: string | undefined }).printed = document.documentElement.dataset.mode; dispatchEvent(new Event('afterprint')); }; });
     await page.locator('[data-action="print"]').click();
     expect(await page.evaluate(() => (window as Window & { printed?: string }).printed)).toBe('light');
     expect(await page.evaluate(() => document.documentElement.dataset.mode)).toBe('dark');

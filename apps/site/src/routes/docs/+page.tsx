@@ -1,3 +1,4 @@
+import { REPO_URL } from '@prismora/elements/version'
 import { Code } from '#lib/components/Code.tsx'
 
 export default function DocsPage() {
@@ -38,17 +39,18 @@ Changes:
   + .mcp.json                          Prismora MCP server for AI agents
 
 ✔ Write 6 files? Yes`} label="Example session" />
-<p>Running it again is safe: nothing is imported or injected twice. It supports Next.js, React, Nuxt, Vue, SvelteKit, Svelte, Solid, Astro, Angular and plain HTML, and each has a{' '}<a href="https://github.com/axxra/prismora/tree/main/examples">reference app</a>{' '}showing the result. Then start from a template:</p>
+<p>Running it again is safe: nothing is imported or injected twice. It supports Next.js, React, Nuxt, Vue, SvelteKit, Svelte, Solid, Astro, Angular and plain HTML, and each has a{' '}<a href={`${REPO_URL}/tree/main/examples`}>reference app</a>{' '}showing the result. Then start from a template:</p>
 <Code code={`npx @prismora/cli add dashboard --write   # into your routes folder, in your framework's syntax
 npx @prismora/cli list patterns            # every template`} />
 <h3 id="in-ci-scripts-and-ai-agents">In CI, scripts and AI agents</h3>
 <p>Pass answers as flags to skip the questions.{' '}<code>--yes</code>{' '}is required where there is no terminal to confirm on: without it{' '}<code>init</code>{' '}prints the plan, writes nothing and exits with code 1.{' '}<code>--json</code>{' '}prints a machine-readable result;{' '}<code>--dry-run</code>{' '}shows the changes without writing.</p>
-<Code code={`npx @prismora/cli init --yes --framework nuxt --seed "#16a34a" --surface flat --radius soft \\
-  --density compact --font figtree --mode system --mobile native --no-install --mcp cursor --json`} />
+<Code code={`npx @prismora/cli init --yes --framework nuxt --seed "#16a34a" --surface flat --radius 12 \\
+  --density 0.9 --font figtree --mode system --mobile native --no-install --mcp cursor --json`} />
 <table class="pm-table"><thead><tr><th>Flag</th><th>Values</th></tr></thead>
 <tbody><tr><td><code>--framework</code></td><td>fyrqo · next · react-router · tanstack-start · react · preact · nuxt · vue · sveltekit · svelte · solid-start · solid · qwik · astro · angular · lit · html</td></tr>
 <tr><td><code>--seed</code></td><td>any CSS colour</td></tr>
-<tr><td><code>--surface</code>{' '}·{' '}<code>--radius</code>{' '}·{' '}<code>--density</code></td><td>as in the theme config</td></tr>
+<tr><td><code>--surface</code></td><td>as in the theme config</td></tr>
+<tr><td><code>--radius</code>{' '}·{' '}<code>--density</code></td><td>numbers: the base corner radius in pixels · the density, 1 as designed</td></tr>
 <tr><td><code>--font</code></td><td>system · inter · figtree · jakarta · manrope · grotesk · friendly · editorial</td></tr>
 <tr><td><code>--mode</code>{' '}·{' '}<code>--mobile</code></td><td>system · light · dark &nbsp;/&nbsp; native · web</td></tr>
 <tr><td><code>--css</code></td><td>where to write the theme CSS</td></tr>
@@ -60,7 +62,7 @@ npx @prismora/cli list patterns            # every template`} />
 <Code code={`npm install @prismora/elements
 # one package: the elements, the CSS, the theme engine and every framework wrapper (@prismora/elements/react, /vue, /svelte, /solid, /angular)`} />
 <h2 id="2-load-the-foundation-then-import-what-you-use">2. Load the foundation, then import what you use</h2>
-<Code code={`import '@prismora/elements/css/foundation.css';  // tokens, default theme, base styles (≈13 KB gzip)
+<Code code={`import '@prismora/elements/css/foundation.css';  // tokens, default theme, base styles (≈16 KB gzip)
 import '@prismora/elements/card';       // each import registers one element
 import '@prismora/elements/input';      // and brings that element's own CSS
 import '@prismora/elements/button';`} />
@@ -82,7 +84,7 @@ export default defineTheme({
   seed: '#7c5cff',
   harmony: 'analogous',
   surface: 'glass',
-  radius: 'rounded',
+  radius: 12,           // the base corner radius in pixels; surfaces, controls and chips follow
   themes: { midnight: { seed: '#8b5cf6', scheme: 'dark' } },
   components: { button: { variant: 'soft' } },
 });`} />
@@ -99,8 +101,8 @@ export default defineTheme({
 <tr><td><code>tone</code></td><td>accent · secondary · neutral · success · warning · danger · info</td></tr>
 <tr><td><code>size</code></td><td>xs · sm · md · lg · xl</td></tr>
 <tr><td><code>surface</code></td><td>flat · outline · gradient · glass · neumorphic</td></tr>
-<tr><td><code>radius</code></td><td>none · sharp · rounded · soft · pill</td></tr>
-<tr><td><code>density</code></td><td>compact · comfortable · spacious</td></tr>
+<tr><td><code>radius</code></td><td>none · sharp · rounded · soft · pill (deprecated: set the number,{' '}<code>style="--pm-radius: 12px"</code>)</td></tr>
+<tr><td><code>density</code></td><td>compact · comfortable · spacious (deprecated:{' '}<code>style="--pm-density: 0.9"</code>)</td></tr>
 <tr><td><code>motion</code></td><td>none · reduced · full</td></tr></tbody></table>
 <p><code>tone</code>,{' '}<code>surface</code>,{' '}<code>radius</code>,{' '}<code>density</code>{' '}and{' '}<code>motion</code>{' '}are{' '}<em>contextual</em>: set them on any ancestor (as{' '}<code>data-*</code>) and every descendant follows, with the nearest setting winning.</p></>
   )
