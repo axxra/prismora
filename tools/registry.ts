@@ -546,7 +546,8 @@ export function units(root = ROOT): Record<string, UnitEntry> {
   const engines = matrix(job(ci, 'engines'), 'browser');
   const inEngines = matrix(job(ci, 'engines'), 'suite');
   for (const step of all) {
-    if (step.name.startsWith('browser-') || engines.some((e) => step.name.startsWith(`${e}-`))) continue;
+    // size-<suite> runs a browser-job suite with no browser: its unit is the suite's, made below.
+    if (step.name.startsWith('browser-') || step.name.startsWith('size-') || engines.some((e) => step.name.startsWith(`${e}-`))) continue;
     const inputs = STEP_INPUTS[step.name];
     if (!inputs) throw new Error(`No inputs for the step "${step.name}": add it to STEP_INPUTS in tools/registry.config.ts`);
     out[step.name] = inputs === 'producer' ? { kind: 'producer' } : { kind: 'step', inputs };
