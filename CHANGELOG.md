@@ -14,7 +14,7 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - Code variant switches use constructed stylesheets in modern browsers. The site limits inline style blocks to the hashed layout CSS.
 - Framework snippets import brand marks from `@prismora/icons/brands`, including names beginning with a digit.
 - `prismora init` follows custom Fyrqo source and route folders and preserves existing head expressions. Dynamic configuration gets manual instructions. The standard strict starter keeps Trusted Types enabled and allows the Lit policy.
-- Scroll wide documentation tables with a keyboard on narrow screens.
+- Scroll wide documentation tables with a keyboard on narrow screens. The header keeps its controls on screen on smaller phones in both layout modes.
 - Agent instructions now use the wrapper paths under `@prismora/elements`.
 
 ## 0.11.1 (2026-12-17)

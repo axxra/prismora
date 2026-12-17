@@ -240,8 +240,9 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
   .site-header :is(.site-icon-btn, .s-site-search) { inline-size: var(--pm-control-height-md); min-inline-size: var(--pm-control-height-md); block-size: var(--pm-control-height-md); }
 }
 /* The web layout's bar also holds the layout switch, at a finger's size on touch: the word goes first. */
-@media (width < 25rem) { :root:is(:not([mobile]), [mobile="false"], [mobile="off"], [mobile="web"]) .site-header .site-bar > .site-brand-group .pm-brand-name { display: none; } }
-@media (width < 21rem) { .site-header .site-bar > .site-brand-group .pm-brand-name { display: none; } }
+@media (width < 27.5rem) { :root:is(:not([mobile]), [mobile="false"], [mobile="off"], [mobile="web"]) .site-header .site-bar > .site-brand-group .pm-brand-name { display: none; } }
+/* The native bar needs 355.4px with touch targets plus its 16px end inset at the default font size. */
+@media (width < 23.25rem) { .site-header .site-bar > .site-brand-group .pm-brand-name { display: none; } }
 /* The frozen site of an earlier version says so above every page (Prismora's banner). */
 .site-old-version { border-radius: 0; }
 /* Template previews render alone: no site grid. */

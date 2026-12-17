@@ -152,9 +152,9 @@ describe('nothing sticks out on a phone or a tablet', () => {
   }
 
   // A window resized in place, not only the phone widths above: the header must fit at every width between them.
-  for (const layout of ['native', 'web'] as const) {
-    test(`the header fits at every width from 1024 down to 320 px, resized in place (${layout} phone layout)`, async () => {
-      const ctx = await browser.newContext({ viewport: { width: 1024, height: 600 } });
+  for (const [layout, touch] of [['native', false], ['web', false], ['native', true], ['web', true]] as const) {
+    test(`the header fits at every width from 1024 down to 320 px, resized in place (${layout} phone layout, ${touch ? 'touch' : 'mouse'})`, async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1024, height: 600 }, hasTouch: touch, isMobile: touch });
       const page = await ctx.newPage();
       await page.goto(`http://localhost:${site.port}/docs`, { waitUntil: 'load' });
       await hydrated(page).catch(() => {});
