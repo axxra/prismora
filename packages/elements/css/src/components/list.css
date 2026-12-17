@@ -4,7 +4,7 @@
   :where(.pm-list-item:is(a, button, [role="option"], [tabindex])) { transition: var(--pm-transition-state), var(--pm-transition-press); }
   :where(.pm-list-item:is(a, button, [role="option"])):where(:active):where(:not(:disabled, [aria-disabled="true"])) { scale: var(--pm-press-scale-sm); }
   :where(.pm-list) { display: grid; }
-  :where(.pm-list[data-bordered]) { border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-surface); background: var(--pm-sf-bg); box-shadow: var(--pm-sf-region-shadow); overflow: hidden; padding: var(--pm-space-1); }
+  :where(.pm-list[data-bordered]) { --pm-list-bg: var(--pm-sf-bg); border: var(--pm-border-width, 1px) solid var(--pm-sf-border); background: var(--pm-sf-bg); overflow: hidden; padding: var(--pm-space-1); }
   :where(.pm-list-item) {
     display: flex;
     flex-wrap: wrap; /* wide trailing content (two switches, a button group) goes under the text instead of squeezing it */
@@ -12,7 +12,6 @@
     gap: var(--pm-space-3);
     padding-inline-end: var(--pm-space-3);
     color: var(--pm-color-fg);
-    &[data-divided] { border-radius: 0; }
     @media (hover: hover) { &[data-interactive]:hover:not([data-disabled]) { background: var(--pm-sf-hover); } }
     /* The chosen row (a mailbox's open message, a settings page): marked the theme's way (theme/current.ts), a bar at
        its start, a soft fill or a raised pill. */
@@ -52,13 +51,11 @@
   :where(.pm-list-heading) { font-weight: var(--pm-font-weight-medium); overflow-wrap: anywhere; }
   :where(.pm-list-desc) { color: var(--pm-color-fg-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* Swipe actions: the row slides over action buttons on touch screens. */
-  :where(.pm-list[data-bordered]) { --pm-list-bg: var(--pm-sf-bg); }
   :where(.pm-list-swipe) {
     position: relative;
     display: grid;
     overflow: hidden;
     touch-action: pan-y;
-    &[data-divided] { border-radius: 0; }
     & > :where(.pm-list-item) {
       position: relative;
       z-index: 1;

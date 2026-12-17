@@ -33,6 +33,37 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(async () => { await browser?.close(); server?.stop(true); });
 
+test('list rows follow the frame, separators and theme through hover, focus and live edits', async () => {
+  const list = page.locator('#row-shape');
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML('beforeend', `<pm-list id="row-shape" bordered divided label="Files" dir="rtl"
+      style="--pm-radius-surface: 22px; --pm-radius-control: 8px; --pm-space-1: 4px; --pm-border-width: 2px">
+      <pm-list-item hidden heading="Hidden"></pm-list-item>
+      <pm-list-item interactive heading="First"></pm-list-item>
+      <pm-list-item disabled interactive heading="Middle"></pm-list-item>
+      <pm-list-item selected interactive heading="Last"><button slot="swipe-end">Remove</button></pm-list-item>
+    </pm-list>`);
+  });
+  const rows = list.locator('pm-list-item:not([hidden])');
+  const corners = () => rows.locator('.pm-list-item').evaluateAll(els => els.map(el => getComputedStyle(el).borderRadius));
+  try {
+    await updated(page);
+    await rows.first().hover();
+    expect(await corners()).toEqual(['16px 16px 0px 0px', '0px', '0px 0px 16px 16px']);
+    await rows.first().locator('button').focus();
+    expect(await rows.first().locator('button').evaluate(el => getComputedStyle(el).borderRadius)).toBe('16px 16px 0px 0px');
+    expect(await list.locator('.pm-list-swipe').evaluate(el => getComputedStyle(el).borderRadius)).toBe('0px 0px 16px 16px');
+    await rows.first().evaluate(el => el.remove());
+    await rows.first().evaluate(el => el.remove());
+    expect(await corners()).toEqual(['16px']);
+    await list.evaluate(el => el.style.setProperty('--pm-radius-surface', '2px'));
+    expect(await corners()).toEqual(['0px']);
+    await list.evaluate(el => el.removeAttribute('divided'));
+    await updated(page);
+    expect(await corners()).toEqual(['8px']);
+  } finally { await list.evaluate(el => el.remove()); }
+});
+
 const formData = () => page.evaluate(() => {
   const fd = new FormData(document.getElementById('f') as HTMLFormElement);
   const out: Record<string, string[]> = {};

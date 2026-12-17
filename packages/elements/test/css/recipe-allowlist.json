@@ -439,11 +439,9 @@
    "own value": 3
   },
   "border-radius": {
-   "shared selector": 1,
-   "own value": 3
+   "own value": 1
   },
   "box-shadow": {
-   "shared selector": 1,
    "own value": 1
   },
   "cursor": {

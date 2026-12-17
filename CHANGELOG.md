@@ -3,6 +3,11 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## 0.12.2 (2026-12-17)
+
+### Fixed
+- Divided lists follow the frame's inner corners on hover, focus and selection. Hidden rows, swipe actions and changes to the theme or dividers update the corners without remounting.
+
 ## 0.12.1 (2026-12-17)
 
 ### Fixed
