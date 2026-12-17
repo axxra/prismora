@@ -4265,11 +4265,19 @@ describe('components', () => {
       const decode = HTMLImageElement.prototype.decode;
       try {
         await upload.updateComplete;
-        HTMLImageElement.prototype.decode = async () => {};
-        upload.addFiles([new File([''], 'photo.png', { type: 'image/png' })]);
+        const picture = await new Promise<Blob | null>((resolve) => document.createElement('canvas').toBlob(resolve));
+        if (!picture) throw new Error('Could not draw the test picture');
+        // Wait for the actual decode so the object URL stays valid while the browser reads the picture.
+        let pending: Promise<void> | undefined;
+        HTMLImageElement.prototype.decode = function () {
+          pending = decode.call(this);
+          return pending;
+        };
+        upload.addFiles([new File([picture], 'photo.png', { type: 'image/png' })]);
+        if (!pending) throw new Error('The crop did not start');
         upload.remove();
         document.body.append(upload);
-        await Promise.resolve();
+        await pending;
         await upload.updateComplete;
         return !!upload.shadowRoot?.querySelector('dialog[open]');
       } finally {
