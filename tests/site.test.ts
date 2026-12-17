@@ -1982,6 +1982,7 @@ describe('docs navigation', () => {
       await frames(page);
       let now = await reading(page);
       expect(now).toMatchObject({ hash: oldest!.id, picked: oldest!.id, y: 0 });
+      expect(now.heading, 'hidden releases leave no gaps above the selected release').toBe(start.heading);
       expect(now.h1, 'the picker: the page heading stays out from under the header').toBeGreaterThanOrEqual(now.header);
       expect(now.heading!, 'the picker: the release shows in the window').toBeLessThan(800);
       expect((await seenOn(page)).scrolls, 'the picker: the page is not scrolled').toEqual([]);
