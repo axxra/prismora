@@ -394,7 +394,7 @@ export const APPS: App[] = [
   },
   {
     // Fyrqo renders the markup on the server; one island registers the elements and wires them after it mounts.
-    id: 'fyrqo', framework: 'fyrqo', create: 'bunx create-fyrqo@latest fyrqo --adapter static && cd fyrqo && bun install', addFramework: true, templateUrl: '/dashboard/',
+    id: 'fyrqo', framework: 'fyrqo', create: 'bunx create-fyrqo@latest fyrqo --adapter static && cd fyrqo && bun install', addFramework: true, templateUrl: '/dashboard',
     build: 'bun run build', serve: { dir: 'dist/static' },
     write: (d) => {
       // The fixture includes both the dashboard and the controls demo. Measure them together.
