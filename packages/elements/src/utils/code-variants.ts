@@ -10,7 +10,7 @@
 
 /** Where the choices are kept: `{ [sync key]: variant }`. */
 export const CODE_VARIANTS_KEY = 'pm-code-variants';
-/** The id of the `<style>` the script and `saveCodeVariant` write. */
+/** The key shared by the head script and runtime, and the style id on older browsers. */
 export const CODE_VARIANTS_STYLE = 'pm-code-variants';
 /** What a sync key and a variant name may be: they are written into CSS selectors, so no quotes, no backslashes. */
 const KEY = /^[\w-]{1,40}$/;
@@ -50,6 +50,18 @@ export function saveCodeVariant(sync: string, name: string): void {
   const choices = { ...codeVariants(), [sync]: name };
   try { localStorage.setItem(CODE_VARIANTS_KEY, JSON.stringify(choices)); } catch { /* storage blocked: this page only */ }
   if (typeof document === 'undefined') return;
+  // Keep the early script and later client navigations on a single constructed sheet.
+  if ('adoptedStyleSheets' in document && typeof CSSStyleSheet.prototype.replaceSync === 'function') {
+    const key = Symbol.for(CODE_VARIANTS_STYLE);
+    const saved: unknown = Reflect.get(document, key);
+    const sheet = saved instanceof CSSStyleSheet ? saved : new CSSStyleSheet();
+    sheet.replaceSync(codeVariantCss(choices));
+    if (!document.adoptedStyleSheets.includes(sheet)) {
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+      Reflect.set(document, key, sheet);
+    }
+    return;
+  }
   let style = document.getElementById(CODE_VARIANTS_STYLE);
   if (!style) {
     style = document.createElement('style');
@@ -63,4 +75,4 @@ export function saveCodeVariant(sync: string, name: string): void {
  * For the page's `<head>`, before any code block: shows the saved variants of server-rendered blocks before first
  * paint. A Content-Security-Policy needs its hash (or a nonce), as for any inline script.
  */
-export const codeVariantScript = `(()=>{try{var c=JSON.parse(localStorage.getItem('${CODE_VARIANTS_KEY}')||'{}'),k=${KEY},n=${NAME},t='';for(var s in c){var v=c[s];if(!k.test(s)||typeof v!=='string'||!n.test(v))continue;var b='pm-code-block[sync="'+s+'"]:not(:defined):has(>pre[data-variant="'+v+'"])';t+=b+'>pre[data-variant]:not([data-variant="'+v+'"]){display:none}'+b+'>pre[data-variant="'+v+'"]{display:block}'}if(t){var e=document.createElement('style');e.id='${CODE_VARIANTS_STYLE}';e.textContent=t;document.head.appendChild(e)}}catch(e){}})();`;
+export const codeVariantScript = `(()=>{try{var c=JSON.parse(localStorage.getItem('${CODE_VARIANTS_KEY}')||'{}'),k=${KEY},n=${NAME},t='';for(var s in c){var v=c[s];if(!k.test(s)||typeof v!=='string'||!n.test(v))continue;var b='pm-code-block[sync="'+s+'"]:not(:defined):has(>pre[data-variant="'+v+'"])';t+=b+'>pre[data-variant]:not([data-variant="'+v+'"]){display:none}'+b+'>pre[data-variant="'+v+'"]{display:block}'}if(t){if('adoptedStyleSheets'in document&&CSSStyleSheet.prototype.replaceSync){var a=new CSSStyleSheet();a.replaceSync(t);document.adoptedStyleSheets=[...document.adoptedStyleSheets,a];document[Symbol.for('${CODE_VARIANTS_STYLE}')]=a;return}var e=document.createElement('style');e.id='${CODE_VARIANTS_STYLE}';e.textContent=t;document.head.appendChild(e)}}catch(e){}})();`;

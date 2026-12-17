@@ -3,14 +3,13 @@
 What Prismora is working towards, in order. Dates are not promised; scope per release is. What already shipped is in
 [CHANGELOG.md](CHANGELOG.md). Suggest or vote on items in [Discussions](https://github.com/axxra/prismora/discussions).
 
-## 0.12: platform
+## 0.13: platform
 
 - Server rendering of element markup (declarative shadow DOM) for the frameworks that can use it.
 - Localisation: one place to set the strings of every element, with shipped translations.
-- **Site**: a Content Security Policy that also limits styles (scripts are limited to the site's own files and
-  hashed inline scripts already; styles still allow inline ones).
-- **Tests**: the "add a template and use its controls" step in `tools/test-apps.ts` for all 17 frameworks (it runs
-  for the reference template today) and every overlay in the phone suite.
+- **Site**: replace the remaining inline style attributes used for positioning and sizing where practical.
+  The stylesheet policy already restricts style blocks to the framework layout hash.
+- **Tests**: run the template controls checks in CI on every framework and cover every overlay in the phone suite.
 - **AI answers**: an adapter that draws [A2UI](https://a2ui.org/) messages with Prismora elements; results measured
   against real models (which components each model uses well, and a shorter prompt where it can be); more
   components in the catalogue (map, calendar, file list) as answers need them.

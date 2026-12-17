@@ -16,7 +16,13 @@ export default defineConfig({
   // Security headers for every response (written to _headers). The CSP allows scripts from the site and the inline
   // ones by their hashes; styles keep 'unsafe-inline' (Prismora and the showcase set style attributes).
   security: {
-    csp: { 'script-src': ["'self'", ...HOOK_SCRIPTS] },
+    // finish.ts hashes the framework's small inline layout sheet. Element dimensions and
+    // positions still need style attributes, independently of which stylesheets can load.
+    csp: {
+      'script-src': ["'self'", ...HOOK_SCRIPTS],
+      'style-src': ["'self'"],
+      'style-src-attr': ["'unsafe-inline'"],
+    },
     hsts: true,
     frameOptions: true,
     crossOriginOpenerPolicy: true,

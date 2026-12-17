@@ -2856,7 +2856,7 @@ describe('components', () => {
       expect((await read('cb-v3')).shown).toEqual(['npm']);
       expect((await read('cb-v5')).switch).toEqual(['TS', 'JS*']);
       // Kept for the next page (and the stylesheet for blocks a client router brings in before they are defined).
-      expect(await page.evaluate(() => [localStorage.getItem('pm-code-variants'), document.getElementById('pm-code-variants')?.textContent?.includes('data-variant="JSX"')])).toEqual(['{"lang-test":"JSX"}', true]);
+      expect(await page.evaluate(() => [localStorage.getItem('pm-code-variants'), document.adoptedStyleSheets.some((sheet) => [...sheet.cssRules].some((rule) => rule.cssText.includes('data-variant="JSX"')))])).toEqual(['{"lang-test":"JSX"}', true]);
       await page.evaluate(async (html) => {
         const box = document.getElementById('cb-var-box')!;
         box.insertAdjacentHTML('beforeend', html);
