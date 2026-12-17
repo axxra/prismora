@@ -1,10 +1,10 @@
 import { bindable, each } from '#lib/reactive.ts'
 import type { ApiAttribute } from '#lib/api.ts'
-import { controlOptions } from '#lib/preview.ts'
+import { controlOptions, type PlaygroundEntry } from '#lib/preview.ts'
 
 export function PropControls(props: {
     controls: ApiAttribute[];
-    entry: { playground?: readonly string[]; choices?: Record<string, readonly string[]> };
+    entry: PlaygroundEntry;
     values: Record<string, string | boolean>;
     idPrefix?: string;
   }) {

@@ -89,6 +89,15 @@ export async function browserTest(app: App, dir: string) {
         const blank = await page.evaluate((sc) => [...document.querySelectorAll(`${sc} pm-icon`)].filter((i) => !i.shadowRoot?.querySelector('svg')).map((i) => i.getAttribute('name')), scope);
         if (blank.length) throw new Error(`icons not drawn (not registered): ${[...new Set(blank)].join(', ')}`);
       });
+      await step('generated template: changing period updates the summary', async () => {
+        const summary = page.locator(scope + ' [data-ref="summary"]').first();
+        const before = await summary.textContent();
+        await page.locator(scope + ' [data-ref="period"] pm-segment[value="7d"]').first().click();
+        await page.waitForFunction(({ scope, before }) => {
+          const text = document.querySelector(scope + ' [data-ref="summary"]')?.textContent;
+          return !!text && text !== before;
+        }, { scope, before }, { timeout: 10_000 });
+      });
       if (app.templateUrl !== '/') await page.goto(`http://localhost:${port}/`, { waitUntil: 'networkidle' });
     }
     if (await page.locator('my-element').count()) {

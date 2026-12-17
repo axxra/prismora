@@ -3,6 +3,20 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## 0.12.0 (2026-12-17)
+
+### Added
+- `prismora add dashboard --write` in Fyrqo writes a server-rendered route with an island for its controls.
+- Filter the template gallery by tag alongside search and category.
+- A dedicated [CLI reference](https://www.prismora.design/docs/cli) for setup, theme generation, templates and diagnostics.
+
+### Fixed
+- Code variant switches use constructed stylesheets in modern browsers. The site limits inline style blocks to the hashed layout CSS.
+- Framework snippets import brand marks from `@prismora/icons/brands`, including names beginning with a digit.
+- `prismora init` follows custom Fyrqo source and route folders and preserves existing head expressions. Dynamic configuration gets manual instructions. The standard strict starter keeps Trusted Types enabled and allows the Lit policy.
+- Scroll wide documentation tables with a keyboard on narrow screens. The header keeps its controls on screen on smaller phones in both layout modes.
+- Agent instructions now use the wrapper paths under `@prismora/elements`.
+
 ## 0.11.1 (2026-12-17)
 
 ### Fixed

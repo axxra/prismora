@@ -1,6 +1,6 @@
 # Runs on every push and pull request: build, type-check, unit tests and the packed-package checks, then each
 # browser suite in its own job (one Chrome at a time per job keeps memory low and failures easy to read).
-# Visual tests are not run here: their baselines are specific to the machine that made them.
+# For visual tests, visual.yml renders the pull request and its base on one runner.
 name: CI
 
 on:

@@ -2,7 +2,7 @@ import './Pager.css'
 
 interface Link { href: string; label: string }
 
-export function Pager(props: { prev?: Link; next?: Link; label: string; prevText?: string; nextText?: string }) {
+export function Pager(props: { prev?: Link | undefined; next?: Link | undefined; label: string; prevText?: string; nextText?: string }) {
   /**
      * Previous and next page: Prismora's pager (class="pm-pager"), two small interactive cards side by side, stacked
      * where the column is narrow. Docs pages, templates and changelog releases.

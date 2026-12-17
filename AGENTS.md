@@ -338,7 +338,7 @@ Rules that tests enforce:
   `.pm-dialog-body`, `.pm-popover-body`); header and footer keep their place.
 - The docs cover what the packages offer (`packages/mcp/test/docs-coverage.test.ts`, read from the sources): every
   `exports` path of a published package is named in a README or on the site (or in `NOT_FOR_APPS` there, with who
-  imports it), every command and option of `prismora --help` is in the CLI section of `/docs/ai` and no other, the
+  imports it), every command and option of `prismora --help` is in `/docs/cli` and no other, the
   helpers list of `/components/utilities` matches `packages/elements/src/utils`, and every release with a Migration
   note has its section in the upgrade guide.
 - Every site page, desktop and phone (`tests/site-crawl.test.ts`): no script errors, no broken links or anchors,

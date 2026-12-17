@@ -808,3 +808,47 @@ describe('prismora.json and package.json are read as data', () => {
     expect(JSON.parse(read(d, 'prismora.json')).team).toBe('web');
   });
 });
+
+test('Fyrqo init uses the exported layout and preserves dynamic head expressions', () => {
+  const source = "const title = 'My app';\nexport default defineConfig({srcDir:'web', routesDir:'pages', app: { head: title }})";
+  const dir = project('fyrqo-custom', { 'package.json': pkg({ fyrqo: '0.13' }), 'fyrqo.config.ts': source });
+  init(dir);
+  expect(read(dir, 'fyrqo.config.ts')).toBe(source);
+  expect(existsSync(join(dir, 'src/routes/+layout.tsx'))).toBe(false);
+  expect(read(dir, 'web/pages/+layout.tsx')).toContain('foundation.css');
+  expect(edited(init(dir))).toEqual([]);
+});
+
+test('Fyrqo init permits Lit with the unmodified strict preset and preserves explicit policies', () => {
+  const config = (options: string) => `import { securityHeaders } from 'fyrqo/plugins';
+export default defineConfig({ plugins: [securityHeaders({ preset: 'strict'${options} })] })`;
+  for (const options of ['', ", csp: { 'trusted-types': ['custom'] }", ', ...overrides']) {
+    const dir = project('fyrqo-security', { 'package.json': pkg({ fyrqo: '0.14' }), 'fyrqo.config.ts': config(options) });
+    init(dir);
+    const result = read(dir, 'fyrqo.config.ts');
+    expect(result).toContain("preset: 'strict'" + options);
+    expect(result.includes("'trusted-types': ['fyrqo', 'lit-html']")).toBe(!options);
+    expect(edited(init(dir))).toEqual([]);
+  }
+});
+
+test('Fyrqo init preserves comments, double-quoted markup and an unrelated head', () => {
+  const source = `const other = { head: 'keep' };\nexport default defineConfig({ app: { /* keep */ head: "<title>${'$'}{literal}</title>" } })`;
+  const dir = project('fyrqo-head', { 'package.json': pkg({ fyrqo: '0.13' }), 'fyrqo.config.ts': source });
+  init(dir);
+  const config = read(dir, 'fyrqo.config.ts');
+  expect(config).toContain("const other = { head: 'keep' }");
+  expect(config).toContain('/* keep */ head: `<script');
+  expect(config).toContain('<title>\\${literal}</title>');
+  expect(edited(init(dir))).toEqual([]);
+});
+
+test('add writes an interactive Fyrqo route under the configured source folder', () => {
+  const dir = project('fyrqo-add', { 'package.json': pkg({ fyrqo: '0.13' }), 'fyrqo.config.ts': "export default defineConfig({srcDir:'web', routesDir:'pages'})" });
+  init(dir);
+  expect(cli(dir, ['add', 'dashboard', '--write']).code).toBe(0);
+  const page = read(dir, 'web/pages/dashboard/+page.tsx');
+  expect(page).toContain('<BindTemplate client:load />');
+  expect(page).toContain('stop = setup(root, data)');
+  expect(cli(dir, ['add', 'dashboard', '--write']).code).not.toBe(0);
+});

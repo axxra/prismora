@@ -303,3 +303,16 @@ test('a snippet that uses no Prismora wrapper has no empty wrapper import', () =
     }
   }
 });
+
+test('template snippets register both icon modules and avoid data field collisions', () => {
+  const html = '<pm-icon name="github"></pm-icon><pm-button icon-start="check"></pm-button><pm-icon name="1password"></pm-icon>';
+  for (const fw of FRAMEWORKS) {
+    for (const bound of [false, true]) {
+      const code = snippet(html, fw, 'Example', bound ? { data: { github: 'name', githubIcon: 'other' } } : {});
+      const local = bound ? 'githubIconIcon' : 'github';
+      expect(code).toContain("import { check } from '@prismora/icons';");
+      expect(code).toContain(`import { _1password, ${bound ? 'github as ' : ''}${local} } from '@prismora/icons/brands';`);
+      expect(code).toContain(`registerIcons([_1password, check, ${local}]);`);
+    }
+  }
+});

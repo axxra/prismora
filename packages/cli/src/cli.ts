@@ -444,9 +444,10 @@ const toJsx = (code: string) => code.replace(/^import type [^\n]*\n/gm, '').repl
  */
 function qwikRoute(code: string, core: string, typed = true) {
   const { script, markup } = splitHtmlPage(code);
-  const icons = script.match(/import \{ ([^}]+) \} from '@prismora\/icons';/)?.[1];
-  // "a as b" in an import is "a: b" when the module is loaded with await import().
-  const iconLocals = icons?.split(',').map((i) => i.trim().split(' as ').pop()!).join(', ');
+  const groups = [...script.matchAll(/import \{ ([^}]+) \} from '(@prismora\/icons(?:\/brands)?)';/g)];
+  const icons = groups.map(([, list = '', path]) =>
+    `const { ${list.replaceAll(' as ', ': ')} } = await import('${path}');`).join('\n    ');
+  const iconLocals = groups.flatMap(([, list = '']) => list.split(', ').map((i) => i.replace(/^.* as /, ''))).join(', ');
   const data = script.match(/import \{ data \} from '([^']+)';/)?.[1];
   const behavior = script.match(/import \{ setup \} from '([^']+)';/)?.[1];
   const html = markup.replaceAll('\\', '\\\\').replaceAll('`', '\\`').replaceAll('${', '\\${');
@@ -462,7 +463,7 @@ export default component$(() => {${behavior ? `
   // eslint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(async (${behavior ? '{ cleanup }' : ''}) => {${icons ? `
     const { registerIcons } = await import('@prismora/elements/icon');
-    const { ${icons.replaceAll(' as ', ': ')} } = await import('@prismora/icons');
+    ${icons}
     registerIcons([${iconLocals}]);` : ''}${behavior ? `${data ? `
     const { data } = await import('${data}');` : ''}
     const { setup } = await import('${behavior}');
@@ -470,6 +471,48 @@ export default component$(() => {${behavior ? `
   }, { strategy: 'document-ready' });` : ''}
   return <div${behavior ? ' ref={root}' : ''} style="display: contents" dangerouslySetInnerHTML={html} />;
 });
+`;
+}
+
+/** Keep the generated HTML on the server and attach the template behaviour to its own root. */
+function fyrqoRoute(code: string) {
+  const { script, markup } = splitHtmlPage(code);
+  const lines = script.split('\n').map((line) => line.trim()).filter(Boolean);
+  // Init already places the foundation in the layout. Custom elements carry their own styles.
+  const imports = lines.filter((line) => line.startsWith('import ') && line !== "import '@prismora/elements/css';" && !/^import \{ (data|setup) \}/.test(line));
+  for (const sheet of ['alert', 'badge', 'button', 'card', 'field', 'input', 'table']) {
+    if (markup.includes('pm-' + sheet + ' ') || markup.includes('pm-' + sheet + '"')) imports.push(`import '@prismora/elements/css/components/${sheet}.css';`);
+  }
+  const register = lines.filter((line) => line.startsWith('registerIcons(')).join('\n    ');
+  const data = script.match(/import \{ data \} from '([^']+)';/)?.[1];
+  const behavior = script.match(/import \{ setup \} from '([^']+)';/)?.[1];
+  return `import { onMount } from 'fyrqo'
+${imports.join('\n')}
+
+function BindTemplate() {
+  'use island'
+  onMount(() => {
+    ${register}${behavior ? `
+    const root = document.querySelector<HTMLElement>('[data-prismora-page]')
+    if (!root) return
+    let stop: (() => void) | undefined
+    let active = true
+    void Promise.all([import('${behavior}')${data ? `, import('${data}')` : ''}]).then(([{ setup }${data ? ', { data }' : ''}]) => {
+      if (active) stop = setup(root${data ? ', data' : ''})
+    })
+    return () => { active = false; stop?.() }` : ''}
+  })
+  return null
+}
+
+export default function Page() {
+  return (
+    <>
+      <div data-prismora-page="" innerHTML={${JSON.stringify(markup)}} />
+      <BindTemplate client:load />
+    </>
+  )
+}
 `;
 }
 
@@ -570,7 +613,7 @@ function addCmd(name: string | undefined) {
         preact: join(dir, `${pascal}.${x}`), lit: join(dir, `${name}.html`), sveltekit: join(dir, name, '+page.svelte'), nuxt: join(dir, `${name}.vue`),
         react: join(dir, `${pascal}.${x}`), solid: join(dir, `${pascal}.${x}`), vue: join(dir, `${pascal}.vue`), svelte: join(dir, `${pascal}.svelte`),
         astro: join(dir, `${name}.astro`), angular: join(dir, name, `${name}.component.ts`), html: join(dir, `${name}.html`),
-        qwik: join(dir, name, `index.${x}`),
+        fyrqo: join(dir, name, '+page.tsx'), qwik: join(dir, name, `index.${x}`),
       };
       const ext = { html: 'html', react: x, solid: x, vue: 'vue', svelte: 'svelte', angular: 'component.ts' }[fw];
       file = KINDS[kind].fw === fw ? byKind[kind] : join(dir, `${pascal}.${ext}`);
@@ -579,6 +622,7 @@ function addCmd(name: string | undefined) {
     const base = templateBase(dir);
     const supportDir = join(base, 'prismora', name);
     const p = scaffoldPage(name, fw, { js: !project.ts, from: file ? rel(file, supportDir) : `./prismora/${name}` });
+    if (kind === 'fyrqo' && fw === 'html' && file?.endsWith('+page.tsx')) p.code = fyrqoRoute(p.code);
     if (!project.ts && (fw === 'react' || fw === 'solid')) p.code = toJsx(p.code);
     // Preact has its own hooks; the React wrappers work through the preset's compat alias.
     if (kind === 'preact' && fw === 'react') p.code = p.code.replace("import { useEffect, useRef } from 'react';", "import { useEffect, useRef } from 'preact/hooks';").replace("'use client';\n", '');
@@ -586,6 +630,7 @@ function addCmd(name: string | undefined) {
     if (flags.json) return emit({ ...p, files: support.map((f) => ({ path: f.file.replaceAll('\\', '/'), code: f.code })) }, () => '');
     // The setup hint is for projects that have not run init yet (init writes prismora.json).
     info(`${p.title} (${fw}) — ${p.description}\n${s.framework ? '' : `${p.setup}\n`}`);
+    if (kind === 'fyrqo' && file?.endsWith('+page.tsx')) info('Check the compressed sizes with fyrqo build. A full dashboard can exceed the default per-app JavaScript budget. See https://www.fyrqo.com/docs/budgets');
     if (file) writeSupport(support);
     else if (support.length) {
       info(`This page imports ${support.map((f) => f.file).join(', ')}. Run with --write to create the page and ${support.length === 1 ? 'that file' : 'those files'}, or --json to get them all.\n`);

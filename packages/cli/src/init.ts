@@ -3,6 +3,7 @@
  * theme config + CSS, `prismora.json`, imports in the app's entry file, the no-flash script in <head>, optional
  * AGENTS.md notes and MCP server config. Every edit is idempotent and skipped when Prismora is already wired in.
  */
+import { fyrqoSetup } from './fyrqo';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import * as nodeModule from 'node:module';
@@ -486,7 +487,12 @@ function defaultPagesDir(p: Project, kind: Kind) {
     case 'tanstack-start': case 'solid-start': case 'qwik': return 'src/routes';
     case 'lit': return '.';
     case 'nuxt': return join(nuxtBase(p.cwd), 'pages');
-    case 'sveltekit': case 'fyrqo': return 'src/routes';
+    case 'fyrqo': {
+      const config = join(p.cwd, 'fyrqo.config.ts');
+      const layout = existsSync(config) && fyrqoSetup(readFileSync(config, 'utf8'), '').layout;
+      return layout ? dirname(layout) : 'src/routes';
+    }
+    case 'sveltekit': return 'src/routes';
     case 'astro': return 'src/pages';
     case 'angular': return 'src/app';
     case 'html': return '.';
@@ -664,21 +670,19 @@ function wire(p: Project, o: InitOptions, { read, edit, create, manual }: Ops) {
     }
     case 'fyrqo': {
       // Styles in the root layout, the no-flash script in fyrqo.config.ts (app.head), the elements in the islands.
-      const layout = first(p.cwd, ['src/routes/+layout.tsx']);
-      const lines = cssImports(layout ?? 'src/routes/+layout.tsx');
-      if (layout) { if (!wired(read(layout))) edit(layout, addImports(read(layout), lines), 'Prismora styles'); }
-      else create('src/routes/+layout.tsx', `${lines.join('\n')}\nimport type { ParentProps } from 'fyrqo';\n\nexport default function Layout(props: ParentProps) {\n  return <>{props.children}</>;\n}\n`, 'root layout with Prismora styles');
       const script = '<script id="pm-no-flash" data-prismora>${noFlashScript}</script>';
       const config = first(p.cwd, ['fyrqo.config.ts']);
       const src = config ? read(config) : '';
+      const { layout, next } = fyrqoSetup(config ? src : 'export default {}', script);
+      if (layout) {
+        const lines = cssImports(layout);
+        if (existsSync(join(p.cwd, layout))) {
+          if (!wired(read(layout))) edit(layout, addImports(read(layout), lines), 'Prismora styles');
+        } else create(layout, `${lines.join('\n')}\nimport type { ParentProps } from 'fyrqo';\n\nexport default function Layout(props: ParentProps) {\n  return <>{props.children}</>;\n}\n`, 'root layout with Prismora styles');
+      } else manual('Import the foundation and generated theme CSS in your root layout.', o.css);
       if (config && !src.includes('noFlashScript')) {
-        // create-fyrqo's config has `head: '…'` inside `app`: the script goes in front of what is there.
-        const head = /head:\s*'([^'`$\\]*)'/.exec(src);
-        const next = head
-          ? src.replace(head[0], `head: \`${script}${head[1]}\``)
-          : /app:\s*\{/.test(src) ? src.replace(/app:\s*\{/, (m) => `${m}\n    head: \`${script}\`,`)
-          : /defineConfig\(\{/.test(src) ? src.replace(/defineConfig\(\{/, (m) => `${m}\n  app: { head: \`${script}\` },`) : undefined;
-        if (next) edit(config, addImports(next, [`import { noFlashScript } from '@prismora/elements/theme';`]), 'no-flash theme script in app.head');
+        if (next) edit(config, addImports(next, [`import { noFlashScript } from '@prismora/elements/theme';`]),
+          next.includes("'trusted-types': ['fyrqo', 'lit-html']") ? 'no-flash theme script and Lit Trusted Types policy' : 'no-flash theme script in app.head');
         else manual('Add to fyrqo.config.ts, so the saved light/dark choice applies before first paint:', `import { noFlashScript } from '@prismora/elements/theme';\n// in defineConfig({ app: { … } }):\nhead: \`${script}\`,`);
       } else if (!config) {
         manual('Create fyrqo.config.ts with the no-flash script in app.head:', `import { noFlashScript } from '@prismora/elements/theme';\nimport { defineConfig } from 'fyrqo/config';\n\nexport default defineConfig({ app: { head: \`${script}\` } });`);

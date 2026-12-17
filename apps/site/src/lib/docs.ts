@@ -1,6 +1,7 @@
 export const DOC_NAV = [
   { group: 'Start', items: [
     { href: '/docs', label: 'Getting started' },
+    { href: '/docs/cli', label: 'CLI reference' },
     { href: '/docs/frameworks', label: 'Frameworks' },
   ] },
   { group: 'Foundations', items: [

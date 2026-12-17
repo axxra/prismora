@@ -142,6 +142,21 @@ describe('component gallery', () => {
 });
 
 describe('security headers', () => {
+  test('only same-origin stylesheets and the shared layout style are allowed', () => {
+    const headers = readFileSync(join(SITE_BUILD, '_headers'), 'utf8');
+    const policy = headers.match(/Content-Security-Policy:[^\n]*?; style-src ([^;\n]+)/)?.[1] ?? '';
+    expect(policy).toMatch(/^'self' 'sha256-[A-Za-z0-9+/=]+'$/);
+    expect(headers).toContain("style-src-attr 'unsafe-inline'");
+    const styles = new Set<string>();
+    for (const html of [...Object.values(read), readFileSync(join(SITE_BUILD, '404.html'), 'utf8')]) {
+      for (const [, body] of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) {
+        if (body) styles.add(createHash('sha256').update(body).digest('base64'));
+      }
+    }
+    expect(styles.size).toBe(1);
+    for (const hash of styles) expect(policy).toContain(hash);
+  });
+
   test('the Content Security Policy allows every inline script the pages hold', () => {
     const hash = (body: string) => `sha256-${createHash('sha256').update(body).digest('base64')}`;
     const csp = readFileSync(join(SITE_BUILD, '_headers'), 'utf8').match(/Content-Security-Policy:[^\n]*script-src([^;\n]*)/)?.[1] ?? '';

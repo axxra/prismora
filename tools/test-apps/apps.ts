@@ -394,9 +394,12 @@ export const APPS: App[] = [
   },
   {
     // Fyrqo renders the markup on the server; one island registers the elements and wires them after it mounts.
-    id: 'fyrqo', framework: 'fyrqo', create: 'bunx create-fyrqo@latest fyrqo --adapter static && cd fyrqo && bun install', addFramework: false, templateUrl: '/',
+    id: 'fyrqo', framework: 'fyrqo', create: 'bunx create-fyrqo@latest fyrqo --adapter static && cd fyrqo && bun install', addFramework: true, templateUrl: '/dashboard',
     build: 'bun run build', serve: { dir: 'dist/static' },
     write: (d) => {
+      // The fixture includes both the dashboard and the controls demo. Measure them together.
+      const config = readFileSync(join(d, 'fyrqo.config.ts'), 'utf8');
+      put(d, 'fyrqo.config.ts', config.replace('defineConfig({', 'defineConfig({ budgets: { clientJs: 104, css: 24 },'));
       const [imports, body] = vanillaScript(['badge', 'button', 'dialog', 'icon', 'input', 'select', 'switch'].map((e) => `import '@prismora/elements/${e}';\n`).join('')).split(/(?=registerIcons\()/);
       mkdirSync(join(d, 'src/components'), { recursive: true });
       put(d, 'src/components/Wire.tsx', `'use island'\n${imports}import { onMount } from 'fyrqo';\n\nexport function Wire() {\n  onMount(() => {\n${body}  });\n  return null;\n}\n`);
@@ -405,7 +408,7 @@ export const APPS: App[] = [
     },
   },
   {
-    id: 'astro', framework: 'astro', create: 'npm create astro@latest astro -- --template minimal --install --no-git --yes --skip-houston', addFramework: false, templateUrl: '/',
+    id: 'astro', framework: 'astro', create: 'npm create astro@latest astro -- --template minimal --install --no-git --yes --skip-houston', addFramework: true, templateUrl: '/dashboard/',
     build: 'npm run build', serve: { dir: 'dist' },
     write: (d) => {
       const page = readFileSync(join(d, 'src/pages/index.astro'), 'utf8');
@@ -446,7 +449,7 @@ export const APPS: App[] = [
     write: (d) => { put(d, 'src/routes/index.tsx', solidStartApp); blank(d, 'src/app.css'); },
   },
   {
-    id: 'qwik', framework: 'qwik', create: 'npm create qwik@latest empty qwik -- --installDeps', addFramework: false, templateUrl: '/',
+    id: 'qwik', framework: 'qwik', create: 'npm create qwik@latest empty qwik -- --installDeps', addFramework: true, templateUrl: '/dashboard/',
     // Without a deployment adapter, `qwik build` builds the client; the preview server needs build.preview as well.
     build: 'npm run build && npm run build.preview', serve: { cmd: 'npx vite preview --port $PORT --strictPort' },
     write: (d) => {

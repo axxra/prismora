@@ -12,8 +12,9 @@ import { maximize2 } from '#lib/site-icons.ts'
 
 import { PATTERNS, PATTERN_CATEGORIES } from '@prismora/elements/patterns';
 export const loader = () => ({
-  categories: [...PATTERN_CATEGORIES] as string[],
-  patterns: PATTERNS.map((p) => ({ id: p.id, title: p.title, description: p.description, category: p.category as string, tags: [...(p.tags ?? [])], app: !!p.app })),
+  categories: [...PATTERN_CATEGORIES],
+  tags: [...new Set(PATTERNS.flatMap((p) => p.tags ?? []))].sort(),
+  patterns: PATTERNS.map((p) => ({ id: p.id, title: p.title, description: p.description, category: p.category, tags: [...(p.tags ?? [])], app: !!p.app })),
 });
 
 type PageData = ReturnType<typeof loader>
@@ -27,13 +28,14 @@ export default function ExamplesPage(props: { data: PageData }) {
 
     // Search and category filter. The server-rendered page shows everything; filtering starts when the script runs.
     const query = state('');
+    const tag = state('');
     const category = state('All');
     const words = computed(() => wordsOf(query.value));
     const text = (p: Item) => `${p.title} ${p.description} ${p.category} ${p.tags.join(' ')}`;
-    const found = computed(() => props.data.patterns.filter((p) => hasWords(text(p), words.value)));
+    const found = computed(() => props.data.patterns.filter((p) => (!tag.value || p.tags.some((t) => t === tag.value)) && hasWords(text(p), words.value)));
     const shown = computed(() => found.value.filter((p) => category.value === 'All' || p.category === category.value));
     const count = (cat: string) => (cat === 'All' ? found.value : found.value.filter((p) => p.category === cat)).length;
-    const reset = () => { query.value = ''; category.value = 'All'; };
+    const reset = () => { query.value = ''; tag.value = ''; category.value = 'All'; };
     /** A card's full-screen preview opens over the gallery; Ctrl/Cmd or the middle button give a new tab. */
     function preview(e: MouseEvent, src: string, title: string) {
       if (!plainPress(e)) return;
@@ -46,6 +48,11 @@ export default function ExamplesPage(props: { data: PageData }) {
 <h1>Templates for real screens</h1>
 <p class="pm-lead">{props.data.patterns.length}{' '}complete pages, from dashboards and inboxes to sign-in, checkout and landing pages. Every control works: each template comes with typed sample data and one behaviour file that runs in React, Vue, Svelte, Solid, Angular and plain HTML. Preview it on desktop, tablet or phone, switch theme and surface, then copy it or add it with the CLI.</p></header>
 <GalleryFilter query={bindTo(query)} category={bindTo(category)} categories={props.data.categories} count={count} shown={shown.value.length} noun={['template', 'templates']} placeholder="Search: table, wizard, chat, pricing…" />
+<label class="pm-cluster"><span class="pm-label">Filter by tag</span>
+<select class="pm-select" name="tag" value={tag.value} onChange={(e) => { if (e.currentTarget instanceof HTMLSelectElement) tag.value = e.currentTarget.value }}>
+<option value="">All tags</option>
+{each(props.data.tags, (t) => <option value={t}>{t}</option>)}
+</select></label>
 {each(props.data.categories, (cat) => { const list = shown.value.filter((p) => p.category === cat); return (<>
 {(list.length) ? (<><section class="pm-stack" aria-labelledby={`cat-${cat}`} style="--pm-gap: var(--pm-space-4)"><h2 class="pm-section-title" id={`cat-${cat}`}>{cat}{' '}<span class="pm-text-sm pm-muted">{list.length}</span></h2>
 <ul class="pm-grid grid" role="list">{each(list, (p) => (<><li>{/* The template itself, drawn live when the card comes into view (LiveTemplate); the title's link covers the card. */}

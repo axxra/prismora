@@ -1,6 +1,6 @@
 import type { Lang } from '#lib/highlight.ts'
 
-export function Code(props: { code: string; label?: string; lang?: Lang; file?: string }) {
+export function Code(props: { code: string; label?: string; lang?: Lang | undefined; file?: string }) {
   /**
      * Code on the site is Prismora's own code block (<pm-code-block>): syntax colours, Wrap, Copy, and long snippets
      * collapsed behind "Show all". The text goes in as content, so the prerendered page already holds it.

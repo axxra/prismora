@@ -67,6 +67,7 @@ describe('icons', () => {
       expect({ name, ok: /^<path fill="currentColor" stroke="none" d="[MmLlHhVvCcSsQqTtAaZz0-9.,e\s-]+"\/>$/.test(body) }).toEqual({ name, ok: true });
       expect(ICONS[name], name).toBeUndefined();
     }
+    expect(BRAND_ICONS.filter(({ name }) => iconExport(name) !== exportName(name))).toEqual([]);
     expect(icon(brands.github, { label: 'GitHub' })).toContain('aria-label="GitHub"');
   });
 
@@ -81,6 +82,7 @@ describe('icons', () => {
   test('the committed files match the lists (run `bun run icons` after editing packages/icons/icons.list.ts)', () => {
     const out = generate();
     const src = (f: string) => readFileSync(join(import.meta.dir, '..', f), 'utf8');
+    expect(src('../elements/src/icon-names.ts') === out.snippetNames).toBe(true);
     expect(src('src/icons.ts') === out.icons).toBe(true);
     expect(src('src/brands.ts') === out.brands).toBe(true);
     expect(src('src/meta.ts') === out.meta).toBe(true);

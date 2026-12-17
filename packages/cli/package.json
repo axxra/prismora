@@ -1,6 +1,6 @@
 {
   "name": "@prismora/cli",
-  "version": "0.11.1",
+  "version": "0.12.0",
   "license": "MIT",
   "description": "Prismora CLI: interactive init for every framework, theme generate/build/import/export, add components and templates, validate, doctor. Ships as one self-contained file.",
   "type": "module",
@@ -21,6 +21,8 @@
     "build": "bun build src/bin.ts --target node --outfile dist/prismora.js --minify-syntax"
   },
   "devDependencies": {
+    "@babel/parser": "7.29.17",
+    "@babel/types": "7.29.17",
     "@prismora/elements": "workspace:*",
     "@prismora/mcp": "workspace:*"
   }

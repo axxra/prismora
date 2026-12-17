@@ -403,7 +403,12 @@ describe('basics', () => {
       // The script a page puts in its <head>, as an app would (in its root layout or its framework's head setting).
       await tab.route(/heights\.html$/, async (route) => {
         const res = await route.fetch();
-        route.fulfill({ response: res, body: (await res.text()).replace('</head>', `<script>${codeVariantScript}</script></head>`) });
+        // Permit only the fixture's style block. Saved variants must work with the site's style policy.
+        const body = (await res.text()).replace('<style>', '<style nonce="fixture">')
+          .replace('</head>', `<script>${codeVariantScript}</script></head>`);
+        await route.fulfill({ response: res, body, headers: {
+          ...res.headers(), 'content-security-policy': "style-src 'self' 'nonce-fixture'; style-src-attr 'unsafe-inline'",
+        } });
       });
       await tab.goto(`http://localhost:${server.port}/tests/fixtures/heights.html`);
       if (script) await tab.waitForFunction(() => [...document.querySelectorAll('#variants pm-code-block')].every((b) => b.shadowRoot?.querySelector('.pm-code-bar')));

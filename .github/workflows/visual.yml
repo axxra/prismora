@@ -1,0 +1,38 @@
+name: Visual regression
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      # Generate references here so both sides have identical fonts, Chrome and rasterization.
+      - name: Render the base revision
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE"
+          git worktree add --detach "$RUNNER_TEMP/reference" "$BASE"
+          cd "$RUNNER_TEMP/reference"
+          bun install --frozen-lockfile
+          bun run build
+          bun run test:update-screenshots
+      - name: Compare the pull request
+        run: |
+          bun install --frozen-lockfile
+          bun run build
+          VISUAL_BASE="$RUNNER_TEMP/reference/tests/__screenshots__" bun test tests/visual.test.ts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: visual-differences
+          path: |
+            tests/__screenshots__/*.diff.png
+            tests/__screenshots__/*.actual.png
+            ${{ runner.temp }}/reference/tests/__screenshots__/*.png
+          retention-days: 7

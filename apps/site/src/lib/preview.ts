@@ -9,7 +9,7 @@ import { STYLE_CONTROLS } from '@prismora/elements/theme';
 import type { ApiAttribute } from './api';
 import type { SiteLook } from './site-mode';
 
-export interface PreviewOptions { mode: 'light' | 'dark'; theme: string; surface: string; radius: string; density: string; mobile: 'native' | 'web'; state?: 'ready' | 'loading' | 'empty' | 'error' }
+export interface PreviewOptions { mode: 'light' | 'dark'; theme: string; surface: string; radius: string; density: string; mobile: 'native' | 'web'; state?: 'ready' | 'loading' | 'empty' | 'error' | undefined }
 
 /** A preview drawn as the site around it is (a gallery card, its full-screen dialog): its look, the web layout. */
 export const lookOptions = (look: SiteLook): PreviewOptions => ({ ...look, theme: look.theme || 'default', mobile: 'web' });
@@ -25,7 +25,7 @@ export type Device = (typeof DEVICES)[number]['value'];
 /* ---- Inside the preview page ---- */
 
 /** Options as they arrive: from a message or an address, so nothing about them is trusted. */
-export type IncomingOptions = Partial<Record<'mode' | 'theme' | 'surface' | 'radius' | 'density' | 'mobile' | 'dir' | 'state', string | null>>;
+export type IncomingOptions = Partial<Record<'mode' | 'theme' | 'surface' | 'radius' | 'density' | 'mobile' | 'dir' | 'state', string | null | undefined>>;
 const KEYS = ['mode', 'theme', 'surface', 'radius', 'density', 'mobile', 'dir', 'state'] as const;
 const token = (v: unknown) => (typeof v === 'string' && /^[a-z0-9-]{1,32}$/.test(v) ? v : undefined);
 
@@ -47,7 +47,7 @@ export function tuneValue(k: keyof typeof PREVIEW_TUNES, v: unknown): string | u
 }
 
 /** Draw a preview's corners and density on an element: the parameters set inline, `data-tune` so the tokens follow. */
-export function applyTune(el: HTMLElement, options: Partial<Record<'radius' | 'density', string | null>>): void {
+export function applyTune(el: HTMLElement, options: Pick<IncomingOptions, 'radius' | 'density'>): void {
   let any = false;
   for (const k of ['radius', 'density'] as const) {
     const token = PREVIEW_TUNES[k]?.token;
@@ -59,7 +59,7 @@ export function applyTune(el: HTMLElement, options: Partial<Record<'radius' | 'd
 }
 
 /** The same as a style attribute, for markup. */
-export function tuneStyle(options: Partial<Record<'radius' | 'density', string | null>>): string | undefined {
+export function tuneStyle(options: Pick<IncomingOptions, 'radius' | 'density'>): string | undefined {
   const parts = (['radius', 'density'] as const).flatMap((k) => { const v = tuneValue(k, options[k]); const t = PREVIEW_TUNES[k]?.token; return v && t ? [`${t}: ${v}`] : []; });
   return parts.length ? parts.join('; ') : undefined;
 }
@@ -93,7 +93,7 @@ export function applyPreviewOptions(options: IncomingOptions | undefined): void 
 
 /* ---- Playground props of a component (the page and its preview agree on what a prop may be) ---- */
 
-interface PlaygroundEntry { playground?: readonly string[]; choices?: Record<string, readonly string[]> }
+export type PlaygroundEntry = Pick<import('@prismora/elements/catalog').CatalogEntry, 'playground' | 'choices'>
 export type PropValues = Record<string, string | boolean>;
 
 /** The props a component page offers as controls. */

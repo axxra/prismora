@@ -39,7 +39,7 @@ export default function GeneratorPage() {
     // Style controls (light, shadows, borders, the surface's own): each is one key of the config, left out when not set.
     
     /** The config's style groups (`shadow`, `border`…) by name, each a record of its controls' values. */
-    const styles = (): Partial<Record<StyleGroup, Record<string, unknown>>> => {
+    const styles = (): Partial<Record<StyleGroup, Record<string, unknown> | undefined>> => {
       // The parameters as numbers, whatever form the config gives them in (a number, an object, an older name).
       const t = tuningOptions(config.value);
       const rec = (o: object | undefined): Record<string, unknown> | undefined => (o ? Object.fromEntries(Object.entries(o)) : undefined);

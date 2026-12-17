@@ -18,7 +18,7 @@ import { basename, dirname, join } from 'node:path';
 import { FONT_PAIRINGS, type FontPairingId, pairingFonts } from '@prismora/fonts';
 import type { IconData } from '@prismora/icons';
 import * as BRANDS from '@prismora/icons/brands';
-import { BRAND_ICONS } from '@prismora/icons/meta';
+import { BRAND_ICONS, ICON_WORDS } from '@prismora/icons/meta';
 import { indexablePages, ogSlug } from '../src/lib/seo.ts';
 import { renderIcon, renderOg } from '../src/lib/server/og.ts';
 import { SITE_THEMES_CSS, SITE_THEMES_FILE, SITE_THEMES_PATH } from '../src/lib/server/site-themes.ts';
@@ -125,8 +125,8 @@ if (!modulesOnly) {
     if (d) write(join(brandDir, `${b.name}.svg`), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${d.body}</svg>`);
   }
   write(
-    join(STATIC, 'docs/icons/brands.json'),
-    JSON.stringify([...BRAND_ICONS].sort((a, b) => a.title.localeCompare(b.title, 'en')).map((b) => [b.name, b.title])),
+    join(STATIC, 'docs/icons/search.json'),
+    JSON.stringify({ words: ICON_WORDS, brands: [...BRAND_ICONS].sort((a, b) => a.title.localeCompare(b.title, 'en')).map((b) => [b.name, b.title]) }),
   );
 }
 

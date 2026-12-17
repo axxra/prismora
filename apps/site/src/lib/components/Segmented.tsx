@@ -2,7 +2,7 @@ import { computed } from 'fyrqo'
 import { bindable, each } from '#lib/reactive.ts'
 import { Raw } from '#lib/components/Raw.tsx'
 
-interface Option<T extends string = string> { value: T; label: string; title?: string; icon?: string }
+interface Option<T extends string = string> { value: T; label: string; title?: string; icon?: string | undefined }
 
 export function Segmented<T extends string>(props: { value: T; options: readonly (Option<T> | T)[]; name: string; label: string; size?: 'sm' | 'md'; full?: boolean; onchange?: (value: T) => void }) {
   /**
