@@ -110,7 +110,7 @@
   @media print { :is(:scope, :scope *):is(.pf) { display: none; } }
 }
 /* The section it sits in draws above it and keeps it to itself (a band uses #main, set in site.css). */
-  :has(> .pf:not([data-band])) { position: relative; isolation: isolate; }
+  :has(> .pf:not([data-band]), > fyrqo-island > .pf:not([data-band])) { position: relative; isolation: isolate; }
   /* Along the line and out of sight; the run starts and ends faded. */
   @keyframes s-prism-field-pf-run {
     0% { translate: 0 0; opacity: 0; }

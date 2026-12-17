@@ -281,9 +281,29 @@ describe('site', () => {
   // Seven theme changes, each played out: WebKit on a CI machine takes over a second just to start one.
   }, 400_000);
 
+  test('the homepage framework example loads on scroll and switches its code', async () => {
+    const { page, errors, close } = await open('/');
+    try {
+      const example = page.locator('.fw-copy');
+      await example.scrollIntoViewIfNeeded();
+      await example.locator('pm-segment[value="vue"]').click();
+      await example.locator('pm-code-block[label="Vue example"]').waitFor();
+      expect(errors).toEqual([]);
+    } finally {
+      await close();
+    }
+  });
+
   test('backdrop: light through a prism behind the hero and page headers; the pause button stops it on every page', async () => {
     const { page, errors, close } = await open('/');
     try {
+      // Entrance presets begin at zero opacity. Keep the first heading, lead and actions visible at first paint.
+      const intro = page.locator('.hero .home-section-body');
+      expect(await intro.locator('h1').count()).toBe(1);
+      expect(await page.locator('fyrqo-island .hero h1').count()).toBe(0);
+      expect(await intro.locator('[data-animate]').count()).toBe(0);
+      // A standalone field has an island wrapper. It must cover its section, not the whole document.
+      expect(await page.locator('.hero .pf').evaluate((field) => field.getBoundingClientRect().height === field.closest('.hero')?.getBoundingClientRect().height)).toBe(true);
       // Pulses of light running along the lattice (twelve of them), the glow and the two pools.
       const moving = () => page.locator('.pf').first().evaluate((el) => el.querySelector('.art')!.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length);
       // After a press the change lands through the page's state and its stylesheet, a frame or more later on a busy
