@@ -108,7 +108,7 @@ Options
   prismora theme export [config] --format <${EXPORT_FORMATS.map((f) => f.id).join('|')}> [-o file]`,
   add: `prismora add <component|pattern|app-shell> — print or write example code
 
-  -f, --framework <fw>   ${FRAMEWORKS.join(' | ')} (default: this project's framework)
+  -f, --framework <fw>   fyrqo | ${FRAMEWORKS.join(' | ')} (default: this project's framework)
   -o, --out <file>       write to this file (refuses to replace an existing file without --force)
       --write            write a pattern into the project's pages folder, with its data and behaviour files
                          (prismora/<pattern>/data and behavior) when it has them; app-shell goes to components/
@@ -474,48 +474,6 @@ export default component$(() => {${behavior ? `
 `;
 }
 
-/** Keep the generated HTML on the server and attach the template behaviour to its own root. */
-function fyrqoRoute(code: string) {
-  const { script, markup } = splitHtmlPage(code);
-  const lines = script.split('\n').map((line) => line.trim()).filter(Boolean);
-  // Init already places the foundation in the layout. Custom elements carry their own styles.
-  const imports = lines.filter((line) => line.startsWith('import ') && line !== "import '@prismora/elements/css';" && !/^import \{ (data|setup) \}/.test(line));
-  for (const sheet of ['alert', 'badge', 'button', 'card', 'field', 'input', 'table']) {
-    if (markup.includes('pm-' + sheet + ' ') || markup.includes('pm-' + sheet + '"')) imports.push(`import '@prismora/elements/css/components/${sheet}.css';`);
-  }
-  const register = lines.filter((line) => line.startsWith('registerIcons(')).join('\n    ');
-  const data = script.match(/import \{ data \} from '([^']+)';/)?.[1];
-  const behavior = script.match(/import \{ setup \} from '([^']+)';/)?.[1];
-  return `import { onMount } from 'fyrqo'
-${imports.join('\n')}
-
-function BindTemplate() {
-  'use island'
-  onMount(() => {
-    ${register}${behavior ? `
-    const root = document.querySelector<HTMLElement>('[data-prismora-page]')
-    if (!root) return
-    let stop: (() => void) | undefined
-    let active = true
-    void Promise.all([import('${behavior}')${data ? `, import('${data}')` : ''}]).then(([{ setup }${data ? ', { data }' : ''}]) => {
-      if (active) stop = setup(root${data ? ', data' : ''})
-    })
-    return () => { active = false; stop?.() }` : ''}
-  })
-  return null
-}
-
-export default function Page() {
-  return (
-    <>
-      <div data-prismora-page="" innerHTML={${JSON.stringify(markup)}} />
-      <BindTemplate client:load />
-    </>
-  )
-}
-`;
-}
-
 /** The HTML page is a module script followed by markup. */
 function splitHtmlPage(code: string) {
   const script = code.match(/^<script type="module">\n([\s\S]*?)<\/script>\n*/);
@@ -571,7 +529,8 @@ function addCmd(name: string | undefined) {
   const s = settings();
   const project = detectProject(process.cwd());
   const kind = s.framework && isKind(s.framework) ? s.framework : project.kind;
-  const fw = (flags.framework === 'sveltekit' ? 'svelte' : (flags.framework as Framework | undefined)) ?? KINDS[kind].fw;
+  const fyrqo = flags.framework === 'fyrqo' || (!flags.framework && kind === 'fyrqo');
+  const fw = fyrqo ? 'html' : (flags.framework === 'sveltekit' ? 'svelte' : (flags.framework as Framework | undefined)) ?? KINDS[kind].fw;
   if (!FRAMEWORKS.includes(fw)) throw new CliError(`--framework must be one of ${FRAMEWORKS.join(', ')}`);
   // Projects without TypeScript get .jsx pages.
   const x = project.ts ? 'tsx' : 'jsx';
@@ -580,20 +539,20 @@ function addCmd(name: string | undefined) {
     let file = flags.out;
     if (!file && flags.write) {
       const ext = { html: 'html', react: x, solid: x, vue: 'vue', svelte: 'svelte', angular: 'component.ts' }[fw];
-      file = fw === 'angular' ? join(base, 'app', 'app-shell', 'app-shell.component.ts')
+      file = fyrqo ? join(dirname(s.pages ?? 'src/routes'), 'components', 'AppShell.tsx') : fw === 'angular' ? join(base, 'app', 'app-shell', 'app-shell.component.ts')
         : fw === 'svelte' ? join(base, kind === 'sveltekit' ? 'lib' : 'components', 'AppShell.svelte')
           : fw === 'html' ? 'app-shell.html' : join(base, 'components', `AppShell.${ext}`);
     }
     // The workspace switcher and the command palette run from prismora/app-shell/, the folder application templates use.
     const supportBase = templateBase(s.pages);
     const supportDir = join(supportBase, 'prismora', 'app-shell');
-    const p = scaffoldShell(fw, { js: !project.ts, from: file ? rel(file, supportDir) : './prismora/app-shell' });
+    const p = scaffoldShell(fyrqo ? 'fyrqo' : fw, { js: !project.ts, from: file ? rel(file, supportDir) : fyrqo ? '../prismora/app-shell' : './prismora/app-shell' });
     if (!project.ts && (fw === 'react' || fw === 'solid')) p.code = toJsx(p.code).replace(/\((\{ children \}|props): \{[^)]*\}\)/, '($1)');
     // Icons register in the browser: in the Next App Router the shell is a client component (its children need not be).
     if (kind === 'next' && fw === 'react' && !p.code.startsWith("'use client'")) p.code = `'use client';\n\n${p.code}`;
     const support = p.files.map((f) => ({ file: join(supportBase, f.path), code: f.code, shared: f.shared }));
     if (flags.json) return emit({ ...p, files: support.map((f) => ({ path: f.file.replaceAll('\\', '/'), code: f.code })) }, () => '');
-    info(`${p.title} (${fw}) — ${p.description}\n${p.usage}\n`);
+    info(`${p.title} (${p.framework}) — ${p.description}\n${p.usage}\n`);
     if (file) {
       if (existsSync(file) && !flags.force) throw new CliError(`${file} already exists. Pass --force to replace it, or -o <file> to write somewhere else.`);
       writeSupport(support);
@@ -602,7 +561,7 @@ function addCmd(name: string | undefined) {
   }
   if (PATTERN_IDS.includes(name)) {
     let file = flags.out;
-    const dir = s.pages ?? 'src/pages';
+    const dir = s.pages ?? (fyrqo ? 'src/routes' : 'src/pages');
     if (!file && flags.write) {
       const pascal = pascalCase(name);
       // Only when the code matches the project's framework does the file go into its routing folder.
@@ -621,15 +580,15 @@ function addCmd(name: string | undefined) {
     if (file && existsSync(file) && !flags.force) throw new CliError(`${file} already exists; pass --force to replace it, or -o <file> to choose another path.`);
     const base = templateBase(dir);
     const supportDir = join(base, 'prismora', name);
-    const p = scaffoldPage(name, fw, { js: !project.ts, from: file ? rel(file, supportDir) : `./prismora/${name}` });
-    if (kind === 'fyrqo' && fw === 'html' && file?.endsWith('+page.tsx')) p.code = fyrqoRoute(p.code);
+    const target = file ?? (fyrqo ? join(dir, name, '+page.tsx') : undefined);
+    const p = scaffoldPage(name, fyrqo ? 'fyrqo' : fw, { js: !project.ts && !fyrqo, from: target ? rel(target, supportDir) : `./prismora/${name}` });
     if (!project.ts && (fw === 'react' || fw === 'solid')) p.code = toJsx(p.code);
     // Preact has its own hooks; the React wrappers work through the preset's compat alias.
     if (kind === 'preact' && fw === 'react') p.code = p.code.replace("import { useEffect, useRef } from 'react';", "import { useEffect, useRef } from 'preact/hooks';").replace("'use client';\n", '');
     const support = p.files.map((f) => ({ file: join(base, f.path), code: f.code, shared: f.shared }));
     if (flags.json) return emit({ ...p, files: support.map((f) => ({ path: f.file.replaceAll('\\', '/'), code: f.code })) }, () => '');
     // The setup hint is for projects that have not run init yet (init writes prismora.json).
-    info(`${p.title} (${fw}) — ${p.description}\n${s.framework ? '' : `${p.setup}\n`}`);
+    info(`${p.title} (${p.framework}) — ${p.description}\n${s.framework ? '' : `${p.setup}\n`}`);
     if (kind === 'fyrqo' && file?.endsWith('+page.tsx')) info('Check the compressed sizes with fyrqo build. A full dashboard can exceed the default per-app JavaScript budget. See https://www.fyrqo.com/docs/budgets');
     if (file) writeSupport(support);
     else if (support.length) {
@@ -684,7 +643,7 @@ function addCmd(name: string | undefined) {
     return writeOrPrint(p.code, file, keep);
   }
   let c: ReturnType<typeof getComponent>;
-  try { c = getComponent(name, fw); } catch {
+  try { c = getComponent(name, fyrqo ? 'fyrqo' : fw); } catch {
     throw new CliError(`"${name}" is not a component, a pattern or app-shell. Run prismora list (components) or prismora list patterns.`);
   }
   if (flags.json) return emit(c, () => '');

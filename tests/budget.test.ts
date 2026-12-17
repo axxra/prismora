@@ -320,7 +320,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.6 (Unreleased): the same CSS as prismora.css above, and pm-scroll-area's `arrows` and `when` (a media query
   // it follows, and the arrow buttons). Measured: 263.5 KB.
   // +0.1 (0.11.1): the inner-corner floor in the element sheets, as prismora.css above. Measured: 263.6 KB.
-  ['packages/elements/dist/prismora.standalone.js', 263.6],
+  // Live theme defaults add 0.4 KB gzip across all elements. Measured 263.9 KB.
+  ['packages/elements/dist/prismora.standalone.js', 264.0],
   // The theme controller without a bundler (dist/theme/browser.js): what a page that saves a visitor's choices loads.
   // -0.3 (Unreleased): it reads the parameters' numbers (theme/params.ts), not their labels and descriptions.
   // Measured: 4.01 KB before, 3.73 after.

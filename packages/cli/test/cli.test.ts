@@ -852,3 +852,30 @@ test('add writes an interactive Fyrqo route under the configured source folder',
   expect(page).toContain('stop = setup(root, data)');
   expect(cli(dir, ['add', 'dashboard', '--write']).code).not.toBe(0);
 });
+
+test('Fyrqo previews match written pages and init prepares standard scripts once', () => {
+  const dir = project('fyrqo-preview', {
+    'package.json': JSON.stringify({ dependencies: { fyrqo: '0.14' }, scripts: { dev: 'fyrqo dev', build: 'fyrqo build', sync: 'custom' } }),
+    'fyrqo.config.ts': "export default { app: { head: '<meta name=\"theme-color\" content=\"#FF6A00\">' } }",
+  });
+  init(dir, ['--agents', '--seed', '#123456']);
+  init(dir, ['--agents']);
+  const scripts = JSON.parse(read(dir, 'package.json')).scripts;
+  expect(scripts).toEqual({ dev: 'prismora theme build && fyrqo dev', build: 'prismora theme build && fyrqo build', sync: 'custom' });
+  expect(read(dir, 'fyrqo.config.ts')).toContain('#123456');
+  expect(read(dir, 'AGENTS.md')).toContain('--framework fyrqo');
+  const preview = JSON.parse(cli(dir, ['add', 'dashboard', '--json']).out);
+  expect(preview.framework).toBe('fyrqo');
+  expect(preview.code).toContain('<BindTemplate client:load />');
+  expect(cli(dir, ['add', 'dashboard', '--write']).code).toBe(0);
+  expect(read(dir, 'src/routes/dashboard/+page.tsx').trim()).toBe(preview.code.trim());
+});
+
+test('Fyrqo app shell is a TSX layout with a slot for the child route', () => {
+  const dir = project('fyrqo-shell', { 'package.json': pkg({ fyrqo: '0.14' }) });
+  init(dir);
+  const shell = JSON.parse(cli(dir, ['add', 'app-shell', '--json']).out);
+  expect(shell.framework).toBe('fyrqo');
+  expect(shell.code).toContain('{props.children}');
+  expect(new Bun.Transpiler({ loader: 'tsx' }).transformSync(shell.code)).toContain('AppShell');
+});

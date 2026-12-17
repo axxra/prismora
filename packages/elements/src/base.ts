@@ -69,6 +69,28 @@ export const sharedStyles = foundationCss;
 
 export { adoptDocumentStyles, defineElement } from './register';
 
+// CSS custom properties cascade automatically. Defaults mirrored into attributes also need to
+// follow a replacement stylesheet or a change of theme. Share one observer per document.
+const themes = new WeakMap<Document, Set<() => void>>();
+function watchTheme(doc: Document, refresh: () => void) {
+  let subscribers = themes.get(doc);
+  if (!subscribers) {
+    const callbacks = new Set<() => void>();
+    themes.set(doc, subscribers = callbacks);
+    const update = () => { for (const fn of callbacks) fn(); };
+    const changes = new MutationObserver(update);
+    changes.observe(doc.head, { childList: true, subtree: true, characterData: true });
+    changes.observe(doc.documentElement, { attributes: true, attributeFilter: ['class', 'style', 'data-theme', 'data-mode'] });
+    const scopes = new MutationObserver(update);
+    scopes.observe(doc.body, { attributes: true, subtree: true, attributeFilter: ['data-theme', 'data-mode'] });
+    doc.addEventListener('load', (e) => {
+      if (e.target instanceof HTMLLinkElement && e.target.rel === 'stylesheet') update();
+    }, true);
+  }
+  subscribers.add(refresh);
+  return () => subscribers.delete(refresh);
+}
+
 /** Attributes that establish inherited token context; mirrored to `data-*` on the host. */
 export const CONTEXT_ATTRS = ['tone', 'surface', 'radius', 'density', 'motion', 'elevation'] as const;
 export type ContextAttr = (typeof CONTEXT_ATTRS)[number];
@@ -219,21 +241,54 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
     }
   }
 
+  /** @ignore */
+  #unwatch?: () => void;
+  /** @ignore */
+  #defaults = true;
+  /** @ignore */
+  #refresh = () => {
+    if (!this.isConnected || !this.hasUpdated) return;
+    const style = getComputedStyle(this);
+    for (const key of [...CONTEXT_ATTRS, ...(this.constructor as typeof PmElement).themed]) {
+      const own: unknown = Reflect.get(this, key);
+      if (own != null && own !== '') continue;
+      if ((this.defaultFor(key, style) ?? null) !== this.getAttribute('data-' + key)) {
+        this.#defaults = true;
+        this.requestUpdate();
+        return;
+      }
+    }
+  };
+
+  override connectedCallback() {
+    super.connectedCallback();
+    if (typeof MutationObserver === 'undefined' || !this.ownerDocument.body) return;
+    this.#unwatch = watchTheme(this.ownerDocument, this.#refresh);
+    this.#refresh();
+  }
+
+  override disconnectedCallback() {
+    this.#unwatch?.();
+    super.disconnectedCallback();
+  }
+
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (!this.hasUpdated) watchInputModality();
     super.willUpdate(changed);
     // First render: unset context props fall back to `--pm-default-<component>-<prop>` theme defaults.
     const first = !this.hasUpdated;
-    const style = first && (this.constructor as typeof PmElement).componentName && typeof getComputedStyle !== 'undefined'
+    const defaults = this.#defaults;
+    this.#defaults = false;
+    const style = (first || defaults) && (this.constructor as typeof PmElement).componentName && typeof getComputedStyle !== 'undefined'
       ? getComputedStyle(this) : undefined;
     for (const key of CONTEXT_ATTRS) {
-      if (!first && !changed.has(key)) continue;
-      const value = this[key] ?? (style ? this.defaultFor(key, style) : undefined);
+      if (!first && !defaults && !changed.has(key)) continue;
+      const value = this[key] ?? this.defaultFor(key, style);
       if (value || !first) mirrorContext(this, key, value);
     }
     const changedKeys: ReadonlyMap<PropertyKey, unknown> = changed;
     for (const key of (this.constructor as typeof PmElement).themed) {
-      if (!first && !changedKeys.has(key)) continue;
+      if (!first && !defaults && !changedKeys.has(key)) continue;
       const own: unknown = Reflect.get(this, key);
       const value = own !== undefined && own !== null && own !== '' ? String(own) : this.defaultFor(key, style);
       if (value) this.setAttribute(`data-${key}`, value);

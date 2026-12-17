@@ -59,12 +59,19 @@ const draw = (html: string, tag: string, name: string, prop: string, attr: strin
   // Every picture has arrived (or failed) first: one that arrived after the loops were stopped started its fade then,
   // and was read part way (seen on CI: pm-image at 0.80 with the attribute, 0.58 with the theme).
   const pictures = all(stage).filter((el): el is HTMLImageElement => el instanceof HTMLImageElement);
+  // The fixture compares settled styles, even for a lazy image outside the viewport.
+  for (const img of pictures) img.loading = 'eager';
   await Promise.race([Promise.all(pictures.map((img) => (img.complete ? null : new Promise((r) => { img.addEventListener('load', r, { once: true }); img.addEventListener('error', r, { once: true }); })))), new Promise((r) => setTimeout(r, 5000))]);
   await Promise.all(all(stage).map((el) => (el as unknown as { updateComplete?: Promise<unknown> }).updateComplete));
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   // A loop (a picture's loading pulse) is read at its start; what fades in as it arrives is read once it is there.
   for (const a of document.getAnimations()) if (!Number.isFinite(a.effect?.getComputedTiming().endTime)) { a.pause(); a.currentTime = 0; }
   await Promise.race([Promise.all(document.getAnimations().filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime)).map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 2000))]);
+  // An image in a shadow root can start its opacity transition after the document snapshot.
+  // Finish that transition on the image before sampling either version of the component.
+  for (const img of pictures) for (const animation of img.getAnimations()) {
+    if (animation instanceof CSSTransition && animation.transitionProperty === 'opacity') animation.finish();
+  }
   // And a loop that started meanwhile (once the picture arrived) is read at its start too.
   for (const a of document.getAnimations()) if (!Number.isFinite(a.effect?.getComputedTiming().endTime)) { a.pause(); a.currentTime = 0; }
   const PROPS = ['display', 'visibility', 'opacity', 'color', 'background-color', 'background-image', 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width',
@@ -489,4 +496,23 @@ describe('a ring for a script\'s focus after the keyboard only', () => {
     expect(await ring(p)).toBe(true);
     await ctx.close();
   });
+});
+
+test('mounted controls follow stylesheet changes and keep explicit variants', async () => {
+  const overlay = await page.addStyleTag({ content: ':root { --pm-default-button-variant: solid }' });
+  try {
+    await page.evaluate(() => {
+      const root = document.createElement('section');
+      root.id = 'theme-swap';
+      root.innerHTML = '<pm-button>A</pm-button><pm-button variant="outline">B</pm-button>';
+      document.body.append(root);
+    });
+    await page.waitForSelector('#theme-swap pm-button[data-variant="solid"]');
+    await overlay.evaluate((style) => { style.textContent = ':root { --pm-default-button-variant: soft }'; });
+    await page.waitForSelector('#theme-swap pm-button[data-variant="soft"]', { timeout: 3000 });
+    expect(await page.locator('#theme-swap pm-button').evaluateAll((els) => els.map((el) => el.getAttribute('data-variant')))).toEqual(['soft', 'outline']);
+  } finally {
+    await page.evaluate(() => document.getElementById('theme-swap')?.remove());
+    await overlay.evaluate((el) => el.parentNode?.removeChild(el));
+  }
 });

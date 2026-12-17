@@ -8,6 +8,7 @@ import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/elemen
 export default function CliPage() {
   return (<>
 <h1>CLI reference</h1>
+<p>Use <code>prismora add dashboard --framework fyrqo --json</code> to preview the TSX route and its support files. Choose <code>fyrqo</code> in the MCP tools for the same format. On a new Fyrqo starter, init adds theme generation to the dev and build scripts. Custom scripts stay intact.</p>
 <p>In a Fyrqo project, <code>prismora add dashboard --write</code> creates <code>dashboard/+page.tsx</code> under the configured routes folder. The server renders the template and an island connects its controls. Run <code>fyrqo sync</code> before typechecking.</p>
 <p>Run <code>fyrqo build</code> to measure the page. The dashboard includes charts, tables and their controls. It can exceed the default 30 KB JavaScript budget. Remove unused sections or set an explicit application budget after measuring, for example <code>budgets: {'{ clientJs: 96 }'}</code> in <code>fyrqo.config.ts</code>.</p>
 <p><code>@prismora/cli</code>{' '}(the{' '}<code>prismora</code>{' '}command) runs on Node 20+ and Bun. Run it with{' '}<code>npx @prismora/cli &lt;command&gt;</code>, or as{' '}<code>prismora</code>{' '}once it is installed. Every command takes{' '}<code>--json</code>{' '}(machine-readable output, for scripts and agents),{' '}<code>--cwd &lt;dir&gt;</code>{' '}(run in another folder) and{' '}<code>--help</code>;{' '}<code>prismora --version</code>{' '}prints the version.</p>

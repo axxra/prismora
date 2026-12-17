@@ -3,6 +3,12 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## 0.12.1 (2026-12-17)
+
+### Fixed
+- Existing elements follow changed theme defaults after stylesheet swaps. Explicit variants keep their value.
+- Fyrqo projects receive TSX in CLI previews, JSON and MCP tools. Setup wires theme generation into standard scripts and adds Fyrqo guidance for agents.
+
 ## 0.12.0 (2026-12-17)
 
 ### Added
