@@ -1,10 +1,11 @@
 import { describe, expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import * as stroke from '../src';
 import { check, icon, iconDataUrl, trash, x } from '../src';
 import { ICONS, ICON_NAMES, iconByName } from '../src/all';
 import * as brands from '../src/brands';
+import { loadIcon } from '../src/lazy';
 import { BRAND_ICONS, ICON_GROUPS, ICON_WORDS } from '../src/meta';
 import type { IconData } from '../src/types';
 import { exportName, generate } from '../../../tools/build-icons';
@@ -79,11 +80,38 @@ describe('icons', () => {
     expect(ICON_WORDS.trash).toContain('delete');
   });
 
+  test('lazy names resolve to the named drawings, including aliases and reserved words', async () => {
+    for (const name of ICON_NAMES) expect(await loadIcon(name)).toBe(iconByName(name));
+    for (const name of ['constructor', '__proto__', 'toString', '../menu', 'menu ', '', 'not-listed']) {
+      expect(await loadIcon(name)).toBeUndefined();
+      expect(() => iconByName(name)).toThrow();
+    }
+  });
+
+  test('the lazy browser build keeps its index and groups small', async () => {
+    const result = await Bun.build({
+      entrypoints: [join(import.meta.dir, '../src/lazy.ts')], target: 'browser', splitting: true, minify: true,
+    });
+    expect(result.success).toBe(true);
+    expect(result.outputs.length).toBeGreaterThan(1);
+    expect(result.outputs.length).toBeLessThanOrEqual(50);
+    let total = 0;
+    for (const output of result.outputs) {
+      const bytes = Bun.gzipSync(new Uint8Array(await output.arrayBuffer())).byteLength;
+      expect(bytes).toBeLessThanOrEqual(output.kind === 'entry-point' ? 7500 : 3000);
+      total += bytes;
+    }
+    expect(total).toBeLessThan(90000);
+  });
+
   test('the committed files match the lists (run `bun run icons` after editing packages/icons/icons.list.ts)', () => {
     const out = generate();
     const src = (f: string) => readFileSync(join(import.meta.dir, '..', f), 'utf8');
     expect(src('../elements/src/icon-names.ts') === out.snippetNames).toBe(true);
     expect(src('src/icons.ts') === out.icons).toBe(true);
+    expect(src('src/lazy.ts')).toBe(out.lazy);
+    expect(readdirSync(join(import.meta.dir, '../src/lazy')).sort()).toEqual(out.lazyIcons.map((f) => f.file.slice('src/lazy/'.length)).sort());
+    for (const f of out.lazyIcons) expect(src(f.file)).toBe(f.text);
     expect(src('src/brands.ts') === out.brands).toBe(true);
     expect(src('src/meta.ts') === out.meta).toBe(true);
     expect(src('LICENSE') === out.license).toBe(true);

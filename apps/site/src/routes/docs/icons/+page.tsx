@@ -154,9 +154,9 @@ registerIcons([bell, check, star]);
 <pm-icon name="bell" label="Notifications"></pm-icon> <!-- meaningful: role="img" -->
 <pm-icon name="star" size="lg" stroke-width="1.5"></pm-icon>`} />
 <p class="s-icons-page">
-Need icons by a runtime string, such as names stored in a CMS or written in markup? Register a loader instead of the
-whole set: each{' '}<code>&lt;pm-icon&gt;</code>{' '}then fetches the icon it names, a few hundred bytes, the first
-time one asks for it.
+Use named imports when the app knows the icons ahead of time. A bundler can then remove unused drawings.
+For names from a CMS, the loader below fetches icons in groups of up to 24. Icons in the same group share a
+download. The build emits every group so any supported name can load later. Unknown names make no request.
 </p>
 <Code code={`import { registerIconLoader } from '@prismora/elements/icon';
 import { loadIcon } from '@prismora/icons/lazy';

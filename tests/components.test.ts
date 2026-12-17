@@ -1685,6 +1685,34 @@ describe('components', () => {
     expect(r.unknown).toBe(false);
   });
 
+  test('icon loader: late results respect explicit registrations and disconnected icons catch up', async () => {
+    const result = await page.evaluate(async () => {
+      type Icon = { name: string; body: string };
+      const api = (window as unknown as { Prismora: {
+        registerIcons: (icons: Icon[]) => void;
+        registerIconLoader: (loader: (name: string) => Promise<Icon | undefined>) => void;
+      } }).Prismora;
+      const pending = Promise.withResolvers<Icon>();
+      const name = 'late-registration';
+      api.registerIconLoader(async (id) => id === name ? pending.promise : undefined);
+      const el = document.createElement('pm-icon');
+      el.setAttribute('name', name);
+      document.body.append(el);
+      await el.updateComplete;
+      el.remove();
+      api.registerIcons([{ name, body: '<circle r="5"/>' }]);
+      pending.resolve({ name, body: '<circle r="9"/>' });
+      await pending.promise;
+      document.body.append(el);
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await el.updateComplete;
+      const radius = el.shadowRoot?.querySelector('circle')?.getAttribute('r');
+      el.remove();
+      return radius;
+    });
+    expect(result).toBe('5');
+  });
+
   test('tree checkbox: cascade down, mixed parents, lazy load', async () => {
     const t = page.locator('#ctree');
     await listen('ctree', 'pm-check');
