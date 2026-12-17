@@ -21,6 +21,8 @@
     "build": "bun build src/bin.ts --target node --outfile dist/prismora.js --minify-syntax"
   },
   "devDependencies": {
+    "@babel/parser": "7.29.17",
+    "@babel/types": "7.29.17",
     "@prismora/elements": "workspace:*",
     "@prismora/mcp": "workspace:*"
   }

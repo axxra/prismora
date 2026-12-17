@@ -28,7 +28,7 @@ export interface PageMeta {
   /** Large text in the preview image (defaults to the title). */
   heading?: string;
   /** A code-ish line in the preview image (a tag name, a package). */
-  code?: string;
+  code?: string | undefined;
   /** Shorter text for the preview image when the description is too long to fit. */
   cardText?: string;
   /** Trail from the home page, excluding the page itself. */

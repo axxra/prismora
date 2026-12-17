@@ -3,6 +3,18 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## Unreleased
+
+### Added
+- `prismora add dashboard --write` in Fyrqo writes a server-rendered route with an island for its controls.
+- Filter the template gallery by tag alongside search and category.
+- A dedicated [CLI reference](https://www.prismora.design/docs/cli) for setup, theme generation, templates and diagnostics.
+
+### Fixed
+- `prismora init` follows custom Fyrqo source and route folders and preserves existing head expressions. Dynamic configuration gets manual instructions.
+- Scroll wide documentation tables with a keyboard on narrow screens.
+- Agent instructions now use the wrapper paths under `@prismora/elements`.
+
 ## 0.11.1 (2026-12-17)
 
 ### Fixed

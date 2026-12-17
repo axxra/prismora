@@ -199,6 +199,6 @@ registerIcons([github, stripe, visa]);
 <div class="sizes" aria-hidden="true">{each([16, 20, 24, 32, 48], (px) => (<><figure>{(isBrand(current.value)) ? (<><span class="brand" style={`--src: url(${brandSrc(current.value)}); --size: ${px}px`}></span></>) : (<><Raw html={icon(ICONS[current.value]!, { size: px })} /></>)}<figcaption class="pm-text-xs pm-muted">{px}</figcaption></figure></>))}</div>
 <div class="pm-list" data-divided role="list" aria-label="Code">{each(SNIPPETS, (sn) => (<><div class="pm-list-item" role="listitem"><span class="pm-list-body"><span class="pm-list-desc">{sn.label}</span><code class="pm-list-heading pm-text-xs snip">{sn.text(current.value)}</code></span>{' '}
 <span class="pm-list-end"><pm-copy-button value={sn.text(current.value)} label={`Copy ${sn.label}`} variant="soft" size="sm" show-label></pm-copy-button></span></div></>))}</div>
-{(!isBrand(current.value) && ICON_WORDS[current.value]) ? (<><p class="pm-text-xs pm-muted words">Also found by:{' '}{ICON_WORDS[current.value].split(' ').join(', ')}</p></>) : null}</>) : null}</pm-dialog></>
+{(!isBrand(current.value) && ICON_WORDS[current.value]) ? (<><p class="pm-text-xs pm-muted words">Also found by:{' '}{ICON_WORDS[current.value]?.split(' ').join(', ')}</p></>) : null}</>) : null}</pm-dialog></>
   )
 }

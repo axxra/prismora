@@ -64,7 +64,7 @@ export function revealRow(nav: HTMLElement, mark?: string): void {
 
 export function SideMenu(props: {
     id: string; label: string; heading: string; button: string;
-    head?: Snippet; foot?: Snippet; children: JSX.Element; navEl?: HTMLElement;
+    head?: Snippet; foot?: Snippet; children: JSX.Element; navEl?: HTMLElement | undefined;
   }) {
   'use island';
   /**

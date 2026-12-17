@@ -28,8 +28,6 @@ export default defineConfig({
   pwa: { name: 'Prismora' },
   publicDir: 'static',
   portable: false,
-  // Prismora's code is strict TypeScript without exactOptionalPropertyTypes (the packages the site imports too).
-  typescript: { require: ['strict'] },
   navigation: { mode: 'client', prefetch: 'hover' },
   // The site shows every Prismora component, each loaded only by the pages that use it: the total is the library's,
   // not one page's. Prismora's stylesheet is linked as it ships and is not counted here.

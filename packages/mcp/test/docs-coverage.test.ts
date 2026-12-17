@@ -84,28 +84,28 @@ describe('command line', () => {
   const subcommands = sorted(new Set(usage.filter((m) => m[1] === 'theme' && m[2]).map((m) => `theme ${m[2]}`)));
   const texts = [help, ...commands.map((c) => cli(c, '--help'))];
   const options = sorted(new Set(texts.flatMap((t) => [...t.matchAll(/(?<![\w-])--[a-z][a-z-]*/g)].map((m) => m[0]))));
-  /** The CLI section of the docs: from its heading to the next h2. */
-  const page = read('apps/site/src/routes/docs/ai/+page.tsx');
-  const start = page.indexOf('<h2 id="cli">');
-  const section = page.slice(start, page.indexOf('<h2', start + 1));
+  /** The CLI section of the docs: the reference page. */
+  const page = read('apps/site/src/routes/docs/cli/+page.tsx');
+  const start = page.indexOf('<h1>CLI reference');
+  const section = page.slice(start);
 
   test('the help lists commands and options (or this test reads it wrongly)', () => {
     expect(commands).toContain('init');
     expect(subcommands).toContain('theme build');
     expect(options).toContain('--json');
-    expect(start, 'apps/site/src/routes/docs/ai/+page.tsx has no <h2 id="cli">: update this test to where the CLI is documented.').toBeGreaterThan(0);
+    expect(start, 'apps/site/src/routes/docs/cli/+page.tsx has no <h1>CLI reference: update this test to where the CLI is documented.').toBeGreaterThan(0);
   });
 
   test('every command of `prismora --help` is on the CLI page', () => {
     const named = (command: string) => new RegExp(`(?:prismora|@prismora/cli) ${literal(command)}\\b`).test(section);
-    expect([...commands, ...subcommands].filter((c) => !named(c)), 'Document these commands in the CLI section of apps/site/src/routes/docs/ai/+page.tsx.').toEqual([]);
+    expect([...commands, ...subcommands].filter((c) => !named(c)), 'Document these commands in the CLI section of apps/site/src/routes/docs/cli/+page.tsx.').toEqual([]);
   });
 
   test('every option of the help is on the CLI page, and the page names no other', () => {
     // Custom properties (`--pm-gap`) are not options.
     const onPage = sorted(new Set([...section.matchAll(/(?<![\w-])--(?!pm-)[a-z][a-z-]*/g)].map((m) => m[0])));
-    expect(options.filter((o) => !onPage.includes(o)), 'Document these options in the CLI section of apps/site/src/routes/docs/ai/+page.tsx (they are in `prismora <command> --help`).').toEqual([]);
-    expect(onPage.filter((o) => !options.includes(o)), 'The CLI section of apps/site/src/routes/docs/ai/+page.tsx names options the CLI does not have (renamed or removed?).').toEqual([]);
+    expect(options.filter((o) => !onPage.includes(o)), 'Document these options in the CLI section of apps/site/src/routes/docs/cli/+page.tsx (they are in `prismora <command> --help`).').toEqual([]);
+    expect(onPage.filter((o) => !options.includes(o)), 'The CLI section of apps/site/src/routes/docs/cli/+page.tsx names options the CLI does not have (renamed or removed?).').toEqual([]);
   });
 });
 

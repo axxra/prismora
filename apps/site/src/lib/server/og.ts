@@ -16,7 +16,7 @@ export interface OgCard {
   heading: string;
   description: string;
   /** Optional code line (a tag, a command). */
-  code?: string;
+  code?: string | undefined;
   /** Path shown in the footer. */
   path: string;
 }

@@ -155,7 +155,7 @@ export function autoFix(cfg: ThemeConfig): { config: ThemeConfig; applied: strin
   let f = failing();
   if (!f.length) return { config: next, applied };
   const roles = new Set(f.flatMap((x) => [x.fg.split('-')[0], x.bg.split('-')[0]]));
-  const stripPins = (o: { pins?: Record<string, unknown> } | undefined, all: boolean) => {
+  const stripPins = (o: { pins?: Record<string, unknown> | undefined } | undefined, all: boolean) => {
     if (!o?.pins) return;
     for (const k of Object.keys(o.pins)) if (all || roles.has(k.split('-')[0]!)) { delete o.pins[k]; applied.push(`removed pin ${k}`); }
   };

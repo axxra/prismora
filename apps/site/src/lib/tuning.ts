@@ -7,12 +7,12 @@ import { SITE_THEME } from '#lib/themes.ts'
 
 /** The colours of the page, from any seed: a number each, left out where the theme's own applies. */
 export interface Colour {
-  seed?: string
+  seed?: string | undefined
   /** How much of the seed's hue the greys carry, 0 (pure grey) to 0.05. */
-  neutralChroma?: number
-  contrast?: 'normal' | 'more'
+  neutralChroma?: number | undefined
+  contrast?: 'normal' | 'more' | undefined
   /** The surface colours (STYLE_COLORS: shadow ink, glass tint, gradient ends, neumorphic light and base), by custom property. */
-  tokens?: Record<string, string>
+  tokens?: Record<string, string> | undefined
 }
 
 const COLOUR_TOKENS = new Set<string>(STYLE_COLORS.map((c) => c.token))

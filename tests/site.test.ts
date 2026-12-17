@@ -2320,3 +2320,32 @@ describe('docs navigation', () => {
     } finally { await close(); }
   });
 });
+
+test('wide reference tables are keyboard accessible only while they scroll', async () => {
+  const { page, close } = await open('/docs', { viewport: { width: 320, height: 800 } });
+  try {
+    const table = page.locator('.site-prose table.pm-table').first();
+    for (const width of [320, 360, 390, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await eventually(async () => expect(await table.evaluate((t) =>
+        t.scrollWidth > t.clientWidth ? t.tabIndex === 0 : !t.hasAttribute('tabindex'))).toBe(true));
+    }
+  } finally { await close(); }
+});
+
+test('template tags narrow the gallery and reset to the full list', async () => {
+  const { page, close } = await open('/examples');
+  try {
+    const cards = page.locator('article a.pm-card-link');
+    const initial = await cards.count();
+    expect(initial).toBeGreaterThan(1);
+    const tags = page.locator('select[name="tag"]');
+    await tags.selectOption('kanban');
+    await eventually(async () => {
+      expect(await cards.count()).toBeLessThan(initial);
+      expect(await page.locator('a.pm-card-link[href="/examples/board"]').count()).toBe(1);
+    });
+    await tags.selectOption('');
+    await eventually(async () => expect(await cards.count()).toBe(initial));
+  } finally { await close(); }
+});

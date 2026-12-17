@@ -4,7 +4,7 @@ import { attach, boxSize, state, tick, watch, refTo } from '#lib/reactive.ts'
 import { GallerySkeleton } from '#lib/components/GallerySkeleton.tsx'
 import { inView } from '#lib/in-view.ts'
 
-export function LiveDemo(props: { html: string; stage: { width: number; height: number; column?: string; firstOnly: boolean } }) {
+export function LiveDemo(props: { html: string; stage: { width: number; height: number; column?: string | undefined; firstOnly: boolean } }) {
   'use island';
   /**
      * A component's demo drawn live in a gallery card: the real elements on the site's own theme, mode and surface, so

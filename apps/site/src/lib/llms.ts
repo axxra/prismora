@@ -25,7 +25,7 @@ export const COMPONENT_WRAPPERS = ['react', 'vue', 'svelte'] as const satisfies 
 // packages/mcp/test/drift.test.ts compares the text below with them.
 
 export const RULES = `## Rules for agents
-- Use Prismora components (<pm-*> or @prismora/<framework> wrappers) and tokens (--pm-*). Never hard-code colours, radii, shadows or durations.
+- Use Prismora components (<pm-*> or @prismora/elements/<framework> wrappers) and tokens (--pm-*). Never hard-code colours, radii, shadows or durations.
 - Shared attributes: variant (${VARIANTS.join('|')}), ${context('tone')}, size (${SIZES.join('|')}),
   ${context('surface')}, ${context('radius')}, ${context('density')}, ${context('motion')}.
 - Mobile: one markup for desktop, tablet and phone. Responsive by default; add mobile to <html> (or an area/component) for native app patterns on touch devices: tab bar and bottom sheets on phones, labelled rail on tablets, back button and collapsing title in <pm-app-bar>. Desktops are the same in both modes. mobile="false" opts out; autoNative() turns it on only when installed.

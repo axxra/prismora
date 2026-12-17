@@ -7,8 +7,7 @@ What Prismora is working towards, in order. Dates are not promised; scope per re
 
 - Server rendering of element markup (declarative shadow DOM) for the frameworks that can use it.
 - Localisation: one place to set the strings of every element, with shipped translations.
-- **Site**: a CLI reference page, filters by tag in the template gallery (planned for 0.9, which shipped search and
-  categories), and a Content Security Policy that also limits styles (scripts are limited to the site's own files and
+- **Site**: a Content Security Policy that also limits styles (scripts are limited to the site's own files and
   hashed inline scripts already; styles still allow inline ones).
 - **Tests**: the "add a template and use its controls" step in `tools/test-apps.ts` for all 17 frameworks (it runs
   for the reference template today), every overlay in the phone suite, and visual regression tests in CI.
@@ -41,9 +40,6 @@ Not yet planned for a release; a new entry point or a change to what is publishe
   a test; the most it can check is that every `@prismora/*` import names an installed dependency. Ship the list with
   the elements: as a field of `components.json` (already exported, no new entry point) or as a small data entry point
   (`@prismora/elements/moved`), which needs an RFC.
-- **The docs template on the table-of-contents helper.** `followHeadings(toc)` in `@prismora/elements/utils` marks
-  the section being read; the docs template's behaviour module still has its own copy of that code, and should call
-  the helper instead.
 
 ## 1.0
 
