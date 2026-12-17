@@ -681,7 +681,8 @@ function wire(p: Project, o: InitOptions, { read, edit, create, manual }: Ops) {
         } else create(layout, `${lines.join('\n')}\nimport type { ParentProps } from 'fyrqo';\n\nexport default function Layout(props: ParentProps) {\n  return <>{props.children}</>;\n}\n`, 'root layout with Prismora styles');
       } else manual('Import the foundation and generated theme CSS in your root layout.', o.css);
       if (config && !src.includes('noFlashScript')) {
-        if (next) edit(config, addImports(next, [`import { noFlashScript } from '@prismora/elements/theme';`]), 'no-flash theme script in app.head');
+        if (next) edit(config, addImports(next, [`import { noFlashScript } from '@prismora/elements/theme';`]),
+          next.includes("'trusted-types': ['fyrqo', 'lit-html']") ? 'no-flash theme script and Lit Trusted Types policy' : 'no-flash theme script in app.head');
         else manual('Add to fyrqo.config.ts, so the saved light/dark choice applies before first paint:', `import { noFlashScript } from '@prismora/elements/theme';\n// in defineConfig({ app: { … } }):\nhead: \`${script}\`,`);
       } else if (!config) {
         manual('Create fyrqo.config.ts with the no-flash script in app.head:', `import { noFlashScript } from '@prismora/elements/theme';\nimport { defineConfig } from 'fyrqo/config';\n\nexport default defineConfig({ app: { head: \`${script}\` } });`);

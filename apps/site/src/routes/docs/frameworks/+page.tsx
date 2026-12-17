@@ -48,9 +48,15 @@ export default function FrameworksPage() {
     ], ([name, what]) => (<><tr><td>{name}</td><td>{what}</td></tr></>))}</tbody></table>
 <h2 id="fyrqo">Fyrqo</h2>
 <p><a href="https://www.fyrqo.com" rel="noopener">Fyrqo</a>{' '}renders TSX on the server and ships JavaScript only for islands, so Prismora's CSS classes cost nothing and the elements load only where an island uses them.{' '}<code>prismora init</code>{' '}puts the styles in the root layout and the no-flash script in{' '}<code>app.head</code>.</p>
+<p>With the stock strict preset, <code>prismora init</code> adds Lit’s named Trusted Types policy. If you manage your own CSP, allow <code>lit-html</code> alongside your existing policy names. Check the controls in a production build with the headers applied.</p>
 <Code code={`// fyrqo.config.ts
+import { defineConfig } from 'fyrqo/config';
+import { securityHeaders } from 'fyrqo/plugins';
 import { noFlashScript } from '@prismora/elements/theme';
-export default defineConfig({ app: { head: \`<script id="pm-no-flash" data-prismora>\${noFlashScript}<\/script>\` } });
+export default defineConfig({
+  plugins: [securityHeaders({ preset: 'strict', csp: { 'trusted-types': ['fyrqo', 'lit-html'] } })],
+  app: { head: \`<script id="pm-no-flash" data-prismora>\${noFlashScript}<\/script>\` },
+});
 
 // src/components/Save.tsx
 'use island'

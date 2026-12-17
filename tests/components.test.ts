@@ -454,8 +454,16 @@ describe('components', () => {
     await car.evaluate((el) => { el.setAttribute('paused', ''); });
     expect(await pause.getAttribute('aria-label')).toBe('Reproducir');
     await car.evaluate((el) => { el.removeAttribute('paused'); el.removeAttribute('pause-label'); el.removeAttribute('play-label'); });
-    // It moves on by itself.
-    await page.waitForFunction(() => document.querySelector('#car-auto')!.shadowRoot!.querySelector('.pm-carousel-dot[aria-current="true"]')?.getAttribute('aria-label') !== 'Slide 1 of 3', null, { timeout: 5000 });
+    // goTo updates the dot before the native smooth scroll. Clicking during that scroll can cancel it in Firefox.
+    await page.waitForFunction(() => {
+      const car = document.querySelector('#car-auto');
+      const track = car?.shadowRoot?.querySelector('[part="track"]');
+      const first = car?.children[0];
+      const second = car?.children[1];
+      return track && first instanceof HTMLElement && second instanceof HTMLElement &&
+        Math.abs(track.scrollLeft - (second.offsetLeft - first.offsetLeft)) < 2;
+    }, null, { timeout: 5000 });
+    expect(await index()).toBe('Slide 2 of 3');
     // Pause: the attribute, the event and the button's name follow; nothing moves.
     await listen('car-auto', 'pm-toggle');
     await pause.click();

@@ -819,6 +819,19 @@ test('Fyrqo init uses the exported layout and preserves dynamic head expressions
   expect(edited(init(dir))).toEqual([]);
 });
 
+test('Fyrqo init permits Lit with the unmodified strict preset and preserves explicit policies', () => {
+  const config = (options: string) => `import { securityHeaders } from 'fyrqo/plugins';
+export default defineConfig({ plugins: [securityHeaders({ preset: 'strict'${options} })] })`;
+  for (const options of ['', ", csp: { 'trusted-types': ['custom'] }", ', ...overrides']) {
+    const dir = project('fyrqo-security', { 'package.json': pkg({ fyrqo: '0.14' }), 'fyrqo.config.ts': config(options) });
+    init(dir);
+    const result = read(dir, 'fyrqo.config.ts');
+    expect(result).toContain("preset: 'strict'" + options);
+    expect(result.includes("'trusted-types': ['fyrqo', 'lit-html']")).toBe(!options);
+    expect(edited(init(dir))).toEqual([]);
+  }
+});
+
 test('Fyrqo init preserves comments, double-quoted markup and an unrelated head', () => {
   const source = `const other = { head: 'keep' };\nexport default defineConfig({ app: { /* keep */ head: "<title>${'$'}{literal}</title>" } })`;
   const dir = project('fyrqo-head', { 'package.json': pkg({ fyrqo: '0.13' }), 'fyrqo.config.ts': source });
