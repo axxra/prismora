@@ -3,10 +3,14 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## Unreleased
+
+### Fixed
+- The homepage shows its heading, lead and actions immediately while the decorative backdrop animates. Its catalogue and icon samples stay in the HTML without a second copy in the island data.
+
 ## 0.12.4 (2026-12-17)
 
 ### Fixed
-- The homepage shows its heading, lead and actions immediately while the decorative backdrop animates. Its catalogue and icon samples stay in the HTML instead of being sent again as island data.
 - The runtime icon loader now shares 47 small groups across 1,111 icons. Named imports still allow bundlers to remove unused drawings. Unknown names make no request.
 - Registering an icon updates only matching elements. Explicit registrations win over pending requests, and icons refresh after reattachment.
 
