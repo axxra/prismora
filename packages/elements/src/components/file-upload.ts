@@ -158,6 +158,7 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
     this.#urls.clear();
     if (this._crop) URL.revokeObjectURL(this._crop.url);
     this._crop = null;
+    this.#image = undefined;
     this.#queue = [];
   }
 
@@ -167,24 +168,29 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
 
   /** Open the crop step for the next picture waiting for it. */
   async #cropNext(replaces?: File, source?: File) {
+    // Keep the queue intact during decode. Disconnect clears the image, even if the host returns before decode ends.
+    if (this.#image) return;
     const file = source ?? this.#queue.shift();
-    if (!file || this._crop) return;
+    if (!file) return;
     const url = URL.createObjectURL(file);
     const img = new Image();
+    this.#image = img;
     img.src = url;
     try { await img.decode(); } catch {
       // Not a picture the browser can draw: it is added as it is.
       URL.revokeObjectURL(url);
+      if (this.#image !== img) return;
+      this.#image = undefined;
       if (!replaces) this.#add([file]);
       void this.#cropNext();
       return;
     }
-    this.#image = img;
+    if (this.#image !== img) { URL.revokeObjectURL(url); return; }
     const natural = { w: img.naturalWidth || 1, h: img.naturalHeight || 1 };
     this._crop = { file, replaces, url, img: natural, frame: { w: 1, h: 1 }, view: { scale: 1, x: 0, y: 0 } };
     await this.updateComplete;
     const dialog = this.#dialog;
-    if (!dialog) return;
+    if (!dialog?.isConnected || this.#image !== img) return;
     takeTransition(dialog);
     if (!dialog.open) dialog.showModal();
     this.#fit();
@@ -208,6 +214,7 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
     const c = this._crop;
     if (!c) return;
     const done = (file?: File) => {
+      if (this._crop?.url !== c.url) return;
       URL.revokeObjectURL(c.url);
       this._crop = null;
       this.#image = undefined;

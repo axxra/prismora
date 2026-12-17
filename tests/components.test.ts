@@ -33,6 +33,33 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(async () => { await browser?.close(); server?.stop(true); });
 
+test('modal surfaces defer queued opens while detached and reopen once when attached', async () => {
+  for (const tag of ['pm-dialog', 'pm-drawer', 'pm-command'] as const) {
+    const result = await page.evaluate(async (name) => {
+      const el = document.createElement(name);
+      let opened = 0;
+      el.addEventListener('pm-open', () => opened++);
+      document.body.append(el);
+      try {
+        await el.updateComplete;
+        el.open = true;
+        el.remove();
+        await el.updateComplete;
+        const modal = () => el.shadowRoot?.querySelector('dialog')?.matches(':modal');
+        const detached = [modal(), opened];
+        document.body.append(el);
+        await el.updateComplete;
+        const attached = [modal(), opened];
+        el.remove();
+        document.body.append(el);
+        await el.updateComplete;
+        return { detached, attached, moved: [modal(), opened] };
+      } finally { el.remove(); }
+    }, tag);
+    expect(result, tag).toEqual({ detached: [false, 0], attached: [true, 1], moved: [true, 1] });
+  }
+});
+
 test('list rows follow the frame, separators and theme through hover, focus and live edits', async () => {
   const list = page.locator('#row-shape');
   await page.evaluate(() => {
@@ -4228,6 +4255,36 @@ describe('components', () => {
     await page.keyboard.press('Enter');
     expect(await got('pm-send')).toEqual({ value: 'Thanks @Alan Turing and @Grace Hopper mail ada@x', mentions: ['u3', 'u2'] });
     expect(await prop('comp-m', 'value')).toBe('');
+  });
+
+  test('file upload crop: a pending decode cannot open a modal after removal and reattachment', async () => {
+    expect(await page.evaluate(async () => {
+      const upload = document.createElement('pm-file-upload');
+      upload.setAttribute('crop', '1');
+      document.body.append(upload);
+      const decode = HTMLImageElement.prototype.decode;
+      try {
+        await upload.updateComplete;
+        const picture = await new Promise<Blob | null>((resolve) => document.createElement('canvas').toBlob(resolve));
+        if (!picture) throw new Error('Could not draw the test picture');
+        // Wait for the actual decode so the object URL stays valid while the browser reads the picture.
+        let pending: Promise<void> | undefined;
+        HTMLImageElement.prototype.decode = function () {
+          pending = decode.call(this);
+          return pending;
+        };
+        upload.addFiles([new File([picture], 'photo.png', { type: 'image/png' })]);
+        if (!pending) throw new Error('The crop did not start');
+        upload.remove();
+        document.body.append(upload);
+        await pending;
+        await upload.updateComplete;
+        return !!upload.shadowRoot?.querySelector('dialog[open]');
+      } finally {
+        HTMLImageElement.prototype.decode = decode;
+        upload.remove();
+      }
+    })).toBe(false);
   });
 
   test('file upload crop: a picture opens in the crop dialog in its transition, keys and zoom move it, Apply adds the cropped picture', async () => {

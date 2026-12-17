@@ -177,6 +177,8 @@ export class PmDialog extends PmElement<PmDialogEvents> {
     // Moved in the page while open (an app that moves a view): it is still open, so it is modal again, without a
     // second `pm-open`. The browser dropped it from the top layer when it left the page.
     if (this.open) restoreModal(this.dialog);
+    // Lit can finish an update while detached. Reconcile the requested state and reinstall sheet gestures.
+    this.requestUpdate('open');
   }
   #offMobile?: (() => void) | undefined;
   override disconnectedCallback() {
@@ -195,15 +197,11 @@ export class PmDialog extends PmElement<PmDialogEvents> {
   protected override updated(changed: PropertyValues<this>) {
     super.updated(changed);
     const d = this.dialog;
-    if (d && !this.#undrag) this.#undrag = enableSheetDrag(d, () => void this.hide(), { enabled: () => this.dismiss !== 'none', canDismiss: () => this.#ask('swipe') });
-    if (!d || !changed.has('open')) return;
-    if (this.open && !d.open) {
-      d.showModal();
-      this.emit('pm-open');
-      void this.#presence.opened();
-    } else if (!this.open && d.open) {
-      void this.hide();
-    }
+    if (!d?.isConnected) return;
+    if (!this.#undrag) this.#undrag = enableSheetDrag(d, () => void this.hide(), { enabled: () => this.dismiss !== 'none', canDismiss: () => this.#ask('swipe') });
+    if (!changed.has('open') || this.open === d.open) return;
+    if (this.open) this.show();
+    else void this.hide();
   }
 
   #hasFooter = false;
