@@ -125,8 +125,8 @@ import { toast } from '@prismora/elements/toast';
 import { check } from '@prismora/icons';`} />
 <table class="pm-table sizes"><caption class="pm-visually-hidden">Bundle size per import (gzip)</caption>
 <thead><tr><th scope="col">You import</th><th class="pm-text-end" scope="col">Shipped (gzip)</th></tr></thead>
-<tbody><tr><td><code>@prismora/elements/button</code></td><td>≈ 11 KB</td></tr>
-<tr><td><code>Button</code>{' '}from{' '}<code>@prismora/elements/react</code></td><td>≈ 12 KB</td></tr>
+<tbody><tr><td><code>@prismora/elements/button</code></td><td>≈ 12 KB</td></tr>
+<tr><td><code>Button</code>{' '}from{' '}<code>@prismora/elements/react</code></td><td>≈ 13 KB</td></tr>
 <tr><td><code>toast</code></td><td>≈ 7 KB</td></tr>
 <tr><td>one icon</td><td>&lt; 1 KB</td></tr>
 <tr><td><code>foundation.css</code></td><td>≈ 16 KB</td></tr></tbody></table></div></section>

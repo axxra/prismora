@@ -490,3 +490,22 @@ describe('a ring for a script\'s focus after the keyboard only', () => {
     await ctx.close();
   });
 });
+
+test('mounted controls follow stylesheet changes and keep explicit variants', async () => {
+  const overlay = await page.addStyleTag({ content: ':root { --pm-default-button-variant: solid }' });
+  try {
+    await page.evaluate(() => {
+      const root = document.createElement('section');
+      root.id = 'theme-swap';
+      root.innerHTML = '<pm-button>A</pm-button><pm-button variant="outline">B</pm-button>';
+      document.body.append(root);
+    });
+    await page.waitForSelector('#theme-swap pm-button[data-variant="solid"]');
+    await overlay.evaluate((style) => { style.textContent = ':root { --pm-default-button-variant: soft }'; });
+    await page.waitForSelector('#theme-swap pm-button[data-variant="soft"]', { timeout: 3000 });
+    expect(await page.locator('#theme-swap pm-button').evaluateAll((els) => els.map((el) => el.getAttribute('data-variant')))).toEqual(['soft', 'outline']);
+  } finally {
+    await page.evaluate(() => document.getElementById('theme-swap')?.remove());
+    await overlay.evaluate((el) => el.parentNode?.removeChild(el));
+  }
+});

@@ -14,7 +14,7 @@ import {
   FRAMEWORKS, PATTERN_IDS, SITE, aiUiKit, generateTheme, getComponent, importThemeUrl, listComponents, scaffoldPage, scaffoldShell, searchTokens, validateAiUi, validateMarkup,
 } from './tools';
 
-const framework = z.enum(FRAMEWORKS).default('html').describe(`Output flavour: ${FRAMEWORKS.slice(0, -1).join(', ')} or ${FRAMEWORKS.at(-1)}.`);
+const framework = z.enum([...FRAMEWORKS, 'fyrqo']).default('html').describe(`Output flavour: fyrqo, ${FRAMEWORKS.slice(0, -1).join(', ')} or ${FRAMEWORKS.at(-1)}.`);
 /** The frameworks with a wrapper (@prismora/elements/<framework>), as names: React/Vue/… */
 const WRAPPERS = FRAMEWORKS.filter((f) => f !== 'html').map((f) => f[0]!.toUpperCase() + f.slice(1)).join('/');
 /** The values of a shared attribute, from the manifest (which takes them from the tokens). */

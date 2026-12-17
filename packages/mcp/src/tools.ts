@@ -54,7 +54,15 @@ export function listComponents() {
 }
 
 /* ------------------------------------------------------------------ */
-export function getComponent(name: string, framework: Framework = 'html') {
+export function getComponent(name: string, framework: Framework | 'fyrqo' = 'html') {
+  if (framework === 'fyrqo') {
+    const item = getComponentCode(name, 'html');
+    return { ...item, framework, example: item.example && fyrqoRoute(item.example), events: item.events.map((e) => ({ ...e, prop: 'on:' + e.name })) };
+  }
+  return getComponentCode(name, framework);
+}
+
+function getComponentCode(name: string, framework: Framework = 'html') {
   const c = findComponent(name);
   if (!c) {
     const suggestions = COMPONENTS.filter((x) => x.tag.includes(name.toLowerCase().replace(/^pm-/, ''))).map((x) => x.tag);
@@ -317,7 +325,15 @@ function shellFiles(js: boolean | undefined): ScaffoldFile[] {
   return (['data', 'behavior'] as const).flatMap((k) => (sources[k] ? [{ path: `prismora/app-shell/${k}.${x}`, code: sources[k][x], shared: true }] : []));
 }
 
-export function scaffoldPage(pattern: string, framework: Framework = 'html', opts: ScaffoldOptions = {}) {
+export function scaffoldPage(pattern: string, framework: Framework | 'fyrqo' = 'html', opts: ScaffoldOptions = {}) {
+  if (framework === 'fyrqo') {
+    const page = scaffoldPageCode(pattern, 'html', opts);
+    return { ...page, framework, setup: 'Run prismora init --framework fyrqo. Write the route and all support files with prismora add ' + pattern + ' --write.', code: fyrqoRoute(page.code) };
+  }
+  return scaffoldPageCode(pattern, framework, opts);
+}
+
+function scaffoldPageCode(pattern: string, framework: Framework = 'html', opts: ScaffoldOptions = {}) {
   const p = PATTERNS.find((x) => x.id === pattern);
   if (!p) throw new Error(`Unknown pattern "${pattern}". Available: ${PATTERNS.map((x) => x.id).join(', ')}.`);
   const setup: Record<Framework, string> = {
@@ -347,7 +363,15 @@ export function scaffoldPage(pattern: string, framework: Framework = 'html', opt
  * The app shell as a layout component: sidebar, app bar and the place for the page. It is the shell of the
  * application templates, with navigation that highlights the open page by its URL.
  */
-export function scaffoldShell(framework: Framework = 'html', opts: ScaffoldOptions = {}) {
+export function scaffoldShell(framework: Framework | 'fyrqo' = 'html', opts: ScaffoldOptions = {}) {
+  if (framework === 'fyrqo') {
+    const shell = scaffoldShellCode('html', opts);
+    return { ...shell, framework, usage: 'Wrap props.children in <AppShell> inside +layout.tsx.', code: fyrqoRoute(shell.code, true) };
+  }
+  return scaffoldShellCode(framework, opts);
+}
+
+function scaffoldShellCode(framework: Framework = 'html', opts: ScaffoldOptions = {}) {
   const files = shellFiles(opts.js);
   return {
     id: 'app-shell', title: 'App shell', framework,
@@ -398,3 +422,47 @@ export function validateAiUi(ui: unknown) {
 export const PATTERN_IDS = PATTERNS.map((p) => p.id);
 export { FRAMEWORKS, type Framework };
 export { VERSION } from './version';
+
+/** Keep the generated HTML on the server and attach the template behaviour to its own root. */
+function fyrqoRoute(code: string, shell = false) {
+  const module = code.match(/^<script type="module">\n([\s\S]*?)<\/script>\n*/);
+  const script = module?.[1] ?? '';
+  const markup = code.slice(module?.[0].length ?? 0).trim();
+  const lines = script.split('\n').map((line) => line.trim()).filter(Boolean);
+  // Init already places the foundation in the layout. Custom elements carry their own styles.
+  const imports = lines.filter((line) => line.startsWith('import ') && line !== "import '@prismora/elements/css';" && !/^import \{ (data|setup) \}/.test(line));
+  for (const sheet of ['alert', 'badge', 'button', 'card', 'field', 'input', 'table']) {
+    if (markup.includes('pm-' + sheet + ' ') || markup.includes('pm-' + sheet + '"')) imports.push(`import '@prismora/elements/css/components/${sheet}.css';`);
+  }
+  const register = lines.filter((line) => line.startsWith('registerIcons(')).join('\n    ');
+  const data = script.match(/import \{ data \} from '([^']+)';/)?.[1];
+  const behavior = script.match(/import \{ setup \} from '([^']+)';/)?.[1];
+  return `import { onMount } from 'fyrqo'
+${imports.join('\n')}
+
+function BindTemplate() {
+  'use island'
+  onMount(() => {
+    ${register}${behavior ? `
+    const root = document.querySelector<HTMLElement>('[data-prismora-${shell ? 'shell' : 'page'}]')
+    if (!root) return
+    let stop: (() => void) | undefined
+    let active = true
+    void Promise.all([import('${behavior}')${data ? `, import('${data}')` : ''}]).then(([{ setup }${data ? ', { data }' : ''}]) => {
+      if (active) stop = setup(root${data ? ', data' : ''})
+    })
+    return () => { active = false; stop?.() }` : ''}
+  })
+  return null
+}
+
+export default function ${shell ? "AppShell(props: import('fyrqo').ParentProps)" : 'Page()'} {
+  return (
+    <>
+      ${shell ? '<div data-prismora-shell="" style="display: contents">' + markup.replaceAll('<hr>', '<hr />').replace('<!-- Your page goes here -->', '{props.children}') + '</div>' : '<div data-prismora-page="" innerHTML={' + JSON.stringify(markup) + '} />'}
+      <BindTemplate client:load />
+    </>
+  )
+}
+`;
+}

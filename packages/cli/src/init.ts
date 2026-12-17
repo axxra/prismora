@@ -471,7 +471,10 @@ export function plan(p: Project, o: InitOptions, existing?: ThemeConfig): Change
   if (o.agents) {
     const file = existsSync(join(p.cwd, 'AGENTS.md')) || !existsSync(join(p.cwd, 'CLAUDE.md')) ? 'AGENTS.md' : 'CLAUDE.md';
     const cur = existsSync(join(p.cwd, file)) ? read(file) : '';
-    if (!cur.includes('<!-- prismora -->')) {
+    const marked = /<!-- prismora -->[\s\S]*?<!-- \/prismora -->\n?/;
+    if (o.kind === 'fyrqo' && marked.test(cur)) {
+      edit(file, cur.replace(marked, () => agentsNotes(o, existingConfig ?? configFile)), 'refresh the managed Fyrqo notes');
+    } else if (!cur.includes('<!-- prismora -->')) {
       const next = `${cur}${cur && !cur.endsWith('\n') ? '\n' : ''}${cur ? '\n' : ''}${agentsNotes(o, existingConfig ?? configFile)}`;
       changes.push({ type: cur ? 'edit' : 'create', file, content: next, summary: 'notes for AI coding agents' });
     }
@@ -670,6 +673,18 @@ function wire(p: Project, o: InitOptions, { read, edit, create, manual }: Ops) {
     }
     case 'fyrqo': {
       // Styles in the root layout, the no-flash script in fyrqo.config.ts (app.head), the elements in the islands.
+      if (p.hasPkg) {
+        const raw = read('package.json');
+        const pkg = JSON.parse(raw) as { scripts?: Record<string, string> };
+        const scripts = pkg.scripts;
+        let changed = false;
+        for (const cmd of ['dev', 'build']) {
+          if (!scripts || scripts[cmd] !== 'fyrqo ' + cmd) continue;
+          scripts[cmd] = 'prismora theme build && ' + scripts[cmd];
+          changed = true;
+        }
+        if (changed) edit('package.json', JSON.stringify(pkg, null, raw.match(/\n([ \t]+)"/)?.[1] ?? 2) + '\n', 'build the theme before Fyrqo starts');
+      }
       const script = '<script id="pm-no-flash" data-prismora>${noFlashScript}</script>';
       const config = first(p.cwd, ['fyrqo.config.ts']);
       const src = config ? read(config) : '';
@@ -681,7 +696,9 @@ function wire(p: Project, o: InitOptions, { read, edit, create, manual }: Ops) {
         } else create(layout, `${lines.join('\n')}\nimport type { ParentProps } from 'fyrqo';\n\nexport default function Layout(props: ParentProps) {\n  return <>{props.children}</>;\n}\n`, 'root layout with Prismora styles');
       } else manual('Import the foundation and generated theme CSS in your root layout.', o.css);
       if (config && !src.includes('noFlashScript')) {
-        if (next) edit(config, addImports(next, [`import { noFlashScript } from '@prismora/elements/theme';`]),
+        const seeded = next && /^#[a-f0-9]{6}$/i.test(o.seed)
+          ? next.replace('<meta name="theme-color" content="#FF6A00">', `<meta name="theme-color" content="${o.seed}">`) : next;
+        if (next && seeded) edit(config, addImports(seeded, [`import { noFlashScript } from '@prismora/elements/theme';`]),
           next.includes("'trusted-types': ['fyrqo', 'lit-html']") ? 'no-flash theme script and Lit Trusted Types policy' : 'no-flash theme script in app.head');
         else manual('Add to fyrqo.config.ts, so the saved light/dark choice applies before first paint:', `import { noFlashScript } from '@prismora/elements/theme';\n// in defineConfig({ app: { … } }):\nhead: \`${script}\`,`);
       } else if (!config) {
@@ -766,6 +783,16 @@ export function wiringGaps(p: Project, kind: Kind): { file: string; summary: str
 
 export function agentsNotes(o: InitOptions, configFile: string) {
   const fw = KINDS[o.kind];
+  if (o.kind === 'fyrqo') return `<!-- prismora -->
+## Prismora with Fyrqo
+
+- Use server-rendered TSX in +page.tsx. Import the foundation, font and generated theme once in the root layout.
+- For controls, start a component module with \`'use island'\` and import each element it uses, for example \`import '@prismora/elements/button'\`. Mount that component with \`client:load\` for immediate interaction.
+- Change \`${configFile}\` and run \`bunx prismora theme build\`. Use --pm-* tokens. Never edit \`${o.css}\`.
+- Preview a route with \`bunx prismora add dashboard --framework fyrqo --json\`. Use --write instead of --json to write the route and its data and behaviour files together.
+- Check \`bunx prismora doctor\`, \`bunx fyrqo sync\`, \`bunx tsc --noEmit\` and \`bun run build\`. See ${SITE_URL}/docs/frameworks#fyrqo.
+<!-- /prismora -->
+`;
   return `<!-- prismora -->
 ## UI: Prismora design system
 
