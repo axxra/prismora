@@ -4,6 +4,7 @@
  */
 
 import { COMPONENTS, type ApiAttributeType } from './manifest';
+import { STROKE_NAMES, iconExportName } from './icon-names';
 import { indent } from './indent';
 import { SITE_URL } from './version';
 import { camelCase, componentName, kebabCase } from './utils/names';
@@ -961,7 +962,7 @@ export const catalogEntry = (tag: string) => CATALOG.find((e) => e.tag === tag);
 export const pascalName = componentName;
 
 /** The `@prismora/icons` export of an icon name (elements do not depend on that package; its test compares the two). */
-export const iconExport = (name: string) => { const id = name.replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase()); return id === 'import' || id === 'package' ? `${id}Icon` : id; };
+export const iconExport = iconExportName;
 /**
  * The wrapper's prop for an attribute: the element's property (`icon-start` → `iconStart`). `data-*` and `aria-*`
  * stay attributes (React and Svelte pass them through unchanged); an attribute the manifest does not list is camel-cased.
@@ -1241,6 +1242,26 @@ function usedIcons(nodes: (Node | string)[], acc = new Set<string>()) {
   return acc;
 }
 
+// Brand marks and stroke icons live in separate modules. A data field can shadow either.
+function snippetIcons(nodes: (Node | string)[], taken = new Set<string>()) {
+  const stroke: string[] = [];
+  const brands: string[] = [];
+  const names: string[] = [];
+  for (const name of [...usedIcons(nodes)].sort()) {
+    const id = iconExport(name);
+    let local = id;
+    while (taken.has(local)) local += 'Icon';
+    taken.add(local);
+    names.push(local);
+    const group = STROKE_NAMES.has(name) ? stroke : brands;
+    group.push(local === id ? id : `${id} as ${local}`);
+  }
+  const imports = names.length ? ["import { registerIcons } from '@prismora/elements/icon';"] : [];
+  if (stroke.length) imports.push(`import { ${stroke.join(', ')} } from '@prismora/icons';`);
+  if (brands.length) imports.push(`import { ${brands.join(', ')} } from '@prismora/icons/brands';`);
+  return { names, imports };
+}
+
 function usedTags(nodes: (Node | string)[], acc = new Set<string>()) {
   for (const n of nodes) {
     if (typeof n === 'string') continue;
@@ -1269,9 +1290,7 @@ export function snippet(html: string, fw: Framework, name = 'Demo', opts: Snippe
   const nodes = parse(html);
   usesCssProperties = false;
   const body = render(nodes, fw);
-  const iconNames = [...usedIcons(nodes)].sort().map(iconExport);
-  // Named icons render only once registered; register exactly the ones used (the rest stay out of the bundle).
-  const iconImports = iconNames.length ? [`import { registerIcons } from '@prismora/elements/icon';`, `import { ${iconNames.join(', ')} } from '@prismora/icons';`] : [];
+  const { names: iconNames, imports: iconImports } = snippetIcons(nodes);
   const iconCall = iconNames.length ? `registerIcons([${iconNames.join(', ')}]);` : '';
   const iconBlock = (by = '') => (iconNames.length ? `${indent([...iconImports, '', iconCall].join('\n'), by)}\n` : '');
   const tags = [...usedTags(nodes)];
@@ -1348,14 +1367,13 @@ function boundSnippet(source: string, fw: Framework, name: string, opts: Snippet
   // Icon names can come from the data, so they are read from the filled-in markup.
   // An icon whose export has the name of a data field (`user`) is imported under another name.
   const taken = new Set(Object.keys(data));
-  const icons = [...usedIcons(plain)].sort().map(iconExport).map((id) => ({ id, local: taken.has(id) ? `${id}Icon` : id }));
-  const iconNames = icons.map((i) => i.local);
+  const { names: iconNames, imports: iconImports } = snippetIcons(plain, taken);
   const tags = [...usedTags(nodes)];
   const names = [...new Set(tags.map(pascalName))].sort().join(', ');
   const elementImports = [...new Set(tags.map((t) => moduleFor(t) ?? '@prismora/elements/define'))].sort().map((m) => `import '${m}';`);
   const from = `${trimSlashes(opts.from ?? './')}/`;
   const imports = [
-    ...(iconNames.length ? [`import { registerIcons } from '@prismora/elements/icon';`, `import { ${icons.map((i) => (i.local === i.id ? i.id : `${i.id} as ${i.local}`)).join(', ')} } from '@prismora/icons';`] : []),
+    ...iconImports,
     ...(opts.data ? [`import { data } from '${from}data';`] : []),
     ...(opts.behavior ? [`import { setup } from '${from}behavior';`] : []),
   ];

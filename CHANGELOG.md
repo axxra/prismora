@@ -11,6 +11,7 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - A dedicated [CLI reference](https://www.prismora.design/docs/cli) for setup, theme generation, templates and diagnostics.
 
 ### Fixed
+- Framework snippets import brand marks from `@prismora/icons/brands`, including names beginning with a digit.
 - `prismora init` follows custom Fyrqo source and route folders and preserves existing head expressions. Dynamic configuration gets manual instructions.
 - Scroll wide documentation tables with a keyboard on narrow screens.
 - Agent instructions now use the wrapper paths under `@prismora/elements`.

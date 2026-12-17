@@ -11,6 +11,7 @@ import { type Browser, chromium } from 'playwright-core';
 import { CHROME_PATH, serve } from './serve';
 
 const DIR = join(import.meta.dir, '__screenshots__');
+const REFERENCE = process.env.VISUAL_BASE;
 const UPDATE = process.env.UPDATE_SNAPSHOTS === '1';
 mkdirSync(DIR, { recursive: true });
 
@@ -45,11 +46,12 @@ describe('visual', () => {
         await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }' });
         await page.waitForTimeout(700);
         const shot = PNG.sync.read(await page.screenshot({ fullPage: true }));
-        const file = join(DIR, `${c.name}.png`);
-        if (UPDATE || !existsSync(file)) {
+        const file = join(REFERENCE ?? DIR, `${c.name}.png`);
+        if (!REFERENCE && (UPDATE || !existsSync(file))) {
           writeFileSync(file, PNG.sync.write(shot));
           return;
         }
+        if (REFERENCE) writeFileSync(join(DIR, `${c.name}.actual.png`), PNG.sync.write(shot));
         const base = PNG.sync.read(readFileSync(file));
         expect({ w: shot.width, h: shot.height }).toEqual({ w: base.width, h: base.height });
         const diff = new PNG({ width: base.width, height: base.height });

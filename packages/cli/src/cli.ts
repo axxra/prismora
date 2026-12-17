@@ -444,9 +444,10 @@ const toJsx = (code: string) => code.replace(/^import type [^\n]*\n/gm, '').repl
  */
 function qwikRoute(code: string, core: string, typed = true) {
   const { script, markup } = splitHtmlPage(code);
-  const icons = script.match(/import \{ ([^}]+) \} from '@prismora\/icons';/)?.[1];
-  // "a as b" in an import is "a: b" when the module is loaded with await import().
-  const iconLocals = icons?.split(',').map((i) => i.trim().split(' as ').pop()!).join(', ');
+  const groups = [...script.matchAll(/import \{ ([^}]+) \} from '(@prismora\/icons(?:\/brands)?)';/g)];
+  const icons = groups.map(([, list = '', path]) =>
+    `const { ${list.replaceAll(' as ', ': ')} } = await import('${path}');`).join('\n    ');
+  const iconLocals = groups.flatMap(([, list = '']) => list.split(', ').map((i) => i.replace(/^.* as /, ''))).join(', ');
   const data = script.match(/import \{ data \} from '([^']+)';/)?.[1];
   const behavior = script.match(/import \{ setup \} from '([^']+)';/)?.[1];
   const html = markup.replaceAll('\\', '\\\\').replaceAll('`', '\\`').replaceAll('${', '\\${');
@@ -462,7 +463,7 @@ export default component$(() => {${behavior ? `
   // eslint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(async (${behavior ? '{ cleanup }' : ''}) => {${icons ? `
     const { registerIcons } = await import('@prismora/elements/icon');
-    const { ${icons.replaceAll(' as ', ': ')} } = await import('@prismora/icons');
+    ${icons}
     registerIcons([${iconLocals}]);` : ''}${behavior ? `${data ? `
     const { data } = await import('${data}');` : ''}
     const { setup } = await import('${behavior}');

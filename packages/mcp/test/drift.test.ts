@@ -53,11 +53,18 @@ describe('continuous integration', () => {
   /** The text of one job of ci.yml. */
   const job = (name: string) => ci.split(/^ {2}(?=[a-z-]+:\n)/m).find((j) => j.startsWith(`${name}:`)) ?? '';
   const suites = (name: string) => (/^\s*suite: \[([^\]]+)\]/m.exec(job(name))?.[1] ?? '').split(',').map((s) => s.trim());
-  // Suites that do not run in CI, each with its reason.
+  // Suites outside the browser matrix, each with its reason.
   const NOT_IN_CI: Record<string, string> = {
-    visual: 'its baselines are specific to the machine that made them (see the top of ci.yml)',
+    visual: 'visual.yml renders the base and candidate on one runner',
     'framework-versions': 'it has its own workflow, versions.yml, with one job per framework (tested below)',
   };
+
+  test('visual comparisons use a fresh base on the same runner', () => {
+    const visual = read('.github/workflows/visual.yml');
+    expect(visual).toContain('github.event.pull_request.base.sha');
+    expect(visual).toContain('bun run test:update-screenshots');
+    expect(visual).toMatch(/VISUAL_BASE=.+ bun test tests\/visual\.test\.ts/);
+  });
 
   test('every browser suite in tests/ runs in CI', () => {
     const onDisk = readdirSync(join(ROOT, 'tests')).filter((f) => /^[a-z0-9].*\.test\.ts$/.test(f)).map((f) => f.slice(0, -'.test.ts'.length));
