@@ -63,7 +63,8 @@ const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[]
   { entry: 'elements-input', keep: ['input'], maxGzipKB: 14.53 }, // incl. touch-target + 16px-on-touch rules, masked error icon; +0.6 for input masks and the password strength bar; +0.1 for page-wide state shared between copies of the package (shared.ts)
   // +0.1 (2026-12-11, audit): 12569 to 12744 bytes. A button reads a fieldset that is off apart from `disabled`, and the React wrapper puts a released prop back to the element's default and writes `false` for props that say "off".
   // Unreleased: as elements-button. Measured: 12.47 KB before, 12.00 after.
-  { entry: 'react-button', keep: ['button'], maxGzipKB: 12.62 }, // +0.25: the wrapper writes the element's own attribute names and sets objects and false as properties once the element is defined (first render was losing them)
+  // With live theme updates CI measured 12929 bytes gzip (12.63 KB rounded up).
+  { entry: 'react-button', keep: ['button'], maxGzipKB: 12.63 }, // +0.25: the wrapper writes the element's own attribute names and sets objects and false as properties once the element is defined (first render was losing them)
   // Unreleased: as elements-button. Measured: 14.76 KB before, 14.38 after.
   { entry: 'vue-input', keep: ['input'], maxGzipKB: 15.08 }, // +0.1 for shared.ts, +0.1 for Enter submission (see elements-input), +0.1 for borders that read --pm-border-width
   // Unreleased: as elements-button. Measured: 13.21 KB before, 12.84 after.
