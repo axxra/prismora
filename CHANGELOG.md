@@ -3,6 +3,12 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## 0.12.6 (2026-12-17)
+
+### Fixed
+- Named themes using the same surface now share shadow and surface formulas in generated CSS. Each theme still resolves its own colours, shadows and style settings.
+- The site renders Display settings controls on first open. Saved colours still apply on every page, including visits where the drawer stays closed.
+
 ## 0.12.5 (2026-12-17)
 
 ### Fixed
