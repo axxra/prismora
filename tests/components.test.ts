@@ -49,6 +49,7 @@ test('list rows follow the frame, separators and theme through hover, focus and 
   try {
     await updated(page);
     await rows.first().hover();
+    expect(await list.locator('.pm-list').evaluate(el => getComputedStyle(el).borderRadius)).toBe('22px');
     expect(await corners()).toEqual(['16px 16px 0px 0px', '0px', '0px 0px 16px 16px']);
     await rows.first().locator('button').focus();
     expect(await rows.first().locator('button').evaluate(el => getComputedStyle(el).borderRadius)).toBe('16px 16px 0px 0px');
