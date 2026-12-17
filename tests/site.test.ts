@@ -9,6 +9,7 @@ import { type Browser, type Page } from 'playwright-core';
 import { PNG } from 'pngjs';
 import { importThemeUrl } from '../packages/mcp/src/tools';
 import { VERSION } from '../packages/elements/src/version';
+import { DOC_NAV } from '../apps/site/src/lib/docs';
 import { versionList } from '../apps/site/src/lib/versions';
 import { BROWSER, arrived, eventually, hydrated, launch, serve, settle, tap, until, updated } from './serve';
 import { SITE_BUILD, sitePages } from '../tools/browser';
@@ -1657,7 +1658,11 @@ describe('docs navigation', () => {
     expect(at.target!, `${what}: near the top of the window`).toBeLessThanOrEqual(at.header + 64);
   };
   const forgetScrolls = (page: Page) => page.evaluate(() => { (Reflect.get(window, '__docs') as DocsWatch).scrolls.length = 0; });
-  const [newest, second] = RELEASES;
+  const groupSizes = DOC_NAV.map((group) => group.items.length);
+  const [newest] = RELEASES;
+  // A patch release can have only one area, which has no table of contents.
+  const pair = RELEASES.findIndex((release, i) => release.areas.length >= 3 && (RELEASES[i + 1]?.areas.length ?? 0) >= 2);
+  const [pager, second] = RELEASES.slice(pair, pair + 2);
   const oldest = RELEASES.at(-1);
   /** A release in the middle with several areas, and the oldest that has areas. */
   const middle = RELEASES.slice(2, -1).find((r) => r.areas.length >= 3);
@@ -1666,14 +1671,14 @@ describe('docs navigation', () => {
   test('the built changelog lists its releases', () => {
     expect(RELEASES.length).toBeGreaterThan(5);
     expect(newest?.id && second?.id && oldest?.id && middle?.id && early?.id).toBeTruthy();
-    expect(second!.areas.length).toBeGreaterThan(1);
+    expect(pair).toBeGreaterThanOrEqual(0);
   });
 
   test('docs menu: its rows are built once; a navigation changes what they are marked with, not the rows', async () => {
     // A window short enough for the menu to scroll.
     const { page, errors, close } = await docs('/docs', { viewport: { width: 1440, height: 640 } });
     try {
-      expect((await menu(page)).groups.map((g) => g.length)).toEqual([2, 8, 8, 4]);
+      expect((await menu(page)).groups.map((g) => g.length)).toEqual(groupSizes);
       await page.evaluate(() => {
         const nav = document.getElementById('doc-menu')!;
         const count = { added: 0, removed: 0 };
@@ -1695,7 +1700,7 @@ describe('docs navigation', () => {
         const now = await menu(page);
         expect(new URL(page.url()).pathname).toBe(to);
         expect(now.current, `after ${to}: one current page`).toEqual([to]);
-        expect(now.groups.map((g) => g.length), `after ${to}`).toEqual([2, 8, 8, 4]);
+        expect(now.groups.map((g) => g.length), `after ${to}`).toEqual(groupSizes);
         expect(now.scrollTop, `after ${to}: the menu stays where it was`).toBe(96);
       }
       const rows = await page.evaluate(() => {
@@ -1860,8 +1865,8 @@ describe('docs navigation', () => {
         await frames(page);
         const now = await menu(page);
         expect(new URL(page.url()).pathname).toBe(to);
-        expect(now.groups.map((g) => g.length), `${to}: rows in each group`).toEqual([2, 8, 8, 4]);
-        expect(now.groups.map((g) => new Set(g).size), `${to}: destinations in each group`).toEqual([2, 8, 8, 4]);
+        expect(now.groups.map((g) => g.length), `${to}: rows in each group`).toEqual(groupSizes);
+        expect(now.groups.map((g) => new Set(g).size), `${to}: destinations in each group`).toEqual(groupSizes);
         expect(now.current, `${to}: one current page link`).toEqual([to]);
         expect((await seenOn(page)).starts, `${to}: one navigation per click`).toBe(n);
         // The islands that came with the page (the menu stays from page to page) were started once each too.
@@ -1982,12 +1987,12 @@ describe('docs navigation', () => {
       expect((await seenOn(page)).scrolls, 'the picker: the page is not scrolled').toEqual([]);
 
       // The pager at the end of a long release: the next release opens at its heading.
-      await page.selectOption('#release-pick', newest!.id);
-      await shows(page, newest!.id);
+      await page.selectOption('#release-pick', pager!.id);
+      await shows(page, pager!.id);
       await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
       await frames(page);
       const end = (await reading(page)).y;
-      expect(end, 'the newest release is longer than the window').toBeGreaterThan(800);
+      expect(end, 'the selected release is longer than the window').toBeGreaterThan(800);
       await forgetScrolls(page);
       await page.locator('main nav[aria-label="Releases"] a[rel="next"]').click();
       await shows(page, second!.id);
@@ -2000,10 +2005,10 @@ describe('docs navigation', () => {
       // Back near the end of the release that was left: its reading position, not its top.
       await forgetScrolls(page);
       await page.goBack();
-      await shows(page, newest!.id);
+      await shows(page, pager!.id);
       await frames(page);
       now = await reading(page);
-      expect(now.hash).toBe(newest!.id);
+      expect(now.hash).toBe(pager!.id);
       expect(Math.abs(now.y - end), `Back: the reading position (${end}) of the release that was left, not ${now.y}`).toBeLessThanOrEqual(2);
       expect((await seenOn(page)).scrolls.length, 'Back: one place').toBeLessThanOrEqual(1);
       // Forward: the older release where it was left, at its heading.

@@ -17,8 +17,7 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           git fetch --no-tags --depth=1 origin "$BASE"
-          mkdir "$RUNNER_TEMP/reference"
-          git archive "$BASE" | tar -x -C "$RUNNER_TEMP/reference"
+          git worktree add --detach "$RUNNER_TEMP/reference" "$BASE"
           cd "$RUNNER_TEMP/reference"
           bun install --frozen-lockfile
           bun run build

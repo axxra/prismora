@@ -6,7 +6,7 @@ import { afterNavigate } from '#lib/app-state.ts'
 import { icon, check, listFilter, x } from '@prismora/icons'
 import { PanelSheet, openSheet, closeSheet } from '#lib/components/PanelSheet.tsx'
 import { ICONS, ICON_NAMES } from '@prismora/icons/all'
-import { ICON_GROUPS, ICON_WORDS, iconExportName } from '@prismora/icons/meta'
+import { ICON_GROUPS, iconExportName } from '@prismora/icons/meta'
 import { Raw } from '#lib/components/Raw.tsx'
 import { BRAND_ICONS } from '@prismora/icons/meta'
 
@@ -17,19 +17,23 @@ type PageData = ReturnType<typeof loader>
 export default function IconsPage(props: { data: PageData }) {
   'use island';
   /**
-     * Brand marks are not in this page's script: there are thousands. Their names come from brands.json (fetched once,
+     * Brand marks are not in this page's script: there are thousands. Their names and the search keywords come from search.json (fetched once,
      * on load), and each tile draws its mark from /docs/icons/brand/<name>.svg as a CSS mask, so only the marks on
      * screen are downloaded and they take the text colour.
      */
     const BRAND_LIST = state<[string, string][]>([]);
     const BRAND_TITLE = computed(() => Object.fromEntries(BRAND_LIST.value));
     const BRAND_NAMES = computed(() => BRAND_LIST.value.map(([n]) => n));
-    const brandsFailed = state(false);
+    const searchFailed = state(false);
+    const keywords = state<Readonly<Record<string, string>>>({});
     onMount(() => {
-      fetch('/docs/icons/brands.json')
+      fetch('/docs/icons/search.json')
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-        .then((list: [string, string][]) => (BRAND_LIST.value = list))
-        .catch(() => (brandsFailed.value = true));
+        .then(({ brands, words }: { brands: [string, string][]; words: Readonly<Record<string, string>> }) => {
+          keywords.value = words;
+          BRAND_LIST.value = brands;
+        })
+        .catch(() => (searchFailed.value = true));
     });
     const brandSrc = (n: string) => `/docs/icons/brand/${encodeURIComponent(n)}.svg`;
     /** A few well-known marks for the overview, before the list has loaded and after. */
@@ -63,7 +67,7 @@ export default function IconsPage(props: { data: PageData }) {
 
     const q = computed(() => query.value.trim().toLowerCase());
     /** Every word of the query must be in the icon's name or search words ("delete", "bin" → trash). */
-    const matches = (n: string, words: string[]) => { const hay = `${n} ${ICON_WORDS[n] ?? BRAND_TITLE.value[n]?.toLowerCase() ?? ''}`; return words.every((w) => hay.includes(w)); };
+    const matches = (n: string, words: string[]) => { const hay = `${n} ${keywords.value[n] ?? BRAND_TITLE.value[n]?.toLowerCase() ?? ''}`; return words.every((w) => hay.includes(w)); };
     const found = computed(() => {
       if (!q.value) return [] as string[];
       const words = q.value.split(/[\s-]+/).filter(Boolean);
@@ -187,7 +191,7 @@ registerIcons([github, stripe, visa]);
 <button class="pm-tag-remove" type="button" aria-label="Show every category" onClick={() => (group.value = '')} innerHTML={icon(x)} /></span></>) })() : null}</search>
 <PanelSheet id="icon-filters" title="Icons" sheet>{sliders()}
 <div class="pm-nav cat-list" role="group" aria-label="Category">{each(CATS, (c) => (<><button class="pm-nav-link" type="button" aria-pressed={group.value === c.id} aria-current={group.value === c.id ? 'true' : undefined} onClick={(e) => { group.value = c.id; closeSheet('icon-filters'); }}><span class="pm-nav-label">{c.label}</span>{(c.n) ? (<><span class="pm-nav-end n">{c.n}</span></>) : null}{(group.value === c.id) ? (<><span class="tick" aria-hidden="true" innerHTML={icon(check)} /></>) : null}</button></>))}</div></PanelSheet>
-<p class="pm-muted pm-text-sm s-icons-page" role="status">{(q.value) ? (<>{found.value.length.toLocaleString('en')}{' '}found for “{query.value.trim()}”{(group.value) ? (<>in this category</>) : null}{(found.value.length > shownCount.value) ? (<>,{' '}{shownCount.value}{' '}shown</>) : null}.</>) : (<>{shownCount.value}{' '}shown.</>)}{(brandsFailed.value) ? (<>The brand marks could not be loaded.</>) : null}{' '}Choose an icon for its sizes and code to copy.</p>
+<p class="pm-muted pm-text-sm s-icons-page" role="status">{(q.value) ? (<>{found.value.length.toLocaleString('en')}{' '}found for “{query.value.trim()}”{(group.value) ? (<>in this category</>) : null}{(found.value.length > shownCount.value) ? (<>,{' '}{shownCount.value}{' '}shown</>) : null}.</>) : (<>{shownCount.value}{' '}shown.</>)}{(searchFailed.value) ? (<> Brand marks and search keywords could not be loaded. Search by stroke icon name.</>) : null}{' '}Choose an icon for its sizes and code to copy.</p>
 <div class="s-icons-page" style={`--pm-icon-stroke: ${stroke.value}`}>{each(sections.value, (sec) => (<><section class="group" aria-label={sec.label || 'Search results'}>{(sec.label && !group.value) ? (<><div class="pm-section-header group-head"><h3 class="pm-section-title">{sec.label}</h3>
 {(sec.total > sec.icons.length) ? (<><button class="pm-button" type="button" data-variant="ghost" data-size="sm" onClick={() => { group.value = sec.id; document.getElementById('browse')?.scrollIntoView(); }}>Show all{' '}{sec.total}</button></>) : null}</div></>) : null}
 <ul class="pm-grid icons" role="list">{each(sec.icons, (x) => x).length ? each(sec.icons, (n) => (<><li><button class="pm-button ic" type="button" data-variant="outline" data-tone="neutral" onClick={() => open(n)} aria-haspopup="dialog" title={BRAND_TITLE.value[n]}>{(isBrand(n)) ? (<><span class="brand" aria-hidden="true" style={`--src: url(${brandSrc(n)}); --size: ${size.value}px`}></span></>) : (<><Raw html={icon(ICONS[n]!, { size: size.value })} /></>)}
@@ -199,6 +203,6 @@ registerIcons([github, stripe, visa]);
 <div class="sizes" aria-hidden="true">{each([16, 20, 24, 32, 48], (px) => (<><figure>{(isBrand(current.value)) ? (<><span class="brand" style={`--src: url(${brandSrc(current.value)}); --size: ${px}px`}></span></>) : (<><Raw html={icon(ICONS[current.value]!, { size: px })} /></>)}<figcaption class="pm-text-xs pm-muted">{px}</figcaption></figure></>))}</div>
 <div class="pm-list" data-divided role="list" aria-label="Code">{each(SNIPPETS, (sn) => (<><div class="pm-list-item" role="listitem"><span class="pm-list-body"><span class="pm-list-desc">{sn.label}</span><code class="pm-list-heading pm-text-xs snip">{sn.text(current.value)}</code></span>{' '}
 <span class="pm-list-end"><pm-copy-button value={sn.text(current.value)} label={`Copy ${sn.label}`} variant="soft" size="sm" show-label></pm-copy-button></span></div></>))}</div>
-{(!isBrand(current.value) && ICON_WORDS[current.value]) ? (<><p class="pm-text-xs pm-muted words">Also found by:{' '}{ICON_WORDS[current.value]?.split(' ').join(', ')}</p></>) : null}</>) : null}</pm-dialog></>
+{(!isBrand(current.value) && keywords.value[current.value]) ? (<><p class="pm-text-xs pm-muted words">Also found by:{' '}{keywords.value[current.value]?.split(' ').join(', ')}</p></>) : null}</>) : null}</pm-dialog></>
   )
 }
