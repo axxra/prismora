@@ -1708,7 +1708,7 @@ describe('docs navigation', () => {
         const now = [...document.querySelectorAll('#doc-menu .pm-nav-item')];
         return { ...(Reflect.get(window, '__rows') as { added: number; removed: number }), same: now.length === first.length && now.every((row, i) => row === first[i]), count: now.length };
       });
-      expect(rows, 'five navigations between docs pages').toEqual({ added: 0, removed: 0, same: true, count: 22 });
+      expect(rows, 'five navigations between docs pages').toEqual({ added: 0, removed: 0, same: true, count: groupSizes.reduce((sum, count) => sum + count, 0) });
       const seen = await seenOn(page);
       expect(seen.starts, 'one navigation per click').toBe(5);
       expect(seen.mismatches).toEqual([]);
