@@ -221,7 +221,9 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     this.#mo.observe(this, { childList: true, subtree: true, attributes: true, characterData: true });
     document.addEventListener('keydown', this.#onGlobalKey);
     // Moved in the page while open: modal again (the browser dropped it from the top layer when it left).
-    if (this.open) restoreModal(this.renderRoot?.querySelector('dialog'));
+    if (this.open) restoreModal(this.#dialog);
+    // A queued update can finish after removal. Apply any pending change to the native dialog now.
+    this.requestUpdate('open');
   }
 
   override disconnectedCallback() { super.disconnectedCallback(); this.#mo?.disconnect(); document.removeEventListener('keydown', this.#onGlobalKey); }
@@ -345,7 +347,7 @@ export class PmCommand extends PmElement<PmCommandEvents> {
   protected override updated(changed: PropertyValues<this>) {
     if (!changed.has('open')) { this.renderRoot.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' }); return; }
     const d = this.#dialog;
-    if (!d) return;
+    if (!d?.isConnected) return;
     if (this.open && !d.open) {
       this.#returnFocus = (document.activeElement as HTMLElement | null);
       this._query = '';
