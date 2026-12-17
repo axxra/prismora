@@ -137,6 +137,9 @@ describe('components', () => {
     await page.keyboard.press('ArrowRight');
     expect(await prop('seg', 'value')).toBe('cal');
     expect(await page.evaluate(() => document.activeElement?.getAttribute('value'))).toBe('cal');
+    await page.locator('#seg pm-segment[value="list"]').press('Space');
+    expect((await formData()).view).toEqual(['list']);
+    await page.locator('#seg pm-segment[value="cal"]').press('Enter');
     expect((await formData()).view).toEqual(['cal']);
   });
 
@@ -3358,6 +3361,28 @@ describe('components', () => {
     expect(await page.evaluate(() => (document.getElementById('be-form') as HTMLFormElement).checkValidity())).toBe(false);
     await page.evaluate(() => { const e = document.getElementById('be')!; e.removeAttribute('required'); (document.getElementById('be-form') as HTMLFormElement).reset(); });
     expect(await value()).toContain('<h2>Title</h2>');
+  });
+
+  test('segmented: moving a row keeps overflow arrows in sync with its width', async () => {
+    const box = page.locator('#seg-over').locator('..');
+    const seg = box.locator('pm-segmented');
+    const right = seg.locator('.pm-row-arrow[data-side="right"]');
+    await eventually(async () => expect(await right.isVisible()).toBe(true));
+    const width = await box.evaluate((el) => {
+      const child = el.querySelector('pm-segmented');
+      if (!child || !(el instanceof HTMLElement)) throw new Error('missing segmented row');
+      const original = el.style.inlineSize;
+      el.style.inlineSize = '900px';
+      child.remove();
+      el.append(child);
+      return original;
+    });
+    try {
+      await eventually(async () => expect(await right.isVisible()).toBe(false));
+    } finally {
+      await box.evaluate((el, size) => { if (el instanceof HTMLElement) el.style.inlineSize = size; }, width);
+    }
+    await eventually(async () => expect(await right.isVisible()).toBe(true));
   });
 
   test('segmented: a row too wide shows an arrow only on the side that has more; an arrow steps; a pick comes into view', async () => {
