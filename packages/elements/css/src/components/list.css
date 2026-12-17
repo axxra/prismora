@@ -12,7 +12,6 @@
     gap: var(--pm-space-3);
     padding-inline-end: var(--pm-space-3);
     color: var(--pm-color-fg);
-    &[data-divided] { border-radius: 0; }
     @media (hover: hover) { &[data-interactive]:hover:not([data-disabled]) { background: var(--pm-sf-hover); } }
     /* The chosen row (a mailbox's open message, a settings page): marked the theme's way (theme/current.ts), a bar at
        its start, a soft fill or a raised pill. */
@@ -58,7 +57,6 @@
     display: grid;
     overflow: hidden;
     touch-action: pan-y;
-    &[data-divided] { border-radius: 0; }
     & > :where(.pm-list-item) {
       position: relative;
       z-index: 1;

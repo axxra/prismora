@@ -7,7 +7,7 @@ import { createComponent } from '../create-component';
 
 /** List of rows (settings, inboxes, contacts, search results). Rows have leading media, a heading, a description and — `<pm-list>` */
 export interface ListProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
-  /** Lines between rows. */
+  /** Lines between rows. Outer corners follow the inside of a bordered list. */
   divided?: boolean;
   /** Border around the list. */
   bordered?: boolean;

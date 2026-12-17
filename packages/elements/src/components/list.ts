@@ -12,9 +12,24 @@ import { namedIcon } from '../named-icon';
  */
 export class PmList extends PmElement {
   static override componentName = 'list';
-  static override styles = [...PmElement.styles, listCss, css`:host { display: block; }`];
+  // The frame knows its own inset. Slotted rows follow live changes without observers or a per-row render.
+  static override styles = [...PmElement.styles, listCss, css`
+    :host { display: block; }
+    .pm-list[data-bordered] { --_edge: max(0px, var(--pm-radius-surface) - var(--pm-space-1) - var(--pm-border-width, 1px)); }
+    .pm-list[data-divided] {
+      & ::slotted(pm-list-item) { border-radius: var(--_edge, var(--pm-radius-control)); }
+      & ::slotted(pm-list-item:not(:nth-child(1 of pm-list-item:not([hidden])))) {
+        border-start-start-radius: 0; border-start-end-radius: 0;
+        background: linear-gradient(var(--pm-sf-groove-lit) 0 0) top / 100% 1px no-repeat;
+      }
+      & ::slotted(pm-list-item:not(:nth-last-child(1 of pm-list-item:not([hidden])))) {
+        border-end-start-radius: 0; border-end-end-radius: 0;
+        border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-groove);
+      }
+    }
+  `];
   static override properties: PropertyDeclarations = { divided: { type: Boolean, reflect: true }, bordered: { type: Boolean, reflect: true }, label: {} };
-  /** Lines between rows. */
+  /** Lines between rows. Outer corners follow the inside of a bordered list. */
   declare divided: boolean;
   /** Border around the list. */
   declare bordered: boolean;
@@ -53,9 +68,10 @@ export interface PmListItemEvents {
  */
 export class PmListItem extends PmElement<PmListItemEvents> {
   static override componentName = 'list-item';
-  // Engraved on neumorphic: a lit line under the divider above (transparent elsewhere); hover and selected replace it.
-  static override styles = [...PmElement.styles, listCss, css`:host { display: block; } :host(:not(:last-child)) :is(.pm-list-item[data-divided]:not(.pm-list-swipe > *), .pm-list-swipe[data-divided]) { border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-groove); }
-    :host(:not(:first-child)) .pm-list-item[data-divided]:not(.pm-list-swipe > *) { background-image: linear-gradient(var(--pm-sf-groove-lit) 0 0); background-size: 100% 1px; background-repeat: no-repeat; }`];
+  static override styles = [...PmElement.styles, listCss, css`
+    :host { display: block; border-radius: var(--pm-radius-control); }
+    .pm-list-item, .pm-list-swipe { border-radius: inherit; }
+  `];
   static override properties: PropertyDeclarations = { iconStart: { attribute: 'icon-start', reflect: true }, iconEnd: { attribute: 'icon-end', reflect: true },
     heading: {}, description: {}, href: {}, value: {}, interactive: { type: Boolean }, selected: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true },
     open: { reflect: true }, _drag: { state: true },
@@ -151,7 +167,6 @@ export class PmListItem extends PmElement<PmListItemEvents> {
   }
   #activate() { if (!this.disabled) this.emit('pm-select', { value: this.value ?? this.heading }); }
   override render() {
-    const divided = this.parentElement?.hasAttribute('divided');
     const hasStart = !!this.iconStart || !!this.querySelector(':scope > [slot="start"]');
     const body = html`<span class="pm-list-start" part="start" ?hidden=${!hasStart}><slot name="start" @slotchange=${() => this.requestUpdate()}>${namedIcon(this.iconStart)}</slot></span>
       <span class="pm-list-body">
@@ -166,11 +181,11 @@ export class PmListItem extends PmElement<PmListItemEvents> {
       : this.interactive
         ? html`<button type="button" class=${cls} ?disabled=${this.disabled} aria-pressed=${this.selected ? 'true' : nothing} @click=${this.#activate}>${body}</button>`
         : html`<div class=${cls}>${body}</div>`;
-    const row = html`<div class="pm-list-item" part="base" data-tone=${this.themedValue('tone') ?? nothing} ?data-divided=${divided} ?data-selected=${this.selected} ?data-disabled=${this.disabled}
+    const row = html`<div class="pm-list-item" part="base" data-tone=${this.themedValue('tone') ?? nothing} ?data-selected=${this.selected} ?data-disabled=${this.disabled}
       ?data-interactive=${!!this.href || this.interactive}>${main}${end}</div>`;
     if (!this.#hasSwipe) return html`${row}<slot name="swipe-start" hidden @slotchange=${() => this.requestUpdate()}></slot><slot name="swipe-end" hidden @slotchange=${() => this.requestUpdate()}></slot>`;
     const offset = this._drag ?? (this.open === 'start' ? this.#width('start') : this.open === 'end' ? -this.#width('end') : 0);
-    return html`<div class="pm-list-swipe" part="swipe" ?data-divided=${divided} ?data-dragging=${this._drag !== undefined}
+    return html`<div class="pm-list-swipe" part="swipe" ?data-dragging=${this._drag !== undefined}
         style="--_x: ${offset}px" @pointerdown=${this.#onDown} @pointermove=${this.#onMove} @pointerup=${this.#onUp} @pointercancel=${this.#onUp} @click=${this.#onClick}>
       <div class="pm-list-actions" part="actions-start" data-side="start"><slot name="swipe-start" @slotchange=${() => this.requestUpdate()}></slot></div>
       <div class="pm-list-actions" part="actions-end" data-side="end"><slot name="swipe-end" @slotchange=${() => this.requestUpdate()}></slot></div>

@@ -134,9 +134,10 @@ collects those. How versions work is in the{' '}<a href="/docs/versioning">versi
 </p>
 <div class="pm-field pick s-changelog-page" data-live={on() ? '' : undefined}><label class="pm-label" for="release-pick">Release</label>
 <select class="pm-select" id="release-pick" value={shown.value.id} onChange={(e) => pick((e.currentTarget as HTMLSelectElement).value)}>{each(props.data.releases, (r) => (<><option value={r.id}>{r.title}</option></>))}</select></div>
-{each(props.data.releases, (release) => (<><section class="release s-changelog-page" aria-labelledby={release.id} hidden={release.id === shown.value.id ? undefined : 'until-found'} onBeforeMatch={() => found(release.id)}><h2 id={release.id}>{release.title}</h2>
+{/* Hidden-until-found sections still occupy grid tracks. Keep them in one prose row. */}
+<div class="releases s-changelog-page">{each(props.data.releases, (release) => (<><section class="release s-changelog-page" aria-labelledby={release.id} hidden={release.id === shown.value.id ? undefined : 'until-found'} onBeforeMatch={() => found(release.id)}><h2 id={release.id}>{release.title}</h2>
 {/* Built from CHANGELOG.md with every character escaped (src/lib/server/changelog.ts). */}
-<Raw html={release.html} /></section></>))}
+<Raw html={release.html} /></section></>))}</div>
 <Pager label="Releases" prevText="Newer" nextText="Older" prev={newer.value && { href: `#${newer.value.id}`, label: newer.value.version }} next={older.value && { href: `#${older.value.id}`, label: older.value.version }} /></>
   )
 }

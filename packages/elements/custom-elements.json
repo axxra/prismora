@@ -45542,7 +45542,7 @@
               "type": {
                 "text": "boolean"
               },
-              "description": "Lines between rows.",
+              "description": "Lines between rows. Outer corners follow the inside of a bordered list.",
               "default": "false",
               "attribute": "divided",
               "reflects": true
@@ -45813,7 +45813,7 @@
               "type": {
                 "text": "boolean"
               },
-              "description": "Lines between rows.",
+              "description": "Lines between rows. Outer corners follow the inside of a bordered list.",
               "default": "false",
               "fieldName": "divided"
             },

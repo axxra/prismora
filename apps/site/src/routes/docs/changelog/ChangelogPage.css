@@ -1,6 +1,7 @@
 /* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
 @scope (.s-changelog-page) to (:is([class^="s-"], [class*=" s-"]):not(.s-changelog-page)) {
   :is(:scope, :scope *):is(.pick) { max-inline-size: 20rem; margin-block: var(--pm-space-6) 0; }
+  :is(:scope, :scope *):is(.releases) { display: grid; }
   /* Area (CLI, Templates, …) above kind (Added, Changed, Fixed). */
   :is(:scope, :scope *):is(.release) h3 { margin-block: var(--pm-space-8) var(--pm-space-2); font-size: var(--pm-font-size-xl); scroll-margin-block-start: 5.5rem; }
   :is(:scope, :scope *):is(.release) h4 {
@@ -17,4 +18,4 @@
  * alone from the first frame, at the place the page will keep it once it has started. As `hidden="until-found"`
  * hides: the box stays, its content is not drawn.
  */
-.pick.s-changelog-page:not([data-live]):has(~ .release :target) ~ .release:not(:has(:target)) { content-visibility: hidden; }
+.pick.s-changelog-page:not([data-live]):has(~ .releases :target) ~ .releases > .release:not(:has(:target)) { content-visibility: hidden; }
