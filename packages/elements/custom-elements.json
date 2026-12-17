@@ -63035,17 +63035,8 @@
               "name": "#default",
               "privacy": "private",
               "type": {
-                "text": "string | undefined | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#defaultRead",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
+                "text": "string | null | undefined"
               },
-              "default": "false",
               "description": "The default is read when first connected: `value` is reflected, so on a move the attribute is the current one."
             },
             {
@@ -63114,6 +63105,11 @@
               ]
             },
             {
+              "kind": "method",
+              "name": "#observe",
+              "privacy": "private"
+            },
+            {
               "kind": "field",
               "name": "#sync",
               "privacy": "private"
@@ -63143,7 +63139,7 @@
             },
             {
               "kind": "field",
-              "name": "#onClick",
+              "name": "#activate",
               "privacy": "private"
             },
             {

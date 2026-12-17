@@ -51,18 +51,18 @@ export class PmSegmented extends PmFieldElement<PmSegmentedEvents> {
     hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.off && !this.readonly,
     missingMessage: 'Please choose an option.', anchor: () => this.#segments().find((s) => s.tabIndex === 0),
   });
-  #default?: string | undefined;
   /** The default is read when first connected: `value` is reflected, so on a move the attribute is the current one. */
-  #defaultRead = false;
+  #default?: string | null;
   constructor() { super(); this.full = false; this.disabled = false; this.required = false; this._over = NO_OVERFLOW; }
 
   override connectedCallback() {
     super.connectedCallback();
-    if (!this.#defaultRead) { this.#defaultRead = true; this.#default = this.getAttribute('value') ?? undefined; }
+    if (this.#default !== undefined) { this.requestUpdate(); return; }
+    this.#default = this.getAttribute('value');
     this.addEventListener('keydown', this.#onKey);
-    this.addEventListener('click', this.#onClick);
+    this.addEventListener('click', this.#activate);
   }
-  override disconnectedCallback() { super.disconnectedCallback(); this.#ro?.disconnect(); this.#ro = undefined; }
+  override disconnectedCallback() { super.disconnectedCallback(); this.#ro?.disconnect(); this.#ro = undefined; this.#revealed = false; }
 
   #row() { return this.renderRoot?.querySelector<HTMLElement>('.pm-segmented') ?? null; }
   #measure = () => { const next = overflowOf(this.#row()); if (!sameOverflow(next, this._over)) this._over = next; };
@@ -70,7 +70,7 @@ export class PmSegmented extends PmFieldElement<PmSegmentedEvents> {
   /** Bring the chosen option into the middle of the row. */
   #reveal(smooth = true) { revealInRow(this.#row(), this.#segments().find((s) => s.value === this.value), smooth); }
 
-  formResetCallback() { this.value = this.#default; this.resetDone(); }
+  formResetCallback() { this.value = this.#default ?? undefined; this.resetDone(); }
   formStateRestoreCallback(v: string) { this.value = v; }
 
   #segments() { return [...this.children].filter((e): e is PmSegment => e instanceof PmSegment); }
@@ -85,7 +85,7 @@ export class PmSegmented extends PmFieldElement<PmSegmentedEvents> {
 
   #step(side: 'left' | 'right') { const row = this.#row(); if (row) stepRow(row, side); }
 
-  protected override firstUpdated() {
+  #observe() {
     const row = this.#row();
     if (!row || typeof ResizeObserver === 'undefined') return;
     // The row's own size and its options' (a label that loads late): measured again, and the choice shown once laid out.
@@ -98,6 +98,7 @@ export class PmSegmented extends PmFieldElement<PmSegmentedEvents> {
   }
 
   protected override updated(changed: Map<PropertyKey, unknown>) {
+    if (this.isConnected && !this.#ro) this.#observe();
     this.#sync();
     this.internals.setFormValue(this.value ?? null);
     if (changed.has('value') && changed.get('value') !== undefined) this.#reveal();
@@ -105,15 +106,17 @@ export class PmSegmented extends PmFieldElement<PmSegmentedEvents> {
 
   #sync = () => {
     const segs = this.#segments();
-    if (this.value === undefined && segs.length) this.value = segs.find((s) => !s.disabled)?.value;
-    const focusable = segs.find((s) => s.value === this.value && !s.disabled) ?? segs.find((s) => !s.disabled);
+    const first = segs.find((s) => !s.disabled);
+    this.value ??= first?.value;
+    const focusable = segs.find((s) => s.value === this.value && !s.disabled) ?? first;
     for (const s of segs) {
       this.#ro?.observe(s);
       s.checked = s.value === this.value;
       s.groupDisabled = this.off;
       s.tabIndex = s === focusable && !this.off ? 0 : -1;
     }
-    this.#place();
+    // The first resize places the mark after layout, including when a hidden row becomes visible.
+    if (this.#revealed || !this.#ro) this.#place();
   };
   /** The raised mark slides to the chosen segment. */
   #place() { placeIndicator(this.#row(), this.#segments().find((s) => s.checked)); }
@@ -127,12 +130,16 @@ export class PmSegmented extends PmFieldElement<PmSegmentedEvents> {
     this.emit('pm-change', { value: this.value });
   }
 
-  #onClick = (e: Event) => {
+  #activate = (e: Event) => {
     const seg = (e.target as Element).closest?.('pm-segment');
-    if (seg instanceof PmSegment) this.#select(seg);
+    if (seg instanceof PmSegment) {
+      if (e.type === 'keydown') e.preventDefault();
+      this.#select(seg);
+    }
   };
 
   #onKey = (e: KeyboardEvent) => {
+    if (e.key === ' ' || e.key === 'Enter') return this.#activate(e);
     const segs = this.#segments().filter((s) => !s.disabled);
     const i = segs.findIndex((s) => s.value === this.value);
     const rtl = getComputedStyle(this).direction === 'rtl';
@@ -141,7 +148,6 @@ export class PmSegmented extends PmFieldElement<PmSegmentedEvents> {
     if (step) next = segs[(i + step + segs.length) % segs.length];
     else if (e.key === 'Home') next = segs[0];
     else if (e.key === 'End') next = segs[segs.length - 1];
-    else if (e.key === ' ' || e.key === 'Enter') { const t = (e.target as Element).closest?.('pm-segment'); if (t instanceof PmSegment) { e.preventDefault(); this.#select(t); } return; }
     if (!next) return;
     e.preventDefault();
     this.#select(next, true);
