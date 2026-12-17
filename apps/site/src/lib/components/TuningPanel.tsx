@@ -1,13 +1,13 @@
 import './TuningPanel.css'
 import { computed } from 'fyrqo'
-import { deep, state, watch } from '#lib/reactive.ts'
+import { deep, state } from '#lib/reactive.ts'
 import { icon } from '@prismora/icons'
 import { rotateCcw } from '#lib/site-icons.ts'
 import type { StyleControl, StyleGroup } from '@prismora/elements/theme'
 import { TRANSITIONS, type TransitionName } from '@prismora/elements/motion'
 import { StyleControls } from '#lib/components/StyleControls.tsx'
 import { Segmented } from '#lib/components/Segmented.tsx'
-import { type Colour, applyColour, loadColour, saveColour } from '#lib/tuning.ts'
+import { type Colour, saveColour } from '#lib/tuning.ts'
 
 /** The parameters of shape, space, type, icons and motion first; then light, borders and the surface's own. */
 const SYSTEM: StyleGroup[] = ['radius', 'space', 'typography', 'icon', 'motion']
@@ -57,8 +57,6 @@ export function TuningPanel(props: {
    * shows on the whole page at once and is saved in this browser. Made of Prismora's own parts: sliders (.pm-slider),
    * switches, pm-color-picker.
    */
-  watch(() => { colour.value = loadColour() })
-  watch(() => { applyColour(colour.value) })
   /** The transition the motion demos open and close with (see /docs/transitions). */
   const transition = state<TransitionName>('scale')
   const chroma = computed(() => colour.value.neutralChroma ?? 0.012)

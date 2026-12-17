@@ -81,7 +81,11 @@ describe('style controls', () => {
 
   test('every named theme draws its surface again, from its own colours and style options', () => {
     const css = buildThemeCss({ seed: '#7c5cff', surface: 'neumorphic', themes: { deep: { shadow: { depth: 2 } }, plain: { seed: '#0ea5e9' } } });
-    const block = (name: string) => css.slice(css.indexOf(`[data-theme="${name}"] {`), css.indexOf('}', css.indexOf(`[data-theme="${name}"] {`)));
+    // A theme can match one rule for its values and another for shared formulas.
+    const block = (name: string) => [...css.matchAll(/([^{}]+)\{([^{}]+)\}/g)]
+      .filter(([, selectors]) => selectors?.split(',').some((s) => s.trim() === `[data-theme="${name}"]`))
+      .map(([, , declarations]) => declarations).join('\n');
+    expect(block('plain')).not.toContain('--pm-shadow-depth: 2;');
     expect(block('deep')).toContain('--pm-shadow-depth: 2;');
     expect(block('deep')).toContain('--pm-sf-shadow:');
     expect(block('deep')).toContain('--pm-elevation-3:');

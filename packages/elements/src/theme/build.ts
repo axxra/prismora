@@ -12,7 +12,7 @@ import { DENSITY_PRESETS, FONT_PAIRINGS, type FontPairingId, RADIUS_ALIASES, fon
 import { DEFAULT_THEME, type MotionLevel, type NamedTheme, type PaletteOptions, type ThemeConfig } from './config';
 import { STYLE_COLORS, STYLE_CONTROLS, type StyleGroup, type StyleOptions, type TuningOptions, controlValue } from './controls';
 import { CURRENT_MARK_NAMES, currentColorDeclarations, currentDerivedDeclarations, currentMarkDeclarations, currentSwitchDeclarations } from './current';
-import { shadowColorDeclarations, surfaceDeclarations, surfacesCss } from './surfaces';
+import { type Surface, shadowColorDeclarations, surfaceDeclarations, surfacesCss } from './surfaces';
 
 export interface ResolvedTheme {
   name: string;
@@ -209,19 +209,29 @@ export function buildThemeCss(input: ThemeConfig, opts: BuildOptions = {}): stri
     `${attrSelector('[data-mode="dark"]')} { color-scheme: dark; }`,
   );
 
+  // Surface and shadow formulas resolve against each matching element's own variables.
+  // Group their selectors without inheriting the resolved colours of a parent theme.
+  const groups = new Map<Surface, string[]>();
+  const surfaceOf = (t: ResolvedTheme) => input.themes?.[t.name]?.surface ?? config.surface ?? 'flat';
+  const scope = (t: ResolvedTheme) => attrSelector(`[data-theme="${t.name}"]`);
+  const formulas = (sf: Surface) => [...shadowDeclarations(), `--pm-surface: ${sf};`, ...surfaceDeclarations(sf)];
   for (const t of named) {
-    const scheme = t.scheme === 'both' ? '' : `color-scheme: ${t.scheme};\n  `;
+    const sf = surfaceOf(t);
+    const selectors = groups.get(sf) ?? [];
+    selectors.push(scope(t));
+    groups.set(sf, selectors);
+  }
+  for (const t of named) {
     // A theme made for one scheme has no colours for the other: its scheme wins over a mode set on the same element,
     // in whatever order stylesheets come (the attribute twice is one step more specific than [data-mode]).
     if (t.scheme !== 'both') blocks.push(`:root[data-theme="${t.name}"][data-theme], [data-theme="${t.name}"][data-theme] { color-scheme: ${t.scheme}; }`);
-    const own = input.themes?.[t.name] ?? {};
-    const style = styleDeclarations(own);
-    // Surface tokens are worked out where they are declared, from the colours and style options there: every theme
-    // draws its surface again (its own, or the root's), or it would keep the colours of the theme around it.
-    const sf = own.surface ?? config.surface ?? 'flat';
-    const sfDecls = `\n  --pm-surface: ${sf};\n  ${surfaceDeclarations(sf).join('\n  ')}`;
-    // Shadows embed --pm-shadow-color, which is theme-tinted, and the style controls: declared again so they resolve per theme.
-    blocks.push(`${attrSelector(`[data-theme="${t.name}"]`)} {\n  ${scheme}${[...colorDeclarations(t), ...style, ...shadowDeclarations()].join('\n  ')}${sfDecls}\n}`);
+    const sf = surfaceOf(t);
+    const own = [...colorDeclarations(t), ...styleDeclarations(input.themes?.[t.name] ?? {})];
+    if (groups.get(sf)?.length === 1) own.push(...formulas(sf));
+    blocks.push(`${scope(t)} {\n  ${own.join('\n  ')}\n}`);
+  }
+  for (const [sf, selectors] of groups) {
+    if (selectors.length > 1) blocks.push(`${selectors.join(', ')} {\n  ${formulas(sf).join('\n  ')}\n}`);
   }
 
   // The tokens worked out from the parameters, declared again wherever a parameter may be set below the root.

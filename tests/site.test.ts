@@ -150,6 +150,26 @@ describe('site', () => {
     } finally { await close(); }
   });
 
+  test('display settings: render the controls on first open and keep them on reopen', async () => {
+    const { page, errors, close } = await open('/');
+    try {
+      const settings = page.locator('#site-settings');
+      const fields = settings.locator('.site-settings-fields');
+      expect(await fields.count()).toBe(0);
+      const trigger = page.getByRole('button', { name: 'Display settings' });
+      await trigger.click();
+      await fields.waitFor({ state: 'visible' });
+      await settings.locator('pm-segmented:defined').first().waitFor({ state: 'visible' });
+      await page.keyboard.press('Escape');
+      await fields.waitFor({ state: 'hidden' });
+      expect(await fields.count()).toBe(1);
+      await trigger.click();
+      await fields.waitFor({ state: 'visible' });
+      expect(await fields.count()).toBe(1);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
   test('display settings: every option applies at once, survives a reload (before first paint) and resets', async () => {
     const { page, errors, close } = await open('/components/button');
     try {

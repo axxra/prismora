@@ -10,7 +10,7 @@ import { FONT_PAIRINGS } from '@prismora/elements/tokens'
 import { SURFACES, THEME_TRANSITIONS, type StyleControl, type ThemeController, type ThemeState } from '@prismora/elements/theme'
 import { TuningPanel, colour, setColour } from '#lib/components/TuningPanel.tsx'
 import { Segmented } from '#lib/components/Segmented.tsx'
-import { exportConfig, exportCss } from '#lib/tuning.ts'
+import { applyColour, exportConfig, exportCss, loadColour } from '#lib/tuning.ts'
 import { icon } from '@prismora/icons'
 import { download, fileText, github, globe, grid, layout, menu, palette, phone, rotateCcw, settings } from '#lib/site-icons.ts'
 import { REPO_URL, VERSION, versionLine } from '@prismora/elements/version'
@@ -83,6 +83,18 @@ export function SiteChrome(props: { archive: boolean; bare: boolean }) {
 
     /** Display settings: Prismora's drawer. At the end edge on wide screens, a bottom sheet (swipe down to close) on phones. */
     const settingsPanel = state<(HTMLElement & { show?: () => void }) | undefined>();
+    // Saved colours apply to the whole page, including visits that never open the drawer.
+    onMount(() => { colour.value = loadColour(); });
+    watch(() => { applyColour(colour.value); });
+    const settingsReady = state(false);
+    watch(() => {
+      const panel = settingsPanel.value;
+      if (!panel) return;
+      const mount = () => { settingsReady.value = true; };
+      if (panel.hasAttribute('open')) mount();
+      else panel.addEventListener('pm-open', mount, { once: true });
+      return () => panel.removeEventListener('pm-open', mount);
+    });
     const settingsSheet = state(false);
     // Every phone, and every phone-sized screen (tablets held upright included) in native mode.
     watch(() => {
@@ -266,7 +278,7 @@ This is the documentation of{' '}<strong>Prismora{' '}{versionLine(VERSION)}</st
 <pm-drawer class="site-menu" id="site-menu" side="start" heading="Prismora" data-site-chrome>{mainNav('list')}{' '}
 <a class="pm-nav-link nav-version" slot="footer" href="/docs/versioning#docs"><span class="pm-nav-label">v{VERSION}</span><span class="pm-nav-end pm-muted">Other versions</span></a></pm-drawer>
 {/* Display settings: the title and the close button stay at the top, the fields scroll, Reset sits in the footer. */}
-<pm-drawer class="site-settings" id="site-settings" data-site-chrome heading="Display settings" description="Changes apply instantly and are saved in this browser." side={settingsSheet.value ? 'bottom' : 'end'} ref={refTo(settingsPanel)}><div class="site-settings-fields">{/* One panel: the few choices that are a list (mode, theme, surface,
+<pm-drawer class="site-settings" id="site-settings" data-site-chrome heading="Display settings" description="Changes apply instantly and are saved in this browser." side={settingsSheet.value ? 'bottom' : 'end'} ref={refTo(settingsPanel)}>{settingsReady.value ? (<><div class="site-settings-fields">{/* One panel: the few choices that are a list (mode, theme, surface,
            font, theme transition, direction, phone layout) first, then every parameter as a slider or a colour field,
            grouped. Reset and Export are the drawer's footer. */}
 <fieldset class="site-look"><legend>Look</legend>
@@ -290,6 +302,6 @@ This is the documentation of{' '}<strong>Prismora{' '}{versionLine(VERSION)}</st
 <div class="pm-popover site-export-pop" id="site-export" popover="auto" data-transition="slide-up"><div class="site-export-body"><p class="pm-caption">The values of this panel as CSS for your stylesheet, or as a theme config with the colours.</p>
 <div class="pm-cluster"><pm-copy-button value={css.value} label="Copy CSS" variant="soft" size="sm" show-label></pm-copy-button>{' '}
 <pm-copy-button value={config.value} label="Copy theme config" variant="soft" size="sm" show-label></pm-copy-button></div>
-<pre class="site-export-out" tabindex="0" aria-label="The values as CSS"><code>{css.value}</code></pre></div></div></div></pm-drawer></>
+<pre class="site-export-out" tabindex="0" aria-label="The values as CSS"><code>{css.value}</code></pre></div></div></div></>) : null}</pm-drawer></>
   )
 }

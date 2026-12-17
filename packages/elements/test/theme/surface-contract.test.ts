@@ -63,6 +63,25 @@ describe('surface contract', () => {
     }
   });
 
+  test('named themes on the same surface share the formulas but keep their own palettes', () => {
+    const css = buildThemeCss({ seed: '#7c5cff', surface: 'glass', themes: {
+      forest: { seed: '#16a34a' }, ink: { seed: '#64748b', surface: 'flat' },
+      sea: { seed: '#0ea5e9', surface: 'glass', scheme: 'dark' },
+    } }, { includeSurfaces: false });
+    const combined = block(css, ':root[data-theme="forest"], [data-theme="forest"], :root[data-theme="sea"], [data-theme="sea"] {');
+    expect(combined).toContain('--pm-surface: glass;');
+    expect(combined).not.toContain('--pm-shadow-ink:');
+    expect(block(css, '[data-theme="ink"] {')).toContain('--pm-surface: flat;');
+    for (const name of ['forest', 'sea']) {
+      const own = block(css, `[data-theme="${name}"] {`);
+      expect(own).toContain('--pm-shadow-ink:');
+      for (const token of TOKENS) {
+        expect(own).not.toContain(`--pm-${token}:`);
+        expect(combined).toContain(`--pm-${token}:`);
+      }
+    }
+  });
+
   test('a named theme follows the surface around it, unless it names its own', () => {
     const css = buildThemeCss({ seed: '#7c5cff', themes: { plain: { seed: '#0ea5e9' }, glassy: { seed: '#0ea5e9', surface: 'glass' } } });
     // Inside data-surface="neumorphic" the plain theme is drawn neumorphic; the theme that chose glass stays glass.
