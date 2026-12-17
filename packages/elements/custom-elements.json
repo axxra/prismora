@@ -40489,7 +40489,7 @@
               }
             }
           ],
-          "description": "Fetch icons when a `<pm-icon>` names one that is not registered: for names from data or markup, so a page ships\nonly the icons it shows. `registerIconLoader(loadIcon)` with `loadIcon` from `@prismora/icons/lazy`."
+          "description": "Fetch icons when a `<pm-icon>` names one that is not registered: for names from data or markup.\nLoad small groups on demand using `registerIconLoader(loadIcon)` with `loadIcon` from `@prismora/icons/lazy`."
         },
         {
           "kind": "class",
@@ -40556,6 +40556,14 @@
               },
               "description": "Stroke width (default `--pm-icon-stroke`, 2).",
               "attribute": "stroke-width"
+            },
+            {
+              "kind": "field",
+              "name": "#body",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined"
+              }
             },
             {
               "kind": "field",

@@ -20,6 +20,7 @@ Without elements: `icon(check, { label: 'Done' })` returns SVG markup.
 | --- | --- |
 | `@prismora/icons` | Stroke icons and `icon()`, `iconElement()`, `iconDataUrl()` |
 | `@prismora/icons/brands` | 3,263 brand marks such as `github`, `stripe`, `visa`, `nike` (filled). A name that starts with a digit is exported with `_` in front: `_1password` |
+| `@prismora/icons/lazy` | `loadIcon(name)` for names from user content. Downloads one small group on demand. Unknown names return `undefined` without fetching a group. |
 | `@prismora/icons/all` | `ICONS`, `ICON_NAMES`, `iconByName()` for lookup by a runtime string (ships the whole set) |
 | `@prismora/icons/meta` | `ICON_GROUPS`, `ICON_WORDS`, `BRAND_ICONS` for icon pickers and search |
 

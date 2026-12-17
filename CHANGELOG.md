@@ -3,6 +3,12 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## 0.12.4 (2026-12-17)
+
+### Fixed
+- The runtime icon loader now shares 47 small groups across 1,111 icons. Named imports still allow bundlers to remove unused drawings. Unknown names make no request.
+- Registering an icon updates only matching elements. Explicit registrations win over pending requests, and icons refresh after reattachment.
+
 ## 0.12.3 (2026-12-17)
 
 ### Fixed

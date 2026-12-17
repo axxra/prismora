@@ -13,7 +13,7 @@ const defineAll = () => (everything ??= import('@prismora/elements/define'));
 let icons: Promise<void> | undefined;
 /**
  * Demos and templates name any icon (`icon-start="mail"`, `<pm-icon name="zap">`): each `<pm-icon>` fetches the
- * icon it names, on its own, the first time one asks. The site's own header draws its icons itself
+ * group containing its icon on demand. The site's own header draws its icons itself
  * (`#lib/site-icons.ts`) and needs none of it.
  */
 const loadIconsByName = () =>

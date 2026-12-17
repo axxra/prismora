@@ -22,7 +22,7 @@ SOFTWARE.
 
 ---
 
-Icon drawings in this package (src/icons.ts, dist/icons.js) come from Lucide (https://lucide.dev) under the
+Icon drawings in this package (src/lazy/, dist/lazy/) come from Lucide (https://lucide.dev) under the
 following licence. Brand marks (src/brands.ts, dist/brands.js) come from Simple Icons (https://simpleicons.org),
 released under CC0 1.0 (the generator includes no mark under any other licence); the marks themselves are
 trademarks of their respective owners.

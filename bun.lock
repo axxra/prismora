@@ -195,7 +195,7 @@
     },
     "packages/cli": {
       "name": "@prismora/cli",
-      "version": "0.12.3",
+      "version": "0.12.4",
       "bin": {
         "prismora": "./bin/prismora.js",
       },
@@ -208,7 +208,7 @@
     },
     "packages/elements": {
       "name": "@prismora/elements",
-      "version": "0.12.3",
+      "version": "0.12.4",
       "dependencies": {
         "@lit/reactive-element": "^2.1.0",
         "lit": "^3",
@@ -252,7 +252,7 @@
     },
     "packages/fonts": {
       "name": "@prismora/fonts",
-      "version": "0.12.3",
+      "version": "0.12.4",
       "dependencies": {
         "@fontsource-variable/dm-sans": "^5.3.1",
         "@fontsource-variable/figtree": "^5.3.1",
@@ -271,7 +271,7 @@
     },
     "packages/icons": {
       "name": "@prismora/icons",
-      "version": "0.12.3",
+      "version": "0.12.4",
       "devDependencies": {
         "lucide-static": "^1.90.0",
         "simple-icons": "^16.40.0",
@@ -279,7 +279,7 @@
     },
     "packages/mcp": {
       "name": "@prismora/mcp",
-      "version": "0.12.3",
+      "version": "0.12.4",
       "bin": {
         "prismora-mcp": "./src/server.ts",
       },
