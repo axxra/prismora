@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { staticAdapter } from 'fyrqo/adapters/static'
 import { defineConfig } from 'fyrqo/config'
+import { securityHeaders } from 'fyrqo/plugins'
 import { INLINE_SCRIPTS } from '#lib/head-scripts.ts'
 
 /** CSP hashes of the inline scripts src/hooks.ts writes (Fyrqo adds those of its own). */
@@ -14,20 +15,22 @@ const HOOK_SCRIPTS = INLINE_SCRIPTS.map((body) => `'sha256-${createHash('sha256'
 export default defineConfig({
   adapter: staticAdapter(),
   // Security headers for every response (written to _headers). The CSP allows scripts from the site and the inline
-  // ones by their hashes; styles keep 'unsafe-inline' (Prismora and the showcase set style attributes).
-  security: {
-    // finish.ts hashes the framework's small inline layout sheet. Element dimensions and
-    // positions still need style attributes, independently of which stylesheets can load.
-    csp: {
-      'script-src': ["'self'", ...HOOK_SCRIPTS],
-      'style-src': ["'self'"],
-      'style-src-attr': ["'unsafe-inline'"],
-    },
-    hsts: true,
-    frameOptions: true,
-    crossOriginOpenerPolicy: true,
-    permissionsPolicy: true,
-  },
+  // ones by their hashes. Only style attributes keep 'unsafe-inline'.
+  plugins: [
+    securityHeaders({
+      // finish.ts hashes the framework's small inline layout sheet. Element dimensions and
+      // positions still need style attributes, independently of which stylesheets can load.
+      csp: {
+        'script-src': ["'self'", ...HOOK_SCRIPTS],
+        'style-src': ["'self'"],
+        'style-src-attr': ["'unsafe-inline'"],
+      },
+      hsts: true,
+      frameOptions: true,
+      crossOriginOpenerPolicy: true,
+      permissionsPolicy: true,
+    }),
+  ],
   // Offline: a service worker keeps the home page and the files it loads at install, then each page and file once
   // used. The manifest and app icons come from @prismora/brand (static/manifest.webmanifest and scripts/assets.ts),
   // which replace the ones Fyrqo would write.
