@@ -1,11 +1,11 @@
 import './RootPage.css'
-import { each, state, bindTo } from '#lib/reactive.ts'
+import { each } from '#lib/reactive.ts'
 import { LiveTemplate } from '#lib/components/LiveTemplate.tsx'
 import { Code } from '#lib/components/Code.tsx'
 import { HeroScene } from '#lib/hero/HeroScene.tsx'
 import { PrismField } from '#lib/hero/PrismField.tsx'
 import { InstallTabs } from '#lib/components/InstallTabs.tsx'
-import { Segmented } from '#lib/components/Segmented.tsx'
+import { FrameworkExample } from '#lib/components/FrameworkExample.tsx'
 import { SURFACES } from '@prismora/elements/theme'
 
 import { CATALOG, FRAMEWORKS, snippet, type Framework } from '@prismora/elements/catalog';
@@ -43,16 +43,7 @@ export const loader = () => ({
 
 type PageData = ReturnType<typeof loader>
 
-const FW_LABEL: Record<Framework, string> = { html: 'HTML', react: 'React', vue: 'Vue', svelte: 'Svelte', solid: 'Solid', angular: 'Angular' };
-
 export default function RootPage(props: { data: PageData }) {
-  'use island';
-  // What the page shows of the catalogue, the templates, the icons and the code converter comes from the server
-    // load (+page.server.ts): a few names, 32 icons and one example, not the four of them.
-    
-
-    
-    const fw = state<Framework>('react');
     const FAQ = [
       { q: 'Do I need a framework?', a: 'No. The CSS works on plain HTML with classes, and the components are standard custom elements. Wrappers for React, Vue, Svelte, Solid and Angular add typed props and events.' },
       { q: 'Can I use only a few components?', a: 'Yes. Each element is its own module with its own CSS. Import a button and you ship a button; real Vite builds in the test suite check the sizes.' },
@@ -74,15 +65,15 @@ export default function RootPage(props: { data: PageData }) {
     ];
   return (
     <><section class="hero s-root-page"><PrismField />
-<div class="pm-container hero-grid"><div class="pm-stack home-section-body"><span class="pm-eyebrow" data-animate="slide-up">Design system · 2026</span>
-<h1 class="pm-display headline" data-animate="slide-up">One seed.<br /><span class="pm-gradient-text">Every theme.</span></h1>
-<p class="pm-lead" data-animate="slide-up">
+<div class="pm-container hero-grid"><div class="pm-stack home-section-body"><span class="pm-eyebrow">Design system · 2026</span>
+<h1 class="pm-display headline">One seed.<br /><span class="pm-gradient-text">Every theme.</span></h1>
+<p class="pm-lead">
 Prismora turns a single brand colour into accessible light, dark and custom themes, five surface styles and a
         motion system — then ships it as plain CSS and web components that work in any framework.
 </p>
-<div class="pm-cluster" data-animate="slide-up"><a class="pm-button" data-size="lg" href="/generator">Open the theme generator</a>{' '}
+<div class="pm-cluster"><a class="pm-button" data-size="lg" href="/generator">Open the theme generator</a>{' '}
 <a class="pm-button" data-size="lg" data-variant="soft" data-tone="neutral" href="/docs">Read the docs</a></div>
-<div data-animate="slide-up"><InstallTabs /></div></div>
+<div><InstallTabs /></div></div>
 <div class="prism-stage"><HeroScene /></div></div></section>
 <section class="pm-container pm-stack home-section s-root-page" data-first><div class="pm-stack section-head"><span class="pm-eyebrow">Surfaces</span>
 <h2>Same component, five materials</h2>
@@ -139,8 +130,7 @@ import { check } from '@prismora/icons';`} />
 <h2>Install once, use everywhere</h2></div>
 <div class="pm-cluster">{each(frameworks, (f) => (<><span class="pm-badge" data-size="lg" data-tone="neutral">{f}</span></>))}</div>
 <p class="pm-muted pm-measure"><code>prismora init</code>{' '}sets up each of them, and each is tested with a fresh app before a release (<a href="/docs/frameworks">framework guide</a>). The same markup in each framework:</p>
-<div class="fw-demo"><div class="pm-stack fw-copy"><Segmented value={bindTo(fw)} options={props.data.frameworks.map((f) => ({ value: f, label: FW_LABEL[f] }))} name="home-fw" label="Framework" />
-<Code code={props.data.code[fw.value]} label={`${FW_LABEL[fw.value]} example`} /></div>
+<div class="fw-demo"><FrameworkExample frameworks={props.data.frameworks} code={props.data.code} />
 <div class="site-demo-box fw-live" innerHTML={props.data.code.html} /></div></section>
 <section class="pm-container pm-stack home-section s-root-page"><div class="pm-stack section-head"><span class="pm-eyebrow">Questions</span>
 <h2>Good to know</h2></div>
