@@ -37,16 +37,19 @@ export function loadPairingFonts(id: string): Promise<unknown> {
   return done;
 }
 
+let observer: MutationObserver | undefined;
+
 /** Load each pairing the page uses: every `data-font` there now (settles when they are in) and every one set later. */
 export function watchPairingFonts(): Promise<unknown> {
   const used = (root: ParentNode) =>
     [...root.querySelectorAll<HTMLElement>('[data-font]')].map((el) => el.dataset.font ?? '');
-  new MutationObserver((records) => {
+  observer ??= new MutationObserver((records) => {
     for (const r of records) {
       if (r.type === 'attributes') void loadPairingFonts((r.target as HTMLElement).dataset.font ?? '');
       else for (const node of r.addedNodes) if (node instanceof HTMLElement) for (const id of [node.dataset.font ?? '', ...used(node)]) void loadPairingFonts(id);
     }
-  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-font'], childList: true, subtree: true });
+  });
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-font'], childList: true, subtree: true });
   const now = [document.documentElement.dataset.font ?? '', ...used(document)];
   return Promise.all([...new Set(now)].map(loadPairingFonts));
 }

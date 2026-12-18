@@ -127,6 +127,34 @@ describe('site', () => {
     } finally { await close(); }
   });
 
+  test('display settings work with storage blocked', async () => {
+    const { page, errors, close } = await open('/', {
+      before: (p) => p.addInitScript(() => {
+        Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Storage blocked', 'SecurityError'); } });
+      }),
+      reducedMotion: 'reduce',
+    });
+    try {
+      expect(errors).toEqual([]);
+      await page.getByRole('button', { name: 'Display settings' }).click();
+      await page.selectOption('#ts-theme', 'rose');
+      await page.waitForSelector('html[data-theme="rose"]', { timeout: SETTLE });
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('navigating to docs only registers the elements the visit needs', async () => {
+    const { page, errors, close } = await open('/');
+    try {
+      await page.locator('a[href="/docs"]:visible').first().click();
+      await page.waitForURL('**/docs');
+      await page.evaluate(() => document.body.append(document.createElement('pm-calendar')));
+      await page.evaluate(() => customElements.whenDefined('pm-calendar').then(() => undefined));
+      expect(await page.evaluate(() => !!customElements.get('pm-kanban'))).toBe(false);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
   test('header theme switch restyles the site; component stage keeps its own theme', async () => {
     const { page, errors, close } = await open('/components/button');
     try {
@@ -305,7 +333,10 @@ describe('site', () => {
     const { page, errors, close } = await open('/');
     try {
       const example = page.locator('.fw-copy');
+      expect(await page.evaluate(() => !!customElements.get('pm-select'))).toBe(false);
       await example.scrollIntoViewIfNeeded();
+      await page.locator('.fw-live pm-select:defined').waitFor();
+      await page.locator('.fw-live pm-input:defined').waitFor();
       await example.locator('pm-segment[value="vue"]').click();
       await example.locator('pm-code-block[label="Vue example"]').waitFor();
       expect(errors).toEqual([]);

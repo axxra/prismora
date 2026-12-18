@@ -2,7 +2,7 @@
  * The tuning panel's model: what a visitor tuned (the style controls, saved by the site's ThemeController, and the
  * colours, saved here), applied to the page, and written out as CSS and as a theme config to take into an app.
  */
-import { STYLE_COLORS, STYLE_CONTROLS, buildThemeCss, type ThemeConfig } from '@prismora/elements/theme'
+import { STYLE_COLORS, STYLE_CONTROLS } from '@prismora/elements/theme'
 import { SITE_THEME } from '#lib/themes.ts'
 
 /** The colours of the page, from any seed: a number each, left out where the theme's own applies. */
@@ -46,23 +46,7 @@ export function saveColour(colour: Colour): void {
   } catch { /* storage blocked: applies for this visit */ }
 }
 
-/** Only the colour tokens of a theme's root (the palette, the colour roles, the shadow ink): nothing else changes. */
-const COLOUR_LINE = /^\s*--pm-(color-|(accent|secondary|neutral|success|warning|danger|info)-\d|neutral-hue|shadow-)/
-
-/**
- * The CSS that draws the page in the chosen colours: the site's own theme with this seed, as the colour tokens of
- * the root and of the stock-theme sections (component demos). Empty when nothing is chosen.
- */
-export function colourCss(colour: Colour): string {
-  if (!colour.seed && colour.neutralChroma === undefined && !colour.contrast) return ''
-  const config: ThemeConfig = { ...SITE_THEME, themes: {}, ...colour, seed: colour.seed ?? SITE_THEME.seed }
-  let css: string
-  try { css = buildThemeCss(config, { includeSurfaces: false, layer: false }) } catch { return '' }
-  const root = /:root \{\n([^{}]*)\n\}/.exec(css)?.[1] ?? ''
-  const lines = root.split('\n').filter((l) => COLOUR_LINE.test(l))
-  return `@layer pm.themes { :root:not([data-theme]), :root[data-theme="default"], [data-theme="default"] {\n${lines.join('\n')}\n} }`
-}
-
+let revision = 0
 let sheet: CSSStyleSheet | undefined
 /** Draw the page in the chosen colours (or in the theme's own again). */
 export function applyColour(colour: Colour): void {
@@ -73,7 +57,18 @@ export function applyColour(colour: Colour): void {
     const v = colour.tokens?.[token]
     if (v) style.setProperty(token, v); else style.removeProperty(token)
   }
-  const css = colourCss(colour)
+  // The palette builder is only needed for custom colours. Resetting while it loads wins.
+  const current = ++revision
+  if (!colour.seed && colour.neutralChroma === undefined && !colour.contrast) {
+    sheet?.replaceSync('')
+    return
+  }
+  void import('#lib/colour-css.ts').then(({ colourCss }) => {
+    if (current === revision) replacePalette(colourCss(colour))
+  }).catch(() => { /* offline: keep the last usable palette */ })
+}
+
+function replacePalette(css: string): void {
   if (!sheet) {
     if (!css) return
     sheet = new CSSStyleSheet()

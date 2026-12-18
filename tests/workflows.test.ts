@@ -1146,6 +1146,32 @@ const withTheme = async (target: Page = page) => {
 };
 
 describe('theme runtime', () => {
+  test('tuning avoids style reads and leaves unchanged theme attributes alone', async () => {
+    await withTheme();
+    const result = await page.evaluate(async () => {
+      const root = document.documentElement;
+      const controller = new pmTheme.ThemeController();
+      await controller.set({ mode: 'dark', surface: 'glass', transition: 'none' });
+      const observer = new MutationObserver(() => {});
+      observer.observe(root, { attributes: true });
+      const read = window.getComputedStyle;
+      let reads = 0;
+      window.getComputedStyle = (...args) => { reads++; return read(...args); };
+      try {
+        const update = controller.tune({ '--pm-shadow-depth': 1.5 });
+        const changed = observer.takeRecords().map((m) => m.attributeName);
+        const count = reads;
+        await update;
+        return { changed, reads: count, value: root.style.getPropertyValue('--pm-shadow-depth') };
+      } finally {
+        window.getComputedStyle = read;
+        observer.disconnect();
+        controller.dispose();
+      }
+    });
+    expect(result).toEqual({ changed: ['style'], reads: 0, value: '1.5' });
+  });
+
   test('createTheme in a shadow root themes that root and its host, and nothing outside (T1)', async () => {
     await mount(`<div id="red"></div><div id="blue"></div><span id="outside">Outside</span>`);
     await withTheme();

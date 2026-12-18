@@ -3,6 +3,7 @@
  * `init` asks questions on a terminal; every command also takes flags and prints JSON with --json, so scripts and
  * coding agents can drive it without prompts.
  */
+import { auditImports } from './import-audit';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -67,7 +68,7 @@ Usage
   prismora list [components|patterns]
   prismora tokens <query>
   prismora validate <file...>
-  prismora doctor [prismora.theme.ts]
+  prismora doctor [prismora.theme.ts] [--imports]
   prismora update [--to <version>] [--dry-run]
 
 Global: --json machine-readable output · --cwd <dir> run in another folder · --version · <command> --help
@@ -117,10 +118,12 @@ Options
   list: 'prismora list [components|patterns] — every component (tag, category, summary) or every page pattern',
   tokens: 'prismora tokens <query> — search design tokens by name, category or value, e.g. prismora tokens "accent hover"',
   validate: 'prismora validate <file...> — check markup against the component API (unknown tags, attributes and values); exit code 1 on errors',
-  doctor: `prismora doctor [config] — check this project
+  doctor: `prismora doctor [config] [--imports] — check this project
 
   Packages installed and on one version, no duplicate copies, styles and elements wired into the app, the no-flash
   script in place, theme contrast (WCAG 2.2 AA), and the theme CSS up to date with its config. Exit code 1 on failures.
+      --imports   trace component registration and use by page (advisory, read-only)
+      --allow-imports <modules>   intentional registrations, comma-separated package paths
       --offline   skip the check for a newer release`,
   update: `prismora update — move every @prismora package in this project to one version, then rebuild the theme CSS
 
@@ -158,6 +161,8 @@ const OPTIONS = {
   write: { type: 'boolean' },
   force: { type: 'boolean' },
   offline: { type: 'boolean' },
+  imports: { type: 'boolean' },
+  'allow-imports': { type: 'string' },
   yes: { type: 'boolean', short: 'y' },
   json: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
@@ -777,7 +782,19 @@ async function doctor(file?: string) {
   if (latest && compareVersions(latest, current) > 0) checks.push({ level: 'info', message: `Prismora ${latest} is available (this project has ${current}) — ${run} prismora update` });
 
   const icon = { ok: '✓', info: 'i', warn: '!', fail: '✗' };
-  emit({ framework: d.label, version: current, checks, audit }, () => checks.map((c) => `${icon[c.level]} ${c.message}`).join('\n'));
+  const imports = flags.imports ? auditImports(p.cwd, flags['allow-imports']?.split(',').map((s) => s.trim())) : undefined;
+  if (imports) {
+    checks.push({ level: 'info', message: `Component imports across ${imports.files} files and ${imports.routes.length} page entries. Review suggestions before changing registrations.` });
+    for (const finding of imports.findings) {
+      const { file, module, routes, usedBy, tags, suggestion } = finding;
+      const why = finding.kind === 'all' ? 'registers all elements'
+        : finding.kind === 'shared' ? `shared registration used only by ${usedBy?.join(', ')}`
+        : finding.kind === 'missing' ? `no registration found for ${tags?.join(', ')}`
+        : 'check dynamic or unresolved code manually';
+      checks.push({ level: finding.kind === 'uncertain' ? 'info' : 'warn', message: `${file} ${module ?? ''} — ${why} (entries ${routes.join(', ') || 'unknown'})${suggestion ? ` — consider locally: ${suggestion}` : ''}` });
+    }
+  }
+  emit({ framework: d.label, version: current, checks, audit, imports }, () => checks.map((c) => `${icon[c.level]} ${c.message}`).join('\n'));
   if (audit?.failures.length) for (const f of audit.failures.slice(0, 10)) info(`  ${f.theme}/${f.mode}: ${f.fg} on ${f.bg} = ${f.ratio}:1 (needs ${f.required}:1)`);
   if (checks.some((c) => c.level === 'fail')) process.exitCode = 1;
 }

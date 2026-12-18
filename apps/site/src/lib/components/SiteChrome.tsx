@@ -7,7 +7,7 @@ import { VersionMenu } from '#lib/components/VersionMenu.tsx'
 import { closeSheet, openSheet } from '#lib/components/PanelSheet.tsx'
 import { LATEST_SITE, isVersionList, mergeLatest, versionList, type VersionList } from '#lib/versions.ts'
 import { FONT_PAIRINGS } from '@prismora/elements/tokens'
-import { SURFACES, THEME_TRANSITIONS, type StyleControl, type ThemeController, type ThemeState } from '@prismora/elements/theme'
+import { SURFACES, THEME_TRANSITIONS, type StyleControl, ThemeController, type ThemeState } from '@prismora/elements/theme'
 import { TuningPanel, colour, setColour } from '#lib/components/TuningPanel.tsx'
 import { Segmented } from '#lib/components/Segmented.tsx'
 import { applyColour, exportConfig, exportCss, loadColour } from '#lib/tuning.ts'
@@ -16,7 +16,7 @@ import { download, fileText, github, globe, grid, layout, menu, palette, phone, 
 import { REPO_URL, VERSION, versionLine } from '@prismora/elements/version'
 import { chrome, drawnNative, shownPath } from '#lib/chrome.ts'
 import { samePrefs } from '#lib/prefs.ts'
-import { registerAll, registerElements } from '#lib/elements.ts'
+import { registerElements } from '#lib/elements.ts'
 import { watchPairingFonts } from '#lib/other-fonts.ts'
 import { Raw } from '#lib/components/Raw.tsx'
 import { followNavigation } from '@prismora/elements/app-transition'
@@ -122,11 +122,8 @@ export function SiteChrome(props: { archive: boolean; bare: boolean }) {
       try { if (dir.value) localStorage.setItem('pm-site-dir', dir.value); else localStorage.removeItem('pm-site-dir'); } catch { /* storage blocked: applies for this visit */ }
     };
 
-    // The first page loads only the elements it shows. Moving on within the site, the rest is fetched, so the pages
-    // that follow have their elements at once, as when every page registered all of them.
     beforeNavigate((navigation) => {
       if (navigation.to.pathname !== navigation.from.pathname) {
-        registerAll();
         // A link followed from the menus closes them at the tap, as an app does, not once the next page has loaded.
         for (const id of ['site-menu', 'doc-menu-sheet']) closeSheet(id);
       }
@@ -151,20 +148,25 @@ export function SiteChrome(props: { archive: boolean; bare: boolean }) {
      */
     // Which step of the start-up is under way: a test that waits for `data-hydrated` names it when it never comes.
     const step = (name: string) => { document.documentElement.dataset.startup = name; };
+    let stopped = false;
+    let saved: ThemeController | undefined;
     async function start() {
       step('elements');
       await registerElements();
+      if (stopped) return;
       step('theme');
       try { if (!props.bare && localStorage.getItem('pm-site-dir') === 'rtl') setDir('rtl'); } catch { /* storage blocked */ }
       if (props.bare) return;
-      const { ThemeController } = await import('@prismora/elements/theme');
-      const saved = new ThemeController();
+      saved = new ThemeController();
       // One-time move of the old separate surface key into the saved preferences.
-      const legacy = localStorage.getItem('pm-surface');
-      if (legacy) {
-        localStorage.removeItem('pm-surface');
-        if (!saved.state.surface && legacy !== SITE_SURFACE) await saved.set({ surface: legacy });
-      }
+      try {
+        const legacy = localStorage.getItem('pm-surface');
+        if (legacy) {
+          if (!saved.state.surface && legacy !== SITE_SURFACE) await saved.set({ surface: legacy });
+          localStorage.removeItem('pm-surface');
+        }
+      } catch { /* storage blocked: the controller still applies changes for this visit */ }
+      if (stopped) return;
       // The first call hands over what was saved. For a visitor who saved nothing that is what the page already
       // shows, and it is not written again: everything that reads the choices would be drawn a second time.
       saved.subscribe((s) => { if (!samePrefs(prefs.peek(), s)) prefs.value = s; });
@@ -175,7 +177,12 @@ export function SiteChrome(props: { archive: boolean; bare: boolean }) {
     // includes the fonts of the pairings the page uses, which are asked for at once and held up by nothing else.
     onMount(() => {
       const fonts = watchPairingFonts();
-      void start().then(() => { step('fonts'); return fonts; }).finally(() => { step('done'); document.documentElement.dataset.hydrated = ''; });
+      void start().then(() => { if (!stopped) step('fonts'); return fonts; }).then(() => {
+        if (stopped) return;
+        step('done');
+        document.documentElement.dataset.hydrated = '';
+      });
+      return () => { stopped = true; saved?.dispose(); };
     });
 
     // Browser chrome (address bar, status bar) follows the page background of the chosen theme and mode.

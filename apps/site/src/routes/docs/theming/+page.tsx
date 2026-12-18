@@ -133,6 +133,7 @@ preview.dispose();                    // stops following other tabs, drops its s
   old view into the new, and{' '}<code>none</code>{' '}changes at once. Without a choice it is{' '}<code>circle</code>{' '}after a
   click and{' '}<code>fade</code>{' '}otherwise. Nothing moves under reduced motion, or with{' '}<code>data-motion</code>{' '}at{' '}
 <code>reduced</code>{' '}or{' '}<code>none</code>; browsers without View Transitions change at once.</p>
+<p>Style controls apply immediately. Moving a slider updates its CSS token without restarting a colour transition or rewriting unchanged theme attributes. If browser storage is blocked, changes still apply to the current page.</p>
 <Code code={`import { THEME_TRANSITIONS, ThemeController } from '@prismora/elements/theme';
 
 const theme = new ThemeController();

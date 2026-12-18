@@ -30,7 +30,7 @@ const wanted = new Set<string>();
  * never draws before the elements beside it exist.
  */
 async function load(): Promise<void> {
-  const waiting = [...document.querySelectorAll(':not(:defined)')].filter((el) => el.localName.startsWith('pm-'));
+  const waiting = [...document.querySelectorAll(':not(:defined)')].filter((el) => el.localName.startsWith('pm-') && !el.closest('[data-defer-elements]'));
   const tags = [...new Set([...waiting.map((el) => el.localName), ...wanted])].filter((tag) => !asked.has(tag));
   wanted.clear();
   if (!tags.length) return;
@@ -74,16 +74,6 @@ function request(): Promise<void> {
     if (again) { again = false; void request(); }
   });
   return running;
-}
-
-/**
- * Every element, ahead of need. A visitor who moves on to a second page will see more of the elements, and a page
- * reached without a reload has no served markup that stands in while its elements load. Icons stay on demand: each
- * is a few hundred bytes, fetched when an element names it.
- */
-export function registerAll(): void {
-  void defineAll().catch(() => { /* offline: pages still load what they show */ });
-  void loadIconsByName().catch(() => { /* named icons stay empty */ });
 }
 
 let watching = false;

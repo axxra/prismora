@@ -16,7 +16,7 @@ export function ModeToggle() {
     theme = t
     const sync = () => (dark.value = t.resolvedMode === 'dark')
     t.subscribe(sync)
-    sync()
+    return () => t.dispose()
   })
   return (
     <pm-button

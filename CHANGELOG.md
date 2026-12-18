@@ -3,6 +3,17 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## 0.12.7 (2026-12-18)
+
+### Added
+- Run `prismora doctor --imports` for a read-only registration audit. The JSON output connects package-wide, shared and potentially missing registrations to page files. Allowlist intentional module paths with `--allow-imports`.
+- The Fyrqo example demonstrates a shared shell, visible section and activation-only dialog. The motion guide shows how to keep touch targets still.
+
+### Fixed
+- Adjusting theme controls skips motion checks and leaves unchanged theme attributes alone. This avoids forced style reads and repeated notifications to attribute observers during tuning.
+- Display settings and install instructions work when browser storage is blocked. The site releases theme subscriptions when the header unmounts.
+- Following a site link loads components as they appear. The homepage loads the example controls as they approach the viewport. The palette builder loads only for custom colours.
+
 ## 0.12.6 (2026-12-17)
 
 ### Fixed

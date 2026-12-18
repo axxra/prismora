@@ -18,7 +18,10 @@ export function InstallTabs() {
     type Pm = keyof typeof COMMANDS;
     const pm = state<Pm>('npm');
     const isPm = (v: string | null): v is Pm => v !== null && Object.hasOwn(COMMANDS, v);
-    watch(() => { const saved = localStorage.getItem('pm-site-pm'); if (isPm(saved)) pm.value = saved; });
+    watch(() => {
+      try { const saved = localStorage.getItem('pm-site-pm'); if (isPm(saved)) pm.value = saved; }
+      catch { /* storage blocked: use the default */ }
+    });
     const pick = (v: Pm) => { try { localStorage.setItem('pm-site-pm', v); } catch { /* private mode: not saved */ } };
   return (
     <><div class="install s-install-tabs"><Segmented value={bindTo(pm)} options={Object.keys(COMMANDS).filter(isPm)} name="install-pm" label="Package manager" onchange={pick} />
