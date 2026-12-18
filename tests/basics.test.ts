@@ -569,9 +569,13 @@ describe('basics', () => {
     await tab.setViewportSize({ width: 1440, height: 900 });
     await tab.evaluate(() => scrollTo(0, 0));
     const anchor = () => tab.evaluate(() => Number(getComputedStyle(document.querySelector('#one .pm-anchor')!).opacity));
-    expect(await anchor()).toBe(0);
+    // A viewport change can leave the anchor partway through its opacity transition.
+    await tab.hover('#brand');
+    await eventually(async () => expect(await anchor()).toBe(0));
     await tab.hover('#one');
     await eventually(async () => expect(await anchor()).toBe(1));
+    await tab.hover('#brand');
+    await eventually(async () => expect(await anchor()).toBe(0));
     // The anchor never stands outside its column: at the end of the heading's line in a column narrower than a page's
     // text (this one, between the page list and the contents), in the margin before the heading in a wider one.
     const place = (width: string) => tab.evaluate((w) => {
