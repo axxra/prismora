@@ -6,6 +6,20 @@
   :is(:scope, :scope *):is(.home-section-body) { --pm-gap: var(--pm-space-6); }
   :is(:scope, :scope *):is(.section-head) { --pm-gap: var(--pm-space-2); }
   :is(:scope, :scope *):is(.fw-copy) { --pm-gap: var(--pm-space-3); min-inline-size: 0; }
+  /* These grids start several screens below the hero. Keep space for the rows
+     until measured, including the cards' shadows and the focus rings at the edges. */
+  @media screen {
+    .cats, .icon-wall, .size-cards { content-visibility: auto; overflow-clip-margin: var(--pm-space-6); }
+    .cats { contain-intrinsic-size: none auto 55rem; }
+    .icon-wall { contain-intrinsic-size: none auto 9rem; }
+    /* The code sample is the first use of the italic monospace face. */
+    .size-cards { contain-intrinsic-size: none auto 14rem; }
+  }
+  @media screen and (width < 52rem) {
+    .cats { contain-intrinsic-size: none auto 105rem; }
+    .icon-wall { contain-intrinsic-size: none auto 20rem; }
+    .size-cards { contain-intrinsic-size: none auto 31rem; }
+  }
   :is(:scope, :scope *):is(.cats) { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: var(--pm-space-4); }
   :is(:scope, :scope *):is(.chips) { --pm-gap: var(--pm-space-1-5); margin-block-start: var(--pm-space-2); }
   /* Prismora's tags as links: the component's name, opening its page. */

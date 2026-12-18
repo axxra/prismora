@@ -6,7 +6,7 @@
     "assets": "bun scripts/assets.ts",
     "dev": "bun run assets && fyrqo dev",
     "build": "bun run assets && fyrqo build && bun scripts/finish.ts",
-    "preview": "bun scripts/preview.ts",
+    "preview": "fyrqo preview",
     "check": "bun scripts/assets.ts --modules && fyrqo sync && tsc --noEmit -p ."
   },
   "dependencies": {
@@ -14,7 +14,7 @@
     "@prismora/elements": "workspace:*",
     "@prismora/fonts": "workspace:*",
     "@prismora/icons": "workspace:*",
-    "fyrqo": "^0.17.5"
+    "fyrqo": "^0.18.0"
   },
   "devDependencies": {
     "@fontsource/inter": "^5.3.1",

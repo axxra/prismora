@@ -1,5 +1,6 @@
 import type { JSX } from 'fyrqo'
 import './PanelSheet.css'
+import { activate } from '#lib/elements.ts'
 import type { Snippet } from '#lib/snippet.ts'
 import { openHash, overlayLeft } from '#lib/app-state.ts'
 import { prefersReducedMotion } from '@prismora/elements/utils/dom'
@@ -10,9 +11,7 @@ type Drawer = HTMLElement & { open: boolean; show(): void; hide(): Promise<void>
    * (`sheet={{ below }}`) has its content moved into the sheet first; closing the sheet puts it back.
    */
   export function openSheet(id: string): void {
-    void customElements.whenDefined('pm-drawer').then(() => {
-      const drawer = document.getElementById(id) as Drawer | null;
-      if (!drawer) return;
+    void activate(document.getElementById(id) as Drawer | null, (drawer) => {
       const inline = drawer.dataset.inline ? document.getElementById(drawer.dataset.inline) : null;
       const body = drawer.querySelector(':scope > .panel-body');
       if (inline && body && inline.childNodes.length) body.append(...inline.childNodes);

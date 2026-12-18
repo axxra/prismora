@@ -32,7 +32,8 @@ const site = async <T>(file: string) => (await import(join(ROOT, 'apps/site/src/
 const { DOC_NAV } = await site<{ DOC_NAV: { items: { href: string }[] }[] }>('docs.ts');
 const { DOCS } = await site<{ DOCS: Record<string, { description: string }> }>('seo.ts');
 const { COMPONENT_WRAPPERS, RULES, llmsFull, llmsIndex } = await site<{ COMPONENT_WRAPPERS: readonly string[]; RULES: string; llmsFull(): string; llmsIndex(): string }>('llms.ts');
-const generator = await site<{ HARMONIES: string[]; MOTIONS: string[]; COMPONENT_DEFAULTS: { component: string; prop: string; values: readonly string[] }[]; DEFAULT_CONFIG: Record<string, unknown> }>('generator/model.ts');
+const generator = await site<{ HARMONIES: string[]; DEFAULT_CONFIG: Record<string, unknown> }>('generator/model.ts');
+const { COMPONENT_DEFAULTS } = await site<{ COMPONENT_DEFAULTS: { component: string; prop: string; values: readonly string[] }[] }>('generator/defaults.ts');
 /** Every icon has its search words (the icons test checks that), so this is the number of icons without loading them all. */
 const ICON_COUNT = Object.keys(ICON_WORDS).length;
 const read = (file: string) => readFileSync(join(ROOT, file), 'utf8');
@@ -413,7 +414,8 @@ describe('docs site', () => {
   test('the generator shows every harmony, and starts from the default theme', () => {
     expect(sorted(generator.HARMONIES)).toEqual(sorted(HARMONIES));
     // Component defaults: each one is an attribute of that element, with values to choose from.
-    expect(generator.COMPONENT_DEFAULTS.filter((d) => !d.values.length).map((d) => `${d.component}.${d.prop}`), 'Edit COMPONENT_DEFAULTS in apps/site/src/lib/generator/model.ts: these are not enum attributes in the manifest.').toEqual([]);
+    expect(COMPONENT_DEFAULTS.length).toBeGreaterThan(0);
+    expect(COMPONENT_DEFAULTS.filter((d) => !d.values.length).map((d) => `${d.component}.${d.prop}`), 'Edit COMPONENT_DEFAULTS in apps/site/src/lib/generator/defaults.ts: these are not enum attributes in the manifest.').toEqual([]);
     expect(generator.DEFAULT_CONFIG).toMatchObject({ ...DEFAULT_THEME, name: generator.DEFAULT_CONFIG.name });
   });
 });

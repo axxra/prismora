@@ -13,6 +13,8 @@ import { DEFAULT_THEME, type MotionLevel, type NamedTheme, type PaletteOptions, 
 import { STYLE_COLORS, STYLE_CONTROLS, type StyleGroup, type StyleOptions, type TuningOptions, controlValue } from './controls';
 import { CURRENT_MARK_NAMES, currentColorDeclarations, currentDerivedDeclarations, currentMarkDeclarations, currentSwitchDeclarations } from './current';
 import { type Surface, shadowColorDeclarations, surfaceDeclarations, surfacesCss } from './surfaces';
+import { toneColorDeclarations } from './tone';
+export { TONE_KEYS, toneColorDeclarations } from './tone';
 
 export interface ResolvedTheme {
   name: string;
@@ -44,12 +46,6 @@ function pickPalette(o: PaletteOptions): PaletteOptions {
   return out as PaletteOptions;
 }
 
-/** Keys of the inherited tone context (`--pm-tone-*`) consumed by every component. */
-export const TONE_KEYS = ['solid', 'solid-hover', 'on-solid', 'soft', 'soft-hover', 'soft-active', 'border', 'border-strong', 'text', 'text-strong'] as const;
-
-/** The neutral tone has no colour of its own: its soft fills are the surface's, so they show on every surface. */
-const NEUTRAL_FILLS: Partial<Record<(typeof TONE_KEYS)[number], string>> = { soft: 'var(--pm-sf-neutral)', 'soft-hover': 'var(--pm-sf-hover)', 'soft-active': 'var(--pm-sf-active)' };
-
 /**
  * `--pm-tone-*` declarations pointing at a colour role. `written`: a tone set on the element or an area (data-tone), not
  * the page's default. The quiet pair (`--pm-tone-quiet`, `--pm-tone-quiet-hover`) is what the quietest action (a ghost
@@ -58,11 +54,6 @@ const NEUTRAL_FILLS: Partial<Record<(typeof TONE_KEYS)[number], string>> = { sof
  */
 export function toneDeclarations(role = 'accent', written = false): string[] {
   return [...toneColorDeclarations(role), ...toneDerivedDeclarations(written)];
-}
-
-/** The `--pm-tone-*` colours of one role. */
-export function toneColorDeclarations(role = 'accent'): string[] {
-  return TONE_KEYS.map((k) => `--pm-tone-${k}: ${(role === 'neutral' && NEUTRAL_FILLS[k]) || `var(--pm-color-${role}-${k})`};`);
 }
 
 /**

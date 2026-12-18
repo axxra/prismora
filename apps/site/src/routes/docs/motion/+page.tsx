@@ -51,6 +51,29 @@ export default function MotionPage() {
   <h2 data-animate="slide-up">Details</h2>
   <button class="pm-button" type="button">Open details</button>
 </section>`} />
+<h2 class="s-motion-page" id="visibility">Pause decorative loops</h2>
+<p class="s-motion-page">The marquee, carousel autoplay and typewriter wait outside the viewport or in a hidden tab. Returning to the page preserves a manual pause. For a custom decoration, combine <code>inView</code> with the browser’s visibility event. Keep controls outside the moving area and keep text readable with animation disabled.</p>
+<Code code={`import { inView } from '@prismora/elements/utils/dom'
+import { motionLevel } from '@prismora/elements/motion'
+
+export function observeDecoration(el: HTMLElement) {
+  let near = false
+  const media = matchMedia('(prefers-reduced-motion: reduce)')
+  const update = () => el.toggleAttribute('data-playing',
+    near && !document.hidden && motionLevel(el) === 'full')
+  const stop = inView(el, visible => { near = visible; update() })
+  document.addEventListener('visibilitychange', update)
+  media.addEventListener('change', update)
+  return () => {
+    stop()
+    document.removeEventListener('visibilitychange', update)
+    media.removeEventListener('change', update)
+    el.removeAttribute('data-playing')
+  }
+}`} />
+<Code lang="css" code={`.decoration { animation-play-state: paused; }
+.decoration[data-playing] { animation-play-state: running; }`} />
+<p class="s-motion-page">Call it after mounting, run the returned cleanup on removal and refresh it if your app changes the motion setting on an ancestor. Keep a separate pause control for loops that run alongside other content.</p>
 <h2 class="s-motion-page" id="tokens">Tokens</h2>
 <table class="pm-table s-motion-page"><thead><tr><th>Duration</th><th>ms</th></tr></thead>
 <tbody>{each(Object.entries(durations), ([k, v]) => (<><tr><td><code>--pm-duration-{k}</code></td><td>{v}</td></tr></>))}</tbody></table>

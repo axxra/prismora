@@ -1,0 +1,18 @@
+{
+  "ci": {
+    "collect": {
+      "startServerCommand": "cd apps/site && bun run preview --port 4173 --strict-port",
+      "startServerReadyPattern": "preview .* at http",
+      "url": ["http://127.0.0.1:4173/", "http://127.0.0.1:4173/docs", "http://127.0.0.1:4173/generator"],
+      "numberOfRuns": 3
+    },
+    "assert": {
+      "assertions": {
+        "categories:performance": ["warn", { "minScore": 0.95, "aggregationMethod": "median" }],
+        "categories:accessibility": ["warn", { "minScore": 1, "aggregationMethod": "median" }],
+        "categories:best-practices": ["warn", { "minScore": 1, "aggregationMethod": "median" }],
+        "categories:seo": ["warn", { "minScore": 1, "aggregationMethod": "median" }]
+      }
+    }
+  }
+}

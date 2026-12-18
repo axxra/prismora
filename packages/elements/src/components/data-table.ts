@@ -291,16 +291,19 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     const k = row[this.rowKey];
     return k == null ? String(this.#index.get(row) ?? this.rows.indexOf(row)) : String(k);
   }
+  #column(key: string | undefined) { return this.columns.find((c) => c.key === key); }
   #pinOf(c: DataTableColumn<R>) { const p = this.#pins.get(c.key); return p === undefined ? c.pin : p ?? undefined; }
-  #hidden(c: DataTableColumn<R>) { return this.#vis.has(c.key) ? !this.#vis.get(c.key) : !!c.hidden; }
+  #visible(c: DataTableColumn<R>) { return this.#vis.get(c.key) ?? !c.hidden; }
 
   /** Visible columns in display order (start-pinned, then free, then end-pinned). */
   get visibleColumns(): DataTableColumn<R>[] {
-    const by = new Map(this.columns.map((c) => [c.key, c]));
-    const order = (this.#order ?? []).filter((k) => by.has(k));
-    for (const c of this.columns) if (!order.includes(c.key)) order.push(c.key);
-    const list = order.map((k) => by.get(k)!).filter((c) => !this.#hidden(c));
-    return [...list.filter((c) => this.#pinOf(c) === 'start'), ...list.filter((c) => !this.#pinOf(c)), ...list.filter((c) => this.#pinOf(c) === 'end')];
+    return this.#display(this.#orderedColumns());
+  }
+
+  #display(columns: DataTableColumn<R>[]) {
+    const visible = columns.filter((c) => this.#visible(c));
+    const group = (pin?: 'start' | 'end') => visible.filter((c) => this.#pinOf(c) === pin);
+    return [...group('start'), ...group(), ...group('end')];
   }
 
   #text(c: DataTableColumn<R>, r: R) {
@@ -322,11 +325,11 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     let out = this.rows;
     const q = this.filter?.trim().toLowerCase();
     if (q) {
-      const cols = this.columns.filter((c) => !this.#hidden(c));
+      const cols = this.columns.filter((c) => this.#visible(c));
       out = out.filter((r) => cols.some((c) => this.#text(c, r).toLowerCase().includes(q)));
     }
     for (const [k, v] of Object.entries(this.filters)) {
-      const c = this.columns.find((x) => x.key === k);
+      const c = this.#column(k);
       if (c && v?.trim()) out = out.filter((r) => this.#match(c, r, v.trim()));
     }
     const g = this.groupBy;
@@ -351,7 +354,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   get state(): DataTableState {
     return {
       sorts: this.sorts.map((s) => ({ ...s })), filters: { ...this.filters }, filter: this.filter ?? '',
-      hidden: this.columns.filter((c) => this.#hidden(c)).map((c) => c.key),
+      hidden: this.columns.filter((c) => !this.#visible(c)).map((c) => c.key),
       pins: Object.fromEntries(this.#pins), widths: Object.fromEntries(this.#widths),
       order: this.#order ? [...this.#order] : this.columns.map((c) => c.key), groupBy: this.groupBy, pageSize: this.pageSize,
     };
@@ -360,7 +363,11 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     if (s.sorts) this.sorts = s.sorts;
     if (s.filters) this.filters = s.filters;
     if (s.filter !== undefined) this.filter = s.filter;
-    if (s.hidden) { this.#vis.clear(); for (const c of this.columns) this.#vis.set(c.key, !s.hidden.includes(c.key)); for (const k of s.hidden) this.#vis.set(k, false); }
+    if (s.hidden) {
+      this.#vis.clear();
+      for (const c of this.columns) this.#vis.set(c.key, true);
+      for (const key of s.hidden) this.#vis.set(key, false);
+    }
     if (s.pins) this.#pins = new Map(Object.entries(s.pins));
     if (s.widths) this.#widths = new Map(Object.entries(s.widths));
     if (s.order) this.#order = [...s.order];
@@ -492,16 +499,22 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
 
   /* ---------------- Columns ---------------- */
 
-  #fullOrder() { const o = (this.#order ?? []).filter((k) => this.columns.some((c) => c.key === k)); for (const c of this.columns) if (!o.includes(c.key)) o.push(c.key); return o; }
+  // Each saved key once, followed by new columns in declaration order.
+  #orderedColumns() {
+    const byKey = new Map(this.columns.map((c) => [c.key, c]));
+    const order = new Set([...(this.#order ?? []), ...byKey.keys()]);
+    return [...order].flatMap((key) => byKey.get(key) ?? []);
+  }
   /** Move a column before (or after) another one. */
   moveColumn(key: string, to: string, after = false) {
-    if (key === to) return;
-    const o = this.#fullOrder().filter((k) => k !== key);
-    o.splice(o.indexOf(to) + (after ? 1 : 0), 0, key);
-    this.#order = o;
-    const target = this.columns.find((c) => c.key === to);
-    const src = this.columns.find((c) => c.key === key);
-    if (target && src && this.#pinOf(target) !== this.#pinOf(src)) this.#pins.set(key, this.#pinOf(target) ?? null);
+    const target = this.#column(to);
+    const src = this.#column(key);
+    if (!target || !src || src === target) return;
+    const order = this.#orderedColumns().map((c) => c.key).filter((k) => k !== key);
+    order.splice(order.indexOf(to) + (after ? 1 : 0), 0, key);
+    this.#order = order;
+    const pin = this.#pinOf(target);
+    if (pin !== this.#pinOf(src)) this.#pins.set(key, pin ?? null);
     this.#changed();
   }
   #shift(c: DataTableColumn<R>, dir: -1 | 1) {
@@ -711,18 +724,18 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   /* ---------------- Editing ---------------- */
 
   #canEdit(col: string, key: string) {
-    const c = this.columns.find((x) => x.key === col);
+    const c = this.#column(col);
     const r = this.rows.find((x) => this.#key(x) === key);
     if (!c || !r || !c.editable) return false;
     return typeof c.editable === 'function' ? c.editable(r) : true;
   }
   #editOptions() {
-    const c = this.columns.find((x) => x.key === this.#editing?.col);
+    const c = this.#column(this.#editing?.col);
     return c ? this.#optionsOf((c.options ?? ['true', 'false']) as (string | { value: string; label: string })[]) : [];
   }
   #editValue() {
     const ed = this.#editing;
-    const c = this.columns.find((x) => x.key === ed?.col);
+    const c = this.#column(ed?.col);
     const r = ed && this.rows.find((x) => this.#key(x) === ed.key);
     return c && r ? String(r[c.key] ?? '') : '';
   }
@@ -741,7 +754,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     const ed = this.#editing;
     if (!ed) return;
     this.#editing = undefined;
-    const c = this.columns.find((x) => x.key === ed.col);
+    const c = this.#column(ed.col);
     const row = this.rows.find((x) => this.#key(x) === ed.key);
     if (raw !== null && c && row) {
       const previous = row[c.key];
@@ -912,7 +925,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
 
   /** The choices of a select filter: the column's options, or the values in the rows (at most 200), after "All". */
   #filterOptions(key: string) {
-    const c = this.columns.find((x) => x.key === key);
+    const c = this.#column(key);
     if (!c) return [];
     const opts = c.options ?? [...new Set(this.rows.map((r) => r[key]).filter((x) => x != null && x !== '').map(String))].sort((a, b) => compare(a, b, this.locale)).slice(0, 200);
     return [{ value: '', label: this.#t('all') }, ...this.#optionsOf(opts as (string | { value: string; label: string })[])];
@@ -925,7 +938,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
       const key = c.key;
       const p = this.#listFor(`filter:${key}`, {
         options: () => this.#filterOptions(key), value: () => this.filters[key] ?? '', choose: (x) => this.#setFilter(key, x),
-        label: () => this.#t('filter', { label: this.columns.find((x) => x.key === key)?.label ?? key }),
+        label: () => this.#t('filter', { label: this.#column(key)?.label ?? key }),
         searchable: () => this.#filterOptions(key).length > 12,
       });
       return this.#choice(p, '', label, this.#filterOptions(key).find((o) => o.value === v)?.label ?? v);
@@ -980,11 +993,10 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     </th>`;
   }
 
-  #menu() {
-    const c = this.columns.find((x) => x.key === this.#menuCol);
+  #menu(vis: DataTableColumn<R>[]) {
+    const c = this.#column(this.#menuCol);
     const item = (label: string, fn: () => void, opts: { disabled?: boolean | undefined; checked?: boolean } = {}) =>
       html`<button type="button" role="menuitem" class="pm-dt-menuitem" ?disabled=${opts.disabled} aria-current=${opts.checked ? 'true' : nothing} @click=${() => this.#menuAction(fn)}>${label}</button>`;
-    const vis = this.visibleColumns;
     const i = c ? vis.indexOf(c) : -1;
     const pin = c ? this.#pinOf(c) : undefined;
     const dir = c ? this.sorts.find((s) => s.key === c.key)?.direction : undefined;
@@ -1007,12 +1019,12 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     </div>`;
   }
 
-  #picker() {
+  #picker(columns: DataTableColumn<R>[], visible: number) {
     return html`<div id="col-picker" popover="auto" class="pm-dt-pop" role="dialog" aria-label=${this.#t('columns')}
       @toggle=${(e: ToggleEvent) => { if (e.newState === 'open') this.#place(e.currentTarget as HTMLElement, this.renderRoot.querySelector('[popovertarget="col-picker"]')!); }}>
       <fieldset class="pm-dt-picker"><legend class="pm-visually-hidden">${this.#t('columns')}</legend>
-        ${this.#fullOrder().map((k) => this.columns.find((c) => c.key === k)!).map((c) => html`<label class="pm-dt-check">
-          <input type="checkbox" class="pm-checkbox" .checked=${!this.#hidden(c)} ?disabled=${c.hideable === false || (!this.#hidden(c) && this.visibleColumns.length <= 1)}
+        ${columns.map((c) => html`<label class="pm-dt-check">
+          <input type="checkbox" class="pm-checkbox" .checked=${this.#visible(c)} ?disabled=${c.hideable === false || (visible <= 1 && this.#visible(c))}
             @change=${(e: Event) => this.setColumnVisible(c.key, (e.target as HTMLInputElement).checked)} />${c.label}</label>`)}
       </fieldset>
       <button type="button" class="pm-dt-btn" @click=${() => this.resetColumns()}>${this.#t('resetColumns')}</button>
@@ -1082,7 +1094,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
         options: () => this.#editOptions(),
         value: () => this.#editValue(),
         choose: (x) => this.#commit(x),
-        label: () => this.columns.find((x) => x.key === this.#editing?.col)?.label ?? '',
+        label: () => this.#column(this.#editing?.col)?.label ?? '',
         closed: (chosen) => { if (!chosen) this.#commit(null); },
       });
       const text = this.#editOptions().find((o) => o.value === String(v ?? ''))?.label ?? String(v ?? '');
@@ -1102,7 +1114,8 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   }
 
   override render() {
-    const cols = this.visibleColumns;
+    const columns = this.#orderedColumns();
+    const cols = this.#display(columns);
     const util = [...(this.selectable ? ['__select'] : []), ...(this.expandable ? ['__expand'] : [])];
     this.#startKeys = [...util, ...cols.filter((c) => this.#pinOf(c) === 'start').map((c) => c.key)];
     this.#endKeys = cols.filter((c) => this.#pinOf(c) === 'end').map((c) => c.key).reverse();
@@ -1209,7 +1222,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
               : pageItems.length
                 ? pageItems.map((it, idx) => {
                     if (it.type === 'group') {
-                      const gc = this.columns.find((c) => c.key === this.groupBy);
+                      const gc = this.#column(this.groupBy);
                       const shown = gc ? formatValue(it.first[gc.key], gc, it.first, this.locale) : it.value;
                       const open = !this.#collapsed.has(it.value);
                       return html`<tr class="pm-dt-group"><td colspan=${span}><div class="pm-dt-group-inner">
@@ -1241,8 +1254,8 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
             @pm-change=${(e: CustomEvent<{ page: number }>) => { e.stopPropagation(); this.#goTo(e.detail.page); }}></pm-pagination>` : nothing}
         </div>
       </div>` : nothing}
-      ${this.columnMenu ? this.#menu() : nothing}
-      ${this.columnPicker ? this.#picker() : nothing}
+      ${this.columnMenu ? this.#menu(cols) : nothing}
+      ${this.columnPicker ? this.#picker(columns, cols.length) : nothing}
     </div>`;
   }
 }

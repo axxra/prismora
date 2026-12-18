@@ -1,6 +1,6 @@
 /**
  * The browser and the static server the browser suites (tests/) and the tools that drive a browser
- * (tools/screenshots.ts, tools/test-apps, the site's preview) share: which engine, where Chrome is, how a page's
+ * (tools/screenshots.ts and tools/test-apps) share: which engine, where Chrome is, how a page's
  * start-up is followed, and a server for built files (module scripts need http, not file://).
  */
 import { readdirSync, statSync } from 'node:fs';

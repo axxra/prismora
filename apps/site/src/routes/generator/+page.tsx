@@ -1,9 +1,9 @@
 import './GeneratorPage.css'
-import { computed, onCleanup as onDestroy } from 'fyrqo'
+import { computed, For, onCleanup as onDestroy } from 'fyrqo'
 import { attach, each, snapshot, state, watch, onMount, bindTo } from '#lib/reactive.ts'
 import { Segmented } from '#lib/components/Segmented.tsx'
 import { extractColors, toHex, type Harmony } from '@prismora/elements/color'
-import { decodeTheme, encodeTheme, tuningOptions, type ModePreference, type ThemeConfig } from '@prismora/elements/theme'
+import { decodeTheme, encodeTheme, resolveThemes, tuningOptions, type ModePreference, type ThemeConfig } from '@prismora/elements/theme'
 import { FONT_PAIRINGS } from '@prismora/elements/tokens'
 import { EXAMPLES, type ExampleId } from '#lib/examples/index.ts'
 import { ColorField } from '#lib/generator/ColorField.tsx'
@@ -15,19 +15,23 @@ import { ExportPanel } from '#lib/generator/ExportPanel.tsx'
 import { PanelSheet, closeSheet, openSheet } from '#lib/components/PanelSheet.tsx'
 import { StyleControls } from '#lib/components/StyleControls.tsx'
 import { icon } from '@prismora/icons'
-import { press } from '#lib/elements.ts'
+import { press, registerElements } from '#lib/elements.ts'
+import { COMPONENT_DEFAULTS } from '#lib/generator/defaults.ts'
 import { bookmarkPlus, link as linkIcon, palette, sparkles, undo2, x } from '#lib/site-icons.ts'
 import type { StyleColor, StyleControl, StyleGroup } from '@prismora/elements/theme'
 import {
-    COMPONENT_DEFAULTS, DEFAULT_CONFIG, FONT_STACKS, HARMONIES, PIN_ROLES, PRESETS, STATUS, SURFACES, radiusLabel,
+    DEFAULT_CONFIG, FONT_STACKS, HARMONIES, PIN_ROLES, PRESETS, STATUS, SURFACES, radiusLabel,
     aiPrompt, audit, autoFix, clean, previewCss, randomize, toHexSafe, type Locks,
     type PastTheme, type SavedTheme, isPastTheme, isSavedTheme, isThemeConfig, storedJson,
   } from '#lib/generator/model.ts'
 import { isRecord } from '@prismora/elements/utils/validate'
 import { Raw } from '#lib/components/Raw.tsx'
 
+export const loader = () => ({ defaults: COMPONENT_DEFAULTS })
 
-export default function GeneratorPage() {
+const sheetBelow = 62
+
+export default function GeneratorPage(props: { data: ReturnType<typeof loader> }) {
   'use island';
   const STORE_KEY = 'pm-gen-config';
     const SAVED_KEY = 'pm-gen-saved';
@@ -39,16 +43,16 @@ export default function GeneratorPage() {
     // Style controls (light, shadows, borders, the surface's own): each is one key of the config, left out when not set.
     
     /** The config's style groups (`shadow`, `border`…) by name, each a record of its controls' values. */
-    const styles = (): Partial<Record<StyleGroup, Record<string, unknown> | undefined>> => {
+    const styles = computed((): Partial<Record<StyleGroup, Record<string, unknown> | undefined>> => {
       // The parameters as numbers, whatever form the config gives them in (a number, an object, an older name).
       const t = tuningOptions(config.value);
       const rec = (o: object | undefined): Record<string, unknown> | undefined => (o ? Object.fromEntries(Object.entries(o)) : undefined);
       return { ...config.value, radius: rec(t.radius), space: rec(t.space), motion: rec(t.motion), typography: rec(t.typography), icon: rec(t.icon) };
-    };
-    const styleGet = (c: StyleControl) => { const v = styles()[c.group]?.[c.key]; return typeof v === 'number' ? v : undefined; };
-    const styleColor = (c: StyleColor) => { const v = styles()[c.group]?.[c.key]; return typeof v === 'string' ? toHexSafe(v) : undefined; };
+    });
+    const styleGet = (c: StyleControl) => { const v = styles.value[c.group]?.[c.key]; return typeof v === 'number' ? v : undefined; };
+    const styleColor = (c: StyleColor) => { const v = styles.value[c.group]?.[c.key]; return typeof v === 'string' ? toHexSafe(v) : undefined; };
     const styleSet = (c: StyleControl | StyleColor, value: number | string | null) => {
-      const all = styles();
+      const all = styles.value;
       const group = { ...all[c.group] };
       if (value === null) delete group[c.key]; else group[c.key] = value;
       // Written back as the object form; the older single-value keys go (density is space.density now).
@@ -65,6 +69,8 @@ export default function GeneratorPage() {
     const view = state<'split' | 'light' | 'dark'>('split');
     const example = state<ExampleId>('components');
     const previewTheme = state('default');
+    // The swatches in both modes and the report use the same resolved colours.
+    const palettes = computed(() => resolveThemes(snap.value));
     const vision = state('none');
     /**
      * The phone's preview mode is Prismora's theme switch (one toggle button), driving the preview instead of the page:
@@ -88,9 +94,21 @@ export default function GeneratorPage() {
       narrow.addEventListener('change', fit);
       return () => narrow.removeEventListener('change', fit);
     });
+    // The inline form works without scripts. On a phone its custom elements can wait until the sheet opens.
+    function prepareControls() {
+      const form = document.querySelector('#gen-settings[data-defer-elements]');
+      if (!form) return;
+      form.removeAttribute('data-defer-elements');
+      void registerElements(form);
+    }
+    onMount(() => {
+      const wide = matchMedia(`(width >= ${sheetBelow}rem)`);
+      if (wide.matches) return prepareControls();
+      wide.addEventListener('change', prepareControls, { once: true });
+      return () => wide.removeEventListener('change', prepareControls);
+    });
     const themeNames = computed(() => ['default', ...Object.keys(snap.value.themes ?? {})]);
     const current = computed(() => EXAMPLES.find((e) => e.id === example.value)!);
-    const previewKey = computed(() => `${example.value}|${previewTheme.value}|${JSON.stringify(snap.value.components ?? {})}`);
 
     const past = state<PastTheme[]>([]);
     /** What Randomize changes: everything, or one part, the rest kept. */
@@ -168,7 +186,7 @@ export default function GeneratorPage() {
 
     function announce(msg: string) {
       status.value = msg;
-      void import('@prismora/elements').then(({ toast }) => toast({ title: msg, tone: 'neutral', duration: 2500 }));
+      void import('@prismora/elements/toast').then(({ toast }) => toast({ title: msg, tone: 'neutral', duration: 2500 }));
     }
 
     /* ---------------- helpers ---------------- */
@@ -338,9 +356,9 @@ export default function GeneratorPage() {
 <pm-button commandfor="export-dlg" command="--open">Export</pm-button></div></header>
 <div class="gen-body">{/* ======================= CONTROLS ======================= */}
 {/* Phones: the preview comes first and the settings open as a bottom sheet from this button. */}
-<pm-fab class="gen-open" label="Customise theme" extended ref={attach(press(() => openSheet('gen-controls')))} innerHTML={icon(palette).replace('<svg', '<svg slot="icon"')} />
+<pm-fab class="gen-open" label="Customise theme" extended ref={attach(press(() => { prepareControls(); openSheet('gen-controls'); }))} innerHTML={icon(palette).replace('<svg', '<svg slot="icon"')} />
 {/* Prismora's accordion (class="pm-accordion"); on phones in Prismora's bottom sheet. */}
-<PanelSheet id="gen-controls" title="Theme settings" sheet={{ below: 62 }} actions={() => (<><button class="pm-button" type="button" data-variant="soft" onClick={() => closeSheet('gen-controls')}>Done</button></>)}><aside class="controls pm-accordion" id="gen-settings" aria-label="Theme settings"><details class="pm-accordion-item" open><summary>Colour</summary>
+<PanelSheet id="gen-controls" title="Theme settings" sheet={{ below: sheetBelow }} actions={() => (<><button class="pm-button" type="button" data-variant="soft" onClick={() => closeSheet('gen-controls')}>Done</button></>)}><aside class="controls pm-accordion" id="gen-settings" data-defer-elements aria-label="Theme settings"><details class="pm-accordion-item" open><summary>Colour</summary>
 <div class="sec"><div class="pm-field"><label for="g-name">Theme name</label><input class="pm-input" id="g-name" data-size="sm" value={config.value.name} onInput={(e: Event) => (config.value.name = (e.currentTarget as HTMLInputElement).value)} /></div>
 <ColorField label="Seed (brand colour)" value={toHexSafe(config.value.seed)} onchange={(v) => v && (config.value.seed = v)} />
 <OklchSliders value={toHexSafe(config.value.seed)} onchange={(v) => (config.value.seed = v)} />
@@ -402,7 +420,7 @@ Apply to{' '}
 <StyleControls id="gt" surface={config.value.surface ?? 'flat'} groups={['typography']} get={styleGet} set={styleSet} /></div></details>
 <details class="pm-accordion-item"><summary>Component defaults</summary>
 <div class="sec"><p class="pm-text-xs pm-muted">Default props for every instance; explicit attributes still win.</p>
-{each(COMPONENT_DEFAULTS, (d) => (<><div class="pm-field"><label for={`cd-${d.component}-${d.prop}`}>{d.component}{' '}·{' '}{d.prop}</label>
+{each(props.data.defaults, (d) => (<><div class="pm-field"><label for={`cd-${d.component}-${d.prop}`}>{d.component}{' '}·{' '}{d.prop}</label>
 <select class="pm-select" id={`cd-${d.component}-${d.prop}`} data-size="sm" value={defaultValue(d.component, d.prop)} onChange={(e) => setDefault(d.component, d.prop, (e.currentTarget as HTMLInputElement).value)}><option value="">default</option>{each(d.values, (v) => (<><option value={v}>{v}</option></>))}</select></div></>))}</div></details>
 <details class="pm-accordion-item"><summary>Presets</summary>
 <div class="sec"><div class="presets">{each(PRESETS, (p) => (<><button class="pm-card preset" type="button" data-size="sm" data-interactive onClick={() => loadPreset(p.config)}><span class="dots"><i style={`background: ${toHexSafe(p.config.seed)}`}></i><i style={`background: ${toHexSafe(p.config.secondary as string | undefined, toHexSafe(p.config.seed))}`}></i></span>{' '}
@@ -420,13 +438,14 @@ Apply to{' '}
 <span class="pm-spacer"></span>{' '}
 <pm-select class="pick" label="Vision" hide-label size="sm" title="Vision" value={vision.value} onPm-change={(e: CustomEvent<{ value: string }>) => (vision.value = e.detail.value as typeof vision.value)}><option value="none">Typical vision</option><option value="protanopia">Protanopia</option><option value="deuteranopia">Deuteranopia</option>
 <option value="tritanopia">Tritanopia</option><option value="achromatopsia">Achromatopsia</option></pm-select></div>
-<div class={`gen-scope panes${view.value === 'split' ? ' split' : ''}`.trim()} style={vision.value === 'none' ? '' : `filter: url(#cvd-${vision.value})`}>{each(view.value === 'split' ? ['light', 'dark'] : [view.value], (mode) => (<><div class="pane" data-mode={mode} data-theme={previewTheme.value === 'default' ? undefined : previewTheme.value}><span class="pm-eyebrow pane-label">{mode}{previewTheme.value !== 'default' ? ` · ${previewTheme.value}` : ''}</span>{' '}
-{() => { const Screen = current.value.component; return <Screen uid={`g${mode}`} /> }}</div></>))}</div>
+<div class={`gen-scope panes${view.value === 'split' ? ' split' : ''}`.trim()} style={vision.value === 'none' ? '' : `filter: url(#cvd-${vision.value})`}>
+<For each={view.value === 'split' ? ['light', 'dark'] : [view.value]}>{(mode) => (<div class="pane" data-mode={mode} data-theme={previewTheme.value === 'default' ? undefined : previewTheme.value}><span class="pm-eyebrow pane-label">{mode}{previewTheme.value !== 'default' ? ` · ${previewTheme.value}` : ''}</span>{' '}
+{() => { const Screen = current.value.component; return <Screen uid={`g${mode}`} /> }}</div>)}</For></div>
 <div class="below"><section class="pm-stack" style="--pm-gap: var(--pm-space-3)"><h2 class="pm-section-title">Palette</h2>
-<div class="pals"><PaletteView config={snap.value} mode="light" theme={previewTheme.value} onpin={(k, hex) => addPin(k, hex)} />
-<PaletteView config={snap.value} mode="dark" theme={previewTheme.value} onpin={(k, hex) => addPin(k, hex)} /></div></section>
+<div class="pals"><PaletteView palettes={palettes.value} mode="light" theme={previewTheme.value} onpin={(k, hex) => addPin(k, hex)} />
+<PaletteView palettes={palettes.value} mode="dark" theme={previewTheme.value} onpin={(k, hex) => addPin(k, hex)} /></div></section>
 <section class="pm-stack" style="--pm-gap: var(--pm-space-3)"><h2 class="pm-section-title">Contrast report</h2>
-<ContrastReport report={report.value} config={snap.value} onfix={doFix} /></section></div></section></div></div>
+<ContrastReport report={report.value} palettes={palettes.value} onfix={doFix} /></section></div></section></div></div>
 <pm-dialog class="s-generator-page" id="export-dlg" heading="Export theme" description="Every format is generated from the same config." size="lg" onPm-open={() => (exportOpen.value = true)} onPm-close={() => (exportOpen.value = false)}>{(exportOpen.value) ? (<><ExportPanel config={snap.value} /></>) : null}</pm-dialog>
 <p class="pm-visually-hidden s-generator-page" aria-live="polite">{status.value}</p></>
   )

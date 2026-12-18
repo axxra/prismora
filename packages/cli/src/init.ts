@@ -67,6 +67,8 @@ export interface Project {
   kind: Kind;
   pm: PackageManager;
   hasPkg: boolean;
+  /** Package import paths for the read-only registration audit. */
+  packageImports?: Record<string, unknown>;
   ts: boolean;
   deps: Record<string, string>;
   /** prismora.json from an earlier init ({} when there is none or it cannot be read). */
@@ -188,6 +190,7 @@ export function detectProject(cwd: string): Project {
   return {
     cwd, kind: kindOf(deps) ?? 'html', pm, hasPkg, ts: has('tsconfig.json') || 'typescript' in deps, deps,
     settings,
+    ...(isRecord(pkg) && isRecord(pkg['imports']) ? { packageImports: pkg['imports'] } : {}),
     settingsJson: isRecord(saved) ? saved : {},
     themeFile: settings.theme && has(settings.theme) ? settings.theme : CONFIG_FILES.find(has),
     ...(globs ? { workspace: { apps: workspaceApps(cwd, globs) }, rootFlag: pm === 'pnpm' ? '-w' : yarn1 ? '-W' : undefined } : {}),
@@ -783,6 +786,7 @@ export function wiringGaps(p: Project, kind: Kind): { file: string; summary: str
 
 export function agentsNotes(o: InitOptions, configFile: string) {
   const fw = KINDS[o.kind];
+  const audit = `- Trace registrations with \`${o.kind === 'fyrqo' ? 'bunx prismora' : 'npx @prismora/cli'} doctor --imports --json\`. Check uncertain or lazy imports in a browser before changing them.`;
   if (o.kind === 'fyrqo') return `<!-- prismora -->
 ## Prismora with Fyrqo
 
@@ -790,7 +794,8 @@ export function agentsNotes(o: InitOptions, configFile: string) {
 - For controls, start a component module with \`'use island'\` and import each element it uses, for example \`import '@prismora/elements/button'\`. Mount that component with \`client:load\` for immediate interaction.
 - Change \`${configFile}\` and run \`bunx prismora theme build\`. Use --pm-* tokens. Never edit \`${o.css}\`.
 - Preview a route with \`bunx prismora add dashboard --framework fyrqo --json\`. Use --write instead of --json to write the route and its data and behaviour files together.
-- Check \`bunx prismora doctor\`, \`bunx fyrqo sync\`, \`bunx tsc --noEmit\` and \`bun run build\`. See ${SITE_URL}/docs/frameworks#fyrqo.
+${audit}
+- Check \`bunx fyrqo sync\`, \`bunx tsc --noEmit\` and \`bun run build\`. See ${SITE_URL}/docs/frameworks#fyrqo.
 <!-- /prismora -->
 `;
   return `<!-- prismora -->
@@ -798,6 +803,7 @@ export function agentsNotes(o: InitOptions, configFile: string) {
 
 - Use Prismora components (\`<pm-*>\` elements${fw.wrapper ? ` or the ${fw.wrapper} wrappers` : ''}) and layout classes (\`pm-stack\`, \`pm-cluster\`, \`pm-grid\`, \`pm-container\`) before writing custom UI.
 - Never hard-code colours, spacing or radii: use \`--pm-*\` tokens. To change the theme, edit \`${configFile}\` and run \`npx @prismora/cli theme build\` (writes \`${o.css}\`); never edit the generated CSS.
+${audit}
 - API reference: ${SITE_URL}/llms.txt (or the MCP server: \`npx -y @prismora/mcp\`). Validate markup with \`npx @prismora/cli validate <file>\`.
 - Start screens from a template: \`npx @prismora/cli list patterns\`, then \`npx @prismora/cli add <pattern> --framework ${fw.fw}\`.
 `;

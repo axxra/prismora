@@ -1,6 +1,7 @@
 import './HeroScene.css'
 import { computed } from 'fyrqo'
-import { each, state, onMount } from '#lib/reactive.ts'
+import { attach, each, state } from '#lib/reactive.ts'
+import { motionInView } from '#lib/in-view.ts'
 import { EDGES, FACETS, OUTLINE, SPARK } from '@prismora/brand'
 import { SITE_THEME } from '#lib/themes.ts'
 
@@ -23,24 +24,15 @@ export function HeroScene() {
     const i = state(0);
     const cur = computed(() => CYCLE[i.value]!);
 
-    onMount(() => {
-      const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-      let timer: ReturnType<typeof setInterval> | undefined;
-      const start = () => {
-        clearInterval(timer);
-        if (!reduce.matches && document.documentElement.dataset.motion !== 'none') timer = setInterval(() => { if (!document.hidden) i.value = (i.value + 1) % CYCLE.length; }, 3200);
-      };
-      start();
-      reduce.addEventListener('change', start);
-      return () => { clearInterval(timer); reduce.removeEventListener('change', start); };
-    });
+    // Follow the glow itself. Pausing the scene also stops its theme changes.
+    const nextTheme = () => { i.value = (i.value + 1) % CYCLE.length; };
 
     const RAYS = ['accent', 'secondary', 'success', 'info', 'warning'] as const;
   return (
-    <><div class="scene s-hero-scene" data-theme={cur.value.theme} aria-hidden="true" inert><svg class="art" viewBox="0 0 560 460"><defs><clipPath id="hs-clip"><path d={OUTLINE}></path></clipPath>{' '}
+    <><div class="scene s-hero-scene" ref={attach(motionInView)} data-theme={cur.value.theme} aria-hidden="true" inert><svg class="art" viewBox="0 0 560 460"><defs><clipPath id="hs-clip"><path d={OUTLINE}></path></clipPath>{' '}
 <linearGradient id="hs-beam" x1="0" x2="1"><stop offset="0" stop-color="var(--pm-color-fg)" stop-opacity="0"></stop><stop offset="1" stop-color="var(--pm-color-fg)" stop-opacity=".9"></stop></linearGradient>{' '}
 <radialGradient id="hs-glow"><stop offset="0" stop-color="var(--pm-accent-8)" stop-opacity=".55"></stop><stop offset="1" stop-color="var(--pm-accent-8)" stop-opacity="0"></stop></radialGradient></defs>{' '}
-<circle class="glow" cx="245" cy="215" r="215" fill="url(#hs-glow)"></circle>{' '}
+<circle class="glow" onAnimationIteration={nextTheme} cx="245" cy="215" r="215" fill="url(#hs-glow)"></circle>{' '}
 <g class="orbits" fill="none" stroke="var(--pm-sf-control-border)" stroke-dasharray="2 9" stroke-linecap="round"><circle class="orbit a" cx="245" cy="215" r="160"></circle>{' '}
 <circle class="orbit b" cx="245" cy="215" r="212"></circle></g>
 {/* incoming white light */}

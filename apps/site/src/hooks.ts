@@ -22,8 +22,7 @@ export const handle: Handle = async ({ ctx, resolve }) => {
   let html = await response.text();
   const preview = /\/preview\/?$/.test(ctx.url.pathname);
   if (preview) html = html.replace(/<html([^>]*)>/, (_m, attrs: string) => `<html${attrs}${PREVIEW_SURFACE}>`);
-  // The showcase themes first: Prismora's stylesheet after them, so a chosen surface (glass, say) overrides the surface
-  // tokens a showcase theme carries, as the site's order always was.
+  // The theme sheet establishes the layer order before the component styles.
   // The changelog alone: the release its address names is marked before the page has started (see EARLY_RELEASE).
   const early = ctx.url.pathname.replace(/\/$/, '') === '/docs/changelog' ? `<script>${EARLY_RELEASE}</script>` : '';
   const head = `<script>${NO_FLASH}</script><link id="pm-site-themes" rel="stylesheet" href="${SITE_THEMES_PATH}"><link rel="stylesheet" href="${PRISMORA_CSS_HREF}">${shownPairingLinks(html)}<script>${SAVED_FONTS}</script>${early}`;

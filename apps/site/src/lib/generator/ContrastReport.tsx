@@ -3,18 +3,17 @@ import { computed } from 'fyrqo'
 import { each, state, bindTo } from '#lib/reactive.ts'
 import { ScrollRegion } from '#lib/components/ScrollRegion.tsx'
 import { Segmented } from '#lib/components/Segmented.tsx'
-import { resolveThemes, type ThemeConfig } from '@prismora/elements/theme'
+import type { ResolvedTheme } from '@prismora/elements/theme'
 import { toHex } from '@prismora/elements/color'
 import type { AuditSummary } from './model'
 
-export function ContrastReport(props: { report: AuditSummary; config: ThemeConfig; onfix: () => void }) {
+export function ContrastReport(props: { report: AuditSummary; palettes: readonly ResolvedTheme[]; onfix: () => void }) {
   'use island';
   const show = state<'failed' | 'all'>('failed');
     const groupIdx = state(0);
     const group = computed(() => props.report.groups[Math.min(groupIdx.value, props.report.groups.length - 1)]!);
-    const palettes = computed(() => resolveThemes(props.config));
     const colorOf = (theme: string, mode: 'light' | 'dark', token: string) => {
-      const t = palettes.value.find((p) => p.name === theme) ?? palettes.value[0]!;
+      const t = props.palettes.find((p) => p.name === theme) ?? props.palettes[0]!;
       const c = t[mode].semantic[token];
       return c ? toHex(c) : 'transparent';
     };

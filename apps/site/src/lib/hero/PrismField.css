@@ -6,10 +6,8 @@
     --pf-mid: color-mix(in oklch, var(--pf-a), var(--pf-b));
     --pf-x: 12%;
     --pf-play: running;
-    &.off { --pf-play: paused; }
     position: absolute;
     inset: 0;
-    z-index: -1;
     overflow: clip;
     border-radius: inherit;
     pointer-events: none;
@@ -18,8 +16,10 @@
   }
   :is(:scope, :scope *):is(:root[data-field='still'] .pf) { --pf-play: paused; }
 
+  /* The artwork sits under the content. Its sibling, the pause button, stays reachable. */
   :is(:scope, :scope *):is(.art) {
     position: absolute;
+    z-index: -1;
     inset: 0;
     opacity: var(--pf-k);
     /* Melts into the page at the bottom and the far side. */
@@ -77,13 +77,16 @@
   }
   /* Motion: only when it is welcome, and not while stopped or off screen. */
   @media (prefers-reduced-motion: no-preference) {
-    :is(:scope, :scope *):is(:root:not([data-motion='none'], [data-motion='reduced']) .pf) {
-      .pulse { display: block; animation-name: s-prism-field-pf-run; animation-timing-function: linear; animation-iteration-count: infinite; }
-      .pulse[data-back] { animation-direction: reverse; }
+    :is(:scope, :scope *):is(:root:not([data-motion='none'], [data-motion='reduced']) .pf[data-in-view]) {
       .spot { animation: s-prism-field-pf-breathe 9s ease-in-out infinite alternate; }
-      .pool.a { animation: s-prism-field-pf-drift-a 26s ease-in-out infinite alternate; }
-      .pool.b { animation: s-prism-field-pf-drift-b 32s ease-in-out infinite alternate; }
-      /* After the shorthands above: stopped by the button, or off screen. */
+      /* The text fills a narrow screen. Keep the lattice and glow without streaks crossing the copy. */
+      @media (width >= 40rem) {
+        .pulse { display: block; animation-name: s-prism-field-pf-run; animation-timing-function: linear; animation-iteration-count: infinite; }
+        .pulse[data-back] { animation-direction: reverse; }
+        .pool.a { animation: s-prism-field-pf-drift-a 26s ease-in-out infinite alternate; }
+        .pool.b { animation: s-prism-field-pf-drift-b 32s ease-in-out infinite alternate; }
+      }
+      /* After the shorthands above: stopped by the button. */
       .pulse, .spot, .pool.a, .pool.b { animation-play-state: var(--pf-play); }
     }
   }
@@ -92,6 +95,7 @@
   :is(:scope, :scope *):is(.pause) {
     display: none;
     position: absolute;
+    z-index: 1;
     inset-block-end: var(--pm-space-3);
     .pf[data-band] > & { inset-block: var(--pm-space-3) auto; }
     inset-inline-end: var(--pm-space-3);

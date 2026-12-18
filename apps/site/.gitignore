@@ -6,5 +6,5 @@
 /static/docs/
 /src/lib/generated/
 /dist/
-/build/
+/build
 /.fyrqo/

@@ -427,7 +427,9 @@ export function surfaceDeclarations(surface: Surface): string[] {
  * they are declared), unless the theme names a surface of its own (`ownSurface`: those theme names).
  */
 export function surfacesCss(ownSurface: readonly string[] = []): string {
-  const themed = `[data-theme]:not(${['[data-surface]', ...ownSurface.map((name) => `[data-theme="${name}"]`)].join(', ')})`;
+  // Match a named theme's specificity. A stronger fallback in the default sheet would
+  // override the explicit surface in a generated theme loaded after it.
+  const themed = `:where([data-theme]:not(${['[data-surface]', ...ownSurface.map((name) => `[data-theme="${name}"]`)].join(', ')}))`;
   const blocks = SURFACES.map(
     (s) => `:root[data-surface="${s}"], [data-surface="${s}"], [data-surface="${s}"] ${themed} {\n  --pm-surface: ${s};\n  ${surfaceDeclarations(s).join('\n  ')}\n}`,
   );

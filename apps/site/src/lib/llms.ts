@@ -37,7 +37,10 @@ export const RULES = `## Rules for agents
 - Every form control needs label="…". Icon-only buttons need label="…".
 - Load the foundation once: import '@prismora/elements/css/foundation.css' (tokens, theme, base). Then import only the elements you use:
   import '@prismora/elements/button'; import '@prismora/elements/combobox' (each registers its tag and brings its own CSS).
+- For a full set of CSS classes and a complete custom theme, pair @prismora/elements/css/core.css with the generated CSS. This replaces foundation.css and omits the package palette. Register the needed elements separately.
   Wrappers (@prismora/elements/${COMPONENT_WRAPPERS.join('|')}) register their element automatically. '@prismora/elements/define' registers everything (prototypes only).
+- Run \`npx @prismora/cli doctor --imports --offline --json\` to trace registrations by page, including package imports and local TS paths. Inspect uncertain or deferred cases in the browser before changing imports.
+- Keep essential actions native until upgrade. For a chart, render the summary from its data as text inside the tag. See ${SITE}/docs/ssr#fallback.
 - Icons: import { check, trash } from '@prismora/icons' and icon(check), or registerIcons([check]) from '@prismora/elements/icon' then <pm-icon name="check">.
 - Pick the specific component instead of building one: combobox (searchable select, multi tags), date-picker/calendar, number-input, pin-input (OTP),
   rating, segmented, file-upload, data-table, tree, command (⌘K palette), pagination, breadcrumb, steps, carousel, tag, stat, timeline, empty-state.

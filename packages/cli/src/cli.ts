@@ -122,7 +122,7 @@ Options
 
   Packages installed and on one version, no duplicate copies, styles and elements wired into the app, the no-flash
   script in place, theme contrast (WCAG 2.2 AA), and the theme CSS up to date with its config. Exit code 1 on failures.
-      --imports   trace component registration and use by page (advisory, read-only)
+      --imports   trace registrations by page through local, package and TS paths (read-only)
       --allow-imports <modules>   intentional registrations, comma-separated package paths
       --offline   skip the check for a newer release`,
   update: `prismora update — move every @prismora package in this project to one version, then rebuild the theme CSS
@@ -782,13 +782,14 @@ async function doctor(file?: string) {
   if (latest && compareVersions(latest, current) > 0) checks.push({ level: 'info', message: `Prismora ${latest} is available (this project has ${current}) — ${run} prismora update` });
 
   const icon = { ok: '✓', info: 'i', warn: '!', fail: '✗' };
-  const imports = flags.imports ? auditImports(p.cwd, flags['allow-imports']?.split(',').map((s) => s.trim())) : undefined;
+  const imports = flags.imports ? auditImports(p.cwd, flags['allow-imports']?.split(',').map((s) => s.trim()), p.packageImports) : undefined;
   if (imports) {
     checks.push({ level: 'info', message: `Component imports across ${imports.files} files and ${imports.routes.length} page entries. Review suggestions before changing registrations.` });
     for (const finding of imports.findings) {
-      const { file, module, routes, usedBy, tags, suggestion } = finding;
+      const { file, module, routes, usedBy, deferredBy, tags, suggestion } = finding;
       const why = finding.kind === 'all' ? 'registers all elements'
-        : finding.kind === 'shared' ? `shared registration used only by ${usedBy?.join(', ')}`
+        : finding.kind === 'shared' && !usedBy?.length ? 'no matching tag found for this side-effect import'
+        : finding.kind === 'shared' ? `registration used by ${usedBy?.join(', ')}${deferredBy ? ` (only through dynamic imports on ${deferredBy.join(', ')})` : ''}`
         : finding.kind === 'missing' ? `no registration found for ${tags?.join(', ')}`
         : 'check dynamic or unresolved code manually';
       checks.push({ level: finding.kind === 'uncertain' ? 'info' : 'warn', message: `${file} ${module ?? ''} — ${why} (entries ${routes.join(', ') || 'unknown'})${suggestion ? ` — consider locally: ${suggestion}` : ''}` });

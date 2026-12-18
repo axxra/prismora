@@ -18,7 +18,7 @@
   :is(:scope, :scope *):is(.c5 .pm-color-swatch) { inline-size: var(--pm-space-5); block-size: var(--pm-space-5); }
 
   @media (prefers-reduced-motion: no-preference) {
-    :is(:scope, :scope *):is(:root:not([data-motion='none']) .scene) {
+    :is(:scope, :scope *):is(:root:not([data-motion='none'], [data-motion='reduced'], [data-field='still']) .scene[data-in-view]) {
       .photons { animation: s-hero-scene-hs-flow 1.2s linear infinite; }
       .ray { animation: s-hero-scene-hs-flow 1.6s linear infinite; animation-delay: calc(var(--k) * -.3s); }
       .orbit { transform-origin: 245px 215px; animation: s-hero-scene-hs-spin 60s linear infinite; }

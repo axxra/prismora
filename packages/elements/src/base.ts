@@ -1,6 +1,7 @@
 import { css, LitElement, type PropertyDeclarations, type PropertyValues } from 'lit';
 import foundationCss from './styles/foundation';
 import { attributeProperties } from './attribute-properties';
+import { watchAncestors } from './watch-ancestors';
 import { watchInputModality } from './input-modality';
 
 export type Tone = 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
@@ -69,26 +70,53 @@ export const sharedStyles = foundationCss;
 
 export { adoptDocumentStyles, defineElement } from './register';
 
-// CSS custom properties cascade automatically. Defaults mirrored into attributes also need to
-// follow a replacement stylesheet or a change of theme. Share one observer per document.
-const themes = new WeakMap<Document, Set<() => void>>();
-function watchTheme(doc: Document, refresh: () => void) {
-  let subscribers = themes.get(doc);
-  if (!subscribers) {
-    const callbacks = new Set<() => void>();
-    themes.set(doc, subscribers = callbacks);
-    const update = () => { for (const fn of callbacks) fn(); };
-    const changes = new MutationObserver(update);
-    changes.observe(doc.head, { childList: true, subtree: true, characterData: true });
-    changes.observe(doc.documentElement, { attributes: true, attributeFilter: ['class', 'style', 'data-theme', 'data-mode'] });
-    const scopes = new MutationObserver(update);
-    scopes.observe(doc.body, { attributes: true, subtree: true, attributeFilter: ['data-theme', 'data-mode'] });
+// CSS custom properties cascade automatically. A component default mirrored into
+// data-* must also follow its own ancestors, including a shadow host or a slot.
+type Refresh = () => VoidFunction | undefined;
+const connecting = new Set<Refresh>();
+
+// Lit draws siblings one after another. Resolve their inherited defaults together,
+// before reflection or shadow DOM writes invalidate the next computed style.
+function flushTheme(group?: Set<Refresh>) {
+  if (group?.size) Array.from(group, (read) => read()).forEach((apply) => apply?.());
+}
+
+const scopes = new WeakMap<Node, Set<Refresh>>();
+const observers = new WeakMap<Document, MutationObserver>();
+const isSheet = (node: EventTarget | null) => node instanceof Element && node.matches('style,link[rel~=stylesheet i]');
+
+function watchTheme(el: Element, refresh: Refresh) {
+  const doc = el.ownerDocument;
+  let observer = observers.get(doc);
+  if (!observer) {
+    const refreshAll = () => flushTheme(scopes.get(doc.documentElement));
+    observer = new MutationObserver((records) => {
+      const pending = new Set<Refresh>();
+      for (const r of records) {
+        if (r.type === 'attributes') scopes.get(r.target)?.forEach((fn) => pending.add(fn));
+        // A script preload in the head must not read every mounted component's computed style.
+        else if ([r.target, r.target.parentNode, ...r.addedNodes, ...r.removedNodes].some(isSheet)) return refreshAll();
+      }
+      flushTheme(pending);
+    });
+    observers.set(doc, observer);
+    observer.observe(doc.head, { childList: true, subtree: true, characterData: true });
     doc.addEventListener('load', (e) => {
-      if (e.target instanceof HTMLLinkElement && e.target.rel === 'stylesheet') update();
+      if (isSheet(e.target)) refreshAll();
     }, true);
   }
-  subscribers.add(refresh);
-  return () => subscribers.delete(refresh);
+  const groups: Set<Refresh>[] = [];
+  return watchAncestors(el, (node) => {
+    let group = scopes.get(node);
+    if (!group) {
+      scopes.set(node, group = new Set());
+      observer.observe(node, { attributeFilter: ['class', 'style', 'data-theme', 'data-mode'] });
+    }
+    groups.push(group.add(refresh));
+  }, () => {
+    for (const group of groups) group.delete(refresh);
+    groups.length = 0;
+  }, () => refresh()?.());
 }
 
 /** Attributes that establish inherited token context; mirrored to `data-*` on the host. */
@@ -143,8 +171,8 @@ function initialOf(ctor: typeof PmElement): Record<string, unknown> {
   if (!initial) {
     initial = {};
     try {
-      const fresh = new ctor() as unknown as Record<string, unknown>;
-      for (const key of ctor.elementProperties.keys()) if (typeof key === 'string') initial[key] = fresh[key] ?? undefined;
+      const fresh = new ctor();
+      for (const key of ctor.elementProperties.keys()) if (typeof key === 'string') initial[key] = Reflect.get(fresh, key) ?? undefined;
     } catch { /* cannot be constructed here (not registered): properties go back to undefined */ }
     INITIAL.set(ctor, initial);
   }
@@ -242,71 +270,73 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
   }
 
   /** @ignore */
-  #unwatch?: () => void;
-  /** @ignore */
-  #defaults = true;
-  /** @ignore */
-  #refresh = () => {
-    if (!this.isConnected || !this.hasUpdated) return;
-    const style = getComputedStyle(this);
-    for (const key of [...CONTEXT_ATTRS, ...(this.constructor as typeof PmElement).themed]) {
-      const own: unknown = Reflect.get(this, key);
-      if (own != null && own !== '') continue;
-      if ((this.defaultFor(key, style) ?? null) !== this.getAttribute('data-' + key)) {
-        this.#defaults = true;
-        this.requestUpdate();
-        return;
-      }
-    }
-  };
-
+  #unwatch: (() => void) | undefined;
   override connectedCallback() {
     super.connectedCallback();
-    if (typeof MutationObserver === 'undefined' || !this.ownerDocument.body) return;
-    this.#unwatch = watchTheme(this.ownerDocument, this.#refresh);
-    this.#refresh();
+    if (!this.ownerDocument?.head || !(this.constructor as typeof PmElement).componentName) return;
+    this.#defaults = this.ownerDocument.defaultView?.getComputedStyle(this);
+    if (typeof MutationObserver === 'undefined') return;
+    this.#unwatch = watchTheme(this, this.#refresh);
+    if (this.hasUpdated) this.#refresh()?.();
+    else connecting.add(this.#refresh);
   }
 
   override disconnectedCallback() {
+    connecting.delete(this.#refresh);
     this.#unwatch?.();
+    this.#unwatch = undefined;
+    this.#defaults = undefined;
     super.disconnectedCallback();
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
-    if (!this.hasUpdated) watchInputModality();
     super.willUpdate(changed);
-    // First render: unset context props fall back to `--pm-default-<component>-<prop>` theme defaults.
-    const first = !this.hasUpdated;
-    const defaults = this.#defaults;
-    this.#defaults = false;
-    const style = (first || defaults) && (this.constructor as typeof PmElement).componentName && typeof getComputedStyle !== 'undefined'
-      ? getComputedStyle(this) : undefined;
-    for (const key of CONTEXT_ATTRS) {
-      if (!first && !defaults && !changed.has(key)) continue;
-      const value = this[key] ?? this.defaultFor(key, style);
-      if (value || !first) mirrorContext(this, key, value);
+    if (!this.hasUpdated) {
+      watchInputModality();
+      flushTheme(connecting);
+      connecting.clear();
     }
-    const changedKeys: ReadonlyMap<PropertyKey, unknown> = changed;
-    for (const key of (this.constructor as typeof PmElement).themed) {
-      if (!first && !defaults && !changedKeys.has(key)) continue;
-      const own: unknown = Reflect.get(this, key);
-      const value = own !== undefined && own !== null && own !== '' ? String(own) : this.defaultFor(key, style);
-      if (value) this.setAttribute(`data-${key}`, value);
-      else this.removeAttribute(`data-${key}`);
-    }
+    // The parent may have assigned a property after the batch read.
+    this.#refresh(changed)?.();
   }
+
+  // Read only the defaults that a property leaves unset. A theme change with the
+  // same effective values should produce neither attribute writes nor a render.
+  /** @ignore */
+  #refresh = (changed?: ReadonlyMap<PropertyKey, unknown>): VoidFunction | undefined => {
+    const ctor = this.constructor as typeof PmElement;
+    let patch: [string, string | undefined][] | undefined;
+    for (const key of [...CONTEXT_ATTRS, ...ctor.themed]) {
+      if (changed && !changed.has(key)) continue;
+      const own: unknown = Reflect.get(this, key);
+      const attr = 'data-' + key;
+      const next = own != null && own !== '' ? String(own) : this.defaultFor(key, this.#defaults);
+      if (this.getAttribute(attr) === (next ?? null)) continue;
+      if (next || this.hasUpdated || ctor.themed.includes(key)) (patch ??= []).push([attr, next]);
+    }
+    if (!patch) return;
+    return () => {
+      for (const [attr, next] of patch) {
+        if (next) this.setAttribute(attr, next);
+        else this.removeAttribute(attr);
+      }
+      if (!changed && this.hasUpdated) this.requestUpdate();
+    };
+  };
 
   /** What a themed prop is: as written on the element, else the theme's default for it (see `themed`). */
   protected themedValue(prop: string): string | undefined {
     return this.getAttribute(`data-${prop}`) ?? undefined;
   }
 
+  // The declaration stays live. Reuse it until disconnect, when the next document may be different.
+  /** @ignore */
+  #defaults: CSSStyleDeclaration | undefined;
+
   /** Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`. */
   protected defaultFor(prop: string, style?: CSSStyleDeclaration): string | undefined {
     const name = (this.constructor as typeof PmElement).componentName;
-    if (!name || typeof getComputedStyle === 'undefined' || !this.isConnected) return undefined;
-    const v = (style ?? getComputedStyle(this)).getPropertyValue(`--pm-default-${name}-${prop}`).trim();
-    return v || undefined;
+    return (style ?? this.#defaults)?.getPropertyValue(`--pm-default-${name}-${prop}`).trim() || undefined;
   }
 
   /** An update is being worked out: asking for it from inside one would start it again. */

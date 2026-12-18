@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Browser, type Page } from 'playwright-core';
+import type { PmDataTable } from '@prismora/elements/data-table';
 import { arrived, clipboardText, copyText, eventually, launch, serve, until, updated } from './serve';
 
 setDefaultTimeout(20_000);
@@ -706,6 +707,33 @@ describe('components', () => {
       expect(await prop<{ key: string; direction: string }[]>('dt2', 'sorts')).toEqual([{ key: 'owner', direction: 'asc' }, { key: 'amount', direction: 'desc' }]);
       expect(await ids()).toEqual(['INV-1', 'INV-3', 'INV-2', 'INV-4']);
       await set(`t.sorts = [];`);
+    });
+
+    test('restored column order ignores duplicates and retired keys, keeps pins and includes new columns', async () => {
+      const restored = await page.evaluate(async () => {
+        const table = document.querySelector<PmDataTable>('#dt2');
+        if (!table) throw new Error('Missing invoice table');
+        const keys = () => table.visibleColumns.map((c) => c.key);
+        try {
+          table.state = { order: ['owner', 'retired', 'owner', 'customer'], hidden: ['extra'] };
+          await table.updateComplete;
+          const initial = keys();
+          const options = table.shadowRoot?.querySelectorAll('#col-picker input').length;
+          table.moveColumn('owner', 'retired');
+          table.moveColumn('region', 'customer');
+          const moved = keys();
+          table.state = { hidden: table.columns.map((c) => c.key).filter((k) => k !== 'owner') };
+          await table.updateComplete;
+          const last = table.shadowRoot?.querySelectorAll('#col-picker input:checked:disabled').length;
+          return { initial, options, moved, last };
+        } finally { table.resetColumns(); }
+      });
+      expect(restored).toEqual({
+        initial: ['id', 'owner', 'customer', 'region', 'note', 'amount'],
+        options: 7,
+        moved: ['id', 'owner', 'region', 'customer', 'note', 'amount'],
+        last: 1,
+      });
     });
 
     test('column menu hides and pins; picker resets; keyboard resize changes width', async () => {
@@ -3638,7 +3666,87 @@ describe('components', () => {
     expect(await page.evaluate(() => document.activeElement?.id)).toBe('bttx-box');
   });
 
+  test('a marquee follows the nearest motion scope when reassigned to a slot', async () => {
+    await page.evaluate(() => {
+      const host = document.createElement('section');
+      host.id = 'slot-motion';
+      host.style.cssText = 'position:fixed;left:0;top:0;width:18rem';
+      host.attachShadow({ mode: 'open' }).innerHTML = '<div data-motion="full"><slot></slot></div><div data-motion="none"><slot name="calm"></slot></div>';
+      host.innerHTML = '<pm-marquee pause="never"><span>Updates</span></pm-marquee>';
+      document.body.append(host);
+    });
+    const host = page.locator('#slot-motion');
+    const marquee = host.locator('pm-marquee');
+    const runs = () => marquee.locator('[data-run]').count();
+    try {
+      await marquee.locator('[data-run]').waitFor({ state: 'attached' });
+      await marquee.evaluate((el) => { el.slot = 'calm'; });
+      await updated(marquee);
+      expect(await runs()).toBe(0);
+      await host.evaluate((el) => el.shadowRoot?.querySelector('[data-motion="none"]')?.setAttribute('data-motion', 'full'));
+      await marquee.locator('[data-run]').waitFor({ state: 'attached' });
+      expect(await runs()).toBe(1);
+    } finally {
+      await host.evaluate((el) => el.remove());
+    }
+  });
+
+  test('decorative motion pauses offscreen and in a hidden tab without changing the user pause', async () => {
+    await page.evaluate(() => {
+      const host = document.createElement('section');
+      host.id = 'motion-probe';
+      host.style.cssText = 'position:fixed;left:0;top:0;width:18rem';
+      host.dataset.motion = 'full';
+      host.innerHTML = '<pm-marquee pause="never"><span>Updates</span></pm-marquee><pm-typewriter words="One|Two" speed="20" delete-speed="20" hold="50"></pm-typewriter>';
+      document.body.append(host);
+    });
+    const host = page.locator('#motion-probe');
+    const marquee = host.locator('pm-marquee');
+    const state = () => marquee.locator('.pm-marquee-inner').evaluate((el) => getComputedStyle(el).animationPlayState);
+    const hidden = (value: boolean) => page.evaluate((value) => {
+      Object.defineProperty(document, 'hidden', { value, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, value);
+    try {
+      await marquee.locator('[data-run]').waitFor({ state: 'attached' });
+      await host.evaluate((el) => { el.style.top = '120vh'; });
+      expect(await until(state, (s) => s === 'paused')).toBe('paused');
+      expect(await marquee.getAttribute('paused')).toBeNull();
+      await hidden(true);
+      await host.evaluate((el) => { el.style.top = '0px'; });
+      await updated(marquee);
+      expect(await state()).toBe('paused');
+      await hidden(false);
+      expect(await until(state, (s) => s === 'running')).toBe('running');
+      await hidden(true);
+      expect(await until(state, (s) => s === 'paused')).toBe('paused');
+      const word = host.locator('pm-typewriter [aria-hidden=true]').first();
+      const frozen = await word.textContent();
+      expect(await host.locator('pm-typewriter [part=cursor]').evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+      await marquee.evaluate((el) => el.setAttribute('paused', ''));
+      await updated(host);
+      expect(await word.textContent()).toBe(frozen);
+      await hidden(false);
+      await updated(marquee);
+      expect(await state()).toBe('paused');
+      await host.evaluate((el) => { el.dataset.motion = 'none'; });
+      await marquee.locator('[data-still]').waitFor({ state: 'attached' });
+      expect(await word.textContent()).toBe('One');
+      await marquee.evaluate((el) => el.removeAttribute('paused'));
+      await host.evaluate((el) => { el.dataset.motion = 'full'; });
+      await marquee.locator('[data-run]').waitFor({ state: 'attached' });
+      expect(await until(state, (s) => s === 'running')).toBe('running');
+    } finally {
+      await page.evaluate(() => {
+        document.getElementById('motion-probe')?.remove();
+        Reflect.deleteProperty(document, 'hidden');
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+    }
+  });
+
   test('marquee: fills the box with hidden copies, moves, pauses, and stays still without motion', async () => {
+    await page.locator('#mq').scrollIntoViewIfNeeded();
     const m = await page.evaluate(() => {
       const el = document.getElementById('mq')!;
       const inner = el.shadowRoot!.querySelector('.pm-marquee-inner') as HTMLElement;

@@ -1,13 +1,13 @@
 import './TuningPanel.css'
 import { computed } from 'fyrqo'
-import { deep, state } from '#lib/reactive.ts'
+import { state } from '#lib/reactive.ts'
 import { icon } from '@prismora/icons'
 import { rotateCcw } from '#lib/site-icons.ts'
 import type { StyleControl, StyleGroup } from '@prismora/elements/theme'
 import { TRANSITIONS, type TransitionName } from '@prismora/elements/motion'
 import { StyleControls } from '#lib/components/StyleControls.tsx'
 import { Segmented } from '#lib/components/Segmented.tsx'
-import { type Colour, saveColour } from '#lib/tuning.ts'
+import { colour, setColour } from '#lib/tuning.ts'
 
 /** The parameters of shape, space, type, icons and motion first; then light, borders and the surface's own. */
 const SYSTEM: StyleGroup[] = ['radius', 'space', 'typography', 'icon', 'motion']
@@ -20,19 +20,6 @@ export const TEXT_STEPS = [
   { value: 'lg', scale: 1.125 },
   { value: 'xl', scale: 1.25 },
 ] as const
-
-/** The colours from any seed: one value for the whole site (the panel's sliders, the drawer's Reset and Export). */
-export const colour = deep<{ value: Colour }>({ value: {} })
-
-/** Change the colours: an empty or undefined value goes back to the theme's own. Saved in this browser. */
-export function setColour(patch: Colour): void {
-  const next: Colour = { ...colour.value, ...patch }
-  if (next.tokens) next.tokens = Object.fromEntries(Object.entries(next.tokens).filter(([, v]) => v))
-  if (next.tokens && !Object.keys(next.tokens).length) delete next.tokens
-  for (const k of Object.keys(next) as (keyof Colour)[]) if (next[k] === undefined || next[k] === '') delete next[k]
-  colour.value = next
-  saveColour(next)
-}
 
 const reset = (label: string, hidden: boolean, onClick: () => void) => (
   <button class="pm-button back" type="button" data-variant="ghost" data-tone="neutral" data-size="xs" data-icon hidden={hidden} aria-label={`${label}: back to the default`} title="Back to the default" onClick={onClick} innerHTML={icon(rotateCcw)} />

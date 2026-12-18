@@ -42,7 +42,7 @@ has the old and new import of each.
 | `@prismora/elements/highlight` | `highlight()`: the syntax highlighter of `<pm-code-block>`, on the server or in the browser |
 | `@prismora/elements/qr` | `qrMatrix()`, `qrPath()`: the QR code encoder of `<pm-qr-code>` |
 | `@prismora/elements/ai` | AI answers drawn as components ([AI responses](https://www.prismora.design/docs/ai-responses)) |
-| `@prismora/elements/catalog` | Each element's demo markup, and `snippet()`, which turns HTML into each framework's code |
+| `@prismora/elements/catalog` | Each element's demo markup, and `snippet()`, which turns HTML into each framework's code. Uses compact registration and attribute tables. Import the manifest if you need full descriptions or events. |
 | `@prismora/elements/patterns` | The page templates (`PATTERNS`); `@prismora/elements/patterns/sources` has their data and behaviour files as text |
 | `@prismora/elements/manifest` | The element API (attributes, events, slots, parts) as typed data; `@prismora/elements/components.json` is the same as JSON |
 | `@prismora/elements/custom-elements.json` | The standard Custom Elements Manifest, for editors and Storybook |
@@ -63,6 +63,8 @@ JavaScript: `<button class="pm-button" data-variant="solid">Save</button>`.
 | `@prismora/elements/css/components/<name>.css` | One component's classes |
 | `@prismora/elements/css/utilities.css` | The opt-in utility classes (spacing, size, colour), not part of `@prismora/elements/css` |
 | `@prismora/elements/css/src/<file>.css` | The source of each stylesheet, with its comments (the built files have none), for reading |
+
+Use one base sheet. For the full component classes with your own palette, load `core.css` and your complete generated theme. Registering a tag still requires its module. With `foundation.css`, component styles arrive on demand and a custom theme overrides the included palette. Compare the combined compressed CSS for your application. See [choosing a stylesheet](https://www.prismora.design/docs/theming#stylesheets).
 
 ## Theme, tokens, colour and motion
 

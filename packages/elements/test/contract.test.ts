@@ -11,6 +11,7 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ApiManifest } from '../src/manifest';
+import foundation from '../src/styles/foundation';
 import { buildThemeCss } from '../src/theme/index';
 
 const PACKAGES = join(import.meta.dir, '../..');
@@ -67,8 +68,8 @@ describe('public API contract', () => {
     // Definitions: theme output, declarations and @property rules in the CSS, the generated foundation sheet (tone
     // context), and properties the elements set from script or in their own shadow styles.
     const sources = [
-      buildThemeCss({ seed: '#7c5cff' }), ...sheets.map(([, s]) => s),
-      ...walk(join(PACKAGES, 'elements/src')).filter((f) => !f.includes('/patterns/') && (!f.includes('/styles/') || f.endsWith('foundation.ts'))).map((f) => readFileSync(f, 'utf8')),
+      buildThemeCss({ seed: '#7c5cff' }), foundation.cssText, ...sheets.map(([, s]) => s),
+      ...walk(join(PACKAGES, 'elements/src')).filter((f) => !f.includes('/patterns/') && !f.includes('/styles/')).map((f) => readFileSync(f, 'utf8')),
     ].join('\n');
     const defined = new Set([...sources.matchAll(/(--pm-[a-z0-9-]+)\s*:/g), ...sources.matchAll(/@property\s+(--pm-[a-z0-9-]+)/g), ...sources.matchAll(/setProperty\(\s*['"`](--pm-[a-z0-9-]+)/g), ...sources.matchAll(/['"`](--pm-[a-z0-9-]+)['"`]\s*[:,\]]/g)].map((m) => m[1]!));
     // Theme-wide token families: a misspelt name here is a bug even with a fallback, because the theme never reaches it.

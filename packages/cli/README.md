@@ -8,6 +8,7 @@ npx @prismora/cli add dashboard --write   # a page template (or a component) in 
 npx @prismora/cli list                    # every component and template
 npx @prismora/cli theme build             # prismora.theme.ts → prismora.theme.css
 npx @prismora/cli doctor                  # versions, duplicate copies, wiring, theme, contrast
+npx @prismora/cli doctor --imports --json # optional registration audit with package and TS aliases
 npx @prismora/cli update                  # move every @prismora/* package to one version, rebuild the theme CSS
 ```
 

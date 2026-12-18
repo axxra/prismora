@@ -90,6 +90,13 @@ jobs:
       - run: bun run preflight --browser --no-check ${{ matrix.suite }} --allow-incomplete
         env:
           CHROME_PATH: ${{ steps.chrome.outputs.path }}
+      # Reuse the exact site build the browser tested. A cached suite has no output to measure.
+      - name: Mobile Lighthouse (site)
+        if: matrix.suite == 'site' && hashFiles('apps/site/dist/static/index.html') != ''
+        uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # v12.6.2
+        with:
+          configPath: ./apps/site/lighthouserc.json
+          uploadArtifacts: true
       # This run's passes onto the branch, also when the suite failed (what passed before it holds). A pull request
       # from a fork has a read-only token: it reads the passes and keeps none.
       - if: always() && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)

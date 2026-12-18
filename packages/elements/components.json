@@ -11538,7 +11538,7 @@
       "tag": "pm-marquee",
       "className": "PmMarquee",
       "module": "@prismora/elements/marquee",
-      "description": "Marquee: a row of items that scrolls by without end, for customer logos, testimonials or a ticker.\n\nPut the items in it. To loop without a gap the element adds copies of them after your own (marked\n`data-pm-copy`, hidden from assistive technology and from the keyboard); your items are not moved or changed.\nIt pauses while the pointer is over it or focus is inside it, and a \"Pause\" button appears on keyboard focus.\nWith reduced motion (the system setting, or `motion=\"none\"` / `\"reduced\"`) it does not move: the items become a\nrow the reader scrolls. A sideways marquee is as wide as its container (its items never widen a grid or flex\nparent); `vertical` needs a height: set `--pm-marquee-size`.",
+      "description": "Marquee: a row of items that scrolls by without end, for customer logos, testimonials or a ticker.\n\nPut the items in it. To loop without a gap the element adds copies of them after your own (marked\n`data-pm-copy`, hidden from assistive technology and from the keyboard); your items are not moved or changed.\nIt waits offscreen and in hidden tabs. By default it also pauses on hover and while focus is inside.\nA \"Pause\" button appears on keyboard focus.\nWith reduced motion (the system setting, or `motion=\"none\"` / `\"reduced\"`) it does not move: the items become a\nrow the reader scrolls. A sideways marquee is as wide as its container (its items never widen a grid or flex\nparent); `vertical` needs a height: set `--pm-marquee-size`.",
       "formAssociated": false,
       "attributes": [
         {
@@ -22166,7 +22166,7 @@
       "tag": "pm-typewriter",
       "className": "PmTypewriter",
       "module": "@prismora/elements/typewriter",
-      "description": "Typewriter: types a phrase, holds it, deletes it and types the next one, for the changing word in a headline.\n\nIt is inline text: put it inside a heading or a sentence. Screen readers get all the phrases once, as plain text\n(or `label`), not letter by letter. It starts with the first phrase in full, waits while it is off screen, and\nwith reduced motion (the system setting, or `motion=\"none\"` / `\"reduced\"`) it shows the first phrase and stays\nstill. Between phrases only the letters that differ are retyped.",
+      "description": "Typewriter: types a phrase, holds it, deletes it and types the next one, for the changing word in a headline.\n\nIt is inline text: put it inside a heading or a sentence. Screen readers get all the phrases once, as plain text\n(or `label`), not letter by letter. It starts with the first phrase in full, waits offscreen or in a hidden tab, and\nwith reduced motion (the system setting, or `motion=\"none\"` / `\"reduced\"`) it shows the first phrase and stays\nstill. Between phrases only the letters that differ are retyped.",
       "formAssociated": false,
       "attributes": [
         {

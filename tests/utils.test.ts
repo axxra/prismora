@@ -47,6 +47,23 @@ afterAll(async () => { await browser?.close(); server?.stop(true); rmSync(dir, {
 type U = typeof import('../packages/elements/src/utils');
 declare const u: U;
 declare const m: typeof import('../packages/elements/src/motion');
+declare const adoptDocumentStyles: typeof import('../packages/elements/src/register').adoptDocumentStyles;
+declare const layers: typeof import('../packages/elements/src/styles/layers').default;
+
+test('document styles are adopted once across and within calls', async () => {
+  expect(await page.evaluate(() => {
+    const before = [...document.adoptedStyleSheets];
+    const app = new CSSStyleSheet();
+    try {
+      document.adoptedStyleSheets = [app];
+      adoptDocumentStyles([layers, layers]);
+      adoptDocumentStyles([layers]);
+      const sheets = document.adoptedStyleSheets;
+      return [sheets.length, sheets[0] === app, sheets[1] === layers.styleSheet];
+    } finally { document.adoptedStyleSheets = before; }
+  })).toEqual([2, true, true]);
+});
+
 const log = () => page.evaluate(() => (window as unknown as { log: string[] }).log);
 
 test('hotkey: modifier shortcuts, sequences, symbols; plain keys wait while typing; the returned function removes it', async () => {

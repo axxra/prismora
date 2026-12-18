@@ -11,6 +11,10 @@
   :is(:scope, :scope *):is(.release) li { margin-block: var(--pm-space-2); }
 }
 
+/* The URL and the release picker place the reader. After a fragment jump, a late layout change
+ * can otherwise anchor the preceding paragraph and move the active section back by one line. */
+:root:has(.release.s-changelog-page :target) { overflow-anchor: none; }
+
 /*
  * Before the page has started (it then marks the picker `data-live` and keeps one release shown itself): a link to a
  * release or to one of its areas, followed in the server's markup, has the browser reveal that release (it is hidden

@@ -1,6 +1,6 @@
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
-import { reducedMotion } from '../reduced-motion';
+import { reducedMotion, watchMotion } from '../reduced-motion';
 import carouselCss from '../styles/carousel';
 
 const icon = (d: string) => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d=${d}/></svg>`;
@@ -9,17 +9,6 @@ const PLAY = 'M8 5.5v13l10.5-6.5z';
 const chevron = (flip = false) => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style=${flip ? 'scale: -1 1' : ''}><path d="M15 6l-6 6 6 6"/></svg>`;
 
 export interface PmCarouselEvents { 'pm-change': { index: number }; 'pm-toggle': { paused: boolean } }
-
-/** Whether the last input on the page was a key (not a pointer): keyboard focus, also where a browser does not
- * count focus moved by script after a key press as :focus-visible (WebKit). One pair of listeners for every carousel. */
-let byKeyboard = false;
-let watching = false;
-const watchInput = () => {
-  if (watching) return;
-  watching = true;
-  document.addEventListener('keydown', () => { byKeyboard = true; }, true);
-  document.addEventListener('pointerdown', () => { byKeyboard = false; }, true);
-};
 
 /**
  * Carousel built on native scroll-snap (swipe, trackpad and keyboard scrolling just work).
@@ -81,11 +70,9 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
   declare _shown: number;
   #timer?: ReturnType<typeof setInterval> | undefined;
   #hovered = false;
-  #visible = true;
-  #io?: IntersectionObserver | undefined;
-  #mo?: MutationObserver | undefined;
+  #visible = false;
+  #unwatch?: () => void;
   #ro?: ResizeObserver | undefined;
-  #mq?: MediaQueryList | undefined;
 
   constructor() {
     super();
@@ -107,8 +94,9 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
   // the shadow tree: a move between two of its own elements never reaches a listener on the host.
   #onFocusIn = (e: FocusEvent) => {
     this.requestUpdate();
-    const t = e.composedPath()[0] as Element;
-    if (this.#auto && !this.paused && (t?.matches?.(':focus-visible') || byKeyboard) && !t.classList.contains('pm-carousel-pause')) this.stop();
+    const target = e.composedPath()[0];
+    if (!this.#auto || this.paused || !(target instanceof Element) || target.classList.contains('pm-carousel-pause')) return;
+    if (target.matches(':focus-visible') || this.ownerDocument.documentElement.getAttribute('data-pm-input') === 'keyboard') this.stop();
   };
 
   /** Resume autoplay. */
@@ -121,7 +109,6 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
     this.emit('pm-toggle', { paused: v });
   }
   get #auto() { return this.autoplay > 0 && !this._still; }
-  #onMotion = () => { this._still = reducedMotion(this); this.#schedule(); };
 
   get #track() { return this.renderRoot.querySelector<HTMLElement>('.pm-carousel-track'); }
   #slides() { return [...this.children] as HTMLElement[]; }
@@ -136,22 +123,18 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
 
   override connectedCallback() {
     super.connectedCallback();
-    watchInput();
-    this.#io = new IntersectionObserver(([e]) => { this.#visible = !!e?.isIntersecting; });
-    this.#io.observe(this);
-    // Reduced motion can change while the page is open: the system setting, or data-motion on the page.
-    this.#mq = matchMedia('(prefers-reduced-motion: reduce)');
-    this.#mq.addEventListener('change', this.#onMotion);
-    this.#mo = new MutationObserver(this.#onMotion);
-    this.#mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] });
-    this._still = reducedMotion(this);
+    this.#unwatch = watchMotion(this, (visible, still) => {
+      this.#visible = visible;
+      this._still = still;
+      this.#schedule();
+    });
     this.#ro = new ResizeObserver(this.#readShown);
     this.#ro.observe(this);
   }
   override disconnectedCallback() {
     super.disconnectedCallback(); clearInterval(this.#timer); clearTimeout(this.#release);
     this.#ro?.disconnect();
-    this.#io?.disconnect(); this.#mo?.disconnect(); this.#mq?.removeEventListener('change', this.#onMotion);
+    this.#unwatch?.();
   }
 
   override render() {
@@ -194,9 +177,9 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
 
   #schedule() {
     clearInterval(this.#timer);
-    if (this.#auto && !this.paused) {
+    if (this.isConnected && this.#visible && this.#auto && !this.paused) {
       this.#timer = setInterval(() => {
-        if (this.#hovered || !this.#visible || this.matches(':focus-within') || document.hidden) return;
+        if (this.#hovered || this.matches(':focus-within')) return;
         this.next(true);
       }, Math.max(1500, this.autoplay));
     }

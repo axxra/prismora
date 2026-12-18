@@ -1,5 +1,4 @@
 import { HARMONIES as ALL_HARMONIES, ROLES, STATUS_SEEDS, parseColor, toHex, type Harmony, type Oklch, type StatusRole } from '@prismora/elements/color';
-import { COMPONENTS } from '@prismora/elements/manifest';
 import { DEFAULT_THEME, SURFACES, auditTheme, buildThemeCss, tuningOptions, type ThemeConfig } from '@prismora/elements/theme';
 import { isRecord } from '@prismora/elements/utils/validate';
 import { SITE_URL } from '@prismora/elements/version';
@@ -27,13 +26,6 @@ export const FONT_STACKS: { id: string; label: string; stack: string }[] = [
   { id: 'old-style', label: 'Old-style serif', stack: "'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052, serif" },
   { id: 'industrial', label: 'Industrial', stack: "Bahnschrift, 'DIN Alternate', 'Franklin Gothic Medium', 'Nimbus Sans Narrow', sans-serif-condensed, sans-serif" },
 ];
-
-/** Component defaults exposed in the generator: component → prop. The allowed values are the element's own, from the manifest. */
-export const COMPONENT_DEFAULTS: { component: string; prop: string; values: readonly string[] }[] = ([
-  ['button', 'variant'], ['button', 'radius'], ['badge', 'variant'], ['card', 'surface'], ['card', 'elevation'], ['input', 'surface'], ['tabs', 'variant'], ['dialog', 'surface'],
-] as const).map(([component, prop]) => ({
-  component, prop, values: COMPONENTS.find((c) => c.tag === `pm-${component}`)?.attributes.find((a) => a.name === prop)?.values ?? [],
-}));
 
 /** The system's default theme, with the two palette options the generator shows a value for. */
 export const DEFAULT_CONFIG: ThemeConfig = { ...DEFAULT_THEME, name: 'my-theme', neutralChroma: 0.012, contrast: 'normal', typography: { ...DEFAULT_THEME.typography } };

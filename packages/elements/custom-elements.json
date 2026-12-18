@@ -11784,22 +11784,14 @@
               "type": {
                 "text": "boolean"
               },
-              "default": "true"
+              "default": "false"
             },
             {
               "kind": "field",
-              "name": "#io",
+              "name": "#unwatch",
               "privacy": "private",
               "type": {
-                "text": "IntersectionObserver | undefined | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#mo",
-              "privacy": "private",
-              "type": {
-                "text": "MutationObserver | undefined | undefined"
+                "text": "() => void | undefined"
               }
             },
             {
@@ -11808,14 +11800,6 @@
               "privacy": "private",
               "type": {
                 "text": "ResizeObserver | undefined | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#mq",
-              "privacy": "private",
-              "type": {
-                "text": "MediaQueryList | undefined | undefined"
               }
             },
             {
@@ -11851,11 +11835,6 @@
               "name": "#auto",
               "privacy": "private",
               "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "#onMotion",
-              "privacy": "private"
             },
             {
               "kind": "field",
@@ -28335,6 +28314,19 @@
             },
             {
               "kind": "method",
+              "name": "#column",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "key",
+                  "type": {
+                    "text": "string | undefined"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
               "name": "#pinOf",
               "privacy": "private",
               "parameters": [
@@ -28348,7 +28340,7 @@
             },
             {
               "kind": "method",
-              "name": "#hidden",
+              "name": "#visible",
               "privacy": "private",
               "parameters": [
                 {
@@ -28367,6 +28359,19 @@
               },
               "description": "Visible columns in display order (start-pinned, then free, then end-pinned).",
               "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#display",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "columns",
+                  "type": {
+                    "text": "DataTableColumn<R>[]"
+                  }
+                }
+              ]
             },
             {
               "kind": "method",
@@ -28620,7 +28625,7 @@
             },
             {
               "kind": "method",
-              "name": "#fullOrder",
+              "name": "#orderedColumns",
               "privacy": "private"
             },
             {
@@ -29211,12 +29216,34 @@
             {
               "kind": "method",
               "name": "#menu",
-              "privacy": "private"
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "vis",
+                  "type": {
+                    "text": "DataTableColumn<R>[]"
+                  }
+                }
+              ]
             },
             {
               "kind": "method",
               "name": "#picker",
-              "privacy": "private"
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "columns",
+                  "type": {
+                    "text": "DataTableColumn<R>[]"
+                  }
+                },
+                {
+                  "name": "visible",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ]
             },
             {
               "kind": "method",
@@ -46610,7 +46637,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Marquee: a row of items that scrolls by without end, for customer logos, testimonials or a ticker.\n\nPut the items in it. To loop without a gap the element adds copies of them after your own (marked\n`data-pm-copy`, hidden from assistive technology and from the keyboard); your items are not moved or changed.\nIt pauses while the pointer is over it or focus is inside it, and a \"Pause\" button appears on keyboard focus.\nWith reduced motion (the system setting, or `motion=\"none\"` / `\"reduced\"`) it does not move: the items become a\nrow the reader scrolls. A sideways marquee is as wide as its container (its items never widen a grid or flex\nparent); `vertical` needs a height: set `--pm-marquee-size`.",
+          "description": "Marquee: a row of items that scrolls by without end, for customer logos, testimonials or a ticker.\n\nPut the items in it. To loop without a gap the element adds copies of them after your own (marked\n`data-pm-copy`, hidden from assistive technology and from the keyboard); your items are not moved or changed.\nIt waits offscreen and in hidden tabs. By default it also pauses on hover and while focus is inside.\nA \"Pause\" button appears on keyboard focus.\nWith reduced motion (the system setting, or `motion=\"none\"` / `\"reduced\"`) it does not move: the items become a\nrow the reader scrolls. A sideways marquee is as wide as its container (its items never widen a grid or flex\nparent); `vertical` needs a height: set `--pm-marquee-size`.",
           "name": "PmMarquee",
           "cssProperties": [
             {
@@ -46787,16 +46814,20 @@
             },
             {
               "kind": "field",
-              "name": "#mq",
+              "name": "#unwatch",
               "privacy": "private",
               "type": {
-                "text": "MediaQueryList | undefined | undefined"
+                "text": "() => void | undefined"
               }
             },
             {
               "kind": "field",
-              "name": "#onMotion",
-              "privacy": "private"
+              "name": "#visible",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
             },
             {
               "kind": "field",
@@ -46821,13 +46852,6 @@
               "kind": "method",
               "name": "refresh",
               "description": "Copy the items again. Call it after changing something inside an item; added and removed items are seen without it."
-            },
-            {
-              "kind": "field",
-              "name": "#still",
-              "privacy": "private",
-              "description": "No movement: asked for by the page (`motion`, here or further up) or by the reader's system setting (`_calm` redraws when that changes).",
-              "readonly": true
             },
             {
               "kind": "method",
@@ -86014,7 +86038,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Typewriter: types a phrase, holds it, deletes it and types the next one, for the changing word in a headline.\n\nIt is inline text: put it inside a heading or a sentence. Screen readers get all the phrases once, as plain text\n(or `label`), not letter by letter. It starts with the first phrase in full, waits while it is off screen, and\nwith reduced motion (the system setting, or `motion=\"none\"` / `\"reduced\"`) it shows the first phrase and stays\nstill. Between phrases only the letters that differ are retyped.",
+          "description": "Typewriter: types a phrase, holds it, deletes it and types the next one, for the changing word in a headline.\n\nIt is inline text: put it inside a heading or a sentence. Screen readers get all the phrases once, as plain text\n(or `label`), not letter by letter. It starts with the first phrase in full, waits offscreen or in a hidden tab, and\nwith reduced motion (the system setting, or `motion=\"none\"` / `\"reduced\"`) it shows the first phrase and stays\nstill. Between phrases only the letters that differ are retyped.",
           "name": "PmTypewriter",
           "cssParts": [
             {
@@ -86182,20 +86206,20 @@
             },
             {
               "kind": "field",
-              "name": "#io",
+              "name": "#unwatch",
               "privacy": "private",
               "type": {
-                "text": "IntersectionObserver | undefined | undefined"
+                "text": "() => void | undefined"
               }
             },
             {
               "kind": "field",
-              "name": "#seen",
+              "name": "#active",
               "privacy": "private",
               "type": {
                 "text": "boolean"
               },
-              "default": "true"
+              "default": "false"
             },
             {
               "kind": "method",
@@ -86208,10 +86232,9 @@
               "description": "Go on typing."
             },
             {
-              "kind": "field",
-              "name": "#still",
-              "privacy": "private",
-              "readonly": true
+              "kind": "method",
+              "name": "#first",
+              "privacy": "private"
             },
             {
               "kind": "method",

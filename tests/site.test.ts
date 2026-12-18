@@ -184,11 +184,29 @@ describe('site', () => {
     } finally { await close(); }
   });
 
+  test('narrow headers wait for desktop controls until the screen widens', async () => {
+    const { page, errors, close } = await open('/', { viewport: { width: 390, height: 844 } });
+    try {
+      const controls = page.locator('header pm-theme-switch, header pm-menu');
+      expect(await controls.count()).toBe(2);
+      expect(await controls.evaluateAll((els) => els.some((el) => el.matches(':defined')))).toBe(false);
+      await page.setViewportSize({ width: 1280, height: 844 });
+      await page.locator('header pm-theme-switch:defined').waitFor({ state: 'visible' });
+      await page.locator('header pm-menu:defined').waitFor({ state: 'attached' });
+      await page.locator('.site-header .version-btn').click();
+      await page.locator('#site-versions:popover-open').waitFor();
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
   test('display settings: render the controls on first open and keep them on reopen', async () => {
     const { page, errors, close } = await open('/');
     try {
       const settings = page.locator('#site-settings');
       const fields = settings.locator('.site-settings-fields');
+      const downloads = () => page.evaluate(() => performance.getEntriesByType('resource')
+        .filter((entry) => /\/DisplaySettings-[^/]+\.js$/.test(entry.name)).length);
+      expect(await downloads()).toBe(0);
       expect(await fields.count()).toBe(0);
       const trigger = page.getByRole('button', { name: 'Display settings' });
       await trigger.click();
@@ -200,6 +218,7 @@ describe('site', () => {
       await trigger.click();
       await fields.waitFor({ state: 'visible' });
       expect(await fields.count()).toBe(1);
+      expect(await downloads()).toBe(1);
       expect(errors).toEqual([]);
     } finally { await close(); }
   });
@@ -279,7 +298,8 @@ describe('site', () => {
     try {
       await page.getByRole('button', { name: 'Display settings' }).click();
       const panel = page.locator('#site-settings');
-      const choices = await panel.locator('#ts-transition option').evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value));
+      const choices = await panel.locator('#ts-transition').evaluate((select) =>
+        Array.from(select.querySelectorAll('option'), (option) => option.value));
       expect(choices).toEqual(['', 'fade', 'circle', 'wipe', 'prism', 'blur', 'none']);
       // What the next change of theme animates: every animation the page starts on a view-transition snapshot and
       // what it changes (WebKit does not list them in getAnimations(), so the calls are recorded).
@@ -335,6 +355,36 @@ describe('site', () => {
   // Seven theme changes, each played out: WebKit on a CI machine takes over a second just to start one.
   }, 400_000);
 
+  test('keyboard navigation enters the offscreen component index from the last template', async () => {
+    const { page, errors, close } = await open('/');
+    try {
+      await page.locator('.tpl-strip .strip-title').last().evaluate((el) => el.focus({ preventScroll: true }));
+      await page.keyboard.press('Tab');
+      const first = page.locator('.cats .chip').first();
+      await eventually(async () => expect(await first.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        return document.activeElement === el && box.bottom > 0 && box.top < innerHeight;
+      })).toBe(true));
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('the code sample below the fold wraps on first use', async () => {
+    const { page, errors, close } = await open('/', { viewport: { width: 390, height: 844 } });
+    try {
+      const sample = page.locator('.size-cards pm-code-block');
+      await sample.scrollIntoViewIfNeeded();
+      const toggle = sample.getByRole('button', { name: 'Wrap', exact: true });
+      const was = await toggle.getAttribute('aria-pressed');
+      await toggle.focus();
+      await page.keyboard.press('Enter');
+      await updated(sample);
+      expect(await toggle.getAttribute('aria-pressed')).toBe(String(was !== 'true'));
+      expect(await sample.locator('pre').textContent()).toContain('@prismora/elements/button');
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
   test('the homepage framework example loads on scroll and switches its code', async () => {
     const { page, errors, close } = await open('/');
     try {
@@ -349,6 +399,63 @@ describe('site', () => {
     } finally {
       await close();
     }
+  });
+
+  test('search and the header drawers wait for activation, including a first keyboard shortcut', async () => {
+    const { page, errors, close } = await open('/');
+    try {
+      const search = page.locator('#site-search');
+      const button = page.getByRole('button', { name: 'Search', exact: true }).first();
+      await button.focus();
+      expect(await page.evaluate(() => performance.getEntriesByType('resource').some((r) => r.name.endsWith('/search.json')))).toBe(false);
+      expect(await page.evaluate(() => ['pm-command', 'pm-drawer'].filter((tag) => customElements.get(tag)))).toEqual([]);
+      await page.keyboard.press(await page.evaluate(() => 'apple' in document.documentElement.dataset ? 'Meta+k' : 'Control+k'));
+      await search.locator('input').waitFor({ state: 'visible' });
+      await search.locator('input').fill('Button');
+      await search.locator('[role=option]').first().waitFor();
+      await page.keyboard.press('Escape');
+      await search.locator('input').waitFor({ state: 'hidden' });
+      await button.click();
+      await search.locator('input').waitFor({ state: 'visible' });
+      await page.keyboard.press('Escape');
+      await search.locator('input').waitFor({ state: 'hidden' });
+      expect(await page.evaluate(() => performance.getEntriesByType('resource').filter((r) => r.name.endsWith('/search.json')).length)).toBe(1);
+      expect(await page.evaluate(() => !!customElements.get('pm-drawer'))).toBe(false);
+      await page.getByRole('button', { name: 'Display settings' }).click();
+      await page.locator('#site-settings .site-settings-fields').waitFor();
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('decoration waits for visibility and a single pause stops every visible scene', async () => {
+    const { page, errors, close } = await open('/', { phone: true, reducedMotion: 'no-preference' });
+    try {
+      const animated = (selector: string) => page.locator(selector).evaluateAll((els) =>
+        els.some((el) => el.getAnimations({ subtree: true }).some((a) => a.playState === 'running' && a instanceof CSSAnimation)));
+      const offscreen = '.s-hero-scene, .s-gallery-skeleton, .pf:not(.hero .pf)';
+      expect(await page.locator('.s-gallery-skeleton').count()).toBeGreaterThan(0);
+      expect(await page.locator('.pf').count()).toBeGreaterThan(1);
+      expect(await animated(offscreen)).toBe(false);
+      expect(await page.locator('.hero .pf .pulse').first().isVisible()).toBe(false);
+      const scene = page.locator('.s-hero-scene');
+      await scene.scrollIntoViewIfNeeded();
+      await eventually(async () => expect(await animated('.s-hero-scene')).toBe(true));
+      const original = await scene.getAttribute('data-theme');
+      await eventually(async () => expect(await scene.getAttribute('data-theme')).not.toBe(original), SETTLE);
+      await page.evaluate(() => document.documentElement.dataset.motion = 'reduced');
+      await eventually(async () => expect(await animated('.s-hero-scene, .pf')).toBe(false));
+      await page.evaluate(() => { delete document.documentElement.dataset.motion; });
+      await eventually(async () => expect(await animated('.s-hero-scene')).toBe(true));
+      await page.locator('.hero .pause').click();
+      await scene.scrollIntoViewIfNeeded();
+      await eventually(async () => expect(await animated('.s-hero-scene, .pf')).toBe(false));
+      await page.locator('.pf').last().scrollIntoViewIfNeeded();
+      await eventually(async () => expect(await page.locator('.pf .pause').last().getAttribute('aria-label')).toBe('Play background animation'));
+      await page.locator('.pf .pause').last().click();
+      await eventually(async () => expect(await animated('.pf .art')).toBe(true));
+      expect(await animated('.s-hero-scene')).toBe(false);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
   });
 
   test('backdrop: light through a prism behind the hero and page headers; the pause button stops it on every page', async () => {
@@ -378,7 +485,7 @@ describe('site', () => {
         // Decorative: hidden from assistive technology, and it takes no clicks from the page.
         expect(await page.locator('.pf .art').first().getAttribute('aria-hidden'), path).toBe('true');
         expect(await page.locator('.pf').first().evaluate((el) => getComputedStyle(el).pointerEvents), path).toBe('none');
-        expect(await moving(), path).toBe(path === '/docs' ? 3 : 15);
+        await movingBecomes(path === '/docs' ? 3 : 15);
       }
       await page.getByRole('button', { name: 'Pause background animation' }).click();
       await movingBecomes(0);
@@ -1074,6 +1181,13 @@ describe('site', () => {
       const heights = await page.evaluate(() => [...document.querySelectorAll('#gen-settings pm-color-picker.color-field')].map((p) => Math.round(p.getBoundingClientRect().height - p.shadowRoot!.querySelector('.pm-field')!.getBoundingClientRect().height)));
       expect(heights.length).toBeGreaterThan(0);
       expect(heights.every((h) => Math.abs(h) <= 1)).toBe(true);
+
+      // Going from two previews to one should keep the light pane, including input the reader entered.
+      const name = page.locator('.pane[data-mode="light"] pm-input[label="Full name"] input');
+      await name.fill('Test name');
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForFunction(() => document.querySelectorAll('.gen-scope > .pane').length === 1);
+      expect(await name.inputValue()).toBe('Test name');
       expect(errors).toEqual([]);
     } finally { await close(); }
   });
@@ -1145,6 +1259,24 @@ describe('site', () => {
     } finally { await fullPhone.close(); }
   });
 
+  test('generator: the preview follows its page heading and ships only the component choices', async () => {
+    const { page, errors, close } = await open('/generator', true);
+    try {
+      const headings = await page.locator('.gen h1, .gen .ex-show :is(h2,h3,h4)').evaluateAll((items) =>
+        items.filter((el) => el.getBoundingClientRect().height).map((el) => el.localName));
+      expect(headings.slice(0, 2)).toEqual(['h1', 'h2']);
+      expect(await page.locator('#cd-button-variant option').count()).toBeGreaterThan(1);
+      // The manifest alone was over 400 KiB decoded. The initial scripts also include all preview examples.
+      const scripts = await page.evaluate(() => performance.getEntriesByType('resource')
+        .filter((e): e is PerformanceResourceTiming => e instanceof PerformanceResourceTiming && e.name.endsWith('.js'))
+        .reduce((sum, e) => sum + e.decodedBodySize, 0));
+      expect(scripts).toBeLessThan(600 * 1024);
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await seedField(page).waitFor({ state: 'visible' });
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
   test('phone: the generator\'s settings sheet is closed until asked for, and nothing is drawn over the page', async () => {
     const { page, errors, close } = await open('/generator', true);
     try {
@@ -1152,7 +1284,9 @@ describe('site', () => {
       await page.waitForFunction(() => document.getElementById('gen-controls')?.localName === 'pm-drawer');
       const shown = () => page.evaluate(() => { const d = (document.getElementById('gen-controls') as HTMLElement & { open?: boolean }); return [!!d.open, getComputedStyle(d.shadowRoot?.querySelector('dialog') ?? d).display]; });
       expect(await shown()).toEqual([false, 'none']);
+      expect(await page.locator('#gen-settings pm-color-picker:defined').count()).toBe(0);
       await tap(page.locator('pm-fab.gen-open'));
+      await page.locator('#gen-settings pm-color-picker:defined').first().waitFor({ state: 'visible' });
       await page.waitForFunction(() => (document.getElementById('gen-controls') as HTMLElement & { open?: boolean }).open === true);
       await tap(page.getByRole('button', { name: 'Done' }));
       await page.waitForFunction(() => getComputedStyle(document.getElementById('gen-controls')!.shadowRoot!.querySelector('dialog')!).display === 'none');
@@ -1307,12 +1441,21 @@ describe('theme generator', () => {
     const { page, errors, close } = await open('/generator');
     try {
       const before = await accentBg(page);
+      const swatches = () => page.locator('.pal button[aria-label^="accent-9 "]').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
+      const colors = await swatches();
+      expect(colors).toHaveLength(2);
       const address = await page.evaluate(() => location.href);
       // Prismora's colour picker applies a typed colour on Enter (or when the field is left).
       await seedField(page).fill('#0ea5e9');
       await seedField(page).press('Enter');
       // The theme is applied in a view transition, and the address follows the theme.
       await eventually(async () => expect(await accentBg(page)).not.toBe(before));
+      await eventually(async () => {
+        const next = await swatches();
+        expect(next).toHaveLength(2);
+        expect(next[0]).not.toBe(colors[0]);
+        expect(next[1]).not.toBe(colors[1]);
+      });
       const url = await until(() => page.evaluate(() => location.href), (href) => href !== address && href.includes('#t=1.'));
       expect(url).not.toBe(address);
       expect(url).toContain('#t=1.');
@@ -1416,6 +1559,9 @@ describe('theme generator', () => {
         input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true }));
       });
       await eventually(async () => expect((await seedField(page).inputValue()).toLowerCase()).toBe('#e11d48'));
+      // A notification should load the toast helper without registering the rest of the catalog.
+      await page.locator('.pm-toast').filter({ hasText: 'Extracted' }).first().waitFor({ state: 'attached' });
+      expect(await page.evaluate(() => !!customElements.get('pm-qr-code'))).toBe(false);
 
       await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
       await page.selectOption('#pin-role', 'neutral');
@@ -1602,7 +1748,11 @@ describe('load', () => {
         boxes.push(await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('header[data-site-chrome], header[data-site-chrome] :is(a, button, nav, kbd, pm-theme-switch, pm-segmented, pm-segment, .pm-indicator-badge)')]
           .map((el, i) => { const r = el.getBoundingClientRect(); return [`${i} ${el.localName}.${String(el.className).split(' ')[0]}`, [r.x, r.y, r.width, r.height].map((n) => n.toFixed(2)).join(' ')]; }))));
         // The three drawings of the colour mode switch: the stand-in's are the element's own.
-        drawings.push(await page.evaluate((started) => [...(started ? document.querySelector('header pm-theme-switch')!.shadowRoot! : document.querySelector('header pm-theme-switch')!).querySelectorAll('path')].map((p) => p.getAttribute('d') ?? ''), started));
+        // The desktop switch stays a stand-in on narrower screens.
+        drawings.push(await page.evaluate((upgraded) => {
+          const control = document.querySelector('header pm-theme-switch')!;
+          return [...(upgraded ? control.shadowRoot! : control).querySelectorAll('path')].map((p) => p.getAttribute('d') ?? '');
+        }, started && screen === 'wide'));
         // The first key of the search shortcut: both are in the page, and one is shown.
         keys.push(await page.evaluate(() => [...document.querySelectorAll('header .search-btn kbd span')].filter((key) => getComputedStyle(key).display !== 'none').map((key) => key.textContent ?? '')));
         // The picture is of the chrome alone: the page's content starts on its own (a hero, a backdrop that moves).
@@ -2159,10 +2309,15 @@ describe('docs navigation', () => {
     const tablet = await docs(`/docs/changelog#${early!.areas.at(-1)}`, { viewport: { width: 1024, height: 700 } });
     try {
       await shows(tablet.page, early!.id);
+      // A late layout change used to move Firefox back to the previous section after a correct first paint.
+      await tablet.page.evaluate(() => document.fonts.ready);
+      await frames(tablet.page);
       await tablet.page.waitForFunction((id) => document.querySelector('#doc-menu a[aria-current="location"]')?.getAttribute('href') === `#${id}`, early!.areas.at(-1)!);
       await frames(tablet.page);
       expect(await rowInView(tablet.page, 'a[aria-current="location"]'), 'an area of an early release, from its address').toBe(true);
-      const before = (await reading(tablet.page)).y;
+      const initial = await reading(tablet.page);
+      belowHeader(initial, 'the area from the address');
+      const before = initial.y;
       // Another area of another release, chosen from the address: its row comes into view, the page goes to the area and nowhere else.
       await forgetScrolls(tablet.page);
       await tablet.page.evaluate((id) => { location.hash = id; }, middle!.areas.at(-1)!);

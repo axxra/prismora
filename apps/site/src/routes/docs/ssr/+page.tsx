@@ -15,13 +15,20 @@ Every release is checked for this: each entry of each published package is impor
   browser.
 </p>
 <h2 id="first-paint">First paint without jumps</h2>
-<p>Between first paint and upgrade an element is a plain box with its children. Three things keep the page still:</p>
+<p>Before upgrade the browser can show the children of a custom element. Keep the layout stable as the script arrives.</p>
 <ul><li><strong>Load the CSS in the document head</strong>, not from a client-only component:{' '}<code>@prismora/elements/css/foundation.css</code>{' '}(or{' '}<code>prismora.css</code>) and your theme CSS.{' '}<code>prismora init</code>{' '}puts them in the right file for each framework.</li>
 <li><strong>Layout comes from classes</strong>{' '}(<code>pm-stack</code>,{' '}<code>pm-grid</code>,{' '}<code>pm-app</code>), which need no script. The app shell is laid out by CSS before any element is defined.</li>
 <li><strong>Overlays stay out of the page.</strong>{' '}The content of a dialog, drawer, menu, popover, tooltip or command palette is hidden by the stylesheet until its element is defined, so it never flashes in the page.</li>
-<li><strong>Hide what is not ready</strong>, when it matters, with one rule:{' '}<code>:not(:defined)</code>{' '}matches an element until its script has run.</li></ul>
-<Code lang="css" code={`/* Keep the space of a large element, show nothing half-built. */
-pm-data-table:not(:defined), pm-chart:not(:defined) { visibility: hidden; min-block-size: 20rem; }`} />
+<li><strong>Keep essential content available.</strong> Use a native link or submit button for actions that must work before scripts arrive. Give larger elements a stable minimum height.</li></ul>
+<h2 id="fallback">A chart before registration</h2>
+<p>Render a short description from the same data as the chart. If the script is late or fails to download, the text remains visible. On upgrade, <code>pm-chart</code> draws the chart and its accessible data table in a shadow root. It has no default slot, so the fallback text stops displaying.</p>
+<Code code={`<pm-chart class="orders" type="bar" label="Orders"
+  labels="Mon,Tue" values="8,13" height="240">
+  <p>Orders rose from 8 on Monday to 13 on Tuesday.</p>
+</pm-chart>`} />
+<Code lang="css" code={`.orders { display: block; min-block-size: 240px; }`} />
+<Code code={`import '@prismora/elements/chart'`} />
+<p>Check the element’s slots before using this pattern. Children in a default slot remain visible after upgrade. Keep a summary outside the element when it should always be available. Test with scripts blocked and on a slow first visit.</p>
 <h2 id="theme">The theme without a flash</h2>
 <p>
 The server cannot know whether the visitor chose dark mode. The no-flash script reads the saved choice and sets the
@@ -50,7 +57,7 @@ document.querySelector('pm-dialog').show();`} />
 <table class="pm-table"><thead><tr><th>Framework</th><th>Note</th></tr></thead>
 <tbody><tr><td>Next.js, React Router, TanStack Start</td><td><code>@prismora/elements/react</code>{' '}components are client components (<code>'use client'</code>{' '}is in the package). In a server component, write the tag (<code>&lt;pm-card&gt;</code>) or import the wrapper in a client component.</td></tr>
 <tr><td>Nuxt, Vue</td><td>Tell the compiler that{' '}<code>pm-</code>{' '}tags are custom elements (<code>isCustomElement</code>);{' '}<code>init</code>{' '}sets it.</td></tr>
-<tr><td>SvelteKit</td><td>Works as is. This site is a static SvelteKit build.</td></tr>
+<tr><td>SvelteKit</td><td>Import the wrappers or register individual elements from the layout that uses them.</td></tr>
 <tr><td>SolidStart</td><td>Import the elements in{' '}<code>entry-client.tsx</code>.</td></tr>
 <tr><td>Astro</td><td>Import elements in a{' '}<code>&lt;script&gt;</code>{' '}of the layout; the no-flash script needs{' '}<code>is:inline</code>.</td></tr>
 <tr><td>Angular</td><td>Add{' '}<code>CUSTOM_ELEMENTS_SCHEMA</code>{' '}to components that use{' '}<code>pm-</code>{' '}tags.</td></tr></tbody></table>

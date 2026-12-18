@@ -147,7 +147,7 @@ export default defineNuxtConfig({
     <Button>Upgrade</Button>
   {/snippet}
 </Card>`} />
-<p>Wrappers are SSR-safe: elements register in the browser only. This documentation site is a static SvelteKit build that uses Prismora throughout.</p>
+<p>The Svelte wrappers render on the server and register custom elements in the browser.</p>
 <h2 id="typed-events">Typed events</h2>
 <p>Every element declares the events it fires with the type of each detail, and its{' '}<code>addEventListener</code>{' '}
   and{' '}<code>removeEventListener</code>{' '}know them: no cast to{' '}<code>CustomEvent</code>. The DOM's own events

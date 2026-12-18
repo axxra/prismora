@@ -12,9 +12,10 @@
  *   bun scripts/assets.ts         (run by `bun run dev` and `bun run build`)
  */
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { basename, dirname, join } from 'node:path';
+import { generatedFiles } from './generated-files.ts';
 import { FONT_PAIRINGS, type FontPairingId, pairingFonts } from '@prismora/fonts';
 import type { IconData } from '@prismora/icons';
 import * as BRANDS from '@prismora/icons/brands';
@@ -29,21 +30,16 @@ const STATIC = join(SITE, 'static');
 const GENERATED = join(SITE, 'src/lib/generated');
 const require = createRequire(join(SITE, 'package.json'));
 const hash = (data: string | Uint8Array) => createHash('sha256').update(data).digest('hex').slice(0, 12);
-const write = (file: string, data: string | Uint8Array) => {
-  mkdirSync(dirname(file), { recursive: true });
-  // Unchanged files keep their time, so a dev server watching static/ does not reload for nothing.
-  if (existsSync(file) && Buffer.from(readFileSync(file)).equals(Buffer.from(data))) return;
-  writeFileSync(file, data);
-};
 const started = performance.now();
-/** `--modules`: only what the code imports (src/lib/generated), for type checks; no images. */
+/** --modules emits just the imports needed for type checking. */
 const modulesOnly = process.argv.includes('--modules');
+const { write, prune } = generatedFiles();
+const asset = (file: string, data: string | Uint8Array) => { if (!modulesOnly) write(file, data); };
 
-// Prismora's stylesheet, as it ships.
-rmSync(join(STATIC, '_pm'), { recursive: true, force: true });
-const css = readFileSync(require.resolve('@prismora/elements/css'));
+// Every component is demonstrated on the site. Its palettes come from the showcase sheet.
+const css = readFileSync(require.resolve('@prismora/elements/css/core.css'));
 const cssHref = `/_pm/prismora.${hash(css)}.css`;
-write(join(STATIC, cssHref), css);
+asset(join(STATIC, cssHref), css);
 
 // The pairings' fonts: @font-face rules, with the font files beside them. Not Bun.build: its CSS bundler inlines the
 // fonts as data URLs (a 3 MB stylesheet every visit downloaded), where a rule's font file is fetched only when a page
@@ -64,7 +60,7 @@ function fontCss(file: string): string {
       if (!href) {
         const bytes = readFileSync(source);
         const name = basename(source).replace(/(\.[a-z0-9]+)$/i, `.${hash(bytes)}$1`);
-        write(join(fontsDir, name), bytes);
+        asset(join(fontsDir, name), bytes);
         href = `/_pm/fonts/${name}`;
         fontFiles.set(source, href);
       }
@@ -87,13 +83,12 @@ for (const id of Object.keys(FONT_PAIRINGS) as FontPairingId[]) {
   // The guard: a data URL here is a whole font every visit downloads.
   if (text.includes('data:font') || text.length > 32 * 1024) throw new Error(`The fonts of pairing "${id}" hold font data: the stylesheet must only point at files`);
   const href = `/_pm/fonts/pairing-${id}.${hash(text)}.css`;
-  write(join(STATIC, href), text);
+  asset(join(STATIC, href), text);
   pairingFontsHref[id] = href;
 }
 
 // The showcase themes.
-rmSync(join(STATIC, 'site-themes'), { recursive: true, force: true });
-write(join(STATIC, 'site-themes', SITE_THEMES_FILE), SITE_THEMES_CSS);
+asset(join(STATIC, 'site-themes', SITE_THEMES_FILE), SITE_THEMES_CSS);
 
 if (!modulesOnly) {
   // App icons (some platforms ignore SVG icons; Safari's home screen does).
@@ -102,7 +97,6 @@ if (!modulesOnly) {
 
   // Preview images: one per indexable page, rendered again only when its card changes.
   const ogDir = join(STATIC, 'og');
-  mkdirSync(ogDir, { recursive: true });
   const cacheFile = join(SITE, '.fyrqo/og-cache.json');
   const cache: Record<string, string> = existsSync(cacheFile) ? JSON.parse(readFileSync(cacheFile, 'utf8')) : {};
   for (const m of indexablePages()) {
@@ -113,12 +107,10 @@ if (!modulesOnly) {
     write(file, await renderOg(card));
     cache[file] = key;
   }
-  mkdirSync(dirname(cacheFile), { recursive: true });
-  writeFileSync(cacheFile, JSON.stringify(cache));
+  write(cacheFile, JSON.stringify(cache));
 
   // Brand marks: the index the icons page fetches, and each mark as its own file (drawn as a CSS mask).
   const brandDir = join(STATIC, 'docs/icons/brand');
-  rmSync(brandDir, { recursive: true, force: true });
   const byName = new Map(Object.values(BRANDS as unknown as Record<string, IconData>).map((d) => [d.name, d]));
   for (const b of BRAND_ICONS) {
     const d = byName.get(b.name);
@@ -128,6 +120,11 @@ if (!modulesOnly) {
     join(STATIC, 'docs/icons/search.json'),
     JSON.stringify({ words: ICON_WORDS, brands: [...BRAND_ICONS].sort((a, b) => a.title.localeCompare(b.title, 'en')).map((b) => [b.name, b.title]) }),
   );
+  // Drop superseded generated assets only after all replacements are ready.
+  prune(join(STATIC, '_pm'), /^prismora\.[a-f0-9]{12}\.css$/);
+  prune(fontsDir, /\.[a-f0-9]{12}\.(?:css|woff2?)$/);
+  prune(join(STATIC, 'site-themes'), /^[a-f0-9]{12}\.css$/);
+  prune(brandDir, /\.svg$/);
 }
 
 // Generated modules.

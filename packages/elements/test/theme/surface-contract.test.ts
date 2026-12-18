@@ -54,7 +54,7 @@ describe('surface contract', () => {
 
   test('a theme writes them on the root, on every named theme and for every data-surface', () => {
     const css = buildThemeCss({ seed: '#7c5cff', surface: 'glass', themes: { other: { seed: '#0ea5e9' } } });
-    for (const start of [':root {', '[data-theme="other"] {', ...SURFACES.map((s) => `[data-surface="${s}"] [data-theme]:not([data-surface]) {`)]) {
+    for (const start of [':root {', '[data-theme="other"] {', ...SURFACES.map((s) => `[data-surface="${s}"] :where([data-theme]:not([data-surface])) {`)]) {
       const body = block(css, start);
       expect(body, start).not.toBe('');
       // The block is one rule, not the rest of the sheet.
@@ -85,7 +85,7 @@ describe('surface contract', () => {
   test('a named theme follows the surface around it, unless it names its own', () => {
     const css = buildThemeCss({ seed: '#7c5cff', themes: { plain: { seed: '#0ea5e9' }, glassy: { seed: '#0ea5e9', surface: 'glass' } } });
     // Inside data-surface="neumorphic" the plain theme is drawn neumorphic; the theme that chose glass stays glass.
-    expect(css).toContain('[data-surface="neumorphic"] [data-theme]:not([data-surface], [data-theme="glassy"]) {');
+    expect(css).toContain('[data-surface="neumorphic"] :where([data-theme]:not([data-surface], [data-theme="glassy"])) {');
     expect(block(css, '[data-theme="glassy"] {')).toContain('--pm-surface: glass;');
     expect(block(css, '[data-theme="plain"] {')).toContain('--pm-surface: flat;');
   });

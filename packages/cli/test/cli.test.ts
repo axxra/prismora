@@ -324,6 +324,7 @@ describe('prismora init', () => {
     expect(read(dir, 'index.html')).toContain('<html lang="en" data-mode="dark">');
     expect(JSON.parse(read(dir, '.cursor/mcp.json')).mcpServers.prismora.args).toEqual(['-y', '@prismora/mcp']);
     expect(read(dir, 'AGENTS.md')).toContain('<!-- prismora -->');
+    expect(read(dir, 'AGENTS.md')).toContain('doctor --imports --json');
   });
 
   test('declining the confirmation writes nothing', () => {
@@ -781,6 +782,19 @@ describe('prismora add and doctor', () => {
 
 const NODE = process.env.PRISMORA_NODE;
 describe.skipIf(!NODE)('bundled CLI on Node', () => {
+  test('the published executable reads path aliases without project parser dependencies', () => {
+    if (!NODE) return;
+    const dir = project('node-alias', {
+      'package.json': pkg({ '@prismora/elements': 'workspace:*' }),
+      'tsconfig.json': '{"compilerOptions":{"paths":{"@ui/*":["./src/*"],},},}',
+      'src/main.tsx': "import '@ui/register'; export const view = <pm-card/>",
+      'src/register.ts': "import '@prismora/elements/card';",
+    });
+    const result = cli(dir, ['doctor', '--imports', '--offline', '--json'], { runtime: [NODE, join(import.meta.dir, '../dist/prismora.js')] });
+    const audit = JSON.parse(result.out).imports;
+    expect(audit.routes).toEqual(['src/main.tsx']);
+    expect(audit.findings).toEqual([]);
+  });
   test('dist/prismora.js runs init and theme build', () => {
     const dist = join(import.meta.dir, '../dist/prismora.js');
     expect(existsSync(dist)).toBe(true);
@@ -909,6 +923,134 @@ describe('optional registration audit', () => {
     const allowed = cli(dir, ['doctor', '--imports', '--allow-imports', '@prismora/elements/list,@prismora/elements/table', '--json']);
     expect(JSON.parse(allowed.out).imports.findings).toHaveLength(1);
     expect(read(dir, 'src/shell.ts')).toBe(before);
+  });
+  test('side-effect registrations with no static tag or only a deferred tag are reviewable', () => {
+    const dir = project('loading', {
+      'package.json': pkg({ '@prismora/elements': 'workspace:*' }),
+      'src/main.ts': `import '@prismora/elements/dialog'; import '@prismora/elements/table';
+        import { PmButton } from '@prismora/elements/button'; export const button = PmButton;
+        export const show = () => import('./details');`,
+      'src/details.tsx': 'export const details = <pm-dialog />',
+      'src/pages/a.tsx': 'export const a = 1',
+      'src/pages/b.tsx': 'export const b = 2',
+    });
+    const { routes, findings } = JSON.parse(cli(dir, ['doctor', '--imports', '--json']).out).imports;
+    expect(findings).toHaveLength(2);
+    expect(findings).toContainEqual(expect.objectContaining({
+      kind: 'shared', module: '@prismora/elements/dialog', usedBy: routes, deferredBy: routes,
+      suggestion: "import '@prismora/elements/dialog'",
+    }));
+    expect(findings).toContainEqual({
+      kind: 'shared', module: '@prismora/elements/table', routes, file: 'src/main.ts', tags: ['pm-table'], usedBy: [],
+    });
+    const human = cli(dir, ['doctor', '--imports']).out;
+    expect(human).toContain('no matching tag');
+    expect(human).toContain('only through dynamic imports');
+    const allowed = cli(dir, ['doctor', '--imports', '--allow-imports', '@prismora/elements/table', '--json']);
+    expect(JSON.parse(allowed.out).imports.findings).toHaveLength(1);
+  });
+  test('a type-only re-export cannot register a tag and a mixed re-export can', () => {
+    const dir = project('re-export', {
+      'package.json': pkg({ '@prismora/elements': 'workspace:*' }),
+      'src/main.tsx': `export { type PmCard } from '@prismora/elements/card';
+        export { type ButtonType, PmButton } from '@prismora/elements/button';
+        export const markup = <><pm-card/><pm-button/></>`,
+    });
+    const result = JSON.parse(cli(dir, ['doctor', '--imports', '--json']).out).imports;
+    expect(result.findings).toEqual([expect.objectContaining({ kind: 'missing', tags: ['pm-card'] })]);
+  });
+  test('package import paths lead to registrations without executing any source', () => {
+    const dir = project('package-imports', {
+      'package.json': JSON.stringify({
+        dependencies: { '@prismora/elements': 'workspace:*' },
+        imports: { '#lib/*': './src/lib/*', '#lib/button': '@prismora/elements/button', '#ui/*': '@prismora/elements/*' },
+      }),
+      'src/pages/a.tsx': `import '#lib/qr.js'; import '#lib/button'; import '#ui/card';
+        export const markup = <><pm-card/><pm-button/><pm-qr-code/></>`,
+      'src/lib/qr.ts': "import '@prismora/elements/qr-code'; throw new Error('never execute')",
+      'src/pages/b.tsx': 'export const markup = <pm-qr-code/>',
+    });
+    const result = JSON.parse(cli(dir, ['doctor', '--imports', '--json']).out).imports;
+    expect(result.findings).toEqual([expect.objectContaining({
+      kind: 'missing', routes: ['src/pages/b.tsx'], module: '@prismora/elements/qr-code',
+    })]);
+  });
+  test('doctor follows TS paths and package aliases just like their relative imports', () => {
+    const dir = project('ts-aliases', {
+      'package.json': JSON.stringify({
+        dependencies: { '@prismora/elements': 'workspace:*' },
+        imports: { '#parts/*.js': './src/lib/*.ts', '#ui/*': '@prismora/elements/*' },
+      }),
+      'tsconfig.json': `{
+        // A more specific pattern wins even when declared last.
+        "compilerOptions": {
+          "paths": {
+            "@/*": ["./src/*"],
+            "@/parts/*": ["./unused/*", "./src/lib/*"],
+            "@/parts/start": ["./src/start.ts"],
+            "feature/*/view": ["./src/widgets/*/index.tsx"],
+          },
+        },
+      }`,
+      'src/start.ts': "import '#ui/button';",
+      'src/lib/action.ts': "import '@prismora/elements/list';",
+      'src/lib/more.ts': "import '@prismora/elements/card';",
+      'src/main.ts': "import '@/parts/start';",
+      'src/widgets/info/index.tsx': "import '#parts/more.js'; export const info = <pm-card/>",
+      'src/pages/a.tsx': "import '@/parts/action.js'; export const view = <><pm-list-item/><pm-button/></>",
+      'src/pages/b.tsx': "void import('feature/info/view'); export const view = <pm-button/>",
+    });
+    const audit = () => JSON.parse(cli(dir, ['doctor', '--imports', '--json']).out).imports;
+    const aliases = audit();
+    expect(aliases.findings).toEqual([]);
+    writeFileSync(join(dir, 'src/main.ts'), "import './start';");
+    writeFileSync(join(dir, 'src/start.ts'), "import '@prismora/elements/button';");
+    writeFileSync(join(dir, 'src/widgets/info/index.tsx'), "import '../../lib/more'; export const info = <pm-card/>");
+    writeFileSync(join(dir, 'src/pages/a.tsx'), "import '../lib/action.js'; export const view = <><pm-list-item/><pm-button/></>");
+    writeFileSync(join(dir, 'src/pages/b.tsx'), "void import('../widgets/info'); export const view = <pm-button/>");
+    expect(aliases).toEqual(audit());
+  });
+  test('doctor retains deferred edges through inherited aliases and does not count type imports', () => {
+    const dir = project('config-aliases', {
+      'package.json': pkg({ '@prismora/elements': 'workspace:*' }),
+      'tsconfig.json': '{"extends":"./config/common"}',
+      'config/common.json': '{"compilerOptions":{"baseUrl":"../src","paths":{"widgets/*":["widgets/*"]}}}',
+      'src/main.ts': "import '@prismora/elements/card';",
+      'src/widgets/item/index.tsx': 'export const item = <pm-card/>',
+      'src/widgets/list.ts': "import '@prismora/elements/list';",
+      'src/pages/a.tsx': "import type { List } from 'widgets/list'; void import('widgets/item'); export const a = <pm-list/>",
+    });
+    const { findings } = JSON.parse(cli(dir, ['doctor', '--imports', '--json']).out).imports;
+    expect(findings).toHaveLength(2);
+    expect(findings).toContainEqual(expect.objectContaining({ kind: 'missing', tags: ['pm-list'] }));
+    expect(findings).toContainEqual(expect.objectContaining({ kind: 'shared', deferredBy: ['src/pages/a.tsx'] }));
+  });
+  test('doctor keeps missing, blocked and cyclic paths uncertain without executing a config', () => {
+    const dir = project('uncertain-paths', {
+      'package.json': pkg({ '@prismora/elements': 'workspace:*' }),
+      'jsconfig.json': '{"extends":"./jsconfig.json","compilerOptions":{"paths":{"ui/*":["./src/*"],"external":["../outside"]}}}',
+      'src/pages/a.tsx': "import 'ui/missing'; export const a = <pm-card/>",
+      'src/pages/b.tsx': "import 'external'; export const b = <pm-list/>",
+    });
+    const { findings } = JSON.parse(cli(dir, ['doctor', '--imports', '--json']).out).imports;
+    expect(findings).toHaveLength(4);
+    for (const finding of findings) expect(finding.kind).toBe('uncertain');
+  });
+  test('an eager graph path wins over a deferred path, and an unsupported alias stays uncertain', () => {
+    const dir = project('eager-and-lazy', {
+      'package.json': JSON.stringify({
+        dependencies: { '@prismora/elements': 'workspace:*' },
+        imports: { '#lib/*': './src/lib/*', '#lib/qr': { browser: './src/lib/qr.ts' } },
+      }),
+      'src/main.tsx': "import '@prismora/elements/button'; void import('./lib/action');",
+      'src/lib/action.tsx': 'export const action = <pm-button/>',
+      'src/pages/a.tsx': "import '#lib/action';",
+      'src/pages/b.tsx': "import '#lib/action'; import '#lib/qr'; export const markup = <pm-qr-code/>",
+    });
+    const result = JSON.parse(cli(dir, ['doctor', '--imports', '--json']).out).imports;
+    expect(result.findings).toHaveLength(2);
+    expect(result.findings).toContainEqual(expect.objectContaining({ kind: 'uncertain', tags: ['pm-qr-code'] }));
+    expect(result.findings).toContainEqual(expect.objectContaining({ kind: 'uncertain', file: 'src/pages/b.tsx' }));
   });
   test('template scripts register multi-tag modules, comments and script strings stay out of markup', () => {
     const dir = project('component-template', {

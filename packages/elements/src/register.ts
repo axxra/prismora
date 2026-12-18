@@ -16,8 +16,10 @@ export function defineElement(tag: string, ctor: CustomElementConstructor | type
  * an element's sheets do not repeat it (in a shadow root the foundation sets it).
  */
 export function adoptDocumentStyles(styles: CSSResult[]): void {
-  if (typeof document === 'undefined' || !('adoptedStyleSheets' in Document.prototype)) return;
-  const sheets = [layersCss, ...styles].map((s) => s.styleSheet).filter((s): s is CSSStyleSheet => !!s);
-  const missing = sheets.filter((s) => !document.adoptedStyleSheets.includes(s));
-  if (missing.length) document.adoptedStyleSheets = [...document.adoptedStyleSheets, ...missing];
+  const sheets = globalThis.document?.adoptedStyleSheets;
+  if (!sheets) return;
+  for (const style of [layersCss, ...styles]) {
+    const sheet = style.styleSheet;
+    if (sheet && !sheets.includes(sheet)) sheets.push(sheet);
+  }
 }

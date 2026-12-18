@@ -3,23 +3,19 @@
  * Shared by the docs site, llms.txt, the MCP server and the CLI so every surface shows the same examples.
  */
 
-import { COMPONENTS, type ApiAttributeType } from './manifest';
+import { ATTR_TYPES, MODULES, PROPERTY_NAMES } from './catalog-data';
 import { STROKE_NAMES, iconExportName } from './icon-names';
 import { indent } from './indent';
 import { SITE_URL } from './version';
 import { camelCase, componentName, kebabCase } from './utils/names';
 
-const ATTR_TYPES = new Map<string, ApiAttributeType>();
-const PROPS = new Map<string, string>();
-const MODULES = new Map<string, string>();
-for (const c of COMPONENTS) {
-  MODULES.set(c.tag, c.module);
-  for (const a of c.attributes) { ATTR_TYPES.set(`${c.tag}|${a.name}`, a.type); PROPS.set(`${c.tag}|${a.name}`, a.property); }
-}
+const ownValue = <T>(table: Record<string, T> | undefined, key: string): T | undefined =>
+  table && Object.hasOwn(table, key) ? table[key] : undefined;
+
 /** Import specifier that registers a tag, e.g. pm-tab → "@prismora/elements/tabs". */
-export const moduleFor = (tag: string) => MODULES.get(tag);
+export const moduleFor = (tag: string) => ownValue(MODULES, tag);
 /** Declared type of an attribute on a Prismora element (undefined for unknown/native attributes). */
-export const attrType = (tag: string, attr: string) => ATTR_TYPES.get(`${tag}|${attr}`);
+export const attrType = (tag: string, attr: string) => ownValue(ownValue(ATTR_TYPES, tag), attr);
 
 /** `import { A, B } from '<pkg>';` and a line break, or nothing when the snippet uses no wrapper. */
 const importLine = (names: string, pkg: string, by = '') => (names ? `${by}import { ${names} } from '${pkg}';\n` : '');
@@ -967,7 +963,7 @@ export const iconExport = iconExportName;
  * The wrapper's prop for an attribute: the element's property (`icon-start` → `iconStart`). `data-*` and `aria-*`
  * stay attributes (React and Svelte pass them through unchanged); an attribute the manifest does not list is camel-cased.
  */
-const propName = (k: string, tag: string) => (/^(data|aria)-/.test(k) ? k : PROPS.get(`${tag}|${k}`) ?? camelCase(k));
+const propName = (k: string, tag: string) => (/^(data|aria)-/.test(k) ? k : ownValue(PROPERTY_NAMES, `${tag}|${k}`) ?? camelCase(k));
 /** A JSON object or array (data-table columns, rows…), not text that merely starts with a brace ("{count} new"). */
 const isJson = (v: string) => { if (!/^\s*[[{]/.test(v)) return false; try { return typeof JSON.parse(v) === 'object'; } catch { return false; } };
 /** Svelte reads {…} inside quoted attributes as an expression: pass such text as a string literal. */
