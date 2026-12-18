@@ -42,7 +42,7 @@ has the old and new import of each.
 | `@prismora/elements/highlight` | `highlight()`: the syntax highlighter of `<pm-code-block>`, on the server or in the browser |
 | `@prismora/elements/qr` | `qrMatrix()`, `qrPath()`: the QR code encoder of `<pm-qr-code>` |
 | `@prismora/elements/ai` | AI answers drawn as components ([AI responses](https://www.prismora.design/docs/ai-responses)) |
-| `@prismora/elements/catalog` | Each element's demo markup, and `snippet()`, which turns HTML into each framework's code |
+| `@prismora/elements/catalog` | Each element's demo markup, and `snippet()`, which turns HTML into each framework's code. Uses compact registration and attribute tables. Import the manifest if you need full descriptions or events. |
 | `@prismora/elements/patterns` | The page templates (`PATTERNS`); `@prismora/elements/patterns/sources` has their data and behaviour files as text |
 | `@prismora/elements/manifest` | The element API (attributes, events, slots, parts) as typed data; `@prismora/elements/components.json` is the same as JSON |
 | `@prismora/elements/custom-elements.json` | The standard Custom Elements Manifest, for editors and Storybook |

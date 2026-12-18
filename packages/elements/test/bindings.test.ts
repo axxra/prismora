@@ -4,7 +4,7 @@
  * template's behaviour module into the framework's mount hook.
  */
 import { describe, expect, test } from 'bun:test';
-import { FRAMEWORKS, expand, pascalName, snippet } from '../src/catalog';
+import { FRAMEWORKS, attrType, expand, moduleFor, pascalName, snippet } from '../src/catalog';
 import { COMPONENTS } from '../src/manifest';
 import { PATTERNS } from '../src/patterns';
 import { PATTERN_SOURCES } from '../src/patterns/sources';
@@ -12,6 +12,23 @@ import { build, importable, rewriteImports } from '../../../tools/build-patterns
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { eventProp } from '../src/utils/names';
+
+test('catalog lookups match every manifest entry and ignore inherited names', () => {
+  for (const component of COMPONENTS) {
+    expect(moduleFor(component.tag)).toBe(component.module);
+    for (const attr of component.attributes) expect(attrType(component.tag, attr.name)).toBe(attr.type);
+  }
+  expect(moduleFor('constructor')).toBeUndefined();
+  expect(attrType('__proto__', 'size')).toBeUndefined();
+  expect(attrType('pm-button', 'toString')).toBeUndefined();
+});
+
+test('the browser catalog leaves the full API manifest on the server', async () => {
+  const build = await Bun.build({ entrypoints: [join(import.meta.dir, '../src/catalog.ts')], metafile: true });
+  const inputs = Object.keys(build.metafile?.inputs ?? {});
+  expect(inputs.some((path) => path.endsWith('catalog.ts'))).toBe(true);
+  expect(inputs.some((path) => path.endsWith('components.json'))).toBe(false);
+});
 
 const source = `<main class="pm-app-content" data-state="ready">
   <h1 class="pm-page-title">Orders for {{user.name}}</h1>

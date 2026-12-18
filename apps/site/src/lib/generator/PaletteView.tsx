@@ -2,12 +2,12 @@ import './PaletteView.css'
 import { computed } from 'fyrqo'
 import { each } from '#lib/reactive.ts'
 import { toHex, ROLES, type Role } from '@prismora/elements/color'
-import { resolveThemes, type ThemeConfig } from '@prismora/elements/theme'
+import type { ResolvedTheme } from '@prismora/elements/theme'
 
-export function PaletteView(props: { config: ThemeConfig; mode: 'light' | 'dark'; theme?: string; onpin?: (key: string, hex: string) => void }) {
+export function PaletteView(props: { palettes: readonly ResolvedTheme[]; mode: 'light' | 'dark'; theme?: string; onpin?: (key: string, hex: string) => void }) {
   'use island';
   const palette = computed(() => {
-      const all = resolveThemes(props.config);
+      const all = props.palettes;
       return (all.find((t) => t.name === (props.theme ?? 'default')) ?? all[0]!)[props.mode];
     });
     /** Copies a step's hex and says so in Prismora's toast (a swatch has no room for a label of its own). */

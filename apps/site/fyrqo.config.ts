@@ -41,11 +41,11 @@ export default defineConfig({
   // Each page links its own sheet under the same strict style-src policy as the shared sheet.
   css: { split: true },
   inlineCssLimit: 0,
-  // 0.12.9 measured ~822 KiB Brotli across the complete JS graph, including all examples,
+  // 0.12.9 measured ~776 KiB Brotli across the complete JS graph, including all examples,
   // on-demand icon groups and controls. The previous ceiling was 1047 KiB.
   // CSS covers the largest shared + page pair. The linked library and theme stylesheets
   // count separately in browser transfer measurements.
-  budgets: { clientJs: 828, css: 11 },
+  budgets: { clientJs: 782, css: 11 },
   app: {
     lang: 'en',
     head: [

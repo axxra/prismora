@@ -1252,6 +1252,24 @@ describe('site', () => {
     } finally { await fullPhone.close(); }
   });
 
+  test('generator: the preview follows its page heading and ships only the component choices', async () => {
+    const { page, errors, close } = await open('/generator', true);
+    try {
+      const headings = await page.locator('.gen h1, .gen .ex-show :is(h2,h3,h4)').evaluateAll((items) =>
+        items.filter((el) => el.getBoundingClientRect().height).map((el) => el.localName));
+      expect(headings.slice(0, 2)).toEqual(['h1', 'h2']);
+      expect(await page.locator('#cd-button-variant option').count()).toBeGreaterThan(1);
+      // The manifest alone was over 400 KiB decoded. The initial scripts also include all preview examples.
+      const scripts = await page.evaluate(() => performance.getEntriesByType('resource')
+        .filter((e): e is PerformanceResourceTiming => e instanceof PerformanceResourceTiming && e.name.endsWith('.js'))
+        .reduce((sum, e) => sum + e.decodedBodySize, 0));
+      expect(scripts).toBeLessThan(600 * 1024);
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await seedField(page).waitFor({ state: 'visible' });
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
   test('phone: the generator\'s settings sheet is closed until asked for, and nothing is drawn over the page', async () => {
     const { page, errors, close } = await open('/generator', true);
     try {
@@ -1259,7 +1277,9 @@ describe('site', () => {
       await page.waitForFunction(() => document.getElementById('gen-controls')?.localName === 'pm-drawer');
       const shown = () => page.evaluate(() => { const d = (document.getElementById('gen-controls') as HTMLElement & { open?: boolean }); return [!!d.open, getComputedStyle(d.shadowRoot?.querySelector('dialog') ?? d).display]; });
       expect(await shown()).toEqual([false, 'none']);
+      expect(await page.locator('#gen-settings pm-color-picker:defined').count()).toBe(0);
       await tap(page.locator('pm-fab.gen-open'));
+      await page.locator('#gen-settings pm-color-picker:defined').first().waitFor({ state: 'visible' });
       await page.waitForFunction(() => (document.getElementById('gen-controls') as HTMLElement & { open?: boolean }).open === true);
       await tap(page.getByRole('button', { name: 'Done' }));
       await page.waitForFunction(() => getComputedStyle(document.getElementById('gen-controls')!.shadowRoot!.querySelector('dialog')!).display === 'none');
@@ -1414,12 +1434,21 @@ describe('theme generator', () => {
     const { page, errors, close } = await open('/generator');
     try {
       const before = await accentBg(page);
+      const swatches = () => page.locator('.pal button[aria-label^="accent-9 "]').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
+      const colors = await swatches();
+      expect(colors).toHaveLength(2);
       const address = await page.evaluate(() => location.href);
       // Prismora's colour picker applies a typed colour on Enter (or when the field is left).
       await seedField(page).fill('#0ea5e9');
       await seedField(page).press('Enter');
       // The theme is applied in a view transition, and the address follows the theme.
       await eventually(async () => expect(await accentBg(page)).not.toBe(before));
+      await eventually(async () => {
+        const next = await swatches();
+        expect(next).toHaveLength(2);
+        expect(next[0]).not.toBe(colors[0]);
+        expect(next[1]).not.toBe(colors[1]);
+      });
       const url = await until(() => page.evaluate(() => location.href), (href) => href !== address && href.includes('#t=1.'));
       expect(url).not.toBe(address);
       expect(url).toContain('#t=1.');

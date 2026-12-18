@@ -92,6 +92,7 @@ export const AGGREGATORS: Record<string, string> = {
  * this list that names a tag (`<pm-drawer>` in the site's header) loads that element on the pages it is part of.
  */
 export const NAMES_ARE_DATA: Record<string, string> = {
+  'packages/elements/src/catalog-data.ts': 'registration and attribute lookup tables generated from the manifest',
   'packages/elements/src/catalog.ts': 'the demos of every element; a group covers its own demo\'s tags',
   'packages/elements/src/patterns/': 'the templates; component pages do not show them',
   'packages/elements/components.json': 'the manifest',

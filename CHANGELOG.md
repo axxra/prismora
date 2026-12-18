@@ -6,6 +6,8 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 ## 0.12.9 (2026-12-18)
 
 ### Fixed
+- The browser catalog and framework snippet generator use compact lookup tables. Tools can still import the complete API manifest explicitly.
+- The theme generator sends only the choices for its editable defaults. It shares the two palettes with the contrast report, loads phone colour pickers when the settings open and gives preview headings their correct level.
 - Document styles are installed once even when the same sheet is supplied twice in one call.
 - Marquees and typewriters suspend in hidden tabs. Marquees also pause offscreen and carousel autoplay releases its timer. These components respect the nearest motion preference, including after slot reassignment, and keep the user's pause.
 - A named theme with its own surface now keeps it inside a different surface when the generated theme follows the default stylesheet. A surface set directly on the element still wins.
