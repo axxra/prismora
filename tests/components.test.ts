@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Browser, type Page } from 'playwright-core';
+import type { PmDataTable } from '@prismora/elements/data-table';
 import { arrived, clipboardText, copyText, eventually, launch, serve, until, updated } from './serve';
 
 setDefaultTimeout(20_000);
@@ -706,6 +707,33 @@ describe('components', () => {
       expect(await prop<{ key: string; direction: string }[]>('dt2', 'sorts')).toEqual([{ key: 'owner', direction: 'asc' }, { key: 'amount', direction: 'desc' }]);
       expect(await ids()).toEqual(['INV-1', 'INV-3', 'INV-2', 'INV-4']);
       await set(`t.sorts = [];`);
+    });
+
+    test('restored column order ignores duplicates and retired keys, keeps pins and includes new columns', async () => {
+      const restored = await page.evaluate(async () => {
+        const table = document.querySelector<PmDataTable>('#dt2');
+        if (!table) throw new Error('Missing invoice table');
+        const keys = () => table.visibleColumns.map((c) => c.key);
+        try {
+          table.state = { order: ['owner', 'retired', 'owner', 'customer'], hidden: ['extra'] };
+          await table.updateComplete;
+          const initial = keys();
+          const options = table.shadowRoot?.querySelectorAll('#col-picker input').length;
+          table.moveColumn('owner', 'retired');
+          table.moveColumn('region', 'customer');
+          const moved = keys();
+          table.state = { hidden: table.columns.map((c) => c.key).filter((k) => k !== 'owner') };
+          await table.updateComplete;
+          const last = table.shadowRoot?.querySelectorAll('#col-picker input:checked:disabled').length;
+          return { initial, options, moved, last };
+        } finally { table.resetColumns(); }
+      });
+      expect(restored).toEqual({
+        initial: ['id', 'owner', 'customer', 'region', 'note', 'amount'],
+        options: 7,
+        moved: ['id', 'owner', 'region', 'customer', 'note', 'amount'],
+        last: 1,
+      });
     });
 
     test('column menu hides and pins; picker resets; keyboard resize changes width', async () => {

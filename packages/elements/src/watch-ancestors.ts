@@ -7,25 +7,19 @@ export function watchAncestors(el: Element, visit: (node: Element) => void, clea
     slots = undefined;
   };
   const connect = () => {
-    for (let node: Element | null = el; node;) {
+    for (let next: Element | null = el; next;) {
+      const node: Element = next;
       visit(node);
-      // Reassignment can change the CSS inheritance path without disconnecting
-      // the element. When the slot is still being drawn, watch the shadow root.
-      const child: Element = node;
-      const slot: HTMLSlotElement | null = child.assignedSlot;
-      const target = slot ?? child.parentElement?.shadowRoot;
-      if (target) {
-        const changed = () => {
-          if (slot === child.assignedSlot) return;
-          stop();
-          connect();
-          update();
-        };
-        slots ??= new AbortController();
-        target.addEventListener('slotchange', changed, { signal: slots.signal });
-      }
-      const parent: ParentNode | null = node.parentNode;
-      node = slot ?? (parent instanceof ShadowRoot ? parent.host : node.parentElement);
+      // A slot can change without a disconnect. Watch the shadow root until assignment.
+      const slot = node.assignedSlot;
+      (slot ?? node.parentElement?.shadowRoot)?.addEventListener('slotchange', () => {
+        if (slot === node.assignedSlot) return;
+        stop();
+        connect();
+        update();
+      }, { signal: (slots ??= new AbortController()).signal });
+      const parent = node.parentNode;
+      next = slot ?? (parent instanceof ShadowRoot ? parent.host : node.parentElement);
     }
   };
   connect();

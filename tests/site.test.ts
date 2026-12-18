@@ -1181,6 +1181,13 @@ describe('site', () => {
       const heights = await page.evaluate(() => [...document.querySelectorAll('#gen-settings pm-color-picker.color-field')].map((p) => Math.round(p.getBoundingClientRect().height - p.shadowRoot!.querySelector('.pm-field')!.getBoundingClientRect().height)));
       expect(heights.length).toBeGreaterThan(0);
       expect(heights.every((h) => Math.abs(h) <= 1)).toBe(true);
+
+      // Going from two previews to one should keep the light pane, including input the reader entered.
+      const name = page.locator('.pane[data-mode="light"] pm-input[label="Full name"] input');
+      await name.fill('Test name');
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForFunction(() => document.querySelectorAll('.gen-scope > .pane').length === 1);
+      expect(await name.inputValue()).toBe('Test name');
       expect(errors).toEqual([]);
     } finally { await close(); }
   });
@@ -2302,10 +2309,15 @@ describe('docs navigation', () => {
     const tablet = await docs(`/docs/changelog#${early!.areas.at(-1)}`, { viewport: { width: 1024, height: 700 } });
     try {
       await shows(tablet.page, early!.id);
+      // A late layout change used to move Firefox back to the previous section after a correct first paint.
+      await tablet.page.evaluate(() => document.fonts.ready);
+      await frames(tablet.page);
       await tablet.page.waitForFunction((id) => document.querySelector('#doc-menu a[aria-current="location"]')?.getAttribute('href') === `#${id}`, early!.areas.at(-1)!);
       await frames(tablet.page);
       expect(await rowInView(tablet.page, 'a[aria-current="location"]'), 'an area of an early release, from its address').toBe(true);
-      const before = (await reading(tablet.page)).y;
+      const initial = await reading(tablet.page);
+      belowHeader(initial, 'the area from the address');
+      const before = initial.y;
       // Another area of another release, chosen from the address: its row comes into view, the page goes to the area and nowhere else.
       await forgetScrolls(tablet.page);
       await tablet.page.evaluate((id) => { location.hash = id; }, middle!.areas.at(-1)!);

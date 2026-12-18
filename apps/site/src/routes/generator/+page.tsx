@@ -1,5 +1,5 @@
 import './GeneratorPage.css'
-import { computed, onCleanup as onDestroy } from 'fyrqo'
+import { computed, For, onCleanup as onDestroy } from 'fyrqo'
 import { attach, each, snapshot, state, watch, onMount, bindTo } from '#lib/reactive.ts'
 import { Segmented } from '#lib/components/Segmented.tsx'
 import { extractColors, toHex, type Harmony } from '@prismora/elements/color'
@@ -109,7 +109,6 @@ export default function GeneratorPage(props: { data: ReturnType<typeof loader> }
     });
     const themeNames = computed(() => ['default', ...Object.keys(snap.value.themes ?? {})]);
     const current = computed(() => EXAMPLES.find((e) => e.id === example.value)!);
-    const previewKey = computed(() => `${example.value}|${previewTheme.value}|${JSON.stringify(snap.value.components ?? {})}`);
 
     const past = state<PastTheme[]>([]);
     /** What Randomize changes: everything, or one part, the rest kept. */
@@ -439,8 +438,9 @@ Apply to{' '}
 <span class="pm-spacer"></span>{' '}
 <pm-select class="pick" label="Vision" hide-label size="sm" title="Vision" value={vision.value} onPm-change={(e: CustomEvent<{ value: string }>) => (vision.value = e.detail.value as typeof vision.value)}><option value="none">Typical vision</option><option value="protanopia">Protanopia</option><option value="deuteranopia">Deuteranopia</option>
 <option value="tritanopia">Tritanopia</option><option value="achromatopsia">Achromatopsia</option></pm-select></div>
-<div class={`gen-scope panes${view.value === 'split' ? ' split' : ''}`.trim()} style={vision.value === 'none' ? '' : `filter: url(#cvd-${vision.value})`}>{each(view.value === 'split' ? ['light', 'dark'] : [view.value], (mode) => (<><div class="pane" data-mode={mode} data-theme={previewTheme.value === 'default' ? undefined : previewTheme.value}><span class="pm-eyebrow pane-label">{mode}{previewTheme.value !== 'default' ? ` · ${previewTheme.value}` : ''}</span>{' '}
-{() => { const Screen = current.value.component; return <Screen uid={`g${mode}`} /> }}</div></>))}</div>
+<div class={`gen-scope panes${view.value === 'split' ? ' split' : ''}`.trim()} style={vision.value === 'none' ? '' : `filter: url(#cvd-${vision.value})`}>
+<For each={view.value === 'split' ? ['light', 'dark'] : [view.value]}>{(mode) => (<div class="pane" data-mode={mode} data-theme={previewTheme.value === 'default' ? undefined : previewTheme.value}><span class="pm-eyebrow pane-label">{mode}{previewTheme.value !== 'default' ? ` · ${previewTheme.value}` : ''}</span>{' '}
+{() => { const Screen = current.value.component; return <Screen uid={`g${mode}`} /> }}</div>)}</For></div>
 <div class="below"><section class="pm-stack" style="--pm-gap: var(--pm-space-3)"><h2 class="pm-section-title">Palette</h2>
 <div class="pals"><PaletteView palettes={palettes.value} mode="light" theme={previewTheme.value} onpin={(k, hex) => addPin(k, hex)} />
 <PaletteView palettes={palettes.value} mode="dark" theme={previewTheme.value} onpin={(k, hex) => addPin(k, hex)} /></div></section>

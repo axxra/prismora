@@ -6,6 +6,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 ## 0.12.9 (2026-12-18)
 
 ### Fixed
+- The data table restores each column once when a saved order contains duplicate or obsolete keys. Moving a column to a missing target leaves the order unchanged. The picker reuses the table's ordered and visible columns.
+- Script preloads and unrelated head updates no longer trigger theme reads on every mounted component. Adding, editing or removing a stylesheet still updates defaults.
+- The generator keeps the visible preview and its form values when a smaller window takes it from two panes to one.
+- Opening a changelog section by its link keeps the section and the docs menu aligned as the page finishes loading in Firefox.
 - The browser catalog and framework snippet generator use compact lookup tables. Tools can still import the complete API manifest explicitly.
 - The theme generator sends only the choices for its editable defaults. It shares the two palettes with the contrast report, loads phone colour pickers when the settings open and gives preview headings their correct level.
 - Document styles are installed once even when the same sheet is supplied twice in one call.

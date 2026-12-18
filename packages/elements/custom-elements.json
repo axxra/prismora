@@ -28314,6 +28314,19 @@
             },
             {
               "kind": "method",
+              "name": "#column",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "key",
+                  "type": {
+                    "text": "string | undefined"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
               "name": "#pinOf",
               "privacy": "private",
               "parameters": [
@@ -28327,7 +28340,7 @@
             },
             {
               "kind": "method",
-              "name": "#hidden",
+              "name": "#visible",
               "privacy": "private",
               "parameters": [
                 {
@@ -28346,6 +28359,19 @@
               },
               "description": "Visible columns in display order (start-pinned, then free, then end-pinned).",
               "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#display",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "columns",
+                  "type": {
+                    "text": "DataTableColumn<R>[]"
+                  }
+                }
+              ]
             },
             {
               "kind": "method",
@@ -28599,7 +28625,7 @@
             },
             {
               "kind": "method",
-              "name": "#fullOrder",
+              "name": "#orderedColumns",
               "privacy": "private"
             },
             {
@@ -29190,12 +29216,34 @@
             {
               "kind": "method",
               "name": "#menu",
-              "privacy": "private"
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "vis",
+                  "type": {
+                    "text": "DataTableColumn<R>[]"
+                  }
+                }
+              ]
             },
             {
               "kind": "method",
               "name": "#picker",
-              "privacy": "private"
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "columns",
+                  "type": {
+                    "text": "DataTableColumn<R>[]"
+                  }
+                },
+                {
+                  "name": "visible",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ]
             },
             {
               "kind": "method",

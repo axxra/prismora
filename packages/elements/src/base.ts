@@ -78,31 +78,31 @@ const connecting = new Set<Refresh>();
 // Lit draws siblings one after another. Resolve their inherited defaults together,
 // before reflection or shadow DOM writes invalidate the next computed style.
 function flushTheme(group?: Set<Refresh>) {
-  if (!group?.size) return;
-  const writes = Array.from(group, (read) => read());
-  for (const apply of writes) apply?.();
+  if (group?.size) Array.from(group, (read) => read()).forEach((apply) => apply?.());
 }
 
 const scopes = new WeakMap<Node, Set<Refresh>>();
 const observers = new WeakMap<Document, MutationObserver>();
+const isSheet = (node: EventTarget | null) => node instanceof Element && node.matches('style,link[rel~=stylesheet i]');
 
 function watchTheme(el: Element, refresh: Refresh) {
   const doc = el.ownerDocument;
   let observer = observers.get(doc);
   if (!observer) {
-    const all = () => scopes.get(doc.documentElement);
+    const refreshAll = () => flushTheme(scopes.get(doc.documentElement));
     observer = new MutationObserver((records) => {
       const pending = new Set<Refresh>();
       for (const r of records) {
-        const group = r.type === 'attributes' ? scopes.get(r.target) : all();
-        group?.forEach((fn) => pending.add(fn));
+        if (r.type === 'attributes') scopes.get(r.target)?.forEach((fn) => pending.add(fn));
+        // A script preload in the head must not read every mounted component's computed style.
+        else if ([r.target, r.target.parentNode, ...r.addedNodes, ...r.removedNodes].some(isSheet)) return refreshAll();
       }
       flushTheme(pending);
     });
     observers.set(doc, observer);
     observer.observe(doc.head, { childList: true, subtree: true, characterData: true });
     doc.addEventListener('load', (e) => {
-      if (e.target instanceof HTMLLinkElement && e.target.rel === 'stylesheet') flushTheme(all());
+      if (isSheet(e.target)) refreshAll();
     }, true);
   }
   const groups: Set<Refresh>[] = [];
@@ -112,8 +112,7 @@ function watchTheme(el: Element, refresh: Refresh) {
       scopes.set(node, group = new Set());
       observer.observe(node, { attributeFilter: ['class', 'style', 'data-theme', 'data-mode'] });
     }
-    group.add(refresh);
-    groups.push(group);
+    groups.push(group.add(refresh));
   }, () => {
     for (const group of groups) group.delete(refresh);
     groups.length = 0;
@@ -172,8 +171,8 @@ function initialOf(ctor: typeof PmElement): Record<string, unknown> {
   if (!initial) {
     initial = {};
     try {
-      const fresh = new ctor() as unknown as Record<string, unknown>;
-      for (const key of ctor.elementProperties.keys()) if (typeof key === 'string') initial[key] = fresh[key] ?? undefined;
+      const fresh = new ctor();
+      for (const key of ctor.elementProperties.keys()) if (typeof key === 'string') initial[key] = Reflect.get(fresh, key) ?? undefined;
     } catch { /* cannot be constructed here (not registered): properties go back to undefined */ }
     INITIAL.set(ctor, initial);
   }
@@ -274,7 +273,9 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
   #unwatch: (() => void) | undefined;
   override connectedCallback() {
     super.connectedCallback();
-    if (typeof MutationObserver === 'undefined' || !this.ownerDocument.head || !(this.constructor as typeof PmElement).componentName) return;
+    if (!this.ownerDocument?.head || !(this.constructor as typeof PmElement).componentName) return;
+    this.#defaults = this.ownerDocument.defaultView?.getComputedStyle(this);
+    if (typeof MutationObserver === 'undefined') return;
     this.#unwatch = watchTheme(this, this.#refresh);
     if (this.hasUpdated) this.#refresh()?.();
     else connecting.add(this.#refresh);
@@ -284,6 +285,7 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
     connecting.delete(this.#refresh);
     this.#unwatch?.();
     this.#unwatch = undefined;
+    this.#defaults = undefined;
     super.disconnectedCallback();
   }
 
@@ -303,19 +305,16 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
   /** @ignore */
   #refresh = (changed?: ReadonlyMap<PropertyKey, unknown>): VoidFunction | undefined => {
     const ctor = this.constructor as typeof PmElement;
-    let style: CSSStyleDeclaration | undefined;
     let patch: [string, string | undefined][] | undefined;
     for (const key of [...CONTEXT_ATTRS, ...ctor.themed]) {
       if (changed && !changed.has(key)) continue;
       const own: unknown = Reflect.get(this, key);
       const attr = 'data-' + key;
-      let next: string | undefined;
-      if (own != null && own !== '') next = String(own);
-      else if ((style ??= this.#themeStyle())) next = this.defaultFor(key, style);
+      const next = own != null && own !== '' ? String(own) : this.defaultFor(key, this.#defaults);
       if (this.getAttribute(attr) === (next ?? null)) continue;
       if (next || this.hasUpdated || ctor.themed.includes(key)) (patch ??= []).push([attr, next]);
     }
-    if (!patch) return undefined;
+    if (!patch) return;
     return () => {
       for (const [attr, next] of patch) {
         if (next) this.setAttribute(attr, next);
@@ -330,16 +329,14 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
     return this.getAttribute(`data-${prop}`) ?? undefined;
   }
 
+  // The declaration stays live. Reuse it until disconnect, when the next document may be different.
   /** @ignore */
-  #themeStyle(): CSSStyleDeclaration | undefined {
-    return (this.constructor as typeof PmElement).componentName && this.isConnected && typeof getComputedStyle !== 'undefined'
-      ? getComputedStyle(this) : undefined;
-  }
+  #defaults: CSSStyleDeclaration | undefined;
 
   /** Read a theme-level default, e.g. `defaultFor('variant')` → `--pm-default-button-variant`. */
   protected defaultFor(prop: string, style?: CSSStyleDeclaration): string | undefined {
     const name = (this.constructor as typeof PmElement).componentName;
-    return (style ?? this.#themeStyle())?.getPropertyValue(`--pm-default-${name}-${prop}`).trim() || undefined;
+    return (style ?? this.#defaults)?.getPropertyValue(`--pm-default-${name}-${prop}`).trim() || undefined;
   }
 
   /** An update is being worked out: asking for it from inside one would start it again. */

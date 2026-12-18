@@ -564,6 +564,54 @@ test('mounted controls follow stylesheet changes and keep explicit variants', as
   }
 });
 
+test('head preloads and unrelated themes leave mounted defaults alone while stylesheet edits still update them', async () => {
+  const result = await page.evaluate(async () => {
+    const button = document.createElement('pm-button');
+    const other = document.createElement('div');
+    const preload = document.createElement('link');
+    preload.rel = 'modulepreload';
+    const style = document.createElement('style');
+    const rule = document.createTextNode('pm-button { --pm-default-button-variant: ghost }');
+    style.append(rule);
+    const original = CSSStyleDeclaration.prototype.getPropertyValue;
+    let reads = 0;
+    try {
+      document.body.append(button, other);
+      await new Promise(requestAnimationFrame);
+      const variant = () => button.getAttribute('data-variant');
+      const before = variant();
+      CSSStyleDeclaration.prototype.getPropertyValue = function (property) {
+        if (property === '--pm-default-button-variant') reads++;
+        return original.call(this, property);
+      };
+      document.head.append(preload);
+      await Promise.resolve();
+      preload.remove();
+      await Promise.resolve();
+      const preloads = reads;
+      other.setAttribute('data-theme', 'preview');
+      await new Promise(requestAnimationFrame);
+      const unrelated = reads - preloads;
+      document.head.append(style);
+      await Promise.resolve();
+      const added = variant();
+      rule.data = 'pm-button { --pm-default-button-variant: link }';
+      await Promise.resolve();
+      const edited = variant();
+      style.remove();
+      await Promise.resolve();
+      return { preloads, unrelated, added, edited, restored: variant() === before };
+    } finally {
+      CSSStyleDeclaration.prototype.getPropertyValue = original;
+      style.remove();
+      button.remove();
+      other.remove();
+      preload.remove();
+    }
+  });
+  expect(result).toEqual({ preloads: 0, unrelated: 0, added: 'ghost', edited: 'link', restored: true });
+});
+
 test('a mounted component follows scoped class and inline defaults across a shadow host', async () => {
   const sheet = await page.addStyleTag({ content: '.local-theme { --pm-default-button-variant: link }' });
   const parent = page.locator('#local-defaults');
@@ -598,46 +646,22 @@ test('a mounted component follows scoped class and inline defaults across a shad
   }
 });
 
-test('changing a separate theme does not read the styles of unrelated elements', async () => {
-  const reads = await page.evaluate(async () => {
-    const sample = document.createElement('div');
-    const button = document.createElement('pm-button');
-    document.body.append(sample, button);
-    await new Promise(requestAnimationFrame);
-    const original = window.getComputedStyle;
-    let reads = 0;
-    try {
-      window.getComputedStyle = (element, pseudo) => {
-        if (element === button) reads++;
-        return original(element, pseudo);
-      };
-      sample.setAttribute('data-theme', 'preview');
-      await new Promise(requestAnimationFrame);
-      return reads;
-    } finally {
-      window.getComputedStyle = original;
-      sample.remove();
-      button.remove();
-    }
-  });
-  expect(reads).toBe(0);
-});
-
 test('new siblings resolve their defaults together before painting or reflecting values', async () => {
   const rendered = await page.evaluate(async () => {
     const scope = document.createElement('section');
     scope.style.setProperty('--pm-default-button-variant', 'link');
     const controls = Array.from({ length: 12 }, () => scope.appendChild(document.createElement('pm-button')));
-    const original = window.getComputedStyle;
-    const seen = new Set<Element>();
+    // Computed styles are live. Count the property reads, including reads through a reused declaration.
+    const original = CSSStyleDeclaration.prototype.getPropertyValue;
+    const seen = new Set<CSSStyleDeclaration>();
     let interleaved = false;
     try {
-      window.getComputedStyle = (el, pseudo) => {
-        if (el.parentElement === scope && !seen.has(el)) {
-          seen.add(el);
+      CSSStyleDeclaration.prototype.getPropertyValue = function (property) {
+        if (property === '--pm-default-button-variant' && !seen.has(this)) {
+          seen.add(this);
           if (controls.some((button) => button.hasAttribute('data-variant'))) interleaved = true;
         }
-        return original(el, pseudo);
+        return original.call(this, property);
       };
       document.body.append(scope);
       await new Promise(requestAnimationFrame);
@@ -647,7 +671,7 @@ test('new siblings resolve their defaults together before painting or reflecting
         correct: controls.every((el) => el.dataset.variant === 'link'),
       };
     } finally {
-      window.getComputedStyle = original;
+      CSSStyleDeclaration.prototype.getPropertyValue = original;
       scope.remove();
     }
   });
