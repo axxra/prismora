@@ -291,12 +291,12 @@ export class ThemeController {
     };
     type VT = { ready: Promise<void>; finished: Promise<void>; updateCallbackDone: Promise<void> };
     const doc = document as Document & { startViewTransition?: (cb: () => void) => VT };
-    const motionOk = !reducedMotion(this.#root) && motionScale(this.#root) > 0;
     // Only colour changes (mode, theme) are animated; every other preference applies at once, in this call.
     const changes = (k: 'mode' | 'theme') => k in next && next[k] !== this.#state[k];
     const recolour = changes('mode') || changes('theme');
     const kind = (next.transition ?? this.#state.transition ?? (origin ? 'circle' : 'fade')) as ThemeTransition;
-    if (doc.startViewTransition && motionOk && recolour && kind !== 'none' && (THEME_TRANSITIONS as readonly string[]).includes(kind)) {
+    if (recolour && kind !== 'none' && doc.startViewTransition && (THEME_TRANSITIONS as readonly string[]).includes(kind)
+      && !reducedMotion(this.#root) && motionScale(this.#root) > 0) {
       // The whole page changes as one picture: no part of it (a header with its own view-transition-name) moves on
       // its own, and the new picture is taken with the new colours in place. Colour transitions on the page and in
       // shadow roots would otherwise be caught at their first frame, the old text colour on the new background,
@@ -359,17 +359,20 @@ export class ThemeController {
 
   #apply() {
     const { mode, theme } = this.#state;
-    if (mode === 'system') delete this.#root.dataset['mode'];
-    else this.#root.dataset['mode'] = mode;
-    if (theme) this.#root.dataset['theme'] = theme;
-    else delete this.#root.dataset['theme'];
+    // Attribute observers also run for a write of the same value. A slider should touch only its token.
+    const write = (name: string, value: string | null) => {
+      if (this.#root.getAttribute(name) === value) return;
+      if (value === null) this.#root.removeAttribute(name); else this.#root.setAttribute(name, value);
+    };
+    write('data-mode', mode === 'system' ? null : mode);
+    write('data-theme', theme || null);
     for (const [k, attr] of Object.entries(PREFS)) {
       const v = this.#state[k as Pref] || this.#authored.prefs?.[attr];
-      if (v) this.#root.setAttribute(attr, v); else this.#root.removeAttribute(attr);
+      write(attr, v || null);
     }
     // `mobile` is the visitor's when they chose; otherwise what the page was written with, or without.
     const m = this.#state.mobile === 'native' ? '' : this.#state.mobile === 'web' ? 'false' : this.#authored.mobile ?? null;
-    if (m === null) this.#root.removeAttribute('mobile'); else this.#root.setAttribute('mobile', m);
+    write('mobile', m);
     // Style controls: one written here goes back to what the page had inline (a value, or nothing) when it is let
     // go. The others are never touched, so a page's own inline values stay.
     const tune = this.#state.tune ?? {};
@@ -379,7 +382,7 @@ export class ThemeController {
       const value = tune[token];
       if (value !== undefined) {
         if (!(token in was)) was[token] = style.getPropertyValue(token);
-        style.setProperty(token, value);
+        if (style.getPropertyValue(token) !== value) style.setProperty(token, value);
       } else if (token in was) {
         const before = was[token];
         delete was[token];

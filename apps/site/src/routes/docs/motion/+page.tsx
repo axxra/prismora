@@ -45,6 +45,12 @@ export default function MotionPage() {
 <p class="s-motion-page">Add{' '}<code>data-animate</code>{' '}to any element. Entry plays on insertion via{' '}<code>@starting-style</code>, with no JavaScript.</p>
 <div class="site-demo-box pm-stack s-motion-page"><button class="pm-button replay" data-size="sm" onClick={() => key.value++}>Replay</button>{' '}
 <div class="pm-grid presets" data-stagger>{each(presets, (p) => (<><div class="pm-card" data-size="sm" data-animate={p}><code>{p}</code></div></>))}</div></div>
+<h3 id="stable-controls">Keep tap targets in place</h3>
+<p>Apply entry motion to a heading or illustration. Keep buttons and form fields outside the moving element, so a tap started during scrolling lands on the same control. The slide preset respects reduced motion.</p>
+<Code code={`<section>
+  <h2 data-animate="slide-up">Details</h2>
+  <button class="pm-button" type="button">Open details</button>
+</section>`} />
 <h2 class="s-motion-page" id="tokens">Tokens</h2>
 <table class="pm-table s-motion-page"><thead><tr><th>Duration</th><th>ms</th></tr></thead>
 <tbody>{each(Object.entries(durations), ([k, v]) => (<><tr><td><code>--pm-duration-{k}</code></td><td>{v}</td></tr></>))}</tbody></table>

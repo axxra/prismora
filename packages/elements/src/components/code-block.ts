@@ -62,7 +62,7 @@ const VARIANT_EVENT = 'pm-code-variant';
 export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
   static override componentName = 'code-block';
   // A <pre> highlighted elsewhere sits in the block as its own <pre> would (the page's own rules for it still win).
-  static override styles = [...PmElement.styles, codeCss, css`:host { display: block; min-inline-size: 0; } :host([hidden]) { display: none; }
+  static override styles = [...PmElement.styles, codeCss, css`:host { display: block; min-inline-size: 0; }
 ::slotted(pre) { margin: 0; padding: var(--pm-space-4); overflow: auto; tab-size: 2; font-family: var(--pm-font-mono); font-size: var(--pm-font-size-sm); line-height: 1.6; }
 ::slotted(pre:focus-visible) { outline: var(--pm-ring); outline-offset: var(--pm-ring-inset); }
 [data-wrap] ::slotted(pre) { white-space: pre-wrap; overflow-wrap: anywhere; }

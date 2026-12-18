@@ -100,7 +100,7 @@ export interface PmSchedulerEvents {
  */
 export class PmScheduler extends PmElement<PmSchedulerEvents> {
   static override componentName = 'scheduler';
-  static override styles = [...PmElement.styles, buttonCss, schedulerCss, css`:host { display: block; min-inline-size: 0; } :host([hidden]) { display: none; }`];
+  static override styles = [...PmElement.styles, buttonCss, schedulerCss, css`:host { display: block; min-inline-size: 0; }`];
   static override properties: PropertyDeclarations = {
     events: { type: Array }, date: {}, view: { reflect: true }, startHour: { type: Number, attribute: 'start-hour' }, endHour: { type: Number, attribute: 'end-hour' },
     weekStart: { type: Number, attribute: 'week-start' }, label: {}, locale: {}, height: {}, hideWeekends: { type: Boolean, attribute: 'hide-weekends' },

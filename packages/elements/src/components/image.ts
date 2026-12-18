@@ -25,7 +25,7 @@ export interface PmImageEvents {
  */
 export class PmImage extends PmElement<PmImageEvents> {
   static override componentName = 'image';
-  static override styles = [...PmElement.styles, buttonCss, imageCss, css`:host { display: block; min-inline-size: 0; } :host([hidden]) { display: none; }`];
+  static override styles = [...PmElement.styles, buttonCss, imageCss, css`:host { display: block; min-inline-size: 0; }`];
   static override properties: PropertyDeclarations = {
     src: {}, alt: {}, ratio: { reflect: true }, fit: { reflect: true }, loading: {}, srcset: {}, sizes: {}, width: {}, height: {},
     zoomable: { type: Boolean }, _state: { state: true },

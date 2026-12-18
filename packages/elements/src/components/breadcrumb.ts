@@ -57,7 +57,6 @@ export class PmBreadcrumbItem extends PmElement<ItemSignals> {
   static override componentName = 'breadcrumb-item';
   static override styles = [...PmElement.styles, breadcrumbCss, css`
     :host { display: inline-flex; align-items: center; gap: var(--pm-space-1-5); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); }
-    :host([hidden]) { display: none; }
     :host(:not([data-first]))::before { content: var(--pm-breadcrumb-separator, "/"); content: var(--pm-breadcrumb-separator, "/") / ""; color: var(--pm-color-border-strong); }
     .pm-breadcrumb-more + .sep::before { content: var(--pm-breadcrumb-separator, "/"); color: var(--pm-color-border-strong); }
   `];

@@ -31,7 +31,7 @@ export interface PmAiResponseEvents { 'pm-action': UiActionDetail }
  */
 export class PmAiResponse extends PmElement<PmAiResponseEvents> {
   static override componentName = 'ai-response';
-  static override styles = [...PmElement.styles, css`:host { display: block; min-inline-size: 0; } :host([hidden]) { display: none; }`];
+  static override styles = [...PmElement.styles, css`:host { display: block; min-inline-size: 0; }`];
   static override properties: PropertyDeclarations = {
     value: {}, ui: { type: Object }, streaming: { type: Boolean, reflect: true }, images: { reflect: true },
     headingLevel: { type: Number, attribute: 'heading-level' }, allowUrl: { attribute: false },

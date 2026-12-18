@@ -18,7 +18,7 @@ export const numberList = {
  */
 export class PmSparkline extends PmElement {
   static override componentName = 'sparkline';
-  static override styles = [...PmElement.styles, chartCss, css`:host { display: inline-block; vertical-align: middle; } :host([hidden]) { display: none; }`];
+  static override styles = [...PmElement.styles, chartCss, css`:host { display: inline-block; vertical-align: middle; }`];
   static override properties: PropertyDeclarations = { values: { converter: numberList }, type: { reflect: true }, label: {} };
   /** The numbers to plot, in order: `values="3,5,4,8"` or an array property. */
   declare values: number[];

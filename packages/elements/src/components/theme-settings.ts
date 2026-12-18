@@ -47,7 +47,7 @@ const ICONS: Record<Mode, string> = {
 export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
   static override componentName = 'theme-settings';
   static override styles = [...PmElement.styles, transitionSheet, buttonCss, fieldCss, inputCss, segmentedCss, selectCss, sliderCss, css`
-    :host { display: block; } :host([hidden]) { display: none; }
+    :host { display: block; }
     [part='base'] { display: grid; gap: var(--pm-space-4); }
     .pm-segment { position: relative; } .pm-segment input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
     .pm-segment:has(:focus-visible) { outline: var(--pm-ring); outline-offset: var(--pm-ring-offset); }

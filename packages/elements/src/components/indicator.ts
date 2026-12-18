@@ -16,7 +16,7 @@ import indicatorCss from '../styles/indicator';
  */
 export class PmIndicator extends PmElement {
   static override componentName = 'indicator';
-  static override styles = [...PmElement.styles, indicatorCss, css`:host { display: inline-flex; vertical-align: middle; } :host([hidden]) { display: none; }`];
+  static override styles = [...PmElement.styles, indicatorCss, css`:host { display: inline-flex; vertical-align: middle; }`];
   static override properties: PropertyDeclarations = {
     count: { type: Number, reflect: true }, max: { type: Number }, dot: { type: Boolean, reflect: true }, showZero: { type: Boolean, attribute: 'show-zero' },
     placement: { reflect: true }, label: {}, pulse: { type: Boolean, reflect: true }, live: { type: Boolean }, size: { reflect: true },
@@ -46,49 +46,46 @@ export class PmIndicator extends PmElement {
    * element when left off.
    */
   declare overlap?: 'box' | 'icon' | 'circle' | undefined;
-  /** What the wrapped element was found to be. */
-  #found: 'box' | 'icon' | 'circle' = 'box';
-  #target?: HTMLElement | undefined;
-  #announced = '';
+  #target?: Element | undefined;
+  #description = '';
 
   constructor() { super(); this.max = 99; this.dot = false; this.showZero = false; this.pulse = false; this.live = false; }
 
-  get #visible() { return this.dot ? this.count === undefined || this.count > 0 || this.showZero : this.count !== undefined && (this.count > 0 || this.showZero); }
-  get #description() {
-    if (!this.#visible) return '';
-    return countLabel(this.label ?? (this.dot && this.count === undefined ? 'New' : '{count} new'), this.count, this.max);
-  }
-
   /** The element that receives focus: a component's inner control (shadow DOM), or the slotted element itself. */
-  async #describe() {
-    const el = this.querySelector<HTMLElement>(':scope > *');
-    if (!el) return;
-    const found = el.matches('pm-button[icon], .pm-button[data-icon], .pm-app-bar-btn') ? 'icon' : el.matches('pm-avatar:not([shape="square"]), .pm-avatar:not([data-shape="square"])') ? 'circle' : 'box';
-    if (found !== this.#found) { this.#found = found; this.requestUpdate(); }
-    await (el as HTMLElement & { updateComplete?: Promise<unknown> | undefined }).updateComplete;
-    const target = el.shadowRoot?.querySelector<HTMLElement>('button, a[href], input, [tabindex]:not([tabindex="-1"])') ?? el;
-    if (this.#target && this.#target !== target) this.#target.removeAttribute('aria-description');
-    this.#target = target;
-    const d = this.#description;
-    if (d) target.setAttribute('aria-description', d); else target.removeAttribute('aria-description');
-  }
-
-  override disconnectedCallback() { super.disconnectedCallback(); this.#target?.removeAttribute('aria-description'); this.#target = undefined; }
-
-  protected override updated(changed: PropertyValues<this>) {
+  protected override async updated(changed: PropertyValues<this>) {
     super.updated(changed);
-    void this.#describe();
+    const el = this.firstElementChild;
+    if (!el) return this.#describe();
+    // Slot assignment can precede registration. Upgrading the child does not fire slotchange.
+    if (!el.matches(':defined') && el !== this.#target) {
+      const ref = new WeakRef(this);
+      void customElements.whenDefined(el.localName).then(() => ref.deref()?.requestUpdate());
+    }
+    await (el as Element & { updateComplete?: Promise<unknown> | undefined }).updateComplete;
+    if (!this.isConnected || el !== this.firstElementChild) return;
+    this.#describe(el.shadowRoot?.querySelector('button, a[href], input, [tabindex]:not([tabindex="-1"])') ?? el);
   }
+
+  #describe(target?: Element) {
+    if (this.#target && this.#target !== target) this.#target.ariaDescription = null;
+    this.#target = target;
+    if (target) target.ariaDescription = this.#description || null;
+  }
+
+  override disconnectedCallback() { super.disconnectedCallback(); this.#describe(); }
 
   override render() {
+    const el = this.firstElementChild;
+    const corner = this.overlap ?? (el?.matches('pm-button[icon], .pm-button[data-icon], .pm-app-bar-btn') ? 'icon' : el?.matches('pm-avatar:not([shape="square"]), .pm-avatar:not([data-shape="square"])') ? 'circle' : 'box');
     const text = this.dot ? '' : formatCount(this.count, this.max);
-    const desc = this.#description;
-    const announce = this.live && this.hasUpdated && desc !== this.#announced ? desc : '';
-    this.#announced = desc;
-    return html`<span class="pm-indicator" data-placement=${this.placement ?? nothing} data-overlap=${this.overlap ?? this.#found}>
-      <slot @slotchange=${() => void this.#describe()}></slot>
+    const visible = this.count === undefined ? this.dot : this.count > 0 || this.showZero;
+    const desc = visible ? countLabel(this.label ?? (this.count === undefined ? 'New' : '{count} new'), this.count, this.max) : '';
+    const announce = this.live && this.hasUpdated && desc !== this.#description ? desc : '';
+    this.#description = desc;
+    return html`<span class="pm-indicator" data-placement=${this.placement ?? nothing} data-overlap=${corner}>
+      <slot @slotchange=${() => this.requestUpdate()}></slot>
       <span class="pm-indicator-badge" part="badge" aria-hidden="true" data-tone=${this.themedValue('tone') ?? 'danger'} data-size=${this.size ?? nothing}
-        ?data-dot=${this.dot} ?data-pulse=${this.pulse} ?hidden=${!this.#visible}>${text}</span>
+        ?data-dot=${this.dot} ?data-pulse=${this.pulse} ?hidden=${!visible}>${text}</span>
     </span>${this.live ? html`<span class="pm-visually-hidden" role="status">${announce}</span>` : nothing}`;
   }
 }

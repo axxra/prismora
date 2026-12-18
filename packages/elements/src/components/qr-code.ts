@@ -14,7 +14,7 @@ import extrasCss from '../styles/extras';
  */
 export class PmQrCode extends PmElement {
   static override componentName = 'qr-code';
-  static override styles = [...PmElement.styles, extrasCss, css`:host { display: inline-block; } :host([hidden]) { display: none; }`];
+  static override styles = [...PmElement.styles, extrasCss, css`:host { display: inline-block; }`];
   static override properties: PropertyDeclarations = {
     value: {}, label: {}, size: { type: Number }, errorCorrection: { attribute: 'error-correction' }, margin: { type: Number },
   };

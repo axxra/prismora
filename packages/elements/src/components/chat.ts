@@ -24,7 +24,7 @@ export type { MentionCandidate };
  */
 export class PmChat extends PmElement {
   static override componentName = 'chat';
-  static override styles = [...PmElement.styles, buttonCss, chatCss, css`:host { display: block; min-block-size: 0; } :host([hidden]) { display: none; }`];
+  static override styles = [...PmElement.styles, buttonCss, chatCss, css`:host { display: block; min-block-size: 0; }`];
   static override properties: PropertyDeclarations = { label: {}, _away: { state: true } };
   /** Accessible name of the conversation. */
   declare label?: string | undefined;
@@ -73,7 +73,7 @@ export class PmChat extends PmElement {
  */
 export class PmChatMessage extends PmElement {
   static override componentName = 'chat-message';
-  static override styles = [...PmElement.styles, chatCss, css`:host { display: flex; flex-direction: column; } :host([hidden]) { display: none; }`];
+  static override styles = [...PmElement.styles, chatCss, css`:host { display: flex; flex-direction: column; }`];
   static override properties: PropertyDeclarations = {
     from: { reflect: true }, name: {}, time: {}, status: {}, variant: { reflect: true }, streaming: { type: Boolean, reflect: true }, typing: { type: Boolean, reflect: true },
   };
@@ -138,7 +138,7 @@ export interface PmComposerEvents {
 export class PmComposer extends PmElement<PmComposerEvents> {
   static override componentName = 'composer';
   static override shadowRootOptions = { ...PmElement.shadowRootOptions, delegatesFocus: true };
-  static override styles = [...PmElement.styles, transitionSheet, buttonCss, chatCss, listboxCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
+  static override styles = [...PmElement.styles, transitionSheet, buttonCss, chatCss, listboxCss, css`:host { display: block; }`];
   static override properties: PropertyDeclarations = { transition: { reflect: true },
     value: {}, label: {}, placeholder: {}, disabled: { type: Boolean, reflect: true }, busy: { type: Boolean, reflect: true }, maxlength: { type: Number },
     sendLabel: { attribute: 'send-label' }, mentions: { type: Array }, mentionsLabel: { attribute: 'mentions-label' },

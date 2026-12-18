@@ -130,8 +130,7 @@ import { check } from '@prismora/icons';`} />
 <h2>Install once, use everywhere</h2></div>
 <div class="pm-cluster">{each(frameworks, (f) => (<><span class="pm-badge" data-size="lg" data-tone="neutral">{f}</span></>))}</div>
 <p class="pm-muted pm-measure"><code>prismora init</code>{' '}sets up each of them, and each is tested with a fresh app before a release (<a href="/docs/frameworks">framework guide</a>). The same markup in each framework:</p>
-<div class="fw-demo"><FrameworkExample frameworks={props.data.frameworks} code={props.data.code} />
-<div class="site-demo-box fw-live" innerHTML={props.data.code.html} /></div></section>
+<div class="fw-demo"><FrameworkExample frameworks={props.data.frameworks} code={props.data.code} /></div></section>
 <section class="pm-container pm-stack home-section s-root-page"><div class="pm-stack section-head"><span class="pm-eyebrow">Questions</span>
 <h2>Good to know</h2></div>
 <div class="pm-grid faq" data-fit>{each(FAQ, (f) => (<><details class="pm-details"><summary>{f.q}</summary><p class="pm-muted" innerHTML={f.a.replace(/`([^`]+)`/g, '<code>$1</code>')} /></details></>))}</div></section>

@@ -1046,6 +1046,46 @@ describe('components', () => {
     }
   });
 
+  test('hidden wins over the display of every mounted shadow host', async () => {
+    const visible = await page.evaluate(() => {
+      const controls = [...document.querySelectorAll<HTMLElement>('main *')].filter((el) => el.shadowRoot && !el.hidden);
+      if (!controls.length) throw new Error('No shadow hosts mounted');
+      try {
+        for (const el of controls) el.hidden = true;
+        return controls.filter((el) => getComputedStyle(el).display !== 'none').map((el) => el.localName);
+      } finally {
+        for (const el of controls) el.hidden = false;
+      }
+    });
+    expect(visible).toEqual([]);
+  });
+
+  test('indicator follows a late control upgrade and releases a removed control', async () => {
+    const descriptions = await page.evaluate(async () => {
+      const indicator = document.createElement('pm-indicator');
+      const child = document.createElement('late-inbox-button');
+      indicator.count = 3;
+      indicator.append(child);
+      document.body.append(indicator);
+      try {
+        await indicator.updateComplete;
+        await new Promise(requestAnimationFrame);
+        customElements.define(child.localName, class extends HTMLElement {
+          connectedCallback() {
+            this.attachShadow({ mode: 'open' }).append(document.createElement('button'));
+          }
+        });
+        await new Promise(requestAnimationFrame);
+        const button = child.shadowRoot?.querySelector('button');
+        const result = [child.getAttribute('aria-description'), button?.getAttribute('aria-description')];
+        child.remove();
+        await new Promise(requestAnimationFrame);
+        return [...result, button?.getAttribute('aria-description')];
+      } finally { indicator.remove(); }
+    });
+    expect(descriptions).toEqual([null, '3 new', null]);
+  });
+
   test('counts: indicator, tab and nav item badges', async () => {
     const r = await page.evaluate(async () => {
       const wait = (ms: number) => new Promise((res) => setTimeout(res, ms));

@@ -21,7 +21,7 @@ export interface PmTagEvents {
 export class PmTag extends PmElement<PmTagEvents> {
   static override componentName = 'tag';
   static override themed = ['variant'];
-  static override styles = [...PmElement.styles, tagCss, css`:host { display: inline-flex; vertical-align: middle; max-inline-size: 100%; } :host([hidden]) { display: none; }`];
+  static override styles = [...PmElement.styles, tagCss, css`:host { display: inline-flex; vertical-align: middle; max-inline-size: 100%; }`];
   static override properties: PropertyDeclarations = { iconStart: { attribute: 'icon-start', reflect: true },
     variant: { reflect: true },
     size: { reflect: true },

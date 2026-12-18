@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { noFlashScript } from '@prismora/elements/theme';
 import { type Browser, chromium } from 'playwright-core';
 import { checkApp } from './framework-app';
-import { CHROME_PATH } from '../tools/browser';
+import { CHROME_PATH, serve } from '../tools/browser';
 
 const EXAMPLES = join(import.meta.dir, '../examples');
 // Starting Chrome on a busy CI runner can take longer than the 5 s default for hooks.
@@ -47,3 +47,47 @@ describe('framework reference apps', () => {
 
   for (const c of cases) test(c.name, () => checkApp(browser, join(EXAMPLES, c.name, c.out), c.initial), 30000);
 });
+
+test('fyrqo example registers feature controls only on their pages and the dialog only on activation', async () => {
+  const server = serve(join(EXAMPLES, 'fyrqo', 'dist/static'));
+  const base = `http://localhost:${server.port}`;
+  try {
+    for (const direct of [true, false]) {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      const gate = Promise.withResolvers<void>();
+      try {
+        await page.goto(base + (direct ? '/help' : '/'));
+        await page.waitForSelector('#mode:defined');
+        if (direct) {
+          expect(await page.evaluate(() => !!customElements.get('pm-switch'))).toBe(false);
+        } else {
+          await page.waitForSelector('pm-switch:defined');
+          await page.getByRole('link', { name: 'Help' }).click();
+          await page.waitForURL('**/help');
+          expect(await page.evaluate(() => !!customElements.get('pm-switch'))).toBe(true);
+        }
+        const button = page.getByRole('button', { name: 'Open help' });
+        await button.waitFor();
+        expect(await button.evaluate((el) => !!el.closest('[data-animate]'))).toBe(false);
+        await button.focus();
+        expect(await page.evaluate(() => !!customElements.get('pm-dialog'))).toBe(false);
+        const requested = Promise.withResolvers<void>();
+        await page.route('**/*.js', async (route) => {
+          requested.resolve();
+          await gate.promise;
+          await route.continue();
+        });
+        if (direct) await button.tap(); else await button.press('Enter');
+        await requested.promise;
+        await page.getByText('Loading', { exact: true }).waitFor();
+        gate.resolve();
+        await page.locator('pm-dialog[open]').waitFor({ state: 'attached' });
+        await page.keyboard.press('Escape');
+        await page.locator('pm-dialog[open]').waitFor({ state: 'detached' });
+        expect(errors).toEqual([]);
+      } finally { gate.resolve(); await page.close(); }
+    }
+  } finally { server.stop(true); }
+}, 60_000);

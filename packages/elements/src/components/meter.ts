@@ -14,7 +14,7 @@ import meterCss from '../styles/meter';
  */
 export class PmMeter extends PmElement {
   static override componentName = 'meter';
-  static override styles = [...PmElement.styles, meterCss, css`:host { display: block; min-inline-size: 0; } :host([hidden]) { display: none; }`];
+  static override styles = [...PmElement.styles, meterCss, css`:host { display: block; min-inline-size: 0; }`];
   static override properties: PropertyDeclarations = {
     value: { type: Number }, min: { type: Number }, max: { type: Number }, low: { type: Number }, high: { type: Number }, optimum: { type: Number },
     label: {}, valueText: { attribute: 'value-text' }, size: { reflect: true }, segments: { type: Number }, hideValue: { type: Boolean, attribute: 'hide-value' },

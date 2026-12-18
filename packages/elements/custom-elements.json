@@ -41699,25 +41699,15 @@
             },
             {
               "kind": "field",
-              "name": "#found",
-              "privacy": "private",
-              "type": {
-                "text": "'box' | 'icon' | 'circle'"
-              },
-              "default": "'box'",
-              "description": "What the wrapped element was found to be."
-            },
-            {
-              "kind": "field",
               "name": "#target",
               "privacy": "private",
               "type": {
-                "text": "HTMLElement | undefined | undefined"
+                "text": "Element | undefined | undefined"
               }
             },
             {
               "kind": "field",
-              "name": "#announced",
+              "name": "#description",
               "privacy": "private",
               "type": {
                 "text": "string"
@@ -41725,22 +41715,18 @@
               "default": "''"
             },
             {
-              "kind": "field",
-              "name": "#visible",
-              "privacy": "private",
-              "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "#description",
-              "privacy": "private",
-              "readonly": true
-            },
-            {
               "kind": "method",
               "name": "#describe",
               "privacy": "private",
-              "description": "The element that receives focus: a component's inner control (shadow DOM), or the slotted element itself."
+              "parameters": [
+                {
+                  "name": "target",
+                  "optional": true,
+                  "type": {
+                    "text": "Element"
+                  }
+                }
+              ]
             },
             {
               "kind": "field",

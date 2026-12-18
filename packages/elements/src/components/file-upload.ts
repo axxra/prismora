@@ -73,7 +73,7 @@ const croppable = (f: File) => f.type.startsWith('image/') && f.type !== 'image/
  */
 export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
   static override componentName = 'file-upload';
-  static override styles = [...PmFieldElement.styles, transitionSheet, fieldCss, fileCss, buttonCss, overlayCss, dialogCss, sliderCss, cropCss, css`:host { display: block; } :host([hidden]) { display: none; } input[type=file] { display: none; }`];
+  static override styles = [...PmFieldElement.styles, transitionSheet, fieldCss, fileCss, buttonCss, overlayCss, dialogCss, sliderCss, cropCss, css`:host { display: block; } input[type=file] { display: none; }`];
   static override properties: PropertyDeclarations = { transition: { reflect: true },
     name: { reflect: true }, label: {}, hint: {}, error: {}, accept: {}, multiple: { type: Boolean }, maxSize: { type: Number, attribute: 'max-size' },
     maxFiles: { type: Number, attribute: 'max-files' }, disabled: { type: Boolean, reflect: true }, required: { type: Boolean, reflect: true },

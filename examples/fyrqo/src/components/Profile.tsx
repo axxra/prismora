@@ -1,6 +1,6 @@
 'use island'
 // 2. Register only the elements this island uses. Fyrqo renders the markup on the server; this island's
-// script (loaded with client:load) upgrades the elements and wires their events. Pages without islands ship no JS.
+// script (loaded with client:visible) upgrades the elements and wires their events.
 import '@prismora/elements/badge'
 import '@prismora/elements/button'
 import '@prismora/elements/card'

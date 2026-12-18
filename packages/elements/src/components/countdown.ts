@@ -16,7 +16,7 @@ export interface PmCountdownEvents { 'pm-complete': void }
  */
 export class PmCountdown extends PmElement<PmCountdownEvents> {
   static override componentName = 'countdown';
-  static override styles = [...PmElement.styles, helpersCss, css`:host { display: inline-block; } :host([hidden]) { display: none; }`];
+  static override styles = [...PmElement.styles, helpersCss, css`:host { display: inline-block; }`];
   static override properties: PropertyDeclarations = { to: {}, label: {}, size: { reflect: true }, variant: { reflect: true }, units: {}, _now: { state: true } };
   /** Target time: an ISO date-time ("2027-01-01T00:00:00Z"), or a number of seconds from now ("90"). */
   declare to?: string | undefined;

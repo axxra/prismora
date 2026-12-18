@@ -108,7 +108,7 @@ export interface PmDataTableEvents<R extends Row = Row> {
 export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvents<R>> {
   static override componentName = 'data-table';
   // Tables fill their container: the card layout uses a size container, which has no natural width of its own.
-  static override styles = [...PmElement.styles, transitionSheet, tableCss, badgeCss, checkboxCss, skeletonCss, chevronCss, listboxCss, sheetCss, dataTableCss, css`    :host { display: block; inline-size: 100%; min-inline-size: 0; } :host([hidden]) { display: none; }
+  static override styles = [...PmElement.styles, transitionSheet, tableCss, badgeCss, checkboxCss, skeletonCss, chevronCss, listboxCss, sheetCss, dataTableCss, css`    :host { display: block; inline-size: 100%; min-inline-size: 0; }
     tr[data-clickable] { cursor: pointer; } .count { font-variant-numeric: tabular-nums; }`];
   static override properties: PropertyDeclarations = { transition: { reflect: true },
     columns: { type: Array }, rows: { type: Array }, label: {}, rowKey: { attribute: 'row-key' }, stack: {},

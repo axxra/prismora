@@ -879,3 +879,77 @@ test('Fyrqo app shell is a TSX layout with a slot for the child route', () => {
   expect(shell.code).toContain('{props.children}');
   expect(new Bun.Transpiler({ loader: 'tsx' }).transformSync(shell.code)).toContain('AppShell');
 });
+
+describe('optional registration audit', () => {
+  const fixture = () => project('imports', {
+    'package.json': pkg({ '@prismora/elements': 'workspace:*' }),
+    'src/routes/+layout.tsx': "import '../shell'; export default () => <pm-button />",
+    'src/shell.ts': "import '@prismora/elements/button'; import '@prismora/elements/list'; import '@prismora/elements/table';",
+    'src/routes/+page.tsx': "import type { PmCard } from '@prismora/elements/card'; export default () => <pm-card />",
+    'src/routes/orders/+page.tsx': "import '../../feature.js'; export default () => <pm-list-item />",
+    'src/feature.ts': "import './shell'; void import('./dialog');",
+    'src/dialog.tsx': "import '@prismora/elements/dialog'; export default () => <pm-dialog />",
+    'src/routes/admin/+page.tsx': "export default () => <pm-table />",
+    'node_modules/pkg/a.js': "import '@prismora/elements/define'",
+  });
+  test('doctor traces layouts, multi-tag and delayed modules, records page paths and leaves imports alone', () => {
+    const dir = fixture();
+    const before = read(dir, 'src/shell.ts');
+    expect(JSON.parse(cli(dir, ['doctor', '--json']).out).imports).toBeUndefined();
+    const result = JSON.parse(cli(dir, ['doctor', '--imports', '--json']).out).imports;
+    expect(result.files).toBe(7);
+    expect(result.findings).toHaveLength(3);
+    expect(result.findings).toContainEqual(expect.objectContaining({
+      kind: 'shared', module: '@prismora/elements/list', file: 'src/shell.ts', usedBy: ['src/routes/orders/+page.tsx'],
+      suggestion: "import '@prismora/elements/list'",
+    }));
+    expect(result.findings).toContainEqual(expect.objectContaining({
+      kind: 'missing', tags: ['pm-card'], file: 'src/routes/+page.tsx', routes: ['src/routes/+page.tsx'],
+    }));
+    const allowed = cli(dir, ['doctor', '--imports', '--allow-imports', '@prismora/elements/list,@prismora/elements/table', '--json']);
+    expect(JSON.parse(allowed.out).imports.findings).toHaveLength(1);
+    expect(read(dir, 'src/shell.ts')).toBe(before);
+  });
+  test('template scripts register multi-tag modules, comments and script strings stay out of markup', () => {
+    const dir = project('component-template', {
+      'package.json': pkg({ '@prismora/elements': 'workspace:*' }),
+      'src/pages/article.vue': `<!-- <pm-button/> --><script setup>
+        import '@prismora/elements/list'
+        const example = '<pm-dialog/>'
+      </script\t\n ignored><template><pm-list-item/><pm-card/></template>`,
+    });
+    const result = JSON.parse(cli(dir, ['doctor', '--imports', '--json']).out).imports;
+    expect(result.findings).toEqual([expect.objectContaining({ kind: 'missing', tags: ['pm-card'] })]);
+  });
+  test('an optional import cannot establish registration of an initial tag', () => {
+    const dir = project('delayed', {
+      'package.json': pkg({ '@prismora/elements': 'workspace:*' }),
+      'index.html': '<pm-dialog></pm-dialog>',
+      'src/main.ts': "export const open = () => import('@prismora/elements/dialog')",
+    });
+    const result = JSON.parse(cli(dir, ['doctor', '--imports', '--json']).out).imports;
+    expect(result.routes).toEqual(['index.html']);
+    expect(result.findings).toEqual([expect.objectContaining({ kind: 'uncertain', tags: ['pm-dialog'] })]);
+  });
+  test('a standalone app component is scanned even without a conventional entry', () => {
+    const dir = project('app-only', {
+      'package.json': pkg({ '@prismora/elements': 'workspace:*' }),
+      'src/App.tsx': 'export default () => <pm-card />',
+    });
+    expect(JSON.parse(cli(dir, ['doctor', '--imports', '--json']).out).imports.findings).toEqual([
+      expect.objectContaining({ kind: 'missing', tags: ['pm-card'] }),
+    ]);
+  });
+  test('global entries and computed tag names stay advisory', () => {
+    const dir = project('global-registration', {
+      'package.json': pkg({ '@prismora/elements': 'workspace:*' }),
+      'src/main.ts': "import '@prismora/elements/define'; document.createElement(`pm-${kind}`)",
+      'src/pages/index.html': '<pm-list-item></pm-list-item>',
+    });
+    const result = cli(dir, ['doctor', '--imports', '--json']);
+    const findings = JSON.parse(result.out).imports.findings;
+    expect(findings).toHaveLength(2);
+    expect(findings).toContainEqual(expect.objectContaining({ kind: 'all', suggestion: "import '@prismora/elements/list'" }));
+    expect(findings).toContainEqual(expect.objectContaining({ kind: 'uncertain', file: 'src/main.ts' }));
+  });
+});
