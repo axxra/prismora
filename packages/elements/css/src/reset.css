@@ -167,6 +167,8 @@
      the first shows; the reader's saved choice is shown instead by the stylesheet codeVariantScript writes. Buttons
      for the bar (slot="actions") wait for it. */
   :where(pm-code-block:has(> pre)):not(:defined) {
+    /* The pre already scales the surrounding text by the theme's code size. Match the upgraded host. */
+    font-size: inherit;
     /* Not the text block's room above the lines (above): the bar is drawn here, and the <pre> keeps its own padding. */
     display: grid; grid-template-columns: minmax(0, 1fr); padding: 0; overflow: hidden; white-space: normal;
     &::before {

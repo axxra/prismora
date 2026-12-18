@@ -3,6 +3,11 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## 0.12.8 (2026-12-18)
+
+### Fixed
+- Highlighted code keeps its font size when the code block loads. The fallback applies the theme's code size once, including when registration is delayed.
+
 ## 0.12.7 (2026-12-18)
 
 ### Added

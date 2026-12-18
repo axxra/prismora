@@ -418,6 +418,7 @@ describe('basics', () => {
         return {
           shown: [...b.querySelectorAll(':scope > pre')].filter((p) => p.getBoundingClientRect().height > 0).map((p) => (p as HTMLElement).dataset.variant),
           // Where the code starts in the block: under the bar, the same before and after definition.
+          font: getComputedStyle(pre).fontSize,
           top: Math.round(pre.getBoundingClientRect().top - b.getBoundingClientRect().top),
           action: (b.querySelector('[slot="actions"]') as HTMLElement | null)?.getBoundingClientRect().height ?? 0,
         };
@@ -433,6 +434,7 @@ describe('basics', () => {
     const defined = await look({ lang: 'JSX' }, true);
     expect(defined.map((b) => b.shown)).toEqual([['JSX'], ['npm']]);
     expect(defined.map((b) => b.top)).toEqual(plain.map((b) => b.top));
+    expect(defined.map((b) => b.font)).toEqual(plain.map((b) => b.font));
   });
 
   test('pager: previous and next side by side, next at the end when alone, stacked when narrow; arrows only for the eye', async () => {
