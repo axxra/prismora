@@ -1,3 +1,4 @@
+import { pageHeadings } from '../src/lib/headings';
 /**
  * Rules for the site's own code that no type check catches: how its stylesheets are scoped, that every selector in
  * them is one a browser keeps, and that its TypeScript does not switch the type check off. Each failure says which
@@ -55,6 +56,10 @@ describe('site code', () => {
 });
 
 describe('site pages', () => {
+  test('contents links exclude headings in code samples', () => {
+    const page = '<h2 id="real">Real</h2><Code code={`<h2>Sample</h2>`} /><h3>More</h3>';
+    expect(pageHeadings(page).map((h) => h.id)).toEqual(['real', 'more']);
+  });
   // The page's outline is what the contents column and a screen reader show: numbered steps that sit at the level of
   // the heading introducing them read as sections of their own.
   test('numbered steps are one level under the heading that introduces them', () => {

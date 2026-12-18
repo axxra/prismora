@@ -148,8 +148,14 @@ describe('site', () => {
     try {
       await page.locator('a[href="/docs"]:visible').first().click();
       await page.waitForURL('**/docs');
-      await page.evaluate(() => document.body.append(document.createElement('pm-calendar')));
-      await page.evaluate(() => customElements.whenDefined('pm-calendar').then(() => undefined));
+      const preserved = await page.evaluate(async () => {
+        const define = customElements.define.bind(customElements);
+        customElements.define = define;
+        document.body.append(document.createElement('pm-unknown-demo'), document.createElement('pm-calendar'));
+        await customElements.whenDefined('pm-calendar');
+        return customElements.define === define;
+      });
+      expect(preserved).toBe(true);
       expect(await page.evaluate(() => !!customElements.get('pm-kanban'))).toBe(false);
       expect(errors).toEqual([]);
     } finally { await close(); }

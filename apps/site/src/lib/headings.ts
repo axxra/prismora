@@ -28,7 +28,8 @@ export interface Heading { level: number; id: string; text: string }
 
 export function pageHeadings(source: string): Heading[] {
   // Until nothing changes: removing one block can join the text around it into another.
-  let markup = source;
+  // The docs include TSX code samples. Preserve line boundaries without indexing their markup.
+  let markup = source.replace(/\bcode\s*=\s*\{\s*`(?:\\[\s\S]|[^`\\])*`\s*\}/g, ' ');
   for (let prev = ''; prev !== markup;) { prev = markup; markup = markup.replace(/<script\b[\s\S]*?<\/script\b[^>]*>|<style\b[\s\S]*?<\/style\b[^>]*>/gi, ''); }
   const used = new Set<string>();
   const out: Heading[] = [];

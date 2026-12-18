@@ -18,7 +18,10 @@
         {
           "label": "0.1",
           "deps": { "fyrqo": "~0.1.1", "@fyrqo/adapter-static": "~0.1.1" },
-          "edits": [{ "file": "fyrqo.config.ts", "from": "from 'fyrqo/adapters/static'", "to": "from '@fyrqo/adapter-static'" }]
+          "edits": [
+            { "file": "fyrqo.config.ts", "from": "from 'fyrqo/adapters/static'", "to": "from '@fyrqo/adapter-static'" },
+            { "file": "fyrqo.config.ts", "from": "css: { split: true, shared: 1 },", "to": "" }
+          ]
         },
         { "label": "latest", "deps": { "fyrqo": "latest" } }
       ]

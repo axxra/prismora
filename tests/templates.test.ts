@@ -1568,6 +1568,24 @@ describe('flows: every control works', () => {
     expect(await text(page, 'price')).toBe('$240');
     await page.locator('[data-ref="submit"]').click();
     expect(await page.locator('[data-ref="time-error"]').isVisible()).toBe(true);
+    // Pick known weekdays relative to the minimum. The demo deliberately has fully booked days.
+    const selectDay = async (full: boolean) => {
+      const date = await page.locator('[data-ref="calendar"]').evaluate((el, wantFull) => {
+        const calendar = el as HTMLElement & { value: string; min: string };
+        const day = new Date(calendar.min + 'T12:00:00Z');
+        for (let i = 0; i < 31; i++, day.setUTCDate(day.getUTCDate() + 1)) {
+          if (day.getUTCDay() % 6 === 0) continue;
+          calendar.value = day.toISOString().slice(0, 10);
+          calendar.dispatchEvent(new CustomEvent('pm-change', { bubbles: true }));
+          if (document.querySelector<HTMLElement>('[data-ref="slots"]')!.hidden === wantFull) return calendar.value;
+        }
+        throw new Error('No matching booking day in the demo month');
+      }, full);
+      expect(date).toBeTruthy();
+      expect(await page.locator('[data-ref="full"]').isVisible()).toBe(full);
+    };
+    await selectDay(true);
+    await selectDay(false);
     const time = await page.locator('[data-ref="slots"]').evaluate((el) => {
       const free = [...el.querySelectorAll<HTMLElement & { disabled: boolean; value: string }>('pm-toggle')].find((slot) => !slot.disabled)!;
       free.click();

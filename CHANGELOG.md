@@ -10,6 +10,7 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - The Fyrqo example demonstrates a shared shell, visible section and activation-only dialog. The motion guide shows how to keep touch targets still.
 
 ### Fixed
+- The docs index skips headings inside code examples. Site components load without replacing the browser registry, and unknown tags no longer request every component.
 - Adjusting theme controls skips motion checks and leaves unchanged theme attributes alone. This avoids forced style reads and repeated notifications to attribute observers during tuning.
 - Display settings and install instructions work when browser storage is blocked. The site releases theme subscriptions when the header unmounts.
 - Following a site link loads components as they appear. The homepage loads the example controls as they approach the viewport. The palette builder loads only for custom colours.

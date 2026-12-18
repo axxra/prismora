@@ -910,6 +910,36 @@ describe('optional registration audit', () => {
     expect(JSON.parse(allowed.out).imports.findings).toHaveLength(1);
     expect(read(dir, 'src/shell.ts')).toBe(before);
   });
+  test('template scripts register multi-tag modules, comments and script strings stay out of markup', () => {
+    const dir = project('component-template', {
+      'package.json': pkg({ '@prismora/elements': 'workspace:*' }),
+      'src/pages/article.vue': `<!-- <pm-button/> --><script setup>
+        import '@prismora/elements/list'
+        const example = '<pm-dialog/>'
+      </script ><template><pm-list-item/><pm-card/></template>`,
+    });
+    const result = JSON.parse(cli(dir, ['doctor', '--imports', '--json']).out).imports;
+    expect(result.findings).toEqual([expect.objectContaining({ kind: 'missing', tags: ['pm-card'] })]);
+  });
+  test('an optional import cannot establish registration of an initial tag', () => {
+    const dir = project('delayed', {
+      'package.json': pkg({ '@prismora/elements': 'workspace:*' }),
+      'index.html': '<pm-dialog></pm-dialog>',
+      'src/main.ts': "export const open = () => import('@prismora/elements/dialog')",
+    });
+    const result = JSON.parse(cli(dir, ['doctor', '--imports', '--json']).out).imports;
+    expect(result.routes).toEqual(['index.html']);
+    expect(result.findings).toEqual([expect.objectContaining({ kind: 'uncertain', tags: ['pm-dialog'] })]);
+  });
+  test('a standalone app component is scanned even without a conventional entry', () => {
+    const dir = project('app-only', {
+      'package.json': pkg({ '@prismora/elements': 'workspace:*' }),
+      'src/App.tsx': 'export default () => <pm-card />',
+    });
+    expect(JSON.parse(cli(dir, ['doctor', '--imports', '--json']).out).imports.findings).toEqual([
+      expect.objectContaining({ kind: 'missing', tags: ['pm-card'] }),
+    ]);
+  });
   test('global entries and computed tag names stay advisory', () => {
     const dir = project('global-registration', {
       'package.json': pkg({ '@prismora/elements': 'workspace:*' }),

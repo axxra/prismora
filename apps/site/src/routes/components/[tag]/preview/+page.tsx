@@ -88,7 +88,7 @@ export default function PreviewPage(props: { data: PageData }) {
       // The full-screen bar is drawn once its segmented control is registered: made before and registered while the
       // bar is being put in, Safari never upgrades it (its mode switch would do nothing).
       const full = parent === window && query.get('full') === '1';
-      if (full) void loadElements('pm-segmented').then(() => { alone.value = true; });
+      if (full) void loadElements('pm-segmented').then((ready) => { if (ready) alone.value = true; });
       if (full) {
         shown.value = { ...start.value, ...values.value };
         mode.value = siteMode();

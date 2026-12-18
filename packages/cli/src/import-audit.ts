@@ -85,13 +85,20 @@ function inspect(file: string, text: string): Source {
     } catch { source.uncertain = true; }
   };
   if (/\.(html|vue|svelte|astro)$/.test(file)) {
-    const html = text.replace(/<!--[\s\S]*?-->/g, '').replace(/^---\r?\n([\s\S]*?)\r?\n---/, (_, js: string) => { script(js); return ''; })
-      .replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi, (_, attrs: string, js: string) => {
-        const src = /\bsrc=["']([^"']+)/.exec(attrs)?.[1];
-        if (src) source.imports.add(src); else script(js);
-        return '';
-      });
-    markup(html, source);
+    // Inspect disjoint ranges. A tag mentioned in a comment or a script string is not markup.
+    const front = file.endsWith('.astro') && /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
+    if (front && front[1]) script(front[1]);
+    let start = front ? front[0].length : 0;
+    const blocks = /<!--[\s\S]*?--!?>|<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+    blocks.lastIndex = start;
+    for (const block of text.matchAll(blocks)) {
+      markup(text.slice(start, block.index), source);
+      start = block.index + block[0].length;
+      if (block[1] === undefined) continue;
+      const src = /\bsrc\s*=\s*["']([^"']+)/.exec(block[1])?.[1];
+      if (src) source.imports.add(src); else script(block[2] ?? '');
+    }
+    markup(text.slice(start), source);
   } else script(text);
   return source;
 }
@@ -142,7 +149,10 @@ function pages(sources: Map<string, Source>) {
     }
     edges.set(source, local);
   }
-  return (pages.length ? pages : starts).map((page) => {
+  // Single-page applications may only expose an App component. Group entry scripts with their HTML.
+  const html = starts.filter((s) => s.file.endsWith('.html'));
+  const entries = pages.length ? pages : html.length ? html : starts.length ? starts : files.filter((s) => /^(?:src\/)?app\.[^.]+$/i.test(s.file));
+  return entries.map((page) => {
     const seen = new Set<Source>();
     const deferred = new Set<Source>();
     function follow(s: Source, lazy: boolean) {
@@ -157,9 +167,10 @@ function pages(sources: Map<string, Source>) {
     }
     follow(page, false);
     const reachable = [...new Set([...seen, ...deferred])];
+    const eager = new Set([...seen].flatMap((s) => [...s.imports]));
     const registered = new Set(reachable.flatMap((s) => [...s.imports, ...s.lazy]));
     const tags = new Set(reachable.flatMap((s) => [...s.tags]));
-    return { file: page.file, seen, reachable, registered, tags, uncertain: reachable.some((s) => s.uncertain) };
+    return { file: page.file, seen, reachable, eager, registered, tags, uncertain: reachable.some((s) => s.uncertain) };
   });
 }
 
@@ -182,7 +193,7 @@ export function auditImports(root: string, allowed: readonly string[] = []) {
     const relevant = bySource.get(source) ?? [];
     const active = relevant.filter((r) => r.seen.has(source));
     if (source.uncertain) findings.push({ kind: 'uncertain', file: source.file, routes: names(relevant) });
-    for (const module of source.imports) {
+    for (const module of new Set([...source.imports, ...[...source.lazy].filter((id) => ALL.has(id))])) {
       if (allow.has(module)) continue;
       if (ALL.has(module)) {
         const used = new Set(relevant.flatMap((r) => [...r.tags]));
@@ -201,7 +212,12 @@ export function auditImports(root: string, allowed: readonly string[] = []) {
     for (const tag of source.tags) {
       const module = modules.get(tag);
       if (!module || allow.has(module)) continue;
-      const missing = relevant.filter((r) => ![module, ...ALL].some((id) => r.registered.has(id)));
+      const matches = (ids: Set<string>) => [module, ...ALL].some((id) => ids.has(id));
+      // Deferred siblings need not run together. The tag's own static registration is sufficient.
+      if (matches(source.imports)) continue;
+      const delayed = relevant.filter((r) => !matches(r.eager) && matches(r.registered));
+      if (delayed.length) findings.push({ kind: 'uncertain', file: source.file, routes: names(delayed), module, tags: [tag], suggestion: statement(module) });
+      const missing = relevant.filter((r) => !matches(r.registered));
       if (missing.length) {
         const uncertain = tag === 'pm-icon' || missing.some((r) => r.uncertain);
         findings.push({ kind: uncertain ? 'uncertain' : 'missing', file: source.file, routes: names(missing), module, tags: [tag], suggestion: statement(module) });
