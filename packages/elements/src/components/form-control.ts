@@ -23,7 +23,6 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
   static override styles = [...PmElement.styles, fieldCss,
     css`
       :host { display: block; }
-      :host([hidden]) { display: none; }
     `,
   ];
 

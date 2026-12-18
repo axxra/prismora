@@ -17,7 +17,7 @@ export interface PmRatingEvents { 'pm-change': { value: number } }
  */
 export class PmRating extends PmFieldElement<PmRatingEvents> {
   static override componentName = 'rating';
-  static override styles = [...PmFieldElement.styles, fieldCss, ratingCss, css`:host { display: inline-flex; } :host([hidden]) { display: none; } .pm-field { justify-items: start; }`];
+  static override styles = [...PmFieldElement.styles, fieldCss, ratingCss, css`:host { display: inline-flex; } .pm-field { justify-items: start; }`];
   static override properties: PropertyDeclarations = {
     value: { type: Number, reflect: true }, max: { type: Number }, name: { reflect: true }, label: {}, size: { reflect: true },
     readonly: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true }, clearable: { type: Boolean }, _hover: { state: true },

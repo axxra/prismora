@@ -24,7 +24,7 @@ export interface PmRangeSliderEvents {
  */
 export class PmRangeSlider extends PmFieldElement<PmRangeSliderEvents> {
   static override componentName = 'range-slider';
-  static override styles = [...PmFieldElement.styles, fieldCss, rangeSliderCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
+  static override styles = [...PmFieldElement.styles, fieldCss, rangeSliderCss, css`:host { display: block; }`];
   static override properties: PropertyDeclarations = {
     value: { reflect: true }, name: { reflect: true }, label: {}, hint: {}, min: { type: Number }, max: { type: Number }, step: { type: Number },
     minGap: { type: Number, attribute: 'min-gap' }, showValue: { type: Boolean, attribute: 'show-value' }, disabled: { type: Boolean, reflect: true },

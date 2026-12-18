@@ -13,7 +13,7 @@ import dlCss from '../styles/description-list';
  */
 export class PmDescriptionList extends PmElement {
   static override componentName = 'description-list';
-  static override styles = [...PmElement.styles, dlCss, css`:host { display: block; min-inline-size: 0; } :host([hidden]) { display: none; }`];
+  static override styles = [...PmElement.styles, dlCss, css`:host { display: block; min-inline-size: 0; }`];
   static override properties: PropertyDeclarations = { layout: { reflect: true }, columns: { type: Number, reflect: true }, divided: { type: Boolean, reflect: true }, label: {} };
   /** horizontal (default: label beside value) or vertical (label above value). */
   declare layout?: 'horizontal' | 'vertical' | undefined;
@@ -41,7 +41,7 @@ export class PmDescriptionList extends PmElement {
  * @slot label - Rich label, instead of the `label` attribute.
  */
 export class PmDescriptionItem extends PmElement {
-  static override styles = [...PmElement.styles, dlCss, css`:host { display: block; min-inline-size: 0; } :host([hidden]) { display: none; }`];
+  static override styles = [...PmElement.styles, dlCss, css`:host { display: block; min-inline-size: 0; }`];
   static override properties: PropertyDeclarations = { label: {} };
   declare label?: string | undefined;
 

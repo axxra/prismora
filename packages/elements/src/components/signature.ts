@@ -21,7 +21,7 @@ export interface PmSignatureEvents { 'pm-change': { empty: boolean } }
  */
 export class PmSignature extends PmFieldElement<PmSignatureEvents> {
   static override componentName = 'signature';
-  static override styles = [...PmFieldElement.styles, fieldCss, buttonCss, extrasCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
+  static override styles = [...PmFieldElement.styles, fieldCss, buttonCss, extrasCss, css`:host { display: block; }`];
   static override properties: PropertyDeclarations = {
     label: {}, name: { reflect: true }, hint: {}, error: {}, required: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true },
     height: {}, lineWidth: { type: Number, attribute: 'line-width' }, clearLabel: { attribute: 'clear-label' }, hideLabel: { type: Boolean, attribute: 'hide-label' }, _empty: { state: true },

@@ -21,7 +21,7 @@ export interface PmVirtualListEvents {
  */
 export class PmVirtualList extends PmElement<PmVirtualListEvents> {
   static override componentName = 'virtual-list';
-  static override styles = [...PmElement.styles, extrasCss, css`:host { display: block; min-inline-size: 0; } :host([hidden]) { display: none; }`];
+  static override styles = [...PmElement.styles, extrasCss, css`:host { display: block; min-inline-size: 0; }`];
   static override properties: PropertyDeclarations = {
     items: { type: Array }, itemHeight: { type: Number, attribute: 'item-height' }, height: {}, label: {}, overscan: { type: Number },
     emptyText: { attribute: 'empty-text' }, renderItem: { attribute: false }, _top: { state: true }, _view: { state: true },

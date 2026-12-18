@@ -29,7 +29,7 @@ export interface PmThemeSwitchEvents { 'pm-change': { mode: Mode } }
  */
 export class PmThemeSwitch extends PmElement<PmThemeSwitchEvents> {
   static override componentName = 'theme-switch';
-  static override styles = [...PmElement.styles, buttonCss, segmentedCss, css`:host { display: inline-block; vertical-align: middle; } :host([hidden]) { display: none; }
+  static override styles = [...PmElement.styles, buttonCss, segmentedCss, css`:host { display: inline-block; vertical-align: middle; }
     .pm-segment { position: relative; } input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
     .pm-segment:has(:focus-visible) { outline: var(--pm-ring); outline-offset: var(--pm-ring-offset); }`];
   static override properties: PropertyDeclarations = { variant: { reflect: true }, size: { reflect: true }, label: {}, showLabels: { type: Boolean, attribute: 'show-labels' }, modes: {},

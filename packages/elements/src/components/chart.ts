@@ -64,7 +64,7 @@ let wells = 0;
  */
 export class PmChart extends PmElement<PmChartEvents> {
   static override componentName = 'chart';
-  static override styles = [...PmElement.styles, chartCss, css`:host { display: block; min-inline-size: 0; } :host([hidden]) { display: none; }`];
+  static override styles = [...PmElement.styles, chartCss, css`:host { display: block; min-inline-size: 0; }`];
   static override properties: PropertyDeclarations = {
     type: { reflect: true }, label: {}, labels: { converter: labelList }, series: { converter: json<ChartSeries[]>([]) }, values: { converter: numberList },
     height: { type: Number }, stacked: { type: Boolean }, hideLegend: { type: Boolean, attribute: 'hide-legend' }, valuePrefix: { attribute: 'value-prefix' }, valueSuffix: { attribute: 'value-suffix' },

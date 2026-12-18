@@ -1,4 +1,4 @@
-import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
 import buttonCss from '../styles/button';
 import fabCss from '../styles/fab';
@@ -25,7 +25,7 @@ export interface PmFabEvents { 'pm-toggle': { open: boolean }; 'pm-open': void; 
  */
 export class PmFab extends PmElement<PmFabEvents> {
   static override componentName = 'fab';
-  static override styles = [...PmElement.styles, buttonCss, fabCss, css`:host([hidden]) { display: none; }`];
+  static override styles = [...PmElement.styles, buttonCss, fabCss];
   static override properties: PropertyDeclarations = {
     label: {}, icon: {}, extended: { type: Boolean, reflect: true }, href: {}, open: { type: Boolean, reflect: true },
     position: { reflect: true }, inline: { type: Boolean, reflect: true }, size: { reflect: true }, variant: { reflect: true },

@@ -40,7 +40,7 @@ export interface PmCascaderEvents { 'pm-change': { value: string; path: string[]
 export class PmCascader extends PmFieldElement<PmCascaderEvents> {
   static override componentName = 'cascader';
   static override shadowRootOptions = { ...PmFieldElement.shadowRootOptions, delegatesFocus: true };
-  static override styles = [...PmFieldElement.styles, transitionSheet, fieldCss, inputCss, listboxCss, sheetCss, pickersCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
+  static override styles = [...PmFieldElement.styles, transitionSheet, fieldCss, inputCss, listboxCss, sheetCss, pickersCss, css`:host { display: block; }`];
   static override properties: PropertyDeclarations = { transition: { reflect: true },
     options: { type: Array }, value: {}, name: { reflect: true }, label: {}, placeholder: {}, hint: {}, error: {}, size: { reflect: true },
     required: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true }, anyLevel: { type: Boolean, attribute: 'any-level' },

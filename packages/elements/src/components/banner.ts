@@ -30,7 +30,7 @@ export interface PmBannerEvents extends TransitionEvents { 'pm-dismiss': void }
  */
 export class PmBanner extends PmElement<PmBannerEvents> {
   static override componentName = 'banner';
-  static override styles = [...PmElement.styles, transitionSheet, buttonCss, bannerCss, css`:host { display: block; } :host([hidden]) { display: none; } ::slotted(a) { color: var(--pm-tone-text-strong); font-weight: var(--pm-font-weight-semibold); text-underline-offset: 0.2em; } :host([variant="solid"]) ::slotted(a) { color: inherit !important; } :host([sticky]) { position: sticky; inset-block-start: 0; z-index: 20; }`];
+  static override styles = [...PmElement.styles, transitionSheet, buttonCss, bannerCss, css`:host { display: block; } ::slotted(a) { color: var(--pm-tone-text-strong); font-weight: var(--pm-font-weight-semibold); text-underline-offset: 0.2em; } :host([variant="solid"]) ::slotted(a) { color: inherit !important; } :host([sticky]) { position: sticky; inset-block-start: 0; z-index: 20; }`];
   static override properties: PropertyDeclarations = {
     icon: { reflect: true }, variant: { reflect: true }, dismissible: { type: Boolean }, sticky: { type: Boolean, reflect: true },
     storageKey: { attribute: 'storage-key' }, live: { type: Boolean }, transition: { reflect: true },

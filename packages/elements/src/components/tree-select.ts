@@ -35,7 +35,7 @@ export interface PmTreeSelectEvents { 'pm-change': { value: string; values: stri
 export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
   static override componentName = 'tree-select';
   static override shadowRootOptions = { ...PmFieldElement.shadowRootOptions, delegatesFocus: true };
-  static override styles = [...PmFieldElement.styles, transitionSheet, fieldCss, inputCss, listboxCss, sheetCss, pickersCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
+  static override styles = [...PmFieldElement.styles, transitionSheet, fieldCss, inputCss, listboxCss, sheetCss, pickersCss, css`:host { display: block; }`];
   static override properties: PropertyDeclarations = { transition: { reflect: true },
     options: { type: Array }, value: {}, multiple: { type: Boolean, reflect: true }, name: { reflect: true }, label: {}, placeholder: {},
     hint: {}, error: {}, size: { reflect: true }, required: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true },

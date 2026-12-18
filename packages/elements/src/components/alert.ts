@@ -19,7 +19,7 @@ export interface PmAlertEvents { 'pm-dismiss': void }
  */
 export class PmAlert extends PmElement<PmAlertEvents> {
   static override componentName = 'alert';
-  static override styles = [...PmElement.styles, buttonCss, alertCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
+  static override styles = [...PmElement.styles, buttonCss, alertCss, css`:host { display: block; }`];
   static override properties: PropertyDeclarations = { icon: { reflect: true }, heading: {}, variant: { reflect: true }, dismissible: { type: Boolean }, live: { type: Boolean }, dismissLabel: { attribute: 'dismiss-label' } };
   /** Registered icon name (see `registerIcons`); an `icon` slot overrides it. */
   declare icon?: string | undefined;

@@ -27,7 +27,6 @@ export class PmButton extends PmElement {
     // The seam between joined buttons without a border of their own, as .pm-button-group draws it (button.css).
     css`
       :host { display: inline-flex; vertical-align: middle; }
-      :host([hidden]) { display: none; }
       .pm-button { inline-size: 100%; }
       :host([data-group='middle']) .pm-button { border-radius: 0; }
       :host([data-group='first']) .pm-button { border-start-end-radius: 0; border-end-end-radius: 0; }

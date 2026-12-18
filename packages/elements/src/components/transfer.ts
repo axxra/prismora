@@ -27,7 +27,7 @@ export interface PmTransferEvents { 'pm-change': { value: string; values: string
  */
 export class PmTransfer extends PmFieldElement<PmTransferEvents> {
   static override componentName = 'transfer';
-  static override styles = [...PmFieldElement.styles, transitionSheet, fieldCss, inputCss, buttonCss, listboxCss, pickersCss, css`:host { display: block; } :host([hidden]) { display: none; }`];
+  static override styles = [...PmFieldElement.styles, transitionSheet, fieldCss, inputCss, buttonCss, listboxCss, pickersCss, css`:host { display: block; }`];
   static override properties: PropertyDeclarations = {
     options: { type: Array }, value: {}, name: { reflect: true }, label: {}, hint: {}, error: {},
     required: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true }, searchable: { type: Boolean },
