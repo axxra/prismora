@@ -916,7 +916,7 @@ describe('optional registration audit', () => {
       'src/pages/article.vue': `<!-- <pm-button/> --><script setup>
         import '@prismora/elements/list'
         const example = '<pm-dialog/>'
-      </script ><template><pm-list-item/><pm-card/></template>`,
+      </script\t\n ignored><template><pm-list-item/><pm-card/></template>`,
     });
     const result = JSON.parse(cli(dir, ['doctor', '--imports', '--json']).out).imports;
     expect(result.findings).toEqual([expect.objectContaining({ kind: 'missing', tags: ['pm-card'] })]);

@@ -89,7 +89,7 @@ function inspect(file: string, text: string): Source {
     const front = file.endsWith('.astro') && /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
     if (front && front[1]) script(front[1]);
     let start = front ? front[0].length : 0;
-    const blocks = /<!--[\s\S]*?--!?>|<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+    const blocks = /<!--[\s\S]*?--!?>|<script(?=[\s/>])([^>]*)>([\s\S]*?)<\/script(?=[\s/>])[^>]*>/gi;
     blocks.lastIndex = start;
     for (const block of text.matchAll(blocks)) {
       markup(text.slice(start, block.index), source);
