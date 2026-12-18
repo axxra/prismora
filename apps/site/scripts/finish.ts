@@ -1,15 +1,34 @@
-/** Keep the Pages publish path and the adapter's preview path on one copy of the build. */
-import { lstatSync, readlinkSync, rmSync, symlinkSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { constants, copyFileSync, linkSync, lstatSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 
-const site = join(import.meta.dir, '..');
-const output = join(site, 'dist/static');
-const published = join(site, 'build');
-const current = lstatSync(published, { throwIfNoEntry: false });
-if (!current?.isSymbolicLink() || resolve(site, readlinkSync(published)) !== output) {
-  // Older builds moved the adapter folder here, leaving preview without its static files.
-  rmSync(published, { recursive: true, force: true });
-  if (process.platform === 'win32') symlinkSync(output, published, 'junction');
-  else symlinkSync('dist/static', published, 'dir');
+// An uploader may package only build/ without following a link outside it. Hard links keep both
+// trees usable on their own while sharing file data with the static preview.
+function stageDirectory(source: string, target: string) {
+  mkdirSync(target);
+  for (const entry of readdirSync(source, { withFileTypes: true })) {
+    const from = join(source, entry.name);
+    const to = join(target, entry.name);
+    if (entry.isDirectory()) stageDirectory(from, to);
+    else if (entry.isFile()) {
+      try { linkSync(from, to); }
+      catch {
+        // The source may be on another volume or a filesystem without hard links.
+        copyFileSync(from, to, constants.COPYFILE_EXCL);
+      }
+    } else throw new Error(`Unexpected file in the static site: ${from}`);
+  }
 }
-console.log('site: apps/site/build');
+
+/** Stage only the static adapter's public files, including headers and nested pages. */
+export function stageSite(site: string) {
+  const output = join(site, 'dist/static');
+  const published = join(site, 'build');
+  if (!lstatSync(output).isDirectory()) throw new Error(`Expected the static site in ${output}`);
+  rmSync(published, { recursive: true, force: true });
+  stageDirectory(output, published);
+}
+
+if (import.meta.main) {
+  stageSite(join(import.meta.dir, '..'));
+  console.log('site: apps/site/build');
+}

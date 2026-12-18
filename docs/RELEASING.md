@@ -52,6 +52,15 @@ exists. Every other branch only builds as a preview at `<branch>.<project>.pages
 workflow stops a tag that is not on main (or on the branch of an earlier line, see below). No other
 www.prismora.design subdomains exist.
 
+The site build leaves the static adapter's files in `apps/site/dist/static` for `bun run preview`. It stages
+the same public files in `apps/site/build` for Pages. This directory can be uploaded on its own. The two
+copies share file data through hard links where supported. Rebuild to update them. The rest of `dist`
+contains build and server files and stays private.
+
+Check the Pages result on the production commit separately from the npm workflow. Verify the version and
+`llms.txt` on the public host after deployment. A failed upload can be retried from the Pages dashboard
+without publishing the packages again.
+
 ## Docs of an earlier version (only when people use it)
 
 The site documents the latest version, and by default only that: a release that starts a new line (0.3.x to 0.4.0)
