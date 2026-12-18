@@ -6,15 +6,29 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { ROLES } from '../../src/color/palette';
+import foundation from '../../src/styles/foundation';
+import { toneColorDeclarations } from '../../src/theme/build';
 
 const styles = join(import.meta.dir, '../../src/styles');
 const components = join(import.meta.dir, '../../src/components');
 
 describe('layer order', () => {
-  test('the foundation and layers.ts declare it, and no other element sheet does', () => {
-    const declares = (n: string) => /^@layer pm\.reset[,;]/.test(JSON.parse(/unsafeCSS\(("(?:[^"\\]|\\.)*")\)/.exec(readFileSync(join(styles, `${n}.ts`), 'utf8'))?.[1] ?? '""'));
-    const sheets = readdirSync(styles).filter((f) => f.endsWith('.ts')).map((f) => f.slice(0, -3));
-    expect(sheets.filter(declares).sort()).toEqual(['foundation', 'layers']);
+  test('the foundation and layers.ts declare it, and no other element sheet does', async () => {
+    const declared: string[] = [];
+    for (const file of readdirSync(styles)) {
+      if (!file.endsWith('.ts')) continue;
+      const sheet: { default: { cssText: string } } = await import(join(styles, file));
+      if (/^@layer pm\.reset[,;]/.test(sheet.default.cssText)) declared.push(file.slice(0, -3));
+    }
+    expect(declared.sort()).toEqual(['foundation', 'layers']);
+  });
+
+  test('every shadow tone matches its document declarations, including neutral surface fills', () => {
+    for (const role of ROLES) {
+      const declarations = toneColorDeclarations(role).join('').replaceAll(': ', ':').slice(0, -1);
+      expect(foundation.cssText).toContain(`:where([data-tone=${role}]){${declarations}}`);
+    }
   });
 
   test('every element\'s styles start from those of PmElement (the foundation first)', () => {

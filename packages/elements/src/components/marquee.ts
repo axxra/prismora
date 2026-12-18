@@ -1,6 +1,6 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
-import { reducedMotion } from '../reduced-motion';
+import { watchMotion } from '../reduced-motion';
 import marqueeCss from '../styles/marquee';
 
 /**
@@ -8,7 +8,8 @@ import marqueeCss from '../styles/marquee';
  *
  * Put the items in it. To loop without a gap the element adds copies of them after your own (marked
  * `data-pm-copy`, hidden from assistive technology and from the keyboard); your items are not moved or changed.
- * It pauses while the pointer is over it or focus is inside it, and a "Pause" button appears on keyboard focus.
+ * It waits offscreen and in hidden tabs. By default it also pauses on hover and while focus is inside.
+ * A "Pause" button appears on keyboard focus.
  * With reduced motion (the system setting, or `motion="none"` / `"reduced"`) it does not move: the items become a
  * row the reader scrolls. A sideways marquee is as wide as its container (its items never widen a grid or flex
  * parent); `vertical` needs a height: set `--pm-marquee-size`.
@@ -52,8 +53,8 @@ export class PmMarquee extends PmElement {
   declare _calm: boolean;
 
   #ro?: ResizeObserver | undefined;
-  #mq?: MediaQueryList | undefined;
-  #onMotion = () => { this._calm = !!this.#mq?.matches; this.#measure(true); };
+  #unwatch?: () => void;
+  #visible = false;
   #busy = false;
 
   constructor() {
@@ -70,11 +71,11 @@ export class PmMarquee extends PmElement {
 
   override connectedCallback() {
     super.connectedCallback();
-    if (typeof matchMedia === 'function') {
-      this.#mq = matchMedia('(prefers-reduced-motion: reduce)');
-      this._calm = this.#mq.matches;
-      this.#mq.addEventListener('change', this.#onMotion);
-    }
+    this.#unwatch = watchMotion(this, (visible, still) => {
+      this._calm = still;
+      this.#visible = visible;
+      this.requestUpdate();
+    });
     if (typeof ResizeObserver === 'function') {
       this.#ro = new ResizeObserver(() => this.#measure());
       this.#ro.observe(this);
@@ -83,7 +84,7 @@ export class PmMarquee extends PmElement {
   override disconnectedCallback() {
     super.disconnectedCallback();
     this.#ro?.disconnect();
-    this.#mq?.removeEventListener('change', this.#onMotion);
+    this.#unwatch?.();
   }
   protected override firstUpdated() {
     const track = this.renderRoot.querySelector('.pm-marquee-track');
@@ -91,11 +92,9 @@ export class PmMarquee extends PmElement {
     this.#measure();
   }
   protected override updated(changed: PropertyValues<this>) {
-    if (changed.has('vertical')) this.#measure();
+    if (changed.has('vertical') || changed.has('_calm')) this.#measure();
   }
 
-  /** No movement: asked for by the page (`motion`, here or further up) or by the reader's system setting (`_calm` redraws when that changes). */
-  get #still() { return reducedMotion(this); }
   #items() { return [...this.children].filter((c) => !c.hasAttribute('data-pm-copy') && !c.hasAttribute('slot')); }
 
   /** Width of one run, and as many copies as it takes to fill the box plus one run. */
@@ -108,7 +107,7 @@ export class PmMarquee extends PmElement {
     const room = this.vertical ? box.clientHeight : box.clientWidth;
     const gap = Number.parseFloat(getComputedStyle(track).columnGap) || 0;
     const items = this.#items();
-    const runs = size > 0 && items.length && !this.#still ? Math.min(12, Math.ceil(room / (size + gap))) : 0;
+    const runs = size > 0 && items.length && !this._calm ? Math.min(12, Math.ceil(room / (size + gap))) : 0;
     const copies = this.querySelectorAll(':scope > [data-pm-copy]');
     if (rebuild || copies.length !== runs * items.length) {
       this.#busy = true;
@@ -131,11 +130,11 @@ export class PmMarquee extends PmElement {
   }
 
   override render() {
-    const run = this._shift > 0 && !this.#still;
+    const run = this._shift > 0 && !this._calm;
     const time = run ? this._shift / Math.max(1, this.speed) : 0;
     // Standing still it is a row the reader scrolls: focusable, so the arrow keys can scroll it.
-    return html`<div class="pm-marquee-view" part="base" role="group" aria-label=${this.label ?? nothing} tabindex=${this.#still ? '0' : nothing}
-      ?data-vertical=${this.vertical} ?data-reverse=${this.reverse} ?data-fade=${this.fade} ?data-paused=${this.paused} ?data-run=${run} ?data-still=${this.#still}
+    return html`<div class="pm-marquee-view" part="base" role="group" aria-label=${this.label ?? nothing} tabindex=${this._calm ? '0' : nothing}
+      ?data-vertical=${this.vertical} ?data-reverse=${this.reverse} ?data-fade=${this.fade} ?data-paused=${this.paused || !this.#visible} ?data-run=${run} ?data-still=${this._calm}
       data-pause=${this.pause ?? 'hover'} style=${`--_shift:${this._shift}px;--_time:${time}s`}>
       <button type="button" class="pm-marquee-toggle" aria-pressed=${this.paused ? 'true' : 'false'} @click=${() => { this.paused = !this.paused; }}>${this.paused ? (this.playLabel ?? 'Play') : (this.pauseLabel ?? 'Pause')}</button>
       <div class="pm-marquee-inner">

@@ -1,6 +1,6 @@
 {
   "name": "@prismora/cli",
-  "version": "0.12.8",
+  "version": "0.12.9",
   "license": "MIT",
   "description": "Prismora CLI: interactive init for every framework, theme generate/build/import/export, add components and templates, validate, doctor. Ships as one self-contained file.",
   "type": "module",
@@ -24,6 +24,7 @@
     "@babel/parser": "7.29.17",
     "@babel/types": "7.29.17",
     "@prismora/elements": "workspace:*",
-    "@prismora/mcp": "workspace:*"
+    "@prismora/mcp": "workspace:*",
+    "jsonc-parser": "3.3.1"
   }
 }

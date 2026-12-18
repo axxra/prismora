@@ -168,7 +168,7 @@ export default function GeneratorPage() {
 
     function announce(msg: string) {
       status.value = msg;
-      void import('@prismora/elements').then(({ toast }) => toast({ title: msg, tone: 'neutral', duration: 2500 }));
+      void import('@prismora/elements/toast').then(({ toast }) => toast({ title: msg, tone: 'neutral', duration: 2500 }));
     }
 
     /* ---------------- helpers ---------------- */

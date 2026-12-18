@@ -5,6 +5,10 @@
     background: var(--pm-sf-page); opacity: 1;
     transition: opacity var(--pm-duration-normal) var(--pm-ease-standard), visibility 0s linear var(--pm-duration-normal);
   }
+  /* Hidden and completed cards must not keep seven sweep animations alive. */
+  :is(:scope, :scope *):is(.sk:not([data-in-view]), .sk[data-done], :root:is([data-field='still'], [data-motion='none'], [data-motion='reduced']) .sk) .pm-skeleton {
+    animation: none; background-image: none;
+  }
   :is(:scope, :scope *):is([data-done]) { opacity: 0; visibility: hidden; }
   :is(:scope, :scope *):is([data-kind='page']) { grid-template-rows: auto minmax(0, 1fr); }
   :is(:scope, :scope *):is(.bar) { block-size: var(--pm-space-4); }

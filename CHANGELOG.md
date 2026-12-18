@@ -3,6 +3,20 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## 0.12.9 (2026-12-18)
+
+### Fixed
+- Document styles are installed once even when the same sheet is supplied twice in one call.
+- Marquees and typewriters suspend in hidden tabs. Marquees also pause offscreen and carousel autoplay releases its timer. These components respect the nearest motion preference, including after slot reassignment, and keep the user's pause.
+- A named theme with its own surface now keeps it inside a different surface when the generated theme follows the default stylesheet. A surface set directly on the element still wins.
+- Changing a scoped class or inline theme now updates mounted components across shadow hosts. Explicit overrides keep their values. A local change leaves unrelated components alone. Mounted siblings read their defaults together before writing styles. The shared shadow stylesheet now expands the repeated tone rules once when loaded.
+- `prismora doctor --imports` distinguishes type-only re-exports, follows package import patterns and local TypeScript or JavaScript path aliases and flags eager registrations with no visible use or only dynamically imported tags. The audit remains optional and read-only.
+- The site defers offscreen motion and gallery loading effects. The pause controls work over page content, stay in sync and also stop the illustrated theme changes. Narrow screens keep the background glow without moving lines over the text.
+- The theme generator now loads just the toast helper for notifications. Narrow headers wait for a wide screen before registering the desktop menu and colour switch. The site loads search, header drawers, theme controls and export tools on first activation, including keyboard shortcuts. It downloads the icon index only for name-based icons.
+- The site uses Fyrqo’s production preview, with compression, the built security policy and automatic port selection. To request a port, use `bun run preview --port 4173` in `apps/site`.
+- Site asset generation keeps unchanged files intact and drops stale icons, fonts and styles. Type checks update only the generated imports.
+- The site pairs its generated theme with `core.css`, so each surface is defined once. It preloads the main text font, links page-specific styles only where needed and defers layout of the homepage component grids, code sample and icons until they approach the screen.
+
 ## 0.12.8 (2026-12-18)
 
 ### Fixed

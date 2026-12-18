@@ -17,3 +17,18 @@ export function inView(el: Element, watch: Watch, margin = '200px'): () => void 
   const seen = io;
   return () => { seen.unobserve(el); watching.delete(el); };
 }
+
+/** Decorative motion starts only once visible. Hidden tabs and unmounted views release it. */
+export function motionInView(el: Element): () => void {
+  const show = () => el.toggleAttribute('data-in-view', !document.hidden);
+  const stop = () => {
+    document.removeEventListener('visibilitychange', show);
+    el.removeAttribute('data-in-view');
+  };
+  const unwatch = inView(el, (visible) => {
+    if (!visible) return stop();
+    document.addEventListener('visibilitychange', show);
+    show();
+  }, '0px');
+  return () => { unwatch(); stop(); };
+}

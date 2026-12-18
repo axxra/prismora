@@ -1,6 +1,6 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
-import { reducedMotion } from '../reduced-motion';
+import { watchMotion } from '../reduced-motion';
 import typewriterCss from '../styles/typewriter';
 
 const wordList = {
@@ -25,7 +25,7 @@ export interface PmTypewriterEvents {
  * Typewriter: types a phrase, holds it, deletes it and types the next one, for the changing word in a headline.
  *
  * It is inline text: put it inside a heading or a sentence. Screen readers get all the phrases once, as plain text
- * (or `label`), not letter by letter. It starts with the first phrase in full, waits while it is off screen, and
+ * (or `label`), not letter by letter. It starts with the first phrase in full, waits offscreen or in a hidden tab, and
  * with reduced motion (the system setting, or `motion="none"` / `"reduced"`) it shows the first phrase and stays
  * still. Between phrases only the letters that differ are retyped.
  * @tag pm-typewriter
@@ -65,8 +65,8 @@ export class PmTypewriter extends PmElement<PmTypewriterEvents> {
   #count = 0;
   #phase: 'hold' | 'delete' | 'type' | 'done' = 'hold';
   #timer?: ReturnType<typeof setTimeout> | undefined;
-  #io?: IntersectionObserver | undefined;
-  #seen = true;
+  #unwatch?: () => void;
+  #active = false;
 
   constructor() {
     super();
@@ -79,36 +79,36 @@ export class PmTypewriter extends PmElement<PmTypewriterEvents> {
   /** Go on typing. */
   play() { this.paused = false; }
 
-  get #still() { return reducedMotion(this); }
-
   override connectedCallback() {
     super.connectedCallback();
-    if (typeof IntersectionObserver === 'function') {
-      this.#io = new IntersectionObserver(([entry]) => { this.#seen = !!entry?.isIntersecting; this.#run(); });
-      this.#io.observe(this);
-    }
-    this.#run();
+    this.#unwatch = watchMotion(this, (visible, still) => {
+      this.#active = visible && !still;
+      if (still && this.#phase !== 'done') this.#first();
+      this.requestUpdate();
+      this.#run();
+    });
   }
   override disconnectedCallback() {
     super.disconnectedCallback();
-    this.#io?.disconnect();
+    this.#unwatch?.();
     clearTimeout(this.#timer);
     this.#timer = undefined;
   }
   protected override willUpdate(changed: PropertyValues<this>) {
     super.willUpdate(changed);
-    if (changed.has('words')) {
-      this.#index = 0; this.#phase = 'hold';
-      this.#count = letters(this.words[0] ?? '').length;
-      this._text = this.words[0] ?? '';
-    }
+    if (changed.has('words')) this.#first();
+  }
+  #first() {
+    this.#index = 0; this.#phase = 'hold';
+    this._text = this.words[0] ?? '';
+    this.#count = letters(this._text).length;
   }
   protected override updated(changed: PropertyValues<this>) {
-    if (changed.has('words') || changed.has('paused') || changed.has('motion')) { clearTimeout(this.#timer); this.#timer = undefined; this.#run(); }
+    if (changed.has('words') || changed.has('paused')) { clearTimeout(this.#timer); this.#timer = undefined; this.#run(); }
   }
 
   #run() {
-    const on = this.isConnected && !this.paused && this.#seen && !this.#still && this.words.length > 1 && this.#phase !== 'done';
+    const on = this.isConnected && !this.paused && this.#active && this.words.length > 1 && this.#phase !== 'done';
     if (!on) { clearTimeout(this.#timer); this.#timer = undefined; this._busy = false; return; }
     if (this.#timer === undefined) this.#timer = setTimeout(() => this.#step(), this.#phase === 'hold' ? this.hold : this.speed);
   }
@@ -144,7 +144,8 @@ export class PmTypewriter extends PmElement<PmTypewriterEvents> {
   }
 
   override render() {
-    return html`<span class="pm-typewriter" ?data-busy=${this._busy}><span class="sr">${this.label ?? this.words.join(', ')}</span><span aria-hidden="true">${this._text}</span>${
+    // The same steady cursor while typing and while motion is suspended.
+    return html`<span class="pm-typewriter" ?data-busy=${this._busy || this.paused || !this.#active}><span class="sr">${this.label ?? this.words.join(', ')}</span><span aria-hidden="true">${this._text}</span>${
       this.noCursor ? nothing : html`<span class="pm-typewriter-cursor" part="cursor" aria-hidden="true"></span>`}</span>`;
   }
 }

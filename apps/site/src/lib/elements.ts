@@ -13,7 +13,8 @@ let icons: Promise<void> | undefined;
  * (`#lib/site-icons.ts`) and needs none of it.
  */
 const loadIconsByName = () =>
-  (icons ??= Promise.all([import('@prismora/elements/icon'), import('@prismora/icons/lazy')]).then(([{ registerIconLoader }, { loadIcon }]) => registerIconLoader(loadIcon)));
+  (icons ??= import('@prismora/elements/icon').then(({ registerIconLoader }) =>
+    registerIconLoader(async (name) => (await import('@prismora/icons/lazy')).loadIcon(name))));
 
 // A definition belongs to its own module. Never intercept unrelated custom element registrations.
 const pending = new Map<string, Promise<boolean>>();
@@ -33,15 +34,41 @@ export async function loadElements(...tags: string[]): Promise<boolean> {
   return (await Promise.all(tags.map(ensure))).every(Boolean);
 }
 
-async function request(): Promise<void> {
+/** Upgrade a deferred control on its first activation, preserving the triggering action.
+ * The element may belong to a page that was left while the module loaded. */
+export async function activate<E extends Element>(el: E | null | undefined, run: (el: E) => void): Promise<void> {
+  if (!el || (!customElements.get(el.localName) && !await ensure(el.localName)) || !el.isConnected) return;
+  if (el.hasAttribute('data-defer-elements')) {
+    el.removeAttribute('data-defer-elements');
+    void request([el]);
+  }
+  run(el);
+}
+
+const desktopControls = '[data-site-chrome] .site-wide-only';
+let wide: MediaQueryList | undefined;
+
+/** The CSS breakpoint for the header's version menu and theme switch. */
+export const wideHeader = () => (wide ??= matchMedia('(width >= 60rem)'));
+
+async function request(roots: Iterable<Document | Element>): Promise<void> {
   const tags = new Set<string>();
   let named = false;
-  for (const el of document.querySelectorAll(':not(:defined)')) {
+  const collect = (el: Element) => {
     const tag = el.localName;
-    if (!LOADERS[tag] || el.closest('[data-defer-elements]')) continue;
+    if (!LOADERS[tag] || el.closest('[data-defer-elements]')) return;
+    if (!wideHeader().matches && el.closest(desktopControls)) return;
     tags.add(tag);
     if (!el.closest('[data-site-chrome]')) named = true;
+  };
+  for (const root of roots) {
+    if (root instanceof Element) {
+      if (!root.isConnected) continue;
+      if (root.matches(':not(:defined)')) collect(root);
+    }
+    for (const el of root.querySelectorAll(':not(:defined)')) collect(el);
   }
+  if (!tags.size) return;
   // Some named icons only exist inside a shadow root.
   if (named) {
     tags.add('pm-icon');
@@ -55,21 +82,30 @@ let watching = false;
  * Register the elements in the page, and keep doing so as markup is added. The promise settles when the elements
  * that are in the page now are registered.
  */
-export function registerElements(): Promise<void> {
+export function registerElements(root: Document | Element = document): Promise<void> {
   if (!watching) {
     watching = true;
+    // A narrow first visit can become a desktop visit without navigating.
+    wideHeader().addEventListener('change', ({ matches }) => {
+      if (matches) void request(document.querySelectorAll(desktopControls));
+    });
     window.addEventListener('online', () => {
-      void request();
+      void request([document]);
       if (!icons && document.querySelector('pm-icon, [icon-start], [icon-end]')) {
         void loadIconsByName().catch(() => { icons = undefined; });
       }
     });
     // Only what was added is looked at here: pages add nodes all the time (a search, a chart, a ticking demo).
-    const waits = (node: Node) => node instanceof Element && (node.matches(':not(:defined)') || !!node.querySelector(':not(:defined)'));
-    new MutationObserver((records) => { if (records.some((record) => [...record.addedNodes].some(waits))) void request(); })
+    new MutationObserver((records) => {
+      const roots = new Set<Element>();
+      for (const record of records) {
+        for (const node of record.addedNodes) if (node instanceof Element) roots.add(node);
+      }
+      if (roots.size) void request(roots);
+    })
       .observe(document.documentElement, { childList: true, subtree: true });
   }
-  return request();
+  return request([root]);
 }
 
 /**

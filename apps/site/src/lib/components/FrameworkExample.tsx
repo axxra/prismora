@@ -19,7 +19,7 @@ export function FrameworkExample(props: { frameworks: Framework[]; code: Record<
     {/* Keep the served demo in the document. Register its controls when this island enters view. */}
     <div class="site-demo-box fw-live" data-defer-elements ref={attach((el) => {
       el.removeAttribute('data-defer-elements');
-      void registerElements();
+      void registerElements(el);
     })} innerHTML={props.code.html} /></>
   );
 }

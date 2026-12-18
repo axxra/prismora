@@ -64,6 +64,8 @@ JavaScript: `<button class="pm-button" data-variant="solid">Save</button>`.
 | `@prismora/elements/css/utilities.css` | The opt-in utility classes (spacing, size, colour), not part of `@prismora/elements/css` |
 | `@prismora/elements/css/src/<file>.css` | The source of each stylesheet, with its comments (the built files have none), for reading |
 
+Use one base sheet. For the full component classes with your own palette, load `core.css` and your complete generated theme. Registering a tag still requires its module. With `foundation.css`, component styles arrive on demand and a custom theme overrides the included palette. Compare the combined compressed CSS for your application. See [choosing a stylesheet](https://www.prismora.design/docs/theming#stylesheets).
+
 ## Theme, tokens, colour and motion
 
 ```ts

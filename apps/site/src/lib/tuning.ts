@@ -2,6 +2,7 @@
  * The tuning panel's model: what a visitor tuned (the style controls, saved by the site's ThemeController, and the
  * colours, saved here), applied to the page, and written out as CSS and as a theme config to take into an app.
  */
+import { signal } from 'fyrqo'
 import { STYLE_COLORS, STYLE_CONTROLS } from '@prismora/elements/theme'
 import { SITE_THEME } from '#lib/themes.ts'
 
@@ -13,6 +14,19 @@ export interface Colour {
   contrast?: 'normal' | 'more' | undefined
   /** The surface colours (STYLE_COLORS: shadow ink, glass tint, gradient ends, neumorphic light and base), by custom property. */
   tokens?: Record<string, string> | undefined
+}
+
+/** The colours from any seed: one value for the whole site (the panel's sliders, the drawer's Reset and Export). */
+export const colour = signal<Colour>({})
+
+/** Change the colours: an empty or undefined value goes back to the theme's own. Saved in this browser. */
+export function setColour(patch: Colour): void {
+  const next: Colour = { ...colour.value, ...patch }
+  if (next.tokens) next.tokens = Object.fromEntries(Object.entries(next.tokens).filter(([, v]) => v))
+  if (next.tokens && !Object.keys(next.tokens).length) delete next.tokens
+  for (const k of Object.keys(next) as (keyof Colour)[]) if (next[k] === undefined || next[k] === '') delete next[k]
+  colour.value = next
+  saveColour(next)
 }
 
 const COLOUR_TOKENS = new Set<string>(STYLE_COLORS.map((c) => c.token))

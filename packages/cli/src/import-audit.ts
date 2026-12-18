@@ -4,6 +4,7 @@ import type { Node } from '@babel/types';
 import { COMPONENTS } from '@prismora/elements/manifest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
+import { importAliases } from './import-aliases';
 
 const ALL = new Set(['@prismora/elements', '@prismora/elements/define']);
 const modules = new Map(COMPONENTS.map((c) => [c.tag, c.module]));
@@ -21,6 +22,7 @@ interface Source {
   file: string;
   tags: Set<string>;
   imports: Set<string>;
+  bare: Set<string>;
   lazy: Set<string>;
   uncertain: boolean;
 }
@@ -31,6 +33,7 @@ interface Finding {
   module?: string;
   tags?: string[];
   usedBy?: string[];
+  deferredBy?: string[];
   suggestion?: string;
 }
 
@@ -42,10 +45,14 @@ function isNode(value: unknown): value is Node {
 function visit(n: Node, source: Source): void {
   const { tags, imports, lazy } = source;
   if (n.type === 'ImportDeclaration') {
-    if (n.importKind !== 'type' && (!n.specifiers.length || n.specifiers.some((s) => s.type !== 'ImportSpecifier' || s.importKind !== 'type'))) imports.add(n.source.value);
+    if (n.importKind === 'type') return;
+    if (!n.specifiers.length) source.bare.add(n.source.value);
+    if (!n.specifiers.length || n.specifiers.some((s) => s.type !== 'ImportSpecifier' || s.importKind !== 'type')) imports.add(n.source.value);
     return;
   }
-  if ((n.type === 'ExportNamedDeclaration' || n.type === 'ExportAllDeclaration') && n.source && n.exportKind !== 'type') imports.add(n.source.value);
+  if ((n.type === 'ExportNamedDeclaration' || n.type === 'ExportAllDeclaration') && n.source && n.exportKind !== 'type') {
+    if (n.type === 'ExportAllDeclaration' || !n.specifiers.length || n.specifiers.some((s) => s.type !== 'ExportSpecifier' || s.exportKind !== 'type')) imports.add(n.source.value);
+  }
   if (n.type === 'JSXOpeningElement' && n.name.type === 'JSXIdentifier' && modules.has(n.name.name)) tags.add(n.name.name);
   if (n.type === 'CallExpression') {
     const arg = n.arguments[0];
@@ -77,7 +84,7 @@ function markup(text: string, source: Source) {
   for (const [, tag] of text.matchAll(/<(pm-[\w-]+)(?=[\s/>])/g)) if (tag && modules.has(tag)) source.tags.add(tag);
 }
 function inspect(file: string, text: string): Source {
-  const source: Source = { file, tags: new Set(), imports: new Set(), lazy: new Set(), uncertain: false };
+  const source: Source = { file, tags: new Set(), bare: new Set(), imports: new Set(), lazy: new Set(), uncertain: false };
   const script = (js: string) => {
     try {
       const tree = parse(js, { sourceType: 'unambiguous', plugins: ['typescript', ...(/\.[cm]?ts$/.test(file) ? [] : ['jsx' as const]), 'decorators-legacy'], createImportExpressions: false });
@@ -103,7 +110,7 @@ function inspect(file: string, text: string): Source {
   return source;
 }
 
-function scan(root: string): Map<string, Source> {
+function scan(root: string, aliases: Record<string, unknown>): Map<string, Source> {
   const sources = new Map<string, Source>();
   function walk(dir: string) {
     for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
@@ -115,6 +122,18 @@ function scan(root: string): Map<string, Source> {
     }
   }
   walk('');
+  const resolve = importAliases(root, aliases, path => resolveLocal(sources, '', path)?.file);
+  const cache = new Map<string, string | null>();
+  for (const source of sources.values()) {
+    for (const ids of [source.imports, source.bare, source.lazy]) {
+      for (const id of ids) {
+        if (!cache.has(id)) cache.set(id, resolve(id));
+        const target = cache.get(id);
+        if (target === null) source.uncertain = true;
+        else if (target && target !== id) { ids.delete(id); ids.add(target); }
+      }
+    }
+  }
   return sources;
 }
 
@@ -152,7 +171,7 @@ function pages(sources: Map<string, Source>) {
   // Single-page applications may only expose an App component. Group entry scripts with their HTML.
   const html = starts.filter((s) => s.file.endsWith('.html'));
   const entries = pages.length ? pages : html.length ? html : starts.length ? starts : files.filter((s) => /^(?:src\/)?app\.[^.]+$/i.test(s.file));
-  return entries.map((page) => {
+  const routes = entries.map((page) => {
     const seen = new Set<Source>();
     const deferred = new Set<Source>();
     function follow(s: Source, lazy: boolean) {
@@ -170,16 +189,30 @@ function pages(sources: Map<string, Source>) {
     const eager = new Set([...seen].flatMap((s) => [...s.imports]));
     const registered = new Set(reachable.flatMap((s) => [...s.imports, ...s.lazy]));
     const tags = new Set(reachable.flatMap((s) => [...s.tags]));
-    return { file: page.file, seen, reachable, eager, registered, tags, uncertain: reachable.some((s) => s.uncertain) };
+    const eagerTags = deferred.size ? new Set([...seen].flatMap((s) => [...s.tags])) : tags;
+    return { file: page.file, seen, reachable, eager, registered, tags, eagerTags, uncertain: reachable.some((s) => s.uncertain) };
   });
+
+  // An asynchronously loaded view can import a registration module synchronously.
+  // Follow that view's static edges only. Other dynamic features may never be opened.
+  function staticImports(source: Source) {
+    const files = new Set([source]);
+    const imports = new Set<string>();
+    for (const file of files) {
+      for (const id of file.imports) imports.add(id);
+      for (const edge of edges.get(file) ?? []) if (!edge.lazy) files.add(edge.child);
+    }
+    return imports;
+  }
+  return { routes, staticImports };
 }
 
 const statement = (module: string) => `import '${module}'`;
 
 /** Advisory only. Static reachability cannot prove runtime registration or justify deleting code. */
-export function auditImports(root: string, allowed: readonly string[] = []) {
-  const sources = scan(root);
-  const routes = pages(sources);
+export function auditImports(root: string, allowed: readonly string[] = [], aliases: Record<string, unknown> = {}) {
+  const sources = scan(root, aliases);
+  const { routes, staticImports } = pages(sources);
   const bySource = new Map<Source, typeof routes>();
   for (const route of routes) for (const source of route.reachable) {
     const entries = bySource.get(source) ?? [];
@@ -199,16 +232,23 @@ export function auditImports(root: string, allowed: readonly string[] = []) {
         const used = new Set(relevant.flatMap((r) => [...r.tags]));
         const specific = [...new Set(COMPONENTS.filter((c) => used.has(c.tag)).map((c) => c.module))];
         findings.push({ kind: 'all', file: source.file, routes: names(relevant), module, tags: [...used], suggestion: specific.map(statement).join('\n') });
-      } else if (active.length > 1) {
+      } else if (active.length) {
         const tags = tagsByModule.get(module);
         if (!tags) continue;
         const uses = active.filter((r) => tags.some((tag) => r.tags.has(tag)));
-        if (uses.length && uses.length < active.length) {
-          const uncertain = active.some((r) => r.uncertain);
-          findings.push({ kind: uncertain ? 'uncertain' : 'shared', file: source.file, routes: names(active), module, tags, usedBy: names(uses), suggestion: statement(module) });
-        }
+        // A named binding may be used directly without any element in the template.
+        if (!uses.length && !source.bare.has(module)) continue;
+        const deferred = uses.filter((r) => !tags.some((tag) => r.eagerTags.has(tag)));
+        if (uses.length === active.length && !deferred.length) continue;
+        const uncertain = active.some((r) => r.uncertain);
+        findings.push({
+          kind: uncertain ? 'uncertain' : 'shared', file: source.file, routes: names(active), module, tags, usedBy: names(uses),
+          ...(deferred.length ? { deferredBy: names(deferred) } : {}),
+          ...(uses.length && !uncertain ? { suggestion: statement(module) } : {}),
+        });
       }
     }
+    let linked: Set<string> | undefined;
     for (const tag of source.tags) {
       const module = modules.get(tag);
       if (!module || allow.has(module)) continue;
@@ -216,7 +256,7 @@ export function auditImports(root: string, allowed: readonly string[] = []) {
       // Deferred siblings need not run together. The tag's own static registration is sufficient.
       if (matches(source.imports)) continue;
       const delayed = relevant.filter((r) => !matches(r.eager) && matches(r.registered));
-      if (delayed.length) findings.push({ kind: 'uncertain', file: source.file, routes: names(delayed), module, tags: [tag], suggestion: statement(module) });
+      if (delayed.length && !matches(linked ??= staticImports(source))) findings.push({ kind: 'uncertain', file: source.file, routes: names(delayed), module, tags: [tag], suggestion: statement(module) });
       const missing = relevant.filter((r) => !matches(r.registered));
       if (missing.length) {
         const uncertain = tag === 'pm-icon' || missing.some((r) => r.uncertain);

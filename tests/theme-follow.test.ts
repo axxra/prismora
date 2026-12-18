@@ -15,6 +15,7 @@ import { join } from 'node:path';
 import type { Browser, BrowserContext, Page } from 'playwright-core';
 import { CATALOG } from '../packages/elements/src/catalog';
 import { MANIFEST } from '../packages/elements/src/manifest';
+import { buildThemeCss, SURFACES } from '../packages/elements/src/theme';
 import { elementsDefined, launch, serve, settle, updated } from './serve';
 
 setDefaultTimeout(120_000);
@@ -33,6 +34,52 @@ beforeAll(async () => {
   await page.waitForFunction(() => !!customElements.get('pm-button'));
 }, 60_000);
 afterAll(async () => { await browser?.close(); server?.stop(true); });
+
+test('a chart shows its server description until registration and exposes one data table after it', async () => {
+  const tab = await still.newPage();
+  try {
+    await tab.route('**/chart-fallback.html', (route) => route.fulfill({ contentType: 'text/html', body: `<!doctype html>
+      <link rel="stylesheet" href="/packages/elements/css/dist/foundation.css">
+      <style>.orders { display: block; min-block-size: 240px; }</style>
+      <pm-chart class="orders" type="bar" label="Orders" labels="Mon,Tue" values="8,13" height="240">
+        <p>Orders rose from 8 on Monday to 13 on Tuesday.</p>
+      </pm-chart>` }));
+    await tab.goto(`http://localhost:${server.port}/chart-fallback.html`);
+    const summary = tab.locator('pm-chart > p');
+    expect(await summary.isVisible()).toBe(true);
+    const height = () => tab.locator('pm-chart').evaluate(el => el.getBoundingClientRect().height);
+    const before = await height();
+    expect(before).toBeGreaterThanOrEqual(240);
+    await tab.addScriptTag({ type: 'module', url: '/packages/elements/dist/prismora.standalone.js' });
+    await tab.locator('pm-chart [part=plot] svg').waitFor({ state: 'attached' });
+    expect(await summary.isVisible()).toBe(false);
+    const table = tab.getByRole('table');
+    expect(await table.count()).toBe(1);
+    expect(await table.textContent()).toMatch(/Mon.*8.*Tue.*13/s);
+    expect(await height()).toBe(before);
+  } finally { await tab.close(); }
+});
+
+test('a generated nested theme can choose its own surface over an earlier default theme', async () => {
+  const css = buildThemeCss({
+    seed: '#15735a',
+    themes: { inherited: { seed: '#1e40af' }, panel: { seed: '#be123c', surface: 'glass' } },
+  });
+  const actual = await page.evaluate(({ css, surfaces }) => {
+    const style = Object.assign(document.createElement('style'), { textContent: css });
+    const root = document.createElement('div');
+    document.head.append(style);
+    document.body.append(root);
+    try {
+      root.innerHTML = '<section data-theme="inherited"></section><section data-theme="panel"><pm-button>Save</pm-button></section><section data-theme="panel" data-surface="outline"></section>';
+      return surfaces.map((surface) => {
+        root.dataset.surface = surface;
+        return [...root.querySelectorAll('section, pm-button')].map((el) => getComputedStyle(el).getPropertyValue('--pm-surface').trim());
+      });
+    } finally { root.remove(); style.remove(); }
+  }, { css, surfaces: SURFACES });
+  expect(actual).toEqual(SURFACES.map((surface) => [surface, 'glass', 'glass', 'outline']));
+});
 
 const CONTEXT = ['tone', 'surface', 'radius', 'density', 'motion', 'elevation'];
 /** The elements (from the manifest) and, for those the page defines with a theme name, what each themes. */
@@ -515,4 +562,137 @@ test('mounted controls follow stylesheet changes and keep explicit variants', as
     await page.evaluate(() => document.getElementById('theme-swap')?.remove());
     await overlay.evaluate((el) => el.parentNode?.removeChild(el));
   }
+});
+
+test('a mounted component follows scoped class and inline defaults across a shadow host', async () => {
+  const sheet = await page.addStyleTag({ content: '.local-theme { --pm-default-button-variant: link }' });
+  const parent = page.locator('#local-defaults');
+  try {
+    await page.evaluate(() => {
+      const section = document.createElement('section');
+      section.id = 'local-defaults';
+      const panel = section.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+      panel.innerHTML = '<pm-button>First</pm-button><pm-button variant="outline">Last</pm-button>';
+      document.body.append(section);
+    });
+    const buttons = parent.locator('pm-button');
+    const variants = async () => {
+      await updated(page);
+      return buttons.evaluateAll((controls) => controls.map((el) => el.getAttribute('data-variant')));
+    };
+    const initial = await variants();
+    await parent.evaluate((el) => el.classList.add('local-theme'));
+    expect(await variants()).toEqual(['link', 'outline']);
+    await parent.evaluate((el) => el.style.setProperty('--pm-default-button-variant', 'ghost'));
+    expect(await variants()).toEqual(['ghost', 'outline']);
+    await buttons.first().evaluate((el) => el.setAttribute('variant', 'soft'));
+    await parent.evaluate((el) => el.style.removeProperty('--pm-default-button-variant'));
+    expect(await variants()).toEqual(['soft', 'outline']);
+    await buttons.first().evaluate((el) => el.removeAttribute('variant'));
+    expect(await variants()).toEqual(['link', 'outline']);
+    await parent.evaluate((el) => el.classList.remove('local-theme'));
+    expect(await variants()).toEqual(initial);
+  } finally {
+    await parent.evaluate((el) => el.remove());
+    await sheet.evaluate((el) => el.parentNode?.removeChild(el));
+  }
+});
+
+test('changing a separate theme does not read the styles of unrelated elements', async () => {
+  const reads = await page.evaluate(async () => {
+    const sample = document.createElement('div');
+    const button = document.createElement('pm-button');
+    document.body.append(sample, button);
+    await new Promise(requestAnimationFrame);
+    const original = window.getComputedStyle;
+    let reads = 0;
+    try {
+      window.getComputedStyle = (element, pseudo) => {
+        if (element === button) reads++;
+        return original(element, pseudo);
+      };
+      sample.setAttribute('data-theme', 'preview');
+      await new Promise(requestAnimationFrame);
+      return reads;
+    } finally {
+      window.getComputedStyle = original;
+      sample.remove();
+      button.remove();
+    }
+  });
+  expect(reads).toBe(0);
+});
+
+test('new siblings resolve their defaults together before painting or reflecting values', async () => {
+  const rendered = await page.evaluate(async () => {
+    const scope = document.createElement('section');
+    scope.style.setProperty('--pm-default-button-variant', 'link');
+    const controls = Array.from({ length: 12 }, () => scope.appendChild(document.createElement('pm-button')));
+    const original = window.getComputedStyle;
+    const seen = new Set<Element>();
+    let interleaved = false;
+    try {
+      window.getComputedStyle = (el, pseudo) => {
+        if (el.parentElement === scope && !seen.has(el)) {
+          seen.add(el);
+          if (controls.some((button) => button.hasAttribute('data-variant'))) interleaved = true;
+        }
+        return original(el, pseudo);
+      };
+      document.body.append(scope);
+      await new Promise(requestAnimationFrame);
+      return {
+        reads: seen.size,
+        interleaved,
+        correct: controls.every((el) => el.dataset.variant === 'link'),
+      };
+    } finally {
+      window.getComputedStyle = original;
+      scope.remove();
+    }
+  });
+  expect(rendered).toEqual({ reads: 12, interleaved: false, correct: true });
+});
+
+test('an override set between the first and second sibling updates wins over the shared read', async () => {
+  const result = await page.evaluate(async () => {
+    const group = document.body.appendChild(document.createElement('section'));
+    group.style.setProperty('--pm-default-button-variant', 'link');
+    const first = document.createElement('pm-button');
+    const second = document.createElement('pm-button');
+    group.append(first);
+    queueMicrotask(() => second.setAttribute('variant', 'outline'));
+    group.append(second);
+    await new Promise(requestAnimationFrame);
+    group.remove();
+    return [first.dataset.variant, second.dataset.variant];
+  });
+  expect(result).toEqual(['link', 'outline']);
+});
+
+test('a projected control follows a changed slot and its new theme scope', async () => {
+  const values = await page.evaluate(async () => {
+    const parent = document.createElement('div');
+    const root = parent.attachShadow({ mode: 'open' });
+    const slot = root.appendChild(document.createElement('slot'));
+    slot.style.setProperty('--pm-default-button-variant', 'link');
+    const alt = root.appendChild(document.createElement('slot'));
+    alt.name = 'alt';
+    alt.style.setProperty('--pm-default-button-variant', 'ghost');
+    const child = parent.appendChild(document.createElement('pm-button'));
+    document.body.append(parent);
+    const values = [];
+    for (const change of [
+      () => {},
+      () => { child.slot = 'alt'; },
+      () => alt.style.setProperty('--pm-default-button-variant', 'soft'),
+    ]) {
+      change();
+      await new Promise(requestAnimationFrame);
+      values.push(child.dataset.variant);
+    }
+    parent.remove();
+    return values;
+  });
+  expect(values).toEqual(['link', 'ghost', 'soft']);
 });

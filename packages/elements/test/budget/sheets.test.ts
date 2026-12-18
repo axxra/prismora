@@ -8,6 +8,7 @@ import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { brotliCompressSync } from 'node:zlib';
+import foundation from '../../src/styles/foundation';
 import { PARAMS } from '../../src/theme/params';
 import { tunedDeclarations } from '../../src/tokens/index';
 import recorded from './sheets.json' with { type: 'json' };
@@ -21,8 +22,10 @@ describe('element stylesheets', () => {
   test('the shared sheet every element carries stays small: layers, shadow reset, tone rules, the utilities its templates draw', () => {
     const shared = sheets.find((s) => s.name === 'foundation');
     expect(shared).toBeDefined();
-    // 1054 measured: the theme's ring room, focus after the keyboard only and the strong border width (Unreleased).
+    // sheets.json tracks generated modules. Also limit the CSS after expanding
+    // the colour rules. The Vite fixtures measure the whole import with Lit.
     expect(br(shared?.text ?? '')).toBeLessThanOrEqual(1060);
+    expect(br(foundation.cssText)).toBeLessThanOrEqual(964);
   });
 
   // The one exception, each with its reason: the controls inside a well (segments, tabs in pills, a menubar, a

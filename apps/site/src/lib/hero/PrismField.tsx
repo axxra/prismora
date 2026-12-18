@@ -1,5 +1,6 @@
 import './PrismField.css'
-import { each, state, onMount, refTo } from '#lib/reactive.ts'
+import { attach, each, state, onMount } from '#lib/reactive.ts'
+import { motionInView } from '#lib/in-view.ts'
 import { FIELD_KEY } from './field.ts'
 
 export function PrismField(props: {
@@ -33,15 +34,16 @@ export function PrismField(props: {
 
     
 
-    const el = state<HTMLElement | undefined>();
     const still = state(false);
-    const off = state(false);
 
+    // More than one field can share the same page and pause preference.
     onMount(() => {
-      still.value = document.documentElement.dataset.field === 'still';
-      const io = new IntersectionObserver(([e]) => { off.value = !e!.isIntersecting; });
-      io.observe(el.value!);
-      return () => io.disconnect();
+      const root = document.documentElement;
+      const sync = () => { still.value = root.dataset.field === 'still'; };
+      sync();
+      const observer = new MutationObserver(sync);
+      observer.observe(root, { attributeFilter: ['data-field'] });
+      return () => observer.disconnect();
     });
 
     /** The pulses: which family (angle), which line of it (from the point, in lattice steps), how long a run takes,
@@ -71,7 +73,7 @@ export function PrismField(props: {
       try { if (still.value) localStorage.setItem(FIELD_KEY, 'still'); else localStorage.removeItem(FIELD_KEY); } catch { /* private mode */ }
     }
   return (
-    <><div class={`pf s-prism-field${off.value ? ' off' : ''}`.trim()} data-origin={(props.origin ?? 'start')} data-band={(props.band ?? false) || undefined} style={{ "--pf-k": (props.intensity ?? 1) }} ref={refTo(el)}><div class="art" aria-hidden="true"><div class="pool a"></div>
+    <><div class="pf s-prism-field" data-origin={(props.origin ?? 'start')} data-band={(props.band ?? false) || undefined} style={{ "--pf-k": (props.intensity ?? 1) }} ref={attach(motionInView)}><div class="art" aria-hidden="true"><div class="pool a"></div>
 <div class="pool b"></div>
 <div class="spot"></div>
 {each(FAMILIES, (angle) => (<><div class="family" style={{ "rotate": `${angle}deg` }}><div class="lines"></div>
