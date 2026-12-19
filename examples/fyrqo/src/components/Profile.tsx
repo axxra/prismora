@@ -1,35 +1,40 @@
 'use island'
 // 2. Register only the elements this island uses. Fyrqo renders the markup on the server; this island's
 // script (loaded with client:visible) upgrades the elements and wires their events.
-import '@prismora/elements/badge'
 import '@prismora/elements/button'
 import '@prismora/elements/card'
 import '@prismora/elements/input'
 import '@prismora/elements/switch'
 import { toast } from '@prismora/elements/toast'
-import { onMount, signal } from 'fyrqo'
+import type { PmInput, PmSwitch } from '@prismora/elements'
+import type { EventDetail } from '@prismora/elements/base'
+import { signal } from 'fyrqo'
 
 export function Profile() {
   const name = signal('Fyrqo')
   const on = signal(false)
   const clicks = signal(0)
-  let card: HTMLElement | undefined
-  onMount(() => {
-    if (!card) return
-    card.addEventListener('pm-input', (e) => (name.value = (e.target as HTMLInputElement).value))
-    card.addEventListener('pm-change', (e) => (on.value = (e as CustomEvent<{ checked: boolean }>).detail.checked))
-  })
   return (
-    <pm-card ref={(el: HTMLElement) => (card = el)} heading="Your details" description="Server-rendered elements, one island.">
+    <pm-card heading="Your details" description="Server-rendered elements, one island.">
       <div class="pm-stack">
-        <pm-input id="name" label="Name" value="Fyrqo" />
-        <pm-switch id="notify">Email notifications</pm-switch>
+        <pm-input
+          id="name"
+          label="Name"
+          value="Fyrqo"
+          onPm-input={(event: CustomEvent<EventDetail<PmInput, 'pm-input'>>) => (name.value = event.detail.value)}
+        />
+        <pm-switch
+          id="notify"
+          onPm-change={(event: CustomEvent<EventDetail<PmSwitch, 'pm-change'>>) => (on.value = event.detail.checked)}
+        >
+          Email notifications
+        </pm-switch>
         <p id="state" class="pm-muted">
           Hello {() => name.value} · notifications {() => (on.value ? 'on' : 'off')} · clicks {() => clicks.value}
         </p>
       </div>
       <div slot="footer" class="pm-cluster">
-        <pm-badge tone="secondary">Fyrqo</pm-badge>
+        <span class="pm-badge" data-tone="secondary">Fyrqo</span>
         <span class="pm-spacer" />
         <pm-button
           id="btn"

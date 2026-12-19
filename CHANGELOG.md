@@ -11,6 +11,7 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 
 ### Fixed
 - Retained controls follow changes to `lang` and `dir`. Date and number displays, open pickers, editor toolbars, accessible names and validation errors update without resetting form values.
+- The Fyrqo example keeps the notification setting when the name field loses focus and uses CSS alone for its static badge.
 - A cancelled swipe keeps its toast. Dismissing an old toast cannot remove a newer one that reused its ID. Stacked notifications read layout together.
 - Component imports share the shadow reset and load tone and layout rules only where needed. The standalone build groups styles for better compression.
 

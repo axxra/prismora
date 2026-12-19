@@ -1,3 +1,4 @@
+import '@prismora/elements/css/components/badge.css'
 import { Profile } from '../components/Profile.tsx'
 
 export const head = { title: 'Prismora × Fyrqo' }
