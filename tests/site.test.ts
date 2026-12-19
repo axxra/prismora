@@ -985,12 +985,12 @@ describe('site', () => {
   const recordPreview = (page: Page) => page.addInitScript(() => {
     const seen: { ready?: boolean; load?: boolean } = {};
     (window as { previewSeen?: typeof seen }).previewSeen = seen;
-    const template = () => /^\/examples\/[^/]+$/.test(location.pathname);
+    const template = () => document.querySelector<HTMLIFrameElement>('.s-id-page .s-preview-frame iframe');
     addEventListener('message', (e) => {
-      if ((e.data as { type?: unknown } | null)?.type === 'pm-preview-ready' && template()) seen.ready = true;
+      if ((e.data as { type?: unknown } | null)?.type === 'pm-preview-ready' && e.source === template()?.contentWindow) seen.ready = true;
     });
     document.addEventListener('load', (e) => {
-      if (e.target instanceof HTMLIFrameElement && e.target.closest('.s-id-page') && template()) seen.load = true;
+      if (e.target instanceof HTMLIFrameElement && e.target === template()) seen.load = true;
     }, true);
   });
   /** The preview is ready and its frame has loaded: neither event comes again. */
@@ -1032,11 +1032,9 @@ describe('site', () => {
   });
 
   test('a template\'s preview is shown when it was ready and loaded before the page\'s own script ran, after a click in the templates list', async () => {
-    const { page, errors, close } = await open('/');
+    // Show one column. Loading every neighbouring preview competes with the frame this test holds back.
+    const { page, errors, close } = await open('/examples', { viewport: { width: 620, height: 540 }, before: recordPreview });
     try {
-      await recordPreview(page);
-      await page.goto(base + '/examples', { waitUntil: 'domcontentloaded' });
-      await hydrated(page);
       // From here on the template page's script is held back until the preview in the new page's frame is ready.
       let held = 0;
       let ready: Promise<unknown> | undefined;
@@ -1046,7 +1044,8 @@ describe('site', () => {
         await route.continue();
       });
       await page.locator('a.pm-card-link[href="/examples/analytics"]').click();
-      await page.waitForURL(base + '/examples/analytics');
+      await page.waitForURL(base + '/examples/analytics', { waitUntil: 'commit' });
+      await previewSettled(page);
       await previewShown(page);
       expect(held, 'the page\'s script was held back').toBeGreaterThan(0);
       expect(errors).toEqual([]);
@@ -1866,6 +1865,16 @@ const RELEASES = existsSync(join(SITE_BUILD, 'docs/changelog.html'))
   }))
   : [];
 describe('docs navigation', () => {
+  // The router is external. The inline island loader can also carry async or a nonce.
+  function islandLoader(html: string) {
+    const tag = [...html.matchAll(/<script\b[^>]*>/g)].findLast(([open]) => /\btype="module"/.test(open) && !/\bsrc=/.test(open));
+    if (!tag) throw new Error('the page has no inline island loader');
+    const start = tag.index + tag[0].length;
+    const end = html.indexOf('</script>', start);
+    if (end < 0) throw new Error('unclosed island loader');
+    return { at: tag.index, source: html.slice(start, end), after: end + '</script>'.length };
+  }
+
   /** A docs page in a window of a given size, with `watchDocs` running in it. */
   const docs = (path: string, how: OpenOptions = {}) => open(path, { ...how, before: async (page) => { await page.addInitScript(watchDocs); await how.before?.(page); } });
   /** The next two frames have been drawn: what a script put off to the next frame has run. */
@@ -2122,8 +2131,7 @@ describe('docs navigation', () => {
         await p.route('**/docs/versioning', async (route) => {
           const response = await route.fetch();
           const html = await response.text();
-          const loader = html.lastIndexOf('<script type="module">');
-          if (loader < 0) throw new Error('the page has no island loader to put a script before');
+          const { at: loader } = islandLoader(html);
           await route.fulfill({ response, body: `${html.slice(0, loader)}<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script>${html.slice(loader)}` });
         });
         await p.route('**/cdn-cgi/scripts/**', (route) => route.fulfill({ contentType: 'text/javascript', body: '/* email-decode.min.js */' }));
@@ -2557,10 +2565,9 @@ describe('docs navigation', () => {
         await p.route('**/docs/changelog', async (route) => {
           const response = await route.fetch();
           const html = await response.text();
-          const at = html.lastIndexOf('<script type="module">'), end = html.indexOf('</script>', at);
-          if (at < 0) throw new Error('the page has no island loader to hold back');
-          loader = html.slice(at + '<script type="module">'.length, end);
-          await route.fulfill({ response, body: `${html.slice(0, at)}${html.slice(end + '</script>'.length)}` });
+          const { at, source, after } = islandLoader(html);
+          loader = source;
+          await route.fulfill({ response, body: `${html.slice(0, at)}${html.slice(after)}` });
         });
       },
     });

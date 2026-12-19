@@ -14,7 +14,7 @@ export const UNSEEN: [reason: string, attributes: string][] = [
     '*.mobile'],
   ['Where server data comes from and which fields of it are read (`remote.ts`): nothing to see without a server.',
     `*.label-key *.value-key *.group-key *.description-key *.icon-key *.image-key *.meta-key *.href-key *.children-key *.lazy-key *.options-path *.items-path *.children-path *.rows-path *.total-path
-     *.debounce *.min-chars *.results-group select.src combobox.src command.src tree.src tree-item.lazy data-table.total`],
+     *.debounce *.min-chars select.src combobox.src command.src tree.src tree-item.lazy data-table.total`],
   ['How fast or how long something moves. The suite runs with reduced motion, where these elements stand still.',
     'typewriter.speed typewriter.delete-speed typewriter.hold typewriter.once typewriter.paused marquee.speed format-number.duration format-number.count-up carousel.autoplay carousel.paused carousel.pause-label carousel.play-label'],
   ['The key something is remembered under in the browser: it shows on the next visit.',

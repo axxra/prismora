@@ -835,7 +835,16 @@ describe('components', () => {
     const cells = () => page.locator('#bt tbody tr td:first-child').allTextContents();
     await page.locator('#bt .pm-sort', { hasText: 'Price' }).click();
     expect(await cells()).toEqual(['Starter', 'Team', 'Business']);
-    expect(await page.locator('#bt tbody tr').first().locator('td').nth(1).textContent()).toBe('$0.00');
+    const table = page.locator('#bt');
+    const price = table.locator('tbody tr').first().locator('td').nth(1);
+    // The fixture is en-GB. A dollar amount there must identify the currency's country.
+    expect(await price.textContent()).toBe('US$0.00');
+    await table.evaluate((el) => el.setAttribute('locale', 'en-US'));
+    await updated(table);
+    expect(await price.textContent()).toBe('$0.00');
+    await table.evaluate((el) => el.removeAttribute('locale'));
+    await updated(table);
+    expect(await price.textContent()).toBe('US$0.00');
   });
 
   test('data table: unpinning keeps the checkbox column full width and opaque', async () => {
@@ -2637,12 +2646,17 @@ describe('components', () => {
     await page.locator('#mask input').press('Backspace');
     await page.locator('#mask input').press('Backspace');
     expect(await prop('mask', 'value')).toBe('(555) 010');
-    const strength = () => page.evaluate(() => document.getElementById('pwd')!.shadowRoot!.querySelector('[part="strength"] [aria-live]')!.textContent!.trim());
-    await page.locator('#pwd input').fill('abc');
-    expect(await strength()).toBe('Password strength: Too short');
-    await page.locator('#pwd input').fill('correct-Horse-battery-9');
-    expect(await strength()).toBe('Password strength: Strong');
+    const strength = page.locator('#pwd [part="strength"] [aria-live="polite"]');
+    const checkStrength = async (value: string, label: string) => {
+      await page.locator('#pwd input').fill(value);
+      // The announcement is a complete, translatable sentence. Only the rating is visible.
+      expect(await strength.locator('.pm-visually-hidden').textContent()).toBe(`Password strength: ${label}`);
+      expect(await strength.locator('[aria-hidden="true"]').innerText()).toBe(label);
+    };
+    await checkStrength('abc', 'Too short');
+    await checkStrength('correct-Horse-battery-9', 'Strong');
     await page.locator('#pwd input').fill('');
+    expect(await strength.textContent()).toBe('');
   });
 
   test('theme switch sets and saves the mode; toggle flips light and dark; top drawer opens from the top', async () => {
