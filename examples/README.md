@@ -26,7 +26,7 @@ npx @prismora/cli add dashboard --write
 Every app has the same pieces:
 
 1. **Theme**: `prismora.theme.ts` (one seed colour) → `prismora theme build` → `prismora.theme.css`.
-2. **Styles**: `@prismora/elements/css/foundation.css`, a font pairing from `@prismora/fonts`, then your theme CSS.
+2. **Styles**: `@prismora/elements/css/foundation-core.css`, a font pairing from `@prismora/fonts`, then your complete theme CSS. Plain HTML uses `core.css` for the full set of component classes.
 3. **No-flash script**: `noFlashScript` from `@prismora/elements/theme`, inline at the top of `<head>`, so the saved
    light/dark choice applies before first paint.
 4. **Components**: the framework wrapper (React, Vue, Svelte), or the elements themselves (Solid, Angular, Astro,

@@ -60,6 +60,56 @@ test('a chart shows its server description until registration and exposes one da
   } finally { await tab.close(); }
 });
 
+test('a full generated theme looks the same with either foundation before and after upgrade', async () => {
+  const tab = await still.newPage();
+  const css = buildThemeCss({
+    seed: '#15735a', surface: 'gradient', radius: { base: 17 },
+    themes: { panel: { seed: '#be123c', surface: 'glass' } },
+  });
+  const capture = () => tab.evaluate((surfaces) => {
+    const root = document.documentElement;
+    const targets = [...document.querySelectorAll('main, section, pm-button, pm-input')];
+    const inner = targets.flatMap((el) => [...(el.shadowRoot?.querySelectorAll('button, input') ?? [])]);
+    return ['light', 'dark'].flatMap((mode) => surfaces.map((surface) => {
+      root.dataset.mode = mode;
+      root.dataset.surface = surface;
+      return [...targets, ...inner].map((el) => {
+        const style = getComputedStyle(el);
+        return {
+          scheme: style.colorScheme, color: style.color, background: style.backgroundColor,
+          radius: style.borderRadius, shadow: style.boxShadow, padding: style.padding, fontSize: style.fontSize,
+          surface: style.getPropertyValue('--pm-surface').trim(),
+          accent: style.getPropertyValue('--pm-color-accent-solid').trim(),
+        };
+      });
+    }));
+  }, SURFACES);
+  try {
+    await tab.route('**/foundation.html', route => route.fulfill({ contentType: 'text/html', body: `<!doctype html>
+      <link rel="stylesheet" href="/packages/elements/css/dist/foundation.css"><style>${css}</style>
+      <main class="pm-stack"><pm-button>Save</pm-button><section data-theme="panel">
+        <pm-input label="Name" data-elevation="2"></pm-input></section></main>` }));
+    await tab.goto(`http://localhost:${server.port}/foundation.html`);
+    const switchTo = (name: string) => tab.locator('link').evaluate((el, name) => new Promise<void>((resolve, reject) => {
+      el.addEventListener('load', () => resolve(), { once: true });
+      el.addEventListener('error', () => reject(new Error(name)), { once: true });
+      el.setAttribute('href', `/packages/elements/css/dist/${name}.css`);
+    }), name);
+    const before = await capture();
+    expect(before[0]?.[0]?.accent).toBeTruthy();
+    expect(before[0]?.[2]?.surface).toBe('glass');
+    await switchTo('foundation-core');
+    expect(await capture()).toEqual(before);
+    await tab.addScriptTag({ type: 'module', url: '/packages/elements/dist/prismora.standalone.js' });
+    await elementsDefined(tab);
+    await updated(tab);
+    const after = await capture();
+    expect(after[0]?.length).toBeGreaterThan(before[0]?.length ?? 0);
+    await switchTo('foundation');
+    expect(await capture()).toEqual(after);
+  } finally { await tab.close(); }
+});
+
 test('a generated nested theme can choose its own surface over an earlier default theme', async () => {
   const css = buildThemeCss({
     seed: '#15735a',

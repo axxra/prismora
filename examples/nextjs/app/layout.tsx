@@ -1,5 +1,5 @@
-// 1. Styles, once, in the root layout: tokens + base (foundation), the fonts of the pairing, then your theme.
-import '@prismora/elements/css/foundation.css';
+// 1. Styles, once, in the root layout: base styles, the fonts of the pairing, then your theme.
+import '@prismora/elements/css/foundation-core.css';
 import '@prismora/fonts/pairing-inter.css';
 import './prismora.theme.css';
 import './app.css';

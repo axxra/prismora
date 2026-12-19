@@ -89,6 +89,7 @@ export default defineTheme({
   components: { button: { variant: 'soft' } },
 });`} />
 <Code code={`npx @prismora/cli theme build prismora.theme.ts -o src/prismora.theme.css`} />
+<p>When you load this complete theme, switch the base import in step 2 to <code>@prismora/elements/css/foundation-core.css</code>, then import your <code>prismora.theme.css</code>. See <a href="/docs/theming#stylesheets">the stylesheet guide</a> for plain HTML and partial themes.</p>
 <h2 id="prevent-theme-flashing">Prevent theme flashing</h2>
 <p>Inline the no-flash script near the top of{' '}<code>&lt;head&gt;</code>{' '}(after{' '}<code>&lt;meta charset&gt;</code>) so the saved mode, theme and phone layout apply before the first paint. It must be inline, not a module or deferred script:</p>
 <Code code={`import { noFlashScript } from '@prismora/elements/theme';

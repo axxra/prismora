@@ -16,7 +16,7 @@ export default function FrameworksPage() {
   return (
     <><h1>Frameworks</h1>
 <p class="pm-lead">Prismora is plain CSS plus standard custom elements, so it runs anywhere HTML runs. Wrappers are generated from{' '}<code>components.json</code>{' '}and verified against real builds of every supported framework version in CI (see{' '}<a href="#supported-versions">Supported versions</a>).</p>
-<p>Every wrapper registers only its own element, so bundles contain only the components you import. Load{' '}<code>@prismora/elements/css/foundation.css</code>{' '}once for tokens and the theme; component CSS travels with each component.</p>
+<p>Every wrapper registers only its own element, so bundles contain only the components you import. Load <code>@prismora/elements/css/foundation.css</code> once for the default theme. With a complete generated theme, use <a href="/docs/theming#stylesheets">the theme-free foundation</a> and then your theme CSS. Each component carries its own styles.</p>
 <h2 id="supported-versions">Supported versions</h2>
 <p>Every framework is tested on its oldest supported release and on the newest release of each supported major: CI builds the reference app against the published packages for each version and drives it in a browser. The newest releases are fetched from npm when the test runs, and the test runs every day, so a new framework release is checked the day it comes out.</p>
 <table class="pm-table"><thead><tr><th>Framework</th><th>With</th><th>Oldest supported</th><th>Tested on</th><th>Notes</th></tr></thead>
@@ -84,7 +84,7 @@ export function Profile() {
 <p>Wrappers are marked{' '}<code>'use client'</code>{' '}and register elements lazily on the client, so they are safe in Server Components trees. React 18.2 or later: the wrappers set arrays and objects on the element as properties and listen to its events themselves, so React 18 and 19 behave the same.</p>
 <p>In Next.js, load the CSS and the no-flash script in the root layout.{' '}<code>suppressHydrationWarning</code>{' '}is needed because the script sets attributes on{' '}<code>&lt;html&gt;</code>{' '}before React hydrates:</p>
 <Code code={`// app/layout.tsx
-import '@prismora/elements/css/foundation.css';
+import '@prismora/elements/css/foundation-core.css';
 import './prismora.theme.css';
 import { noFlashScript } from '@prismora/elements/theme';
 
@@ -127,7 +127,7 @@ const name = ref(''); const pub = ref(false);
 <Code code={`import { noFlashScript } from '@prismora/elements/theme';
 
 export default defineNuxtConfig({
-  css: ['@prismora/elements/css/foundation.css', '~/assets/css/prismora.theme.css'],
+  css: ['@prismora/elements/css/foundation-core.css', '~/assets/css/prismora.theme.css'],
   vue: { compilerOptions: { isCustomElement: (tag) => tag.startsWith('pm-') } },
   app: { head: { script: [{ innerHTML: noFlashScript, tagPosition: 'head' }] } },
 });`} />

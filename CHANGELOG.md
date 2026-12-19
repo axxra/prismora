@@ -3,6 +3,17 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## 0.13.0 (2026-12-19)
+
+### Added
+- Load `@prismora/elements/css/foundation-core.css` with a complete generated theme for selected components. It leaves out the default theme and keeps the layout, typography, motion and tone rules. New bundled starters use this pair. Standalone HTML keeps all component classes with `core.css` and the generated theme. Existing imports keep working. See the [stylesheet guide](https://www.prismora.design/docs/theming#stylesheets).
+
+### Fixed
+- `prismora doctor --imports` follows explicit local imports into additional source folders. It explains skipped links and groups related findings in the terminal. JSON retains each finding and links it to the source of uncertainty. An unresolved import on one page no longer hides a missing registration on another.
+- Generated templates now register the icons and controls that their scripts create after the first render. This covers feedback actions, additional rows, filters and later states across the CLI, MCP and site examples.
+- Standalone HTML pages written by `prismora add` now use native JavaScript paths and the installed standalone runtime. Their HTML contains only the icons each template imports. Pages in subfolders keep their stylesheet, theme and script links. Bundled HTML and Astro pages with their own generated theme omit the default palette.
+- The site generator keeps your theme when a shared link is unreadable. Leaving the editor saves your latest edit without adding its link to the next page. Sharing still works with full browser storage, and a failed save or copy reports the problem.
+
 ## 0.12.9 (2026-12-18)
 
 ### Fixed

@@ -64,7 +64,7 @@ function matcher(entries: Aliases, pkg = false) {
   };
 }
 
-/** A matched but ambiguous alias returns null. Local matches come from the scanned file index only. */
+/** A matched but ambiguous alias returns null. Local matches use the same project index as relative imports. */
 export function importAliases(root: string, aliases: Aliases, lookup: (file: string) => string | undefined) {
   const { baseUrl, paths } = options(realpathSync(root));
   const packages = matcher(aliases, true);

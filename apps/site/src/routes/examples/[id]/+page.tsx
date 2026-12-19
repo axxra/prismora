@@ -46,7 +46,7 @@ export default function IdPage(props: { data: PageData }) {
     const pageName = computed(() => `${pascalName(`pm-${p.value.id}`)}Page`);
     // Data-driven templates render from their data and run a behaviour module; the others are plain markup.
     const pageCode = computed(() => p.value.source
-      ? snippet(p.value.source, fw.value, pageName.value, { data: p.value.data, behavior: !!p.value.behavior, from: `./prismora/${p.value.id}` })
+      ? snippet(p.value.source, fw.value, pageName.value, { data: p.value.data, behavior: !!props.data.files?.behavior, registrations: props.data.files?.behavior?.registrations, from: `./prismora/${p.value.id}` })
       : fw.value === 'html' ? p.value.html : snippet(p.value.html, fw.value, pageName.value));
     // Templates with working controls are three files: the page, its sample data and its behaviour.
     const file = state<'page' | 'data' | 'behavior'>('page');

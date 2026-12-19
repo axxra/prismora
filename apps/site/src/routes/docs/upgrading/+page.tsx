@@ -12,6 +12,8 @@ npx @prismora/cli doctor    # one version everywhere, no duplicate copies, style
   version you moved to below, build, and look at your pages once in light and dark. The full list of changes is in
   the{' '}<a href="/docs/changelog">changelog</a>.
 </p>
+<h2 id="v0-13">0.12 to 0.13</h2>
+<p>Existing imports keep working. If you load <code>foundation.css</code> and a complete generated theme, you can replace that single base import with <code>@prismora/elements/css/foundation-core.css</code> to omit the default theme. Keep your generated theme after the base. For partial overrides or a theme built without surfaces, keep the old import. See <a href="/docs/theming#stylesheets">Choose one base stylesheet</a>.</p>
 <h2 id="v0-10">0.9 to 0.10</h2>
 <p>No change is needed: everything you wrote keeps working. The named choices of corners, density and motion are
   deprecated, and will be removed in 1.0.</p>

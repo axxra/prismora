@@ -5,6 +5,7 @@
  *   dist/core.css            — everything except the theme (pair with your own generated theme CSS)
  *   dist/theme.css           — default theme only
  *   dist/typography.css      — prose (.pm-prose) and text utilities only
+ *   dist/foundation-core.css — the foundation without a theme, for use with a full generated theme
  *   dist/foundation.css      — tokens, default theme, base, surfaces, typography, utilities: everything except component CSS.
  *                              Pair with web components (they carry their own CSS) or with dist/components/*.css
  *   dist/components/*.css    — per-component files for selective imports
@@ -200,13 +201,24 @@ for (const f of componentFiles) {
 const layers = read('layers.css');
 const tone = stripComments(toneCss());
 const typography = read('typography.css');
-const core = [layers, read('reset.css'), read('base.css'), tone, recipes, ...components, typography, read('utilities.css'), read('layout.css')].join('\n');
 const theme = stripComments(buildThemeCss(DEFAULT_THEME));
+const start = [layers, read('reset.css'), read('base.css')];
+const end = [typography, read('utilities.css'), read('layout.css')];
+const fullSet = [recipes, ...components];
+const foundation = [read('components/motion.css'), read('components/surface.css')];
 
+// The same layer order and recipes serve both palette choices. A complete generated theme
+// already supplies the colour, typography, scale and surface declarations of the built-in one.
+function bundle(sheets: string[], includeTheme: boolean): string {
+  return [...start, ...(includeTheme ? [theme] : []), tone, ...sheets, ...end].join('\n');
+}
+const core = bundle(fullSet, false);
 writeCss(join(dist, 'core.css'), core);
+writeCss(join(dist, 'prismora.css'), bundle(fullSet, true));
+writeCss(join(dist, 'foundation.css'), bundle(foundation, true));
+writeCss(join(dist, 'foundation-core.css'), bundle(foundation, false));
 // With the root's tone, which elements read from the document now that their shadow sheets no longer declare it.
 writeCss(join(dist, 'theme.css'), `${layers}\n${theme}\n${stripComments(`@layer pm.components { :where(:root, [data-theme]) { ${toneDeclarations('accent').join(' ')} } }`)}`);
-writeCss(join(dist, 'prismora.css'), `${layers}\n${read('reset.css')}\n${read('base.css')}\n${theme}\n${tone}\n${recipes}\n${components.join('\n')}\n${typography}\n${read('utilities.css')}\n${read('layout.css')}`);
 writeCss(join(dist, 'typography.css'), `${layers}\n${typography}`);
 writeCss(join(dist, 'tone.css'), tone);
 // Opt-in utility classes: their own file, never part of the bundles above. A name the core already defines would
@@ -232,7 +244,6 @@ for (const [from, css] of sources) {
     keyframes.set(m[1]!, { body, from });
   }
 }
-writeCss(join(dist, 'foundation.css'), `${layers}\n${read('reset.css')}\n${read('base.css')}\n${theme}\n${tone}\n${read('components/motion.css')}\n${read('components/surface.css')}\n${typography}\n${read('utilities.css')}\n${read('layout.css')}`);
 
 // Shadow-root stylesheet for @prismora/elements (bundler-agnostic TS string module).
 const shadowBase = `@layer pm.base { :host { font: inherit; color: inherit; } :where(:focus-visible) { outline: var(--pm-ring, var(--pm-ring-width, 2px) solid var(--pm-color-ring)); outline-offset: var(--pm-ring-offset, 2px); } :where(button, input, select, textarea) { font: inherit; } :where(h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd) { margin: 0; } :where([hidden]:not([hidden='until-found'])) { display: none !important; } *, *::before, *::after { box-sizing: border-box; } :where(a, button, input, select, textarea, label, summary, [role='button'], [role='option'], [role='gridcell'], [role='menuitem'], [tabindex]) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; } :where([popover], dialog) { overscroll-behavior: contain; } }

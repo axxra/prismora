@@ -53,6 +53,7 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.7 (Unreleased): the theme's current-item mark and quiet tone (written once for every tone), the ring room,
   // touch-size links and chip rows, the script focus rule, a heading link that stays in its column and the theme
   // switch and segmented stand-ins at their touch size. Measured: 16.37 KB with them.
+  ['packages/elements/css/dist/foundation-core.css', 8.2], // 8.06 KiB with a theme supplied separately.
   ['packages/elements/css/dist/foundation.css', 16.4], // -0.2 (Unreleased): Lightning CSS minifies what ships. +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
   // +0.4 KB (0.2.0): style controls. Shadows, glass, gradient and neumorphic surfaces are no longer fixed values: each
   // is worked out from the light direction, shadow depth, softness, strength and colour, and the surface's own

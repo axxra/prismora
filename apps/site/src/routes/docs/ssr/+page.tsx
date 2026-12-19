@@ -16,7 +16,7 @@ Every release is checked for this: each entry of each published package is impor
 </p>
 <h2 id="first-paint">First paint without jumps</h2>
 <p>Before upgrade the browser can show the children of a custom element. Keep the layout stable as the script arrives.</p>
-<ul><li><strong>Load the CSS in the document head</strong>, not from a client-only component:{' '}<code>@prismora/elements/css/foundation.css</code>{' '}(or{' '}<code>prismora.css</code>) and your theme CSS.{' '}<code>prismora init</code>{' '}puts them in the right file for each framework.</li>
+<ul><li><strong>Load the CSS in the document head</strong> so the server HTML has styles at first paint. Use <code>@prismora/elements/css/foundation.css</code> for the default theme, or <code>@prismora/elements/css/foundation-core.css</code> followed by your complete generated theme. <code>prismora init</code> sets this up for your framework.</li>
 <li><strong>Layout comes from classes</strong>{' '}(<code>pm-stack</code>,{' '}<code>pm-grid</code>,{' '}<code>pm-app</code>), which need no script. The app shell is laid out by CSS before any element is defined.</li>
 <li><strong>Overlays stay out of the page.</strong>{' '}The content of a dialog, drawer, menu, popover, tooltip or command palette is hidden by the stylesheet until its element is defined, so it never flashes in the page.</li>
 <li><strong>Keep essential content available.</strong> Use a native link or submit button for actions that must work before scripts arrive. Give larger elements a stable minimum height.</li></ul>

@@ -53,11 +53,28 @@ export interface SavedTheme { name: string; config: ThemeConfig }
 /** A theme a change replaced, and when (History). */
 export interface PastTheme { at: number; config: ThemeConfig }
 
-/** A plain object (not null, not an array). */
-/** A theme config as the generator stores it: an object of options (each is optional). */
-export const isThemeConfig = (v: unknown): v is ThemeConfig => isRecord(v);
+// Check the required seed before handing stored data or a decoded link to the palette builder.
+export function isThemeConfig(v: unknown): v is ThemeConfig {
+  if (!isRecord(v)) return false;
+  try {
+    const seed = typeof v.seed === 'string' ? parseColor(v.seed) : v.seed;
+    return isRecord(seed) && [seed.l, seed.c, seed.h].every(Number.isFinite);
+  } catch {
+    return false;
+  }
+}
 export const isSavedTheme = (v: unknown): v is SavedTheme => isRecord(v) && typeof v.name === 'string' && isThemeConfig(v.config);
 export const isPastTheme = (v: unknown): v is PastTheme => isRecord(v) && typeof v.at === 'number' && isThemeConfig(v.config);
+
+// The editor and share links still work with private or full storage.
+export function saveJson(key: string, value: unknown): boolean {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /** What localStorage holds under `key`, parsed: undefined when there is nothing, it is not JSON or storage is blocked. */
 export function storedJson(key: string): unknown {
@@ -165,7 +182,7 @@ export function aiPrompt(cfg: ThemeConfig, url: string): string {
 1. Install: \`bun add @prismora/elements\` (or npm/pnpm).
 2. Generate the theme CSS: \`npx @prismora/cli theme import "${url}" -o src/prismora.theme.css\`
    (or save the config below as prismora.theme.ts and run \`npx @prismora/cli theme build prismora.theme.ts -o src/prismora.theme.css\`).
-3. Import order in the app entry: '@prismora/elements/css' first, then './prismora.theme.css'.
+3. Import '@prismora/elements/css/foundation-core.css' once, then './prismora.theme.css'. Import each element you use, such as '@prismora/elements/button'.
 4. Add the no-flash script from @prismora/elements/theme (\`noFlashScript\`) inline in <head>.
 5. Build UI only with Prismora components and --pm-* tokens; do not hard-code colours. See ${SITE_URL}/llms.txt.
 
