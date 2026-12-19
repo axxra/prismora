@@ -1,3 +1,4 @@
+import { msg as translate } from '../messages';
 import { css, html, nothing, svg, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { type QrLevel, qrMatrix, qrPath } from '../qr';
@@ -49,12 +50,12 @@ export class PmQrCode extends PmElement {
     const m = this.matrix;
     const style = `--_size: ${this.size}px`;
     if (!m) {
-      return html`<figure class="pm-qr" part="base" style=${style}><div class="pm-qr-error" role="img" aria-label=${this.value ? 'QR code unavailable: the text is too long' : 'No QR code'}>${this.value ? 'Too much text for a QR code' : 'Nothing to encode'}</div></figure>`;
+      return html`<figure class="pm-qr" part="base" style=${style}><div class="pm-qr-error" role="img" aria-label=${this.value ? translate(this, 'QR code unavailable: the text is too long') : translate(this, 'No QR code')}>${this.value ? translate(this, 'Too much text for a QR code') : translate(this, 'Nothing to encode')}</div></figure>`;
     }
     const n = m.length + this.margin * 2;
     const hasCaption = !!this.textContent?.trim() || this.childElementCount > 0;
     return html`<figure class="pm-qr" part="base" style=${style}>
-      <svg part="svg" viewBox="0 0 ${n} ${n}" role="img" aria-label=${this.label ?? `QR code: ${this.value}`} shape-rendering="crispEdges">${svg`<path d=${qrPath(m, this.margin)} fill="currentColor"/>`}</svg>
+      <svg part="svg" viewBox="0 0 ${n} ${n}" role="img" aria-label=${this.label ?? translate(this, 'QR code: {value}', { value: this.value ?? '' })} shape-rendering="crispEdges">${svg`<path d=${qrPath(m, this.margin)} fill="currentColor"/>`}</svg>
       ${hasCaption ? html`<figcaption part="caption"><slot></slot></figcaption>` : nothing}
     </figure>`;
   }

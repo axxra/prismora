@@ -1,3 +1,5 @@
+import { watchLanguage } from '../watch-ancestors';
+import { msg as translate } from '../messages';
 import { SafeHTMLElement, defineElement } from '../base';
 import helpersCss from '../styles/helpers';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
@@ -94,7 +96,9 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
   /** True while a `waitUntil` promise is pending. */
   get busy() { return this.#busy; }
 
+  #unwatch?: VoidFunction;
   connectedCallback() {
+    this.#unwatch = watchLanguage(this, () => queueMicrotask(() => this.#updateSummary?.()));
     if (!this.style.display) this.style.display = 'block';
     this.addEventListener('submit', this.#onSubmit, true);
     this.addEventListener('reset', this.#onReset);
@@ -104,7 +108,7 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
     this.#swap = new MutationObserver(() => { this.#adopt(); });
     this.#swap.observe(this, { childList: true, subtree: true });
   }
-  disconnectedCallback() {
+  disconnectedCallback() { this.#unwatch?.();
     this.#swap?.disconnect();
     this.removeEventListener('submit', this.#onSubmit, true);
     this.removeEventListener('reset', this.#onReset);
@@ -113,7 +117,7 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
 
   #fields(): Field[] { return this.form ? ([...this.form.elements] as Field[]).filter((el) => typeof el.checkValidity === 'function' && el.willValidate !== false) : []; }
   #labelOf(el: Field) {
-    return el.label || el.getAttribute('aria-label') || (el as unknown as HTMLInputElement).labels?.[0]?.textContent?.trim() || el.getAttribute('name') || 'Field';
+    return el.label || el.getAttribute('aria-label') || (el as unknown as HTMLInputElement).labels?.[0]?.textContent?.trim() || el.getAttribute('name') || translate(this, 'Field');
   }
 
   /**
@@ -134,11 +138,14 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
   #onReset = () => { this.#resets++; this.#clear(); };
   /** Reset, the next submit, another form: the summary and every server error go, from the fields too. */
   #clear = () => {
+    this.#updateSummary = undefined;
     this.querySelector('.pm-form-summary')?.remove();
     for (const el of [...this.#server.keys()]) this.#forgive(el);
   };
 
+  #updateSummary?: VoidFunction | undefined;
   #summarise(problems: { el: Field; label: string; message: string }[]) {
+    this.#updateSummary = undefined;
     this.querySelector('.pm-form-summary')?.remove();
     if (!problems.length) return;
     this.dispatchEvent(new CustomEvent<PmFormEvents['pm-invalid']>('pm-invalid', { bubbles: true, composed: true, detail: { fields: problems.map((p) => ({ name: p.el.getAttribute('name') ?? '', label: p.label, message: p.message })) } }));
@@ -148,16 +155,24 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
     box.setAttribute('role', 'alert');
     box.tabIndex = -1;
     const title = document.createElement('strong');
-    title.textContent = this.getAttribute('summary-title') ?? (problems.length === 1 ? 'Please fix 1 field' : `Please fix ${problems.length} fields`);
+    const names: VoidFunction[] = [];
+    this.#updateSummary = () => {
+      for (const update of names) update();
+      title.textContent = this.getAttribute('summary-title') ?? (problems.length === 1 ? translate(this, 'Please fix 1 field') : translate(this, 'Please fix {n} fields', { n: problems.length }));
+    };
     const list = document.createElement('ul');
     for (const p of problems) {
       const li = document.createElement('li');
       const a = document.createElement('a');
       a.href = '#';
-      a.textContent = `${p.label}: ${p.message}`;
+      names.push(() => {
+        const message = p.el.error || p.el.validationMessage || p.message;
+        a.textContent = `${this.#labelOf(p.el)}: ${message}`;
+      });
       a.addEventListener('click', (e) => { e.preventDefault(); p.el.focus(); p.el.scrollIntoView({ block: 'center', behavior: 'auto' }); });
       li.append(a); list.append(li);
     }
+    this.#updateSummary();
     box.append(title, list);
     this.form!.prepend(box);
     box.focus();
@@ -165,7 +180,7 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
 
   /** Validate every field and show the summary. Returns true when the form is valid. */
   validate(): boolean {
-    const problems = this.#fields().filter((el) => !(el.validate ? el.validate() : el.checkValidity())).map((el) => ({ el, label: this.#labelOf(el), message: el.error || el.validationMessage || 'Please check this value.' }));
+    const problems = this.#fields().filter((el) => !(el.validate ? el.validate() : el.checkValidity())).map((el) => ({ el, label: this.#labelOf(el), message: el.error || el.validationMessage || translate(this, 'Please check this value.') }));
     this.#summarise(problems);
     return problems.length === 0;
   }

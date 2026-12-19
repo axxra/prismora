@@ -1,3 +1,4 @@
+import { defaultMessage, msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { defineElement } from '../base';
 import { FieldValidity } from '../field-validity';
@@ -78,7 +79,7 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
   declare _query: string;
   protected override readonly field = new FieldValidity(this, this.internals, {
     hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.off && !this.readonly && !this.values.length,
-    missingMessage: 'Please choose an option.', anchor: () => this.renderRoot.querySelector<HTMLElement>('button'),
+    missingMessage: () => translate(this, 'Please choose an option.'), anchor: () => this.renderRoot.querySelector<HTMLElement>('button'),
   });
   /** The value when first connected (a move in the page is not a new default). */
   #default?: string | undefined;
@@ -228,6 +229,7 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
   }
 
   override render() {
+    const label = defaultMessage(this, 'label', this.label, 'Choose');
     const flat = this.#all();
     const labelOf = (v: string) => flat.find((r) => r.option.value === v)?.option.label ?? v;
     const text = this.multiple ? (this.values.length === 1 ? labelOf(this.values[0]!) : this.values.length ? `${labelOf(this.values[0]!)} and ${this.values.length - 1} more` : '') : this.value ? labelOf(this.value) : '';
@@ -235,16 +237,16 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
     const searching = !!this._query.trim();
     const invalid = this.field.invalid;
     return html`<div class="pm-field" part="field">
-      <span class=${this.hideLabel ? 'pm-visually-hidden' : 'pm-label'} id="l" part="label" ?data-required=${this.required}>${this.label}</span>
+      <span class=${this.hideLabel ? 'pm-visually-hidden' : 'pm-label'} id="l" part="label" ?data-required=${this.required}>${label}</span>
       <button type="button" class="pm-input pm-picker-trigger" part="base" data-size=${this.size ?? nothing} role="combobox" aria-haspopup="tree" aria-expanded=${String(this._open)} aria-controls="tree"
         aria-labelledby="l v" aria-describedby=${this.field.describedBy ?? nothing} aria-invalid=${invalid ? 'true' : nothing} aria-readonly=${this.readonly ? 'true' : nothing} ?disabled=${this.off}
         aria-activedescendant=${this._open && this._active && !this.searchable ? `t-${this._active}` : nothing}
         @click=${() => (this._open ? this.#close() : this.#open())} @keydown=${this.#onKey}>
-        <span class="pm-picker-value" id="v" ?data-placeholder=${!text}>${text || this.placeholder}</span>
+        <span class="pm-picker-value" id="v" ?data-placeholder=${!text}>${text || defaultMessage(this, 'placeholder', this.placeholder, 'Select…')}</span>
         ${this.multiple && this.values.length > 1 ? html`<span class="pm-picker-count" aria-hidden="true">${this.values.length}</span>` : nothing}
       </button>
       <div class="pm-listbox-popup pm-tree-panel" popover="manual" part="popup" @pointerdown=${(e: Event) => { if ((e.target as HTMLElement).localName !== 'input') e.preventDefault(); }}>
-        ${this.searchable ? html`<div class="pm-tree-search"><input class="pm-input" data-size="sm" type="search" placeholder="Search…" aria-label="Search ${this.label}" role="combobox" aria-expanded="true" aria-controls="tree"
+        ${this.searchable ? html`<div class="pm-tree-search"><input class="pm-input" data-size="sm" type="search" placeholder=${translate(this, 'Search…')} aria-label=${translate(this, 'Search {label}', { label })} role="combobox" aria-expanded="true" aria-controls="tree"
           aria-activedescendant=${this._active ? `t-${this._active}` : nothing} .value=${this._query}
           @input=${(e: Event) => { this._query = (e.target as HTMLInputElement).value; this.updateComplete.then(() => { this._active = this.#rows().find((r) => !r.option.disabled)?.option.value ?? ''; }); }} @keydown=${this.#onKey} /></div>` : nothing}
         <ul class="pm-listbox" id="tree" role=${rows.length ? 'tree' : 'group'} aria-labelledby="l" aria-multiselectable=${this.multiple && rows.length ? 'true' : nothing}>
@@ -261,7 +263,7 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
               ${this.multiple ? html`<span class="pm-tree-box" aria-hidden="true"></span>` : nothing}
               <span class="pm-option-label">${o.label}</span></li>`;
           })}
-          ${rows.length || !this._open ? nothing : html`<li class="pm-listbox-empty" role="presentation">No matches</li>`}
+          ${rows.length || !this._open ? nothing : html`<li class="pm-listbox-empty" role="presentation">${translate(this, 'No matches')}</li>`}
         </ul>
       </div>
       ${this.field.messages()}

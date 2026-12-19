@@ -1,5 +1,7 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { msg } from '../messages';
+import { optionText, type OptionText } from '../option-text';
 import { defineElement } from '../base';
 import { RemoteRequest, fetchJson, field, pick } from '../remote';
 import { PmFormControl, type PmFormControlEvents } from './form-control';
@@ -12,7 +14,7 @@ import { ListPicker } from '../list-picker';
 import { COMPACT_QUERY, isCompact, onMobileChange } from '../sheet';
 import { type TransitionEvents, type TransitionName } from '../transition';
 
-export interface SelectOption { value: string; label?: string | undefined; disabled?: boolean }
+export interface SelectOption extends OptionText { value: string; label?: string | undefined; disabled?: boolean }
 
 export interface PmSelectEvents extends PmFormControlEvents, TransitionEvents {
   'pm-load': { options: (SelectOption & { group?: string | undefined })[] };
@@ -29,6 +31,9 @@ export interface PmSelectEvents extends PmFormControlEvents, TransitionEvents {
  *
  * Native mobile (`mobile` on it or an ancestor, such as `<html mobile>`) on a phone: the choices open as Prismora's
  * bottom sheet (a themed list, swiped down to close, a search field for long lists) instead of the platform's menu.
+ *
+ * Language menus preserve each option's `lang` and `dir`. Add `data-keywords` to an option for aliases
+ * in a searchable sheet, or use `keywords` in the options array.
  *
  * Options from an API: `src="/api/countries"` with `options-path`, `value-key`, `label-key` and `group-key` (or the
  * `loader` property and `mapOption`) loads them once on connect, showing a loading and an error state; `reload()`
@@ -112,10 +117,10 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
   #offMobile?: (() => void) | undefined;
   #checkSheet = () => { const next = isCompact(this); if (next !== this.#sheet) { this.#sheet = next; this.#picker.close(); this.requestUpdate(); } };
   #picker = new ListPicker(this as never, {
-    options: () => this.#options.map((o) => ({ value: o.value, label: o.label ?? o.value, disabled: o.disabled, hint: o.group })),
+    options: () => this.#options.map((o) => ({ ...o, label: o.label ?? o.value, hint: o.group })),
     value: () => this.value ?? '',
     choose: (v) => { if (this.readonly) return; this.value = v; this.emit('pm-input', { value: v }); this.onChange(); },
-    label: () => this.label ?? this.placeholder ?? 'Options',
+    label: () => this.label ?? this.placeholder ?? msg(this, 'Options'),
     searchable: () => this.#options.length > 12,
   });
 
@@ -141,14 +146,14 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
     if (!this.#sheet) { super.syncValidity(); return; }
     const anchor = this.control ?? undefined;
     if (this.error) this.internals.setValidity({ customError: true }, this.error, anchor);
-    else if (this.required && !this.value && !this.off) this.internals.setValidity({ valueMissing: true }, 'Please select an item in the list.', anchor);
+    else if (this.required && !this.value && !this.off) this.internals.setValidity({ valueMissing: true }, msg(this, 'Please select an item in the list.'), anchor);
     else this.internals.setValidity({});
   }
 
   #sheetTrigger() {
     const a = this.#picker.triggerAttrs();
     const chosen = this.#options.find((o) => o.value === this.value);
-    const text = chosen ? (chosen.label ?? chosen.value) : this.#remote.loading ? 'Loading…' : (this.placeholder ?? '');
+    const text = chosen ? (chosen.label ?? chosen.value) : this.#remote.loading ? msg(this, 'Loading…') : (this.placeholder ?? '');
     return html`<button type="button" data-control data-trigger part="control" class="pm-select" id=${this.controlId}
       data-size=${ifDefined(this.size)} ?data-empty=${!chosen} ?disabled=${this.off} role="combobox" aria-haspopup="listbox"
       aria-expanded=${a.expanded} aria-controls=${a.controls} aria-activedescendant=${a.active ?? nothing}
@@ -156,7 +161,7 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
       aria-describedby=${ifDefined(this.describedBy())} aria-readonly=${this.readonly ? 'true' : nothing}
       @click=${(e: Event) => { if (!this.readonly) this.#picker.toggle(e.currentTarget as HTMLElement); }}
       @keydown=${(e: KeyboardEvent) => { if (!this.readonly) this.#picker.onKey(e, e.currentTarget as HTMLElement); }}
-      @blur=${this.onBlur}><span>${text}</span></button>${this.#picker.render()}`;
+      @blur=${this.onBlur}><span lang=${chosen?.lang || nothing} dir=${chosen?.dir || nothing}>${text}</span></button>${this.#picker.render()}`;
   }
 
   /**
@@ -171,7 +176,7 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
     const norm = (o: string | SelectOption, group?: string) => (typeof o === 'string' ? { value: o, label: o, group } : { ...o, label: o.label ?? o.value, group });
     this.#options = this.options?.length
       ? this.options.flatMap((o) => (typeof o === 'object' && 'group' in o ? o.options.map((x) => norm(x, o.group)) : [norm(o)]))
-      : opts.map((o) => ({ value: o.value, label: o.textContent?.trim() ?? o.value, disabled: o.disabled, group: (o.parentElement as HTMLOptGroupElement | null)?.closest('optgroup')?.label }));
+      : opts.map((o) => ({ ...optionText(o), value: o.value, label: o.label || o.textContent?.trim() || o.value, disabled: o.disabled || !!o.closest('optgroup:disabled'), group: (o.parentElement as HTMLOptGroupElement | null)?.closest('optgroup')?.label }));
     if (!this.value && !this.placeholder && !((this.src || this.loader) && !this.options?.length)) {
       const selected = opts.find((o) => o.selected && o.hasAttribute('selected'))?.value ?? this.#options[0]?.value;
       if (selected !== undefined) this.value = selected;
@@ -209,8 +214,10 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
 
   override render() {
     if (this.#sheet) return this.field(this.#sheetTrigger());
+    const chosen = this.#options.find((o) => o.value === this.value);
     return this.field(html`<select
       data-control
+      lang=${chosen?.lang || nothing} dir=${chosen?.dir || nothing}
       part="control"
       class="pm-select"
       data-transition=${ifDefined(this.transition)}
@@ -227,11 +234,11 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
       @input=${this.onInput}
       @change=${() => this.onChange()}
     >
-      ${this.#remote.loading && !this.#options.length ? html`<option value="" selected disabled>Loading…</option>`
-        : this.#remote.error && !this.#options.length ? html`<option value="" selected disabled>Couldn't load options</option>` : nothing}
+      ${this.#remote.loading && !this.#options.length ? html`<option value="" selected disabled>${msg(this, 'Loading…')}</option>`
+        : this.#remote.error && !this.#options.length ? html`<option value="" selected disabled>${msg(this, "Couldn't load options")}</option>` : nothing}
       ${this.placeholder ? html`<option value="" ?selected=${!this.value} disabled hidden>${this.placeholder}</option>` : nothing}
       ${this.#groups().map(([g, list]) => {
-        const items = list.map((o) => html`<option value=${o.value} ?disabled=${o.disabled} ?selected=${o.value === this.value}>${o.label}</option>`);
+        const items = list.map((o) => html`<option lang=${o.lang || nothing} dir=${o.dir || nothing} value=${o.value} ?disabled=${o.disabled} ?selected=${o.value === this.value}>${o.label}</option>`);
         return g ? html`<optgroup label=${g}>${items}</optgroup>` : items;
       })}
     </select>`);

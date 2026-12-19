@@ -48,6 +48,20 @@ has the old and new import of each.
 | `@prismora/elements/custom-elements.json` | The standard Custom Elements Manifest, for editors and Storybook |
 | `@prismora/elements/version` | `VERSION` |
 
+## Component languages
+
+Set `lang` and `dir` on the document or a section. Load only the message packs the page uses.
+
+```ts
+import { provideMessages } from '@prismora/elements/utils/locale'
+import { fr } from '@prismora/elements/utils/fr'
+
+const dispose = provideMessages(document, { fr })
+// Call dispose() when the page no longer owns these messages.
+```
+
+The [language guide](https://www.prismora.design/docs/localization) covers plain HTML, Arabic, custom labels, keyboard controls and the `translatable` flag in the [custom elements manifest](./custom-elements.json).
+
 ## CSS
 
 Tokens, reset, layout utilities and the class-based styles of every component, in cascade layers. Works without

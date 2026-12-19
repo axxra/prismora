@@ -11,7 +11,7 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ApiManifest } from '../src/manifest';
-import foundation from '../src/styles/foundation';
+import { sharedStyles } from '../src/base';
 import { buildThemeCss } from '../src/theme/index';
 
 const PACKAGES = join(import.meta.dir, '../..');
@@ -65,10 +65,10 @@ describe('public API contract', () => {
     const files = [...readdirSync(cssDir), ...readdirSync(join(cssDir, 'components')).map((f) => `components/${f}`)].filter((f) => f.endsWith('.css'));
     const sheets = files.map((f) => [f, readFileSync(join(cssDir, f), 'utf8')] as const);
     const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(join(dir, d.name)) : d.name.endsWith('.ts') ? [join(dir, d.name)] : []));
-    // Definitions: theme output, declarations and @property rules in the CSS, the generated foundation sheet (tone
+    // Definitions: theme output, declarations and @property rules in the CSS, the combined shadow sheets (tone
     // context), and properties the elements set from script or in their own shadow styles.
     const sources = [
-      buildThemeCss({ seed: '#7c5cff' }), foundation.cssText, ...sheets.map(([, s]) => s),
+      buildThemeCss({ seed: '#7c5cff' }), sharedStyles.cssText, ...sheets.map(([, s]) => s),
       ...walk(join(PACKAGES, 'elements/src')).filter((f) => !f.includes('/patterns/') && !f.includes('/styles/')).map((f) => readFileSync(f, 'utf8')),
     ].join('\n');
     const defined = new Set([...sources.matchAll(/(--pm-[a-z0-9-]+)\s*:/g), ...sources.matchAll(/@property\s+(--pm-[a-z0-9-]+)/g), ...sources.matchAll(/setProperty\(\s*['"`](--pm-[a-z0-9-]+)/g), ...sources.matchAll(/['"`](--pm-[a-z0-9-]+)['"`]\s*[:,\]]/g)].map((m) => m[1]!));

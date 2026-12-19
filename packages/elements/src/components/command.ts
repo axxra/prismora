@@ -1,3 +1,4 @@
+import { defaultMessage, msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, SafeHTMLElement, defineElement, nextId } from '../base';
 import { followLink } from '../follow-link';
@@ -240,7 +241,7 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     failed: (error, query) => this.emit('pm-load-error', { query, error }),
   });
   #toItem(item: unknown): CommandItem {
-    if (item == null || typeof item !== 'object') return { value: String(item), label: String(item), group: this.resultsGroup };
+    if (item == null || typeof item !== 'object') return { value: String(item), label: String(item) };
     const value = String(field(item, [this.valueKey, 'value', 'id']) ?? '');
     const href = field(item, [this.hrefKey, 'href', 'url']);
     const text = (keys: (string | undefined)[]) => {
@@ -254,7 +255,7 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     return {
       value, label: String(field(item, [this.labelKey, 'label', 'name', 'title']) ?? value),
       ...(description ? { description } : {}),
-      group: String(field(item, [this.groupKey, 'group']) ?? this.resultsGroup),
+      group: text([this.groupKey, 'group']),
       ...(href ? { href: String(href) } : {}),
       ...(icon ? { icon } : {}), ...(image ? { image } : {}), ...(meta ? { meta } : {}),
     };
@@ -328,12 +329,13 @@ export class PmCommand extends PmElement<PmCommandEvents> {
 
   get #dialog() { return this.renderRoot.querySelector<HTMLDialogElement>('dialog'); }
   get #results() {
+    const group = this._remote.length ? defaultMessage(this, 'results-group', this.resultsGroup, 'Results') : '';
     return this.items.map((item, i) => ({ item, score: commandScore(item, this._query), i }))
       .filter((r) => r.score > 0)
       .sort((a, b) => (this._query ? b.score - a.score : 0) || a.i - b.i)
       .map((r) => r.item)
       // Server results are already filtered and ranked by the server.
-      .concat(this._query.trim() ? this._remote.map((it) => ({ ...it, group: it.group ?? this.resultsGroup })) : []);
+      .concat(this._query.trim() ? this._remote.map((it) => ({ ...it, group: it.group ?? group })) : []);
   }
   /** Results ordered by group (first appearance), for display and keyboard order. */
   get #ordered() {
@@ -418,15 +420,15 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     const flat = ordered.flatMap(([, items]) => items);
     if (this._active >= flat.length) this._active = Math.max(0, flat.length - 1);
     const activeId = flat.length ? `cmd-opt-${this._active}` : undefined;
-    return html`<dialog class="pm-surface pm-dialog pm-command" part="dialog" aria-label=${this.label} data-transition=${this.transition ?? nothing} @close=${this.#onClose}
+    return html`<dialog class="pm-surface pm-dialog pm-command" part="dialog" aria-label=${defaultMessage(this, 'label', this.label, 'Command palette')} data-transition=${this.transition ?? nothing} @close=${this.#onClose}
         @click=${(e: MouseEvent) => { if (e.target === e.currentTarget) this.hide(); }}>
       <div class="pm-command-search">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
         <input part="input" type="text" role="combobox" aria-expanded="true" aria-controls="cmd-list" aria-autocomplete="list" autocomplete="off" spellcheck="false"
-          aria-label=${this.label} placeholder=${this.placeholder} .value=${this._query} aria-activedescendant=${activeId ?? nothing}
+          aria-label=${defaultMessage(this, 'label', this.label, 'Command palette')} placeholder=${defaultMessage(this, 'placeholder', this.placeholder, 'Type a command or search…')} .value=${this._query} aria-activedescendant=${activeId ?? nothing}
           @input=${(e: Event) => this.#onQuery((e.target as HTMLInputElement).value)} @keydown=${this.#onKey} />
       </div>
-      <div class="pm-listbox" role="listbox" id="cmd-list" aria-label="Results">
+      <div class="pm-listbox" role="listbox" id="cmd-list" aria-label=${defaultMessage(this, 'results-group', this.resultsGroup, 'Results')}>
         ${ordered.map(([group, items], gi) => html`<div role="group" aria-labelledby=${group ? `cmd-g-${gi}` : nothing}>
           ${group ? html`<div class="pm-listbox-group" id=${`cmd-g-${gi}`} role="presentation">${group}</div>` : nothing}
           ${items.map((it) => { idx++; const i = idx; return html`<div class="pm-option" role="option" id=${`cmd-opt-${i}`} aria-selected=${i === this._active ? 'true' : 'false'}
@@ -436,10 +438,10 @@ export class PmCommand extends PmElement<PmCommandEvents> {
         </div>`)}
       </div>
       ${this.#search.pending
-        ? html`<div class="pm-listbox-empty" role="status">Searching…</div>`
+        ? html`<div class="pm-listbox-empty" role="status">${translate(this, 'Searching…')}</div>`
         : this.#search.error
-          ? html`<div class="pm-listbox-empty" role="status" data-error>Couldn't load results. <button type="button" class="pm-listbox-retry" @click=${() => this.#search.retry()}>Retry</button></div>`
-          : flat.length ? nothing : html`<div class="pm-listbox-empty" role="status">${this.emptyText}</div>`}
+          ? html`<div class="pm-listbox-empty" role="status" data-error>${translate(this, "Couldn't load results.")} <button type="button" class="pm-listbox-retry" @click=${() => this.#search.retry()}>${translate(this, 'Retry')}</button></div>`
+          : flat.length ? nothing : html`<div class="pm-listbox-empty" role="status">${defaultMessage(this, 'empty-text', this.emptyText, 'No results')}</div>`}
       <div class="pm-command-foot" aria-hidden="true"><span><kbd class="pm-kbd">↑</kbd> <kbd class="pm-kbd">↓</kbd> navigate</span><span><kbd class="pm-kbd">↵</kbd> select</span><span><kbd class="pm-kbd">esc</kbd> close</span></div>
     </dialog>`;
   }

@@ -1,3 +1,4 @@
+import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { FieldValidity } from '../field-validity';
@@ -49,7 +50,7 @@ export class PmSegmented extends PmFieldElement<PmSegmentedEvents> {
   declare required: boolean;
   protected override readonly field = new FieldValidity(this, this.internals, {
     hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.off && !this.readonly,
-    missingMessage: 'Please choose an option.', anchor: () => this.#segments().find((s) => s.tabIndex === 0),
+    missingMessage: () => translate(this, 'Please choose an option.'), anchor: () => this.#segments().find((s) => s.tabIndex === 0),
   });
   /** The default is read when first connected: `value` is reflected, so on a move the attribute is the current one. */
   #default?: string | null;

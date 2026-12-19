@@ -1,3 +1,4 @@
+import { defaultMessage } from '../messages';
 import { css, html, type PropertyDeclarations } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { PmElement, defineElement } from '../base';
@@ -19,7 +20,7 @@ export class PmSpinner extends PmElement {
     this.label = 'Loading';
   }
   override render() {
-    return html`<span part="base" class="pm-spinner" role="status" aria-label=${this.label} data-size=${ifDefined(this.size)}></span>`;
+    return html`<span part="base" class="pm-spinner" role="status" aria-label=${defaultMessage(this, 'label', this.label, 'Loading')} data-size=${ifDefined(this.size)}></span>`;
   }
 }
 

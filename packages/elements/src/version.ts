@@ -1,5 +1,5 @@
 /** Version of this package (set by tools/version.ts; every @prismora package is released under the same one). */
-export const VERSION = '0.13.0';
+export const VERSION = '0.14.0';
 
 /** Prismora's docs site and its repository: the packages, the CLI, the MCP server and the site link to these. */
 export const SITE_URL = 'https://www.prismora.design';

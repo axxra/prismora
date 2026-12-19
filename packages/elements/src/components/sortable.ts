@@ -1,3 +1,5 @@
+import { watchLanguage } from '../watch-ancestors';
+import { msg as translate } from '../messages';
 import { SafeHTMLElement, defineElement } from '../base';
 import { reducedMotion } from '../reduced-motion';
 import sortableCss from '../styles/sortable';
@@ -39,7 +41,9 @@ export class PmSortable extends SafeHTMLElement<PmSortableEvents> {
     this.#named = this.getAttribute('label');
     if (this.#named) this.setAttribute('aria-label', this.#named); else this.removeAttribute('aria-label');
   }
+  #unwatch?: VoidFunction;
   connectedCallback() {
+    this.#unwatch = watchLanguage(this, () => this.#prepare());
     this.classList.add('pm-sortable');
     this.setAttribute('role', 'list');
     this.#label();
@@ -57,7 +61,7 @@ export class PmSortable extends SafeHTMLElement<PmSortableEvents> {
     this.#mo ??= new MutationObserver(() => this.#prepare());
     this.#mo.observe(this, { childList: true });
   }
-  disconnectedCallback() {
+  disconnectedCallback() { this.#unwatch?.();
     this.removeEventListener('keydown', this.#onKey);
     this.removeEventListener('pointerdown', this.#onPointer);
     this.removeEventListener('focusout', this.#onBlur);
@@ -75,7 +79,7 @@ export class PmSortable extends SafeHTMLElement<PmSortableEvents> {
       el.setAttribute('role', 'listitem');
       el.classList.add('pm-sortable-item');
       if (!el.hasAttribute('tabindex')) el.tabIndex = 0;
-      el.setAttribute('aria-roledescription', 'sortable item');
+      el.setAttribute('aria-roledescription', translate(this, 'sortable item'));
       el.setAttribute('aria-posinset', String(i + 1));
       el.setAttribute('aria-setsize', String(items.length));
     });
@@ -103,7 +107,7 @@ export class PmSortable extends SafeHTMLElement<PmSortableEvents> {
     el.removeAttribute('data-grabbed');
     this.#grabbed = null;
     const to = this.items.indexOf(el);
-    this.#say(cancel ? `${this.#name(el)} returned to position ${this.#start + 1}.` : `${this.#name(el)} dropped at position ${to + 1} of ${this.items.length}.`);
+    this.#say(cancel ? translate(this, '{name} returned to position {n}.', { name: this.#name(el), n: this.#start + 1 }) : translate(this, '{name} dropped at position {n} of {total}.', { name: this.#name(el), n: to + 1, total: this.items.length }));
     if (!cancel) this.#emit(this.#start, to);
   }
   #onBlur = (e: FocusEvent) => { if (!this.#moving && this.#grabbed && !this.contains(e.relatedTarget as Node)) this.#drop(); };
@@ -118,12 +122,12 @@ export class PmSortable extends SafeHTMLElement<PmSortableEvents> {
       if (this.#grabbed) { this.#drop(); return; }
       this.#grabbed = el; this.#start = i;
       el.setAttribute('data-grabbed', '');
-      this.#say(`${this.#name(el)} grabbed, position ${i + 1} of ${items.length}. Use arrow keys to move, Space to drop, Escape to cancel.`);
+      this.#say(translate(this, '{name} grabbed, position {n} of {total}. Use arrow keys to move, Space to drop, Escape to cancel.', { name: this.#name(el), n: i + 1, total: items.length }));
     } else if (e.key === 'Escape' && this.#grabbed) { e.preventDefault(); this.#drop(true); }
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
       e.preventDefault();
       const j = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : Math.max(0, Math.min(items.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)));
-      if (this.#grabbed === el) { if (j !== i) { this.#move(el, j); this.#prepare(); this.#say(`Moved to position ${j + 1} of ${items.length}.`); } }
+      if (this.#grabbed === el) { if (j !== i) { this.#move(el, j); this.#prepare(); this.#say(translate(this, 'Moved to position {n} of {total}.', { n: j + 1, total: items.length })); } }
       else items[j]?.focus();
     }
   };
@@ -160,7 +164,7 @@ export class PmSortable extends SafeHTMLElement<PmSortableEvents> {
       el.removeEventListener('pointerup', up);
       el.removeEventListener('pointercancel', up);
       el.removeAttribute('data-dragging');
-      if (moved) { this.#emit(from, this.items.indexOf(el)); this.#say(`${this.#name(el)} moved to position ${this.items.indexOf(el) + 1}.`); }
+      if (moved) { this.#emit(from, this.items.indexOf(el)); this.#say(translate(this, '{name} moved to position {n}.', { name: this.#name(el), n: this.items.indexOf(el) + 1 })); }
     };
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', up);

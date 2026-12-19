@@ -1,3 +1,6 @@
+import { elementLocale } from '../locale';
+import { type MessageKey, msg as translate } from '../messages';
+import { watchLanguage } from '../watch-ancestors';
 import { nextId, SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
 import { transitionSheet } from '../transition-sheet';
@@ -21,7 +24,7 @@ export interface PmBlockEditorEvents {
 }
 
 /** What a block can be turned into (the slash menu, the block menu and the toolbar's block type). */
-interface Kind { id: string; label: string; icon: string; hint?: string | undefined; words: string; text: boolean }
+interface Kind { id: string; label: MessageKey; icon: string; hint?: string | undefined; words: string; text: boolean }
 const KINDS: Kind[] = [
   { id: 'p', label: 'Text', icon: 'pilcrow', words: 'paragraph text plain', text: true },
   { id: 'h1', label: 'Heading 1', icon: 'heading1', hint: '#', words: 'title h1 heading', text: true },
@@ -41,7 +44,7 @@ const KINDS: Kind[] = [
 ];
 const KIND = Object.fromEntries(KINDS.map((k) => [k.id, k]));
 type Mark = 'bold' | 'italic' | 'underline' | 'strike' | 'code' | 'mark' | 'link';
-const MARKS: { id: Mark; label: string; icon: string; keys: string }[] = [
+const MARKS: { id: Mark; label: MessageKey; icon: string; keys: string }[] = [
   { id: 'bold', label: 'Bold', icon: 'bold', keys: 'Mod+B' },
   { id: 'italic', label: 'Italic', icon: 'italic', keys: 'Mod+I' },
   { id: 'underline', label: 'Underline', icon: 'underline', keys: 'Mod+U' },
@@ -50,7 +53,8 @@ const MARKS: { id: Mark; label: string; icon: string; keys: string }[] = [
   { id: 'mark', label: 'Highlight', icon: 'highlighter', keys: 'Mod+Shift+H' },
   { id: 'link', label: 'Link', icon: 'link', keys: 'Mod+K' },
 ];
-const ALIGNS = [
+const toneNames: Record<(typeof TONES)[number], MessageKey> = { info: 'Info', success: 'Success', warning: 'Warning', danger: 'Danger', neutral: 'Neutral' };
+const ALIGNS: { id: string; label: MessageKey; icon: string }[] = [
   { id: '', label: 'Align start', icon: 'alignLeft' },
   { id: 'center', label: 'Align centre', icon: 'alignCenter' },
   { id: 'right', label: 'Align end', icon: 'alignRight' },
@@ -61,7 +65,7 @@ const SAFE_URL = /^(https?:|mailto:|tel:|\/(?!\/)|#)/i;
 const CHECK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 const MOD = isMac() ? '⌘' : 'Ctrl';
 
-interface MenuItem { id: string; label: string; icon?: string | undefined; hint?: string | undefined; group?: string | undefined; checked?: boolean | undefined; danger?: boolean | undefined }
+interface MenuItem { id: string; label: MessageKey; language?: string | undefined; icon?: string | undefined; hint?: string | undefined; group?: MessageKey | undefined; checked?: boolean | undefined; danger?: boolean | undefined }
 type Snapshot = { html: string; sel: number[][] | null };
 type Saved = { a: Node; ao: number; f: Node; fo: number };
 
@@ -188,10 +192,12 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
 
   /* ---------------------------------------------------------- Building ---------------------------------------------------------- */
 
+  #unwatch?: VoidFunction;
   connectedCallback() {
+    this.#unwatch = watchLanguage(this, () => this.#localize());
     // Moving the editor in the page disconnects and connects it again: it keeps listening.
     document.addEventListener('selectionchange', this.#onSelection);
-    if (this.#built) return;
+    if (this.#built) { this.#localize(); return; }
     this.#built = true;
     this.classList.add('pm-block-editor');
     this.#initial = this.getAttribute('value') ?? this.innerHTML;
@@ -207,7 +213,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     this.#shell = el('div', 'pm-be');
     this.#bar = el('div', 'pm-be-toolbar', { role: 'toolbar', 'aria-controls': `${id}-d` });
     this.#doc = el('div', 'pm-be-doc', { id: `${id}-d`, role: 'textbox', 'aria-multiline': 'true', 'aria-labelledby': `${id}-l`, contenteditable: 'true', spellcheck: 'true' });
-    this.#handle = el('button', 'pm-be-handle', { type: 'button', 'aria-haspopup': 'menu', 'aria-label': 'Block: drag to move, or press for options', tabindex: '-1' });
+    this.#handle = el('button', 'pm-be-handle', { type: 'button', 'aria-haspopup': 'menu', tabindex: '-1' });
     this.#handle.innerHTML = svg('gripVertical');
     this.#handle.hidden = true;
     this.#drop = el('div', 'pm-be-drop', { 'aria-hidden': 'true' });
@@ -230,7 +236,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     this.#wire();
   }
 
-  disconnectedCallback() {
+  disconnectedCallback() { this.#unwatch?.();
     document.removeEventListener('selectionchange', this.#onSelection);
     this.#closeMenu(); this.#closeAsk(); hidePopup(this.#bubble);
   }
@@ -250,15 +256,48 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
   get #off() { return this.disabled || this.hasAttribute('data-form-disabled'); }
   get #locked() { return this.#off || this.hasAttribute('readonly'); }
 
+  #tools = new Map<HTMLButtonElement, { label: MessageKey; keys: string }>();
+  #menuLabel: MessageKey = 'Blocks';
+  #labelAsk?: VoidFunction | undefined;
+
+  #nameTool(button: HTMLButtonElement, key: MessageKey, keys: string) {
+    const label = translate(this, key);
+    button.title = keys ? `${label} (${keys.replace('Mod', MOD)})` : label;
+    button.setAttribute('aria-label', label);
+  }
+
+  // Keep the contenteditable, toolbar buttons, open question and selection in place.
+  #localize() {
+    const label = this.getAttribute('label') ?? translate(this, 'Content');
+    this.#label.textContent = label;
+    this.#doc.setAttribute('data-placeholder', this.getAttribute('placeholder') ?? translate(this, 'Write, or press / for blocks'));
+    this.#doc.querySelectorAll('figcaption').forEach((cap) => cap.setAttribute('data-placeholder', translate(this, 'Add a caption')));
+    this.#bar.setAttribute('aria-label', translate(this, '{label}: blocks and formatting', { label }));
+    this.#bubble.setAttribute('aria-label', translate(this, 'Text formatting'));
+    for (const [button, tool] of this.#tools) this.#nameTool(button, tool.label, tool.keys);
+    this.#bubble.querySelectorAll<HTMLButtonElement>('button').forEach((button, i) => {
+      const mark = MARKS[i];
+      if (mark) this.#nameTool(button, mark.label, mark.keys);
+    });
+    this.#nameHandle(this.#hover);
+    if (this.#menuPick) this.#renderMenu();
+    this.#labelAsk?.();
+    this.#states();
+    this.#stats();
+    this.#validate();
+  }
+
+  #nameHandle(block: HTMLElement | null) {
+    const label = translate(this, block ? KIND[this.#kindOf(block)]?.label ?? 'Block' : 'Block');
+    this.#handle.setAttribute('aria-label', translate(this, '{label}: drag to move, or press for options', { label }));
+  }
+
   #render() {
     if (!this.#label) return;
-    const label = this.getAttribute('label') ?? 'Content';
-    this.#label.textContent = label;
     this.#label.toggleAttribute('data-required', this.hasAttribute('required'));
     const locked = this.#locked;
     this.#doc.setAttribute('contenteditable', locked ? 'false' : 'true');
     this.#doc.tabIndex = this.#off ? -1 : 0;
-    this.#doc.setAttribute('data-placeholder', this.getAttribute('placeholder') ?? 'Write, or press / for blocks');
     this.#doc.toggleAttribute('aria-required', this.hasAttribute('required'));
     if (this.hasAttribute('readonly')) this.#doc.setAttribute('aria-readonly', 'true'); else this.#doc.removeAttribute('aria-readonly');
     this.#shell.toggleAttribute('data-disabled', this.#off);
@@ -267,19 +306,18 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     const hint = this.getAttribute('hint');
     this.#hint.textContent = hint ?? '';
     this.#hint.hidden = !hint;
-    this.#bar.setAttribute('aria-label', `${label}: blocks and formatting`);
-    this.#bubble.setAttribute('aria-label', 'Text formatting');
     this.#bar.hidden = this.getAttribute('toolbar') === 'minimal';
     this.#renderBar();
-    this.#stats();
+    this.#localize();
   }
 
   /** The top toolbar: block type, marks, alignment, lists, inserts, undo and redo. One tab stop; arrows move. */
   #renderBar() {
-    const b = (cmd: string, label: string, icon: string, keys = '', pressed?: boolean) => {
+    this.#tools.clear();
+    const b = (cmd: string, label: MessageKey, icon: string, keys = '', pressed?: boolean) => {
       const n = document.createElement('button');
-      n.type = 'button'; n.className = 'pm-be-tool'; n.dataset['cmd'] = cmd; n.title = keys ? `${label} (${keys.replace('Mod', MOD)})` : label;
-      n.setAttribute('aria-label', label);
+      n.type = 'button'; n.className = 'pm-be-tool'; n.dataset['cmd'] = cmd;
+      this.#tools.set(n, { label, keys });
       if (pressed !== undefined) n.setAttribute('aria-pressed', String(pressed));
       n.innerHTML = svg(icon);
       n.disabled = this.#locked;
@@ -289,8 +327,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     const sep = () => { const s = document.createElement('span'); s.className = 'pm-be-sep'; s.setAttribute('role', 'separator'); return s; };
     const type = document.createElement('button');
     type.type = 'button'; type.className = 'pm-be-tool pm-be-type'; type.dataset['cmd'] = 'type'; type.setAttribute('aria-haspopup', 'menu');
-    type.innerHTML = `<span class="pm-be-type-label">Text</span>${svg('type')}`;
-    type.setAttribute('aria-label', 'Block type: Text');
+    type.innerHTML = `<span class="pm-be-type-label"></span>${svg('type')}`;
     type.disabled = this.#locked;
     const nodes: HTMLElement[] = [type, sep(), ...MARKS.map((m) => b(`mark:${m.id}`, m.label, m.icon, m.keys, false)), sep(),
       b('align', 'Alignment', 'alignLeft'), sep(),
@@ -299,7 +336,6 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
       b('undo', 'Undo', 'undo2', 'Mod+Z'), b('redo', 'Redo', 'redo2', 'Mod+Shift+Z')];
     nodes[0]!.tabIndex = 0;
     this.#bar.replaceChildren(...nodes);
-    this.#states();
   }
 
   #wire() {
@@ -395,7 +431,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
       let cap = f.querySelector('figcaption');
       if (!cap) { cap = document.createElement('figcaption'); f.appendChild(cap); }
       cap.setAttribute('contenteditable', this.#locked ? 'false' : 'true');
-      cap.setAttribute('data-placeholder', 'Add a caption');
+      cap.setAttribute('data-placeholder', translate(this, 'Add a caption'));
       const img = f.querySelector('img');
       if (img) { img.draggable = false; img.setAttribute('loading', 'lazy'); }
     }
@@ -806,7 +842,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     this.#change(() => { if (dir < 0) sibling.before(block); else sibling.after(block); });
     if (sel) this.#restore(sel);
     this.#showHandle(block);
-    this.#announce(`Moved ${dir < 0 ? 'up' : 'down'}`);
+    this.#announce(translate(this, dir < 0 ? 'Moved up' : 'Moved down'));
   }
 
   #indent(out: boolean) {
@@ -917,7 +953,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     try {
       const src = await this.upload(file);
       this.#change(() => { img.src = src; });
-      this.#announce('Picture replaced');
+      this.#announce(translate(this, 'Picture replaced'));
     } catch (error) {
       this.dispatchEvent(new CustomEvent('pm-upload-error', { detail: { file, error }, bubbles: true, composed: true }));
     }
@@ -1013,7 +1049,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     const size = this.#handle.offsetWidth || 24;
     this.#handle.style.top = `${Math.round(r.top - shell.top + Math.min(line, r.height) / 2 - this.#handle.offsetHeight / 2)}px`;
     this.#handle.style.insetInlineStart = `${Math.round((rtl ? shell.right - r.right : r.left - shell.left) - size - 6)}px`;
-    this.#handle.setAttribute('aria-label', `${KIND[this.#kindOf(block)]?.label ?? 'Block'}: drag to move, or press for options`);
+    this.#nameHandle(block);
   }
 
   #onHandleDown = (e: PointerEvent) => {
@@ -1049,7 +1085,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
       if (this.#moved && target && ev.type === 'pointerup') {
         const t = target;
         this.#change(() => { if (t.after) t.el.after(block); else t.el.before(block); });
-        this.#announce('Block moved');
+        this.#announce(translate(this, 'Block moved'));
       }
       this.#showHandle(block);
       // The click that follows a drag does not open the menu.
@@ -1071,14 +1107,14 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
       const a = (block.tagName === 'UL' || block.tagName === 'OL' ? (block.firstElementChild as HTMLElement | null) : block)?.style.textAlign ?? '';
       for (const al of ALIGNS) items.push({ id: `align:${al.id}`, label: al.label, icon: al.icon, group: 'Align', checked: a === al.id });
     }
-    if (kind === 'callout') for (const t of TONES) items.push({ id: `tone:${t}`, label: t[0]!.toUpperCase() + t.slice(1), group: 'Tone', checked: block.getAttribute('data-tone') === t });
+    if (kind === 'callout') for (const t of TONES) items.push({ id: `tone:${t}`, label: toneNames[t], group: 'Tone', checked: block.getAttribute('data-tone') === t });
     if (kind === 'image' || kind === 'embed') {
       const w = block.getAttribute('data-width') ?? 'normal';
       for (const x of WIDTHS) items.push({ id: `width:${x}`, label: x === 'normal' ? 'Text width' : x === 'wide' ? 'Wide' : 'Full width', group: 'Width', checked: w === x });
       if (kind === 'image') items.push({ id: 'replace-upload', label: 'Upload another picture', icon: 'image', group: 'Picture' }, { id: 'replace-url', label: 'Picture address…', icon: 'link', group: 'Picture' }, { id: 'alt', label: 'Alternative text…', group: 'Picture' });
       else items.push({ id: 'video-url', label: 'Video address…', icon: 'link', group: 'Video' });
     }
-    if (kind === 'code') items.push({ id: 'lang', label: `Language${block.getAttribute('data-lang') ? `: ${block.getAttribute('data-lang')}` : '…'}`, icon: 'squareCode', group: 'Code' });
+    if (kind === 'code') items.push({ id: 'lang', label: 'Language…', language: block.getAttribute('data-lang') ?? undefined, icon: 'squareCode', group: 'Code' });
     if (kind === 'table') {
       items.push({ id: 'row:1', label: 'Add a row', icon: 'plus', group: 'Table' }, { id: 'col:1', label: 'Add a column', icon: 'plus', group: 'Table' },
         { id: 'row:0', label: 'Remove the row', group: 'Table' }, { id: 'col:0', label: 'Remove the column', group: 'Table' },
@@ -1098,7 +1134,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     if (what === 'width') { this.#change(() => { if (arg === 'normal') block.removeAttribute('data-width'); else block.setAttribute('data-width', arg!); }); return; }
     if (what === 'up' || what === 'down') { this.#moveBlock(block, what === 'up' ? -1 : 1); return; }
     if (what === 'copy') { this.#change(() => block.after(block.cloneNode(true))); return; }
-    if (what === 'delete') { this.#change(() => { const next = (block.nextElementSibling ?? block.previousElementSibling) as HTMLElement | null; block.remove(); if (next) this.#caretToEnd(next); }); this.#announce('Block deleted'); return; }
+    if (what === 'delete') { this.#change(() => { const next = (block.nextElementSibling ?? block.previousElementSibling) as HTMLElement | null; block.remove(); if (next) this.#caretToEnd(next); }); this.#announce(translate(this, 'Block deleted')); return; }
     if (what === 'replace-upload') { this.#replacing = block.querySelector('img'); this.#file.click(); return; }
     if (what === 'replace-url') {
       const img = block.querySelector('img')!;
@@ -1137,7 +1173,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
 
   /* ------------------------------------------------------------ Menus ------------------------------------------------------------ */
 
-  #openMenu(items: MenuItem[], at: DOMRect, pick: (id: string) => void, label: string, closed?: () => void, opener?: HTMLElement) {
+  #openMenu(items: MenuItem[], at: DOMRect, pick: (id: string) => void, label: MessageKey, closed?: () => void, opener?: HTMLElement) {
     this.#closeMenu();
     this.#menuOpener = opener ?? null;
     opener?.setAttribute('aria-expanded', 'true');
@@ -1145,7 +1181,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     this.#menuActive = Math.max(0, items.findIndex((i) => i.checked));
     this.#menuPick = pick;
     this.#menuClosed = closed ?? null;
-    this.#menu.setAttribute('aria-label', label);
+    this.#menuLabel = label;
     this.#renderMenu();
     this.#caret.style.cssText = `position:fixed;left:${at.left}px;top:${at.top}px;width:${Math.max(1, at.width)}px;height:${Math.max(1, at.height)}px`;
     // Its lists move as the editor's transition says: they sit in the page, where showPopup finds no shadow host.
@@ -1190,6 +1226,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     const done = this.#menuClosed; this.#menuClosed = null; done?.();
   }
   #renderMenu() {
+    this.#menu.setAttribute('aria-label', translate(this, this.#menuLabel));
     const id = this.#id;
     const ul = document.createElement('ul');
     ul.className = 'pm-listbox';
@@ -1198,20 +1235,20 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     ul.setAttribute('aria-label', this.#menu.getAttribute('aria-label') ?? '');
     let group = '';
     this.#menuItems.forEach((item, i) => {
-      if (item.group && item.group !== group) { group = item.group; const g = document.createElement('li'); g.className = 'pm-listbox-group'; g.setAttribute('role', 'presentation'); g.textContent = group; ul.appendChild(g); }
+      if (item.group && item.group !== group) { group = item.group; const g = document.createElement('li'); g.className = 'pm-listbox-group'; g.setAttribute('role', 'presentation'); g.textContent = translate(this, item.group); ul.appendChild(g); }
       const li = document.createElement('li');
       li.className = 'pm-option'; li.id = `${id}-o${i}`; li.setAttribute('role', 'option');
       li.setAttribute('aria-selected', String(!!item.checked));
       if (item.danger) li.setAttribute('data-tone', 'danger');
       li.toggleAttribute('data-active', i === this.#menuActive);
       li.innerHTML = `<span class="pm-option-check">${CHECK}</span>${item.icon ? `<span class="pm-option-lead">${svg(item.icon)}</span>` : ''}<span class="pm-option-label"></span>${item.hint ? '<span class="pm-option-hint"></span>' : ''}`;
-      li.querySelector('.pm-option-label')!.textContent = item.label;
+      li.querySelector('.pm-option-label')!.textContent = item.language ? translate(this, 'Language: {label}', { label: item.language }) : translate(this, item.label);
       if (item.hint) li.querySelector('.pm-option-hint')!.textContent = item.hint;
       li.addEventListener('pointermove', () => { if (this.#menuActive !== i) { this.#menuActive = i; this.#paintActive(); } });
       li.addEventListener('click', () => this.#menuChoose(i));
       ul.appendChild(li);
     });
-    if (!this.#menuItems.length) { const none = document.createElement('li'); none.className = 'pm-listbox-empty'; none.setAttribute('role', 'presentation'); none.textContent = 'No blocks match'; ul.appendChild(none); }
+    if (!this.#menuItems.length) { const none = document.createElement('li'); none.className = 'pm-listbox-empty'; none.setAttribute('role', 'presentation'); none.textContent = translate(this, 'No blocks match'); ul.appendChild(none); }
     this.#menu.replaceChildren(ul);
     this.#paintActive();
   }
@@ -1270,7 +1307,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
   }
   #slashItems(q: string): MenuItem[] {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-    return KINDS.filter((k) => words.every((w) => `${k.label} ${k.words}`.toLowerCase().includes(w)))
+    return KINDS.filter((k) => words.every((w) => `${translate(this, k.label)} ${k.label} ${k.words}`.toLowerCase().includes(w)))
       .map((k) => ({ id: `kind:${k.id}`, label: k.label, icon: k.icon, hint: k.hint }));
   }
   #filterSlash() {
@@ -1286,30 +1323,40 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
   }
 
   /** A small question next to something: a link's address, a video's address, a picture's text. */
-  #askFor(o: { label: string; placeholder: string; value: string; remove?: boolean; anchor: DOMRect; check?: (v: string) => string }, done: (v: string) => void) {
+  #askFor(o: { label: MessageKey; placeholder: string; value: string; remove?: boolean; anchor: DOMRect; check?: (v: string) => MessageKey | '' }, done: (v: string) => void) {
     this.#closeAsk();
     this.#askDone = done;
     const form = document.createElement('form');
     form.className = 'pm-be-ask-form';
     const id = `${this.#id}-ask`;
-    form.innerHTML = `<label class="pm-label" for="${id}"></label><div class="pm-be-ask-row"><input class="pm-input" data-size="sm" id="${id}" autocomplete="off" spellcheck="false"><button class="pm-button" data-size="sm" type="submit">Apply</button>${o.remove ? '<button class="pm-button" data-size="sm" data-variant="soft" data-tone="danger" type="button" data-remove>Remove</button>' : ''}<button class="pm-button" data-size="sm" data-variant="ghost" data-tone="neutral" type="button" data-cancel>Cancel</button></div><span class="pm-error" hidden></span>`;
-    form.querySelector('label')!.textContent = o.label;
+    form.innerHTML = `<label class="pm-label" for="${id}"></label><div class="pm-be-ask-row"><input class="pm-input" data-size="sm" id="${id}" autocomplete="off" spellcheck="false"><button class="pm-button" data-size="sm" type="submit"></button>${o.remove ? '<button class="pm-button" data-size="sm" data-variant="soft" data-tone="danger" type="button" data-remove></button>' : ''}<button class="pm-button" data-size="sm" data-variant="ghost" data-tone="neutral" type="button" data-cancel></button></div><span class="pm-error" hidden></span>`;
     const input = form.querySelector('input')!;
-    input.placeholder = o.placeholder;
     input.value = o.value;
     const err = form.querySelector<HTMLElement>('.pm-error')!;
+    this.#labelAsk = () => {
+      const name = translate(this, o.label);
+      this.#ask.setAttribute('aria-label', name);
+      const label = form.querySelector('label');
+      if (label) label.textContent = name;
+      input.placeholder = o.placeholder === 'A red bicycle against a white wall' ? translate(this, o.placeholder) : o.placeholder;
+      for (const button of form.querySelectorAll('button')) {
+        button.textContent = translate(this, button.type === 'submit' ? 'Apply' : button.hasAttribute('data-remove') ? 'Remove' : 'Cancel');
+      }
+      if (!err.hidden && problem) err.textContent = translate(this, problem);
+    };
+    let problem: MessageKey | '' = '';
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       const v = input.value.trim();
-      const problem = v && o.check ? o.check(v) : '';
-      if (problem) { err.textContent = problem; err.hidden = false; input.setAttribute('aria-invalid', 'true'); return; }
+      problem = v && o.check ? o.check(v) : '';
+      if (problem) { err.textContent = translate(this, problem); err.hidden = false; input.setAttribute('aria-invalid', 'true'); return; }
       const fn = this.#askDone; this.#closeAsk(); fn?.(v);
     });
     form.querySelector('[data-remove]')?.addEventListener('click', () => { const fn = this.#askDone; this.#closeAsk(); fn?.(''); });
     const cancel = () => { this.#closeAsk(); this.#doc.focus({ preventScroll: true }); if (this.#saved) this.#restore(this.#saved); };
     form.querySelector('[data-cancel]')!.addEventListener('click', cancel);
     form.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancel(); } });
-    this.#ask.setAttribute('aria-label', o.label);
+    this.#labelAsk();
     this.#ask.replaceChildren(form);
     this.#caret.style.cssText = `position:fixed;left:${o.anchor.left}px;top:${o.anchor.top}px;width:${Math.max(1, o.anchor.width)}px;height:${Math.max(1, o.anchor.height)}px`;
     showPopup(this.#ask);
@@ -1319,7 +1366,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     input.focus();
   }
   #onAskOutside = (e: PointerEvent) => { if (!e.composedPath().includes(this.#ask)) this.#closeAsk(); };
-  #closeAsk() { document.removeEventListener('pointerdown', this.#onAskOutside, true); this.#askDetach?.(); this.#askDetach = undefined; hidePopup(this.#ask); this.#askDone = null; }
+  #closeAsk() { document.removeEventListener('pointerdown', this.#onAskOutside, true); this.#askDetach?.(); this.#askDetach = undefined; hidePopup(this.#ask); this.#askDone = null; this.#labelAsk = undefined; }
 
   /* ---------------------------------------------------------- Bubble & toolbar ---------------------------------------------------------- */
 
@@ -1338,7 +1385,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
       this.#bubble.replaceChildren(...MARKS.map((m, i) => {
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'pm-be-tool'; b.dataset['cmd'] = `mark:${m.id}`; b.tabIndex = i === 0 ? 0 : -1;
-        b.title = `${m.label} (${m.keys.replace('Mod', MOD)})`; b.setAttribute('aria-label', m.label); b.setAttribute('aria-pressed', 'false');
+        this.#nameTool(b, m.label, m.keys); b.setAttribute('aria-pressed', 'false');
         b.innerHTML = svg(m.icon);
         return b;
       }));
@@ -1374,7 +1421,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     }
     for (const b of this.#bar.querySelectorAll<HTMLButtonElement>('[data-cmd^="kind:"]')) b.setAttribute('aria-pressed', String(b.dataset['cmd'] === `kind:${kind}`));
     const type = this.#bar.querySelector('.pm-be-type-label');
-    if (type) { const label = KIND[kind]?.label ?? 'Text'; type.textContent = label; type.parentElement!.setAttribute('aria-label', `Block type: ${label}`); }
+    if (type) { const label = translate(this, KIND[kind]?.label ?? 'Text'); type.textContent = label; type.parentElement!.setAttribute('aria-label', translate(this, 'Block type: {label}', { label })); }
     const undo = this.#bar.querySelector<HTMLButtonElement>('[data-cmd="undo"]');
     const redo = this.#bar.querySelector<HTMLButtonElement>('[data-cmd="redo"]');
     if (undo) undo.disabled = this.#locked || this.#history.length < 2;
@@ -1451,7 +1498,10 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     this.#foot.hidden = !on;
     if (!on) return;
     const { words, minutes } = readingStats(this.text);
-    this.#foot.textContent = `${words.toLocaleString(this.lang || undefined)} ${words === 1 ? 'word' : 'words'} · ${minutes} min read`;
+    const locale = elementLocale(this);
+    this.#foot.textContent = translate(this, words === 1 ? '1 word · {minutes} min read' : '{words} words · {minutes} min read', {
+      words: words.toLocaleString(locale), minutes: minutes.toLocaleString(locale),
+    });
   }
   #announce(text: string) {
     const live = this.#foot;
@@ -1463,7 +1513,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
   #validate() {
     if (!this.#error) return;
     const custom = this.getAttribute('error');
-    const problem = custom || (this.hasAttribute('required') && this.#isEmpty() && !this.disabled ? 'Please fill in this field.' : '');
+    const problem = custom || (this.hasAttribute('required') && this.#isEmpty() && !this.disabled ? translate(this, 'Please fill in this field.') : '');
     if (this.#internals) {
       if (problem) this.#internals.setValidity(custom ? { customError: true } : { valueMissing: true }, problem, this.#doc);
       else this.#internals.setValidity({});

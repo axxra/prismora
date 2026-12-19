@@ -3,6 +3,20 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## 0.14.0 (2026-12-19)
+
+### Added
+- [Component languages](https://www.prismora.design/docs/localization) with optional Arabic and French packs, typed custom messages and overrides for a page, section or individual element. Plain HTML can use `Prismora.provideMessages`. The custom elements manifest and API reference identify translatable attributes.
+- Select and combobox keep the language and direction of multilingual options. Search by label, alias, language tag or value in the searchable picker.
+
+### Fixed
+- Retained controls follow changes to `lang` and `dir`. Date and number displays, open pickers, editor toolbars, accessible names and validation errors update without resetting form values.
+- A cancelled swipe keeps its toast. Dismissing an old toast cannot remove a newer one that reused its ID. Stacked notifications read layout together.
+- Component imports share the shadow reset and load tone and layout rules only where needed. The standalone build groups styles for better compression.
+
+### Migration
+- Custom classes extending `PmElement` that use Prismora layout utilities or apply `data-tone` inside their own shadow root can include `sharedStyles` from `@prismora/elements/base`. Normal component and page CSS imports stay the same.
+
 ## 0.13.0 (2026-12-19)
 
 ### Added

@@ -1,3 +1,4 @@
+import { defaultMessage, msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { defineElement } from '../base';
 import { FieldValidity } from '../field-validity';
@@ -79,7 +80,7 @@ export class PmCascader extends PmFieldElement<PmCascaderEvents> {
   declare _trail: string[];
   protected override readonly field = new FieldValidity(this, this.internals, {
     hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.off && !this.readonly,
-    missingMessage: 'Please choose an option.', anchor: () => this.renderRoot.querySelector<HTMLElement>('button'),
+    missingMessage: () => translate(this, 'Please choose an option.'), anchor: () => this.renderRoot.querySelector<HTMLElement>('button'),
   });
   /** The value when first connected (a move in the page is not a new default). */
   #default?: string | undefined;
@@ -181,17 +182,18 @@ export class PmCascader extends PmFieldElement<PmCascaderEvents> {
   }
 
   override render() {
+    const label = defaultMessage(this, 'label', this.label, 'Choose');
     const path = this.path;
     const cols = this._open ? this.#columns() : [];
     const cursor = this._trail[this._trail.length - 1];
     const invalid = this.field.invalid;
     return html`<div class="pm-field" part="field">
-      <span class=${this.hideLabel ? 'pm-visually-hidden' : 'pm-label'} id="l" part="label" ?data-required=${this.required}>${this.label}</span>
+      <span class=${this.hideLabel ? 'pm-visually-hidden' : 'pm-label'} id="l" part="label" ?data-required=${this.required}>${label}</span>
       <button type="button" class="pm-input pm-picker-trigger" part="base" data-size=${this.size ?? nothing} role="combobox" aria-haspopup="tree" aria-expanded=${String(this._open)} aria-controls="pop"
         aria-labelledby="l v" aria-describedby=${this.field.describedBy ?? nothing} aria-invalid=${invalid ? 'true' : nothing} aria-readonly=${this.readonly ? 'true' : nothing} ?disabled=${this.off}
         aria-activedescendant=${this._open && cursor ? `o-${cursor}` : nothing}
         @click=${() => (this._open ? this.#close() : this.#open())} @keydown=${this.#onKey}>
-        <span class="pm-picker-value" id="v" ?data-placeholder=${!path.length}>${path.length ? path.map((o) => o.label).join(this.separator) : this.placeholder}</span>
+        <span class="pm-picker-value" id="v" ?data-placeholder=${!path.length}>${path.length ? path.map((o) => o.label).join(this.separator) : defaultMessage(this, 'placeholder', this.placeholder, 'Select…')}</span>
       </button>
       <div class="pm-listbox-popup pm-cascader-panel" id="pop" popover="manual" part="popup" role="tree" aria-labelledby="l" @pointerdown=${(e: Event) => e.preventDefault()}>
         ${cols.map((col, depth) => html`<ul class="pm-listbox" role="group">

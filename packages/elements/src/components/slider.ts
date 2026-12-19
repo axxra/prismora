@@ -1,3 +1,4 @@
+import utilityCss from '../styles/utilities';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
@@ -14,7 +15,7 @@ import { elementLocale } from '../locale';
  * <pm-slider label="Size" min="0" max="4" marks='[{"value":0,"label":"XS"},{"value":1,"label":"S"},{"value":2,"label":"M"},{"value":3,"label":"L"},{"value":4,"label":"XL"}]'></pm-slider>
  */
 export class PmSlider extends PmFormControl {
-  static override styles = [...PmFormControl.styles, sliderCss, css`
+  static override styles = [...PmFormControl.styles, utilityCss, sliderCss, css`
     .wrap { display: grid; gap: var(--pm-space-1); flex: 1; min-inline-size: 0; }
     .marks { position: relative; block-size: 1.25rem; margin-inline: calc(var(--pm-slider-thumb, 1.1rem) / 2); font-size: var(--pm-font-size-xs); color: var(--pm-color-fg-muted); }
     .mark { position: absolute; inset-inline-start: var(--_at); translate: -50% 0; padding: 0 var(--pm-space-0-5); border: 0; background: none; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }

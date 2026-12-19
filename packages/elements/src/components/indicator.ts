@@ -1,3 +1,5 @@
+import { msg as translate } from '../messages';
+import toneCss from '../styles/tone';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { countLabel, formatCount } from '../count';
@@ -16,7 +18,7 @@ import indicatorCss from '../styles/indicator';
  */
 export class PmIndicator extends PmElement {
   static override componentName = 'indicator';
-  static override styles = [...PmElement.styles, indicatorCss, css`:host { display: inline-flex; vertical-align: middle; }`];
+  static override styles = [...PmElement.styles, toneCss, indicatorCss, css`:host { display: inline-flex; vertical-align: middle; }`];
   static override properties: PropertyDeclarations = {
     count: { type: Number, reflect: true }, max: { type: Number }, dot: { type: Boolean, reflect: true }, showZero: { type: Boolean, attribute: 'show-zero' },
     placement: { reflect: true }, label: {}, pulse: { type: Boolean, reflect: true }, live: { type: Boolean }, size: { reflect: true },
@@ -79,7 +81,7 @@ export class PmIndicator extends PmElement {
     const corner = this.overlap ?? (el?.matches('pm-button[icon], .pm-button[data-icon], .pm-app-bar-btn') ? 'icon' : el?.matches('pm-avatar:not([shape="square"]), .pm-avatar:not([data-shape="square"])') ? 'circle' : 'box');
     const text = this.dot ? '' : formatCount(this.count, this.max);
     const visible = this.count === undefined ? this.dot : this.count > 0 || this.showZero;
-    const desc = visible ? countLabel(this.label ?? (this.count === undefined ? 'New' : '{count} new'), this.count, this.max) : '';
+    const desc = visible ? countLabel(this.label ?? (this.count === undefined ? translate(this, 'New') : translate(this, '{count} new')), this.count, this.max) : '';
     const announce = this.live && this.hasUpdated && desc !== this.#description ? desc : '';
     this.#description = desc;
     return html`<span class="pm-indicator" data-placement=${this.placement ?? nothing} data-overlap=${corner}>

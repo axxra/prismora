@@ -1,3 +1,5 @@
+import { elementLocale } from '../locale';
+import { defaultMessage, msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { OuterScrollController, fitShortOverflow, markScrolling } from '../scrolling';
@@ -76,7 +78,7 @@ export class PmTable<R extends Row = Row> extends PmElement<PmTableEvents<R>> {
   }
 
   /** Rows in display order. */
-  get sortedRows(): R[] { return this.manual || !this.sort ? this.rows : sortRows(this.rows, [this.sort], this.columns, undefined, this.locale); }
+  get sortedRows(): R[] { return this.manual || !this.sort ? this.rows : sortRows(this.rows, [this.sort], this.columns, undefined, elementLocale(this, this.locale)); }
 
   #toggle(c: TableColumn<R>) {
     const cur = this.sort?.key === c.key ? this.sort.direction : undefined;
@@ -96,9 +98,10 @@ export class PmTable<R extends Row = Row> extends PmElement<PmTableEvents<R>> {
 
   override render() {
     const rows = this.sortedRows;
+    const locale = elementLocale(this, this.locale);
     const n = this.columns.length;
     return html`<div class="pm-table-wrap" part="base" data-stack=${this.stack ?? 'auto'}>
-      <div class="pm-table-scroll" part="scroll" tabindex="0" role="region" aria-label=${this.label ?? 'Table'} style=${this.maxHeight ? `--pm-table-max-height:${this.maxHeight}` : nothing} @scroll=${markScrolling}>
+      <div class="pm-table-scroll" part="scroll" tabindex="0" role="region" aria-label=${this.label ?? translate(this, 'Table')} style=${this.maxHeight ? `--pm-table-max-height:${this.maxHeight}` : nothing} @scroll=${markScrolling}>
         <table class="pm-table" ?data-striped=${this.striped} data-hover aria-busy=${this.loading ? 'true' : 'false'}>
           ${this.label ? html`<caption class="pm-visually-hidden">${this.label}</caption>` : nothing}
           <thead><tr>${this.columns.map((c) => {
@@ -116,8 +119,8 @@ export class PmTable<R extends Row = Row> extends PmElement<PmTableEvents<R>> {
             : rows.length
               ? rows.map((r, i) => html`<tr ?data-clickable=${this.rowClickable}
                   @click=${(e: Event) => { if (this.rowClickable && !(e.target as Element).closest('a,button,input')) this.emit('pm-row-click', { row: r, index: i }); }}>
-                  ${this.columns.map((c) => html`<td class=${cellClassOf(c, r) ?? nothing} data-align=${alignOf(c) ?? nothing} ?data-nowrap=${noWrap(c)} data-label=${c.label} data-stack=${c.stack ?? nothing}>${cellContent(c, r, this.locale, this)}</td>`)}</tr>`)
-              : html`<tr><td colspan=${n || 1} class="pm-table-empty"><slot name="empty">${this.emptyText}</slot></td></tr>`}</tbody>
+                  ${this.columns.map((c) => html`<td class=${cellClassOf(c, r) ?? nothing} data-align=${alignOf(c) ?? nothing} ?data-nowrap=${noWrap(c)} data-label=${c.label} data-stack=${c.stack ?? nothing}>${cellContent(c, r, locale, this)}</td>`)}</tr>`)
+              : html`<tr><td colspan=${n || 1} class="pm-table-empty"><slot name="empty">${defaultMessage(this, 'empty-text', this.emptyText, 'No results')}</slot></td></tr>`}</tbody>
         </table>
       </div>
     </div>`;

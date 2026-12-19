@@ -1,19 +1,19 @@
 import { html, nothing, type ReactiveController, type ReactiveControllerHost, type TemplateResult } from 'lit';
+import { msg } from './messages';
+import { fold, type OptionText } from './option-text';
 import { enableSheetDrag } from './sheet';
 import { attachBelow, hidePopup, showPopup } from './floating';
 import { nextId } from './id';
 import { PanelPresence } from './transition';
 
 /** One choice of a {@link ListPicker}. */
-export interface PickerOption {
+export interface PickerOption extends OptionText {
   value: string;
   label: string;
   /** Shown before the label (a flag, an icon character); not read out. */
   lead?: string | undefined;
   /** Shown after the label, muted (a calling code, a count). */
   hint?: string | undefined;
-  /** More words the search matches (codes, other names). */
-  keywords?: string | undefined;
   disabled?: boolean | undefined;
 }
 
@@ -34,7 +34,7 @@ export interface ListPickerConfig {
 type Host = ReactiveControllerHost & HTMLElement & { renderRoot: HTMLElement | DocumentFragment };
 
 const CHECK = html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
-const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
 
 /**
  * The themed list a select-like control opens: Prismora's listbox popup (a bottom sheet on phones) instead of the
@@ -89,7 +89,7 @@ export class ListPicker implements ReactiveController {
     const all = this.#cfg.options();
     const words = fold(this.query).split(/\s+/).filter(Boolean);
     if (!words.length) return all;
-    return all.filter((o) => { const text = fold(`${o.label} ${o.hint ?? ''} ${o.keywords ?? ''}`); return words.every((w) => text.includes(w)); });
+    return all.filter((o) => { const text = fold(`${o.label} ${o.hint ?? ''} ${o.keywords ?? ''} ${o.lang ?? ''} ${o.value}`); return words.every((w) => text.includes(w)); });
   }
 
   /** What the trigger button carries: its role and its link to the list. */
@@ -222,13 +222,13 @@ export class ListPicker implements ReactiveController {
       @pointerdown=${(e: Event) => { if ((e.target as HTMLElement).localName !== 'input') e.preventDefault(); }}>
       <div class="pm-listbox-title" aria-hidden="true">${this.#cfg.label()}</div>
       ${searchable ? html`<div class="pm-listbox-search"><input class="pm-input" data-size="sm" type="search" id="${this.id}-search"
-        placeholder="Search…" aria-label="Search ${this.#cfg.label()}" role="combobox" aria-expanded="true" aria-autocomplete="list"
+        placeholder=${msg(this.#host, 'Search…')} aria-label=${msg(this.#host, 'Search {label}', { label: this.#cfg.label() })} role="combobox" aria-expanded="true" aria-autocomplete="list"
         aria-controls="${this.id}-list" aria-activedescendant=${rows[this.active] ? `${this.id}-${this.active}` : nothing}
         autocomplete="off" spellcheck="false" .value=${this.query}
         @input=${(e: Event) => { this.query = (e.target as HTMLInputElement).value; this.active = this.rows().findIndex((o) => !o.disabled); this.#host.requestUpdate(); }}
         @keydown=${(e: KeyboardEvent) => this.onKey(e)} /></div>` : nothing}
       <ul class="pm-listbox" role="listbox" id="${this.id}-list" aria-label=${this.#cfg.label()}>
-        ${rows.map((o, i) => html`<li class="pm-option" role="option" id="${this.id}-${i}" aria-selected=${String(o.value === value)}
+        ${rows.map((o, i) => html`<li class="pm-option" role="option" lang=${o.lang || nothing} dir=${o.dir || nothing} id="${this.id}-${i}" aria-selected=${String(o.value === value)}
           aria-disabled=${o.disabled ? 'true' : nothing} ?data-active=${i === this.active}
           @pointermove=${() => { if (this.active !== i && !o.disabled) { this.active = i; this.#host.requestUpdate(); } }}
           @click=${() => this.#pick(o)}>
@@ -237,7 +237,7 @@ export class ListPicker implements ReactiveController {
           <span class="pm-option-label">${o.label}</span>
           ${o.hint ? html`<span class="pm-option-hint">${o.hint}</span>` : nothing}</li>`)}
       </ul>
-      ${this.open && !rows.length ? html`<div class="pm-listbox-empty" role="status">${this.#cfg.empty?.() ?? 'No matches'}</div>` : nothing}
+      ${this.open && !rows.length ? html`<div class="pm-listbox-empty" role="status">${this.#cfg.empty?.() ?? msg(this.#host, 'No matches')}</div>` : nothing}
     </div>`;
   }
 }

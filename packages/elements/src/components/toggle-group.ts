@@ -1,3 +1,4 @@
+import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { FieldValidity } from '../field-validity';
@@ -53,7 +54,7 @@ export class PmToggleGroup extends PmFieldElement<PmToggleGroupEvents> {
   declare error?: string | undefined;
   protected override readonly field = new FieldValidity(this, this.internals, {
     hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.values.length && !this.off && !this.readonly,
-    missingMessage: 'Please choose an option.', anchor: () => this.#toggles().find((t) => t.tabIndex === 0),
+    missingMessage: () => translate(this, 'Please choose an option.'), anchor: () => this.#toggles().find((t) => t.tabIndex === 0),
   });
   /** The value when first connected: `value` is reflected, so on a move the attribute is the current one. */
   #default?: string | undefined;

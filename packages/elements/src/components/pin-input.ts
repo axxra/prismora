@@ -1,3 +1,4 @@
+import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { defineElement } from '../base';
@@ -39,7 +40,7 @@ export class PmPinInput extends PmFormControl<PmPinInputEvents> {
     const first = this.#cells()[0];
     if (!first) return;
     if (this.error) this.internals.setValidity({ customError: true }, this.error, first);
-    else if (this.required && this.value.length < this.length) this.internals.setValidity({ valueMissing: true }, `Enter all ${this.length} characters.`, first);
+    else if (this.required && this.value.length < this.length) this.internals.setValidity({ valueMissing: true }, translate(this, 'Enter all {n} characters.', { n: this.length }), first);
     else this.internals.setValidity({});
   }
 
@@ -106,7 +107,7 @@ export class PmPinInput extends PmFormControl<PmPinInputEvents> {
       <input class="pm-input pm-pin-cell" part="cell" id=${i === 0 ? this.controlId : `${this.controlId}-${i}`}
         ?data-control=${i === 0} type=${this.mask ? 'password' : 'text'} inputmode=${this.type === 'numeric' ? 'numeric' : 'text'}
         autocomplete=${i === 0 ? 'one-time-code' : 'off'} maxlength=${i === 0 ? this.length : 1} .value=${chars[i] ?? ''}
-        aria-label=${`Character ${i + 1} of ${this.length}`} ?disabled=${this.off} ?readonly=${this.readonly}
+        aria-label=${translate(this, 'Character {n} of {total}', { n: i + 1, total: this.length })} ?disabled=${this.off} ?readonly=${this.readonly}
         aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(i === 0 ? this.describedBy() : undefined)}
         @input=${(e: InputEvent) => this.#onInput(i, e)} @keydown=${(e: KeyboardEvent) => this.#onKey(i, e)}
         @paste=${(e: ClipboardEvent) => this.#onPaste(i, e)} @focus=${(e: FocusEvent) => this.#onFocus(i, e)} @blur=${this.onBlur} />`);

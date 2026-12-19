@@ -1,3 +1,5 @@
+import { msg } from './messages';
+import { watchLanguage } from './watch-ancestors';
 import { nextId } from './id';
 import { adoptDocumentStyles } from './register';
 import { transitionSheet } from './transition-sheet';
@@ -43,22 +45,28 @@ export function confirm(opts: ConfirmOptions | string): Promise<boolean> {
   header.append(h);
   if (o.description) { const p = document.createElement('p'); p.className = 'pm-dialog-description'; p.id = `${id}-d`; p.textContent = o.description; header.append(p); }
   const footer = document.createElement('footer');
-  const button = (label: string, value: string, variant?: string, tone?: string) => {
+  const button = (value: string, variant?: string, tone?: string) => {
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'pm-button'; b.textContent = label; b.value = value;
+    b.type = 'button'; b.className = 'pm-button'; b.value = value;
     if (variant) b.dataset['variant'] = variant;
     if (tone) b.dataset['tone'] = tone;
     b.addEventListener('click', () => void closeTopLayer(d, () => d.close(value)));
     return b;
   };
-  const cancel = o.alert ? undefined : button(o.cancelLabel ?? 'Cancel', 'cancel', 'outline', 'neutral');
-  const ok = button(o.confirmLabel ?? (o.alert ? 'OK' : 'Confirm'), 'confirm', undefined, o.tone && o.tone !== 'accent' ? o.tone : undefined);
+  const cancel = o.alert ? undefined : button('cancel', 'outline', 'neutral');
+  const ok = button('confirm', undefined, o.tone && o.tone !== 'accent' ? o.tone : undefined);
   if (cancel) footer.append(cancel);
   footer.append(ok);
   d.append(header, footer);
   document.body.append(d);
+  const label = () => {
+    if (cancel) cancel.textContent = o.cancelLabel ?? msg(d, 'Cancel');
+    ok.textContent = o.confirmLabel ?? msg(d, o.alert ? 'OK' : 'Confirm');
+  };
+  label();
+  const unwatch = watchLanguage(d, label);
   return new Promise((resolve) => {
-    d.addEventListener('close', () => { d.remove(); resolve(d.returnValue === 'confirm'); }, { once: true });
+    d.addEventListener('close', () => { unwatch(); d.remove(); resolve(d.returnValue === 'confirm'); }, { once: true });
     d.showModal();
     // Destructive: the safe choice has focus, so Enter does not delete by accident.
     (o.tone === 'danger' && cancel ? cancel : ok).focus();

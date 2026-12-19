@@ -1,3 +1,4 @@
+import { msg as translate } from '../messages';
 import { css, html, type PropertyDeclarations } from 'lit';
 import { byId } from '../id-ref';
 import { PmElement, defineElement } from '../base';
@@ -54,7 +55,7 @@ export class PmBackToTop extends PmElement {
 
   override render() {
     return html`<button type="button" part="base" class="pm-button pm-fab pm-back-to-top" data-icon data-variant="soft" data-position=${this.position ?? 'end'} ?data-contained=${!!this.target}
-      ?data-hidden=${!this._shown} aria-label=${this.label ?? 'Back to top'} @click=${this.#go}>
+      ?data-hidden=${!this._shown} aria-label=${this.label ?? translate(this, 'Back to top')} @click=${this.#go}>
       <slot><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></slot>
     </button>`;
   }

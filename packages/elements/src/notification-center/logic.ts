@@ -32,8 +32,8 @@ export const NOTIFICATION_STRINGS = {
   yesterday: 'Yesterday',
   earlier: 'Earlier',
   unreadItem: 'Unread',
-};
-export type NotificationStrings = typeof NOTIFICATION_STRINGS;
+} as const;
+export type NotificationStrings = Record<keyof typeof NOTIFICATION_STRINGS, string>;
 
 /** The time of a notification as a date, or undefined when it has none (or one that is not a date). */
 export function timeOf(item: Pick<NotificationItem, 'time'>): Date | undefined {

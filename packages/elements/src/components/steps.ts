@@ -1,3 +1,4 @@
+import { defaultMessage, msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
 import stepsCss from '../styles/steps';
@@ -32,7 +33,7 @@ export class PmSteps extends PmElement<PmStepsEvents> {
   constructor() { super(); this.current = 0; this.orientation = 'horizontal'; this.clickable = false; this.label = 'Progress'; }
 
   override render() {
-    return html`<div class="pm-steps" part="base" data-orientation=${this.orientation} role="list" aria-label=${this.label}>
+    return html`<div class="pm-steps" part="base" data-orientation=${this.orientation} role="list" aria-label=${defaultMessage(this, 'label', this.label, 'Progress')}>
       <slot @slotchange=${this.#sync} @pm-step-click=${this.#onStep}></slot>
     </div>`;
   }
@@ -142,11 +143,11 @@ export class PmStep extends PmElement<StepSignals> {
     const hasIcon = !!this.icon || !!this.querySelector('[slot="icon"]');
     const marker = hasIcon ? html`<slot name="icon">${namedIcon(this.icon)}</slot>` : s === 'complete' ? '✓' : s === 'error' ? '!' : String(this.index + 1);
     return html`<div class="pm-step" part="base" data-status=${s} ?data-vertical=${this.vertical}>
-      ${this.interactive ? html`<button type="button" class="pm-step-hit" aria-label=${`Go to step ${this.index + 1}: ${this.label ?? ''}`}
+      ${this.interactive ? html`<button type="button" class="pm-step-hit" aria-label=${translate(this, 'Go to step {n}: {label}', { n: this.index + 1, label: this.label ?? '' })}
         @click=${() => this.emit('pm-step-click', { index: this.index })}></button>` : nothing}
       <span class="pm-step-marker" part="marker" aria-hidden="true">${marker}</span>
       <span class=${this.compact && s !== 'current' ? 'pm-step-text pm-visually-hidden' : 'pm-step-text'}>
-        <span class="pm-step-label" part="label">${this.label}<span class="pm-visually-hidden">, ${words[s]}</span></span>
+        <span class="pm-step-label" part="label">${this.label}<span class="pm-visually-hidden">, ${translate(this, words[s])}</span></span>
         ${this.description ? html`<span class="pm-step-description" part="description">${this.description}</span>` : nothing}
       </span>
     </div>`;

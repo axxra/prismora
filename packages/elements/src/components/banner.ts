@@ -1,3 +1,5 @@
+import { msg as translate } from '../messages';
+import toneCss from '../styles/tone';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { PmElement, defineElement } from '../base';
@@ -30,7 +32,7 @@ export interface PmBannerEvents extends TransitionEvents { 'pm-dismiss': void }
  */
 export class PmBanner extends PmElement<PmBannerEvents> {
   static override componentName = 'banner';
-  static override styles = [...PmElement.styles, transitionSheet, buttonCss, bannerCss, css`:host { display: block; } ::slotted(a) { color: var(--pm-tone-text-strong); font-weight: var(--pm-font-weight-semibold); text-underline-offset: 0.2em; } :host([variant="solid"]) ::slotted(a) { color: inherit !important; } :host([sticky]) { position: sticky; inset-block-start: 0; z-index: 20; }`];
+  static override styles = [...PmElement.styles, toneCss, transitionSheet, buttonCss, bannerCss, css`:host { display: block; } ::slotted(a) { color: var(--pm-tone-text-strong); font-weight: var(--pm-font-weight-semibold); text-underline-offset: 0.2em; } :host([variant="solid"]) ::slotted(a) { color: inherit !important; } :host([sticky]) { position: sticky; inset-block-start: 0; z-index: 20; }`];
   static override properties: PropertyDeclarations = {
     icon: { reflect: true }, variant: { reflect: true }, dismissible: { type: Boolean }, sticky: { type: Boolean, reflect: true },
     storageKey: { attribute: 'storage-key' }, live: { type: Boolean }, transition: { reflect: true },
@@ -88,7 +90,7 @@ export class PmBanner extends PmElement<PmBannerEvents> {
       <span class="pm-banner-icon" aria-hidden="true" ?hidden=${!this.icon && !this.querySelector(':scope > [slot="icon"]')}><slot name="icon" @slotchange=${() => this.requestUpdate()}>${this.icon ? namedIcon(this.icon) : nothing}</slot></span>
       <div class="pm-banner-body" part="body"><slot></slot></div>
       <div class="pm-banner-actions" hidden><slot name="actions" @slotchange=${showFilled}></slot></div>
-      ${this.dismissible ? html`<button type="button" class="pm-button pm-banner-close" data-variant="ghost" data-tone="neutral" data-size="xs" data-icon aria-label="Dismiss" @click=${this.#dismiss}>✕</button>` : nothing}
+      ${this.dismissible ? html`<button type="button" class="pm-button pm-banner-close" data-variant="ghost" data-tone="neutral" data-size="xs" data-icon aria-label=${translate(this, 'Dismiss')} @click=${this.#dismiss}>✕</button>` : nothing}
     </div>`;
   }
 }

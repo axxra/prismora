@@ -1,7 +1,7 @@
+import { msg as translate } from '../messages';
 import { enterSubmits } from '../enter-submit';
 import { html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { live } from 'lit/directives/live.js';
 import { defineElement } from '../base';
 import { PmFormControl, type PmFormControlEvents } from './form-control';
 import inputCss from '../styles/input';
@@ -117,12 +117,12 @@ export class PmInput extends PmFormControl<PmInputEvents> {
   }
 
   #strength() {
-    const score = this.value ? passwordStrength(this.value) : -1;
+    const score: number = this.value ? passwordStrength(this.value) : -1;
     const tone = ['danger', 'danger', 'warning', 'success', 'success'][Math.max(score, 0)];
-    const text = score < 0 ? '' : ['Too short', 'Weak', 'Fair', 'Good', 'Strong'][score];
+    const text = (['Too short', 'Weak', 'Fair', 'Good', 'Strong'] as const)[score];
     return html`<span part="strength" style="display:grid;grid-template-columns:repeat(4,1fr) auto;align-items:center;gap:calc(var(--pm-space-1) * 0.75);font-size:var(--pm-font-size-xs);color:var(--pm-color-fg-muted)">
       ${[1, 2, 3, 4].map((n) => html`<span style="block-size:4px;border-radius:var(--pm-radius-control);background:${score >= n ? `var(--pm-color-${tone}-solid)` : 'var(--pm-sf-well);box-shadow:var(--pm-sf-well-shadow)'}"></span>`)}
-      <span aria-live="polite" style="min-inline-size:5em;text-align:end">${text ? html`<span class="pm-visually-hidden">Password strength: </span>${text}` : nothing}</span>
+      <span aria-live="polite" style="min-inline-size:5em;text-align:end">${text ? html`<span class="pm-visually-hidden">${translate(this, 'Password strength: {strength}', { strength: translate(this, text) })}</span><span aria-hidden="true">${translate(this, text)}</span>` : nothing}</span>
     </span>`;
   }
 
@@ -141,7 +141,7 @@ export class PmInput extends PmFormControl<PmInputEvents> {
         id=${this.controlId}
         type=${this.type === 'password' && this._revealed ? 'text' : this.type}
         name=${ifDefined(this.name)}
-        .value=${live(this.value)}
+
         placeholder=${ifDefined(this.placeholder)}
         autocomplete=${ifDefined(this.autocomplete as never)}
         inputmode=${ifDefined(this.inputmode as never)}
@@ -163,10 +163,10 @@ export class PmInput extends PmFormControl<PmInputEvents> {
         @blur=${this.onBlur}
       />
       ${showClear || showToggle ? html`<span class="pm-input-actions">
-        ${showClear ? html`<button type="button" class="pm-input-action" part="clear" aria-label="Clear" @click=${this.#clear}>
+        ${showClear ? html`<button type="button" class="pm-input-action" part="clear" aria-label=${translate(this, 'Clear')} @click=${this.#clear}>
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>` : nothing}
         ${showToggle ? html`<button type="button" class="pm-input-action" part="password-toggle" aria-pressed=${this._revealed ? 'true' : 'false'}
-            aria-label=${this._revealed ? 'Hide password' : 'Show password'} @click=${() => { this._revealed = !this._revealed; }}>
+            aria-label=${this._revealed ? translate(this, 'Hide password') : translate(this, 'Show password')} @click=${() => { this._revealed = !this._revealed; }}>
           ${this._revealed
             ? html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16M10.6 6A8.6 8.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2.6 3.4M6.6 7.6A15.6 15.6 0 0 0 2.5 12S6 18.5 12 18.5a8.7 8.7 0 0 0 4.4-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>`
             : html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>`}
@@ -176,7 +176,7 @@ export class PmInput extends PmFormControl<PmInputEvents> {
     </div>
     ${this.strength && this.type === 'password' ? this.#strength() : nothing}
     ${this.showCount ? html`<span class="pm-input-counter" part="counter" id=${`${this.controlId}-count`} ?data-over=${!!this.maxlength && this.value.length > this.maxlength}
-      >${this.value.length}${this.maxlength ? ` / ${this.maxlength}` : ''}<span class="pm-visually-hidden"> characters</span></span>` : nothing}`);
+      >${this.value.length}${this.maxlength ? ` / ${this.maxlength}` : ''}<span class="pm-visually-hidden"> characters</span></span>` : nothing}`, this.value);
   }
 }
 

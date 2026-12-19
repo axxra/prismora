@@ -82,10 +82,10 @@ export function sortRows<R extends Row>(rows: R[], sorts: SortState[], columns: 
 
 const fmtCache = new Map<string, Intl.NumberFormat | Intl.DateTimeFormat>();
 function fmt(given: string | undefined, type: ColumnType, currency?: string, extra?: object) {
-  const locale = localeOf(given);
-  const id = `${locale}|${type}|${currency}|${extra ? JSON.stringify(extra) : ''}`;
+  const id = `${given}|${type}|${currency}|${extra ? JSON.stringify(extra) : ''}`;
   let f = fmtCache.get(id);
   if (!f) {
+    const locale = localeOf(given);
     const o = extra ?? {};
     f = type === 'date' ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium', ...o })
       : type === 'datetime' ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', ...o })
@@ -104,7 +104,8 @@ function typed(value: unknown, col: TableColumn<Row>, locale?: string): unknown 
   const t = col.type;
   const o = col.formatOptions;
   if (t === 'date' || t === 'datetime' || t === 'time') {
-    const d = value instanceof Date ? value : t === 'time' && typeof value === 'string' && timeOf(value) ? timeOf(value)! : new Date(value as string | number);
+    const clock = t === 'time' && typeof value === 'string' ? timeOf(value) : undefined;
+    const d = value instanceof Date ? value : clock ?? new Date(value as string | number);
     return Number.isNaN(d.getTime()) ? String(value) : (fmt(locale, t, undefined, o) as Intl.DateTimeFormat).format(d);
   }
   if (t === 'number' || t === 'currency' || t === 'percent' || t === 'bytes') {

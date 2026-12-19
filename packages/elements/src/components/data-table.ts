@@ -1,3 +1,4 @@
+import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit';
 import { OuterScrollController, fitShortOverflow, markScrolling } from '../scrolling';
 import { PmElement, defineElement } from '../base';
@@ -283,7 +284,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   set sort(v: SortState | undefined) { this.sorts = v ? [v] : []; }
 
   #t(k: keyof DataTableStrings, v: Record<string, unknown> = {}) {
-    const base = k === 'empty' ? this.emptyText ?? this.strings.empty ?? DATA_TABLE_STRINGS.empty : this.strings[k] ?? DATA_TABLE_STRINGS[k];
+    const base = (k === 'empty' ? this.emptyText : undefined) ?? this.strings[k] ?? translate(this, DATA_TABLE_STRINGS[k]);
     return fillString(base, v);
   }
 
@@ -306,9 +307,11 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     return [...group('start'), ...group(), ...group('end')];
   }
 
+  #displayLocale: string | undefined;
+
   #text(c: DataTableColumn<R>, r: R) {
     const v = r[c.key];
-    const f = formatValue(v, c, r, this.locale);
+    const f = formatValue(v, c, r, this.#displayLocale);
     return v == null ? '' : `${String(v)} ${typeof f === 'string' || typeof f === 'number' ? f : ''}`;
   }
   #match(c: DataTableColumn<R>, r: R, q: string) {
@@ -321,6 +324,8 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
 
   /** Filtered and sorted rows (all pages; grouping order applied). */
   get processedRows(): R[] {
+    // Resolve the language once for this pass. Cells, filters, sorting and totals use the same locale.
+    const locale = this.#displayLocale = elementLocale(this, this.locale);
     if (this.manual) return this.rows;
     let out = this.rows;
     const q = this.filter?.trim().toLowerCase();
@@ -333,7 +338,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
       if (c && v?.trim()) out = out.filter((r) => this.#match(c, r, v.trim()));
     }
     const g = this.groupBy;
-    return sortRows(out, this.sorts, this.columns, g ? (a, b) => compare(a[g], b[g], this.locale) : undefined, this.locale);
+    return sortRows(out, this.sorts, this.columns, g ? (a, b) => compare(a[g], b[g], locale) : undefined, locale);
   }
 
   #items(rows: R[]): Item<R>[] { return groupItems(rows, this.groupBy, this.#collapsed); }
@@ -927,7 +932,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   #filterOptions(key: string) {
     const c = this.#column(key);
     if (!c) return [];
-    const opts = c.options ?? [...new Set(this.rows.map((r) => r[key]).filter((x) => x != null && x !== '').map(String))].sort((a, b) => compare(a, b, this.locale)).slice(0, 200);
+    const opts = c.options ?? [...new Set(this.rows.map((r) => r[key]).filter((x) => x != null && x !== '').map(String))].sort((a, b) => compare(a, b, this.#displayLocale)).slice(0, 200);
     return [{ value: '', label: this.#t('all') }, ...this.#optionsOf(opts as (string | { value: string; label: string })[])];
   }
 
@@ -1000,7 +1005,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     const i = c ? vis.indexOf(c) : -1;
     const pin = c ? this.#pinOf(c) : undefined;
     const dir = c ? this.sorts.find((s) => s.key === c.key)?.direction : undefined;
-    return html`<div id="col-menu" popover="auto" role="menu" class="pm-dt-pop" aria-label=${c ? this.#t('columnActions', { label: c.label }) : 'Column actions'} @keydown=${this.#menuKey}>
+    return html`<div id="col-menu" popover="auto" role="menu" class="pm-dt-pop" aria-label=${c ? this.#t('columnActions', { label: c.label }) : translate(this, 'Column actions')} @keydown=${this.#menuKey}>
       ${c ? html`
         ${c.sortable ? html`
           ${item(this.#t('sortAsc'), () => this.#toggleSort(c, false, 'asc'), { checked: dir === 'asc' })}
@@ -1032,7 +1037,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   }
 
   #mergeSpans(cols: DataTableColumn<R>[], items: Item<R>[]) {
-    return mergeSpans(cols, items, (row) => this.#expanded.has(this.#key(row)), this.locale);
+    return mergeSpans(cols, items, (row) => this.#expanded.has(this.#key(row)), this.#displayLocale);
   }
 
   #row(r: R, i: number, idx: number, cols: DataTableColumn<R>[], spans: Map<string, number[]>, keys: string[], ctx: { pinned?: boolean; aria: number }) {
@@ -1060,7 +1065,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
       const p = this.#pinAttrs(c.key);
       const rs = spans.get(c.key)?.[idx] ?? 1;
       const merged = skip > 0 || rs === 0;
-      const content = this.#editing?.key === k && this.#editing.col === c.key ? this.#editor(c, r) : cellContent(c, r, this.locale, this);
+      const content = this.#editing?.key === k && this.#editing.col === c.key ? this.#editor(c, r) : cellContent(c, r, this.#displayLocale, this);
       let cs = 1;
       if (!merged && c.colSpan) cs = Math.max(1, Math.min(cols.length - ci, Math.floor(c.colSpan(r) || 1)));
       const editable = !!c.editable && (typeof c.editable !== 'function' || c.editable(r));
@@ -1109,8 +1114,8 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     const v = aggregateValue(c, rows);
     if (v === undefined) return '';
     if (typeof c.aggregate === 'function') return v;
-    if (c.aggregate === 'count') return new Intl.NumberFormat(elementLocale(this, this.locale)).format(v as number);
-    return formatValue(v, isNumeric(c) ? c : { ...c, type: 'number' }, rows[0]!, this.locale);
+    if (c.aggregate === 'count') return new Intl.NumberFormat(this.#displayLocale).format(v as number);
+    return formatValue(v, isNumeric(c) ? c : { ...c, type: 'number' }, rows[0]!, this.#displayLocale);
   }
 
   override render() {
@@ -1198,10 +1203,10 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
           ${this.exportable ? html`<button type="button" class="pm-dt-btn" title=${this.#t('exportCsv')} @click=${() => this.exportCsv(undefined, { selectedOnly: this.selected.size > 0 })}>${ICON.download}<span class="pm-dt-btn-label">${this.#t('exportCsv')}</span></button>` : nothing}
         </div>
       </div>` : nothing}
-      ${this.#busy && pageRows.length ? html`<div class="pm-dt-progress" role="progressbar" aria-label="Loading"></div>` : nothing}
+      ${this.#busy && pageRows.length ? html`<div class="pm-dt-progress" role="progressbar" aria-label=${translate(this, 'Loading')}></div>` : nothing}
       ${this.#remote.error && !this.#busy ? html`<div class="pm-dt-alert" role="alert" part="error">${this.#t('loadError')}
         <button type="button" class="pm-dt-btn" @click=${() => this.#remote.retry()}>${this.#t('retry')}</button></div>` : nothing}
-      <div class="pm-data-table-scroll pm-table-scroll" part="scroll" role="region" aria-label=${this.label ?? 'Table'}
+      <div class="pm-data-table-scroll pm-table-scroll" part="scroll" role="region" aria-label=${this.label ?? translate(this, 'Table')}
         style=${this.maxHeight ? `--pm-table-max-height:${this.maxHeight}` : nothing} @scroll=${this.#onScroll}>
         <table class="pm-table" role="grid" ?data-striped=${this.striped} data-hover ?data-fixed=${fixed} aria-busy=${this.#busy ? 'true' : 'false'}
           aria-rowcount=${this.groupBy ? nothing : matching + headRows + (hasFilters ? 1 : 0)} aria-colcount=${span}
@@ -1223,7 +1228,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
                 ? pageItems.map((it, idx) => {
                     if (it.type === 'group') {
                       const gc = this.#column(this.groupBy);
-                      const shown = gc ? formatValue(it.first[gc.key], gc, it.first, this.locale) : it.value;
+                      const shown = gc ? formatValue(it.first[gc.key], gc, it.first, this.#displayLocale) : it.value;
                       const open = !this.#collapsed.has(it.value);
                       return html`<tr class="pm-dt-group"><td colspan=${span}><div class="pm-dt-group-inner">
                         <button type="button" class="pm-dt-group-toggle" aria-expanded=${String(open)}
@@ -1248,9 +1253,9 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
             options: () => (this.pageSizes ?? []).map((n) => ({ value: String(n), label: `${n} / page` })),
             value: () => String(this.pageSize ?? ''),
             choose: (x) => { this.pageSize = Number(x); this.page = 1; this.emit('pm-page', { page: 1, pageSize: this.pageSize }); this.#changed(); },
-            label: () => 'Rows per page',
-          }), 'pm-dt-pagesize', 'Rows per page', `${this.pageSize} / page`) : nothing}
-          ${totalItems > this.pageSize ? html`<pm-pagination .page=${this.page} .pages=${this.#pageCount} label=${this.#t('pages', { label: this.label ?? 'Table' })}
+            label: () => translate(this, 'Rows per page'),
+          }), 'pm-dt-pagesize', translate(this, 'Rows per page'), translate(this, '{n} / page', { n: this.pageSize })) : nothing}
+          ${totalItems > this.pageSize ? html`<pm-pagination .page=${this.page} .pages=${this.#pageCount} label=${this.#t('pages', { label: this.label ?? translate(this, 'Table') })}
             @pm-change=${(e: CustomEvent<{ page: number }>) => { e.stopPropagation(); this.#goTo(e.detail.page); }}></pm-pagination>` : nothing}
         </div>
       </div>` : nothing}

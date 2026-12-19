@@ -1,3 +1,4 @@
+import { defaultMessage, msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import paginationCss from '../styles/pagination';
@@ -108,16 +109,16 @@ export class PmPagination extends PmElement<PmPaginationEvents> {
     const n = this.pageCount;
     const page = Math.min(n, Math.max(1, this.page));
     const arrow = (d: 'prev' | 'next') => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style=${d === 'prev' ? '' : 'scale: -1 1'}><path d="M15 6l-6 6 6 6"/></svg>`;
-    const prev = this.#item(page - 1, html`${arrow('prev')}<span>${this.prevLabel ?? 'Previous'}</span>`, { label: this.prevLabel ?? 'Previous page', disabled: page <= 1 });
-    const next = this.#item(page + 1, html`<span>${this.nextLabel ?? 'Next'}</span>${arrow('next')}`, { label: this.nextLabel ?? 'Next page', disabled: page >= n });
+    const prev = this.#item(page - 1, html`${arrow('prev')}<span>${this.prevLabel ?? translate(this, 'Previous')}</span>`, { label: this.prevLabel ?? translate(this, 'Previous page'), disabled: page <= 1 });
+    const next = this.#item(page + 1, html`<span>${this.nextLabel ?? translate(this, 'Next')}</span>${arrow('next')}`, { label: this.nextLabel ?? translate(this, 'Next page'), disabled: page >= n });
     const middle = this.variant === 'simple'
-      ? html`<span class="pm-page-status" aria-live="polite">Page ${page} of ${n}</span>`
+      ? html`<span class="pm-page-status" aria-live="polite">${translate(this, 'Page {page} of {total}', { page, total: n })}</span>`
       : pageItems(page, n, this.siblings, this.boundaries).map((it) => it === 'gap'
           ? html`<span class="pm-page-gap" aria-hidden="true">…</span>`
-          : this.#item(it, it, { label: `Page ${it}`, current: it === page }));
+          : this.#item(it, it, { label: translate(this, 'Page {page}', { page: it }), current: it === page }));
     // Phones: numbers collapse to "Page x of n" (CSS), same markup.
     const compact = this.variant === 'simple' ? nothing : html`<span class="pm-page-status pm-page-compact" aria-hidden="true">${page} / ${n}</span>`;
-    return html`<nav class="pm-pagination" part="base" aria-label=${this.label} data-size=${this.size ?? nothing}>${prev}${middle}${compact}${next}</nav>`;
+    return html`<nav class="pm-pagination" part="base" aria-label=${defaultMessage(this, 'label', this.label, 'Pagination')} data-size=${this.size ?? nothing}>${prev}${middle}${compact}${next}</nav>`;
   }
 }
 

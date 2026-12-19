@@ -7,6 +7,12 @@ import { UTILITY_GROUPS } from '../../../../../../tools/utilities-css'
 import { setServerUrl } from '#lib/app-state.ts'
 
 const HELPERS: { file: string; title: string; note: string; names: string[] }[] = [
+    { file: 'locale', title: 'Component languages', note: 'Register a message catalog on the document, a subtree or one control. Returns a cleanup function.',
+      names: ['provideMessages'] },
+    { file: 'ar', title: 'Arabic', note: 'Arabic component messages for provideMessages.',
+      names: ['ar'] },
+    { file: 'fr', title: 'French', note: 'French component messages for provideMessages.',
+      names: ['fr'] },
     { file: 'dom', title: 'Browser', note: 'Keyboard shortcuts (`mod+k`, sequences like `g o`), copying, media queries and breakpoints, visibility, the section a table of contents marks, scroll lock, focus trap, long press and swipe; the parts of markup a script must find (it throws, naming the selector, when one is missing) and the element a delegated event came from. Each returns the function that undoes it, for your framework\'s cleanup hook.',
       names: ['hotkey', 'hotkeyLabel', 'copyText', 'watchMedia', 'breakpoint', 'watchBreakpoint', 'prefersReducedMotion', 'inView', 'followHeadings', 'lockScroll', 'focusable', 'trapFocus', 'longPress', 'swipe', 'part', 'refs', 'closestTarget'] },
     { file: 'storage', title: 'Stored state', note: 'A value that survives a reload, follows other tabs and can be subscribed to: table density, a dismissed tip, the last filter.',

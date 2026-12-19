@@ -1,3 +1,5 @@
+import { defaultMessage, msg as translate } from '../messages';
+import toneCss from '../styles/tone';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { defineElement } from '../base';
 import { FieldValidity } from '../field-validity';
@@ -27,7 +29,7 @@ export interface PmTransferEvents { 'pm-change': { value: string; values: string
  */
 export class PmTransfer extends PmFieldElement<PmTransferEvents> {
   static override componentName = 'transfer';
-  static override styles = [...PmFieldElement.styles, transitionSheet, fieldCss, inputCss, buttonCss, listboxCss, pickersCss, css`:host { display: block; }`];
+  static override styles = [...PmFieldElement.styles, toneCss, transitionSheet, fieldCss, inputCss, buttonCss, listboxCss, pickersCss, css`:host { display: block; }`];
   static override properties: PropertyDeclarations = {
     options: { type: Array }, value: {}, name: { reflect: true }, label: {}, hint: {}, error: {},
     required: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true }, searchable: { type: Boolean },
@@ -73,7 +75,7 @@ export class PmTransfer extends PmFieldElement<PmTransferEvents> {
   declare _query: Record<Side, string>;
   protected override readonly field = new FieldValidity(this, this.internals, {
     hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.#values.length && !this.off && !this.readonly,
-    missingMessage: 'Please select at least one item.', anchor: () => this.renderRoot.querySelector<HTMLElement>('.pm-listbox'),
+    missingMessage: () => translate(this, 'Please select at least one item.'), anchor: () => this.renderRoot.querySelector<HTMLElement>('.pm-listbox'),
   });
   /** The value when first connected (a move in the page is not a new default). */
   #default?: string | undefined;
@@ -143,11 +145,11 @@ export class PmTransfer extends PmFieldElement<PmTransferEvents> {
     const list = this.#list(side);
     const ticked = this._ticked[side];
     const active = Math.min(this._active[side], list.length - 1);
-    const title = side === 'source' ? this.sourceLabel : this.targetLabel;
+    const title = side === 'source' ? defaultMessage(this, 'source-label', this.sourceLabel, 'Available') : defaultMessage(this, 'target-label', this.targetLabel, 'Selected');
     const id = `lb-${side}`;
     return html`<div class="pm-transfer-pane" part="pane" data-side=${side}>
-      <div class="pm-transfer-head"><span id="${id}-t">${title}</span><span class="pm-transfer-count">${ticked.length ? `${ticked.length} of ` : ''}${list.length}</span></div>
-      ${this.searchable ? html`<div class="pm-transfer-search"><input class="pm-input" data-size="sm" type="search" aria-label="Filter ${title}" placeholder="Filter…" .value=${this._query[side]}
+      <div class="pm-transfer-head"><span id="${id}-t">${title}</span><span class="pm-transfer-count">${ticked.length ? translate(this, '{count} of {total}', { count: ticked.length, total: list.length }) : list.length}</span></div>
+      ${this.searchable ? html`<div class="pm-transfer-search"><input class="pm-input" data-size="sm" type="search" aria-label=${translate(this, 'Filter {label}', { label: title })} placeholder=${translate(this, 'Filter…')} .value=${this._query[side]}
         ?disabled=${this.off} @input=${(e: Event) => { this._query = { ...this._query, [side]: (e.target as HTMLInputElement).value }; }} /></div>` : nothing}
       <ul class="pm-listbox" role=${list.length ? 'listbox' : 'group'} id=${id} tabindex=${this.off ? -1 : 0} aria-multiselectable=${list.length ? 'true' : nothing} aria-labelledby="l ${id}-t"
         aria-describedby=${side === 'target' ? this.field.describedBy ?? nothing : nothing} aria-readonly=${this.readonly ? 'true' : nothing}
@@ -157,25 +159,26 @@ export class PmTransfer extends PmFieldElement<PmTransferEvents> {
           @click=${() => { if (this.off || o.disabled) return; this._active = { ...this._active, [side]: i }; this.#tick(side, o.value); }}
           @dblclick=${() => { if (!o.disabled) this.move([o.value], side === 'source' ? 'target' : 'source'); }}>
           <span class="pm-option-check" aria-hidden="true">✓</span><span class="pm-option-label">${o.label}</span></li>`)}
-        ${list.length ? nothing : html`<li class="pm-listbox-empty" role="presentation">${this._query[side] ? 'No matches' : side === 'target' ? 'Nothing selected' : 'Nothing left'}</li>`}
+        ${list.length ? nothing : html`<li class="pm-listbox-empty" role="presentation">${this._query[side] ? translate(this, 'No matches') : side === 'target' ? translate(this, 'Nothing selected') : translate(this, 'Nothing left')}</li>`}
       </ul>
     </div>`;
   }
 
   override render() {
+    const targetName = defaultMessage(this, 'target-label', this.targetLabel, 'Selected');
     const source = this.#list('source').filter((o) => !o.disabled).map((o) => o.value);
     const target = this.#list('target').map((o) => o.value);
     const btn = (label: string, glyph: string, values: string[], to: Side) => html`<button type="button" class="pm-button" data-variant="outline" data-tone="neutral" data-size="sm" data-icon
       aria-label=${label} title=${label} ?disabled=${this.off || this.readonly || !values.length} @click=${() => this.move(values, to)}><span aria-hidden="true">${glyph}</span></button>`;
     return html`<div class="pm-field" part="field">
-      <span class=${this.hideLabel ? 'pm-visually-hidden' : 'pm-label'} id="l" part="label" ?data-required=${this.required}>${this.label}</span>
+      <span class=${this.hideLabel ? 'pm-visually-hidden' : 'pm-label'} id="l" part="label" ?data-required=${this.required}>${defaultMessage(this, 'label', this.label, 'Items')}</span>
       <div class="pm-transfer-wrap"><div class="pm-transfer" part="base" role="group" aria-labelledby="l" ?data-invalid=${this.field.invalid} ?data-readonly=${this.readonly} style=${this.height ? `--_height: ${this.height}` : nothing}>
         ${this.#pane('source')}
         <div class="pm-transfer-actions">
-          ${btn(`Add all to ${this.targetLabel}`, '»', source, 'target')}
-          ${btn(`Add ticked to ${this.targetLabel}`, '›', this._ticked.source, 'target')}
-          ${btn(`Remove ticked from ${this.targetLabel}`, '‹', this._ticked.target, 'source')}
-          ${btn(`Remove all from ${this.targetLabel}`, '«', target, 'source')}
+          ${btn(translate(this, 'Add all to {label}', { label: targetName }), '»', source, 'target')}
+          ${btn(translate(this, 'Add ticked to {label}', { label: targetName }), '›', this._ticked.source, 'target')}
+          ${btn(translate(this, 'Remove ticked from {label}', { label: targetName }), '‹', this._ticked.target, 'source')}
+          ${btn(translate(this, 'Remove all from {label}', { label: targetName }), '«', target, 'source')}
         </div>
         ${this.#pane('target')}
       </div></div>

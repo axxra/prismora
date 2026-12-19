@@ -1,3 +1,4 @@
+import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { buildUrl, fetchJson, field, isAbort, pick } from '../remote';
@@ -204,7 +205,7 @@ export class PmTree extends PmElement<PmTreeEvents> {
     if (this.label) this.setAttribute('aria-label', this.label);
     if (this.#checkbox) this.setAttribute('aria-multiselectable', 'true'); else this.removeAttribute('aria-multiselectable');
     return html`<div class="pm-tree" part="base"><slot @slotchange=${this.#sync}></slot>
-      ${this._empty ? html`<p class="pm-tree-empty" role="status">${this.emptyText ?? 'No matches'}</p>` : nothing}</div>`;
+      ${this._empty ? html`<p class="pm-tree-empty" role="status">${this.emptyText ?? translate(this, 'No matches')}</p>` : nothing}</div>`;
   }
 
   protected override updated() { this.#sync(); }

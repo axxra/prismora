@@ -1,3 +1,4 @@
+import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { PmElement, defineElement } from '../base';
@@ -80,10 +81,10 @@ export class PmImage extends PmElement<PmImageEvents> {
         : html`<img part="img" src=${ifDefined(this.src)} alt=${this.alt ?? ''} loading=${this.loading ?? 'lazy'} decoding="async" srcset=${ifDefined(this.srcset)} sizes=${ifDefined(this.sizes)}
             width=${ifDefined(this.width)} height=${ifDefined(this.height)}
             @load=${() => { this._state = 'loaded'; this.emit('pm-load'); }} @error=${() => { this._state = 'error'; this.emit('pm-error'); }} />`}
-      ${this.zoomable && this._state === 'loaded' ? html`<button type="button" class="pm-image-zoom" part="zoom" aria-label=${`View larger: ${this.alt || 'image'}`} @click=${this.#zoom}></button>
-        <dialog class="pm-lightbox" aria-label=${this.alt || 'Image'} @click=${this.#lightboxClick}>
-          <pm-zoom label=${this.alt || 'Image'} max="6"><img src=${ifDefined(this.src)} alt=${this.alt ?? ''} /></pm-zoom>
-          <button type="button" class="pm-button pm-lightbox-close" data-variant="ghost" data-icon aria-label="Close">✕</button>
+      ${this.zoomable && this._state === 'loaded' ? html`<button type="button" class="pm-image-zoom" part="zoom" aria-label=${translate(this, 'View larger: {label}', { label: this.alt || translate(this, 'image') })} @click=${this.#zoom}></button>
+        <dialog class="pm-lightbox" aria-label=${this.alt || translate(this, 'Image')} @click=${this.#lightboxClick}>
+          <pm-zoom label=${this.alt || translate(this, 'Image')} max="6"><img src=${ifDefined(this.src)} alt=${this.alt ?? ''} /></pm-zoom>
+          <button type="button" class="pm-button pm-lightbox-close" data-variant="ghost" data-icon aria-label=${translate(this, 'Close')}>✕</button>
         </dialog>` : nothing}
     </div>`;
   }

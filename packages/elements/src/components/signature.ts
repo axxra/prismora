@@ -1,3 +1,5 @@
+import { defaultMessage, msg as translate } from '../messages';
+import toneCss from '../styles/tone';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { defineElement } from '../base';
 import { FieldValidity } from '../field-validity';
@@ -21,7 +23,7 @@ export interface PmSignatureEvents { 'pm-change': { empty: boolean } }
  */
 export class PmSignature extends PmFieldElement<PmSignatureEvents> {
   static override componentName = 'signature';
-  static override styles = [...PmFieldElement.styles, fieldCss, buttonCss, extrasCss, css`:host { display: block; }`];
+  static override styles = [...PmFieldElement.styles, toneCss, fieldCss, buttonCss, extrasCss, css`:host { display: block; }`];
   static override properties: PropertyDeclarations = {
     label: {}, name: { reflect: true }, hint: {}, error: {}, required: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true },
     height: {}, lineWidth: { type: Number, attribute: 'line-width' }, clearLabel: { attribute: 'clear-label' }, hideLabel: { type: Boolean, attribute: 'hide-label' }, _empty: { state: true },
@@ -49,7 +51,7 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
   declare _empty: boolean;
   protected override readonly field = new FieldValidity(this, this.internals, {
     hint: () => this.hint, error: () => this.error, missing: () => this.required && this._empty && !this.off && !this.readonly,
-    missingMessage: 'Please sign here.', anchor: () => this.renderRoot.querySelector<HTMLElement>('canvas'),
+    missingMessage: () => translate(this, 'Please sign here.'), anchor: () => this.renderRoot.querySelector<HTMLElement>('canvas'),
   });
   #strokes: Point[][] = [];
   #current: Point[] | null = null;
@@ -139,16 +141,17 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
   };
 
   override render() {
+    const label = defaultMessage(this, 'label', this.label, 'Signature');
     const invalid = this.field.invalid;
     return html`<div class="pm-field" part="field">
-      <span class=${this.hideLabel ? 'pm-visually-hidden' : 'pm-label'} id="l" part="label" ?data-required=${this.required}>${this.label}</span>
+      <span class=${this.hideLabel ? 'pm-visually-hidden' : 'pm-label'} id="l" part="label" ?data-required=${this.required}>${label}</span>
       <div class="pm-signature" part="base" ?data-invalid=${invalid} ?data-disabled=${this.off} ?data-readonly=${this.readonly} style=${this.height ? `--_height: ${this.height}` : nothing}>
         <canvas part="canvas" role="img" tabindex=${this.off ? -1 : 0} aria-labelledby="l" aria-describedby=${this.field.describedBy ?? nothing}
-          aria-description=${this._empty ? (this.readonly ? 'Empty.' : 'Empty. Draw with a pointer or finger.') : 'Signed.'}
+          aria-description=${this._empty ? (this.readonly ? translate(this, 'Empty.') : translate(this, 'Empty. Draw with a pointer or finger.')) : translate(this, 'Signed.')}
           @pointerdown=${this.#down} @pointermove=${this.#move} @pointerup=${this.#up} @pointercancel=${this.#up}></canvas>
         <span class="pm-signature-line"></span>
-        ${this._empty ? html`<span class="pm-signature-hint" aria-hidden="true">Sign above the line</span>` : nothing}
-        ${this._empty || this.off || this.readonly ? nothing : html`<button type="button" class="pm-button pm-signature-clear" data-variant="ghost" data-tone="neutral" data-size="sm" part="clear" @click=${() => this.clear()}>${this.clearLabel}<span class="pm-visually-hidden"> ${this.label}</span></button>`}
+        ${this._empty ? html`<span class="pm-signature-hint" aria-hidden="true">${translate(this, 'Sign above the line')}</span>` : nothing}
+        ${this._empty || this.off || this.readonly ? nothing : html`<button type="button" class="pm-button pm-signature-clear" data-variant="ghost" data-tone="neutral" data-size="sm" part="clear" @click=${() => this.clear()}>${defaultMessage(this, 'clear-label', this.clearLabel, 'Clear')}<span class="pm-visually-hidden"> ${label}</span></button>`}
       </div>
       ${this.field.messages()}
     </div>`;

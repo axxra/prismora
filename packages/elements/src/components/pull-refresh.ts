@@ -1,3 +1,4 @@
+import { defaultMessage } from '../messages';
 import { css, html, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import pullRefreshCss from '../styles/pull-refresh';
@@ -104,7 +105,7 @@ export class PmPullRefresh extends PmElement<PmPullRefreshEvents> {
       </div>
       <div class="pm-pull-content"><slot></slot></div>
     </div>
-    <span class="pm-visually-hidden" role="status">${this.refreshing ? this.label : ''}</span>`;
+    <span class="pm-visually-hidden" role="status">${this.refreshing ? defaultMessage(this, 'label', this.label, 'Refreshing…') : ''}</span>`;
   }
 }
 

@@ -12,3 +12,6 @@ export * from './names';
 export * from './storage';
 export * from './timing';
 export * from './validate';
+export * from './locale';
+export { ar } from './ar';
+export { fr } from './fr';

@@ -1,3 +1,4 @@
+import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import tagCss from '../styles/tag';
@@ -64,7 +65,7 @@ export class PmTag extends PmElement<PmTagEvents> {
     return html`<span class="pm-tag" part="base" data-variant=${variant ?? nothing} data-size=${this.size ?? nothing}>
       ${inner}
       ${this.removable
-        ? html`<button type="button" class="pm-tag-remove" part="remove" aria-label=${`Remove ${this.#value}`} ?disabled=${this.disabled} @click=${this.#remove}>✕</button>`
+        ? html`<button type="button" class="pm-tag-remove" part="remove" aria-label=${translate(this, 'Remove {label}', { label: this.#value })} ?disabled=${this.disabled} @click=${this.#remove}>✕</button>`
         : nothing}
     </span>`;
   }

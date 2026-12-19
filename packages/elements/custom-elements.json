@@ -35,9 +35,7 @@
         },
         {
           "kind": "variable",
-          "name": "sharedStyles",
-          "default": "foundationCss",
-          "description": "Layer order, shadow reset, tone context and utilities: shared by every shadow root (one constructable sheet)."
+          "name": "sharedStyles"
         },
         {
           "kind": "variable",
@@ -1240,7 +1238,8 @@
                 "text": "string"
               },
               "default": "''",
-              "fieldName": "heading"
+              "fieldName": "heading",
+              "translatable": true
             },
             {
               "name": "open",
@@ -2330,7 +2329,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Title above the body.",
-              "fieldName": "heading"
+              "fieldName": "heading",
+              "translatable": true
             },
             {
               "name": "variant",
@@ -2363,7 +2363,8 @@
               },
               "description": "Accessible name of the close button (default \"Dismiss\").",
               "default": "'Dismiss'",
-              "fieldName": "dismissLabel"
+              "fieldName": "dismissLabel",
+              "translatable": true
             },
             {
               "name": "tone",
@@ -2973,7 +2974,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Title text. Default: the text of the page's `<h1>`.",
-              "fieldName": "heading"
+              "fieldName": "heading",
+              "translatable": true
             },
             {
               "name": "back",
@@ -3014,7 +3016,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name of the menu button (default \"Menu\").",
-              "fieldName": "menuLabel"
+              "fieldName": "menuLabel",
+              "translatable": true
             },
             {
               "name": "back-label",
@@ -3022,7 +3025,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name of the back button (default \"Back\").",
-              "fieldName": "backLabel"
+              "fieldName": "backLabel",
+              "translatable": true
             },
             {
               "name": "mobile",
@@ -3867,7 +3871,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible group name, e.g. \"Project members\".",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "_extra",
@@ -4827,7 +4832,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name (default \"Back to top\").",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "position",
@@ -6332,6 +6338,14 @@
               "description": "Redo what was undone."
             },
             {
+              "kind": "field",
+              "name": "#unwatch",
+              "privacy": "private",
+              "type": {
+                "text": "VoidFunction | undefined"
+              }
+            },
+            {
               "kind": "method",
               "name": "formResetCallback"
             },
@@ -6371,6 +6385,72 @@
               "name": "#locked",
               "privacy": "private",
               "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#tools",
+              "privacy": "private",
+              "default": "new Map<HTMLButtonElement, { label: MessageKey; keys: string }>()"
+            },
+            {
+              "kind": "field",
+              "name": "#menuLabel",
+              "privacy": "private",
+              "type": {
+                "text": "MessageKey"
+              },
+              "default": "'Blocks'"
+            },
+            {
+              "kind": "field",
+              "name": "#labelAsk",
+              "privacy": "private",
+              "type": {
+                "text": "VoidFunction | undefined | undefined"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#nameTool",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "button",
+                  "type": {
+                    "text": "HTMLButtonElement"
+                  }
+                },
+                {
+                  "name": "key",
+                  "type": {
+                    "text": "MessageKey"
+                  }
+                },
+                {
+                  "name": "keys",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#localize",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#nameHandle",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "block",
+                  "type": {
+                    "text": "HTMLElement | null"
+                  }
+                }
+              ]
             },
             {
               "kind": "method",
@@ -7156,7 +7236,7 @@
                 {
                   "name": "label",
                   "type": {
-                    "text": "string"
+                    "text": "MessageKey"
                   }
                 },
                 {
@@ -7320,7 +7400,7 @@
                 {
                   "name": "o",
                   "type": {
-                    "text": "{ label: string; placeholder: string; value: string; remove?: boolean; anchor: DOMRect; check?: (v: string) => string }"
+                    "text": "{ label: MessageKey; placeholder: string; value: string; remove?: boolean; anchor: DOMRect; check?: (v: string) => MessageKey | '' }"
                   }
                 },
                 {
@@ -7458,7 +7538,8 @@
               "type": {
                 "text": "string"
               },
-              "description": "Visible label (required for accessibility)."
+              "description": "Visible label (required for accessibility).",
+              "translatable": true
             },
             {
               "name": "name",
@@ -7479,21 +7560,24 @@
               "type": {
                 "text": "string"
               },
-              "description": "Shown in an empty document (default: \"Write, or press / for blocks\")."
+              "description": "Shown in an empty document (default: \"Write, or press / for blocks\").",
+              "translatable": true
             },
             {
               "name": "hint",
               "type": {
                 "text": "string"
               },
-              "description": "Help text under the editor."
+              "description": "Help text under the editor.",
+              "translatable": true
             },
             {
               "name": "error",
               "type": {
                 "text": "string"
               },
-              "description": "Error message; marks the editor invalid."
+              "description": "Error message; marks the editor invalid.",
+              "translatable": true
             },
             {
               "name": "required",
@@ -7931,7 +8015,8 @@
               },
               "description": "Accessible name of the navigation landmark.",
               "default": "'Breadcrumb'",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "max",
@@ -8854,7 +8939,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "The count as text; `{count}` is filled in (default \"{count} selected\").",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "clear-label",
@@ -8862,7 +8948,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name of the clear button (default \"Clear selection\").",
-              "fieldName": "clearLabel"
+              "fieldName": "clearLabel",
+              "translatable": true
             },
             {
               "name": "sticky",
@@ -9268,7 +9355,8 @@
               "type": {
                 "text": "string | undefined | undefined"
               },
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "tone",
@@ -10000,7 +10088,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name (required for icon-only buttons).",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "name",
@@ -10847,7 +10936,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Name of the previous-month button (default \"Previous month\"), for another language.",
-              "fieldName": "prevLabel"
+              "fieldName": "prevLabel",
+              "translatable": true
             },
             {
               "name": "next-label",
@@ -10855,7 +10945,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Name of the next-month button (default \"Next month\").",
-              "fieldName": "nextLabel"
+              "fieldName": "nextLabel",
+              "translatable": true
             },
             {
               "name": "value",
@@ -11436,14 +11527,16 @@
               "type": {
                 "text": "string | undefined | undefined"
               },
-              "fieldName": "heading"
+              "fieldName": "heading",
+              "translatable": true
             },
             {
               "name": "description",
               "type": {
                 "text": "string | undefined | undefined"
               },
-              "fieldName": "description"
+              "fieldName": "description",
+              "translatable": true
             },
             {
               "name": "size",
@@ -12214,7 +12307,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Name of the previous button (default \"Previous slide\"), for another language.",
-              "fieldName": "prevLabel"
+              "fieldName": "prevLabel",
+              "translatable": true
             },
             {
               "name": "next-label",
@@ -12222,7 +12316,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Name of the next button (default \"Next slide\").",
-              "fieldName": "nextLabel"
+              "fieldName": "nextLabel",
+              "translatable": true
             },
             {
               "name": "label",
@@ -12230,7 +12325,8 @@
                 "text": "string"
               },
               "default": "'Carousel'",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "per-view",
@@ -12299,7 +12395,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Name of the button while slides play (default \"Pause slides\").",
-              "fieldName": "pauseLabel"
+              "fieldName": "pauseLabel",
+              "translatable": true
             },
             {
               "name": "play-label",
@@ -12307,7 +12404,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Name of the button while paused (default \"Play slides\").",
-              "fieldName": "playLabel"
+              "fieldName": "playLabel",
+              "translatable": true
             },
             {
               "name": "_index",
@@ -12674,7 +12772,7 @@
               "privacy": "protected",
               "readonly": true,
               "description": "Set by the subclass: the controller that turns its value into validity, hint and error.",
-              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.off && !this.readonly, missingMessage: 'Please choose an option.', anchor: () => this.renderRoot.querySelector<HTMLElement>('button'), })",
+              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.off && !this.readonly, missingMessage: () => translate(this, 'Please choose an option.'), anchor: () => this.renderRoot.querySelector<HTMLElement>('button'), })",
               "inheritedFrom": {
                 "name": "PmFieldElement",
                 "module": "src/components/field-element.ts"
@@ -13306,7 +13404,8 @@
               },
               "description": "Visible label (use `hide-label` to hide it visually).",
               "default": "'Choose'",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "placeholder",
@@ -13315,7 +13414,8 @@
               },
               "description": "Shown while nothing is chosen.",
               "default": "'Select…'",
-              "fieldName": "placeholder"
+              "fieldName": "placeholder",
+              "translatable": true
             },
             {
               "name": "hint",
@@ -13323,7 +13423,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Help text under the field.",
-              "fieldName": "hint"
+              "fieldName": "hint",
+              "translatable": true
             },
             {
               "name": "error",
@@ -13331,7 +13432,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Custom error message. Setting it marks the field invalid.",
-              "fieldName": "error"
+              "fieldName": "error",
+              "translatable": true
             },
             {
               "name": "size",
@@ -14222,7 +14324,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name and table caption, e.g. \"Revenue by month\".",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "labels",
@@ -14320,7 +14423,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Message when there is no data (default \"No data\").",
-              "fieldName": "emptyText"
+              "fieldName": "emptyText",
+              "translatable": true
             },
             {
               "name": "_w",
@@ -14786,7 +14890,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name of the conversation.",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "_away",
@@ -15915,14 +16020,16 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name of the text box.",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "placeholder",
               "type": {
                 "text": "string | undefined | undefined"
               },
-              "fieldName": "placeholder"
+              "fieldName": "placeholder",
+              "translatable": true
             },
             {
               "name": "disabled",
@@ -15952,7 +16059,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Text of the send button's accessible name (default \"Send\").",
-              "fieldName": "sendLabel"
+              "fieldName": "sendLabel",
+              "translatable": true
             },
             {
               "name": "mentions",
@@ -15969,7 +16077,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name of the mention list (default \"People\").",
-              "fieldName": "mentionsLabel"
+              "fieldName": "mentionsLabel",
+              "translatable": true
             },
             {
               "name": "_mention",
@@ -16749,6 +16858,18 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#displayed",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined"
+              },
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "field",
               "privacy": "protected",
@@ -16758,9 +16879,16 @@
                   "type": {
                     "text": "unknown"
                   }
+                },
+                {
+                  "name": "displayed",
+                  "optional": true,
+                  "type": {
+                    "text": "string"
+                  }
                 }
               ],
-              "description": "Field chrome around a control template.",
+              "description": "Field chrome and the text to synchronize after the control is mounted.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -17072,7 +17200,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "hint",
@@ -17084,7 +17213,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "error",
@@ -17096,7 +17226,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "size",
@@ -17265,7 +17396,8 @@
                 "text": "string"
               },
               "description": "Second line under the label (card variant).",
-              "name": "description"
+              "name": "description",
+              "translatable": true
             },
             {
               "type": {
@@ -17864,6 +17996,18 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#displayed",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined"
+              },
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "field",
               "privacy": "protected",
@@ -17873,9 +18017,16 @@
                   "type": {
                     "text": "unknown"
                   }
+                },
+                {
+                  "name": "displayed",
+                  "optional": true,
+                  "type": {
+                    "text": "string"
+                  }
                 }
               ],
-              "description": "Field chrome around a control template.",
+              "description": "Field chrome and the text to synchronize after the control is mounted.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -18171,7 +18322,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "hint",
@@ -18183,7 +18335,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "error",
@@ -18195,7 +18348,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "size",
@@ -18876,6 +19030,18 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#displayed",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined"
+              },
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "field",
               "privacy": "protected",
@@ -18885,9 +19051,16 @@
                   "type": {
                     "text": "unknown"
                   }
+                },
+                {
+                  "name": "displayed",
+                  "optional": true,
+                  "type": {
+                    "text": "string"
+                  }
                 }
               ],
-              "description": "Field chrome around a control template.",
+              "description": "Field chrome and the text to synchronize after the control is mounted.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -19955,7 +20128,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "File name or title shown in the bar instead of the language name.",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "line-numbers",
@@ -20655,7 +20829,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Text of the button.",
-              "fieldName": "heading"
+              "fieldName": "heading",
+              "translatable": true
             },
             {
               "name": "disabled",
@@ -20680,7 +20855,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Button text while closed, with `preview-size` (default \"Show more\").",
-              "fieldName": "moreLabel"
+              "fieldName": "moreLabel",
+              "translatable": true
             },
             {
               "name": "less-label",
@@ -20688,7 +20864,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Button text while open, with `preview-size` (default \"Show less\").",
-              "fieldName": "lessLabel"
+              "fieldName": "lessLabel",
+              "translatable": true
             },
             {
               "name": "transition",
@@ -21597,6 +21774,18 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#displayed",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined"
+              },
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "field",
               "privacy": "protected",
@@ -21606,9 +21795,16 @@
                   "type": {
                     "text": "unknown"
                   }
+                },
+                {
+                  "name": "displayed",
+                  "optional": true,
+                  "type": {
+                    "text": "string"
+                  }
                 }
               ],
-              "description": "Field chrome around a control template.",
+              "description": "Field chrome and the text to synchronize after the control is mounted.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -21908,7 +22104,8 @@
               "type": {
                 "text": "string | undefined | undefined"
               },
-              "fieldName": "placeholder"
+              "fieldName": "placeholder",
+              "translatable": true
             },
             {
               "name": "open",
@@ -21969,7 +22166,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "hint",
@@ -21981,7 +22179,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "error",
@@ -21993,7 +22192,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "size",
@@ -22181,7 +22381,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Combobox / autocomplete: a searchable select.\n\nSingle or `multiple` (selections become tags; `value` joins them with commas, `values` lists them), `creatable` entries, `clearable` and grouped options. Options come\nfrom child `<option>` / `<optgroup>` elements or the `options` property. Keyboard: ↓/↑ move, Enter selects, Esc\ncloses, Backspace removes the last tag.\n\nServer-side search: set `src` to a URL template (`src=\"/api/users?q={query}\"`) and say where the list is in the\nJSON (`options-path=\"data\"`) and which fields to use (`value-key=\"id\" label-key=\"name\"`), or set the `loader`\nproperty to your own `async (query, { signal }) => items` and optionally `mapOption` to format each item.\nRequests are debounced (`debounce`, default 250 ms), start after `min-chars` characters, cancel when superseded,\nand show loading, empty and error (with Retry) states. Selected values keep their labels across searches.\nWithout either, you can still filter yourself: `filter=\"none\"`, listen for `pm-search` and set `options`.\n\nLinks: `<a href>` children are options that open their link when chosen (a version switcher, \"jump to page\"). The\ntext is the label, `data-description` the hint at the end of the row, `data-group` the heading it is listed under\n(a site's sections) and `data-value` the value (default the `href`); without a `value`, the link marked\n`aria-current` is the chosen one. Choosing one fires `pm-change` and\nthen clicks the link, so a client router takes it without a full page load; cancel `pm-change` to open it yourself.\nUntil the element is defined the current link stands in the field, and with no script at all every link shows as a\nlist, so the choice works without JavaScript. An option given by `options` with an `href` opens it the same way.",
+          "description": "Combobox / autocomplete: a searchable select.\n\nSingle or `multiple` (selections become tags; `value` joins them with commas, `values` lists them), `creatable` entries, `clearable` and grouped options. Options come\nfrom child `<option>` / `<optgroup>` elements or the `options` property. Keyboard: ↓/↑ move, Enter selects, Esc\ncloses, Backspace removes the last tag.\n\nOptions keep `lang` and `dir`. The default search also matches language tags, values and\n`data-keywords` aliases (`keywords` on an options object).\n\nServer-side search: set `src` to a URL template (`src=\"/api/users?q={query}\"`) and say where the list is in the\nJSON (`options-path=\"data\"`) and which fields to use (`value-key=\"id\" label-key=\"name\"`), or set the `loader`\nproperty to your own `async (query, { signal }) => items` and optionally `mapOption` to format each item.\nRequests are debounced (`debounce`, default 250 ms), start after `min-chars` characters, cancel when superseded,\nand show loading, empty and error (with Retry) states. Selected values keep their labels across searches.\nWithout either, you can still filter yourself: `filter=\"none\"`, listen for `pm-search` and set `options`.\n\nLinks: `<a href>` children are options that open their link when chosen (a version switcher, \"jump to page\"). The\ntext is the label, `data-description` the hint at the end of the row, `data-group` the heading it is listed under\n(a site's sections) and `data-value` the value (default the `href`); without a `value`, the link marked\n`aria-current` is the chosen one. Choosing one fires `pm-change` and\nthen clicks the link, so a client router takes it without a full page load; cancel `pm-change` to open it yourself.\nUntil the element is defined the current link stands in the field, and with no script at all every link shows as a\nlist, so the choice works without JavaScript. An option given by `options` with an `href` opens it the same way.",
           "name": "PmCombobox",
           "members": [
             {
@@ -22566,7 +22766,7 @@
             },
             {
               "kind": "method",
-              "name": "#label",
+              "name": "#option",
               "privacy": "private",
               "parameters": [
                 {
@@ -23195,6 +23395,18 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#displayed",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined"
+              },
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "field",
               "privacy": "protected",
@@ -23204,9 +23416,16 @@
                   "type": {
                     "text": "unknown"
                   }
+                },
+                {
+                  "name": "displayed",
+                  "optional": true,
+                  "type": {
+                    "text": "string"
+                  }
                 }
               ],
-              "description": "Field chrome around a control template.",
+              "description": "Field chrome and the text to synchronize after the control is mounted.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -23504,7 +23723,8 @@
               "type": {
                 "text": "string | undefined | undefined"
               },
-              "fieldName": "placeholder"
+              "fieldName": "placeholder",
+              "translatable": true
             },
             {
               "name": "creatable",
@@ -23548,7 +23768,8 @@
                 "text": "string"
               },
               "default": "'No results'",
-              "fieldName": "emptyText"
+              "fieldName": "emptyText",
+              "translatable": true
             },
             {
               "name": "src",
@@ -23683,7 +23904,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "hint",
@@ -23695,7 +23917,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "error",
@@ -23707,7 +23930,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "size",
@@ -24688,7 +24912,8 @@
                 "text": "string"
               },
               "default": "'Type a command or search…'",
-              "fieldName": "placeholder"
+              "fieldName": "placeholder",
+              "translatable": true
             },
             {
               "name": "label",
@@ -24696,7 +24921,8 @@
                 "text": "string"
               },
               "default": "'Command palette'",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "shortcut",
@@ -24713,7 +24939,8 @@
                 "text": "string"
               },
               "default": "'No results'",
-              "fieldName": "emptyText"
+              "fieldName": "emptyText",
+              "translatable": true
             },
             {
               "name": "src",
@@ -24778,7 +25005,8 @@
               },
               "description": "Group heading for server results without their own group.",
               "default": "'Results'",
-              "fieldName": "resultsGroup"
+              "fieldName": "resultsGroup",
+              "translatable": true
             },
             {
               "name": "icon-key",
@@ -24973,7 +25201,8 @@
                 "text": "string"
               },
               "description": "The text the search matches, when the item holds markup of its own (defaults to its text).",
-              "name": "label"
+              "name": "label",
+              "translatable": true
             },
             {
               "type": {
@@ -24987,7 +25216,8 @@
                 "text": "string"
               },
               "description": "A second line under the label, muted (at most two lines). The search matches it too.",
-              "name": "description"
+              "name": "description",
+              "translatable": true
             },
             {
               "type": {
@@ -25482,7 +25712,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name of the slider, e.g. \"Before and after\".",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "step",
@@ -25499,7 +25730,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Text shown on the first picture.",
-              "fieldName": "beforeLabel"
+              "fieldName": "beforeLabel",
+              "translatable": true
             },
             {
               "name": "after-label",
@@ -25507,7 +25739,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Text shown on the second picture.",
-              "fieldName": "afterLabel"
+              "fieldName": "afterLabel",
+              "translatable": true
             },
             {
               "name": "tone",
@@ -26322,7 +26555,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Title of the notice (default \"Cookies\").",
-              "fieldName": "heading"
+              "fieldName": "heading",
+              "translatable": true
             },
             {
               "name": "description",
@@ -26330,7 +26564,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "One or two sentences on what the cookies are for.",
-              "fieldName": "description"
+              "fieldName": "description",
+              "translatable": true
             },
             {
               "name": "categories",
@@ -26379,7 +26614,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Text of the accept button (default \"Accept all\").",
-              "fieldName": "acceptLabel"
+              "fieldName": "acceptLabel",
+              "translatable": true
             },
             {
               "name": "reject-label",
@@ -26387,7 +26623,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Text of the reject button (default \"Reject all\").",
-              "fieldName": "rejectLabel"
+              "fieldName": "rejectLabel",
+              "translatable": true
             },
             {
               "name": "customize-label",
@@ -26395,7 +26632,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Text of the button that shows the choices (default \"Customize\").",
-              "fieldName": "customizeLabel"
+              "fieldName": "customizeLabel",
+              "translatable": true
             },
             {
               "name": "save-label",
@@ -26403,7 +26641,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Text of the button that stores the chosen switches (default \"Save choices\").",
-              "fieldName": "saveLabel"
+              "fieldName": "saveLabel",
+              "translatable": true
             },
             {
               "name": "_custom",
@@ -26936,7 +27175,8 @@
                 "text": "string"
               },
               "default": "'Copy'",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "copied-label",
@@ -26945,7 +27185,8 @@
               },
               "description": "Text shown (and announced) after copying.",
               "default": "'Copied'",
-              "fieldName": "copiedLabel"
+              "fieldName": "copiedLabel",
+              "translatable": true
             },
             {
               "name": "variant",
@@ -27469,7 +27710,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name, e.g. \"Offer ends in\".",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "size",
@@ -28372,6 +28614,14 @@
                   }
                 }
               ]
+            },
+            {
+              "kind": "field",
+              "name": "#displayLocale",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined"
+              }
             },
             {
               "kind": "method",
@@ -29686,7 +29936,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name (caption).",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "row-key",
@@ -29786,7 +30037,8 @@
               "type": {
                 "text": "string | undefined | undefined"
               },
-              "fieldName": "emptyText"
+              "fieldName": "emptyText",
+              "translatable": true
             },
             {
               "name": "row-clickable",
@@ -30965,6 +31217,18 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#displayed",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined"
+              },
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "field",
               "privacy": "protected",
@@ -30974,9 +31238,16 @@
                   "type": {
                     "text": "unknown"
                   }
+                },
+                {
+                  "name": "displayed",
+                  "optional": true,
+                  "type": {
+                    "text": "string"
+                  }
                 }
               ],
-              "description": "Field chrome around a control template.",
+              "description": "Field chrome and the text to synchronize after the control is mounted.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -31279,7 +31550,8 @@
               "type": {
                 "text": "string | undefined | undefined"
               },
-              "fieldName": "placeholder"
+              "fieldName": "placeholder",
+              "translatable": true
             },
             {
               "name": "months",
@@ -31312,7 +31584,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Text of the footer's Today button (default \"Today\", or \"Go to today\" with `range`).",
-              "fieldName": "todayLabel"
+              "fieldName": "todayLabel",
+              "translatable": true
             },
             {
               "name": "clear-label",
@@ -31321,7 +31594,8 @@
               },
               "description": "Text of the footer's Clear button (default \"Clear\").",
               "default": "'Clear'",
-              "fieldName": "clearLabel"
+              "fieldName": "clearLabel",
+              "translatable": true
             },
             {
               "name": "presets-label",
@@ -31330,7 +31604,8 @@
               },
               "description": "Accessible name of the list of `presets` (default \"Quick picks\").",
               "default": "'Quick picks'",
-              "fieldName": "presetsLabel"
+              "fieldName": "presetsLabel",
+              "translatable": true
             },
             {
               "name": "open",
@@ -31383,7 +31658,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "hint",
@@ -31395,7 +31671,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "error",
@@ -31407,7 +31684,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "size",
@@ -31906,7 +32184,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name for the list.",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "tone",
@@ -32282,7 +32561,8 @@
               "type": {
                 "text": "string | undefined | undefined"
               },
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "tone",
@@ -33065,7 +33345,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Title in the header; it names the dialog.",
-              "fieldName": "heading"
+              "fieldName": "heading",
+              "translatable": true
             },
             {
               "name": "description",
@@ -33073,7 +33354,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Text under the title; it describes the dialog.",
-              "fieldName": "description"
+              "fieldName": "description",
+              "translatable": true
             },
             {
               "name": "size",
@@ -33107,7 +33389,8 @@
               },
               "description": "Accessible name of the close button (default \"Close\").",
               "default": "'Close'",
-              "fieldName": "closeLabel"
+              "fieldName": "closeLabel",
+              "translatable": true
             },
             {
               "name": "transition",
@@ -34418,7 +34701,8 @@
               "inheritedFrom": {
                 "name": "PmDialog",
                 "module": "src/components/dialog.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "description",
@@ -34430,7 +34714,8 @@
               "inheritedFrom": {
                 "name": "PmDialog",
                 "module": "src/components/dialog.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "size",
@@ -34480,7 +34765,8 @@
               "inheritedFrom": {
                 "name": "PmDialog",
                 "module": "src/components/dialog.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "transition",
@@ -34930,6 +35216,14 @@
               ]
             },
             {
+              "kind": "field",
+              "name": "#unwatch",
+              "privacy": "private",
+              "type": {
+                "text": "VoidFunction | undefined"
+              }
+            },
+            {
               "kind": "method",
               "name": "formResetCallback"
             },
@@ -34975,6 +35269,11 @@
                   }
                 }
               ]
+            },
+            {
+              "kind": "method",
+              "name": "#localize",
+              "privacy": "private"
             },
             {
               "kind": "method",
@@ -35121,7 +35420,8 @@
               "type": {
                 "text": "string"
               },
-              "description": "Visible label (required for accessibility)."
+              "description": "Visible label (required for accessibility).",
+              "translatable": true
             },
             {
               "name": "value",
@@ -35135,21 +35435,24 @@
               "type": {
                 "text": "string"
               },
-              "description": "Shown while empty."
+              "description": "Shown while empty.",
+              "translatable": true
             },
             {
               "name": "hint",
               "type": {
                 "text": "string"
               },
-              "description": "Help text under the editor."
+              "description": "Help text under the editor.",
+              "translatable": true
             },
             {
               "name": "error",
               "type": {
                 "text": "string"
               },
-              "description": "Custom error message. Setting it marks the field invalid."
+              "description": "Custom error message. Setting it marks the field invalid.",
+              "translatable": true
             },
             {
               "name": "required",
@@ -35557,7 +35860,8 @@
               "type": {
                 "text": "string | undefined | undefined"
               },
-              "fieldName": "heading"
+              "fieldName": "heading",
+              "translatable": true
             },
             {
               "name": "heading-level",
@@ -35572,7 +35876,8 @@
               "type": {
                 "text": "string | undefined | undefined"
               },
-              "fieldName": "description"
+              "fieldName": "description",
+              "translatable": true
             },
             {
               "name": "bordered",
@@ -36172,7 +36477,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "What the button does, e.g. \"Create\". It is the accessible name, and the visible text with `extended`.",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "icon",
@@ -36880,7 +37186,7 @@
           "kind": "variable",
           "name": "CROP_STRINGS",
           "type": {
-            "text": "object"
+            "text": "{\n  title: 'Crop picture',\n  frame: 'Picture inside the frame',\n  hint: 'Drag the picture, or use the arrow keys, to move it. Zoom with the slider, the wheel, a pinch, or + and −.',\n  zoom: 'Zoom',\n  apply: 'Apply',\n  cancel: 'Cancel',\n  edit: 'Crop {name}',\n}"
           },
           "default": "{ title: 'Crop picture', frame: 'Picture inside the frame', hint: 'Drag the picture, or use the arrow keys, to move it. Zoom with the slider, the wheel, a pinch, or + and −.', zoom: 'Zoom', apply: 'Apply', cancel: 'Cancel', edit: 'Crop {name}', }",
           "description": "Text of the crop step; override any of it with the `strings` property (e.g. for translations). `{name}` is filled in."
@@ -37219,13 +37525,13 @@
             },
             {
               "kind": "field",
-              "name": "_message",
+              "name": "_rejections",
               "privacy": "public",
               "type": {
-                "text": "string"
+                "text": "{ name: string; reason: 'type' | 'size' | 'count'; limit: number }[]"
               },
-              "default": "''",
-              "attribute": "_message"
+              "default": "[]",
+              "attribute": "_rejections"
             },
             {
               "kind": "field",
@@ -37236,7 +37542,7 @@
               "privacy": "protected",
               "readonly": true,
               "description": "Set by the subclass: the controller that turns its value into validity, hint and error.",
-              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.files.length && !this.off && !this.readonly, missingMessage: 'Please choose a file.', anchor: () => this.renderRoot.querySelector<HTMLElement>('.pm-dropzone'), })",
+              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.files.length && !this.off && !this.readonly, missingMessage: () => translate(this, 'Please choose a file.'), anchor: () => this.renderRoot.querySelector<HTMLElement>('.pm-dropzone'), })",
               "inheritedFrom": {
                 "name": "PmFieldElement",
                 "module": "src/components/field-element.ts"
@@ -38008,7 +38314,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Visible label (use `hide-label` to hide it visually).",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "hint",
@@ -38016,7 +38323,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Help text under the drop zone, linked to it for screen readers.",
-              "fieldName": "hint"
+              "fieldName": "hint",
+              "translatable": true
             },
             {
               "name": "error",
@@ -38024,7 +38332,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Custom error message (e.g. a server-side rejection). Setting it marks the field invalid.",
-              "fieldName": "error"
+              "fieldName": "error",
+              "translatable": true
             },
             {
               "name": "accept",
@@ -38103,12 +38412,12 @@
               "fieldName": "_dragging"
             },
             {
-              "name": "_message",
+              "name": "_rejections",
               "type": {
-                "text": "string"
+                "text": "{ name: string; reason: 'type' | 'size' | 'count'; limit: number }[]"
               },
-              "default": "''",
-              "fieldName": "_message"
+              "default": "[]",
+              "fieldName": "_rejections"
             },
             {
               "name": "crop",
@@ -38689,7 +38998,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Text in the empty search field (default: the label).",
-              "fieldName": "placeholder"
+              "fieldName": "placeholder",
+              "translatable": true
             },
             {
               "name": "label",
@@ -38697,7 +39007,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name of the bar and its search field (default \"Search\").",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "active",
@@ -38723,7 +39034,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Text of the clear button (default \"Clear all\").",
-              "fieldName": "clearLabel"
+              "fieldName": "clearLabel",
+              "translatable": true
             },
             {
               "name": "disabled",
@@ -39185,6 +39497,14 @@
               "privacy": "protected"
             },
             {
+              "kind": "field",
+              "name": "#displayed",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined"
+              }
+            },
+            {
               "kind": "method",
               "name": "field",
               "privacy": "protected",
@@ -39194,9 +39514,16 @@
                   "type": {
                     "text": "unknown"
                   }
+                },
+                {
+                  "name": "displayed",
+                  "optional": true,
+                  "type": {
+                    "text": "string"
+                  }
                 }
               ],
-              "description": "Field chrome around a control template."
+              "description": "Field chrome and the text to synchronize after the control is mounted."
             },
             {
               "kind": "method",
@@ -39726,6 +40053,14 @@
               "readonly": true
             },
             {
+              "kind": "field",
+              "name": "#unwatch",
+              "privacy": "private",
+              "type": {
+                "text": "VoidFunction | undefined"
+              }
+            },
+            {
               "kind": "method",
               "name": "#fields",
               "privacy": "private",
@@ -39778,6 +40113,14 @@
               "name": "#clear",
               "privacy": "private",
               "description": "Reset, the next submit, another form: the summary and every server error go, from the fields too."
+            },
+            {
+              "kind": "field",
+              "name": "#updateSummary",
+              "privacy": "private",
+              "type": {
+                "text": "VoidFunction | undefined | undefined"
+              }
             },
             {
               "kind": "method",
@@ -39882,7 +40225,8 @@
                 "text": "string"
               },
               "description": "Heading of the error summary (default \"Please fix 2 fields\", with the number of fields that have a problem).",
-              "name": "summary-title"
+              "name": "summary-title",
+              "translatable": true
             }
           ],
           "superclass": {
@@ -40850,7 +41194,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name. Omit for decorative icons.",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "size",
@@ -41412,7 +41757,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Describe the image; leave empty (`alt=\"\"`) for decoration.",
-              "fieldName": "alt"
+              "fieldName": "alt",
+              "translatable": true
             },
             {
               "name": "ratio",
@@ -42043,7 +42389,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Screen reader description; `{count}` is filled in (default \"{count} new\", or \"New\" for a dot).",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "pulse",
@@ -42319,9 +42666,9 @@
               "name": "_error",
               "privacy": "public",
               "type": {
-                "text": "string"
+                "text": "boolean"
               },
-              "default": "''",
+              "default": "false",
               "attribute": "_error"
             },
             {
@@ -42665,7 +43012,8 @@
               },
               "description": "Accessible name, e.g. \"Project name\" (required for accessibility).",
               "default": "'Text'",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "placeholder",
@@ -42673,7 +43021,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Shown while the value is empty.",
-              "fieldName": "placeholder"
+              "fieldName": "placeholder",
+              "translatable": true
             },
             {
               "name": "required",
@@ -42708,7 +43057,8 @@
               },
               "description": "Accessible name of the save (tick) button.",
               "default": "'Save'",
-              "fieldName": "saveLabel"
+              "fieldName": "saveLabel",
+              "translatable": true
             },
             {
               "name": "cancel-label",
@@ -42717,7 +43067,8 @@
               },
               "description": "Accessible name of the cancel (cross) button.",
               "default": "'Cancel'",
-              "fieldName": "cancelLabel"
+              "fieldName": "cancelLabel",
+              "translatable": true
             },
             {
               "name": "_editing",
@@ -42730,9 +43081,9 @@
             {
               "name": "_error",
               "type": {
-                "text": "string"
+                "text": "boolean"
               },
-              "default": "''",
+              "default": "false",
               "fieldName": "_error"
             },
             {
@@ -43567,6 +43918,18 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#displayed",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined"
+              },
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "field",
               "privacy": "protected",
@@ -43576,9 +43939,16 @@
                   "type": {
                     "text": "unknown"
                   }
+                },
+                {
+                  "name": "displayed",
+                  "optional": true,
+                  "type": {
+                    "text": "string"
+                  }
                 }
               ],
-              "description": "Field chrome around a control template.",
+              "description": "Field chrome and the text to synchronize after the control is mounted.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -43873,7 +44243,8 @@
               "type": {
                 "text": "string | undefined | undefined"
               },
-              "fieldName": "placeholder"
+              "fieldName": "placeholder",
+              "translatable": true
             },
             {
               "name": "autocomplete",
@@ -44003,7 +44374,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "hint",
@@ -44015,7 +44387,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "error",
@@ -44027,7 +44400,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "size",
@@ -44977,7 +45351,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name of the board, e.g. \"Sales pipeline\".",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "addable",
@@ -45003,7 +45378,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Text of a column without cards (default \"No cards\").",
-              "fieldName": "emptyText"
+              "fieldName": "emptyText",
+              "translatable": true
             },
             {
               "name": "heading-level",
@@ -45853,7 +46229,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name of the list.",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "tone",
@@ -46467,14 +46844,16 @@
               "type": {
                 "text": "string | undefined | undefined"
               },
-              "fieldName": "heading"
+              "fieldName": "heading",
+              "translatable": true
             },
             {
               "name": "description",
               "type": {
                 "text": "string | undefined | undefined"
               },
-              "fieldName": "description"
+              "fieldName": "description",
+              "translatable": true
             },
             {
               "name": "href",
@@ -47115,7 +47494,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name of the group, e.g. \"Customers\".",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "speed",
@@ -47176,7 +47556,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Text of the pause button (default \"Pause\").",
-              "fieldName": "pauseLabel"
+              "fieldName": "pauseLabel",
+              "translatable": true
             },
             {
               "name": "play-label",
@@ -47184,7 +47565,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Text of the button while paused (default \"Play\").",
-              "fieldName": "playLabel"
+              "fieldName": "playLabel",
+              "translatable": true
             },
             {
               "name": "_shift",
@@ -47600,7 +47982,8 @@
               "type": {
                 "text": "string"
               },
-              "description": "Accessible name of the bar."
+              "description": "Accessible name of the bar.",
+              "translatable": true
             }
           ],
           "superclass": {
@@ -48061,7 +48444,8 @@
               "type": {
                 "text": "string | undefined | undefined"
               },
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "value-text",
@@ -48770,7 +49154,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name of the field (default \"Filter\"); also its placeholder unless `placeholder` is set.",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "placeholder",
@@ -48778,7 +49163,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Text in the empty field (default: the label).",
-              "fieldName": "placeholder"
+              "fieldName": "placeholder",
+              "translatable": true
             },
             {
               "name": "shortcut",
@@ -48794,7 +49180,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "The status while filtering, with `{count}` and `{total}` (default \"{count} of {total}\").",
-              "fieldName": "countLabel"
+              "fieldName": "countLabel",
+              "translatable": true
             },
             {
               "name": "empty-label",
@@ -48802,7 +49189,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "The status when no link matches (default \"No matches\").",
-              "fieldName": "emptyLabel"
+              "fieldName": "emptyLabel",
+              "translatable": true
             },
             {
               "name": "_count",
@@ -49401,7 +49789,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name of the navigation landmark.",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "collapsed",
@@ -49459,7 +49848,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Label of the overflow tab (default \"More\").",
-              "fieldName": "moreLabel"
+              "fieldName": "moreLabel",
+              "translatable": true
             },
             {
               "name": "tone",
@@ -49836,7 +50226,8 @@
               "type": {
                 "text": "string | undefined | undefined"
               },
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "tone",
@@ -50412,7 +50803,8 @@
               "type": {
                 "text": "string | undefined | undefined"
               },
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "current",
@@ -50462,7 +50854,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "What the count means for screen readers; `{count}` is filled in (default: just the number).",
-              "fieldName": "countLabel"
+              "fieldName": "countLabel",
+              "translatable": true
             },
             {
               "name": "dot",
@@ -51860,6 +52253,18 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#displayed",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined"
+              },
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "field",
               "privacy": "protected",
@@ -51869,9 +52274,16 @@
                   "type": {
                     "text": "unknown"
                   }
+                },
+                {
+                  "name": "displayed",
+                  "optional": true,
+                  "type": {
+                    "text": "string"
+                  }
                 }
               ],
-              "description": "Field chrome around a control template.",
+              "description": "Field chrome and the text to synchronize after the control is mounted.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -52094,7 +52506,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Name of the minus button (default \"Decrease\"), for another language.",
-              "fieldName": "decreaseLabel"
+              "fieldName": "decreaseLabel",
+              "translatable": true
             },
             {
               "name": "increase-label",
@@ -52102,7 +52515,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Name of the plus button (default \"Increase\").",
-              "fieldName": "increaseLabel"
+              "fieldName": "increaseLabel",
+              "translatable": true
             },
             {
               "name": "min",
@@ -52131,7 +52545,8 @@
               "type": {
                 "text": "string | undefined | undefined"
               },
-              "fieldName": "placeholder"
+              "fieldName": "placeholder",
+              "translatable": true
             },
             {
               "name": "hide-buttons",
@@ -52177,7 +52592,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "hint",
@@ -52189,7 +52605,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "error",
@@ -52201,7 +52618,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "size",
@@ -52890,7 +53308,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Text of the previous button (default \"Previous\"; its name is \"Previous page\"), for another language.",
-              "fieldName": "prevLabel"
+              "fieldName": "prevLabel",
+              "translatable": true
             },
             {
               "name": "next-label",
@@ -52898,7 +53317,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Text of the next button (default \"Next\"; its name is \"Next page\").",
-              "fieldName": "nextLabel"
+              "fieldName": "nextLabel",
+              "translatable": true
             },
             {
               "name": "page",
@@ -52975,7 +53395,8 @@
                 "text": "string"
               },
               "default": "'Pagination'",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "disabled",
@@ -53233,7 +53654,7 @@
               "kind": "field",
               "name": "#picker",
               "privacy": "private",
-              "default": "new ListPicker(this, { options: () => this.#options().map(([c, name]) => ({ value: c, label: name, lead: flag(c), hint: `+${DIAL[c]}`, keywords: `${c} +${DIAL[c]} ${DIAL[c]}` })), value: () => this.#iso(), choose: (c) => this.#setCountry(c), label: () => this.countryLabel ?? 'Country', searchable: () => this.#list().length > 8, empty: () => 'No country matches', })"
+              "default": "new ListPicker(this, { options: () => this.#options().map(([c, name]) => ({ value: c, label: name, lead: flag(c), hint: `+${DIAL[c]}`, keywords: `${c} +${DIAL[c]} ${DIAL[c]}` })), value: () => this.#iso(), choose: (c) => this.#setCountry(c), label: () => this.countryLabel ?? translate(this, 'Country'), searchable: () => this.#list().length > 8, empty: () => translate(this, 'No country matches'), })"
             },
             {
               "kind": "method",
@@ -53849,6 +54270,18 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#displayed",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined"
+              },
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "field",
               "privacy": "protected",
@@ -53858,9 +54291,16 @@
                   "type": {
                     "text": "unknown"
                   }
+                },
+                {
+                  "name": "displayed",
+                  "optional": true,
+                  "type": {
+                    "text": "string"
+                  }
                 }
               ],
-              "description": "Field chrome around a control template.",
+              "description": "Field chrome and the text to synchronize after the control is mounted.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -54134,7 +54574,8 @@
               "type": {
                 "text": "string | undefined | undefined"
               },
-              "fieldName": "placeholder"
+              "fieldName": "placeholder",
+              "translatable": true
             },
             {
               "name": "country-label",
@@ -54142,7 +54583,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name of the country picker (default \"Country\").",
-              "fieldName": "countryLabel"
+              "fieldName": "countryLabel",
+              "translatable": true
             },
             {
               "name": "autocomplete",
@@ -54195,7 +54637,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "hint",
@@ -54207,7 +54650,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "error",
@@ -54219,7 +54663,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "size",
@@ -55076,6 +55521,18 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#displayed",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined"
+              },
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "field",
               "privacy": "protected",
@@ -55085,9 +55542,16 @@
                   "type": {
                     "text": "unknown"
                   }
+                },
+                {
+                  "name": "displayed",
+                  "optional": true,
+                  "type": {
+                    "text": "string"
+                  }
                 }
               ],
-              "description": "Field chrome around a control template.",
+              "description": "Field chrome and the text to synchronize after the control is mounted.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -55415,7 +55879,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "hint",
@@ -55427,7 +55892,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "error",
@@ -55439,7 +55905,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "size",
@@ -56151,7 +56618,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Visible label and accessible name.",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "size",
@@ -56705,7 +57173,8 @@
               },
               "description": "Announced while refreshing.",
               "default": "'Refreshing…'",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "_pull",
@@ -57161,7 +57630,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name: say where the code leads (\"Open the booking page\").",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "size",
@@ -57879,6 +58349,18 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#displayed",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined"
+              },
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "field",
               "privacy": "protected",
@@ -57888,9 +58370,16 @@
                   "type": {
                     "text": "unknown"
                   }
+                },
+                {
+                  "name": "displayed",
+                  "optional": true,
+                  "type": {
+                    "text": "string"
+                  }
                 }
               ],
-              "description": "Field chrome around a control template.",
+              "description": "Field chrome and the text to synchronize after the control is mounted.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -58158,7 +58647,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "hint",
@@ -58170,7 +58660,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "error",
@@ -58182,7 +58673,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "size",
@@ -58379,7 +58871,8 @@
                 "text": "string"
               },
               "description": "Second line under the label (card variant).",
-              "name": "description"
+              "name": "description",
+              "translatable": true
             },
             {
               "type": {
@@ -59159,7 +59652,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Visible label (use `hide-label` to hide it visually).",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "hint",
@@ -59167,7 +59661,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Help text under the slider, linked to it for screen readers.",
-              "fieldName": "hint"
+              "fieldName": "hint",
+              "translatable": true
             },
             {
               "name": "min",
@@ -59237,7 +59732,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Custom error message. Setting it marks the field invalid.",
-              "fieldName": "error"
+              "fieldName": "error",
+              "translatable": true
             },
             {
               "name": "size",
@@ -59530,7 +60026,7 @@
               "privacy": "protected",
               "readonly": true,
               "description": "Set by the subclass: the controller that turns its value into validity, hint and error.",
-              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.off && !this.readonly, missingMessage: 'Please choose a rating.', anchor: () => this.renderRoot.querySelector<HTMLElement>('[tabindex=\"0\"]'), })",
+              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.off && !this.readonly, missingMessage: () => translate(this, 'Please choose a rating.'), anchor: () => this.renderRoot.querySelector<HTMLElement>('[tabindex=\"0\"]'), })",
               "inheritedFrom": {
                 "name": "PmFieldElement",
                 "module": "src/components/field-element.ts"
@@ -60059,7 +60555,8 @@
               },
               "description": "Accessible name of the stars (not shown on screen).",
               "default": "'Rating'",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "size",
@@ -60114,7 +60611,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Help text under the field, linked to it for screen readers.",
-              "fieldName": "hint"
+              "fieldName": "hint",
+              "translatable": true
             },
             {
               "name": "error",
@@ -60122,7 +60620,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Custom error message. Setting it marks the field invalid.",
-              "fieldName": "error"
+              "fieldName": "error",
+              "translatable": true
             },
             {
               "name": "required",
@@ -61144,7 +61643,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "The headline, e.g. \"Payment received\".",
-              "fieldName": "heading"
+              "fieldName": "heading",
+              "translatable": true
             },
             {
               "name": "description",
@@ -61152,7 +61652,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "One or two sentences under the headline.",
-              "fieldName": "description"
+              "fieldName": "description",
+              "translatable": true
             },
             {
               "name": "code",
@@ -62066,7 +62567,8 @@
               },
               "description": "Accessible name of the calendar.",
               "default": "'Calendar'",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "locale",
@@ -62726,7 +63228,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name: with one, the box is a named region (landmark) that the reader can find and focus.",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "orientation",
@@ -63034,7 +63537,7 @@
               "privacy": "protected",
               "readonly": true,
               "description": "Set by the subclass: the controller that turns its value into validity, hint and error.",
-              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.off && !this.readonly, missingMessage: 'Please choose an option.', anchor: () => this.#segments().find((s) => s.tabIndex === 0), })",
+              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.off && !this.readonly, missingMessage: () => translate(this, 'Please choose an option.'), anchor: () => this.#segments().find((s) => s.tabIndex === 0), })",
               "inheritedFrom": {
                 "name": "PmFieldElement",
                 "module": "src/components/field-element.ts"
@@ -63614,7 +64117,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Help text under the field, linked to it for screen readers.",
-              "fieldName": "hint"
+              "fieldName": "hint",
+              "translatable": true
             },
             {
               "name": "error",
@@ -63622,7 +64126,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Custom error message. Setting it marks the field invalid.",
-              "fieldName": "error"
+              "fieldName": "error",
+              "translatable": true
             },
             {
               "name": "required",
@@ -63655,7 +64160,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name of the group.",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "size",
@@ -64130,7 +64636,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name for icon-only segments.",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "tone",
@@ -64250,7 +64757,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Native-backed select for picking one option from a short list, with the platform picker on phones.\n\nOptions are light-DOM `<option>` / `<optgroup>` children (or the `options` property) mirrored into a native\n`<select>`, so it keeps the platform picker on phones and full keyboard/autofill support on desktop (customizable\nvia `appearance: base-select` where supported). Set `placeholder` for an empty first choice. For search,\nmulti-select or creating values use `<pm-combobox>`.\n\nNative mobile (`mobile` on it or an ancestor, such as `<html mobile>`) on a phone: the choices open as Prismora's\nbottom sheet (a themed list, swiped down to close, a search field for long lists) instead of the platform's menu.\n\nOptions from an API: `src=\"/api/countries\"` with `options-path`, `value-key`, `label-key` and `group-key` (or the\n`loader` property and `mapOption`) loads them once on connect, showing a loading and an error state; `reload()`\nloads them again. A `value` set before they arrive is kept.",
+          "description": "Native-backed select for picking one option from a short list, with the platform picker on phones.\n\nOptions are light-DOM `<option>` / `<optgroup>` children (or the `options` property) mirrored into a native\n`<select>`, so it keeps the platform picker on phones and full keyboard/autofill support on desktop (customizable\nvia `appearance: base-select` where supported). Set `placeholder` for an empty first choice. For search,\nmulti-select or creating values use `<pm-combobox>`.\n\nNative mobile (`mobile` on it or an ancestor, such as `<html mobile>`) on a phone: the choices open as Prismora's\nbottom sheet (a themed list, swiped down to close, a search field for long lists) instead of the platform's menu.\n\nLanguage menus preserve each option's `lang` and `dir`. Add `data-keywords` to an option for aliases\nin a searchable sheet, or use `keywords` in the options array.\n\nOptions from an API: `src=\"/api/countries\"` with `options-path`, `value-key`, `label-key` and `group-key` (or the\n`loader` property and `mapOption`) loads them once on connect, showing a loading and an error state; `reload()`\nloads them again. A `value` set before they arrive is kept.",
           "name": "PmSelect",
           "members": [
             {
@@ -64456,7 +64963,7 @@
               "kind": "field",
               "name": "#picker",
               "privacy": "private",
-              "default": "new ListPicker(this as never, { options: () => this.#options.map((o) => ({ value: o.value, label: o.label ?? o.value, disabled: o.disabled, hint: o.group })), value: () => this.value ?? '', choose: (v) => { if (this.readonly) return; this.value = v; this.emit('pm-input', { value: v }); this.onChange(); }, label: () => this.label ?? this.placeholder ?? 'Options', searchable: () => this.#options.length > 12, })"
+              "default": "new ListPicker(this as never, { options: () => this.#options.map((o) => ({ ...o, label: o.label ?? o.value, hint: o.group })), value: () => this.value ?? '', choose: (v) => { if (this.readonly) return; this.value = v; this.emit('pm-input', { value: v }); this.onChange(); }, label: () => this.label ?? this.placeholder ?? msg(this, 'Options'), searchable: () => this.#options.length > 12, })"
             },
             {
               "kind": "method",
@@ -64980,6 +65487,18 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#displayed",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined"
+              },
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "field",
               "privacy": "protected",
@@ -64989,9 +65508,16 @@
                   "type": {
                     "text": "unknown"
                   }
+                },
+                {
+                  "name": "displayed",
+                  "optional": true,
+                  "type": {
+                    "text": "string"
+                  }
                 }
               ],
-              "description": "Field chrome around a control template.",
+              "description": "Field chrome and the text to synchronize after the control is mounted.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -65273,7 +65799,8 @@
               "type": {
                 "text": "string | undefined | undefined"
               },
-              "fieldName": "placeholder"
+              "fieldName": "placeholder",
+              "translatable": true
             },
             {
               "name": "autocomplete",
@@ -65366,7 +65893,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "hint",
@@ -65378,7 +65906,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "error",
@@ -65390,7 +65919,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "size",
@@ -65962,7 +66492,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Title passed to the share sheet (default: the page title).",
-              "fieldName": "shareTitle"
+              "fieldName": "shareTitle",
+              "translatable": true
             },
             {
               "name": "text",
@@ -65970,7 +66501,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Short text passed to the share sheet.",
-              "fieldName": "text"
+              "fieldName": "text",
+              "translatable": true
             },
             {
               "name": "label",
@@ -65979,7 +66511,8 @@
               },
               "description": "Button text (default \"Share\").",
               "default": "'Share'",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "variant",
@@ -66268,7 +66801,7 @@
               "privacy": "protected",
               "readonly": true,
               "description": "Set by the subclass: the controller that turns its value into validity, hint and error.",
-              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && this._empty && !this.off && !this.readonly, missingMessage: 'Please sign here.', anchor: () => this.renderRoot.querySelector<HTMLElement>('canvas'), })",
+              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && this._empty && !this.off && !this.readonly, missingMessage: () => translate(this, 'Please sign here.'), anchor: () => this.renderRoot.querySelector<HTMLElement>('canvas'), })",
               "inheritedFrom": {
                 "name": "PmFieldElement",
                 "module": "src/components/field-element.ts"
@@ -66882,7 +67415,8 @@
               },
               "description": "Visible label (use `hide-label` to hide it visually).",
               "default": "'Signature'",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "name",
@@ -66898,7 +67432,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Help text under the pad.",
-              "fieldName": "hint"
+              "fieldName": "hint",
+              "translatable": true
             },
             {
               "name": "error",
@@ -66906,7 +67441,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Custom error message. Setting it marks the field invalid.",
-              "fieldName": "error"
+              "fieldName": "error",
+              "translatable": true
             },
             {
               "name": "required",
@@ -66950,7 +67486,8 @@
               },
               "description": "Text of the clear button.",
               "default": "'Clear'",
-              "fieldName": "clearLabel"
+              "fieldName": "clearLabel",
+              "translatable": true
             },
             {
               "name": "hide-label",
@@ -68126,6 +68663,18 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#displayed",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined"
+              },
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "field",
               "privacy": "protected",
@@ -68135,9 +68684,16 @@
                   "type": {
                     "text": "unknown"
                   }
+                },
+                {
+                  "name": "displayed",
+                  "optional": true,
+                  "type": {
+                    "text": "string"
+                  }
                 }
               ],
-              "description": "Field chrome around a control template.",
+              "description": "Field chrome and the text to synchronize after the control is mounted.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -68445,7 +69001,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "hint",
@@ -68457,7 +69014,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "error",
@@ -68469,7 +69027,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "size",
@@ -68730,6 +69289,14 @@
             },
             {
               "kind": "field",
+              "name": "#unwatch",
+              "privacy": "private",
+              "type": {
+                "text": "VoidFunction | undefined"
+              }
+            },
+            {
+              "kind": "field",
               "name": "items",
               "type": {
                 "text": "HTMLElement[]"
@@ -68856,7 +69423,8 @@
               "type": {
                 "text": "string"
               },
-              "description": "Accessible name of the list."
+              "description": "Accessible name of the list.",
+              "translatable": true
             },
             {
               "type": {
@@ -69211,7 +69779,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name, e.g. \"Revenue, last 7 days\".",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "tone",
@@ -69613,7 +70182,8 @@
                 "text": "string"
               },
               "default": "'Loading'",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "size",
@@ -70207,7 +70777,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name of the separator (names the first pane).",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "disabled",
@@ -70685,7 +71256,8 @@
               "type": {
                 "text": "string | undefined | undefined"
               },
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "value",
@@ -70707,7 +71279,8 @@
               "type": {
                 "text": "string | undefined | undefined"
               },
-              "fieldName": "description"
+              "fieldName": "description",
+              "translatable": true
             },
             {
               "name": "trend",
@@ -71173,7 +71746,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name when there is no visible label.",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "tone",
@@ -71694,7 +72268,8 @@
                 "text": "string"
               },
               "default": "'Progress'",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "tone",
@@ -72159,14 +72734,16 @@
               "type": {
                 "text": "string | undefined | undefined"
               },
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "description",
               "type": {
                 "text": "string | undefined | undefined"
               },
-              "fieldName": "description"
+              "fieldName": "description",
+              "translatable": true
             },
             {
               "name": "status",
@@ -72868,6 +73445,18 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#displayed",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined"
+              },
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "field",
               "privacy": "protected",
@@ -72877,9 +73466,16 @@
                   "type": {
                     "text": "unknown"
                   }
+                },
+                {
+                  "name": "displayed",
+                  "optional": true,
+                  "type": {
+                    "text": "string"
+                  }
                 }
               ],
-              "description": "Field chrome around a control template.",
+              "description": "Field chrome and the text to synchronize after the control is mounted.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -73199,7 +73795,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "hint",
@@ -73211,7 +73808,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "error",
@@ -73223,7 +73821,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "size",
@@ -73842,7 +74441,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name (caption).",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "sort",
@@ -73874,7 +74474,8 @@
                 "text": "string"
               },
               "default": "'No results'",
-              "fieldName": "emptyText"
+              "fieldName": "emptyText",
+              "translatable": true
             },
             {
               "name": "stack",
@@ -74563,7 +75164,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name of the tab list.",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "variant",
@@ -74735,7 +75337,8 @@
                 "text": "string"
               },
               "description": "What the count means for screen readers; `{count}` is filled in (\"{count} unread\").",
-              "name": "count-label"
+              "name": "count-label",
+              "translatable": true
             }
           ],
           "superclass": {
@@ -75927,6 +76530,18 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#displayed",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined"
+              },
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "field",
               "privacy": "protected",
@@ -75936,9 +76551,16 @@
                   "type": {
                     "text": "unknown"
                   }
+                },
+                {
+                  "name": "displayed",
+                  "optional": true,
+                  "type": {
+                    "text": "string"
+                  }
                 }
               ],
-              "description": "Field chrome around a control template.",
+              "description": "Field chrome and the text to synchronize after the control is mounted.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -76160,7 +76782,8 @@
               "type": {
                 "text": "string | undefined | undefined"
               },
-              "fieldName": "placeholder"
+              "fieldName": "placeholder",
+              "translatable": true
             },
             {
               "name": "rows",
@@ -76236,7 +76859,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "hint",
@@ -76248,7 +76872,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "error",
@@ -76260,7 +76885,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "size",
@@ -77435,7 +78061,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name (default \"Colour mode\").",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "show-labels",
@@ -78347,6 +78974,18 @@
               }
             },
             {
+              "kind": "field",
+              "name": "#displayed",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined"
+              },
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
               "kind": "method",
               "name": "field",
               "privacy": "protected",
@@ -78356,9 +78995,16 @@
                   "type": {
                     "text": "unknown"
                   }
+                },
+                {
+                  "name": "displayed",
+                  "optional": true,
+                  "type": {
+                    "text": "string"
+                  }
                 }
               ],
-              "description": "Field chrome around a control template.",
+              "description": "Field chrome and the text to synchronize after the control is mounted.",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -78672,7 +79318,8 @@
               "type": {
                 "text": "string | undefined | undefined"
               },
-              "fieldName": "placeholder"
+              "fieldName": "placeholder",
+              "translatable": true
             },
             {
               "name": "open",
@@ -78725,7 +79372,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "hint",
@@ -78737,7 +79385,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "error",
@@ -78749,7 +79398,8 @@
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
-              }
+              },
+              "translatable": true
             },
             {
               "name": "size",
@@ -79197,7 +79847,8 @@
               "type": {
                 "text": "string | undefined | undefined"
               },
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "tone",
@@ -79612,7 +80263,8 @@
               "type": {
                 "text": "string | undefined | undefined"
               },
-              "fieldName": "heading"
+              "fieldName": "heading",
+              "translatable": true
             },
             {
               "name": "time",
@@ -79762,6 +80414,14 @@
               "description": "The name this element gave itself: one written in the markup (`aria-label`) is left alone."
             },
             {
+              "kind": "field",
+              "name": "#unwatch",
+              "privacy": "private",
+              "type": {
+                "text": "VoidFunction | undefined"
+              }
+            },
+            {
               "kind": "method",
               "name": "#name",
               "privacy": "private"
@@ -79791,7 +80451,8 @@
               "type": {
                 "text": "string"
               },
-              "description": "Accessible name of the region (default \"Notifications\")."
+              "description": "Accessible name of the region (default \"Notifications\").",
+              "translatable": true
             },
             {
               "type": {
@@ -80356,7 +81017,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Text of the disclosure's button, before the section being read (default \"On this page\").",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "collapse",
@@ -80651,7 +81313,7 @@
               "privacy": "protected",
               "readonly": true,
               "description": "Set by the subclass: the controller that turns its value into validity, hint and error.",
-              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.values.length && !this.off && !this.readonly, missingMessage: 'Please choose an option.', anchor: () => this.#toggles().find((t) => t.tabIndex === 0), })",
+              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.values.length && !this.off && !this.readonly, missingMessage: () => translate(this, 'Please choose an option.'), anchor: () => this.#toggles().find((t) => t.tabIndex === 0), })",
               "inheritedFrom": {
                 "name": "PmFieldElement",
                 "module": "src/components/field-element.ts"
@@ -81186,7 +81848,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Help text under the field, linked to it for screen readers.",
-              "fieldName": "hint"
+              "fieldName": "hint",
+              "translatable": true
             },
             {
               "name": "error",
@@ -81194,7 +81857,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Custom error message. Setting it marks the field invalid.",
-              "fieldName": "error"
+              "fieldName": "error",
+              "translatable": true
             },
             {
               "name": "value",
@@ -81219,7 +81883,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name of the group (not shown on screen).",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "multiple",
@@ -81748,7 +82413,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name for icon-only toggles.",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "pressed",
@@ -81927,7 +82593,8 @@
               "type": {
                 "text": "string"
               },
-              "description": "Accessible name of the toolbar."
+              "description": "Accessible name of the toolbar.",
+              "translatable": true
             },
             {
               "name": "orientation",
@@ -82190,6 +82857,14 @@
             },
             {
               "kind": "field",
+              "name": "#unwatch",
+              "privacy": "private",
+              "type": {
+                "text": "VoidFunction | undefined"
+              }
+            },
+            {
+              "kind": "field",
               "name": "#onCommand",
               "privacy": "private"
             },
@@ -82268,6 +82943,11 @@
             },
             {
               "kind": "method",
+              "name": "#labels",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
               "name": "#show",
               "privacy": "private",
               "parameters": [
@@ -82319,7 +82999,8 @@
                 "text": "string"
               },
               "description": "Accessible name of the tour (default \"Tour\").",
-              "name": "label"
+              "name": "label",
+              "translatable": true
             }
           ],
           "superclass": {
@@ -82561,7 +83242,7 @@
               "privacy": "protected",
               "readonly": true,
               "description": "Set by the subclass: the controller that turns its value into validity, hint and error.",
-              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.#values.length && !this.off && !this.readonly, missingMessage: 'Please select at least one item.', anchor: () => this.renderRoot.querySelector<HTMLElement>('.pm-listbox'), })",
+              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.#values.length && !this.off && !this.readonly, missingMessage: () => translate(this, 'Please select at least one item.'), anchor: () => this.renderRoot.querySelector<HTMLElement>('.pm-listbox'), })",
               "inheritedFrom": {
                 "name": "PmFieldElement",
                 "module": "src/components/field-element.ts"
@@ -83170,7 +83851,8 @@
               },
               "description": "Visible label (use `hide-label` to hide it visually).",
               "default": "'Items'",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "hint",
@@ -83178,7 +83860,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Help text under the lists.",
-              "fieldName": "hint"
+              "fieldName": "hint",
+              "translatable": true
             },
             {
               "name": "error",
@@ -83186,7 +83869,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Custom error message. Setting it marks the field invalid.",
-              "fieldName": "error"
+              "fieldName": "error",
+              "translatable": true
             },
             {
               "name": "required",
@@ -83222,7 +83906,8 @@
               },
               "description": "Heading of the left list (default \"Available\").",
               "default": "'Available'",
-              "fieldName": "sourceLabel"
+              "fieldName": "sourceLabel",
+              "translatable": true
             },
             {
               "name": "target-label",
@@ -83231,7 +83916,8 @@
               },
               "description": "Heading of the right list (default \"Selected\").",
               "default": "'Selected'",
-              "fieldName": "targetLabel"
+              "fieldName": "targetLabel",
+              "translatable": true
             },
             {
               "name": "height",
@@ -83626,7 +84312,7 @@
               "privacy": "protected",
               "readonly": true,
               "description": "Set by the subclass: the controller that turns its value into validity, hint and error.",
-              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.off && !this.readonly && !this.values.length, missingMessage: 'Please choose an option.', anchor: () => this.renderRoot.querySelector<HTMLElement>('button'), })",
+              "default": "new FieldValidity(this, this.internals, { hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.off && !this.readonly && !this.values.length, missingMessage: () => translate(this, 'Please choose an option.'), anchor: () => this.renderRoot.querySelector<HTMLElement>('button'), })",
               "inheritedFrom": {
                 "name": "PmFieldElement",
                 "module": "src/components/field-element.ts"
@@ -84324,7 +85010,8 @@
               },
               "description": "Visible label (use `hide-label` to hide it visually).",
               "default": "'Choose'",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "placeholder",
@@ -84333,7 +85020,8 @@
               },
               "description": "Shown while nothing is chosen.",
               "default": "'Select…'",
-              "fieldName": "placeholder"
+              "fieldName": "placeholder",
+              "translatable": true
             },
             {
               "name": "hint",
@@ -84341,7 +85029,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Help text under the field.",
-              "fieldName": "hint"
+              "fieldName": "hint",
+              "translatable": true
             },
             {
               "name": "error",
@@ -84349,7 +85038,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Custom error message. Setting it marks the field invalid.",
-              "fieldName": "error"
+              "fieldName": "error",
+              "translatable": true
             },
             {
               "name": "size",
@@ -85178,7 +85868,8 @@
               "type": {
                 "text": "string | undefined | undefined"
               },
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "value",
@@ -85210,7 +85901,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Shown when the filter matches nothing.",
-              "fieldName": "emptyText"
+              "fieldName": "emptyText",
+              "translatable": true
             },
             {
               "name": "_empty",
@@ -85855,7 +86547,8 @@
               "type": {
                 "text": "string | undefined | undefined"
               },
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "value",
@@ -86574,7 +87267,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Text for screen readers instead of the list of phrases.",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "_text",
@@ -87156,7 +87850,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name of the list.",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "overscan",
@@ -87174,7 +87869,8 @@
               },
               "description": "Shown when there are no items.",
               "default": "'Nothing to show'",
-              "fieldName": "emptyText"
+              "fieldName": "emptyText",
+              "translatable": true
             },
             {
               "name": "_top",
@@ -87292,7 +87988,7 @@
           "kind": "variable",
           "name": "WIZARD_STRINGS",
           "type": {
-            "text": "object"
+            "text": "{\n  back: 'Back',\n  next: 'Next',\n  finish: 'Finish',\n  progress: 'Step {n} of {total}',\n  steps: 'Progress',\n}"
           },
           "default": "{ back: 'Back', next: 'Next', finish: 'Finish', progress: 'Step {n} of {total}', steps: 'Progress', }",
           "description": "UI text; override any of it with the `strings` property (e.g. for translations). `{n}` and `{total}` are filled in."
@@ -87878,7 +88574,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name of the wizard, e.g. \"New project\".",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "_steps",
@@ -88266,7 +88963,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Title of the step, in the indicator and above its fields.",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "description",
@@ -88274,7 +88972,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "A line under the title in the indicator.",
-              "fieldName": "description"
+              "fieldName": "description",
+              "translatable": true
             },
             {
               "name": "tone",
@@ -89125,7 +89824,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Accessible name of the view (what it shows: \"Floor plan\").",
-              "fieldName": "label"
+              "fieldName": "label",
+              "translatable": true
             },
             {
               "name": "scale",
@@ -89187,7 +89887,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Label of the zoom-in button (default \"Zoom in\").",
-              "fieldName": "zoomInLabel"
+              "fieldName": "zoomInLabel",
+              "translatable": true
             },
             {
               "name": "zoom-out-label",
@@ -89195,7 +89896,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Label of the zoom-out button (default \"Zoom out\").",
-              "fieldName": "zoomOutLabel"
+              "fieldName": "zoomOutLabel",
+              "translatable": true
             },
             {
               "name": "reset-label",
@@ -89203,7 +89905,8 @@
                 "text": "string | undefined | undefined"
               },
               "description": "Label of the reset button (default \"Reset zoom\").",
-              "fieldName": "resetLabel"
+              "fieldName": "resetLabel",
+              "translatable": true
             },
             {
               "name": "_x",

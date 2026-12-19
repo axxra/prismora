@@ -1,3 +1,5 @@
+import toneCss from '../styles/tone';
+import { defaultMessage } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { PmElement, nextId, defineElement } from '../base';
@@ -59,7 +61,7 @@ export interface PmDialogEvents extends TransitionEvents {
  */
 export class PmDialog extends PmElement<PmDialogEvents> {
   static override componentName = 'dialog';
-  static override styles = [...PmElement.styles, transitionSheet, overlayCss, buttonCss, dialogCss, sheetCss, css`:host { display: contents; }`];
+  static override styles = [...PmElement.styles, toneCss, transitionSheet, overlayCss, buttonCss, dialogCss, sheetCss, css`:host { display: contents; }`];
   static override properties: PropertyDeclarations = {
     open: { type: Boolean, reflect: true },
     heading: {},
@@ -268,7 +270,7 @@ export class PmDialog extends PmElement<PmDialogEvents> {
       ${this.dismiss === 'none'
         ? nothing
         : html`<button type="button" part="close" class="pm-button pm-dialog-close" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon
-            aria-label=${this.closeLabel}
+            aria-label=${defaultMessage(this, 'close-label', this.closeLabel, 'Close')}
             @click=${() => void this.#request('button')}>✕</button>`}
       <div class="pm-dialog-body" part="body"><slot></slot></div>
       <footer part="footer" ?hidden=${!this.#hasFooter}>

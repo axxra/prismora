@@ -1,3 +1,5 @@
+import toneCss from '../styles/tone';
+import { msg as translate } from '../messages';
 import { css, html, nothing, svg, type PropertyDeclarations, type PropertyValues, type SVGTemplateResult } from 'lit';
 import { PmElement, defineElement, nextId } from '../base';
 import { countLabel, formatCount } from '../count';
@@ -62,7 +64,7 @@ const CHECKS = icon(svg`<path d="M18 6 7 17l-5-5"></path><path d="m22 10-7.5 7.5
  */
 export class PmNotificationCenter extends PmElement<PmNotificationCenterEvents> {
   static override componentName = 'notification-center';
-  static override styles = [...PmElement.styles, transitionSheet, buttonCss, indicatorCss, overlayCss, popoverCss, sheetCss, emptyStateCss, notifyCss, css`:host { display: inline-flex; vertical-align: middle; }`];
+  static override styles = [...PmElement.styles, toneCss, transitionSheet, buttonCss, indicatorCss, overlayCss, popoverCss, sheetCss, emptyStateCss, notifyCss, css`:host { display: inline-flex; vertical-align: middle; }`];
   static override properties: PropertyDeclarations = {
     notifications: { type: Array }, open: { type: Boolean, reflect: true }, strings: { attribute: false }, transition: { reflect: true },
   };
@@ -80,7 +82,7 @@ export class PmNotificationCenter extends PmElement<PmNotificationCenterEvents> 
 
   constructor() { super(); this.notifications = []; this.open = false; this.strings = {}; }
 
-  #t(key: keyof NotificationStrings) { return this.strings?.[key] ?? NOTIFICATION_STRINGS[key]; }
+  #t(key: keyof NotificationStrings) { return this.strings?.[key] ?? translate(this, NOTIFICATION_STRINGS[key]); }
   get #items(): NotificationItem[] { return Array.isArray(this.notifications) ? this.notifications.filter((n) => n && typeof n === 'object' && n.id != null) : []; }
   get #panel() { return this.renderRoot.querySelector<HTMLElement>('.pm-notify'); }
   get #trigger() { return this.renderRoot.querySelector<HTMLElement>('[part="trigger"]'); }
@@ -192,7 +194,7 @@ export class PmNotificationCenter extends PmElement<PmNotificationCenterEvents> 
     const unread = unreadCount(items);
     const locale = elementLocale(this);
     const name = unread ? `${this.#t('label')}, ${countLabel(this.#t('unread'), unread)}` : this.#t('label');
-    const groups = groupByDay(items, { locale, strings: this.strings });
+    const groups = groupByDay(items, { locale, strings: { today: this.#t('today'), yesterday: this.#t('yesterday'), earlier: this.#t('earlier') } });
     return html`<span class="pm-indicator" data-overlap="icon">
         <button type="button" class="pm-button" part="trigger" data-icon data-variant="ghost" data-tone="neutral" popovertarget=${this.#id}
           aria-label=${name} title=${this.#t('label')} aria-haspopup="dialog" aria-expanded=${String(this.open)}>${BELL}</button>

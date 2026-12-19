@@ -1,7 +1,7 @@
+import { msg as translate } from '../messages';
 import { enterSubmits } from '../enter-submit';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { live } from 'lit/directives/live.js';
 import { defineElement } from '../base';
 import inputCss from '../styles/input';
 import numberCss from '../styles/number-input';
@@ -61,18 +61,18 @@ export class PmNumberInput extends PmFormControl {
     const atMax = this.max !== undefined && Number.isFinite(n) && n >= this.max;
     const off = this.off || this.readonly;
     return this.field(html`<div class="pm-number" data-size=${this.size ?? nothing}>
-      ${this.hideButtons ? nothing : html`<button type="button" class="pm-number-step" data-dir="down" tabindex="-1" aria-label=${this.decreaseLabel ?? 'Decrease'}
+      ${this.hideButtons ? nothing : html`<button type="button" class="pm-number-step" data-dir="down" tabindex="-1" aria-label=${this.decreaseLabel ?? translate(this, 'Decrease')}
         ?disabled=${off || atMin} @click=${() => this.stepBy(-1)}>−</button>`}
       <input data-control part="control" class="pm-input" data-custom-controls id=${this.controlId} type="number"
-        name=${ifDefined(this.name)} .value=${live(this.value)} min=${ifDefined(this.min)} max=${ifDefined(this.max)} step=${this.step}
+        name=${ifDefined(this.name)} min=${ifDefined(this.min)} max=${ifDefined(this.max)} step=${this.step}
         placeholder=${ifDefined(this.placeholder)} inputmode="decimal" data-size=${ifDefined(this.size)}
         style=${this.hideButtons ? 'padding-inline: var(--_px); text-align: start' : ''}
         ?required=${this.required} ?disabled=${this.off} ?readonly=${this.readonly}
         aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(this.describedBy())}
         @keydown=${this.#onKey} @input=${this.onInput} @change=${() => this.onChange()} @blur=${this.onBlur} />
-      ${this.hideButtons ? nothing : html`<button type="button" class="pm-number-step" data-dir="up" tabindex="-1" aria-label=${this.increaseLabel ?? 'Increase'}
+      ${this.hideButtons ? nothing : html`<button type="button" class="pm-number-step" data-dir="up" tabindex="-1" aria-label=${this.increaseLabel ?? translate(this, 'Increase')}
         ?disabled=${off || atMax} @click=${() => this.stepBy(1)}>+</button>`}
-    </div>`);
+    </div>`, this.value);
   }
 }
 

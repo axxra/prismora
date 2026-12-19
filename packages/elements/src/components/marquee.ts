@@ -1,3 +1,4 @@
+import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { watchMotion } from '../reduced-motion';
@@ -136,7 +137,7 @@ export class PmMarquee extends PmElement {
     return html`<div class="pm-marquee-view" part="base" role="group" aria-label=${this.label ?? nothing} tabindex=${this._calm ? '0' : nothing}
       ?data-vertical=${this.vertical} ?data-reverse=${this.reverse} ?data-fade=${this.fade} ?data-paused=${this.paused || !this.#visible} ?data-run=${run} ?data-still=${this._calm}
       data-pause=${this.pause ?? 'hover'} style=${`--_shift:${this._shift}px;--_time:${time}s`}>
-      <button type="button" class="pm-marquee-toggle" aria-pressed=${this.paused ? 'true' : 'false'} @click=${() => { this.paused = !this.paused; }}>${this.paused ? (this.playLabel ?? 'Play') : (this.pauseLabel ?? 'Pause')}</button>
+      <button type="button" class="pm-marquee-toggle" aria-pressed=${this.paused ? 'true' : 'false'} @click=${() => { this.paused = !this.paused; }}>${this.paused ? (this.playLabel ?? translate(this, 'Play')) : (this.pauseLabel ?? translate(this, 'Pause'))}</button>
       <div class="pm-marquee-inner">
         <div class="pm-marquee-track" part="track"><slot @slotchange=${() => this.#measure(true)}></slot></div>
         <div class="pm-marquee-track" part="track" data-copy aria-hidden="true"><slot name="copy"></slot></div>

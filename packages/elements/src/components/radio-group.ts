@@ -1,3 +1,4 @@
+import utilityCss from '../styles/utilities';
 import { html, nothing, type PropertyDeclarations } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
@@ -21,7 +22,7 @@ export interface PmRadioGroupEvents extends PmFormControlEvents { 'pm-input': ne
  * @example <pm-radio-group label="Plan" name="plan" value="pro"><pm-radio value="free">Free</pm-radio><pm-radio value="pro">Pro</pm-radio></pm-radio-group>
  */
 export class PmRadioGroup extends PmChoiceGroup<PmRadioGroupEvents> {
-  static override styles = [...PmChoiceGroup.styles, checkboxCss, helpersCss];
+  static override styles = [...PmChoiceGroup.styles, utilityCss, checkboxCss, helpersCss];
   static override componentName = 'radio-group';
   static override properties: PropertyDeclarations = { orientation: { reflect: true }, variant: { reflect: true } };
   declare orientation: 'vertical' | 'horizontal';

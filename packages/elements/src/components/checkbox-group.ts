@@ -1,3 +1,5 @@
+import { msg as translate } from '../messages';
+import utilityCss from '../styles/utilities';
 import { html, nothing, type PropertyDeclarations } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
@@ -23,7 +25,7 @@ export interface PmCheckboxGroupEvents extends PmFormControlEvents { 'pm-input':
  * @example <pm-checkbox-group label="Notify me about" name="topics" value="mentions"><pm-choice value="mentions">Mentions</pm-choice><pm-choice value="replies">Replies</pm-choice></pm-checkbox-group>
  */
 export class PmCheckboxGroup extends PmChoiceGroup<PmCheckboxGroupEvents> {
-  static override styles = [...PmChoiceGroup.styles, checkboxCss, helpersCss];
+  static override styles = [...PmChoiceGroup.styles, utilityCss, checkboxCss, helpersCss];
   static override componentName = 'checkbox-group';
   static override properties: PropertyDeclarations = { orientation: { reflect: true }, variant: { reflect: true }, min: { type: Number }, max: { type: Number } };
   declare orientation: 'vertical' | 'horizontal';
@@ -84,8 +86,8 @@ export class PmCheckboxGroup extends PmChoiceGroup<PmCheckboxGroupEvents> {
     const n = this.values.length;
     const min = Math.max(this.min ?? 0, this.required ? 1 : 0);
     if (this.error) this.internals.setValidity({ customError: true }, this.error, c);
-    else if (n < min) this.internals.setValidity({ valueMissing: true }, min === 1 ? 'Please choose at least one option.' : `Please choose at least ${min} options.`, c);
-    else if (this.max !== undefined && n > this.max) this.internals.setValidity({ rangeOverflow: true }, `Please choose at most ${this.max} options.`, c);
+    else if (n < min) this.internals.setValidity({ valueMissing: true }, min === 1 ? translate(this, 'Please choose at least one option.') : translate(this, 'Please choose at least {n} options.', { n: min }), c);
+    else if (this.max !== undefined && n > this.max) this.internals.setValidity({ rangeOverflow: true }, translate(this, 'Please choose at most {n} options.', { n: this.max }), c);
     else this.internals.setValidity({});
   }
 

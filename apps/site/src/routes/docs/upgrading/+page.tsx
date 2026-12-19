@@ -12,6 +12,14 @@ npx @prismora/cli doctor    # one version everywhere, no duplicate copies, style
   version you moved to below, build, and look at your pages once in light and dark. The full list of changes is in
   the{' '}<a href="/docs/changelog">changelog</a>.
 </p>
+<h2 id="v0-14">0.13 to 0.14</h2>
+<p>Keep your current component and stylesheet imports. The default labels stay in English. To change them, see <a href="/docs/localization">component languages</a>.</p>
+<p>If you extend <code>PmElement</code> and draw your own <code>data-tone</code> or layout classes inside the shadow root, include the full <code>sharedStyles</code> sheet. The base styles now contain the shared reset and visually hidden utility.</p>
+<Code code={`import { PmElement, sharedStyles } from '@prismora/elements/base'
+
+class MyPanel extends PmElement {
+  static override styles = [...PmElement.styles, sharedStyles]
+}`} />
 <h2 id="v0-13">0.12 to 0.13</h2>
 <p>Existing imports keep working. If you load <code>foundation.css</code> and a complete generated theme, you can replace that single base import with <code>@prismora/elements/css/foundation-core.css</code> to omit the default theme. Keep your generated theme after the base. For partial overrides or a theme built without surfaces, keep the old import. See <a href="/docs/theming#stylesheets">Choose one base stylesheet</a>.</p>
 <h2 id="v0-10">0.9 to 0.10</h2>

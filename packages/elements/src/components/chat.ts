@@ -1,3 +1,5 @@
+import { msg as translate } from '../messages';
+import toneCss from '../styles/tone';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement, nextId } from '../base';
 import { attachBelow, hidePopup, showPopup } from '../floating';
@@ -52,10 +54,10 @@ export class PmChat extends PmElement {
   protected override firstUpdated() { requestAnimationFrame(() => this.scrollToLatest()); }
 
   override render() {
-    return html`<div class="pm-chat" part="base" role="log" aria-label=${this.label ?? 'Conversation'} aria-live="polite" aria-relevant="additions" tabindex="0"
+    return html`<div class="pm-chat" part="base" role="log" aria-label=${this.label ?? translate(this, 'Conversation')} aria-live="polite" aria-relevant="additions" tabindex="0"
       @scroll=${() => { const away = !this.#atEnd(); if (away !== this._away) this._away = away; }}>
       <slot></slot>
-      ${this._away ? html`<button type="button" class="pm-button pm-chat-latest" data-size="sm" data-variant="soft" @click=${() => this.scrollToLatest(true)}>Jump to latest</button>` : nothing}
+      ${this._away ? html`<button type="button" class="pm-button pm-chat-latest" data-size="sm" data-variant="soft" @click=${() => this.scrollToLatest(true)}>${translate(this, 'Jump to latest')}</button>` : nothing}
     </div>`;
   }
 }
@@ -98,8 +100,8 @@ export class PmChatMessage extends PmElement {
       <span class="pm-message-avatar"><slot name="avatar"></slot></span>
       ${this.name || this.time ? html`<span class="pm-message-meta">${this.name ? html`<strong>${this.name}</strong>` : nothing}${this.time ? html`<span>${this.time}</span>` : nothing}</span>` : nothing}
       <div class="pm-message-bubble" part="bubble">
-        ${me && !this.name ? html`<span class="pm-visually-hidden">You: </span>` : nothing}
-        ${this.typing ? html`<span class="pm-message-typing" role="img" aria-label=${`${this.name ?? 'Someone'} is typing`}><span></span><span></span><span></span></span>` : html`<slot></slot>`}
+        ${me && !this.name ? html`<span class="pm-visually-hidden">${translate(this, 'You:')} </span>` : nothing}
+        ${this.typing ? html`<span class="pm-message-typing" role="img" aria-label=${translate(this, '{name} is typing', { name: this.name ?? translate(this, 'Someone') })}><span></span><span></span><span></span></span>` : html`<slot></slot>`}
         ${this.streaming && !this.typing ? html`<span class="pm-message-caret" aria-hidden="true"></span>` : nothing}
       </div>
       ${this.status ? html`<span class="pm-message-status" part="status" data-status=${/fail|error/i.test(this.status) ? 'failed' : nothing}>${this.status}</span>` : nothing}
@@ -138,7 +140,7 @@ export interface PmComposerEvents {
 export class PmComposer extends PmElement<PmComposerEvents> {
   static override componentName = 'composer';
   static override shadowRootOptions = { ...PmElement.shadowRootOptions, delegatesFocus: true };
-  static override styles = [...PmElement.styles, transitionSheet, buttonCss, chatCss, listboxCss, css`:host { display: block; }`];
+  static override styles = [...PmElement.styles, toneCss, transitionSheet, buttonCss, chatCss, listboxCss, css`:host { display: block; }`];
   static override properties: PropertyDeclarations = { transition: { reflect: true },
     value: {}, label: {}, placeholder: {}, disabled: { type: Boolean, reflect: true }, busy: { type: Boolean, reflect: true }, maxlength: { type: Number },
     sendLabel: { attribute: 'send-label' }, mentions: { type: Array }, mentionsLabel: { attribute: 'mentions-label' },
@@ -243,7 +245,7 @@ export class PmComposer extends PmElement<PmComposerEvents> {
   #renderMentions() {
     const list = this.#matches;
     const open = !!this._mention && this.#people.length > 0;
-    const name = this.mentionsLabel || 'People';
+    const name = this.mentionsLabel || translate(this, 'People');
     return html`<div class="pm-listbox-popup pm-picker-panel" id=${this.#listId} popover="manual" part="mentions"
       @pointerdown=${(e: Event) => e.preventDefault()}>
       <ul class="pm-listbox" role="listbox" id=${`${this.#listId}-list`} aria-label=${name}>
@@ -251,7 +253,7 @@ export class PmComposer extends PmElement<PmComposerEvents> {
           @pointermove=${() => { if (this._active !== i) this._active = i; }} @click=${() => this.#choose(p)}>
           <span class="pm-option-label">${p.label}</span>${p.description ? html`<span class="pm-option-hint">${p.description}</span>` : nothing}</li>`) : nothing}
       </ul>
-      ${open && !list.length ? html`<div class="pm-listbox-empty">No matches</div>` : nothing}
+      ${open && !list.length ? html`<div class="pm-listbox-empty">${translate(this, 'No matches')}</div>` : nothing}
     </div>`;
   }
 
@@ -261,7 +263,7 @@ export class PmComposer extends PmElement<PmComposerEvents> {
     return html`<div class="pm-composer" part="base" ?data-disabled=${!!this.disabled}>
       <div class="pm-composer-top" hidden><slot name="top" @slotchange=${showFilled}></slot></div>
       <div class="pm-composer-start"><slot name="start"></slot></div>
-      <textarea part="input" rows="1" aria-label=${this.label ?? this.placeholder ?? 'Message'} placeholder=${this.placeholder ?? nothing} maxlength=${this.maxlength ?? nothing}
+      <textarea part="input" rows="1" aria-label=${this.label ?? this.placeholder ?? translate(this, 'Message')} placeholder=${this.placeholder ?? nothing} maxlength=${this.maxlength ?? nothing}
         .value=${this.value} ?disabled=${!!this.disabled} enterkeyhint="send"
         aria-autocomplete=${this.#people.length ? 'list' : nothing} aria-controls=${mentionOpen ? `${this.#listId}-list` : nothing}
         aria-activedescendant=${mentionOpen && this.#matches[this._active] ? `${this.#listId}-${this._active}` : nothing}
@@ -270,8 +272,8 @@ export class PmComposer extends PmElement<PmComposerEvents> {
         @blur=${() => { this._mention = null; }}></textarea>
       <div class="pm-composer-end">
         ${this.busy
-          ? html`<button type="button" class="pm-button" part="stop" data-icon data-size="sm" data-variant="soft" data-tone="neutral" aria-label="Stop" @click=${() => this.emit('pm-stop')}>${icon('M7 7h10v10H7z')}</button>`
-          : html`<button type="button" class="pm-button" part="send" data-icon data-size="sm" aria-label=${this.sendLabel ?? 'Send'} ?disabled=${!!this.disabled || !this.value.trim()} @click=${this.#send}>${icon('M12 19V5M5 12l7-7 7 7')}</button>`}
+          ? html`<button type="button" class="pm-button" part="stop" data-icon data-size="sm" data-variant="soft" data-tone="neutral" aria-label=${translate(this, 'Stop')} @click=${() => this.emit('pm-stop')}>${icon('M7 7h10v10H7z')}</button>`
+          : html`<button type="button" class="pm-button" part="send" data-icon data-size="sm" aria-label=${this.sendLabel ?? translate(this, 'Send')} ?disabled=${!!this.disabled || !this.value.trim()} @click=${this.#send}>${icon('M12 19V5M5 12l7-7 7 7')}</button>`}
       </div>
       ${this.#people.length ? this.#renderMentions() : nothing}
     </div>`;

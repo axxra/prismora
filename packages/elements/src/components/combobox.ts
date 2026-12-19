@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { live } from 'lit/directives/live.js';
+import { defaultMessage, msg } from '../messages';
+import { fold, optionText, type OptionText } from '../option-text';
 import { defineElement } from '../base';
 import { followLink } from '../follow-link';
 import { attachBelow, hidePopup, showPopup } from '../floating';
@@ -14,7 +15,7 @@ import { PmFormControl, type PmFormControlEvents } from './form-control';
 import { ValueList } from '../value-list';
 import { PanelPresence, type TransitionEvents, type TransitionName } from '../transition';
 
-export interface ComboboxOption {
+export interface ComboboxOption extends OptionText {
   value: string;
   label: string;
   /** Secondary text shown at the end of the row. */
@@ -51,6 +52,9 @@ export interface PmComboboxEvents extends PmFormControlEvents, TransitionEvents 
  * Single or `multiple` (selections become tags; `value` joins them with commas, `values` lists them), `creatable` entries, `clearable` and grouped options. Options come
  * from child `<option>` / `<optgroup>` elements or the `options` property. Keyboard: ↓/↑ move, Enter selects, Esc
  * closes, Backspace removes the last tag.
+ *
+ * Options keep `lang` and `dir`. The default search also matches language tags, values and
+ * `data-keywords` aliases (`keywords` on an options object).
  *
  * Server-side search: set `src` to a URL template (`src="/api/users?q={query}"`) and say where the list is in the
  * JSON (`options-path="data"`) and which fields to use (`value-key="id" label-key="name"`), or set the `loader`
@@ -229,7 +233,7 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
     const opts = [...this.querySelectorAll<HTMLOptionElement | HTMLAnchorElement>('option, :scope > a[href]')].map((o): ComboboxOption => {
       if (o instanceof HTMLOptionElement) {
         return {
-          value: o.value,
+          ...optionText(o), value: o.value,
           label: o.label || o.textContent?.trim() || o.value,
           disabled: o.disabled,
           group: o.parentElement instanceof HTMLOptGroupElement ? o.parentElement.label : undefined,
@@ -240,7 +244,7 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
       const value = o.dataset['value'] ?? href;
       const mark = o.getAttribute('aria-current');
       if (mark !== null && mark !== 'false') current = value;
-      return { value, label: o.textContent?.trim() || value, href, description: o.dataset['description'], group: o.dataset['group'], disabled: o.getAttribute('aria-disabled') === 'true' };
+      return { ...optionText(o), value, label: o.textContent?.trim() || value, href, description: o.dataset['description'], group: o.dataset['group'], disabled: o.getAttribute('aria-disabled') === 'true' };
     });
     if (opts.length) this.options = opts;
     // The page marks where it is: the current link is the choice, unless the author set a value.
@@ -266,18 +270,18 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
     const anchor = this.control ?? undefined;
     const empty = this.multiple ? !this.values.length : !this.value;
     if (this.error) this.internals.setValidity({ customError: true }, this.error, anchor);
-    else if (this.required && empty) this.internals.setValidity({ valueMissing: true }, 'Please choose an option.', anchor);
+    else if (this.required && empty) this.internals.setValidity({ valueMissing: true }, msg(this, 'Please choose an option.'), anchor);
     else this.internals.setValidity({});
   }
 
-  #label(v: string) { return (this.options.find((o) => o.value === v) ?? this.#known.get(v))?.label ?? v; }
+  #option(v: string) { return this.options.find((o) => o.value === v) ?? this.#known.get(v); }
 
   get #rows(): Row[] {
-    const q = this._typing ? this._query.trim().toLowerCase() : '';
+    const q = this._typing ? fold(this._query.trim()) : '';
     const match = (o: ComboboxOption) => !q || this.filter === 'none' || this.#isRemote
-      || (this.filter === 'starts-with' ? o.label.toLowerCase().startsWith(q) : o.label.toLowerCase().includes(q) || o.value.toLowerCase().includes(q));
+      || (this.filter === 'starts-with' ? fold(o.label).startsWith(q) : fold(`${o.label} ${o.value} ${o.lang ?? ''} ${o.keywords ?? ''}`).includes(q));
     const rows: Row[] = this.options.filter(match).map((option) => ({ kind: 'option', option }));
-    const exact = this.options.some((o) => o.label.toLowerCase() === q || o.value.toLowerCase() === q);
+    const exact = this.options.some((o) => fold(o.label) === q || fold(o.value) === q);
     if (this.creatable && q && !exact) rows.push({ kind: 'create', query: this._query.trim() });
     return rows;
   }
@@ -426,7 +430,8 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
 
   override render() {
     const rows = this.#rows;
-    const inputText = this._typing || this.multiple ? this._query : this.value ? this.#label(this.value) : this._query;
+    const chosen = !this._typing && !this.multiple && this.value ? this.#option(this.value) : undefined;
+    const inputText = this._typing || this.multiple ? this._query : chosen?.label ?? (this.value || this._query);
     const hasValue = this.multiple ? this.values.length > 0 : !!this.value;
     const activeId = this._open && this._active >= 0 ? `${this.#listId}-${this._active}` : undefined;
     let lastGroup: string | undefined;
@@ -435,12 +440,12 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
       if (r.kind === 'create') {
         return html`<li class="pm-option" role="option" id=${id} aria-selected="false" ?data-active=${i === this._active}
           @pointerdown=${(e: Event) => e.preventDefault()} @click=${() => this.#choose(r)}>
-          <span class="pm-option-check" aria-hidden="true">+</span><span class="pm-option-label">Create “${r.query}”</span></li>`;
+          <span class="pm-option-check" aria-hidden="true">+</span><span class="pm-option-label">${msg(this, 'Create “{query}”', { query: r.query })}</span></li>`;
       }
       const o = r.option;
       const header = o.group && o.group !== lastGroup ? html`<li class="pm-listbox-group" role="presentation">${o.group}</li>` : nothing;
       lastGroup = o.group;
-      return html`${header}<li class="pm-option" role="option" id=${id} aria-selected=${this.#isSelected(o.value) ? 'true' : 'false'}
+      return html`${header}<li class="pm-option" role="option" lang=${o.lang || nothing} dir=${o.dir || nothing} id=${id} aria-selected=${this.#isSelected(o.value) ? 'true' : 'false'}
         aria-disabled=${o.disabled ? 'true' : nothing} ?data-active=${i === this._active}
         @pointerdown=${(e: Event) => e.preventDefault()} @pointermove=${() => { if (this._active !== i && !o.disabled) this._active = i; }} @click=${() => this.#choose(r)}>
         <span class="pm-option-check">${CHECK}</span><span class="pm-option-label">${this.#highlight(o.label)}</span>
@@ -449,27 +454,30 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
     const remote = this.#isRemote;
     const tooShort = remote && this._query.trim().length < this.minChars && !rows.length;
     const failed = remote && !!this.#remote.error && !this.#remote.pending;
-    const status = this.loading || this.#remote.pending ? 'Loading…' : failed ? "Couldn't load results." : tooShort
-      ? (this.minChars > 1 ? `Type at least ${this.minChars} characters to search` : 'Type to search') : rows.length ? '' : this.emptyText;
+    const status = this.loading || this.#remote.pending ? msg(this, 'Loading…') : failed ? msg(this, "Couldn't load results.") : tooShort
+      ? (this.minChars > 1 ? msg(this, 'Type at least {n} characters to search', { n: this.minChars }) : msg(this, 'Type to search')) : rows.length ? '' : defaultMessage(this, 'empty-text', this.emptyText, 'No results');
     return this.field(html`<div class="pm-input pm-combobox" part="box" data-size=${ifDefined(this.size)} ?data-invalid=${this.showInvalid} ?data-disabled=${this.off}
         @click=${() => { this.control?.focus(); this.#open(); }}>
-        ${this.multiple ? this.values.map((v) => html`<span class="pm-tag" data-size="sm" part="tag">${this.#label(v)}<button type="button" class="pm-tag-remove"
-          aria-label=${`Remove ${this.#label(v)}`} tabindex="-1" ?disabled=${this.off} @click=${(e: Event) => { e.stopPropagation(); this.#remove(v); }}>✕</button></span>`) : nothing}
+        ${this.multiple ? this.values.map((v) => {
+          const option = this.#option(v);
+          const label = option?.label ?? v;
+          return html`<span class="pm-tag" data-size="sm" part="tag"><bdi lang=${option?.lang || nothing} dir=${option?.dir || nothing}>${label}</bdi><button type="button" class="pm-tag-remove"
+          aria-label=${msg(this, 'Remove {label}', { label })} tabindex="-1" ?disabled=${this.off} @click=${(e: Event) => { e.stopPropagation(); this.#remove(v); }}>✕</button></span>`; }) : nothing}
         <input data-control part="control" id=${this.controlId} role="combobox" type="text" autocomplete="off" spellcheck="false"
-          .value=${live(inputText)} placeholder=${ifDefined(hasValue && this.multiple ? undefined : this.placeholder)}
+          lang=${chosen?.lang || nothing} dir=${chosen?.dir || nothing} placeholder=${ifDefined(hasValue && this.multiple ? undefined : this.placeholder)}
           aria-expanded=${this._open ? 'true' : 'false'} aria-controls=${this.#listId} aria-autocomplete="list" aria-haspopup="listbox" aria-busy=${this.#remote.pending ? 'true' : nothing}
           aria-activedescendant=${ifDefined(activeId)} aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(this.describedBy())}
           ?required=${this.required} ?disabled=${this.off} ?readonly=${this.readonly}
           @input=${this.#onInput} @keydown=${this.#onKey} />
         <span class="pm-combobox-icon">${this.clearable && hasValue && !this.off && !this.readonly
-          ? html`<button type="button" class="pm-input-action pm-combobox-clear" aria-label="Clear selection" tabindex="-1" @click=${(e: Event) => { e.stopPropagation(); this.#clear(); }}>✕</button>`
+          ? html`<button type="button" class="pm-input-action pm-combobox-clear" aria-label=${msg(this, 'Clear selection')} tabindex="-1" @click=${(e: Event) => { e.stopPropagation(); this.#clear(); }}>✕</button>`
           : CHEVRON}</span>
       </div>
       <div class="pm-listbox-popup" popover="manual" part="popup">
         <ul class="pm-listbox" role="listbox" id=${this.#listId} aria-label=${ifDefined(this.label)} aria-multiselectable=${this.multiple ? 'true' : nothing}>${list}</ul>
         ${status ? html`<div class="pm-listbox-empty" role="status" ?data-error=${failed}>${status}${failed
-          ? html` <button type="button" class="pm-listbox-retry" @pointerdown=${(e: Event) => e.preventDefault()} @click=${() => this.#remote.retry()}>Retry</button>` : nothing}</div>` : nothing}
-      </div>`);
+          ? html` <button type="button" class="pm-listbox-retry" @pointerdown=${(e: Event) => e.preventDefault()} @click=${() => this.#remote.retry()}>${msg(this, 'Retry')}</button>` : nothing}</div>` : nothing}
+      </div>`, inputText);
   }
 }
 
