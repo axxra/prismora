@@ -7,8 +7,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { join } from 'node:path';
 import { type Browser, type BrowserContext, type Locator, type Page } from 'playwright-core';
+import { ar } from '../packages/elements/src/utils/ar';
+import { fr } from '../packages/elements/src/utils/fr';
+import type { toast } from '../packages/elements/src/toast';
+import type { provideMessages } from '../packages/elements/src/utils/locale';
 import { MANIFEST } from '../packages/elements/src/manifest';
-import { BROWSER, launch, serve } from './serve';
+import { BROWSER, launch, serve, updated, eventually } from './serve';
 
 setDefaultTimeout(30_000);
 let browser: Browser;
@@ -2134,3 +2138,232 @@ describe('theme controllers that share the saved choices (B13, B14)', () => {
 });
 
 test('no console or page errors', () => { expect(errors).toEqual([]); });
+
+type TranslationWindow = Window & { Prismora: { provideMessages: typeof provideMessages; toast: typeof toast } };
+
+describe('localised controls', () => {
+  const choices = `<option value="ar" lang="ar" dir="rtl" data-keywords="Arabic">العربية</option>
+    <option value="fr-CA" lang="fr-CA" dir="ltr" data-keywords="French Canada">Français (Canada)</option>
+    ${Array.from({ length: 24 }, (_, n) => `<option value="x${n}">${n} ${'Long name '.repeat(12)}</option>`).join('')}`;
+  async function setup(p: Page) {
+    await p.evaluate((packs) => {
+      document.documentElement.lang = 'ar';
+      document.documentElement.dir = 'rtl';
+      (window as unknown as TranslationWindow).Prismora.provideMessages(document, packs);
+    }, { ar, fr });
+  }
+
+  test('a reused toast keeps its language and survives a cancelled swipe and an old dismiss', async () => {
+    await setup(page);
+    const initial = await page.evaluate(async () => {
+      const { toast } = (window as unknown as TranslationWindow).Prismora;
+      const options = { id: 'status', duration: 0 };
+      const old = toast({ ...options, title: 'First' });
+      await old();
+      toast({ ...options, title: 'Saved' });
+      await old();
+      const el = document.querySelector<HTMLElement>('.pm-toast')!;
+      const pointer = (type: string, clientX: number) => el.dispatchEvent(new PointerEvent(type, { pointerId: 7, clientX }));
+      pointer('pointerdown', 10);
+      pointer('pointermove', 130);
+      const swiping = el.hasAttribute('data-swiping');
+      pointer('pointercancel', 130);
+      const close = el.querySelector('.pm-toast-close')?.getAttribute('aria-label');
+      document.documentElement.lang = 'fr';
+      return { close, swiping, reset: !el.hasAttribute('data-swiping') && !el.style.translate && !el.style.opacity };
+    });
+    expect(initial).toEqual({ close: ar.Close, swiping: true, reset: true });
+    await page.getByRole('button', { name: fr.Close, exact: true }).click();
+    await page.locator('.pm-toast').waitFor({ state: 'detached' });
+  });
+
+  test('both tables follow the inherited language for numbers and dates and respect an explicit locale', async () => {
+    const data = `columns='[{"key":"n","type":"number","label":"N"},{"key":"d","type":"date","label":"D"}]'
+      rows='[{"id":1,"n":1234.5,"d":"2026-12-19T12:00:00Z"}]'`;
+    await mount(`<section lang="fr"><pm-table ${data}></pm-table><pm-data-table ${data}></pm-data-table></section>`);
+    const check = async (lang: string) => {
+      const expected = await page.evaluate(tag => [
+        new Intl.NumberFormat(tag).format(1234.5),
+        new Intl.DateTimeFormat(tag, { dateStyle: 'medium' }).format(new Date('2026-12-19T12:00:00Z')),
+      ], lang);
+      await eventually(async () => {
+        for (const name of ['pm-table', 'pm-data-table']) {
+          const values = await page.locator(`${name} tbody td`).allTextContents();
+          expect(values.map(value => value.trim())).toEqual(expected);
+        }
+      });
+    };
+    await check('fr');
+    await page.locator('section').evaluate(el => { el.setAttribute('lang', 'ar-EG'); el.setAttribute('dir', 'rtl'); });
+    await check('ar-EG');
+    await page.locator('section > *').evaluateAll(nodes => nodes.forEach(el => el.setAttribute('locale', 'de')));
+    await check('de');
+    await page.locator('section > *').evaluateAll(nodes => nodes.forEach(el => el.setAttribute('locale', 'not_valid')));
+    await check('ar-EG');
+  });
+
+  test('providers validate before installation, preserve unknown characters and resolve regional fallbacks', async () => {
+    await mount('<div lang="zh-Hant-HK"><pm-copy-button></pm-copy-button></div>');
+    const result = await page.evaluate(async () => {
+      const { provideMessages } = (window as unknown as TranslationWindow).Prismora;
+      const el = document.querySelector('pm-copy-button')!;
+      const errors: string[] = [];
+      for (const invalid of [
+        { not_a_locale: {} }, { fr: {}, FR: {} }, { fr: { Copy: ' ' } }, { fr: { 'Filter {label}': 'Filtrer {name}' } },
+      ]) {
+        try { provideMessages(document, invalid); } catch (error) { errors.push(error instanceof Error ? error.name : 'unknown'); }
+      }
+      const read = async () => {
+        await el.updateComplete;
+        return el.shadowRoot?.querySelector('button')?.getAttribute('aria-label');
+      };
+      const off = provideMessages(document, { zh: { Copy: 'simpler' }, 'zh-Hant': { Copy: '複製' } });
+      const scoped = await read();
+      const reset = provideMessages(el, { '*': { Copy: '<b>$&</b>' } });
+      const local = await read();
+      reset(); reset();
+      const restored = await read();
+      off();
+      return { errors, scoped, local, restored, fallback: await read() };
+    });
+    expect(result).toEqual({ errors: ['RangeError', 'RangeError', 'TypeError', 'TypeError'], scoped: '複製', local: '<b>$&</b>', restored: '複製', fallback: 'Copy' });
+  });
+
+  test('validation and rejected uploads retranslate, caller text and user files stay separate', async () => {
+    await setup(page);
+    await mount(`<pm-form><form><pm-input required name="field" label="My field"></pm-input>
+      <pm-rating name="rating" required></pm-rating><pm-input error="Server supplied"></pm-input>
+      <pm-file-upload accept=".png"></pm-file-upload><button>Submit</button></form></pm-form>`);
+    await page.locator('form > button').click();
+    await page.locator('pm-file-upload input[type=file]').first().setInputFiles({ name: 'x$&.txt', mimeType: 'text/plain', buffer: Buffer.from('x') });
+    const check = async (pack: typeof fr | typeof ar) => {
+      expect(await page.locator('pm-rating [part=error]').textContent()).toBe(pack['Please choose a rating.']);
+      expect(await page.locator('pm-input [part=error]').first().textContent()).toBe(pack['Please fill in this field.']);
+      expect(await page.locator('pm-input [part=error]').last().textContent()).toBe('Server supplied');
+      expect(await page.locator('pm-file-upload [part=error]').innerText()).toContain(pack['{name}: file type not allowed'].replace('{name}', () => 'x$&.txt'));
+      expect(await page.locator('.pm-form-summary').textContent()).toContain(pack['Please choose a rating.']);
+    };
+    await eventually(() => check(ar));
+    await page.evaluate(() => { document.documentElement.lang = 'fr'; document.documentElement.dir = 'ltr'; });
+    await eventually(() => check(fr));
+  });
+
+  test('an open editor keeps its tools, caret and original content while toolbar language changes', async () => {
+    await setup(page);
+    await mount('<pm-editor><p>Text one</p></pm-editor><pm-block-editor stats><p>Text two</p></pm-block-editor>');
+    const bold = page.locator('pm-editor [data-tool=bold]');
+    const block = page.locator('pm-block-editor .pm-be-toolbar [data-cmd="mark:bold"]');
+    expect(await bold.getAttribute('aria-label')).toBe(ar.Bold);
+    expect(await block.getAttribute('aria-label')).toBe(ar.Bold);
+    const content = page.locator('.pm-be-doc');
+    await content.focus();
+    await content.evaluate(el => {
+      const node = el.querySelector('p')?.firstChild;
+      if (node) window.getSelection()?.setBaseAndExtent(node, 1, node, 4);
+      document.documentElement.lang = 'fr';
+      document.documentElement.dir = 'ltr';
+    });
+    await eventually(async () => {
+      expect(await bold.getAttribute('aria-label')).toBe(fr.Bold);
+      expect(await block.getAttribute('aria-label')).toBe(fr.Bold);
+    });
+    expect(await content.evaluate(el => [el.matches(':focus'), window.getSelection()?.toString(), el.textContent?.trim()])).toEqual([true, 'ext', 'Text two']);
+  });
+
+  test('retained controls follow document, subtree and instance changes without losing input or open state', async () => {
+    await setup(page);
+    await mount(`<pm-copy-button id="copy" value="test"></pm-copy-button>
+      <div lang="fr" dir="ltr"><pm-copy-button id="nested"></pm-copy-button>
+      <pm-copy-button id="own" label="Custom"></pm-copy-button></div>
+      <pm-calendar value="2026-02-12"></pm-calendar><pm-format-number value="123456.7"></pm-format-number>
+      <pm-dialog heading="Settings" open><pm-input label="Field" value="abcd"></pm-input></pm-dialog>`);
+    const close = page.locator('pm-dialog [part=close]');
+    const title = page.locator('.pm-calendar-title').first();
+    await close.waitFor();
+    expect(await close.getAttribute('aria-label')).toBe(ar.Close);
+    expect(await title.getAttribute('aria-label')).toContain('اختر الشهر والسنة');
+    expect(await page.locator('#copy button').getAttribute('aria-label')).toBe(ar.Copy);
+    expect(await page.locator('#nested button').getAttribute('aria-label')).toBe(fr.Copy);
+    expect(await page.locator('#own button').getAttribute('aria-label')).toBe('Custom');
+    const input = page.locator('pm-input input');
+    await input.focus();
+    await input.evaluate((el: HTMLInputElement) => el.setSelectionRange(1, 3));
+    await page.evaluate(() => { document.documentElement.lang = 'fr'; document.documentElement.dir = 'ltr'; });
+    await eventually(async () => {
+      expect(await title.getAttribute('aria-label')).toContain('février');
+      expect(await title.getAttribute('aria-label')).toContain('choisir le mois');
+      expect(await close.getAttribute('aria-label')).toBe(fr.Close);
+      expect(await page.locator('pm-format-number .pm-visually-hidden').textContent()).toBe(await page.evaluate(() => new Intl.NumberFormat('fr').format(123456.7)));
+    });
+    expect(await page.locator('pm-dialog dialog').evaluate(el => el.hasAttribute('open'))).toBe(true);
+    expect(await input.evaluate((el: HTMLInputElement) => [el.matches(':focus'), el.value, el.selectionStart, el.selectionEnd])).toEqual([true, 'abcd', 1, 3]);
+    expect(await page.locator('pm-calendar').getAttribute('value')).toBe('2026-02-12');
+    expect(await page.locator('#copy').evaluate(async el => {
+      const { provideMessages } = (window as unknown as TranslationWindow).Prismora;
+      const off = provideMessages(el, { fr: { Copy: 'Dupliquer' } });
+      const read = async () => { await (el as HTMLElement & { updateComplete: Promise<boolean> }).updateComplete; return el.shadowRoot?.querySelector('button')?.getAttribute('aria-label'); };
+      const local = await read();
+      off();
+      return [local, await read()];
+    })).toEqual(['Dupliquer', fr.Copy]);
+  });
+
+  test('native select and combobox preserve option direction and language, aliases and tags', async () => {
+    await setup(page);
+    await mount(`<pm-select label="اللغة" value="ar">${choices}</pm-select>
+      <pm-combobox label="اللغة" value="ar">${choices}</pm-combobox>`);
+    const meta = (node: Locator) => node.evaluate((el: HTMLElement) => [el.lang, el.dir]);
+    expect(await meta(page.locator('pm-select select option').first())).toEqual(['ar', 'rtl']);
+    expect(await meta(page.locator('pm-select select'))).toEqual(['ar', 'rtl']);
+    const input = page.locator('pm-combobox input');
+    expect(await meta(input)).toEqual(['ar', 'rtl']);
+    await input.fill('French');
+    const result = page.locator('pm-combobox [role=option]');
+    await eventually(async () => expect(await result.count()).toBe(1));
+    expect(await meta(result)).toEqual(['fr-CA', 'ltr']);
+    await input.fill('fr-ca');
+    await result.first().click();
+    expect(await input.inputValue()).toBe('Français (Canada)');
+    expect(await meta(input)).toEqual(['fr-CA', 'ltr']);
+    await page.locator('pm-select select').selectOption('fr-CA');
+    await updated(page);
+    expect(await meta(page.locator('pm-select select'))).toEqual(['fr-CA', 'ltr']);
+  });
+
+  test('touch sheet translates search and status, keeps the query and restores focus on Escape', async () => {
+    const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    try {
+      const p = await phone.newPage();
+      p.setDefaultTimeout(8000);
+      await p.goto(url);
+      await p.waitForFunction(() => !!customElements.get('pm-select'));
+      await setup(p);
+      await p.evaluate((markup) => {
+        document.documentElement.setAttribute('mobile','');
+        const t = document.createElement('template');
+        t.innerHTML = markup;
+        document.getElementById('stage')?.replaceChildren(t.content);
+      }, `<pm-select mobile label="اللغة" value="ar">${choices}</pm-select>`);
+      const trigger = p.locator('pm-select [data-trigger]');
+      await trigger.click();
+      const search = p.locator('pm-select input[role=combobox]');
+      await search.waitFor();
+      expect(await search.getAttribute('placeholder')).toBe(ar['Search…']);
+      expect(await search.getAttribute('aria-label')).toBe('البحث في اللغة');
+      await search.fill('xyz-none');
+      const status = p.locator('pm-select [role=status]');
+      await eventually(async () => expect(await status.textContent()).toBe(ar['No matches']));
+      await p.evaluate(() => { document.documentElement.lang = 'fr'; document.documentElement.dir = 'ltr'; });
+      await eventually(async () => expect(await status.textContent()).toBe(fr['No matches']));
+      expect(await search.inputValue()).toBe('xyz-none');
+      await search.fill('french');
+      const found = p.locator('pm-select [role=option]');
+      await eventually(async () => expect(await found.count()).toBe(1));
+      expect(await found.getAttribute('lang')).toBe('fr-CA');
+      await search.press('Escape');
+      await eventually(async () => expect(await trigger.evaluate(el => el.matches(':focus'))).toBe(true));
+      expect(await trigger.textContent()).toBe('العربية');
+      expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    } finally { await phone.close(); }
+  });
+});

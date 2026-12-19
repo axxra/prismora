@@ -1,3 +1,4 @@
+import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { type AppSize, appSize, onAppSize } from '../app/layout';
@@ -147,11 +148,11 @@ export class PmAppBar extends PmElement<PmAppBarEvents> {
     const showBack = this.back !== undefined && this.back !== null && (this.showBack === 'always' || touch);
     const chevron = html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>`;
     return html`<header class="pm-app-bar" part="base" ?data-touch=${touch} ?data-stack=${touch && this._size === 'phone'}>
-      ${toggle ? html`<button type="button" class="pm-app-bar-btn" part="nav-toggle" aria-label=${this.menuLabel ?? 'Menu'} aria-expanded=${expanded === undefined ? nothing : String(expanded)} @click=${this.#onMenu}>
+      ${toggle ? html`<button type="button" class="pm-app-bar-btn" part="nav-toggle" aria-label=${this.menuLabel ?? translate(this, 'Menu')} aria-expanded=${expanded === undefined ? nothing : String(expanded)} @click=${this.#onMenu}>
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>` : nothing}
       ${showBack ? (this.back
-        ? html`<a class="pm-app-bar-btn" part="back" href=${this.back} aria-label=${this.backLabel ?? 'Back'} @click=${this.#onBack}>${chevron}</a>`
-        : html`<button type="button" class="pm-app-bar-btn" part="back" aria-label=${this.backLabel ?? 'Back'} @click=${this.#onBack}>${chevron}</button>`) : nothing}
+        ? html`<a class="pm-app-bar-btn" part="back" href=${this.back} aria-label=${this.backLabel ?? translate(this, 'Back')} @click=${this.#onBack}>${chevron}</a>`
+        : html`<button type="button" class="pm-app-bar-btn" part="back" aria-label=${this.backLabel ?? translate(this, 'Back')} @click=${this.#onBack}>${chevron}</button>`) : nothing}
       <slot name="start"></slot>
       ${title ? html`<div class="pm-app-bar-title" part="title" aria-hidden=${collapsing ? 'true' : nothing} ?data-collapsing=${collapsing} ?data-shown=${collapsing && this._scrolled}>${title}</div>` : nothing}
       <slot></slot>

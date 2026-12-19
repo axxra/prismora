@@ -1,3 +1,4 @@
+import { language, type MessageKey } from './messages';
 import { nextId } from './id';
 import { adoptDocumentStyles } from './register';
 import { transitionSheet } from './transition-sheet';
@@ -56,19 +57,17 @@ function toaster(): HTMLElement {
   let region = document.querySelector<HTMLElement>('pm-toaster, [data-pm-toaster]');
   if (!region) {
     region = document.createElement('div');
-    region.setAttribute('data-pm-toaster', '');
-    region.setAttribute('role', 'region');
-    region.setAttribute('aria-label', 'Notifications');
+    region.dataset['pmToaster'] = '';
+    region.role = 'region';
     document.body.append(region);
   }
   return region;
 }
-const positionOf = (): ToastPosition => (toaster().getAttribute('position') as ToastPosition | null) ?? 'bottom-end';
-const maxOf = () => Number(toaster().getAttribute('max')) || 4;
+const positionOf = (region: HTMLElement) => region.getAttribute('position') ?? 'bottom-end';
 
 function announce(text: string, urgent = false) {
   const doc = document as Document & { ariaNotify?: ((t: string, o?: { priority?: string | undefined }) => void) | undefined };
-  if (typeof doc.ariaNotify === 'function') {
+  if (doc.ariaNotify) {
     doc.ariaNotify(text, urgent ? { priority: 'high' } : undefined);
     return;
   }
@@ -78,22 +77,25 @@ function announce(text: string, urgent = false) {
     live = document.createElement('div');
     live.id = id;
     live.className = 'pm-visually-hidden';
-    live.setAttribute('aria-live', urgent ? 'assertive' : 'polite');
+    live.ariaLive = urgent ? 'assertive' : 'polite';
     document.body.append(live);
   }
   live.textContent = '';
   setTimeout(() => { live!.textContent = text; }, 50);
 }
 
-function restack() {
-  const pos = isPhone() && !toaster().hasAttribute('keep-position') ? `${positionOf().split('-')[0]}-center` : positionOf();
+function restack(region: HTMLElement) {
+  const position = positionOf(region);
+  const pos = isPhone() && !region.hasAttribute('keep-position') ? `${position.split('-')[0]}-center` : position;
+  const toasts = [...LIVE.values()].reverse();
+  for (const { el } of toasts) el.dataset['position'] = pos;
+  // Batch layout reads before offset writes so stacking does not reflow once per notification.
+  const heights = toasts.map(({ el }) => el.offsetHeight);
   let offset = 0;
-  const toasts = [...toaster().querySelectorAll<HTMLElement>('.pm-toast:not([data-closing])')].reverse();
-  for (const t of toasts) {
-    t.dataset['position'] = pos;
-    t.style.setProperty('--pm-toast-offset', `${offset}px`);
-    offset += t.getBoundingClientRect().height + 8;
-  }
+  toasts.forEach(({ el }, i) => {
+    el.style.setProperty('--pm-toast-offset', `${offset}px`);
+    offset += heights[i]! + 8;
+  });
 }
 
 interface Live { el: HTMLElement; dismiss: () => Promise<void>; update: (o: ToastOptions) => void }
@@ -108,34 +110,38 @@ const LIVE = shared('toasts', () => new Map<string, Live>());
 export function toast(opts: ToastOptions | string): () => void {
   const o: ToastOptions = typeof opts === 'string' ? { title: opts } : opts;
   const existing = o.id ? LIVE.get(o.id) : undefined;
-  if (existing) { existing.update(o); return () => void existing.dismiss(); }
+  if (existing) { existing.update(o); return existing.dismiss; }
 
   const el = document.createElement('div');
   el.className = 'pm-toast';
-  el.setAttribute('popover', 'manual');
+  el.popover = 'manual';
   const id = o.id ?? nextId('toast');
   el.innerHTML = `<span class="pm-toast-icon" aria-hidden="true"></span>
     <div class="pm-toast-title"></div>
     <div class="pm-toast-body"></div>
-    <button type="button" class="pm-button pm-toast-close" data-variant="ghost" data-tone="neutral" data-size="xs" data-icon aria-label="Close">${CLOSE}</button>`;
+    <button type="button" class="pm-button pm-toast-close" data-variant="ghost" data-tone="neutral" data-size="xs" data-icon>${CLOSE}</button>`;
   let timer = 0;
   let current: ToastOptions = {};
-  const chosen = o.transition ?? transitionName(toaster().getAttribute('transition'));
+  const region = toaster();
+  // These four nodes are stable for the lifetime of the notification, including progress updates.
+  const { children } = el;
+  const [icon, title, body, close] = [children[0]!, children[1]!, children[2] as HTMLElement, children[3] as HTMLButtonElement];
+  const text = (key: MessageKey) => language.read?.(el, key) ?? key;
+  const chosen = o.transition ?? transitionName(region.getAttribute('transition'));
   if (chosen) el.dataset['transition'] = chosen;
-  const presence = new Presence(el, { surface: () => el, name: () => chosen ?? (positionOf().startsWith('top') ? 'slide-down' : 'slide-up') });
+  const presence = new Presence(el, { surface: () => el, name: () => chosen ?? (positionOf(region).startsWith('top') ? 'slide-down' : 'slide-up') });
 
   const render = (n: ToastOptions) => {
     current = { ...current, ...n };
-    if (n.loading === undefined && (n.tone || n.title)) current.loading = n.loading;
+    if (n.tone || n.title) current.loading = n.loading;
     const tone = current.tone ?? 'neutral';
     el.dataset['tone'] = tone;
-    (el.querySelector('.pm-toast-icon') as HTMLElement).innerHTML = current.loading ? SPINNER : TOAST_ICONS[tone] ?? '';
-    (el.querySelector('.pm-toast-title') as HTMLElement).textContent = current.title ?? '';
-    const body = el.querySelector('.pm-toast-body') as HTMLElement;
+    icon.innerHTML = current.loading ? SPINNER : TOAST_ICONS[tone] ?? '';
+    title.textContent = current.title ?? '';
     body.textContent = current.description ?? '';
     body.hidden = !current.description;
-    (el.querySelector('.pm-toast-close') as HTMLElement).hidden = current.dismissible === false;
-    el.querySelector('.pm-toast-action')?.remove();
+    close.hidden = current.dismissible === false;
+    close.nextElementSibling?.remove();
     if (current.action) {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -144,70 +150,80 @@ export function toast(opts: ToastOptions | string): () => void {
       btn.dataset['size'] = 'xs';
       btn.textContent = current.action.label;
       const action = current.action;
-      btn.addEventListener('click', () => { action.onClick(); void dismiss(); });
+      btn.onclick = () => { action.onClick(); void dismiss(); };
       el.append(btn);
     }
-    el.setAttribute('aria-busy', current.loading ? 'true' : 'false');
-    clearTimeout(timer);
+    el.ariaBusy = String(!!current.loading);
+    pause();
     start();
-    restack();
+    restack(region);
+    announce([n.title, n.description, n.action ? text('Actions available') : ''].filter(Boolean).join('. '), n.tone === 'danger');
   };
-  const durationOf = () => current.loading ? 0 : current.duration ?? (current.tone === 'danger' || current.tone === 'warning' || current.action ? 0 : 5000);
-  const start = () => { const d = durationOf(); if (d > 0 && !el.matches(':hover, :focus-within')) timer = window.setTimeout(() => void dismiss(), d); };
+  const start = () => {
+    const { loading, duration, tone, action } = current;
+    const d = duration ?? (tone === 'danger' || tone === 'warning' || action ? 0 : 5000);
+    if (!loading && d > 0 && !el.matches(':hover, :focus-within')) timer = window.setTimeout(dismiss, d);
+  };
   const pause = () => clearTimeout(timer);
 
   async function dismiss() {
-    clearTimeout(timer);
+    pause();
+    if (LIVE.get(id)?.el !== el) return;
     LIVE.delete(id);
+    unwatch?.();
     if (!el.isConnected) return;
     const hadFocus = el.contains(document.activeElement);
     // Out of the stack at once (the others make room), on screen until its exit has run, then gone.
-    el.setAttribute('data-closing', '');
-    restack();
+    el.dataset['closing'] = '';
+    restack(region);
     await presence.close(() => { try { el.hidePopover(); } catch { /* closed */ } });
     el.remove();
-    restack();
     current.onDismiss?.();
-    if (hadFocus) toaster().querySelector<HTMLElement>('.pm-toast .pm-toast-close')?.focus();
+    if (hadFocus) region.querySelector<HTMLElement>('.pm-toast-close')?.focus();
   }
 
-  toaster().append(el);
+  region.append(el);
+  const label = () => {
+    if ('pmToaster' in region.dataset) region.ariaLabel = text('Notifications');
+    close.ariaLabel = text('Close');
+  };
+  label();
+  const unwatch = language.watch?.(el, label);
   el.showPopover();
+  LIVE.set(id, { el, dismiss, update: render });
   render(o);
   void presence.opened();
-  LIVE.set(id, { el, dismiss, update: (n) => { render(n); announce([n.title, n.description].filter(Boolean).join('. '), n.tone === 'danger'); } });
-  announce([o.title, o.description, o.action ? 'Actions available' : ''].filter(Boolean).join('. '), o.tone === 'danger');
 
-  // Keep at most `max` toasts: the oldest leave first.
-  const all = [...toaster().querySelectorAll<HTMLElement>('.pm-toast:not([data-closing])')];
-  for (const old of all.slice(0, Math.max(0, all.length - maxOf()))) [...LIVE.values()].find((l) => l.el === old)?.dismiss();
+  const max = Number(region.getAttribute('max')) || 4;
+  for (const old of LIVE.values()) {
+    if (LIVE.size <= max) break;
+    void old.dismiss();
+  }
 
-  el.addEventListener('pointerenter', pause);
-  el.addEventListener('pointerleave', start);
+  el.onpointerenter = pause;
+  el.onpointerleave = start;
   el.addEventListener('focusin', pause);
   el.addEventListener('focusout', (e) => { if (!el.contains(e.relatedTarget as Node)) start(); });
-  el.querySelector('.pm-toast-close')?.addEventListener('click', () => void dismiss());
+  close.onclick = dismiss;
 
   // Swipe sideways (touch or mouse drag) to dismiss.
   let sx = 0; let dragging = false; let pid = -1;
-  el.addEventListener('pointerdown', (e) => { if ((e.target as Element).closest('button')) return; sx = e.clientX; pid = e.pointerId; dragging = false; });
-  el.addEventListener('pointermove', (e) => {
+  el.onpointerdown = (e) => { if ((e.target as Element).closest('button')) return; sx = e.clientX; pid = e.pointerId; dragging = false; };
+  el.onpointermove = (e) => {
     if (e.pointerId !== pid) return;
     const dx = e.clientX - sx;
-    if (!dragging && Math.abs(dx) > 8) { dragging = true; el.setAttribute('data-swiping', ''); try { el.setPointerCapture(pid); } catch { /* ignore */ } }
+    if (!dragging && Math.abs(dx) > 8) { dragging = true; el.dataset['swiping'] = ''; try { el.setPointerCapture(pid); } catch { /* ignore */ } }
     if (dragging) { el.style.translate = `${dx}px 0`; el.style.opacity = String(Math.max(0.2, 1 - Math.abs(dx) / 240)); }
-  });
-  const end = (e: PointerEvent) => {
+  };
+  el.onpointerup = el.onpointercancel = (e) => {
     if (e.pointerId !== pid) return;
     pid = -1;
     if (!dragging) return;
-    el.removeAttribute('data-swiping');
-    if (Math.abs(e.clientX - sx) > 90) void dismiss();
+    delete el.dataset['swiping'];
+    if (e.type === 'pointerup' && Math.abs(e.clientX - sx) > 90) void dismiss();
     else { el.style.translate = ''; el.style.opacity = ''; }
   };
-  el.addEventListener('pointerup', end);
-  el.addEventListener('pointercancel', end);
-  return () => void dismiss();
+  return dismiss;
 }
 
 type Shortcut = (title: string, opts?: Omit<ToastOptions, 'title' | 'tone'>) => () => void;

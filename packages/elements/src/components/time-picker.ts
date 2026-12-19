@@ -1,6 +1,6 @@
+import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { live } from 'lit/directives/live.js';
 import { defineElement } from '../base';
 import { deprecated } from '../deprecate';
 import { attachBelow, hidePopup, showPopup } from '../floating';
@@ -107,10 +107,10 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
     if (!c) return;
     let msg = '';
     if (this.error) msg = this.error;
-    else if (this._text !== undefined && this._text.trim() && !parseTime(this._text)) msg = 'Enter a valid time.';
-    else if (this.value && this.#out(this.value)) msg = `Choose a time between ${this.#fmt(this.min) || '…'} and ${this.#fmt(this.max) || '…'}.`;
+    else if (this._text !== undefined && this._text.trim() && !parseTime(this._text)) msg = translate(this, 'Enter a valid time.');
+    else if (this.value && this.#out(this.value)) msg = translate(this, 'Choose a time between {min} and {max}.', { min: this.#fmt(this.min) || '…', max: this.#fmt(this.max) || '…' });
     if (msg) this.internals.setValidity({ customError: true }, msg, c);
-    else if (this.required && !this.value) this.internals.setValidity({ valueMissing: true }, 'Please choose a time.', c);
+    else if (this.required && !this.value) this.internals.setValidity({ valueMissing: true }, translate(this, 'Please choose a time.'), c);
     else this.internals.setValidity({});
   }
 
@@ -227,30 +227,30 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
         @click=${() => { if (!it.dis) this.#pick(kind, it.n); }}>${it.text}</div>`)}
     </div>`;
     return html`<div class="pm-time-cols">
-      ${col('Hours', hours.map((hh) => ({ n: hh, text: h12 ? String(hh) : pad(hh), sel: hh === selH, dis: hourDisabled(hh) })), 'h')}
-      ${col('Minutes', mins.map((mm) => ({ n: mm, text: pad(mm), sel: mm === m, dis: minDisabled(mm) })), 'm')}
-      ${h12 ? col('AM or PM', [0, 1].map((p) => ({ n: p, text: dayPeriod(p ? 13 : 1), sel: p === (pm ? 1 : 0), dis: false })), 'p') : nothing}
+      ${col(translate(this, 'Hours'), hours.map((hh) => ({ n: hh, text: h12 ? String(hh) : pad(hh), sel: hh === selH, dis: hourDisabled(hh) })), 'h')}
+      ${col(translate(this, 'Minutes'), mins.map((mm) => ({ n: mm, text: pad(mm), sel: mm === m, dis: minDisabled(mm) })), 'm')}
+      ${h12 ? col(translate(this, 'AM or PM'), [0, 1].map((p) => ({ n: p, text: dayPeriod(p ? 13 : 1), sel: p === (pm ? 1 : 0), dis: false })), 'p') : nothing}
     </div>`;
   }
 
   override render() {
     return this.field(html`<div class="pm-input-group">
         <input data-control part="control" class="pm-input" id=${this.controlId} type="text" autocomplete="off" inputmode="numeric"
-          .value=${live(this._text ?? this.#fmt(this.value))} placeholder=${ifDefined(this.placeholder ?? (this.#h12 ? 'h:mm AM' : 'hh:mm'))}
+          placeholder=${ifDefined(this.placeholder ?? (this.#h12 ? 'h:mm AM' : 'hh:mm'))}
           data-size=${ifDefined(this.size)} ?required=${this.required} ?disabled=${this.off} ?readonly=${this.readonly}
           aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(this.describedBy())} role="combobox" aria-haspopup="listbox" aria-expanded=${this.open ? 'true' : 'false'}
           @input=${(e: Event) => { this._text = (e.target as HTMLInputElement).value; }} @change=${() => this.#commitText()} @blur=${() => { this.#commitText(); this.onBlur(); }}
           @keydown=${(e: KeyboardEvent) => { if (e.key === 'ArrowDown' && e.altKey) { e.preventDefault(); this.show(); } else if (e.key === 'Enter') this.#commitText(); }} />
-        <button type="button" class="pm-input-action trigger" part="trigger" aria-label="Choose time" ?disabled=${this.off || this.readonly}
+        <button type="button" class="pm-input-action trigger" part="trigger" aria-label=${translate(this, 'Choose time')} ?disabled=${this.off || this.readonly}
           @click=${() => this.toggle()}>
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
         </button>
       </div>
-      <div class="pm-listbox-popup popup" popover="manual" part="popup" role="dialog" aria-label=${this.label ? `Choose ${this.label}` : 'Choose time'}
+      <div class="pm-listbox-popup popup" popover="manual" part="popup" role="dialog" aria-label=${this.label ? translate(this, 'Choose {label}', { label: this.label }) : translate(this, 'Choose time')}
         @keydown=${(e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.hide(true); } }}
         @focusout=${(e: FocusEvent) => { const t = e.relatedTarget as Node | null; if (t && (this.renderRoot.contains(t) || this.contains(t))) return; requestAnimationFrame(() => { if ((this.getRootNode() as Document | ShadowRoot).activeElement !== this) this.hide(); }); }}>
         ${this.open ? this.#popup() : nothing}
-      </div>`);
+      </div>`, this._text ?? this.#fmt(this.value));
   }
 }
 

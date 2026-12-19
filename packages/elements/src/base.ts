@@ -1,7 +1,10 @@
 import { css, LitElement, type PropertyDeclarations, type PropertyValues } from 'lit';
 import foundationCss from './styles/foundation';
+import toneCss from './styles/tone';
+import utilities from './styles/utilities';
 import { attributeProperties } from './attribute-properties';
-import { watchAncestors } from './watch-ancestors';
+import type { Refresh } from './messages';
+import { flushTheme, watchTheme } from './watch-ancestors';
 import { watchInputModality } from './input-modality';
 
 export type Tone = 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
@@ -65,59 +68,15 @@ export class SafeHTMLElement<E extends object = Record<never, never>> extends Na
   }
 }
 
-/** Layer order, shadow reset, tone context and utilities: shared by every shadow root (one constructable sheet). */
-export const sharedStyles = foundationCss;
+/** All shadow rules for custom components. Built-ins include only the parts their templates use. */
+const allStyles = () => css`${foundationCss}${utilities}${toneCss}`;
+export const sharedStyles = /* @__PURE__ */ allStyles();
 
 export { adoptDocumentStyles, defineElement } from './register';
 
 // CSS custom properties cascade automatically. A component default mirrored into
 // data-* must also follow its own ancestors, including a shadow host or a slot.
-type Refresh = () => VoidFunction | undefined;
 const connecting = new Set<Refresh>();
-
-// Lit draws siblings one after another. Resolve their inherited defaults together,
-// before reflection or shadow DOM writes invalidate the next computed style.
-function flushTheme(group?: Set<Refresh>) {
-  if (group?.size) Array.from(group, (read) => read()).forEach((apply) => apply?.());
-}
-
-const scopes = new WeakMap<Node, Set<Refresh>>();
-const observers = new WeakMap<Document, MutationObserver>();
-const isSheet = (node: EventTarget | null) => node instanceof Element && node.matches('style,link[rel~=stylesheet i]');
-
-function watchTheme(el: Element, refresh: Refresh) {
-  const doc = el.ownerDocument;
-  let observer = observers.get(doc);
-  if (!observer) {
-    const refreshAll = () => flushTheme(scopes.get(doc.documentElement));
-    observer = new MutationObserver((records) => {
-      const pending = new Set<Refresh>();
-      for (const r of records) {
-        if (r.type === 'attributes') scopes.get(r.target)?.forEach((fn) => pending.add(fn));
-        // A script preload in the head must not read every mounted component's computed style.
-        else if ([r.target, r.target.parentNode, ...r.addedNodes, ...r.removedNodes].some(isSheet)) return refreshAll();
-      }
-      flushTheme(pending);
-    });
-    observers.set(doc, observer);
-    observer.observe(doc.head, { childList: true, subtree: true, characterData: true });
-    doc.addEventListener('load', (e) => {
-      if (isSheet(e.target)) refreshAll();
-    }, true);
-  }
-  const groups: Set<Refresh>[] = [];
-  return watchAncestors(el, (node) => {
-    let group = scopes.get(node);
-    if (!group) {
-      scopes.set(node, group = new Set());
-      observer.observe(node, { attributeFilter: ['class', 'style', 'data-theme', 'data-mode'] });
-    }
-    groups.push(group.add(refresh));
-  }, () => {
-    for (const group of groups) group.delete(refresh);
-    groups.length = 0;
-  }, () => refresh()?.());
-}
 
 /** Attributes that establish inherited token context; mirrored to `data-*` on the host. */
 export const CONTEXT_ATTRS = ['tone', 'surface', 'radius', 'density', 'motion', 'elevation'] as const;
@@ -277,7 +236,7 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
     this.#defaults = this.ownerDocument.defaultView?.getComputedStyle(this);
     if (typeof MutationObserver === 'undefined') return;
     this.#unwatch = watchTheme(this, this.#refresh);
-    if (this.hasUpdated) this.#refresh()?.();
+    if (this.hasUpdated) { this.#refresh()?.(); this.requestUpdate(); }
     else connecting.add(this.#refresh);
   }
 
@@ -303,7 +262,8 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
   // Read only the defaults that a property leaves unset. A theme change with the
   // same effective values should produce neither attribute writes nor a render.
   /** @ignore */
-  #refresh = (changed?: ReadonlyMap<PropertyKey, unknown>): VoidFunction | undefined => {
+  #refresh = (changed?: ReadonlyMap<PropertyKey, unknown> | true): VoidFunction | undefined => {
+    if (changed === true) { this.requestUpdate(); return; }
     const ctor = this.constructor as typeof PmElement;
     let patch: [string, string | undefined][] | undefined;
     for (const key of [...CONTEXT_ATTRS, ...ctor.themed]) {

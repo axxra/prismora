@@ -1,3 +1,5 @@
+import { watchLanguage } from '../watch-ancestors';
+import { msg as translate } from '../messages';
 import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
 import { toast, type ToastOptions } from '../toast';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
@@ -24,7 +26,9 @@ export class PmToaster extends SafeHTMLElement {
   static observedAttributes = ['label'];
   /** The name this element gave itself: one written in the markup (`aria-label`) is left alone. */
   #named: string | null = null;
+  #unwatch?: VoidFunction;
   connectedCallback() {
+    this.#unwatch = watchLanguage(this, () => this.#name());
     this.setAttribute('role', 'region');
     this.#name();
     document.addEventListener('click', this.#onClick);
@@ -32,10 +36,10 @@ export class PmToaster extends SafeHTMLElement {
   attributeChangedCallback() { if (this.isConnected) this.#name(); }
   #name() {
     if (this.hasAttribute('aria-label') && this.getAttribute('aria-label') !== this.#named) return;
-    this.#named = this.getAttribute('label') ?? 'Notifications';
+    this.#named = this.getAttribute('label') ?? translate(this, 'Notifications');
     this.setAttribute('aria-label', this.#named);
   }
-  disconnectedCallback() { document.removeEventListener('click', this.#onClick); }
+  disconnectedCallback() { this.#unwatch?.(); document.removeEventListener('click', this.#onClick); }
   #onClick = (e: MouseEvent) => {
     const t = (e.target as Element | null)?.closest?.('[data-toast]');
     if (!t) return;

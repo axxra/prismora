@@ -3,10 +3,9 @@
 What Prismora is working towards, in order. Dates are not promised; scope per release is. What already shipped is in
 [CHANGELOG.md](CHANGELOG.md). Suggest or vote on items in [Discussions](https://github.com/axxra/prismora/discussions).
 
-## 0.14: platform
+## Platform
 
 - Server rendering of element markup (declarative shadow DOM) for the frameworks that can use it.
-- Localisation: one place to set the strings of every element, with shipped translations.
 - **Site**: replace the remaining inline style attributes used for positioning and sizing where practical.
   The stylesheet policy already restricts style blocks to the framework layout hash.
 - **Tests**: run the template controls checks in CI on every framework and cover every overlay in the phone suite.
@@ -14,7 +13,7 @@ What Prismora is working towards, in order. Dates are not promised; scope per re
   against real models (which components each model uses well, and a shorter prompt where it can be); more
   components in the catalogue (map, calendar, file list) as answers need them.
 
-## 0.14: design tools
+## Design tools
 
 - A Figma library generated from the same tokens.
 

@@ -1,3 +1,4 @@
+import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { live } from 'lit/directives/live.js';
 import { PmElement, defineElement } from '../base';
@@ -274,11 +275,11 @@ export class PmNavFilter extends PmElement<PmNavFilterEvents> {
   };
 
   override render() {
-    const label = this.label || 'Filter';
+    const label = this.label || translate(this, 'Filter');
     const filtering = wordsOf(this.value).length > 0;
     const none = filtering && this._count === 0;
-    const status = !filtering ? '' : none ? this.emptyLabel || 'No matches'
-      : (this.countLabel || '{count} of {total}').replaceAll('{count}', String(this._count)).replaceAll('{total}', String(this._total));
+    const status = !filtering ? '' : none ? this.emptyLabel || translate(this, 'No matches')
+      : (this.countLabel || translate(this, '{count} of {total}')).replaceAll('{count}', String(this._count)).replaceAll('{total}', String(this._total));
     return html`<div class="pm-nav-filter" part="controls">
       <span class="pm-filter-field">
         ${SEARCH}
@@ -288,7 +289,7 @@ export class PmNavFilter extends PmElement<PmNavFilterEvents> {
       </span>
       <div class=${filtering ? 'pm-nav-filter-status' : 'pm-nav-filter-status pm-visually-hidden'}>
         <span id="status" part="status" role="status">${status}</span>
-        ${none ? html`<button type="button" class="pm-button" part="clear" data-variant="link" data-size="sm" @click=${() => { this.clear(); this.focus(); }}>Clear</button>` : nothing}
+        ${none ? html`<button type="button" class="pm-button" part="clear" data-variant="link" data-size="sm" @click=${() => { this.clear(); this.focus(); }}>${translate(this, 'Clear')}</button>` : nothing}
       </div>
     </div><slot></slot>`;
   }

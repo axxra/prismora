@@ -1,3 +1,5 @@
+import { msg as translate } from '../messages';
+import toneCss from '../styles/tone';
 import { html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { persisted } from '../utils/storage';
@@ -17,10 +19,10 @@ export interface ConsentCategory {
 /** The stored choice: one boolean per category id. */
 export type Consent = Record<string, boolean>;
 
-const DEFAULT: ConsentCategory[] = [
-  { id: 'necessary', label: 'Necessary', description: 'Needed for the site to work: sign-in, security and your choices here.', required: true },
-  { id: 'analytics', label: 'Analytics', description: 'Tell us which pages are used, so we can improve them.' },
-  { id: 'marketing', label: 'Marketing', description: 'Show you relevant offers on other sites.' },
+const defaults = (el: Element): ConsentCategory[] => [
+  { id: 'necessary', label: translate(el, 'Necessary'), description: translate(el, 'Needed for the site to work: sign-in, security and your choices here.'), required: true },
+  { id: 'analytics', label: translate(el, 'Analytics'), description: translate(el, 'Tell us which pages are used, so we can improve them.') },
+  { id: 'marketing', label: translate(el, 'Marketing'), description: translate(el, 'Show you relevant offers on other sites.') },
 ];
 const json = { fromAttribute: (v: string | null): ConsentCategory[] | undefined => { try { return v ? JSON.parse(v) as ConsentCategory[] : undefined; } catch { return undefined; } } };
 
@@ -53,7 +55,7 @@ export interface PmCookieConsentEvents { 'pm-consent': { choice: Consent; action
  */
 export class PmCookieConsent extends PmElement<PmCookieConsentEvents> {
   static override componentName = 'cookie-consent';
-  static override styles = [...PmElement.styles, buttonCss, switchCss, consentCss];
+  static override styles = [...PmElement.styles, toneCss, buttonCss, switchCss, consentCss];
   static override properties: PropertyDeclarations = {
     open: { type: Boolean, reflect: true }, heading: {}, description: {}, categories: { converter: json },
     storageKey: { attribute: 'storage-key' }, version: {}, position: { reflect: true }, inline: { type: Boolean, reflect: true },
@@ -92,7 +94,7 @@ export class PmCookieConsent extends PmElement<PmCookieConsentEvents> {
     this.open = false; this.inline = false; this._custom = false; this._draft = {};
   }
 
-  get #list(): ConsentCategory[] { return this.categories?.length ? this.categories : DEFAULT; }
+  get #list(): ConsentCategory[] { return this.categories?.length ? this.categories : defaults(this); }
   /** The stored choice, or `null` when the visitor has not chosen. */
   get consent(): Consent | null { return readConsent(this.storageKey, this.version); }
 
@@ -136,8 +138,8 @@ export class PmCookieConsent extends PmElement<PmCookieConsentEvents> {
     const button = (label: string, action: 'accept' | 'reject' | 'save', variant = 'outline') => html`<button type="button" class="pm-button" data-variant=${variant} data-tone=${variant === 'solid' ? nothing : 'neutral'} data-action=${action} @click=${() => this.#store(action)}>${label}</button>`;
     return html`<section class="pm-consent" part="base" aria-labelledby="title">
       <div class="pm-consent-head">
-        <h2 class="pm-consent-title" id="title">${this.heading ?? 'Cookies'}</h2>
-        <p class="pm-consent-text"><slot>${this.description ?? 'We use cookies that the site needs to work and, if you agree, cookies that help us improve it.'}</slot></p>
+        <h2 class="pm-consent-title" id="title">${this.heading ?? translate(this, 'Cookies')}</h2>
+        <p class="pm-consent-text"><slot>${this.description ?? translate(this, 'We use cookies that the site needs to work and, if you agree, cookies that help us improve it.')}</slot></p>
       </div>
       ${this._custom ? html`<ul class="pm-consent-list">${this.#list.map((c) => html`<li class="pm-consent-item">
         <label for=${`c-${c.id}`}>${c.label}</label>
@@ -147,11 +149,11 @@ export class PmCookieConsent extends PmElement<PmCookieConsentEvents> {
         ${c.description ? html`<p id=${`d-${c.id}`}>${c.description}</p>` : nothing}
       </li>`)}</ul>` : nothing}
       <div class="pm-consent-actions">
-        ${button(this.rejectLabel ?? 'Reject all', 'reject')}
-        ${button(this.acceptLabel ?? 'Accept all', 'accept')}
+        ${button(this.rejectLabel ?? translate(this, 'Reject all'), 'reject')}
+        ${button(this.acceptLabel ?? translate(this, 'Accept all'), 'accept')}
         ${this._custom
-          ? button(this.saveLabel ?? 'Save choices', 'save', 'solid')
-          : html`<button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-action="customize" aria-expanded="false" @click=${() => { this._custom = true; }}>${this.customizeLabel ?? 'Customize'}</button>`}
+          ? button(this.saveLabel ?? translate(this, 'Save choices'), 'save', 'solid')
+          : html`<button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-action="customize" aria-expanded="false" @click=${() => { this._custom = true; }}>${this.customizeLabel ?? translate(this, 'Customize')}</button>`}
       </div>
     </section>`;
   }

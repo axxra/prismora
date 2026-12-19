@@ -12,6 +12,15 @@ export function localeOf(...tags: (string | null | undefined)[]): string | undef
   return undefined;
 }
 
-/** The language of an element: its own `locale`, the nearest `lang`, the page's, the browser's. */
-export const elementLocale = (el: Element, own?: string | null): string | undefined =>
-  localeOf(own, el.closest('[lang]')?.getAttribute('lang'), document.documentElement.lang, navigator.language);
+/** Inheritance follows assigned slots and shadow hosts. */
+export function parentScope(el: Element): Element | null {
+  const parent = el.parentNode;
+  return el.assignedSlot ?? (typeof ShadowRoot !== 'undefined' && parent instanceof ShadowRoot ? parent.host : el.parentElement);
+}
+
+/** The first valid locale on the element, its ancestors, the owner document or the browser. */
+export function elementLocale(el: Element, own?: string | null): string | undefined {
+  let tag = localeOf(own);
+  for (let current: Element | null = el; !tag && current; current = parentScope(current)) tag = localeOf(current.getAttribute('lang'));
+  return tag ?? localeOf(el.ownerDocument?.documentElement.lang, globalThis.navigator?.language);
+}

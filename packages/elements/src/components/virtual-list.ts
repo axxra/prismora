@@ -1,3 +1,4 @@
+import { defaultMessage } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { PmElement, defineElement } from '../base';
@@ -92,9 +93,9 @@ export class PmVirtualList extends PmElement<PmVirtualListEvents> {
         style="inset-block-start: ${i * h}px; block-size: ${h}px"
         @click=${() => this.emit('pm-select', { item, index: i })}>${typeof out === 'string' ? (this.renderItem ? unsafeHTML(out) : out) : out}</div>`);
     }
-    return html`<div class="pm-vlist" part="base" role="list" tabindex="0" aria-label=${this.label ?? nothing} style=${this.height ? `--_height: ${this.height}` : nothing}
+    return html`<div class="pm-vlist" part="base" role=${n ? 'list' : 'status'} tabindex=${n ? '0' : nothing} aria-label=${this.label ?? nothing} style=${this.height ? `--_height: ${this.height}` : nothing}
       @scroll=${this.#onScroll} @keydown=${this.#onKey}>
-      ${n ? html`<div class="pm-vlist-space" style="block-size: ${n * h}px">${rows}</div>` : html`<div class="pm-vlist-empty">${this.emptyText}</div>`}
+      ${n ? html`<div class="pm-vlist-space" style="block-size: ${n * h}px">${rows}</div>` : html`<div class="pm-vlist-empty">${defaultMessage(this, 'empty-text', this.emptyText, 'Nothing to show')}</div>`}
     </div>`;
   }
 }

@@ -1,3 +1,4 @@
+import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import compareCss from '../styles/compare';
@@ -61,7 +62,7 @@ export class PmCompare extends PmElement<PmCompareEvents> {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 7-5 5 5 5M15 7l5 5-5 5" /></svg>
       </span></div>
       <input class="pm-compare-range" type="range" min="0" max="100" step=${this.step} .value=${String(value)}
-        aria-label=${this.label ?? 'Compare'} aria-valuetext=${`${Math.round(value)}% ${this.beforeLabel ?? 'before'}`}
+        aria-label=${this.label ?? translate(this, 'Compare')} aria-valuetext=${translate(this, '{value}% {label}', { value: Math.round(value), label: this.beforeLabel ?? translate(this, 'before') })}
         @input=${(e: Event) => this.#set(e, false)} @change=${(e: Event) => this.#set(e, true)} />
     </div>`;
   }

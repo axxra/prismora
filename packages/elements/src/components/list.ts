@@ -1,3 +1,4 @@
+import toneCss from '../styles/tone';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
 import listCss from '../styles/list';
@@ -68,7 +69,7 @@ export interface PmListItemEvents {
  */
 export class PmListItem extends PmElement<PmListItemEvents> {
   static override componentName = 'list-item';
-  static override styles = [...PmElement.styles, listCss, css`
+  static override styles = [...PmElement.styles, toneCss, listCss, css`
     :host { display: block; border-radius: var(--pm-radius-control); }
     .pm-list-item, .pm-list-swipe { border-radius: inherit; }
   `];

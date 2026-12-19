@@ -1,3 +1,4 @@
+import { msg as translate } from '../messages';
 import { enterSubmits } from '../enter-submit';
 import { html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
@@ -94,9 +95,9 @@ export class PmPhoneInput extends PmFormControl<PmPhoneInputEvents> {
     options: () => this.#options().map(([c, name]) => ({ value: c, label: name, lead: flag(c), hint: `+${DIAL[c]}`, keywords: `${c} +${DIAL[c]} ${DIAL[c]}` })),
     value: () => this.#iso(),
     choose: (c) => this.#setCountry(c),
-    label: () => this.countryLabel ?? 'Country',
+    label: () => this.countryLabel ?? translate(this, 'Country'),
     searchable: () => this.#list().length > 8,
-    empty: () => 'No country matches',
+    empty: () => translate(this, 'No country matches'),
   });
 
   constructor() {
@@ -191,8 +192,8 @@ export class PmPhoneInput extends PmFormControl<PmPhoneInputEvents> {
     if (!c) return;
     const count = digits(this.value).length;
     if (this.error) this.internals.setValidity({ customError: true }, this.error, c);
-    else if (!this.value && this.required) this.internals.setValidity({ valueMissing: true }, 'Enter a phone number.', c);
-    else if (this.value && (count < 8 || count > 15)) this.internals.setValidity({ typeMismatch: true }, 'Enter the full phone number.', c);
+    else if (!this.value && this.required) this.internals.setValidity({ valueMissing: true }, translate(this, 'Enter a phone number.'), c);
+    else if (this.value && (count < 8 || count > 15)) this.internals.setValidity({ typeMismatch: true }, translate(this, 'Enter the full phone number.'), c);
     else this.internals.setValidity({});
   }
 
@@ -204,7 +205,7 @@ export class PmPhoneInput extends PmFormControl<PmPhoneInputEvents> {
     const a = this.#picker.triggerAttrs();
     return this.field(html`<div class="pm-phone" data-size=${this.size ?? nothing}>
       <button type="button" class="pm-phone-country" part="country" role="combobox" aria-haspopup="listbox"
-        aria-label="${this.countryLabel ?? 'Country'}: ${name} +${DIAL[iso]}" aria-expanded=${a.expanded} aria-controls=${a.controls}
+        aria-label="${this.countryLabel ?? translate(this, 'Country')}: ${name} +${DIAL[iso]}" aria-expanded=${a.expanded} aria-controls=${a.controls}
         aria-activedescendant=${a.active ?? nothing} ?disabled=${this.off || list.length < 2} aria-readonly=${this.readonly ? 'true' : nothing}
         @click=${(e: Event) => { if (!off) this.#picker.toggle(e.currentTarget as HTMLElement); }}
         @keydown=${(e: KeyboardEvent) => { if (!off) this.#picker.onKey(e, e.currentTarget as HTMLElement); }}>

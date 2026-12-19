@@ -8,6 +8,7 @@ import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { brotliCompressSync } from 'node:zlib';
+import { sharedStyles } from '../../src/base';
 import foundation from '../../src/styles/foundation';
 import { PARAMS } from '../../src/theme/params';
 import { tunedDeclarations } from '../../src/tokens/index';
@@ -19,13 +20,14 @@ const br = (s: string) => brotliCompressSync(Buffer.from(s)).length;
 const budgets: Record<string, number> = recorded;
 
 describe('element stylesheets', () => {
-  test('the shared sheet every element carries stays small: layers, shadow reset, tone rules, the utilities its templates draw', () => {
+  test('the shared reset and the full set with tone rules and utilities stay small', () => {
     const shared = sheets.find((s) => s.name === 'foundation');
     expect(shared).toBeDefined();
     // sheets.json tracks generated modules. Also limit the CSS after expanding
     // the colour rules. The Vite fixtures measure the whole import with Lit.
     expect(br(shared?.text ?? '')).toBeLessThanOrEqual(1060);
-    expect(br(foundation.cssText)).toBeLessThanOrEqual(964);
+    expect(br(foundation.cssText)).toBeLessThanOrEqual(521);
+    expect(br(sharedStyles.cssText)).toBeLessThanOrEqual(964);
   });
 
   // The one exception, each with its reason: the controls inside a well (segments, tabs in pills, a menubar, a

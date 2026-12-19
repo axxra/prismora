@@ -1,3 +1,5 @@
+import { msg as translate } from '../messages';
+import toneCss from '../styles/tone';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { showFilled } from '../slot';
@@ -31,7 +33,7 @@ export interface PmFilterBarEvents {
  */
 export class PmFilterBar extends PmElement<PmFilterBarEvents> {
   static override componentName = 'filter-bar';
-  static override styles = [...PmElement.styles, inputCss, buttonCss, filterBarCss, css`:host { display: block; min-inline-size: 0; }`];
+  static override styles = [...PmElement.styles, toneCss, inputCss, buttonCss, filterBarCss, css`:host { display: block; min-inline-size: 0; }`];
   static override properties: PropertyDeclarations = {
     value: {}, placeholder: {}, label: {}, active: { type: Number }, debounce: { type: Number },
     clearLabel: { attribute: 'clear-label' }, disabled: { type: Boolean, reflect: true },
@@ -82,7 +84,7 @@ export class PmFilterBar extends PmElement<PmFilterBarEvents> {
   }
 
   override render() {
-    const label = this.label || 'Search';
+    const label = this.label || translate(this, 'Search');
     const filtered = !!this.value || this.active > 0;
     return html`<div class="pm-filter-bar" part="base" role="search" aria-label=${label}>
       <span class="pm-filter-field">
@@ -92,7 +94,7 @@ export class PmFilterBar extends PmElement<PmFilterBarEvents> {
       </span>
       <slot></slot>
       ${filtered ? html`<button type="button" class="pm-button pm-filter-clear" part="clear" data-variant="ghost" data-tone="neutral"
-        ?disabled=${this.disabled} @click=${() => this.clear()}>${this.clearLabel || 'Clear all'}</button>` : nothing}
+        ?disabled=${this.disabled} @click=${() => this.clear()}>${this.clearLabel || translate(this, 'Clear all')}</button>` : nothing}
       <div class="pm-filter-end" hidden><slot name="end" @slotchange=${showFilled}></slot></div>
     </div>`;
   }

@@ -1,3 +1,5 @@
+import { watchLanguage } from '../watch-ancestors';
+import { msg as translate } from '../messages';
 import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
 import { reducedMotion } from '../reduced-motion';
 import buttonCss from '../styles/button';
@@ -51,7 +53,9 @@ export class PmTour extends SafeHTMLElement<PmTourEvents> {
   get index(): number { return this.#index; }
   get active(): boolean { return this.#index >= 0; }
 
+  #unwatch?: VoidFunction;
   connectedCallback() {
+    this.#unwatch = watchLanguage(this, () => this.#labels());
     this.style.display = 'contents';
     this.#parse();
     // Invoker commands: <pm-button commandfor="tour" command="--start">
@@ -61,7 +65,7 @@ export class PmTour extends SafeHTMLElement<PmTourEvents> {
     const c = (e as Event & { command?: string | undefined }).command;
     if (c === '--start') this.start(); else if (c === '--skip') this.skip();
   };
-  disconnectedCallback() { this.#end(); }
+  disconnectedCallback() { this.#unwatch?.(); this.#end(); }
   attributeChangedCallback() { this.#parse(); }
   #parse() {
     const raw = this.getAttribute('steps');
@@ -93,7 +97,6 @@ export class PmTour extends SafeHTMLElement<PmTourEvents> {
     card.className = 'pm-tour-card';
     card.setAttribute('popover', 'manual');
     card.setAttribute('role', 'dialog');
-    card.setAttribute('aria-label', this.getAttribute('label') ?? 'Tour');
     card.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); this.skip(); } });
     card.addEventListener('click', (e) => {
       const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset['act'];
@@ -120,24 +123,36 @@ export class PmTour extends SafeHTMLElement<PmTourEvents> {
     if (!sel) return null;
     try { const el = document.querySelector(sel); return el && el.getClientRects().length ? el : null; } catch { return null; }
   }
+  #labels() {
+    const card = this.#card;
+    if (!card) return;
+    card.setAttribute('aria-label', this.getAttribute('label') ?? translate(this, 'Tour'));
+    const count = card.querySelector('.pm-tour-count');
+    if (count) count.textContent = translate(this, '{count} of {total}', { count: this.#index + 1, total: this.#steps.length });
+    for (const button of card.querySelectorAll<HTMLElement>('[data-act]')) {
+      const action = button.dataset['act'];
+      button.textContent = translate(this, action === 'skip' ? 'Skip' : action === 'back' ? 'Back' : this.#index === this.#steps.length - 1 ? 'Done' : 'Next');
+    }
+  }
   #show(index: number) {
     const card = this.#card!;
     const step = this.#steps[index]!;
     this.#index = index;
     const last = index === this.#steps.length - 1;
     const el = (tag: string, cls: string, text: string) => { const n = document.createElement(tag); n.className = cls; n.textContent = text; return n; };
-    const button = (act: string, text: string, variant: string) => { const b = el('button', 'pm-button', text) as HTMLButtonElement; b.type = 'button'; b.dataset['act'] = act; b.dataset['size'] = 'sm'; b.dataset['variant'] = variant; if (variant !== 'solid') b.dataset['tone'] = 'neutral'; return b; };
+    const button = (act: string, variant: string) => { const b = el('button', 'pm-button', '') as HTMLButtonElement; b.type = 'button'; b.dataset['act'] = act; b.dataset['size'] = 'sm'; b.dataset['variant'] = variant; if (variant !== 'solid') b.dataset['tone'] = 'neutral'; return b; };
     const foot = el('div', 'pm-tour-foot', '');
-    foot.append(el('span', 'pm-tour-count', `${index + 1} of ${this.#steps.length}`));
-    if (!last) foot.append(button('skip', 'Skip', 'ghost'));
-    if (index > 0) foot.append(button('back', 'Back', 'outline'));
-    const primary = button('next', last ? 'Done' : 'Next', 'solid');
+    foot.append(el('span', 'pm-tour-count', ''));
+    if (!last) foot.append(button('skip', 'ghost'));
+    if (index > 0) foot.append(button('back', 'outline'));
+    const primary = button('next', 'solid');
     foot.append(primary);
     const title = el('h2', 'pm-tour-title', step.title);
     title.id = 'pm-tour-title';
     card.setAttribute('aria-labelledby', 'pm-tour-title');
     card.replaceChildren(title, ...(step.text ? [el('p', 'pm-tour-text', step.text)] : []), foot, el('span', 'pm-visually-hidden', ''));
     (card.lastElementChild as HTMLElement).setAttribute('aria-live', 'polite');
+    this.#labels();
     this.#target()?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: reducedMotion(this) ? 'auto' : 'smooth' });
     try { if (!card.matches(':popover-open')) card.showPopover(); } catch { /* not connected */ }
     this.#place();

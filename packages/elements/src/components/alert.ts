@@ -1,3 +1,4 @@
+import { defaultMessage } from '../messages';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { PmElement, defineElement } from '../base';
@@ -47,7 +48,7 @@ export class PmAlert extends PmElement<PmAlertEvents> {
       <div class="pm-alert-actions">
         <slot name="actions"></slot>
         ${this.dismissible
-          ? html`<button class="pm-button" data-variant="ghost" data-size="xs" data-icon aria-label=${this.dismissLabel} @click=${this.#dismiss}>✕</button>`
+          ? html`<button class="pm-button" data-variant="ghost" data-size="xs" data-icon aria-label=${defaultMessage(this, 'dismiss-label', this.dismissLabel, 'Dismiss')} @click=${this.#dismiss}>✕</button>`
           : nothing}
       </div>
     </div>`;

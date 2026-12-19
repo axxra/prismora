@@ -1,3 +1,5 @@
+import toneCss from '../styles/tone';
+import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement, nextId } from '../base';
 import buttonCss from '../styles/button';
@@ -12,8 +14,8 @@ export const WIZARD_STRINGS = {
   finish: 'Finish',
   progress: 'Step {n} of {total}',
   steps: 'Progress',
-};
-export type WizardStrings = typeof WIZARD_STRINGS;
+} as const;
+export type WizardStrings = Record<keyof typeof WIZARD_STRINGS, string>;
 
 export interface PmWizardEvents {
   'pm-change': { index: number; previous: number };
@@ -54,7 +56,7 @@ const isField = (el: Element): el is Field => {
  */
 export class PmWizard extends PmElement<PmWizardEvents> {
   static override componentName = 'wizard';
-  static override styles = [...PmElement.styles, buttonCss, wizardCss, css`:host { display: block; min-inline-size: 0; }`];
+  static override styles = [...PmElement.styles, toneCss, buttonCss, wizardCss, css`:host { display: block; min-inline-size: 0; }`];
   static override properties: PropertyDeclarations = {
     current: { type: Number, reflect: true }, label: {}, strings: { attribute: false },
     _steps: { state: true }, _invalid: { state: true },
@@ -84,7 +86,7 @@ export class PmWizard extends PmElement<PmWizardEvents> {
   }
 
   #t(key: keyof WizardStrings, vars: Record<string, unknown> = {}) {
-    return (this.strings?.[key] ?? WIZARD_STRINGS[key]).replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+    return (this.strings?.[key] ?? translate(this, WIZARD_STRINGS[key])).replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
   }
 
   get #index() { return Math.min(Math.max(0, Math.floor(Number(this.current) || 0)), Math.max(0, this._steps.length - 1)); }

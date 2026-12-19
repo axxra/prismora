@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
 import calendarCss from '../styles/calendar';
+import { msg } from '../messages';
 import { elementLocale } from '../locale';
 
 /* Plain calendar dates ("YYYY-MM-DD") as UTC-midnight Dates: no timezone drift. */
@@ -259,10 +260,10 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
       return html`<div class="pm-calendar" part="base" data-view=${this.view}>
         <div class="pm-calendar-head">
           <button type="button" class="pm-calendar-title" id=${id} aria-live="polite" ?disabled=${years}
-            aria-label=${years ? title : `${title}, choose year`} @click=${() => this.#setView('years')}>${title}${years ? nothing : chevron}</button>
+            aria-label=${years ? title : msg(this, '{title}, choose year', { title })} @click=${() => this.#setView('years')}>${title}${years ? nothing : chevron}</button>
           <span class="nav">
-            <button type="button" aria-label=${years ? 'Previous years' : 'Previous year'} ?disabled=${prevDis} @click=${() => { this._focus = this.#clamp(toISODate(addMonths(focus, -step))); }}>${ARROW(false)}</button>
-            <button type="button" aria-label=${years ? 'Next years' : 'Next year'} ?disabled=${nextDis} @click=${() => { this._focus = this.#clamp(toISODate(addMonths(focus, step))); }}>${ARROW(true)}</button>
+            <button type="button" aria-label=${msg(this, years ? 'Previous years' : 'Previous year')} ?disabled=${prevDis} @click=${() => { this._focus = this.#clamp(toISODate(addMonths(focus, -step))); }}>${ARROW(false)}</button>
+            <button type="button" aria-label=${msg(this, years ? 'Next years' : 'Next year')} ?disabled=${nextDis} @click=${() => { this._focus = this.#clamp(toISODate(addMonths(focus, step))); }}>${ARROW(true)}</button>
           </span>
         </div>
         <div class="pm-calendar-picker" role="grid" aria-labelledby=${id} @keydown=${this.#onPickerKey}>
@@ -288,11 +289,11 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
     const nextMonthStart = toISODate(addMonths(lastFirst, 1));
     return html`<div class="pm-calendar" part="base" data-view="days">
       <div class="pm-calendar-head">
-        <button type="button" class="pm-calendar-title" id=${id} aria-live="polite" aria-label=${`${title}, choose month and year`}
+        <button type="button" class="pm-calendar-title" id=${id} aria-live="polite" aria-label=${msg(this, '{title}, choose month and year', { title })}
           @click=${() => this.#setView('months')}>${title}${chevron}</button>
         <span class="nav">
-          <button type="button" aria-label=${this.prevLabel ?? 'Previous month'} ?disabled=${!!this.min && prevMonthEnd < this.min} @click=${() => this.#shift(-1)}>${ARROW(false)}</button>
-          <button type="button" aria-label=${this.nextLabel ?? 'Next month'} ?disabled=${!!this.max && nextMonthStart > this.max} @click=${() => this.#shift(1)}>${ARROW(true)}</button>
+          <button type="button" aria-label=${this.prevLabel ?? msg(this, 'Previous month')} ?disabled=${!!this.min && prevMonthEnd < this.min} @click=${() => this.#shift(-1)}>${ARROW(false)}</button>
+          <button type="button" aria-label=${this.nextLabel ?? msg(this, 'Next month')} ?disabled=${!!this.max && nextMonthStart > this.max} @click=${() => this.#shift(1)}>${ARROW(true)}</button>
         </span>
       </div>
       <div class="months">${firsts.map((first, i) => html`<div class="month">

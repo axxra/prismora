@@ -64,6 +64,22 @@ test('fyrqo example registers feature controls only on their pages and the dialo
           expect(await page.evaluate(() => !!customElements.get('pm-switch'))).toBe(false);
         } else {
           await page.waitForSelector('pm-switch:defined');
+          const badge = page.locator('.pm-badge');
+          await badge.waitFor();
+          // A flex parent blockifies inline-flex. Both layouts must keep the badge recipe.
+          expect(await badge.evaluate(el => {
+            const style = getComputedStyle(el);
+            return style.display.endsWith('flex') && parseFloat(style.paddingInlineStart) > 0;
+          })).toBe(true);
+          expect(await page.evaluate(() => !!customElements.get('pm-badge'))).toBe(false);
+          await page.locator('pm-switch input').click();
+          await page.waitForFunction(() => document.querySelector('#state')?.textContent?.includes('notifications on'));
+          // Committing a name also sends pm-change. Only the switch controls the notification choice.
+          const input = page.locator('pm-input input');
+          await input.fill('Sam');
+          await input.blur();
+          await page.waitForFunction(() => document.querySelector('#state')?.textContent?.includes('Hello Sam'));
+          expect(await page.locator('#state').textContent()).toContain('notifications on');
           await page.getByRole('link', { name: 'Help' }).click();
           await page.waitForURL('**/help');
           expect(await page.evaluate(() => !!customElements.get('pm-switch'))).toBe(true);

@@ -4,6 +4,7 @@ export default function AccessibilityPage() {
   return (
     <><h1>Accessibility</h1>
 <p class="pm-lead">Accessibility is built into the tokens and the components, not bolted on.</p>
+<p>See <a href="/docs/localization#controls">language, direction and keyboard support by component</a> for guidance on translated controls.</p>
 <h2 id="colour-contrast">Colour &amp; contrast</h2>
 <ul><li>Text pairs meet WCAG 2.x{' '}<strong>4.5:1</strong>{' '}(body text targets 7:1). Component boundaries and focus rings meet{' '}<strong>3:1</strong>. This is enforced by unit tests across 12 seed colours × light/dark × normal/more contrast.</li>
 <li>Text on solid fills automatically switches between white and a dark tint. If neither passes, the fill itself is adjusted.</li>

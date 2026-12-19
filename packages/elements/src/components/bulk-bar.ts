@@ -1,3 +1,5 @@
+import { msg as translate } from '../messages';
+import toneCss from '../styles/tone';
 import { css, html, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement, nextId } from '../base';
 import { elementLocale } from '../locale';
@@ -26,7 +28,7 @@ export interface PmBulkBarEvents {
  */
 export class PmBulkBar extends PmElement<PmBulkBarEvents> {
   static override componentName = 'bulk-bar';
-  static override styles = [...PmElement.styles, buttonCss, bulkBarCss, css`
+  static override styles = [...PmElement.styles, toneCss, buttonCss, bulkBarCss, css`
     :host { display: block; }
     :host([sticky]) { position: sticky; inset-block-end: var(--pm-space-4); z-index: 2; }
   `];
@@ -60,7 +62,7 @@ export class PmBulkBar extends PmElement<PmBulkBarEvents> {
     const n = Number.isFinite(this.count) ? Math.max(0, Math.floor(this.count)) : 0;
     let shown = String(n);
     try { shown = new Intl.NumberFormat(elementLocale(this)).format(n); } catch { /* a locale Intl cannot read: digits */ }
-    return (this.label || '{count} selected').replace(/\{count\}/g, shown);
+    return (this.label || translate(this, '{count} selected')).replace(/\{count\}/g, shown);
   }
 
   protected override updated() {
@@ -76,7 +78,7 @@ export class PmBulkBar extends PmElement<PmBulkBarEvents> {
       <span class="pm-bulk-count" part="count" id=${`${this.#id}-n`}>${this.#text}</span>
       <div class="pm-bulk-actions"><slot></slot></div>
       <button type="button" class="pm-button" part="clear" data-icon data-variant="ghost" data-tone="neutral" data-size="sm"
-        aria-label=${this.clearLabel || 'Clear selection'} title=${this.clearLabel || 'Clear selection'} @click=${() => this.clear()}>
+        aria-label=${this.clearLabel || translate(this, 'Clear selection')} title=${this.clearLabel || translate(this, 'Clear selection')} @click=${() => this.clear()}>
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
       </button>
     </div>

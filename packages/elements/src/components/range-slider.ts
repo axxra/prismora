@@ -1,3 +1,4 @@
+import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { live } from 'lit/directives/live.js';
 import { defineElement, nextId } from '../base';
@@ -106,7 +107,7 @@ export class PmRangeSlider extends PmFieldElement<PmRangeSliderEvents> {
     const labelId = `${this.#id}-l`;
     const thumb = (which: 0 | 1) => html`<input type="range" class="pm-range-input" part=${which ? 'thumb-high' : 'thumb-low'} min=${this.min} max=${this.max} step=${this.step}
       .value=${live(String(which ? hi : lo))} ?disabled=${this.off}
-      aria-label=${`${which ? 'Maximum' : 'Minimum'}${this.label ? ` ${this.label.toLowerCase()}` : ''}`} aria-valuetext=${fmt(which ? hi : lo)}
+      aria-label=${this.label ? translate(this, which ? 'Maximum {label}' : 'Minimum {label}', { label: this.label.toLowerCase() }) : translate(this, which ? 'Maximum' : 'Minimum')} aria-valuetext=${fmt(which ? hi : lo)}
       aria-describedby=${this.field.describedBy ?? nothing} aria-readonly=${this.readonly ? 'true' : nothing} aria-invalid=${this.field.invalid ? 'true' : nothing}
       style=${which === 0 && lo > this.max - span * 0.02 ? 'z-index: 3' : ''}
       @input=${(e: Event) => this.#on(which, e, false)} @change=${(e: Event) => this.#on(which, e, true)} />`;

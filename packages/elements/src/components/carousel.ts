@@ -1,3 +1,4 @@
+import { defaultMessage, msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { reducedMotion, watchMotion } from '../reduced-motion';
@@ -143,21 +144,21 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
     const canNext = this.loop || this._index < pages - 1;
     // Only what the element was given: a value the page's stylesheet sets otherwise still applies.
     const style = `${this.perView ? `--pm-carousel-per-view: ${this.perView};` : ''}${this.gap ? ` --pm-carousel-gap: ${this.gap};` : ''}`;
-    return html`<section class="pm-carousel" part="base" aria-roledescription="carousel" aria-label=${this.label} style=${style}
+    return html`<section class="pm-carousel" part="base" aria-roledescription=${translate(this, 'carousel')} aria-label=${defaultMessage(this, 'label', this.label, 'Carousel')} style=${style}
         @focusin=${this.#onFocusIn} @keydown=${this.#onKey}>
       ${this.hideControls ? nothing : html`
-        <button type="button" class="pm-carousel-nav" data-dir="prev" part="prev" aria-label=${this.prevLabel ?? 'Previous slide'} ?disabled=${!canPrev} @click=${() => this.prev()}>${chevron()}</button>
-        <button type="button" class="pm-carousel-nav" data-dir="next" part="next" aria-label=${this.nextLabel ?? 'Next slide'} ?disabled=${!canNext} @click=${() => this.next()}>${chevron(true)}</button>`}
+        <button type="button" class="pm-carousel-nav" data-dir="prev" part="prev" aria-label=${this.prevLabel ?? translate(this, 'Previous slide')} ?disabled=${!canPrev} @click=${() => this.prev()}>${chevron()}</button>
+        <button type="button" class="pm-carousel-nav" data-dir="next" part="next" aria-label=${this.nextLabel ?? translate(this, 'Next slide')} ?disabled=${!canNext} @click=${() => this.next()}>${chevron(true)}</button>`}
       <div class="pm-carousel-track" part="track" tabindex="0" aria-live=${this.#auto && !this.paused ? 'off' : 'polite'} @scrollend=${this.#onScroll} @scroll=${this.#onScrollThrottled}>
         <slot @slotchange=${this.#setup}></slot>
       </div>
       ${(this.hideDots || pages < 2) && !this.#auto ? nothing : html`<div class="pm-carousel-bar" part="bar">
         <!-- Below the slides, not over them: never under an arrow, and never covering what a slide shows. -->
         ${this.#auto ? html`<button type="button" class="pm-carousel-pause" part="pause"
-          aria-label=${this.paused ? (this.playLabel ?? 'Play slides') : (this.pauseLabel ?? 'Pause slides')}
+          aria-label=${this.paused ? (this.playLabel ?? translate(this, 'Play slides')) : (this.pauseLabel ?? translate(this, 'Pause slides'))}
           @click=${() => (this.paused ? this.play() : this.stop())}>${icon(this.paused ? PLAY : PAUSE)}</button>` : nothing}
-        ${this.hideDots || pages < 2 ? nothing : html`<div class="pm-carousel-dots" part="dots" role="group" aria-label="Choose slide">
-          ${Array.from({ length: pages }, (_, i) => html`<button type="button" class="pm-carousel-dot" aria-label=${`Slide ${i + 1} of ${pages}`}
+        ${this.hideDots || pages < 2 ? nothing : html`<div class="pm-carousel-dots" part="dots" role="group" aria-label=${translate(this, 'Choose slide')}>
+          ${Array.from({ length: pages }, (_, i) => html`<button type="button" class="pm-carousel-dot" aria-label=${translate(this, 'Slide {n} of {total}', { n: i + 1, total: pages })}
             aria-current=${i === this._index ? 'true' : 'false'} @click=${() => this.goTo(i)}></button>`)}
         </div>`}
       </div>`}

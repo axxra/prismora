@@ -1,3 +1,5 @@
+import { type MessageKey, msg as translate } from '../messages';
+import { watchLanguage } from '../watch-ancestors';
 import { svg } from '../block-editor/icons';
 import { nextId, SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
 import editorCss from '../styles/editor';
@@ -42,7 +44,7 @@ export function sanitizeRichText(input: string): string {
   return box.innerHTML;
 }
 
-type Tool = { id: string; label: string; icon: string; command: string; value?: string | undefined; state?: string; block?: string | undefined };
+type Tool = { id: string; label: MessageKey; icon: string; command: string; value?: string | undefined; state?: string; block?: string | undefined };
 const TOOLS: Record<string, Tool> = {
   bold: { id: 'bold', label: 'Bold', icon: 'bold', command: 'bold', state: 'bold' },
   italic: { id: 'italic', label: 'Italic', icon: 'italic', command: 'italic', state: 'italic' },
@@ -130,8 +132,11 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
   reportValidity() { this.#touched = true; this.#validate(); return this.#internals?.reportValidity() ?? true; }
   override focus(options?: FocusOptions) { this.#area?.focus(options); }
 
+  #unwatch?: VoidFunction;
   connectedCallback() {
-    if (this.#built) return;
+    this.#unwatch = watchLanguage(this, () => this.#localize());
+    document.addEventListener('selectionchange', this.#onSelection);
+    if (this.#built) { this.#localize(); return; }
     this.#built = true;
     this.classList.add('pm-editor');
     this.#initial = this.getAttribute('value') ?? this.innerHTML;
@@ -146,11 +151,9 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
     this.#box = el('div', 'pm-editor-box');
     this.#bar = el('div', 'pm-editor-toolbar', { role: 'toolbar', 'aria-controls': `${this.#id}-a` });
     this.#linkRow = el('div', 'pm-editor-link', { hidden: '' });
-    const url = el('input', 'pm-input', { type: 'url', 'data-size': 'sm', placeholder: 'https://', 'aria-label': 'Link address' });
+    const url = el('input', 'pm-input', { type: 'url', 'data-size': 'sm', placeholder: 'https://' });
     const apply = el('button', 'pm-button', { type: 'button', 'data-size': 'sm' });
-    apply.textContent = 'Apply';
     const remove = el('button', 'pm-button', { type: 'button', 'data-size': 'sm', 'data-variant': 'ghost', 'data-tone': 'neutral' });
-    remove.textContent = 'Remove link';
     this.#linkRow.append(url, apply, remove);
     this.#area = el('div', 'pm-editor-area', { id: `${this.#id}-a`, role: 'textbox', 'aria-multiline': 'true', 'aria-labelledby': `${this.#id}-l`, contenteditable: 'true', spellcheck: 'true' });
     this.#hint = el('span', 'pm-hint', { id: `${this.#id}-h` });
@@ -179,7 +182,6 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
     this.#area.addEventListener('paste', this.#onPaste);
     this.#area.addEventListener('keydown', this.#onKey);
     this.addEventListener('invalid', () => { this.#touched = true; this.#validate(); });
-    document.addEventListener('selectionchange', this.#onSelection);
     apply.addEventListener('click', () => this.#applyLink(url.value));
     remove.addEventListener('click', () => this.#applyLink(''));
     url.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); this.#applyLink(url.value); } else if (e.key === 'Escape') { e.preventDefault(); this.#closeLink(); } });
@@ -187,7 +189,7 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
     this.#lastChange = this.value;
     this.#sync();
   }
-  disconnectedCallback() { document.removeEventListener('selectionchange', this.#onSelection); }
+  disconnectedCallback() { this.#unwatch?.(); document.removeEventListener('selectionchange', this.#onSelection); }
   attributeChangedCallback(name: string, _old: string | null, value: string | null) {
     if (!this.#built) return;
     if (name === 'value') { this.#area!.innerHTML = sanitizeRichText(value ?? ''); this.#sync(); return; }
@@ -203,11 +205,23 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
   #isEmpty() { return !this.text && !this.#area?.querySelector('li, pre, blockquote'); }
   #notify(name: keyof PmEditorEvents) { this.dispatchEvent(new CustomEvent<PmEditorEvents[typeof name]>(name, { detail: { value: this.value, text: this.text }, bubbles: true, composed: true })); }
 
+  #localize() {
+    const label = this.getAttribute('label') ?? translate(this, 'Text');
+    if (this.#label) this.#label.textContent = label;
+    this.#bar?.setAttribute('aria-label', translate(this, '{label}: formatting', { label }));
+    this.#bar?.querySelectorAll<HTMLButtonElement>('[data-tool]').forEach((button) => {
+      const tool = TOOLS[button.dataset['tool'] ?? ''];
+      if (!tool) return;
+      button.title = translate(this, tool.label);
+      button.setAttribute('aria-label', button.title);
+    });
+    this.#linkRow?.querySelector('input')?.setAttribute('aria-label', translate(this, 'Link address'));
+    this.#linkRow?.querySelectorAll('button').forEach((button, i) => { button.textContent = translate(this, i ? 'Remove link' : 'Apply'); });
+    this.#validate();
+  }
   #render() {
     // A form may tell the editor it is disabled before the editor is in the page (Firefox does): nothing to draw yet.
     if (!this.#label) return;
-    const label = this.getAttribute('label') ?? 'Text';
-    this.#label!.textContent = label;
     this.#label!.toggleAttribute('data-required', this.hasAttribute('required'));
     const locked = this.#locked;
     this.#area!.setAttribute('contenteditable', locked ? 'false' : 'true');
@@ -216,7 +230,6 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
     if (this.hasAttribute('required')) this.#area!.setAttribute('aria-required', 'true'); else this.#area!.removeAttribute('aria-required');
     if (this.hasAttribute('readonly')) this.#area!.setAttribute('aria-readonly', 'true'); else this.#area!.removeAttribute('aria-readonly');
     this.#box!.toggleAttribute('data-disabled', this.#off);
-    this.#bar!.setAttribute('aria-label', `${label}: formatting`);
     const hint = this.getAttribute('hint');
     this.#hint!.textContent = hint ?? '';
     this.#hint!.hidden = !hint;
@@ -229,10 +242,9 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
       const tool = TOOLS[id];
       if (!tool) continue;
       const b = document.createElement('button');
-      b.type = 'button'; b.dataset['tool'] = id; b.title = tool.label;
+      b.type = 'button'; b.dataset['tool'] = id;
       // The icon is decorative: the button's name is its label.
       b.innerHTML = svg(tool.icon);
-      b.setAttribute('aria-label', tool.label);
       if (tool.state || tool.block || id === 'link') b.setAttribute('aria-pressed', 'false');
       b.disabled = locked;
       b.tabIndex = first ? 0 : -1;
@@ -241,6 +253,7 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
     }
     this.#bar!.replaceChildren(...nodes);
     this.#bar!.hidden = !nodes.length;
+    this.#localize();
     this.#states();
   }
   /** After every change: placeholder, form value, validity. */
@@ -255,7 +268,7 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
     if (!this.#error) return;
     const custom = this.getAttribute('error');
     const max = Number(this.getAttribute('maxlength')) || 0;
-    const problem = custom || (this.hasAttribute('required') && this.#isEmpty() && !this.disabled ? 'Please fill in this field.' : max && this.text.length > max ? `Please shorten this text to ${max} characters or fewer (now ${this.text.length}).` : '');
+    const problem = custom || (this.hasAttribute('required') && this.#isEmpty() && !this.disabled ? translate(this, 'Please fill in this field.') : max && this.text.length > max ? `Please shorten this text to ${max} characters or fewer (now ${this.text.length}).` : '');
     if (!this.#internals) return;
     if (problem) this.#internals.setValidity(custom ? { customError: true } : this.#isEmpty() ? { valueMissing: true } : { tooLong: true }, problem, this.#area);
     else this.#internals.setValidity({});

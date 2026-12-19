@@ -17,6 +17,7 @@ export const DOC_NAV = [
   { group: 'Guides', items: [
     { href: '/docs/mobile', label: 'Mobile' },
     { href: '/docs/accessibility', label: 'Accessibility' },
+    { href: '/docs/localization', label: 'Component languages' },
     { href: '/docs/ssr', label: 'Server rendering' },
     { href: '/docs/cdn', label: 'CDN & script tags' },
     { href: '/docs/browser-support', label: 'Browser support' },

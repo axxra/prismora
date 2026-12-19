@@ -24,9 +24,15 @@ const npm = await Bun.build({
   external: ['lit', 'lit/*', '@lit/*', '@prismora/*'],
   splitting: true,
 });
+// In the all-elements bundle, put shadow CSS together so repeated declarations fall within
+// a compressor's window. These modules have no side effects, and unused sheets are still shaken
+// out. This order never changes the order in which each component adopts its sheets.
+const browserEntry = join(root, 'src/standalone-entry.ts');
+const sheets = readdirSync(join(root, 'src/styles')).filter((name) => name.endsWith('.ts')).sort();
 const standalone = await Bun.build({
   ...shared,
-  entrypoints: [join(root, 'src/standalone.ts')],
+  entrypoints: [browserEntry],
+  files: { [browserEntry]: [...sheets.map((name) => `import './styles/${name}';`), "import './standalone';"].join('\n') },
   outdir: join(root, 'dist'),
   naming: 'prismora.standalone.js',
   // Every element is in this bundle already: the table that loads an AI answer's elements on demand would only

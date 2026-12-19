@@ -502,7 +502,7 @@
     --pm-elevation-4: calc(var(--pm-shadow-x)*4px) calc(var(--pm-shadow-y)*4px) calc(var(--pm-shadow-blur)*8px) var(--pm-shadow-color-soft), calc(var(--pm-shadow-x)*16px) calc(var(--pm-shadow-y)*16px) calc(var(--pm-shadow-blur)*32px) calc(var(--pm-shadow-depth, 1)*-8px) var(--pm-shadow-color), calc(var(--pm-shadow-x)*8px) calc(var(--pm-shadow-y)*8px) calc(var(--pm-shadow-blur)*16px) var(--pm-shadow-color-soft);
     --pm-elevation-5: calc(var(--pm-shadow-x)*8px) calc(var(--pm-shadow-y)*8px) calc(var(--pm-shadow-blur)*16px) var(--pm-shadow-color-soft), calc(var(--pm-shadow-x)*32px) calc(var(--pm-shadow-y)*32px) calc(var(--pm-shadow-blur)*64px) calc(var(--pm-shadow-depth, 1)*-12px) var(--pm-shadow-color-strong), calc(var(--pm-shadow-x)*16px) calc(var(--pm-shadow-y)*16px) calc(var(--pm-shadow-blur)*32px) var(--pm-shadow-color-soft);
   }
-  :root[data-surface="flat"], [data-surface="flat"], [data-surface="flat"] [data-theme]:not([data-surface]) {
+  :root[data-surface="flat"], [data-surface="flat"], [data-surface="flat"] :where([data-theme]:not([data-surface])) {
     --pm-surface: flat;
     --pm-sf-page: var(--pm-color-bg-canvas);
     --pm-sf-page-image: none;
@@ -552,7 +552,7 @@
     --pm-sf-soft-mix: 100%;
     --pm-sf-soft-line: 0%;
   }
-  :root[data-surface="outline"], [data-surface="outline"], [data-surface="outline"] [data-theme]:not([data-surface]) {
+  :root[data-surface="outline"], [data-surface="outline"], [data-surface="outline"] :where([data-theme]:not([data-surface])) {
     --pm-surface: outline;
     --pm-sf-page: var(--pm-color-bg-canvas);
     --pm-sf-page-image: none;
@@ -602,7 +602,7 @@
     --pm-sf-soft-mix: 100%;
     --pm-sf-soft-line: 100%;
   }
-  :root[data-surface="gradient"], [data-surface="gradient"], [data-surface="gradient"] [data-theme]:not([data-surface]) {
+  :root[data-surface="gradient"], [data-surface="gradient"], [data-surface="gradient"] :where([data-theme]:not([data-surface])) {
     --pm-surface: gradient;
     --pm-sf-page: var(--pm-color-bg-canvas);
     --pm-sf-page-image: none;
@@ -652,7 +652,7 @@
     --pm-sf-soft-mix: 100%;
     --pm-sf-soft-line: 0%;
   }
-  :root[data-surface="glass"], [data-surface="glass"], [data-surface="glass"] [data-theme]:not([data-surface]) {
+  :root[data-surface="glass"], [data-surface="glass"], [data-surface="glass"] :where([data-theme]:not([data-surface])) {
     --pm-surface: glass;
     --pm-color-fg-muted: light-dark(color-mix(in oklab, var(--pm-color-fg) 78%, var(--pm-color-bg-canvas)), color-mix(in oklab, var(--pm-color-fg) 88%, var(--pm-color-bg-canvas)));
     --pm-sf-page: var(--pm-color-bg-canvas);
@@ -703,7 +703,7 @@
     --pm-sf-soft-mix: calc(var(--pm-glass-opacity, 58%) + 14%);
     --pm-sf-soft-line: 0%;
   }
-  :root[data-surface="neumorphic"], [data-surface="neumorphic"], [data-surface="neumorphic"] [data-theme]:not([data-surface]) {
+  :root[data-surface="neumorphic"], [data-surface="neumorphic"], [data-surface="neumorphic"] :where([data-theme]:not([data-surface])) {
     --pm-surface: neumorphic;
     --pm-neu-x: calc((0 - sin(var(--pm-light-angle, 315deg))) * var(--pm-shadow-depth, 1));
     --pm-neu-y: calc(cos(var(--pm-light-angle, 315deg)) * var(--pm-shadow-depth, 1));

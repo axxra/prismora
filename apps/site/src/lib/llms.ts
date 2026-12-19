@@ -34,6 +34,8 @@ export const RULES = `## Rules for agents
   (${styleKeys}) or as CSS on the root or on any
   element with data-surface: ${styleTokens}.
   --pm-light-angle: 0deg is light from above; depth, softness, strength and the like are 1 as designed. Use --pm-elevation-1…5 for your own shadows so they follow the same light. Full list: ${SITE}/docs/surfaces#controls
+- Translate built-in labels with \`provideMessages(document, { fr })\`. Import \`provideMessages\` from \`@prismora/elements/utils/locale\` and the optional pack from \`@prismora/elements/utils/fr\` or \`@prismora/elements/utils/ar\`. Keep lang and dir current on the page or nearest scope. See ${SITE}/docs/localization for a plain HTML example, typed catalogs and the keyboard matrix.
+- Only extract attributes marked translatable for the matching tag in @prismora/elements/custom-elements.json. Preserve field names, IDs, submitted values and URLs.
 - Every form control needs label="…". Icon-only buttons need label="…".
 - For the default theme, import '@prismora/elements/css/foundation.css' (tokens, theme, base). Then import only the elements you use:
   import '@prismora/elements/button'; import '@prismora/elements/combobox' (each registers its tag and brings its own CSS).
@@ -88,7 +90,7 @@ function componentBlock(c: ApiComponent): string {
   const own = c.attributes.filter((a) => !a.context);
   const attrs = own.map((a) => {
     const t = a.type === 'enum' ? a.values!.join(' | ') : a.type === 'json' ? `${a.tsType ?? 'object'} (property or JSON)` : a.type;
-    return `  - ${a.name}${a.property !== a.name ? ` (prop ${a.property})` : ''}: ${t}${a.default ? ` = ${a.default}` : ''}${a.description ? ` — ${a.description}` : ''}`;
+    return `  - ${a.name}${a.property !== a.name ? ` (prop ${a.property})` : ''}: ${t}${a.translatable ? ' (translatable)' : ''}${a.default ? ` = ${a.default}` : ''}${a.description ? ` — ${a.description}` : ''}`;
   });
   const lines = [`### <${c.tag}> (${pascalName(c.tag)})${entry?.childOf ? ` — child of <${entry.childOf}>` : ''}`, c.description];
   if (c.formAssociated) lines.push('Form-associated: participates in <form> submit/reset/validation.');

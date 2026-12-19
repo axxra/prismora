@@ -9,6 +9,13 @@ import { type Browser, type Page } from 'playwright-core';
 import type { PmDataTable } from '@prismora/elements/data-table';
 import { arrived, clipboardText, copyText, eventually, launch, serve, until, updated } from './serve';
 
+declare const axe: typeof import('axe-core');
+
+async function loadAxe() {
+  if (await page.evaluate(() => typeof axe !== 'undefined')) return;
+  await page.addScriptTag({ content: readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8') });
+}
+
 setDefaultTimeout(20_000);
 let browser: Browser;
 let server: ReturnType<typeof serve>;
@@ -835,7 +842,16 @@ describe('components', () => {
     const cells = () => page.locator('#bt tbody tr td:first-child').allTextContents();
     await page.locator('#bt .pm-sort', { hasText: 'Price' }).click();
     expect(await cells()).toEqual(['Starter', 'Team', 'Business']);
-    expect(await page.locator('#bt tbody tr').first().locator('td').nth(1).textContent()).toBe('$0.00');
+    const table = page.locator('#bt');
+    const price = table.locator('tbody tr').first().locator('td').nth(1);
+    // The fixture is en-GB. A dollar amount there must identify the currency's country.
+    expect(await price.textContent()).toBe('US$0.00');
+    await table.evaluate((el) => el.setAttribute('locale', 'en-US'));
+    await updated(table);
+    expect(await price.textContent()).toBe('$0.00');
+    await table.evaluate((el) => el.removeAttribute('locale'));
+    await updated(table);
+    expect(await price.textContent()).toBe('US$0.00');
   });
 
   test('data table: unpinning keeps the checkbox column full width and opaque', async () => {
@@ -2637,12 +2653,17 @@ describe('components', () => {
     await page.locator('#mask input').press('Backspace');
     await page.locator('#mask input').press('Backspace');
     expect(await prop('mask', 'value')).toBe('(555) 010');
-    const strength = () => page.evaluate(() => document.getElementById('pwd')!.shadowRoot!.querySelector('[part="strength"] [aria-live]')!.textContent!.trim());
-    await page.locator('#pwd input').fill('abc');
-    expect(await strength()).toBe('Password strength: Too short');
-    await page.locator('#pwd input').fill('correct-Horse-battery-9');
-    expect(await strength()).toBe('Password strength: Strong');
+    const strength = page.locator('#pwd [part="strength"] [aria-live="polite"]');
+    const checkStrength = async (value: string, label: string) => {
+      await page.locator('#pwd input').fill(value);
+      // The announcement is a complete, translatable sentence. Only the rating is visible.
+      expect(await strength.locator('.pm-visually-hidden').textContent()).toBe(`Password strength: ${label}`);
+      expect(await strength.locator('[aria-hidden="true"]').innerText()).toBe(label);
+    };
+    await checkStrength('abc', 'Too short');
+    await checkStrength('correct-Horse-battery-9', 'Strong');
     await page.locator('#pwd input').fill('');
+    expect(await strength.textContent()).toBe('');
   });
 
   test('theme switch sets and saves the mode; toggle flips light and dark; top drawer opens from the top', async () => {
@@ -3043,8 +3064,13 @@ describe('components', () => {
   });
 
   test('virtual list: renders only the rows in view, keeps positions for screen readers, fires pm-end', async () => {
+    const box = page.locator('#vl .pm-vlist');
+    expect(await box.getAttribute('role')).toBe('status');
+    expect(await box.getAttribute('tabindex')).toBeNull();
     await page.evaluate(() => { (document.getElementById('vl') as unknown as { items: string[] }).items = Array.from({ length: 5000 }, (_x, i) => `Row ${i + 1}`); });
     await updated(page.locator('#vl'));
+    expect(await box.getAttribute('role')).toBe('list');
+    expect(await box.getAttribute('tabindex')).toBe('0');
     const rows = () => page.evaluate(() => [...document.getElementById('vl')!.shadowRoot!.querySelectorAll('.pm-vlist-row')].map((r) => [r.textContent, r.getAttribute('aria-posinset'), r.getAttribute('aria-setsize')]));
     const first = await rows();
     expect(first.length).toBeLessThan(20);
@@ -4105,10 +4131,45 @@ describe('components', () => {
     expect(await got('pm-add')).toEqual({ column: 'todo' });
   });
 
+  test('open dialogs and drawers in a page header add no page landmarks', async () => {
+    await loadAxe();
+    for (const tag of ['pm-dialog', 'pm-drawer'] as const) for (const footer of [false, true]) {
+      const host = await page.evaluateHandle(({ tag, footer }) => {
+        const host = document.createElement('div');
+        const modal = document.createElement(tag);
+        modal.setAttribute('heading', 'Options');
+        modal.setAttribute('close-label', 'Fermer');
+        if (tag === 'pm-drawer') modal.setAttribute('side', 'bottom');
+        if (footer) modal.append(Object.assign(document.createElement('button'), { slot: 'footer', textContent: 'OK' }));
+        const header = document.createElement('header');
+        header.append(modal);
+        host.append(header, document.createElement('footer'));
+        document.body.append(host);
+        modal.show();
+        return host;
+      }, { tag, footer });
+      try {
+        const dialog = page.getByRole('dialog', { name: 'Options' });
+        await dialog.getByRole('button', { name: 'Fermer' }).waitFor();
+        const action = page.locator('header > :is(pm-dialog, pm-drawer)').getByRole('button', { name: 'OK', exact: true });
+        await action.waitFor({ state: footer ? 'visible' : 'detached' });
+        const violations = await page.evaluate(async () => {
+          const values = ['landmark-no-duplicate-banner', 'landmark-no-duplicate-contentinfo',
+            'landmark-banner-is-top-level', 'landmark-contentinfo-is-top-level', 'landmark-unique'];
+          const result = await axe.run(document, { runOnly: { type: 'rule', values } });
+          return result.violations.map((v) => v.id);
+        });
+        expect(violations).toEqual([]);
+      } finally {
+        await host.evaluate(el => el.remove());
+        await host.dispose();
+      }
+    }
+  });
+
   test('accessibility: no axe violations on the fixture', async () => {
-    await page.addScriptTag({ content: readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8') });
-    const res = await page.evaluate(async () => (window as unknown as { axe: { run(o?: unknown): Promise<{ violations: { id: string; impact: string; nodes: { target: unknown[] }[] }[] }> } })
-      .axe.run({ resultTypes: ['violations'] }));
+    await loadAxe();
+    const res = await page.evaluate(() => axe.run({ resultTypes: ['violations'] }));
     // An expanded tree branch's content includes its children's labels; its own name (the visible label) is correct per
     // the WAI-ARIA tree pattern, so the experimental label/content rule is not applied to tree items.
     const relevant = res.violations

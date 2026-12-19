@@ -1,6 +1,6 @@
+import { defaultMessage, msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { live } from 'lit/directives/live.js';
 import { defineElement } from '../base';
 import { deprecated } from '../deprecate';
 import { attachBelow, hidePopup, showPopup } from '../floating';
@@ -146,11 +146,11 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
   #valueProblem(): string {
     if (!this.value) return '';
     const ends = this.#ends();
-    if (!ends) return this.range && /^\d{4}-\d{2}-\d{2}\/?$/.test(this.value) && parseISODate(this.value.replace(/\/$/, '')) ? 'Choose the end date.' : this.range ? 'Enter a valid date range.' : 'Enter a valid date.';
+    if (!ends) return this.range && /^\d{4}-\d{2}-\d{2}\/?$/.test(this.value) && parseISODate(this.value.replace(/\/$/, '')) ? translate(this, 'Choose the end date.') : this.range ? translate(this, 'Enter a valid date range.') : translate(this, 'Enter a valid date.');
     const [a, b = a] = ends;
-    if (b < a) return 'The end date is before the start date.';
-    if ((this.min && a < this.min) || (this.max && b > this.max)) return `Choose a date between ${this.#fmt(this.min) || '…'} and ${this.#fmt(this.max) || '…'}.`;
-    if (this.isDateDisabled?.(a) || (b !== a && this.isDateDisabled?.(b))) return 'This date cannot be chosen.';
+    if (b < a) return translate(this, 'The end date is before the start date.');
+    if ((this.min && a < this.min) || (this.max && b > this.max)) return translate(this, 'Choose a date between {min} and {max}.', { min: this.#fmt(this.min) || '…', max: this.#fmt(this.max) || '…' });
+    if (this.isDateDisabled?.(a) || (b !== a && this.isDateDisabled?.(b))) return translate(this, 'This date cannot be chosen.');
     return '';
   }
 
@@ -174,10 +174,10 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
     if (!c) return;
     let msg = '';
     if (this.error) msg = this.error;
-    else if (this._text !== undefined && this._text.trim() && !this.#parse(this._text)) msg = 'Enter a valid date.';
+    else if (this._text !== undefined && this._text.trim() && !this.#parse(this._text)) msg = translate(this, 'Enter a valid date.');
     else msg = this.#valueProblem();
     if (msg) this.internals.setValidity({ customError: true }, msg, c);
-    else if (this.required && !this.value) this.internals.setValidity({ valueMissing: true }, 'Please choose a date.', c);
+    else if (this.required && !this.value) this.internals.setValidity({ valueMissing: true }, translate(this, 'Please choose a date.'), c);
     else this.internals.setValidity({});
   }
 
@@ -245,7 +245,7 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
     const today = todayISO();
     const todayOk = !((this.min && today < this.min) || (this.max && today > this.max) || this.isDateDisabled?.(today));
     return html`<div class="body">
-        ${presets.length ? html`<div class="presets" role="group" aria-label=${this.presetsLabel}>${presets.map((p) => html`<button type="button"
+        ${presets.length ? html`<div class="presets" role="group" aria-label=${defaultMessage(this, 'presets-label', this.presetsLabel, 'Quick picks')}>${presets.map((p) => html`<button type="button"
           aria-pressed=${p.iso === this.value ? 'true' : 'false'} @click=${() => this.#setValue(p.iso!)}>${p.label}</button>`)}</div>` : nothing}
         <div>
           <pm-calendar .value=${this.value} .min=${this.min} .max=${this.max} .locale=${this.locale} .range=${this.range} .months=${this.months ?? 1}
@@ -254,8 +254,8 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
             <button type="button" ?disabled=${!todayOk} @click=${() => {
               if (this.range) (this.renderRoot.querySelector('pm-calendar') as PmCalendar | null)?.showDate(today);
               else this.#setValue(today);
-            }}>${this.todayLabel ?? (this.range ? 'Go to today' : 'Today')}</button>
-            <button type="button" ?disabled=${!this.value} @click=${() => this.#setValue('', false)}>${this.clearLabel}</button>
+            }}>${this.todayLabel ?? (this.range ? translate(this, 'Go to today') : translate(this, 'Today'))}</button>
+            <button type="button" ?disabled=${!this.value} @click=${() => this.#setValue('', false)}>${defaultMessage(this, 'clear-label', this.clearLabel, 'Clear')}</button>
           </div>`}
         </div>
       </div>`;
@@ -274,23 +274,23 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
   override render() {
     return this.field(html`<div class="pm-input-group">
         <input data-control part="control" class="pm-input" id=${this.controlId} type="text" autocomplete="off"
-          .value=${live(this._text ?? this.#display)} placeholder=${ifDefined(this.placeholder)}
+          placeholder=${ifDefined(this.placeholder)}
           data-size=${ifDefined(this.size)} ?required=${this.required} ?disabled=${this.off} ?readonly=${this.readonly} style=${this.range ? 'cursor: pointer' : ''}
           @beforeinput=${(e: InputEvent) => { if (this.range) e.preventDefault(); }}
           aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(this.describedBy())} role="combobox" aria-haspopup="dialog" aria-expanded=${this.open ? 'true' : 'false'}
           @input=${(e: Event) => { this._text = (e.target as HTMLInputElement).value; }} @change=${() => this.#commitText()} @blur=${() => { this.#commitText(); this.onBlur(); }}
           @click=${() => { if (this.range) this.show(); }}
           @keydown=${(e: KeyboardEvent) => { if (e.key === 'ArrowDown' && e.altKey || e.key === 'ArrowDown' && this.range) { e.preventDefault(); this.show(); } else if (e.key === 'Enter') this.#commitText(); }} />
-        <button type="button" class="pm-input-action trigger" part="trigger" aria-label="Choose date" ?disabled=${this.off || this.readonly}
+        <button type="button" class="pm-input-action trigger" part="trigger" aria-label=${translate(this, 'Choose date')} ?disabled=${this.off || this.readonly}
           @click=${() => this.toggle()}>
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
         </button>
       </div>
-      <div class="pm-listbox-popup popup" popover="manual" part="popup" role="dialog" aria-modal="false" aria-label=${this.label ? `Choose ${this.label}` : 'Choose date'}
+      <div class="pm-listbox-popup popup" popover="manual" part="popup" role="dialog" aria-modal="false" aria-label=${this.label ? translate(this, 'Choose {label}', { label: this.label }) : translate(this, 'Choose date')}
         @keydown=${(e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.hide(true); } }}
         @focusout=${(e: FocusEvent) => { const t = e.relatedTarget as Node | null; if (t && (this.renderRoot.contains(t) || this.contains(t))) return; requestAnimationFrame(() => { if ((this.getRootNode() as Document | ShadowRoot).activeElement !== this) this.hide(); }); }}>
         ${this.open ? this.#popup() : nothing}
-      </div>`);
+      </div>`, this._text ?? this.#display);
   }
 }
 

@@ -16,6 +16,8 @@ import data from '../components.json' with { type: 'json' };
 export type ApiAttributeType = 'string' | 'number' | 'boolean' | 'enum' | 'json';
 
 export interface ApiAttribute {
+  /** Static copy that a compiler may offer to translators. */
+  translatable?: true | undefined;
   /** HTML attribute name (kebab-case). */
   name: string;
   /** JavaScript property name (camelCase). */

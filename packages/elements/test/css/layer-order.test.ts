@@ -7,7 +7,7 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROLES } from '../../src/color/palette';
-import foundation from '../../src/styles/foundation';
+import shadowTones from '../../src/styles/tone';
 import { toneColorDeclarations } from '../../src/theme/build';
 
 const styles = join(import.meta.dir, '../../src/styles');
@@ -45,7 +45,7 @@ describe('layer order', () => {
   test('every shadow tone matches its document declarations, including neutral surface fills', () => {
     for (const role of ROLES) {
       const declarations = toneColorDeclarations(role).join('').replaceAll(': ', ':').slice(0, -1);
-      expect(foundation.cssText).toContain(`:where([data-tone=${role}]){${declarations}}`);
+      expect(shadowTones.cssText).toContain(`:where([data-tone=${role}]){${declarations}}`);
     }
   });
 
@@ -53,6 +53,17 @@ describe('layer order', () => {
     const own = readdirSync(components).filter((f) => f.endsWith('.ts')).flatMap((f) =>
       [...readFileSync(join(components, f), 'utf8').matchAll(/static override styles = \[(?!\.\.\.Pm[A-Za-z]+\.styles)/g)].map(() => f));
     expect(own).toEqual([]);
+  });
+
+  test('every shadow template that sets its own tone adopts the local tone rules', () => {
+    const missing: string[] = [];
+    for (const file of readdirSync(components).filter((f) => f.endsWith('.ts'))) {
+      const source = readFileSync(join(components, file), 'utf8').replace(/^\s*(?:\*|\/\/).*$/gm, '');
+      for (const part of source.split('export class Pm')) {
+        if (part.includes('static override styles') && part.includes('data-tone') && !/\.styles, toneCss,/.test(part)) missing.push(file);
+      }
+    }
+    expect(missing).toEqual([]);
   });
 
   test('the document gets the order before a light-DOM element\'s sheets', () => {

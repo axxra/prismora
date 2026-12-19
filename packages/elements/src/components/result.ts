@@ -1,3 +1,4 @@
+import toneCss from '../styles/tone';
 import { css, html, nothing, svg, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import statusCss from '../styles/status';
@@ -30,7 +31,7 @@ const TONES = { success: 'success', error: 'danger', warning: 'warning', info: '
  */
 export class PmResult extends PmElement {
   static override componentName = 'result';
-  static override styles = [...PmElement.styles, statusCss, css`:host { display: block; }`];
+  static override styles = [...PmElement.styles, toneCss, statusCss, css`:host { display: block; }`];
   static override properties: PropertyDeclarations = {
     status: { reflect: true }, heading: {}, description: {}, code: {}, icon: {}, headingLevel: { type: Number, attribute: 'heading-level' },
   };

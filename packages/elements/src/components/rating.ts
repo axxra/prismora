@@ -1,3 +1,4 @@
+import { defaultMessage, msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { defineElement } from '../base';
 import { FieldValidity } from '../field-validity';
@@ -48,7 +49,7 @@ export class PmRating extends PmFieldElement<PmRatingEvents> {
   declare _hover: number;
   protected override readonly field = new FieldValidity(this, this.internals, {
     hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.value && !this.off && !this.readonly,
-    missingMessage: 'Please choose a rating.', anchor: () => this.renderRoot.querySelector<HTMLElement>('[tabindex="0"]'),
+    missingMessage: () => translate(this, 'Please choose a rating.'), anchor: () => this.renderRoot.querySelector<HTMLElement>('[tabindex="0"]'),
   });
   /** The value when first connected: `value` is reflected, so on a move the attribute is the current one. */
   #default?: number | undefined;
@@ -75,18 +76,19 @@ export class PmRating extends PmFieldElement<PmRatingEvents> {
   }
 
   override render() {
+    const label = defaultMessage(this, 'label', this.label, 'Rating');
     const shown = this._hover || this.value;
     if (this.readonly) {
-      return html`<span class="pm-rating" part="base" data-readonly data-size=${this.size ?? nothing} role="img" aria-label=${`${this.label}: ${this.value} out of ${this.max}`}>
+      return html`<span class="pm-rating" part="base" data-readonly data-size=${this.size ?? nothing} role="img" aria-label=${translate(this, '{label}: {value} out of {max}', { label, value: this.value, max: this.max })}>
         ${Array.from({ length: this.max }, (_, i) => html`<span class="pm-rating-star" ?data-on=${i < this.value}>${STAR}</span>`)}</span>`;
     }
     const focusIndex = Math.max(0, this.value - 1);
-    const group = html`<div class="pm-rating" part="base" role="radiogroup" aria-label=${this.label} data-size=${this.size ?? nothing}
+    const group = html`<div class="pm-rating" part="base" role="radiogroup" aria-label=${label} data-size=${this.size ?? nothing}
         aria-required=${this.required ? 'true' : nothing} aria-invalid=${this.field.invalid ? 'true' : nothing}
         aria-describedby=${this.field.describedBy ?? nothing}
         aria-disabled=${this.off ? 'true' : nothing} @keydown=${this.#onKey} @pointerleave=${() => (this._hover = 0)}>
       ${Array.from({ length: this.max }, (_, i) => html`<button type="button" class="pm-rating-star" part="star" role="radio"
-        aria-checked=${i + 1 === this.value ? 'true' : 'false'} aria-label=${`${i + 1} star${i ? 's' : ''}`} tabindex=${i === focusIndex ? 0 : -1}
+        aria-checked=${i + 1 === this.value ? 'true' : 'false'} aria-label=${i ? translate(this, '{n} stars', { n: i + 1 }) : translate(this, '1 star')} tabindex=${i === focusIndex ? 0 : -1}
         ?data-on=${i < shown} ?disabled=${this.off} @pointerenter=${() => (this._hover = i + 1)} @click=${() => this.#set(i + 1)}>${STAR}</button>`)}
     </div>`;
     return this.hint || this.field.message ? html`<div class="pm-field" part="field">${group}${this.field.messages()}</div>` : group;

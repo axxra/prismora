@@ -1,3 +1,5 @@
+import { msg as translate } from '../messages';
+import toneCss from '../styles/tone';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { flip } from '../motion/index';
 import { repeat } from 'lit/directives/repeat.js';
@@ -67,7 +69,7 @@ export interface PmKanbanEvents {
  */
 export class PmKanban extends PmElement<PmKanbanEvents> {
   static override componentName = 'kanban';
-  static override styles = [...PmElement.styles, badgeCss, kanbanCss, css`:host { display: block; min-inline-size: 0; inline-size: 100%; contain: inline-size; } .sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }`];
+  static override styles = [...PmElement.styles, toneCss, badgeCss, kanbanCss, css`:host { display: block; min-inline-size: 0; inline-size: 100%; contain: inline-size; } .sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }`];
   static override properties: PropertyDeclarations = {
     columns: { converter: list<KanbanColumn>([]) }, items: { converter: list<KanbanItem>([]) }, label: {},
     addable: { type: Boolean }, disabled: { type: Boolean, reflect: true }, emptyText: { attribute: 'empty-text' }, headingLevel: { type: Number, attribute: 'heading-level' },
@@ -222,7 +224,7 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
     if (drop && before) {
       this.#skipClick = true;
       setTimeout(() => { this.#skipClick = false; }, 0);
-      if (this.#commit(drop.id, drop.column, drop.index, before)) this._say = `${this.#where(drop.id)?.item.title ?? 'Card'} moved to ${this.#title(drop.column)}.`;
+      if (this.#commit(drop.id, drop.column, drop.index, before)) this._say = translate(this, '{label} moved to {column}.', { label: this.#where(drop.id)?.item.title ?? translate(this, 'Card'), column: this.#title(drop.column) });
     }
   };
   #cancel = () => this.#end();
@@ -253,14 +255,14 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
       if (grabbed) { this.#dropKey(); return; }
       this.#before = this.items; this._grabbed = item.id;
       const at = this.#where(item.id)!;
-      this._say = `Picked up ${item.title}. ${this.#title(at.column)}, position ${at.index + 1} of ${this.#of(at.column).length}. Arrow keys move it, Space drops it, Escape cancels.`;
+      this._say = translate(this, 'Picked up {label}. {column}, position {n} of {total}. Arrow keys move it, Space drops it, Escape cancels.', { label: item.title, column: this.#title(at.column), n: at.index + 1, total: this.#of(at.column).length });
       return;
     }
     if (!grabbed) return;
     if (e.key === 'Escape') {
       e.preventDefault(); e.stopPropagation();
       this.items = this.#before ?? this.items; this.#before = undefined; this._grabbed = null;
-      this._say = `${item.title} put back.`;
+      this._say = translate(this, '{label} put back.', { label: item.title });
       this.#refocus(item.id);
       return;
     }
@@ -278,7 +280,7 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
     e.preventDefault();
     this.items = this.#placed(item.id, column, index);
     const now = this.#where(item.id)!;
-    this._say = `${this.#title(now.column)}, position ${now.index + 1} of ${this.#of(now.column).length}.`;
+    this._say = translate(this, '{column}, position {n} of {total}.', { column: this.#title(now.column), n: now.index + 1, total: this.#of(now.column).length });
     this.#refocus(item.id);
   };
   #dropKey() {
@@ -287,7 +289,7 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
     const at = this.#where(id)!;
     this._grabbed = null; this.#before = undefined;
     const moved = this.#commit(id, at.column, at.index, before);
-    this._say = moved ? `${at.item.title} dropped in ${this.#title(at.column)}, position ${at.index + 1}.` : `${at.item.title} stays where it was.`;
+    this._say = moved ? translate(this, '{label} dropped in {column}, position {n}.', { label: at.item.title, column: this.#title(at.column), n: at.index + 1 }) : translate(this, '{label} stays where it was.', { label: at.item.title });
     this.#refocus(id);
   }
   /** Focus left a card that was picked up: drop it where it is. */
@@ -302,7 +304,7 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
   #card(item: KanbanItem) {
     const tags = (item.tags ?? []).map((t) => (typeof t === 'string' ? { label: t, tone: 'neutral' as Tone } : t));
     return html`<li class="pm-kanban-card" part="card" data-id=${item.id} data-tone=${item.tone ?? nothing} tabindex="0"
-      aria-roledescription=${this.disabled ? nothing : 'movable card'} aria-describedby=${this.disabled ? nothing : 'help'}
+      aria-roledescription=${this.disabled ? nothing : translate(this, 'movable card')} aria-describedby=${this.disabled ? nothing : 'help'}
       ?data-static=${this.disabled} ?data-grabbed=${this._grabbed === item.id} ?data-source=${this._drop?.id === item.id}
       @pointerdown=${(e: PointerEvent) => this.#down(e, item)} @keydown=${(e: KeyboardEvent) => this.#key(e, item)} @click=${() => this.#click(item)}>
       <span class="pm-kanban-title">${item.title}</span>
@@ -317,7 +319,7 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
 
   override render() {
     const drop = this._drop;
-    return html`<div class="pm-kanban" part="base" role="group" aria-label=${this.label ?? 'Board'} @focusout=${this.#focusOut}>
+    return html`<div class="pm-kanban" part="base" role="group" aria-label=${this.label ?? translate(this, 'Board')} @focusout=${this.#focusOut}>
       ${this.columns.map((col) => {
         const cards = this.#of(col.id);
         // While a card is dragged, a gap of its size shows where it will land.
@@ -333,19 +335,19 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
             <span class="pm-kanban-dot" aria-hidden="true"></span>
             <div class="pm-kanban-heading" role="heading" aria-level=${Math.min(6, Math.max(1, Number(this.headingLevel) || 3))} id=${`h-${col.id}`}>${col.title}</div>
             <span class="pm-kanban-count" ?data-over=${col.limit !== undefined && shown > col.limit}
-              aria-label=${col.limit !== undefined ? `${shown} of at most ${col.limit} cards` : `${shown} cards`}>${shown}${col.limit !== undefined ? ` / ${col.limit}` : ''}</span>
-            ${this.addable ? html`<button type="button" class="pm-kanban-add" aria-label=${`Add a card to ${col.title}`} @click=${() => this.emit('pm-add', { column: col.id })}>
+              aria-label=${col.limit !== undefined ? translate(this, '{n} of at most {max} cards', { n: shown, max: col.limit }) : translate(this, '{n} cards', { n: shown })}>${shown}${col.limit !== undefined ? ` / ${col.limit}` : ''}</span>
+            ${this.addable ? html`<button type="button" class="pm-kanban-add" aria-label=${translate(this, 'Add a card to {label}', { label: col.title })} @click=${() => this.emit('pm-add', { column: col.id })}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>` : nothing}
           </header>
           <ul class="pm-kanban-list" role="list">
             ${repeat(rows, (r) => (r === 'drop' ? '\u0000drop' : r.id), (r) => (r === 'drop'
               ? html`<li class="pm-kanban-drop" aria-hidden="true" style=${`block-size:${drop!.size}px`}></li>`
               : this.#card(r)))}
-            ${rows.length === 0 ? html`<li class="pm-kanban-empty">${this.emptyText ?? 'No cards'}</li>` : nothing}
+            ${rows.length === 0 ? html`<li class="pm-kanban-empty">${this.emptyText ?? translate(this, 'No cards')}</li>` : nothing}
           </ul>
         </section>`;
       })}
-      <span class="sr" id="help">Press Space to move this card, Enter to open it.</span>
+      <span class="sr" id="help">${translate(this, 'Press Space to move this card, Enter to open it.')}</span>
       <span class="sr" aria-live="assertive">${this._say}</span>
     </div>`;
   }

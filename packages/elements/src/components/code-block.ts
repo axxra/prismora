@@ -1,3 +1,4 @@
+import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { PmElement, defineElement } from '../base';
@@ -209,20 +210,20 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
     const body = this.lineNumbers || prompt ? marked.split('\n').map((l) => `<span class="pm-code-line"${prompt}>${l}</span>`).join('\n') : marked;
     const shown = this.#shown();
     const title = shown?.label ?? this.label ?? LANG_LABEL[lang] ?? '';
-    const copy = this.hideCopy ? nothing : html`<button type="button" class="pm-code-btn" part="copy" @click=${() => this.copy()}>${this._copied ? 'Copied' : 'Copy'}<span class="pm-visually-hidden"> ${this.prompt ? 'command' : 'code'}</span></button>`;
+    const copy = this.hideCopy ? nothing : html`<button type="button" class="pm-code-btn" part="copy" @click=${() => this.copy()}>${this._copied ? translate(this, 'Copied') : translate(this, 'Copy')}<span class="pm-visually-hidden"> ${translate(this, this.prompt ? 'command' : 'code')}</span></button>`;
     return html`<div class="pm-code" part="base" ?data-wrap=${this.wrap} ?data-lines=${this.lineNumbers} ?data-collapsed=${collapsed} ?data-compact=${this.compact}
       style=${long ? `--_max: ${this.maxLines! * 1.6 + 2}em` : nothing}>
       ${this.compact ? nothing : html`<div class="pm-code-bar" part="bar">
         <span class="pm-code-label">${title}</span>
-        ${this._variants.length ? html`<span class="pm-code-switch" part="switch" role="group" aria-label="Show as">${this._variants.map((v) => html`<button type="button" aria-pressed=${String(v === shown)} @click=${() => this.choose(v.name)}>${v.text}</button>`)}</span>` : nothing}
+        ${this._variants.length ? html`<span class="pm-code-switch" part="switch" role="group" aria-label=${translate(this, 'Show as')}>${this._variants.map((v) => html`<button type="button" aria-pressed=${String(v === shown)} @click=${() => this.choose(v.name)}>${v.text}</button>`)}</span>` : nothing}
         <span class="pm-code-actions" part="actions"><slot name="actions"></slot>
-        ${this.hideWrap ? nothing : html`<button type="button" class="pm-code-btn" part="wrap" aria-pressed=${String(this.wrap)} title="Wrap long lines" @click=${() => { this.wrap = !this.wrap; }}>Wrap</button>`}
+        ${this.hideWrap ? nothing : html`<button type="button" class="pm-code-btn" part="wrap" aria-pressed=${String(this.wrap)} title=${translate(this, 'Wrap long lines')} @click=${() => { this.wrap = !this.wrap; }}>${translate(this, 'Wrap')}</button>`}
         ${copy}</span>
       </div>`}
-      ${own ? html`<pre part="pre" tabindex="0" aria-label=${this.label ? `Code: ${this.label}` : this.prompt ? 'Command' : 'Code'}><code>${unsafeHTML(body)}</code></pre>` : html`<slot></slot>`}
+      ${own ? html`<pre part="pre" tabindex="0" aria-label=${this.label ? translate(this, 'Code: {label}', { label: this.label }) : this.prompt ? translate(this, 'Command') : translate(this, 'Code')}><code>${unsafeHTML(body)}</code></pre>` : html`<slot></slot>`}
       ${this.compact ? copy : nothing}
-      ${long ? html`<button type="button" class="pm-code-btn pm-code-more" aria-expanded=${String(this._open)} @click=${() => (this._open = !this._open)}>${this._open ? 'Show less' : `Show all ${lines.length} lines`}</button>` : nothing}
-      <span class="pm-visually-hidden" aria-live="polite">${this._copied ? 'Copied' : ''}</span>
+      ${long ? html`<button type="button" class="pm-code-btn pm-code-more" aria-expanded=${String(this._open)} @click=${() => (this._open = !this._open)}>${this._open ? translate(this, 'Show less') : translate(this, 'Show all {n} lines', { n: lines.length })}</button>` : nothing}
+      <span class="pm-visually-hidden" aria-live="polite">${this._copied ? translate(this, 'Copied') : ''}</span>
     </div>`;
   }
 }

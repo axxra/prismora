@@ -1,3 +1,4 @@
+import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement, nextId } from '../base';
 import { transitionSheet } from '../transition-sheet';
@@ -155,9 +156,9 @@ export class PmNav extends PmElement {
     const more = overflow.length ? html`<div class="pm-nav-more-item" role="listitem">
         <button type="button" class="pm-nav-link" part="more" data-bar popovertarget="more" aria-haspopup="true" aria-current=${cur ? 'true' : nothing}>
           <span class="pm-nav-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></span>
-          <span class="pm-nav-label">${this.moreLabel ?? 'More'}</span>
+          <span class="pm-nav-label">${this.moreLabel ?? translate(this, 'More')}</span>
         </button>
-        <div id="more" class="pm-nav-more" role="list" popover="auto" data-sheet aria-label=${this.moreLabel ?? 'More'}>${overflow.map((i) => this.#moreLink(i))}</div>
+        <div id="more" class="pm-nav-more" role="list" popover="auto" data-sheet aria-label=${this.moreLabel ?? translate(this, 'More')}>${overflow.map((i) => this.#moreLink(i))}</div>
       </div>` : nothing;
     return html`<nav class="pm-nav" part="base" aria-label=${this.label ?? nothing} ?data-collapsed=${mode === 'icons'} ?data-bar=${mode === 'bar'} ?data-rail=${mode === 'rail'} ?data-top=${mode === 'top'}>${flat ? html`<div role="list" class="pm-nav-list">${slot}${more}</div>` : html`${slot}${more === nothing ? nothing : html`<div role="list" class="pm-nav-list">${more}</div>`}`}</nav>`;
   }
@@ -238,7 +239,7 @@ export class PmNavItem extends PmElement<PmNavItemEvents> {
     const text = formatCount(this.count, this.max ?? 99);
     const show = this.dot || (!!text && text !== '0');
     if (!show) return { badge: nothing, spoken: '' };
-    const spoken = this.dot && !text ? (this.countLabel ? countLabel(this.countLabel, undefined) : 'new') : countLabel(this.countLabel ?? '{count}', this.count, this.max ?? 99);
+    const spoken = this.dot && !text ? (this.countLabel ? countLabel(this.countLabel, undefined) : translate(this, 'new')) : countLabel(this.countLabel ?? '{count}', this.count, this.max ?? 99);
     return { badge: html`<span class="pm-nav-count" part="count" aria-hidden="true" ?data-dot=${this.dot}>${this.dot ? '' : text}</span>`, spoken };
   }
   override connectedCallback() { super.connectedCallback(); this.setAttribute('role', 'listitem'); }

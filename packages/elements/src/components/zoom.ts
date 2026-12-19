@@ -1,3 +1,4 @@
+import { msg as translate } from '../messages';
 import { css, html, nothing, svg, type PropertyDeclarations, type PropertyValues, type SVGTemplateResult } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { reducedMotion } from '../reduced-motion';
@@ -303,18 +304,18 @@ export class PmZoom extends PmElement<PmZoomEvents> {
     const zoomed = this.scale > min;
     const atMax = this.scale >= Math.max(min, this.max || 4);
     const percent = `${Math.round(this.scale * 100)}%`;
-    return html`<div class="pm-zoom" part="base" tabindex="0" role="group" aria-roledescription="zoomable view"
+    return html`<div class="pm-zoom" part="base" tabindex="0" role="group" aria-roledescription=${translate(this, 'zoomable view')}
         aria-label=${this.label ?? nothing} aria-keyshortcuts="+ - 0"
         ?data-zoomed=${zoomed} ?data-dragging=${this._dragging} ?data-gesture=${this._gesture || reducedMotion(this)}
         @wheel=${{ handleEvent: this.#onWheel, passive: false }} @pointerdown=${this.#onPointerDown} @pointermove=${this.#onPointerMove}
         @pointerup=${this.#onPointerUp} @pointercancel=${this.#onPointerUp} @dblclick=${this.#onDblClick} @keydown=${this.#onKey}
         @dragstart=${(e: DragEvent) => e.preventDefault()}>
       <div class="pm-zoom-content" part="content" style=${`transform: translate(${this._x}px, ${this._y}px) scale(${this.scale})`}><slot></slot></div>
-      ${this.hideControls ? nothing : html`<div class="pm-zoom-bar" part="controls" role="toolbar" aria-label=${this.label ? `Zoom ${this.label}` : 'Zoom'}>
-        <button type="button" class="pm-zoom-btn" aria-label=${this.zoomOutLabel ?? 'Zoom out'} ?disabled=${!zoomed} @click=${() => this.zoomOut()}>${MINUS}</button>
+      ${this.hideControls ? nothing : html`<div class="pm-zoom-bar" part="controls" role="toolbar" aria-label=${this.label ? translate(this, 'Zoom {label}', { label: this.label }) : translate(this, 'Zoom')}>
+        <button type="button" class="pm-zoom-btn" aria-label=${this.zoomOutLabel ?? translate(this, 'Zoom out')} ?disabled=${!zoomed} @click=${() => this.zoomOut()}>${MINUS}</button>
         <output class="pm-zoom-level" aria-live="polite">${percent}</output>
-        <button type="button" class="pm-zoom-btn" aria-label=${this.zoomInLabel ?? 'Zoom in'} ?disabled=${atMax} @click=${() => this.zoomIn()}>${PLUS}</button>
-        <button type="button" class="pm-zoom-btn" aria-label=${this.resetLabel ?? 'Reset zoom'} ?disabled=${!zoomed} @click=${() => this.reset()}>${RESET}</button>
+        <button type="button" class="pm-zoom-btn" aria-label=${this.zoomInLabel ?? translate(this, 'Zoom in')} ?disabled=${atMax} @click=${() => this.zoomIn()}>${PLUS}</button>
+        <button type="button" class="pm-zoom-btn" aria-label=${this.resetLabel ?? translate(this, 'Reset zoom')} ?disabled=${!zoomed} @click=${() => this.reset()}>${RESET}</button>
       </div>`}
     </div>`;
   }

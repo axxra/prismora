@@ -1,3 +1,4 @@
+import { defaultMessage, msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import breadcrumbCss from '../styles/breadcrumb';
@@ -22,7 +23,7 @@ export class PmBreadcrumb extends PmElement {
   constructor() { super(); this.label = 'Breadcrumb'; this._expanded = false; }
 
   override render() {
-    return html`<nav aria-label=${this.label} part="base" style=${this.separator ? `--pm-breadcrumb-separator: "${this.separator.replace(/"/g, '')}"` : nothing}>
+    return html`<nav aria-label=${defaultMessage(this, 'label', this.label, 'Breadcrumb')} part="base" style=${this.separator ? `--pm-breadcrumb-separator: "${this.separator.replace(/"/g, '')}"` : nothing}>
       <ol class="pm-breadcrumb" role="list"><slot @slotchange=${this.#layout} @pm-expand=${this.#expand}></slot></ol>
     </nav>`;
   }
@@ -70,7 +71,7 @@ export class PmBreadcrumbItem extends PmElement<ItemSignals> {
 
   override render() {
     const more = this.collapsedBefore
-      ? html`<button type="button" class="pm-breadcrumb-more" aria-label="Show all breadcrumb items"
+      ? html`<button type="button" class="pm-breadcrumb-more" aria-label=${translate(this, 'Show all breadcrumb items')}
           @click=${() => this.emit('pm-expand')}>…</button><span class="sep" aria-hidden="true"></span>`
       : nothing;
     const link = this.href && !this.current

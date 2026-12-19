@@ -1,3 +1,6 @@
+import { msg as translate, type MessageKey } from '../messages';
+import toneCss from '../styles/tone';
+import utilityCss from '../styles/utilities';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { MODES, type ModePreference, SETTING_ATTRS, THEME_SETTINGS, THEME_TUNES, saveTheme, sameSettings, type ThemeSettingKey, type ThemeSettingsState } from '../theme-options';
@@ -17,9 +20,14 @@ export interface ThemeSettingsController { state: State; set(patch: State): unkn
 
 export interface PmThemeSettingsEvents { 'pm-change': { key: Key | string; value: string | null } }
 
-const WORDS: Record<string, string> = { sm: 'Small', md: 'Default', lg: 'Large', xl: 'Extra large' };
-const word = (v: string) => WORDS[v] ?? v[0]!.toUpperCase() + v.slice(1);
-const GROUPS: { key: ThemeSettingKey; label: string }[] = [
+const WORDS: Record<string, MessageKey> = {
+  sm: 'Small', md: 'Default', lg: 'Large', xl: 'Extra large',
+  light: 'Light', dark: 'Dark', system: 'System', flat: 'Flat', outline: 'Outline',
+  gradient: 'Gradient', glass: 'Glass', neumorphic: 'Neumorphic', full: 'Full', reduced: 'Reduced',
+  none: 'None', fade: 'Fade', circle: 'Circle', wipe: 'Wipe', prism: 'Prism',
+  blur: 'Blur',
+};
+const GROUPS: { key: ThemeSettingKey; label: MessageKey }[] = [
   { key: 'surface', label: 'Surface' },
   { key: 'textSize', label: 'Text size' },
   { key: 'motion', label: 'Motion' },
@@ -46,7 +54,7 @@ const ICONS: Record<Mode, string> = {
  */
 export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
   static override componentName = 'theme-settings';
-  static override styles = [...PmElement.styles, transitionSheet, buttonCss, fieldCss, inputCss, segmentedCss, selectCss, sliderCss, css`
+  static override styles = [...PmElement.styles, toneCss, utilityCss, transitionSheet, buttonCss, fieldCss, inputCss, segmentedCss, selectCss, sliderCss, css`
     :host { display: block; }
     [part='base'] { display: grid; gap: var(--pm-space-4); }
     .pm-segment { position: relative; } .pm-segment input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
@@ -162,16 +170,17 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
   override render() {
     const themes = (this.themes ?? '').split(',').map((t) => t.trim()).filter(Boolean);
     const mode: Mode = MODES.find((m) => m === this._s.mode) ?? 'system';
-    const select = (key: Key, label: string, options: readonly string[], none: string) => html`<div class="pm-field">
-      <label class="pm-label" for=${`ts-${key}`}>${label}</label>
+    const word = (v: string) => WORDS[v] ? translate(this, WORDS[v]) : v;
+    const select = (key: Key, label: MessageKey, options: readonly string[], none: MessageKey) => html`<div class="pm-field">
+      <label class="pm-label" for=${`ts-${key}`}>${translate(this, label)}</label>
       <select id=${`ts-${key}`} class="pm-select" data-size="sm" part=${`select ${key}`} @change=${(e: Event) => this.set(key, (e.target as HTMLSelectElement).value)}>
-        <option value="" ?selected=${!this._s[key]}>${this.defaultLabels?.[key] ?? none}</option>
-        ${options.map((o) => html`<option value=${o} ?selected=${this._s[key] === o}>${word(o)}</option>`)}
+        <option value="" ?selected=${!this._s[key]}>${this.defaultLabels?.[key] ?? translate(this, none)}</option>
+        ${options.map((o) => html`<option value=${o} ?selected=${this._s[key] === o}>${key === 'theme' ? o[0]!.toUpperCase() + o.slice(1) : word(o)}</option>`)}
       </select>
     </div>`;
     return html`<div part="base">
       <div class="pm-field">
-        <span class="pm-label" id="ts-mode">Colour mode</span>
+        <span class="pm-label" id="ts-mode">${translate(this, 'Colour mode')}</span>
         <div class="pm-segmented" data-size="sm" role="radiogroup" aria-labelledby="ts-mode">
           ${MODES.map((m) => html`<label class="pm-segment" ?data-checked=${mode === m}>
             <input type="radio" name="mode" value=${m} .checked=${mode === m} @change=${() => this.set('mode', m === 'system' ? null : m)} />
@@ -185,7 +194,7 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
         const raw = this._s.tune?.[t.token];
         const value = raw === undefined ? t.default : Number.parseFloat(raw);
         return html`<div class="pm-field">
-          <div class="tune-head"><label class="pm-label" for=${id}>${t.label}</label><output class="pm-muted" for=${id}>${t.unit === 'px' ? `${value} px` : `${value}×`}</output></div>
+          <div class="tune-head"><label class="pm-label" for=${id}>${translate(this, t.label)}</label><output class="pm-muted" for=${id}>${t.unit === 'px' ? `${value} px` : `${value}×`}</output></div>
           <input id=${id} class="pm-slider" type="range" part=${`slider ${t.token.slice(5)}`} min=${t.min} max=${t.max} step=${t.step} .value=${String(value)}
             style=${`--pm-value: ${((value - t.min) / (t.max - t.min)) * 100}%`} @input=${(e: Event) => this.tune(t.token, Number((e.target as HTMLInputElement).value))} />
         </div>`;
@@ -193,7 +202,7 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
       ${GROUPS.slice(1).map((g) => (g.key === 'textSize'
         ? select(g.key, g.label, THEME_SETTINGS.textSize.filter((t) => t !== 'md'), 'Default')
         : select(g.key, g.label, THEME_SETTINGS[g.key], 'Theme default')))}
-      <button type="button" class="pm-button reset" data-variant="ghost" data-tone="neutral" data-size="sm" part="reset" @click=${() => this.reset()}>Reset to defaults</button>
+      <button type="button" class="pm-button reset" data-variant="ghost" data-tone="neutral" data-size="sm" part="reset" @click=${() => this.reset()}>${translate(this, 'Reset to defaults')}</button>
     </div>`;
   }
 }

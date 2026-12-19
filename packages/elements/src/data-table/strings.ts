@@ -34,8 +34,8 @@ export const DATA_TABLE_STRINGS = {
   pages: '{label} pages',
   loadError: "Couldn't load data.",
   retry: 'Retry',
-};
-export type DataTableStrings = typeof DATA_TABLE_STRINGS;
+} as const;
+export type DataTableStrings = Record<keyof typeof DATA_TABLE_STRINGS, string>;
 
 /** Fill `{name}` placeholders in a UI string. */
 export const fillString = (s: string, v: Record<string, unknown>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ''));

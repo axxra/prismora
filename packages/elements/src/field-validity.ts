@@ -14,7 +14,7 @@ export interface FieldValidityOptions {
   /** Required but empty. */
   missing: () => boolean;
   /** Message for `missing` (shown and reported to the form). */
-  missingMessage: string;
+  missingMessage: string | (() => string);
   /** Focus target the browser uses when reporting the error. */
   anchor: () => HTMLElement | null | undefined;
 }
@@ -49,7 +49,12 @@ export class FieldValidity implements ReactiveController {
   }
 
   #onInvalid = () => { if (!this.#quiet) this.touch(); };
-  #problem() { return this.opts.error() || (this.opts.missing() ? this.opts.missingMessage : ''); }
+  #problem() {
+    const error = this.opts.error();
+    if (error || !this.opts.missing()) return error ?? '';
+    const message = this.opts.missingMessage;
+    return typeof message === 'string' ? message : message();
+  }
 
   /** The user has interacted: show problems from now on. */
   touch() { if (!this.#touched) { this.#touched = true; this.host.requestUpdate(); } }

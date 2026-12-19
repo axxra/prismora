@@ -1,3 +1,4 @@
+import { language } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, nextId, type Size } from '../base';
 import fieldCss from '../styles/field';
@@ -132,12 +133,18 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
 
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed);
-    const shown = this.showInvalid;
+    // Compare against the live input, including edits that did not change the model.
+    // Avoid resetting the insertion point and selection while the user types.
+    if (this.#displayed !== undefined) {
+      const control = this.control;
+      if (control && control.value !== this.#displayed) control.value = this.#displayed;
+    }
+    const shown = this.showInvalid && this.internals.validationMessage;
     this.syncFormValue();
     this.syncValidity();
     // The message was rendered before the validity of this value was known: render again when that changed it,
     // so a message never lingers until the next (unrelated) update and moves the page then.
-    if (shown !== this.showInvalid) this.requestUpdate();
+    if (shown !== (this.showInvalid && this.internals.validationMessage)) this.requestUpdate();
   }
 
   protected syncFormValue() {
@@ -152,7 +159,9 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
     } else if (!c.validity.valid) {
       // Browsers can report an invalid state before they have a message (e.g. a control inside a hidden or
       // re-rendering subtree); setValidity throws on an empty message, so fall back to a generic one.
-      this.internals.setValidity(c.validity, c.validationMessage || (c.validity.valueMissing ? 'Please fill in this field.' : 'Please check this value.'), c);
+      const fallback = c.validity.valueMissing ? 'Please fill in this field.' : 'Please check this value.';
+      const localized = c.validity.valueMissing && !c.validity.customError && language.read?.(this, fallback);
+      this.internals.setValidity(c.validity, localized || c.validationMessage || fallback, c);
     } else {
       this.internals.setValidity({});
     }
@@ -188,8 +197,11 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
     else this.#touch();
   }
 
-  /** Field chrome around a control template. */
-  protected field(control: unknown) {
+  #displayed: string | undefined;
+
+  /** Field chrome and the text to synchronize after the control is mounted. */
+  protected field(control: unknown, displayed?: string) {
+    this.#displayed = displayed;
     const hintId = `${this.controlId}-hint`;
     const errId = `${this.controlId}-err`;
     const message = this.error || (this.showInvalid ? this.internals.validationMessage : '');

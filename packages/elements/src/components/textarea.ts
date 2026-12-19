@@ -1,6 +1,5 @@
 import { html, nothing, type PropertyDeclarations } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { live } from 'lit/directives/live.js';
 import { defineElement } from '../base';
 import { PmFormControl } from './form-control';
 import inputCss from '../styles/input';
@@ -44,7 +43,7 @@ export class PmTextarea extends PmFormControl {
       data-size=${ifDefined(this.size)}
       id=${this.controlId}
       name=${ifDefined(this.name)}
-      .value=${live(this.value)}
+
       placeholder=${ifDefined(this.placeholder)}
       rows=${ifDefined(this.rows)}
       style=${this.maxRows ? `max-block-size: calc(${this.maxRows}lh + 1rem)` : nothing}
@@ -61,7 +60,7 @@ export class PmTextarea extends PmFormControl {
       @keydown=${this.#onKey}
     ></textarea>
     ${this.showCount ? html`<span class="pm-input-counter" part="counter" id=${`${this.controlId}-count`} ?data-over=${!!this.maxlength && n >= this.maxlength}
-      aria-live=${near ? 'polite' : 'off'}>${this.maxlength ? `${n} / ${this.maxlength}` : n}</span>` : nothing}`);
+      aria-live=${near ? 'polite' : 'off'}>${this.maxlength ? `${n} / ${this.maxlength}` : n}</span>` : nothing}`, this.value);
   }
 }
 

@@ -1,3 +1,5 @@
+import { msg as translate } from '../messages';
+import toneCss from '../styles/tone';
 import { css, html, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import buttonCss from '../styles/button';
@@ -29,7 +31,7 @@ export interface PmThemeSwitchEvents { 'pm-change': { mode: Mode } }
  */
 export class PmThemeSwitch extends PmElement<PmThemeSwitchEvents> {
   static override componentName = 'theme-switch';
-  static override styles = [...PmElement.styles, buttonCss, segmentedCss, css`:host { display: inline-block; vertical-align: middle; }
+  static override styles = [...PmElement.styles, toneCss, buttonCss, segmentedCss, css`:host { display: inline-block; vertical-align: middle; }
     .pm-segment { position: relative; } input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
     .pm-segment:has(:focus-visible) { outline: var(--pm-ring); outline-offset: var(--pm-ring-offset); }`];
   static override properties: PropertyDeclarations = { variant: { reflect: true }, size: { reflect: true }, label: {}, showLabels: { type: Boolean, attribute: 'show-labels' }, modes: {},
@@ -121,16 +123,16 @@ export class PmThemeSwitch extends PmElement<PmThemeSwitchEvents> {
 
   override render() {
     const icon = (m: Mode) => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[m]}></path></svg>`;
-    const NAMES: Record<Mode, string> = { light: 'Light', dark: 'Dark', system: 'System' };
+    const NAMES: Record<Mode, string> = { light: translate(this, 'Light'), dark: translate(this, 'Dark'), system: translate(this, 'System') };
     if (this.variant === 'toggle') {
       const next = this.resolved === 'dark' ? 'light' : 'dark';
       return html`<button type="button" part="base" class="pm-button" data-variant="ghost" data-tone="neutral" data-size=${this.size ?? 'md'} ?data-icon=${!this.showLabels}
-        aria-label=${`Switch to ${next} mode`} @pointerdown=${this.#onPointer} @click=${(e: Event) => this.#set(next, e.currentTarget as Element)}>${icon(this.resolved)}${this.showLabels ? NAMES[this.resolved] : ''}</button>`;
+        aria-label=${translate(this, next === 'light' ? 'Switch to light mode' : 'Switch to dark mode')} @pointerdown=${this.#onPointer} @click=${(e: Event) => this.#set(next, e.currentTarget as Element)}>${icon(this.resolved)}${this.showLabels ? NAMES[this.resolved] : ''}</button>`;
     }
     const offered = MODES.filter((m) => !this.modes || this.modes.split(/\s+/).includes(m));
     // Without System, the mode showing now is the one checked while the device's applies.
     const checked = offered.includes(this._mode) ? this._mode : this.resolved;
-    return html`<div part="base" class="pm-segmented" data-animated data-size=${this.size ?? 'md'} role="radiogroup" aria-label=${this.label ?? 'Colour mode'}>
+    return html`<div part="base" class="pm-segmented" data-animated data-size=${this.size ?? 'md'} role="radiogroup" aria-label=${this.label ?? translate(this, 'Colour mode')}>
       ${offered.map((m) => html`<label class="pm-segment" ?data-checked=${checked === m} title=${NAMES[m]}>
         <input type="radio" name="mode" value=${m} .checked=${checked === m} aria-label=${NAMES[m]} @pointerdown=${this.#onPointer} @change=${(e: Event) => this.#set(m, (e.currentTarget as Element).parentElement!)} />${icon(m)}${this.showLabels ? NAMES[m] : ''}</label>`)}
     </div>`;

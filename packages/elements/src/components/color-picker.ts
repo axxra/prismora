@@ -1,3 +1,4 @@
+import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
@@ -125,8 +126,8 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
     const c = this.control;
     if (!c) return;
     if (this.error) this.internals.setValidity({ customError: true }, this.error, c);
-    else if (this._text !== undefined && this._text.trim() && !parseColor(this._text)) this.internals.setValidity({ customError: true }, 'Enter a colour like #7c5cff.', c);
-    else if (this.required && !this.value) this.internals.setValidity({ valueMissing: true }, 'Please choose a colour.', c);
+    else if (this._text !== undefined && this._text.trim() && !parseColor(this._text)) this.internals.setValidity({ customError: true }, translate(this, 'Enter a colour like #7c5cff.'), c);
+    else if (this.required && !this.value) this.internals.setValidity({ valueMissing: true }, translate(this, 'Please choose a colour.'), c);
     else this.internals.setValidity({});
   }
 
@@ -238,26 +239,26 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
     const dis = this.off || this.readonly;
     return html`<div class="pm-color-panel" part="panel">
       <div class="pm-color-area" part="area" style=${`--_hue: ${Math.round(c.h)}`} @pointerdown=${this.#areaPointer}>
-        <span class="pm-color-area-thumb" role="slider" tabindex=${dis ? -1 : 0} aria-label="Saturation and brightness"
+        <span class="pm-color-area-thumb" role="slider" tabindex=${dis ? -1 : 0} aria-label=${translate(this, 'Saturation and brightness')}
           aria-valuetext=${`Saturation ${Math.round(c.s * 100)}%, brightness ${Math.round(c.v * 100)}%`}
           aria-valuenow=${Math.round(c.s * 100)} aria-valuemin="0" aria-valuemax="100" aria-disabled=${dis ? 'true' : nothing}
           style=${`left: ${c.s * 100}%; top: ${(1 - c.v) * 100}%; background: ${solid}`} @keydown=${this.#areaKey}></span>
       </div>
       <div class="pm-color-sliders">
-        ${hasEye ? html`<button type="button" class="pm-input-action" aria-label="Pick a colour from the screen" ?disabled=${dis} @click=${this.#eyedrop}>
+        ${hasEye ? html`<button type="button" class="pm-input-action" aria-label=${translate(this, 'Pick a colour from the screen')} ?disabled=${dis} @click=${this.#eyedrop}>
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 22 1-1h3l9-9M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg></button>` : nothing}
         <div class="pm-color-tracks">
-          <input type="range" class="pm-color-hue" aria-label="Hue" min="0" max="360" step="1" .value=${live(String(Math.round(c.h)))} ?disabled=${dis}
+          <input type="range" class="pm-color-hue" aria-label=${translate(this, 'Hue')} min="0" max="360" step="1" .value=${live(String(Math.round(c.h)))} ?disabled=${dis}
             @input=${(e: Event) => this.#set({ ...this._hsva, h: +(e.target as HTMLInputElement).value }, false)}
             @change=${() => this.emit('pm-change', { value: this.value })} />
-          ${this.alpha ? html`<input type="range" class="pm-color-alpha" aria-label="Opacity" min="0" max="100" step="1" style=${`--_solid: ${solid}`}
+          ${this.alpha ? html`<input type="range" class="pm-color-alpha" aria-label=${translate(this, 'Opacity')} min="0" max="100" step="1" style=${`--_solid: ${solid}`}
             .value=${live(String(Math.round(c.a * 100)))} ?disabled=${dis} aria-valuetext=${`${Math.round(c.a * 100)}%`}
             @input=${(e: Event) => this.#set({ ...this._hsva, a: +(e.target as HTMLInputElement).value / 100 }, false)}
             @change=${() => this.emit('pm-change', { value: this.value })} />` : nothing}
         </div>
         <span class="pm-color-preview" style=${`--_c: ${this.value || 'transparent'}`} aria-hidden="true"></span>
       </div>
-      ${sw.length ? html`<div class="pm-color-swatches" role="group" aria-label="Preset colours">${sw.map((s) => html`<button type="button" class="pm-color-swatch"
+      ${sw.length ? html`<div class="pm-color-swatches" role="group" aria-label=${translate(this, 'Preset colours')}>${sw.map((s) => html`<button type="button" class="pm-color-swatch"
         style=${`--_c: ${s}`} aria-label=${s} aria-pressed=${s.toLowerCase() === this.value.toLowerCase() ? 'true' : 'false'} ?disabled=${dis}
         @click=${() => { const p = parseColor(s); if (p) this.#set(this.alpha ? p : { ...p, a: 1 }, true); }}></button>`)}</div>` : nothing}
     </div>`;
@@ -266,7 +267,7 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
   override render() {
     const field = html`<div class="pm-input-group">
         <button type="button" class="pm-color-swatch swatch-btn" part="trigger" style=${`--_c: ${this.value || 'transparent'}`}
-          aria-label=${this.inline ? 'Current colour' : 'Open colour picker'} aria-haspopup=${this.inline ? nothing : 'dialog'} aria-expanded=${this.inline ? nothing : this.open ? 'true' : 'false'}
+          aria-label=${this.inline ? translate(this, 'Current colour') : translate(this, 'Open colour picker')} aria-haspopup=${this.inline ? nothing : 'dialog'} aria-expanded=${this.inline ? nothing : this.open ? 'true' : 'false'}
           ?disabled=${this.off || this.readonly} tabindex=${this.inline ? -1 : 0} @click=${() => this.toggle()}></button>
         <input data-control part="control" class="pm-input" id=${this.controlId} type="text" autocomplete="off" spellcheck="false"
           .value=${live(this._text ?? this.value)} placeholder=${ifDefined(this.placeholder ?? '#000000')} maxlength="32"
@@ -278,7 +279,7 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
       </div>`;
     if (this.inline) return this.field(html`${this.#panel()}${field}`);
     return this.field(html`${field}
-      <div class="pm-listbox-popup popup" popover="manual" part="popup" role="dialog" aria-label=${this.label ? `Choose ${this.label}` : 'Choose colour'}
+      <div class="pm-listbox-popup popup" popover="manual" part="popup" role="dialog" aria-label=${this.label ? translate(this, 'Choose {label}', { label: this.label }) : translate(this, 'Choose colour')}
         @keydown=${(e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.hide(true); } }}
         @focusout=${(e: FocusEvent) => { const t = e.relatedTarget as Node | null; if (t && (this.renderRoot.contains(t) || this.contains(t))) return; requestAnimationFrame(() => { if ((this.getRootNode() as Document | ShadowRoot).activeElement !== this) this.hide(); }); }}>
         ${this.open ? this.#panel() : nothing}

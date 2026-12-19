@@ -15,7 +15,8 @@ const cem = JSON.parse(readFileSync(join(pkg, 'custom-elements.json'), 'utf8'));
 // The analyzer lists modules in the order the file system returns them, which differs between runs and machines.
 // Sorting by path keeps custom-elements.json stable: a diff then means the API changed (packages/elements/test/contract.test.ts).
 cem.modules.sort((a: { path: string }, b: { path: string }) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
-writeFileSync(join(pkg, 'custom-elements.json'), `${JSON.stringify(cem, null, 2)}\n`);
+// Restrict extraction to display copy. A string can also be a URL, opaque ID, submitted value or data key.
+const COPY = new Set(['label', 'alt', 'heading', 'description', 'placeholder', 'hint', 'error', 'empty-text', 'results-group', 'summary-title', 'share-title', 'text']);
 
 /** Types every component shares (`Tone`, `Size`, …) are declared here. */
 const BASE = 'src/base.ts';
@@ -279,7 +280,7 @@ function shared(name: string, values?: string[]): string | undefined {
 
 type Declared = { name: string; inheritedFrom?: { name: string; module: string } };
 type Field = Declared & { kind: string; static?: boolean; readonly?: boolean; privacy?: string; attribute?: string; description?: string; type?: { text: string } };
-type Attribute = Declared & { fieldName?: string; type?: { text: string }; default?: string; description?: string };
+type Attribute = Declared & { translatable?: true; fieldName?: string; type?: { text: string }; default?: string; description?: string };
 
 /** The context attributes as `PmElement` declares them (base.ts): types and text for the light-DOM elements that take them. */
 const pmElement = cem.modules.find((m: { path: string }) => modulePath(m.path) === BASE)?.declarations?.find((x: { name: string }) => x.name === 'PmElement');
@@ -309,8 +310,11 @@ for (const mod of cem.modules) {
         const field = fields.find((m) => m.name === (a.fieldName ?? a.name));
         const type = resolveType(a.type?.text, home(a), `${d.tagName} ${a.name}`);
         const text = a.description ?? field?.description ?? shared(a.name, type.values);
+        if (type.type === 'string' && (COPY.has(a.name) || a.name.endsWith('-label'))) a.translatable = true;
+        else delete a.translatable;
         return {
           name: a.name,
+          ...(a.translatable ? { translatable: true as const } : {}),
           // An attribute documented with `@attr` has no field: its property is the attribute's name in camel case.
           property: a.fieldName ?? camelCase(a.name),
           ...type,
@@ -380,6 +384,8 @@ const rootNames = new Map([...source('src/index.ts').matchAll(/^export\s+(?:type
 const unexported = components.flatMap((c) => c.types.filter((t) => !rootNames.has(t)).map((t) => `${t} (${c.module.replace('@prismora/elements/', '')})`));
 if (unexported.length) throw new Error(`packages/elements/src/index.ts does not export these types of its elements: ${[...new Set(unexported)].join(', ')}. Add them as \`export type { … }\`.`);
 for (const c of components) c.types = c.types.map((t) => rootNames.get(t) ?? t);
+
+writeFileSync(join(pkg, 'custom-elements.json'), `${JSON.stringify(cem, null, 2)}\n`);
 
 const out: ApiManifest = {
   name: '@prismora/elements',

@@ -1,3 +1,4 @@
+import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import meterCss from '../styles/meter';
@@ -56,7 +57,7 @@ export class PmMeter extends PmElement {
     return html`<div class="pm-meter" part="base" data-size=${this.size ?? nothing} data-level=${this.level ?? nothing} ?data-segments=${!!this.segments}
       style=${`--_pct:${pct}%;${this.segments ? `--_n:${this.segments}` : ''}`}>
       ${this.label || !this.hideValue ? html`<div class="pm-meter-head"><span part="label">${this.label}</span>${this.hideValue ? nothing : html`<span class="pm-meter-value" part="value">${text}</span>`}</div>` : nothing}
-      <div class="pm-meter-track" part="track" role="meter" aria-label=${this.label ?? 'Meter'} aria-valuemin=${this.min} aria-valuemax=${this.max} aria-valuenow=${v} aria-valuetext=${text}>
+      <div class="pm-meter-track" part="track" role="meter" aria-label=${this.label ?? translate(this, 'Meter')} aria-valuemin=${this.min} aria-valuemax=${this.max} aria-valuenow=${v} aria-valuetext=${text}>
         <div class="pm-meter-fill" part="fill"></div>
       </div>
       <slot></slot>

@@ -1,3 +1,5 @@
+import { defaultMessage, msg as translate } from '../messages';
+import toneCss from '../styles/tone';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
 import buttonCss from '../styles/button';
@@ -100,7 +102,7 @@ export interface PmSchedulerEvents {
  */
 export class PmScheduler extends PmElement<PmSchedulerEvents> {
   static override componentName = 'scheduler';
-  static override styles = [...PmElement.styles, buttonCss, schedulerCss, css`:host { display: block; min-inline-size: 0; }`];
+  static override styles = [...PmElement.styles, toneCss, buttonCss, schedulerCss, css`:host { display: block; min-inline-size: 0; }`];
   static override properties: PropertyDeclarations = {
     events: { type: Array }, date: {}, view: { reflect: true }, startHour: { type: Number, attribute: 'start-hour' }, endHour: { type: Number, attribute: 'end-hour' },
     weekStart: { type: Number, attribute: 'week-start' }, label: {}, locale: {}, height: {}, hideWeekends: { type: Boolean, attribute: 'hide-weekends' },
@@ -233,7 +235,7 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
     const fmtDay = new Intl.DateTimeFormat(this.#locale, { weekday: 'short' });
     const fit = this._narrow ? 0 : 3;
     const open = (d: Date) => this.#go(d, 'day');
-    return html`<div class="pm-scheduler-scroll" tabindex="0" role="group" aria-label="${this.label}: ${new Intl.DateTimeFormat(this.#locale, { month: 'long', year: 'numeric' }).format(focus)}">
+    return html`<div class="pm-scheduler-scroll" tabindex="0" role="group" aria-label="${defaultMessage(this, 'label', this.label, 'Calendar')}: ${new Intl.DateTimeFormat(this.#locale, { month: 'long', year: 'numeric' }).format(focus)}">
       <div class="pm-scheduler-month" ?data-narrow=${this._narrow}>
         ${days.slice(0, this.hideWeekends ? 5 : 7).map((d) => html`<span class="pm-scheduler-weekday" aria-hidden="true">${fmtDay.format(d)}</span>`)}
         ${days.map((d) => {
@@ -244,9 +246,9 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
           return html`<div class="pm-scheduler-cell" part="day" ?data-today=${sameDay(d, today)} ?data-outside=${d.getMonth() !== focus.getMonth()}
             @click=${(e: MouseEvent) => { if (!(e.target as HTMLElement).closest('button')) this.#slot(d, 120); }}>
             <h3><button type="button" class="pm-scheduler-date" aria-label="${name}${sameDay(d, today) ? ', today' : ''}" @click=${() => open(d)}>${d.getDate()}</button></h3>
-            ${shown.length ? html`<ul aria-label="Events on ${name}">${shown.map((ev) => html`<li><button type="button" class="pm-scheduler-event" part="event" data-short data-tone=${ev.tone ?? 'accent'}
-              @click=${() => this.emit('pm-event-click', { event: ev })}><b>${ev.title}</b><span class="pm-visually-hidden">, ${ev.allDay ? 'all day' : `${this.#time(new Date(ev.start))} to ${this.#time(new Date(ev.end))}`}</span></button></li>`)}</ul>` : nothing}
-            ${more ? html`<button type="button" class="pm-scheduler-more" aria-label="${fit ? `${more} more` : `${more} ${more === 1 ? 'event' : 'events'}`} on ${name}" @click=${() => open(d)}>${fit ? `+${more}` : more}</button>` : nothing}
+            ${shown.length ? html`<ul aria-label=${translate(this, 'Events on {date}', { date: name })}>${shown.map((ev) => html`<li><button type="button" class="pm-scheduler-event" part="event" data-short data-tone=${ev.tone ?? 'accent'}
+              @click=${() => this.emit('pm-event-click', { event: ev })}><b>${ev.title}</b><span class="pm-visually-hidden">, ${ev.allDay ? translate(this, 'all day') : translate(this, '{from} to {to}', { from: this.#time(new Date(ev.start)), to: this.#time(new Date(ev.end)) })}</span></button></li>`)}</ul>` : nothing}
+            ${more ? html`<button type="button" class="pm-scheduler-more" aria-label=${translate(this, fit ? '{n} more on {date}' : more === 1 ? '1 event on {date}' : '{n} events on {date}', { n: more, date: name })} @click=${() => open(d)}>${fit ? `+${more}` : more}</button>` : nothing}
           </div>`;
         })}
       </div>
@@ -270,27 +272,27 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
     // Short or all-day events show only their title; the time stays in the accessible name.
     const evButton = (ev: SchedulerEvent, range: string, style?: string, short = !style) => html`<button type="button" class="pm-scheduler-event" part="event" data-tone=${ev.tone ?? 'accent'} style=${style ?? nothing}
       ?data-short=${short} @click=${() => this.emit('pm-event-click', { event: ev })}><b>${ev.title}</b><span class=${short ? 'pm-visually-hidden' : ''}><span class="pm-visually-hidden">, </span>${range}</span></button>`;
-    return html`<section class="pm-scheduler" part="base" aria-label=${this.label} style="--_days: ${mode === 'month' ? (this.hideWeekends ? 5 : 7) : days.length}; ${this.height ? `--_height: ${this.height}` : ''}">
+    return html`<section class="pm-scheduler" part="base" aria-label=${defaultMessage(this, 'label', this.label, 'Calendar')} style="--_days: ${mode === 'month' ? (this.hideWeekends ? 5 : 7) : days.length}; ${this.height ? `--_height: ${this.height}` : ''}">
       <div class="pm-scheduler-bar" part="bar">
-        <button type="button" class="pm-button" data-variant="outline" data-tone="neutral" data-size="sm" @click=${() => this.today()}>Today</button>
-        <button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon aria-label=${mode === 'month' ? 'Previous month' : mode === 'day' ? 'Previous day' : 'Previous week'} @click=${() => this.step(-1)}><span aria-hidden="true">‹</span></button>
-        <button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon aria-label=${mode === 'month' ? 'Next month' : mode === 'day' ? 'Next day' : 'Next week'} @click=${() => this.step(1)}><span aria-hidden="true">›</span></button>
+        <button type="button" class="pm-button" data-variant="outline" data-tone="neutral" data-size="sm" @click=${() => this.today()}>${translate(this, 'Today')}</button>
+        <button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon aria-label=${mode === 'month' ? translate(this, 'Previous month') : mode === 'day' ? translate(this, 'Previous day') : translate(this, 'Previous week')} @click=${() => this.step(-1)}><span aria-hidden="true">‹</span></button>
+        <button type="button" class="pm-button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon aria-label=${mode === 'month' ? translate(this, 'Next month') : mode === 'day' ? translate(this, 'Next day') : translate(this, 'Next week')} @click=${() => this.step(1)}><span aria-hidden="true">›</span></button>
         <h2 class="pm-scheduler-title" aria-live="polite">${title}</h2>
-        <div class="pm-scheduler-views" role="group" aria-label="View">
-          <button type="button" aria-pressed=${String(mode === 'day')} @click=${() => this.#go(this.#focus, 'day')}>Day</button>
-          ${this._narrow ? nothing : html`<button type="button" aria-pressed=${String(mode === 'week')} @click=${() => this.#go(this.#focus, 'week')}>Week</button>`}
-          <button type="button" aria-pressed=${String(mode === 'month')} @click=${() => this.#go(this.#focus, 'month')}>Month</button>
+        <div class="pm-scheduler-views" role="group" aria-label=${translate(this, 'View')}>
+          <button type="button" aria-pressed=${String(mode === 'day')} @click=${() => this.#go(this.#focus, 'day')}>${translate(this, 'Day')}</button>
+          ${this._narrow ? nothing : html`<button type="button" aria-pressed=${String(mode === 'week')} @click=${() => this.#go(this.#focus, 'week')}>${translate(this, 'Week')}</button>`}
+          <button type="button" aria-pressed=${String(mode === 'month')} @click=${() => this.#go(this.#focus, 'month')}>${translate(this, 'Month')}</button>
         </div>
       </div>
-      ${mode === 'month' ? this.#month(days, today, fmtFull) : html`      <div class="pm-scheduler-scroll" tabindex="0" role="group" aria-label="${this.label}: ${title}">
+      ${mode === 'month' ? this.#month(days, today, fmtFull) : html`      <div class="pm-scheduler-scroll" tabindex="0" role="group" aria-label="${defaultMessage(this, 'label', this.label, 'Calendar')}: ${title}">
         <div class="pm-scheduler-grid">
           <div class="pm-scheduler-corner"></div>
           ${days.map((d) => {
             const allDay = this.#allDay(d);
             return html`<div class="pm-scheduler-day-head" ?data-today=${sameDay(d, today)}>
               <h3 aria-label=${fmtFull.format(d)}>${fmtDay.format(d)} <b>${d.getDate()}</b></h3>
-              <button type="button" class="pm-scheduler-add" aria-label="Add event on ${fmtFull.format(d)}" title="Add event" @click=${() => this.#slot(d, 120)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-              ${allDay.length ? html`<div class="pm-scheduler-allday">${allDay.map((ev) => evButton(ev, 'all day'))}</div>` : nothing}
+              <button type="button" class="pm-scheduler-add" aria-label=${translate(this, 'Add event on {date}', { date: fmtFull.format(d) })} title=${translate(this, 'Add event')} @click=${() => this.#slot(d, 120)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+              ${allDay.length ? html`<div class="pm-scheduler-allday">${allDay.map((ev) => evButton(ev, translate(this, 'all day')))}</div>` : nothing}
             </div>`;
           })}
           <div class="pm-scheduler-times" aria-hidden="true">${Array.from({ length: hours }, (_x, i) => html`<span>${hourLabel.format(new Date(2000, 0, 1, this.startHour + i))}</span>`)}</div>
@@ -298,13 +300,13 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
             const placed = layoutDay(this.events, d, this.startHour, this.endHour);
             return html`<div class="pm-scheduler-day" part="day" ?data-today=${sameDay(d, today)} style="block-size: calc(var(--_hour) * ${hours})" @click=${(e: MouseEvent) => this.#onGridClick(d, e)}>
               ${sameDay(d, today) && nowMin >= 0 && nowMin <= hours * 60 ? html`<div class="pm-scheduler-now" style="inset-block-start: calc(var(--_hour) * ${nowMin / 60})"></div>` : nothing}
-              <ul aria-label="Events on ${fmtFull.format(d)}">${placed.map((p) => html`<li>${evButton(p.event, `${this.#time(p.start)} to ${this.#time(p.end)}`,
+              <ul aria-label=${translate(this, 'Events on {date}', { date: fmtFull.format(d) })}>${placed.map((p) => html`<li>${evButton(p.event, translate(this, '{from} to {to}', { from: this.#time(p.start), to: this.#time(p.end) }),
                 `inset-block-start: calc(var(--_hour) * ${p.top / 60}); block-size: calc(var(--_hour) * ${p.height / 60}); inset-inline-start: ${(p.column / p.columns) * 100}%; inline-size: ${100 / p.columns}%`, p.height < 45)}</li>`)}</ul>
             </div>`;
           })}
         </div>
       </div>`}
-      ${this.#any(days) ? nothing : html`<p class="pm-scheduler-empty" role="status">No events in this period.</p>`}
+      ${this.#any(days) ? nothing : html`<p class="pm-scheduler-empty" role="status">${translate(this, 'No events in this period.')}</p>`}
     </section>`;
   }
 }

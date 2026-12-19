@@ -1,3 +1,4 @@
+import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { placeIndicator } from '../indicator';
@@ -188,7 +189,7 @@ export class PmToc extends PmElement<PmTocEvents> {
     const collapsed = this._collapsed;
     return html`${collapsed
       ? html`<button type="button" class="pm-toc-toggle" part="toggle" aria-expanded=${this.open ? 'true' : 'false'} aria-controls="list"
-          @click=${() => this.toggle()}><span class="pm-toc-toggle-label">${this.label || 'On this page'}</span>${this._current
+          @click=${() => this.toggle()}><span class="pm-toc-toggle-label">${this.label || translate(this, 'On this page')}</span>${this._current
             ? html`<span class="pm-toc-toggle-current">${this._current}</span>` : nothing}${CHEVRON}</button>`
       : nothing}
       <div class="pm-toc-list" id="list" part="list" ?hidden=${collapsed && !this.open} @click=${this.#onClick}><slot></slot></div>`;
