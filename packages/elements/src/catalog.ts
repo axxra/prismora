@@ -1239,11 +1239,11 @@ function usedIcons(nodes: (Node | string)[], acc = new Set<string>()) {
 }
 
 // Brand marks and stroke icons live in separate modules. A data field can shadow either.
-function snippetIcons(nodes: (Node | string)[], taken = new Set<string>()) {
+function snippetIcons(nodes: (Node | string)[], taken = new Set<string>(), extra?: readonly string[]) {
   const stroke: string[] = [];
   const brands: string[] = [];
   const names: string[] = [];
-  for (const name of [...usedIcons(nodes)].sort()) {
+  for (const name of [...usedIcons(nodes, new Set(extra))].sort()) {
     const id = iconExport(name);
     let local = id;
     while (taken.has(local)) local += 'Icon';
@@ -1277,6 +1277,8 @@ export interface SnippetOptions {
   data?: Record<string, unknown> | undefined;
   /** The template has a behaviour module: the page runs it once mounted and cleans up when it leaves. */
   behavior?: boolean | undefined;
+  /** Controls and icons created by the behaviour module, including later states. */
+  registrations?: { tags: readonly string[]; icons: readonly string[] } | undefined;
   /** Folder of the template's `data` and `behavior` modules as the page imports them (default `./`). */
   from?: string | undefined;
 }
@@ -1363,12 +1365,19 @@ function boundSnippet(source: string, fw: Framework, name: string, opts: Snippet
   // Icon names can come from the data, so they are read from the filled-in markup.
   // An icon whose export has the name of a data field (`user`) is imported under another name.
   const taken = new Set(Object.keys(data));
-  const { names: iconNames, imports: iconImports } = snippetIcons(plain, taken);
+  const { names: iconNames, imports: iconImports } = snippetIcons(plain, taken, opts.registrations?.icons);
   const tags = [...usedTags(nodes)];
   const names = [...new Set(tags.map(pascalName))].sort().join(', ');
   const elementImports = [...new Set(tags.map((t) => moduleFor(t) ?? '@prismora/elements/define'))].sort().map((m) => `import '${m}';`);
   const from = `${trimSlashes(opts.from ?? './')}/`;
+  // Wrappers cover only the tags in the markup. A control made by setup needs a direct import.
+  const extra = new Set<string>();
+  for (const tag of opts.registrations?.tags ?? []) {
+    const module = moduleFor(tag);
+    if (module && !elementImports.includes(`import '${module}';`)) extra.add(`import '${module}';`);
+  }
   const imports = [
+    ...extra,
     ...iconImports,
     ...(opts.data ? [`import { data } from '${from}data';`] : []),
     ...(opts.behavior ? [`import { setup } from '${from}behavior';`] : []),

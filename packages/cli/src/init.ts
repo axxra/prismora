@@ -3,6 +3,7 @@
  * theme config + CSS, `prismora.json`, imports in the app's entry file, the no-flash script in <head>, optional
  * AGENTS.md notes and MCP server config. Every edit is idempotent and skipped when Prismora is already wired in.
  */
+import { rel } from './html';
 import { fyrqoSetup } from './fyrqo';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -369,10 +370,6 @@ export function themeConfig(o: InitOptions): ThemeConfig {
 export const themeSource = (config: ThemeConfig, ts = true) =>
   `import { defineTheme } from '@prismora/elements/theme';\n\n${ts ? '' : '/** @type {import(\'@prismora/elements/theme\').ThemeConfig} */\n'}export default defineTheme(${JSON.stringify(config, null, 2)});\n`;
 
-const rel = (fromFile: string, toFile: string) => {
-  const r = relative(dirname(fromFile), toFile).replaceAll('\\', '/');
-  return r.startsWith('.') ? r : `./${r}`;
-};
 const MARK = '@prismora/elements/css';
 /** A file that loads Prismora's CSS already: by its import path, or by the package name it had before 0.7 (@prismora/css). */
 const wired = (text: string) => /@prismora\/(?:elements\/)?css\b/.test(text);
@@ -468,8 +465,14 @@ export function plan(p: Project, o: InitOptions, existing?: ThemeConfig): Change
   if (existsSync(join(p.cwd, 'prismora.json'))) edit('prismora.json', `${JSON.stringify({ ...p.settingsJson, ...settings }, null, 2)}\n`, 'project settings for prismora add');
   else create('prismora.json', `${JSON.stringify(settings, null, 2)}\n`, 'project settings for prismora add');
 
-  if (o.wire) wire(p, o, { read, edit, create, manual });
-  else manual('Load @prismora/elements/css/foundation.css and your theme CSS, and inline noFlashScript from @prismora/elements/theme in <head>.');
+  // If the config was unreadable, an existing stylesheet may contain only overrides.
+  const generated = !p.themeFile || !!existing;
+  const sheets = generated
+    ? { foundation: 'foundation-core.css', full: 'core.css' }
+    : { foundation: 'foundation.css', full: 'prismora.css' };
+  if (!generated && !cssExists) manual('Fix the theme config, then run init again to add the styles.');
+  else if (o.wire) wire(p, o, { read, edit, create, manual }, sheets);
+  else manual(`Load ${MARK}/${sheets.foundation} and your theme CSS, and inline noFlashScript from @prismora/elements/theme in <head>.`);
 
   if (o.agents) {
     const file = existsSync(join(p.cwd, 'AGENTS.md')) || !existsSync(join(p.cwd, 'CLAUDE.md')) ? 'AGENTS.md' : 'CLAUDE.md';
@@ -539,10 +542,14 @@ function patchJsxDocument(src: string, o: InitOptions, opts: { head?: string; ht
   return out;
 }
 
-function wire(p: Project, o: InitOptions, { read, edit, create, manual }: Ops) {
+function wire(p: Project, o: InitOptions, { read, edit, create, manual }: Ops, sheets: { foundation: string; full: string }) {
   const ext = p.ts ? 'ts' : 'js';
-  const fontImport = o.font !== 'system' ? [`import '@prismora/fonts/pairing-${o.font}.css';`] : [];
-  const cssImports = (fromFile: string) => [`import '${MARK}/foundation.css';`, ...fontImport, `import '${rel(fromFile, o.css)}';`];
+  const stylesheets = (theme: string) => [
+    `${MARK}/${sheets.foundation}`,
+    ...(o.font !== 'system' ? [`@prismora/fonts/pairing-${o.font}.css`] : []),
+    theme,
+  ];
+  const cssImports = (fromFile: string) => stylesheets(rel(fromFile, o.css)).map((file) => `import '${file}';`);
   const viteHtml = () => {
     const f = first(p.cwd, ['index.html']);
     if (f) edit(f, patchHtml(read(f), o), 'no-flash theme script in <head>');
@@ -653,7 +660,7 @@ function wire(p: Project, o: InitOptions, { read, edit, create, manual }: Ops) {
       const base = nuxtBase(p.cwd);
       const alias = `~/${relative(base, o.css).replaceAll('\\', '/')}`;
       const block = [
-        `  css: ['${MARK}/foundation.css',${o.font !== 'system' ? ` '@prismora/fonts/pairing-${o.font}.css',` : ''} '${alias}'],`,
+        `  css: [${stylesheets(alias).map((file) => `'${file}'`).join(', ')}],`,
         `  vue: { compilerOptions: { isCustomElement: (tag) => tag.startsWith('pm-') } },`,
         `  app: { head: { ${htmlAttrs(o).length ? `htmlAttrs: { ${htmlAttrs(o).map((a) => (a === 'mobile' ? `mobile: ''` : `'data-mode': '${o.mode}'`)).join(', ')} }, ` : ''}script: [{ innerHTML: noFlashScript, tagPosition: 'head' }] } },`,
       ];
@@ -731,7 +738,7 @@ function wire(p: Project, o: InitOptions, { read, edit, create, manual }: Ops) {
     }
     case 'angular': {
       const styles = first(p.cwd, ['src/styles.css', 'src/styles.scss', 'src/styles.sass', 'src/styles.less']);
-      const lines = [`@import '${MARK}/foundation.css';`, ...(o.font !== 'system' ? [`@import '@prismora/fonts/pairing-${o.font}.css';`] : []), `@import '${rel(styles ?? 'src/styles.css', o.css)}';`];
+      const lines = stylesheets(rel(styles ?? 'src/styles.css', o.css)).map((file) => `@import '${file}';`);
       if (styles) { if (!wired(read(styles))) edit(styles, `${lines.join('\n')}\n${read(styles)}`, 'Prismora styles'); }
       else manual('Add to your global stylesheet:', lines.join('\n'));
       const main = first(p.cwd, [`src/main.${ext}`, 'src/main.ts']);
@@ -759,12 +766,15 @@ function wire(p: Project, o: InitOptions, { read, edit, create, manual }: Ops) {
       const f = first(p.cwd, ['index.html', 'public/index.html']);
       const at = f ?? 'index.html';
       const nm = (path: string) => rel(at, `node_modules/${path}`);
+      // Standalone HTML also supports every CSS class without JavaScript. Keep an existing link.
+      const html = f ? read(f) : '';
+      const base = nm(`${MARK}/dist/${sheets.full}`);
       const head = [
-        `<link rel="stylesheet" href="${nm('@prismora/elements/css/dist/prismora.css')}">`,
+        ...(wired(html) ? [] : [`<link rel="stylesheet" href="${base}">`]),
         `<link rel="stylesheet" href="${rel(at, o.css)}">`,
         `<script type="module" src="${nm('@prismora/elements/dist/prismora.standalone.js')}"></script>`,
       ];
-      if (f) edit(f, patchHtml(read(f), o, head), 'styles, elements and no-flash script');
+      if (f) edit(f, patchHtml(html, o, head), 'styles, elements and no-flash script');
       else create('index.html', `<!doctype html>\n<html lang="en"${htmlAttrs(o).map((a) => ` ${a}`).join('')}>\n  <head>\n    <meta charset="utf-8">\n    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n    <title>App</title>\n    ${NOFLASH_HTML}\n    ${head.join('\n    ')}\n  </head>\n  <body>\n    <main class="pm-container pm-stack" style="padding-block: 2rem">\n      <h1>Hello Prismora</h1>\n      <pm-button>It works</pm-button>\n    </main>\n  </body>\n</html>\n`, 'starter page');
       if (o.font !== 'system') manual('Web fonts need a bundler (@prismora/fonts imports Fontsource packages); without one, the system font stack is used.');
       break;

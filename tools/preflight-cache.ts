@@ -77,7 +77,7 @@ export function engineOf(step: string): string | undefined {
 }
 
 /** The units of the preflight's steps: one per step, one per suite and engine, one per group of a split suite. */
-export function expand(steps: Step[], reg: Registry): Unit[] {
+export function expand(steps: Step[], reg: Pick<Registry, 'units'>): Unit[] {
   const out: Unit[] = [];
   for (const step of steps) {
     // A size suite (`size-budget`) is a browser-job suite that reads the build's files and needs no browser.
@@ -246,8 +246,7 @@ export function cached(record: RunRecord | undefined, hash: string, id: string, 
 }
 
 /** Why a unit runs: no record, the last result, or the paths through the registry to what changed. */
-export function why(unit: Unit, record: RunRecord | undefined, hasher: Hasher, noCache: boolean, root = ROOT): string[] {
-  if (noCache) return ['--no-cache'];
+export function why(unit: Unit, record: RunRecord | undefined, hasher: Hasher, root = ROOT): string[] {
   if (NEVER_CACHED[unit.id]) return [`never cached: ${NEVER_CACHED[unit.id]}`];
   if (!record) return ['never run here'];
   if (record.result !== 'pass') return [`it ${record.result === 'fail' ? 'failed' : 'did not finish'} on ${record.date}`];

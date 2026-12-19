@@ -1499,6 +1499,55 @@ describe('theme generator', () => {
     } finally { await close(); }
   });
 
+  test('a pending generator edit stays saved without adding a theme link to the next page', async () => {
+    const { page, errors, close } = await open('/generator', { before: (p) => p.clock.install() });
+    try {
+      await seedField(page).fill('#0ea5e9');
+      await seedField(page).press('Enter');
+      await page.evaluate(() => document.querySelector<HTMLAnchorElement>('a[href="/docs"]')?.click());
+      await page.waitForURL(`${base}/docs`);
+      await page.clock.runFor(2000);
+      await updated(page);
+      expect(await page.evaluate(() => localStorage.getItem('pm-gen-config'))).toContain('#0ea5e9');
+      expect(page.url()).toBe(`${base}/docs`);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('a broken generator link preserves the last saved theme', async () => {
+    const stored = JSON.stringify({ seed: '#029899' });
+    const { page, errors, close } = await open('/generator#t=broken', {
+      before: (p) => p.addInitScript((s) => localStorage.setItem('pm-gen-config', s), stored),
+    });
+    try {
+      expect(await seedField(page).inputValue()).toBe('#029899');
+      expect(await page.evaluate(() => localStorage.getItem('pm-gen-config'))).toBe(stored);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('the generator can edit and share when storage is full and reports an unsuccessful save', async () => {
+    const { page, errors, close } = await open('/generator', {
+      before: (p) => p.addInitScript(() => {
+        const write = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (key, value) {
+          if (key.startsWith('pm-gen-')) throw new DOMException('Full', 'QuotaExceededError');
+          write.call(this, key, value);
+        };
+      }),
+    });
+    try {
+      await seedField(page).fill('#0ea5e9');
+      await seedField(page).press('Enter');
+      await page.waitForURL(/#t=/, { timeout: SETTLE });
+      expect((await importThemeUrl(page.url())).config.seed).toBe('#0ea5e9');
+      await page.locator('summary:text-is("Presets")').click();
+      await page.getByRole('button', { name: 'Save current' }).click();
+      expect(await page.locator('p.s-generator-page[aria-live]').textContent()).toContain('Could not save');
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
   test('randomize: icons, not emoji; one part at a time; history of the last 10 to restore or save, kept on reload', async () => {
     const { page, errors, close } = await open('/generator');
     // The theme is applied in a view transition, which ends a frame or more after the click: wait for the result

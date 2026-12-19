@@ -352,7 +352,7 @@ function scaffoldPageCode(pattern: string, framework: Framework = 'html', opts: 
   const files: ScaffoldFile[] = (['data', 'behavior'] as const).flatMap((k) => (sources[k] ? [{ path: `prismora/${p.id}/${k}.${x}`, code: sources[k][x] }] : []));
   // An application template's behaviour starts the shell's, from the folder beside its own.
   if (sources.behavior?.ts.includes("'../app-shell/behavior'")) files.push(...shellFiles(opts.js));
-  const code = snippet(p.source, framework, name, { data: p.data, behavior: !!sources.behavior, from: opts.from ?? `./prismora/${p.id}` });
+  const code = snippet(p.source, framework, name, { data: p.data, behavior: !!sources.behavior, registrations: sources.behavior?.registrations, from: opts.from ?? `./prismora/${p.id}` });
   return {
     id: p.id, title: p.title, description: p.description, framework, setup: setup[framework], code, files,
     note: `The page imports ${files.map((f) => f.path).join(', ')}: write them next to your other source files (\`npx @prismora/cli add ${p.id} --write\` does it). data holds the sample rows to replace with your API; behavior makes the controls work (an application page also starts the app shell's, in prismora/app-shell; keep the copy you have).`,
@@ -381,7 +381,7 @@ function scaffoldShellCode(framework: Framework = 'html', opts: ScaffoldOptions 
       : framework === 'angular'
         ? 'Add AppShellComponent to the imports of your root component and wrap <router-outlet /> in <app-app-shell>.'
         : 'Wrap your pages in <AppShell>…</AppShell>, in the root layout of your router. Change the navigation items, brand and account menu in the file.',
-    code: layoutSnippet(shellLayout(CHILDREN), framework, 'AppShell', { behavior: true, from: opts.from ?? './prismora/app-shell' }),
+    code: layoutSnippet(shellLayout(CHILDREN), framework, 'AppShell', { behavior: true, registrations: PATTERN_SOURCES['app-shell']?.behavior?.registrations, from: opts.from ?? './prismora/app-shell' }),
     files,
     note: `The shell imports ${files.map((f) => f.path).join(', ')}: the workspace switcher and the command palette (⌘K / Ctrl+K). data holds the workspaces and palette entries to replace with your own.`,
   };

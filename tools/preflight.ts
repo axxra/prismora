@@ -43,7 +43,7 @@ import { join } from 'node:path';
 import { findCli, HOW_TO_INSTALL } from './codeql';
 import { cached, engineOf, environment, expand, fontsHere, Hasher, hasOnly, loadStore, ofGroup, readJunit, RESULTS, type RunRecord, savedHash, saveStore, treeState, type Unit, verdict, why } from './preflight-cache';
 import { adopt } from './preflight-results';
-import { generate } from './registry';
+import { generate, units as registryUnits } from './registry';
 import { SPLITS } from './registry.config';
 
 const ROOT = join(import.meta.dir, '..');
@@ -292,6 +292,20 @@ function status(ci: string): void {
     : `Every unit of \`bun run preflight --browser --engines --codeql\` passed at tree ${state.tree}.`);
 }
 
+function reportAffected(units: Unit[], tree: string, reasonsFor: (unit: Unit) => string[] | undefined): never {
+  let n = 0;
+  for (const u of units) {
+    const reasons = reasonsFor(u);
+    if (!reasons) continue;
+    n++;
+    const first = u.kind === 'producer' ? 'it makes what the units below test' : reasons[0];
+    console.log(`${u.id}${u.engine ? ` (${u.engine})` : ''}: ${first}`);
+    for (const r of reasons.slice(1)) console.log(`    ${r}`);
+  }
+  console.log(`AFFECTED: ${n} to run, ${units.length - n} cached (at tree ${tree})`);
+  process.exit(0);
+}
+
 if (import.meta.main) {
   const args = process.argv.slice(2);
   const chosen = options(args);
@@ -307,14 +321,16 @@ if (import.meta.main) {
   const wrap = (process.env.PREFLIGHT_WRAP ?? '').split(' ').filter(Boolean);
   mkdirSync(LOGS, { recursive: true });
   const steps = plan(chosen, ci);
-  const reg = generate();
-  const units = expand(steps, reg);
+  // Listing an uncached run needs only the live suite definitions. Real runs still hash the full graph.
+  const reg = noCache && args.includes('--affected') ? undefined : generate();
+  const units = expand(steps, reg ?? { units: registryUnits() });
   if (!units.some((u) => u.kind !== 'producer')) {
     console.error(`Nothing to check: ${args.join(' ')} leaves no step or suite (an engine ci.yml does not have?).`);
     process.exit(1);
   }
-  const store = loadStore();
   let state = treeState();
+  if (!reg) reportAffected(units, state.tree, () => ['--no-cache']);
+  const store = loadStore();
   const env = environment(state.blobs, { engines: [...new Set(units.flatMap((u) => (u.engine ? [u.engine] : [])))], slow: chosen.slow, base: base(), codeql: chosen.codeql });
   let hasher = new Hasher(reg, state.blobs, env);
   const hashOf = (u: Unit) => hasher.hash(u, units);
@@ -327,16 +343,10 @@ if (import.meta.main) {
   const needed = (p: Unit) => units.some((u) => u.kind !== 'producer' && (p.id !== 'build-apps' || u.engine) && !skips(u));
 
   if (args.includes('--affected')) {
-    let n = 0;
-    for (const u of units) {
-      if (u.kind === 'producer' ? !needed(u) : skips(u)) continue;
-      n++;
-      const reasons = u.kind === 'producer' ? ['it makes what the units below test'] : why(u, store.units[u.id], hasher, noCache);
-      console.log(`${u.id}${u.engine ? ` (${u.engine})` : ''}: ${reasons[0]}`);
-      for (const r of reasons.slice(1)) console.log(`    ${r}`);
-    }
-    console.log(`AFFECTED: ${n} to run, ${units.length - n} cached (at tree ${state.tree})`);
-    process.exit(0);
+    reportAffected(units, state.tree, (u) => {
+      if (u.kind === 'producer') return needed(u) ? [] : undefined;
+      return skips(u) ? undefined : why(u, store.units[u.id], hasher);
+    });
   }
 
   const commit = git('rev-parse', 'HEAD').trim();

@@ -136,14 +136,17 @@ describe('results', () => {
     expect(ofGroup('pm-tabs', 'pm-tab')).toBe(false);
   });
 
-  test('--no-cache lists every unit to run, whatever the store holds', () => {
-    const r = Bun.spawnSync([process.execPath, join(ROOT, 'tools/preflight.ts'), '--affected', '--no-cache'], { cwd: ROOT, stdout: 'pipe', stderr: 'pipe' });
-    const out = r.stdout.toString();
-    expect(r.exitCode, r.stderr.toString()).toBe(0);
-    const steps = expand(plan({ browser: false, engines: null, slow: 0, codeql: false, suites: [] }, ci), reg);
-    expect(out).toContain(`AFFECTED: ${steps.length} to run, 0 cached`);
-    for (const u of steps) expect(out).toContain(`${u.id}: `);
-  });
+  for (const flags of [[], ['--browser', '--engines']]) {
+    test(`--no-cache lists every unit in the full registry for ${flags.join(' ') || 'the default plan'}`, () => {
+      const args = [...flags, '--affected', '--no-cache'];
+      const r = Bun.spawnSync([process.execPath, join(ROOT, 'tools/preflight.ts'), ...args], { cwd: ROOT, stdout: 'pipe', stderr: 'pipe' });
+      expect(r.exitCode, r.stderr.toString()).toBe(0);
+      const expected = expand(plan(options(args), ci), reg);
+      const lines = r.stdout.toString().trim().split('\n');
+      expect(lines.pop()).toContain(`AFFECTED: ${expected.length} to run, 0 cached`);
+      expect(lines).toEqual(expected.map((u) => `${u.id}${u.engine ? ` (${u.engine})` : ''}: ${u.kind === 'producer' ? 'it makes what the units below test' : '--no-cache'}`));
+    });
+  }
 
   test("--no-check, CI's suite jobs: the install, the builds the suite needs, and the suite, none of the check job", () => {
     const chosen = options(['--browser', '--no-check', 'basics']);

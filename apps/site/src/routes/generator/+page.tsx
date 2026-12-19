@@ -22,7 +22,7 @@ import type { StyleColor, StyleControl, StyleGroup } from '@prismora/elements/th
 import {
     DEFAULT_CONFIG, FONT_STACKS, HARMONIES, PIN_ROLES, PRESETS, STATUS, SURFACES, radiusLabel,
     aiPrompt, audit, autoFix, clean, previewCss, randomize, toHexSafe, type Locks,
-    type PastTheme, type SavedTheme, isPastTheme, isSavedTheme, isThemeConfig, storedJson,
+    type PastTheme, type SavedTheme, isPastTheme, isSavedTheme, isThemeConfig, saveJson, storedJson,
   } from '#lib/generator/model.ts'
 import { isRecord } from '@prismora/elements/utils/validate'
 import { Raw } from '#lib/components/Raw.tsx'
@@ -125,27 +125,46 @@ export default function GeneratorPage(props: { data: ReturnType<typeof loader> }
 
     /* ---------------- stylesheet + persistence ---------------- */
     let sheet: CSSStyleSheet | undefined;
+    let pending: ThemeConfig | undefined;
+    let disposed = false;
+    function flush() {
+      if (pending) saveJson(STORE_KEY, pending);
+      pending = undefined;
+    }
     onMount(async () => {
       sheet = new CSSStyleSheet();
       document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+      window.addEventListener('pagehide', flush);
       const t = new URLSearchParams(location.hash.slice(1)).get('t');
-      try {
-        if (t) config.value = { ...structuredClone(DEFAULT_CONFIG), ...(await decodeTheme(t)) };
-        else {
-          const stored = storedJson(STORE_KEY);
-          if (isThemeConfig(stored)) config.value = stored;
+      let linked = false;
+      if (t) {
+        try {
+          const theme = await decodeTheme(t);
+          if (disposed) return;
+          if (!isThemeConfig(theme)) throw new Error('Invalid theme seed');
+          config.value = { ...structuredClone(DEFAULT_CONFIG), ...theme };
+          linked = true;
+          saveJson(STORE_KEY, snap.value);
+        } catch {
+          if (disposed) return;
+          announce('Could not read that theme link. Keeping your last theme.');
         }
-      } catch {
-        announce('Could not read that theme link — loaded the default theme.');
       }
-      // Unreadable or of another shape: start afresh.
+      if (!linked) {
+        const stored = storedJson(STORE_KEY);
+        if (isThemeConfig(stored)) config.value = stored;
+      }
       const list = (key: string) => { const v = storedJson(key); return Array.isArray(v) ? v : []; };
       saved.value = list(SAVED_KEY).filter(isSavedTheme);
       past.value = list(HISTORY_KEY).filter(isPastTheme).slice(0, HISTORY_MAX);
       ready.value = true;
     });
     onDestroy(() => {
-      if (sheet && typeof document !== 'undefined') document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== sheet);
+      disposed = true;
+      if (!sheet) return;
+      window.removeEventListener('pagehide', flush);
+      flush();
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== sheet);
     });
 
     watch(() => {
@@ -153,35 +172,35 @@ export default function GeneratorPage(props: { data: ReturnType<typeof loader> }
       sheet?.replaceSync(text);
     });
 
+    let initialHistory = true;
     watch(() => {
-      const value = JSON.stringify(past.value);
-      if (ready.value) localStorage.setItem(HISTORY_KEY, value);
+      if (!ready.value) return;
+      const list = past.value;
+      if (!initialHistory) saveJson(HISTORY_KEY, list);
+      initialHistory = false;
     });
 
-    let persistTimer: ReturnType<typeof setTimeout> | undefined;
-    // The theme as the page opened with it: saved and linked already (or the default, which needs neither). Writing
-    // it again changed the address a moment after load with nothing changed, so a link read before then and one
-    // read after a change could be told apart only by timing.
-    let opened: string | undefined;
+    // Debounce edits, flush the latest theme on exit and discard obsolete link encodings.
+    let initial = true;
     watch(() => {
-      const value = snap.value;
       if (!ready.value) return;
-      const text = JSON.stringify(value);
-      if (opened === undefined) {
-        opened = text;
-        // A theme opened from a link is the one to come back to, as one made here is.
-        if (location.hash.includes('t=')) localStorage.setItem(STORE_KEY, text);
+      const value = snap.value;
+      if (initial) {
+        initial = false;
+        return;
       }
-      if (text === opened) return;
-      opened = '';
-      clearTimeout(persistTimer);
-      persistTimer = setTimeout(async () => {
-        localStorage.setItem(STORE_KEY, JSON.stringify(value));
-        // The share link in the address bar is a convenience: if compressing fails (WebKit stops a stream read while the
-        // page is being left), the previous link stays and the theme is still saved above.
+      pending = value;
+      const page = location.href;
+      let active = true;
+      const timer = setTimeout(async () => {
+        flush();
         const link = await encodeTheme(value).catch(() => null);
-        if (link) history.replaceState(history.state, '', `#t=${link}`);
+        if (active && link && page === location.href) history.replaceState(history.state, '', `#t=${link}`);
       }, 350);
+      return () => {
+        active = false;
+        clearTimeout(timer);
+      };
     });
 
     function announce(msg: string) {
@@ -269,28 +288,37 @@ export default function GeneratorPage(props: { data: ReturnType<typeof loader> }
       previewTheme.value = 'default';
       announce(`Loaded ${c.name ?? 'preset'}`);
     }
+    function updatePresets(next: SavedTheme[]) {
+      if (!saveJson(SAVED_KEY, next)) {
+        announce('Could not save changes in this browser. Copy a share link to keep the theme.');
+        return false;
+      }
+      saved.value = next;
+      return true;
+    }
+    function saveTheme(name: string, theme: ThemeConfig) {
+      const others = saved.value.filter((s) => s.name !== name);
+      if (updatePresets([{ name, config: theme }, ...others].slice(0, 20))) announce(`Saved “${name}”`);
+    }
     function savePreset() {
-      const name = snap.value.name || 'untitled';
-      saved.value = [{ name, config: snap.value }, ...saved.value.filter((s) => s.name !== name)].slice(0, 20);
-      localStorage.setItem(SAVED_KEY, JSON.stringify(saved.value));
-      announce(`Saved “${name}”`);
+      saveTheme(snap.value.name || 'untitled', snap.value);
     }
     function deletePreset(name: string) {
-      saved.value = saved.value.filter((s) => s.name !== name);
-      localStorage.setItem(SAVED_KEY, JSON.stringify(saved.value));
+      updatePresets(saved.value.filter((s) => s.name !== name));
     }
 
-    async function shareUrl() {
-      return `${location.origin}/generator#t=${await encodeTheme(snap.value)}`;
+    async function copy(prompt: boolean) {
+      const theme = snap.value;
+      try {
+        const url = `${location.origin}/generator#t=${await encodeTheme(theme)}`;
+        await navigator.clipboard.writeText(prompt ? aiPrompt(theme, url) : url);
+        announce(prompt ? 'AI prompt copied' : 'Share link copied');
+      } catch {
+        announce('Could not copy. Check clipboard access or export the theme.');
+      }
     }
-    async function copyLink() {
-      await navigator.clipboard.writeText(await shareUrl());
-      announce('Share link copied');
-    }
-    async function copyPrompt() {
-      await navigator.clipboard.writeText(aiPrompt(snap.value, await shareUrl()));
-      announce('AI prompt copied');
-    }
+    const copyLink = () => copy(false);
+    const copyPrompt = () => copy(true);
     /** Keep the theme on screen in the history before something replaces it (once: the same theme is not listed twice). */
     function remember() {
       const now = JSON.stringify(snap.value);
@@ -314,10 +342,7 @@ export default function GeneratorPage(props: { data: ReturnType<typeof loader> }
     function saveFromHistory(item: Past) {
       const c = snapshot(item.config) as ThemeConfig;
       if (!c) return;
-      const name = `${c.name || 'Theme'} ${c.seed}`;
-      saved.value = [{ name, config: c }, ...saved.value.filter((s) => s.name !== name)].slice(0, 20);
-      localStorage.setItem(SAVED_KEY, JSON.stringify(saved.value));
-      announce(`Saved “${name}”`);
+      saveTheme(`${c.name || 'Theme'} ${c.seed}`, c);
     }
     function doFix() {
       const { config: next, applied } = autoFix(snapshot(config.value) as ThemeConfig);

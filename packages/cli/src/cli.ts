@@ -3,9 +3,10 @@
  * `init` asks questions on a terminal; every command also takes flags and prints JSON with --json, so scripts and
  * coding agents can drive it without prompts.
  */
-import { auditImports } from './import-audit';
+import { auditImports, importChecks } from './import-audit';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { browserModule, htmlDocument, htmlEntry, pageStyles, rel } from './html';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import {
@@ -22,7 +23,7 @@ import { pascalCase } from '@prismora/elements/utils/names';
 import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/elements/tokens';
 import {
   FRAMEWORKS, PATTERN_IDS, SITE, auditSummary, generateTheme, getComponent, importThemeUrl, listComponents, scaffoldPage, scaffoldShell,
-  searchTokens, validateMarkup, type Framework,
+  searchTokens, validateMarkup, type Framework, type ScaffoldFile,
 } from '@prismora/mcp/tools';
 
 /** What each choice flag of init accepts: the help text and the flag check both read it. */
@@ -434,10 +435,6 @@ async function theme(sub: string | undefined, args: string[]) {
 }
 
 /* ------------------------------------------------------------------ */
-const rel = (fromFile: string, toFile: string) => {
-  const r = relative(dirname(resolve(fromFile)), resolve(toFile)).replaceAll('\\', '/');
-  return r.startsWith('.') ? r : `./${r}`;
-};
 /** TSX → JSX for projects without TypeScript: the generated pages only use type imports and style casts. */
 const toJsx = (code: string) => code.replace(/^import type [^\n]*\n/gm, '').replaceAll(' as CSSProperties', '')
   .replace('useRef<HTMLDivElement>(null)', 'useRef(null)').replace('root.current!', 'root.current').replace('let root!: HTMLDivElement;', 'let root;')
@@ -499,9 +496,20 @@ function astroPage(code: string, title: string, layout: string | undefined, them
     : `<html lang="en">\n  <head>\n    <meta charset="utf-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />\n    <title>${title}</title>\n    <script is:inline data-prismora set:html={noFlashScript}></script>\n  </head>\n  <body>\n    ${body}\n  </body>\n</html>`;
   const front = layout
     ? [`import Layout from '${layout}';`]
-    : [`import '@prismora/elements/css';`, ...(themeCss ? [`import '${themeCss}';`] : []), `import { noFlashScript } from '@prismora/elements/theme';`];
+    : [...pageStyles(themeCss), `import { noFlashScript } from '@prismora/elements/theme';`];
   const scriptBody = lines.map((l) => (l ? `  ${l}` : l)).join('\n').replace(/\n+$/, '');
   return `---\n${front.join('\n')}\n\n// The page is plain HTML: Prismora components are custom elements, so Astro renders the markup as it is.\nconst html = \`\n${html}\n\`;\n---\n${page}\n\n<script>\n${scriptBody}\n</script>\n`;
+}
+
+function pageFiles(
+  page: { title: string; code: string; files: readonly ScaffoldFile[] },
+  base: string, entry: ReturnType<typeof htmlEntry> | undefined, css?: string,
+) {
+  if (entry) page.code = htmlDocument(entry, page.title, page.code, css);
+  return page.files.map(f => {
+    const file = join(base, f.path);
+    return { file, code: entry?.standalone ? browserModule(f.code, file) : f.code, shared: f.shared };
+  });
 }
 
 /**
@@ -537,6 +545,7 @@ function addCmd(name: string | undefined) {
   const fyrqo = flags.framework === 'fyrqo' || (!flags.framework && kind === 'fyrqo');
   const fw = fyrqo ? 'html' : (flags.framework === 'sveltekit' ? 'svelte' : (flags.framework as Framework | undefined)) ?? KINDS[kind].fw;
   if (!FRAMEWORKS.includes(fw)) throw new CliError(`--framework must be one of ${FRAMEWORKS.join(', ')}`);
+  const entryFor = (file?: string) => fw === 'html' && !fyrqo && file?.endsWith('.html') ? htmlEntry(file) : undefined;
   // Projects without TypeScript get .jsx pages.
   const x = project.ts ? 'tsx' : 'jsx';
   if (name === 'app-shell') {
@@ -551,11 +560,12 @@ function addCmd(name: string | undefined) {
     // The workspace switcher and the command palette run from prismora/app-shell/, the folder application templates use.
     const supportBase = templateBase(s.pages);
     const supportDir = join(supportBase, 'prismora', 'app-shell');
-    const p = scaffoldShell(fyrqo ? 'fyrqo' : fw, { js: !project.ts, from: file ? rel(file, supportDir) : fyrqo ? '../prismora/app-shell' : './prismora/app-shell' });
+    const entry = entryFor(file);
+    const p = scaffoldShell(fyrqo ? 'fyrqo' : fw, { js: entry?.standalone || !project.ts, from: file ? rel(file, supportDir) : fyrqo ? '../prismora/app-shell' : './prismora/app-shell' });
     if (!project.ts && (fw === 'react' || fw === 'solid')) p.code = toJsx(p.code).replace(/\((\{ children \}|props): \{[^)]*\}\)/, '($1)');
     // Icons register in the browser: in the Next App Router the shell is a client component (its children need not be).
     if (kind === 'next' && fw === 'react' && !p.code.startsWith("'use client'")) p.code = `'use client';\n\n${p.code}`;
-    const support = p.files.map((f) => ({ file: join(supportBase, f.path), code: f.code, shared: f.shared }));
+    const support = pageFiles(p, supportBase, entry, s.css);
     if (flags.json) return emit({ ...p, files: support.map((f) => ({ path: f.file.replaceAll('\\', '/'), code: f.code })) }, () => '');
     info(`${p.title} (${p.framework}) — ${p.description}\n${p.usage}\n`);
     if (file) {
@@ -586,11 +596,12 @@ function addCmd(name: string | undefined) {
     const base = templateBase(dir);
     const supportDir = join(base, 'prismora', name);
     const target = file ?? (fyrqo ? join(dir, name, '+page.tsx') : undefined);
-    const p = scaffoldPage(name, fyrqo ? 'fyrqo' : fw, { js: !project.ts && !fyrqo, from: target ? rel(target, supportDir) : `./prismora/${name}` });
+    const entry = entryFor(file);
+    const p = scaffoldPage(name, fyrqo ? 'fyrqo' : fw, { js: entry?.standalone || (!project.ts && !fyrqo), from: target ? rel(target, supportDir) : `./prismora/${name}` });
     if (!project.ts && (fw === 'react' || fw === 'solid')) p.code = toJsx(p.code);
     // Preact has its own hooks; the React wrappers work through the preset's compat alias.
     if (kind === 'preact' && fw === 'react') p.code = p.code.replace("import { useEffect, useRef } from 'react';", "import { useEffect, useRef } from 'preact/hooks';").replace("'use client';\n", '');
-    const support = p.files.map((f) => ({ file: join(base, f.path), code: f.code, shared: f.shared }));
+    const support = pageFiles(p, base, entry, s.css);
     if (flags.json) return emit({ ...p, files: support.map((f) => ({ path: f.file.replaceAll('\\', '/'), code: f.code })) }, () => '');
     // The setup hint is for projects that have not run init yet (init writes prismora.json).
     info(`${p.title} (${p.framework}) — ${p.description}\n${s.framework ? '' : `${p.setup}\n`}`);
@@ -606,20 +617,6 @@ function addCmd(name: string | undefined) {
     if (file && KINDS[kind].fw === fw && kind === 'astro' && file.endsWith('.astro')) {
       const layout = ['src/layouts/Layout.astro', 'src/layouts/BaseLayout.astro', 'src/layouts/Base.astro'].find((f) => existsSync(f));
       return writeOrPrint(astroPage(p.code, p.title, layout && rel(file, layout), s.css ? rel(file, s.css) : undefined), file, keep);
-    }
-    // A written .html page must be a whole document: reuse the project's index.html <head> (theme, no-flash script, styles).
-    if (file && fw === 'html' && file.endsWith('.html')) {
-      const index = ['index.html', 'public/index.html'].map((f) => resolve(f)).find((f) => existsSync(f));
-      const head = index ? readFileSync(index, 'utf8').match(/<head[^>]*>[\s\S]*?<\/head>/i)?.[0] : undefined;
-      const title = `<title>${p.title}</title>`;
-      const docHead = head
-        // The page's own module script registers what it uses; drop index.html's app entry so it does not run twice.
-        ? head.replace(/<title>[\s\S]*?<\/title>/i, title).replace(/\s*<script type="module" src="\/?src\/[^"]*"><\/script>/gi, '')
-        : `<head>\n    <meta charset="utf-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1" />\n    ${title}\n  </head>`;
-      // With a bundler the theme CSS is imported by the entry module (dropped above): import it in this page's script too.
-      const themeCss = s.css && !docHead.includes(basename(s.css)) ? rel(file, s.css) : undefined;
-      const code = themeCss ? p.code.replace("  import '@prismora/elements/css';\n", `  import '@prismora/elements/css';\n  import '${themeCss}';\n`) : p.code;
-      return writeOrPrint(`<!doctype html>\n<html lang="en">\n  ${docHead}\n  <body>\n${code}\n  </body>\n</html>\n`, file, keep);
     }
     if (file && KINDS[kind].fw === fw && kind === 'next' && /page\.[jt]sx$/.test(file) && p.code.includes('registerIcons(') && !p.code.startsWith("'use client'")) {
       // App Router pages are Server Components: icons must be registered in the browser, so the page is a client page.
@@ -785,15 +782,7 @@ async function doctor(file?: string) {
   const imports = flags.imports ? auditImports(p.cwd, flags['allow-imports']?.split(',').map((s) => s.trim()), p.packageImports) : undefined;
   if (imports) {
     checks.push({ level: 'info', message: `Component imports across ${imports.files} files and ${imports.routes.length} page entries. Review suggestions before changing registrations.` });
-    for (const finding of imports.findings) {
-      const { file, module, routes, usedBy, deferredBy, tags, suggestion } = finding;
-      const why = finding.kind === 'all' ? 'registers all elements'
-        : finding.kind === 'shared' && !usedBy?.length ? 'no matching tag found for this side-effect import'
-        : finding.kind === 'shared' ? `registration used by ${usedBy?.join(', ')}${deferredBy ? ` (only through dynamic imports on ${deferredBy.join(', ')})` : ''}`
-        : finding.kind === 'missing' ? `no registration found for ${tags?.join(', ')}`
-        : 'check dynamic or unresolved code manually';
-      checks.push({ level: finding.kind === 'uncertain' ? 'info' : 'warn', message: `${file} ${module ?? ''} — ${why} (entries ${routes.join(', ') || 'unknown'})${suggestion ? ` — consider locally: ${suggestion}` : ''}` });
-    }
+    checks.push(...importChecks(imports.findings));
   }
   emit({ framework: d.label, version: current, checks, audit, imports }, () => checks.map((c) => `${icon[c.level]} ${c.message}`).join('\n'));
   if (audit?.failures.length) for (const f of audit.failures.slice(0, 10)) info(`  ${f.theme}/${f.mode}: ${f.fg} on ${f.bg} = ${f.ratio}:1 (needs ${f.required}:1)`);

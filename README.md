@@ -52,6 +52,8 @@ import '@prismora/elements/card';        // import only the elements you use;
 import '@prismora/elements/input';       // each brings its own CSS
 import '@prismora/elements/button';
 ```
+With a full theme from `prismora theme build`, replace the foundation import above with `@prismora/elements/css/foundation-core.css` and import your generated CSS next. [Choose a stylesheet](https://www.prismora.design/docs/theming#stylesheets) for the components you use.
+
 Prototyping? `import '@prismora/elements/css'` + `import '@prismora/elements/define'` loads everything.
 ```html
 <pm-card heading="Welcome" surface="glass">

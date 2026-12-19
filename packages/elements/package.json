@@ -1,6 +1,6 @@
 {
   "name": "@prismora/elements",
-  "version": "0.12.9",
+  "version": "0.13.0",
   "license": "MIT",
   "description": "Prismora: web components (Lit), the layered CSS, tokens, the theme engine, colour and motion, and the React, Vue, Svelte, Solid and Angular wrappers. Work in any framework or plain HTML.",
   "type": "module",
@@ -34,6 +34,7 @@
     "./css": "./css/dist/prismora.css",
     "./css/core.css": "./css/dist/core.css",
     "./css/foundation.css": "./css/dist/foundation.css",
+    "./css/foundation-core.css": "./css/dist/foundation-core.css",
     "./css/theme.css": "./css/dist/theme.css",
     "./css/typography.css": "./css/dist/typography.css",
     "./css/utilities.css": "./css/dist/utilities.css",

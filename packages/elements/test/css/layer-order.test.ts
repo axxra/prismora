@@ -14,6 +14,24 @@ const styles = join(import.meta.dir, '../../src/styles');
 const components = join(import.meta.dir, '../../src/components');
 
 describe('layer order', () => {
+  test('both document foundations reserve the theme layer before component rules', () => {
+    const sheet = (name: string) => readFileSync(join(import.meta.dir, '../../css/dist', name), 'utf8');
+    const core = sheet('foundation-core.css');
+    const original = sheet('foundation.css');
+    for (const css of [core, original]) {
+      const theme = css.indexOf('@layer pm.themes');
+      expect(theme).toBeGreaterThan(css.indexOf('@layer pm.base'));
+      expect(theme).toBeLessThan(css.indexOf('@layer pm.components'));
+      expect(css).toContain('.pm-stack');
+      expect(css).toContain('.pm-prose');
+      expect(css).toContain('[data-elevation=');
+      expect(css).not.toContain('.pm-button{');
+    }
+    expect(core).not.toContain('@layer pm.themes{');
+    expect(core).not.toContain('--pm-color-accent-solid:');
+    expect(original).toContain('--pm-color-accent-solid:');
+  });
+
   test('the foundation and layers.ts declare it, and no other element sheet does', async () => {
     const declared: string[] = [];
     for (const file of readdirSync(styles)) {

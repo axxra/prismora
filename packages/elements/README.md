@@ -56,6 +56,7 @@ JavaScript: `<button class="pm-button" data-variant="solid">Save</button>`.
 | Import | Holds |
 |---|---|
 | `@prismora/elements/css` | Everything: foundation, the default theme and every component's classes |
+| `@prismora/elements/css/foundation-core.css` | Base styles, motion, tone, typography and layout for selected components. Supply the complete theme, including surfaces. |
 | `@prismora/elements/css/foundation.css` | Tokens, the default theme, reset, base, surfaces, typography and layout, without component CSS |
 | `@prismora/elements/css/core.css` | Everything except the default theme, to pair with your own theme CSS |
 | `@prismora/elements/css/theme.css` | The default theme alone |
@@ -64,7 +65,7 @@ JavaScript: `<button class="pm-button" data-variant="solid">Save</button>`.
 | `@prismora/elements/css/utilities.css` | The opt-in utility classes (spacing, size, colour), not part of `@prismora/elements/css` |
 | `@prismora/elements/css/src/<file>.css` | The source of each stylesheet, with its comments (the built files have none), for reading |
 
-Use one base sheet. For the full component classes with your own palette, load `core.css` and your complete generated theme. Registering a tag still requires its module. With `foundation.css`, component styles arrive on demand and a custom theme overrides the included palette. Compare the combined compressed CSS for your application. See [choosing a stylesheet](https://www.prismora.design/docs/theming#stylesheets).
+Use one base sheet. For selected elements with a custom theme, import `@prismora/elements/css/foundation-core.css` and then the CSS from `prismora theme build`. For the full set of component classes, use `core.css` with that theme. Keep `foundation.css` if you use the default palette or supply only overrides. Register each tag with its module.
 
 ## Theme, tokens, colour and motion
 
