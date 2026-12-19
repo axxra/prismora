@@ -402,15 +402,13 @@ const CHECKS: Record<string, Check> = {
   'pm-command.group-key': async (page) => {
     expect((await command(page)).groups).toEqual(['Europe', 'Asia']);
     expect((await command(page, { drop: 'group-key' })).groups).toEqual(['Results']);
+    expect((await command(page, { drop: 'group-key', extra: 'results-group="Found on the server"' })).groups).toEqual(['Found on the server']);
   },
   'pm-command.href-key': async (page) => {
     await command(page);
     expect(((await chosen(page)).item as { href?: string }).href).toBe('#germany');
     await command(page, { drop: 'href-key' });
     expect(((await chosen(page)).item as { href?: string }).href).toBeUndefined();
-  },
-  'pm-command.results-group': async (page) => {
-    expect((await command(page, { drop: 'group-key', extra: 'results-group="Found on the server"' })).groups).toEqual(['Found on the server']);
   },
   'pm-command.debounce': async (page) => {
     const slow = await command(page, { drop: 'debounce', extra: 'debounce="1500"' });

@@ -1865,14 +1865,19 @@ const RELEASES = existsSync(join(SITE_BUILD, 'docs/changelog.html'))
   }))
   : [];
 describe('docs navigation', () => {
-  // The router is external. The inline island loader can also carry async or a nonce.
-  function islandLoader(html: string) {
-    const tag = [...html.matchAll(/<script\b[^>]*>/g)].findLast(([open]) => /\btype="module"/.test(open) && !/\bsrc=/.test(open));
-    if (!tag) throw new Error('the page has no inline island loader');
-    const start = tag.index + tag[0].length;
-    const end = html.indexOf('</script>', start);
-    if (end < 0) throw new Error('unclosed island loader');
-    return { at: tag.index, source: html.slice(start, end), after: end + '</script>'.length };
+  // Match the inline module separately from the router, independent of async, nonces and attribute order.
+  function rewriteLoader(html: string, mode: 'hold' | 'insert') {
+    let source = '', count = 0;
+    const body = new HTMLRewriter().on('script[type="module"]:not([src])', {
+      element(script) {
+        count++;
+        if (mode === 'hold') script.remove();
+        else script.before('<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script>', { html: true });
+      },
+      text(chunk) { source += chunk.text; },
+    }).transform(html);
+    if (count !== 1 || !source) throw new Error(`expected one inline island loader, found ${count}`);
+    return { body, source };
   }
 
   /** A docs page in a window of a given size, with `watchDocs` running in it. */
@@ -2130,9 +2135,8 @@ describe('docs navigation', () => {
         // The Versioning page as Cloudflare serves it: its decoder script right before the island loader.
         await p.route('**/docs/versioning', async (route) => {
           const response = await route.fetch();
-          const html = await response.text();
-          const { at: loader } = islandLoader(html);
-          await route.fulfill({ response, body: `${html.slice(0, loader)}<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script>${html.slice(loader)}` });
+          const { body } = rewriteLoader(await response.text(), 'insert');
+          await route.fulfill({ response, body });
         });
         await p.route('**/cdn-cgi/scripts/**', (route) => route.fulfill({ contentType: 'text/javascript', body: '/* email-decode.min.js */' }));
       },
@@ -2564,10 +2568,9 @@ describe('docs navigation', () => {
       before: async (p) => {
         await p.route('**/docs/changelog', async (route) => {
           const response = await route.fetch();
-          const html = await response.text();
-          const { at, source, after } = islandLoader(html);
+          const { source, body } = rewriteLoader(await response.text(), 'hold');
           loader = source;
-          await route.fulfill({ response, body: `${html.slice(0, at)}${html.slice(after)}` });
+          await route.fulfill({ response, body });
         });
       },
     });
