@@ -16,6 +16,7 @@ import { PanelSheet, closeSheet, openSheet } from '#lib/components/PanelSheet.ts
 import { StyleControls } from '#lib/components/StyleControls.tsx'
 import { icon } from '@prismora/icons'
 import { press, registerElements } from '#lib/elements.ts'
+import { inView } from '#lib/in-view.ts'
 import { COMPONENT_DEFAULTS } from '#lib/generator/defaults.ts'
 import { bookmarkPlus, link as linkIcon, palette, sparkles, undo2, x } from '#lib/site-icons.ts'
 import type { StyleColor, StyleControl, StyleGroup } from '@prismora/elements/theme'
@@ -28,6 +29,26 @@ import { isRecord } from '@prismora/elements/utils/validate'
 import { Raw } from '#lib/components/Raw.tsx'
 
 export const loader = () => ({ defaults: COMPONENT_DEFAULTS })
+
+// The lower demos share a loading point. Start on keyboard entry too, before Tab reaches their controls.
+function prepareDemos(root: Element): (() => void) | undefined {
+  const sections = root.querySelectorAll('[data-defer-elements="preview"]');
+  const first = sections[0];
+  if (!first) return;
+
+  function load() {
+    stop();
+    for (const section of sections) section.removeAttribute('data-defer-elements');
+    void registerElements(root);
+  }
+  const unwatch = inView(first, (near) => { if (near) load(); });
+  root.addEventListener('focusin', load);
+  function stop() {
+    unwatch();
+    root.removeEventListener('focusin', load);
+  }
+  return stop;
+}
 
 const sheetBelow = 62
 
@@ -465,7 +486,7 @@ Apply to{' '}
 <option value="tritanopia">Tritanopia</option><option value="achromatopsia">Achromatopsia</option></pm-select></div>
 <div class={`gen-scope panes${view.value === 'split' ? ' split' : ''}`.trim()} style={vision.value === 'none' ? '' : `filter: url(#cvd-${vision.value})`}>
 <For each={view.value === 'split' ? ['light', 'dark'] : [view.value]}>{(mode) => (<div class="pane" data-mode={mode} data-theme={previewTheme.value === 'default' ? undefined : previewTheme.value}><span class="pm-eyebrow pane-label">{mode}{previewTheme.value !== 'default' ? ` · ${previewTheme.value}` : ''}</span>{' '}
-{() => { const Screen = current.value.component; return <Screen uid={`g${mode}`} /> }}</div>)}</For></div>
+{() => { const Screen = current.value.component; return <div ref={attach(prepareDemos)}><Screen uid={`g${mode}`} /></div> }}</div>)}</For></div>
 <div class="below"><section class="pm-stack" style="--pm-gap: var(--pm-space-3)"><h2 class="pm-section-title">Palette</h2>
 <div class="pals"><PaletteView palettes={palettes.value} mode="light" theme={previewTheme.value} onpin={(k, hex) => addPin(k, hex)} />
 <PaletteView palettes={palettes.value} mode="dark" theme={previewTheme.value} onpin={(k, hex) => addPin(k, hex)} /></div></section>

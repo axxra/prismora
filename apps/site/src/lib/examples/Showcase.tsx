@@ -19,14 +19,14 @@ export function Showcase(props: { uid?: string }) {
 <pm-slider label="Budget" value="60" show-value></pm-slider>{' '}
 <pm-radio-group label="Plan" value="pro" orientation="horizontal"><pm-radio value="free">Free</pm-radio><pm-radio value="pro">Pro</pm-radio></pm-radio-group>
 <div class="pm-stack ex-tight"><pm-checkbox checked>Subscribe</pm-checkbox><pm-switch checked>Dark previews</pm-switch></div></div></section>
-<section><h2>Feedback</h2>
+<section data-defer-elements="preview"><h2>Feedback</h2>
 <pm-alert tone="success" heading="Deployed">Production is live.</pm-alert>{' '}
 <pm-alert tone="danger" heading="Build failed" variant="outline">3 type errors.</pm-alert>{' '}
 <pm-progress label="Upload" value="64"></pm-progress></section>
-<section><h2>Navigation</h2>
+<section data-defer-elements="preview"><h2>Navigation</h2>
 <pm-tabs label="Demo tabs" variant="pills"><pm-tab>Code</pm-tab><pm-tab>Preview</pm-tab><pm-tab-panel><p class="pm-text-sm pm-muted ex-panel">Code panel</p></pm-tab-panel><pm-tab-panel><p class="pm-text-sm ex-panel">Preview panel</p></pm-tab-panel></pm-tabs>{' '}
 <pm-accordion single><pm-accordion-item heading="What is a seed colour?" open>The one colour every scale is generated from.</pm-accordion-item><pm-accordion-item heading="Is it accessible?">Yes — contrast is tested.</pm-accordion-item></pm-accordion></section>
-<section><h2>Overlays</h2>
+<section data-defer-elements="preview"><h2>Overlays</h2>
 <div class="pm-cluster"><pm-button commandfor={`${(props.uid ?? 'sc')}-dlg`} command="--open" variant="soft">Dialog</pm-button>{' '}
 <pm-button popovertarget={`${(props.uid ?? 'sc')}-menu`} variant="outline" tone="neutral">Menu ▾</pm-button>{' '}
 <pm-button id={`${(props.uid ?? 'sc')}-tipbtn`} variant="ghost" label="Help">?</pm-button></div>
