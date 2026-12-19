@@ -1258,6 +1258,24 @@ describe('site', () => {
     } finally { await fullPhone.close(); }
   });
 
+  for (const trigger of ['scroll', 'focus']) {
+    test(`generator: offscreen examples register on ${trigger}`, async () => {
+      const { page, errors, close } = await open('/generator', true);
+      try {
+        const demo = page.locator('.gen .ex-show').first();
+        expect(await demo.locator('pm-button:defined').count()).toBeGreaterThan(0);
+        expect(await demo.locator('pm-tabs:not(:defined)').count()).toBe(1);
+        if (trigger === 'focus') await demo.locator('pm-button').first().focus();
+        else await demo.locator('pm-alert').first().scrollIntoViewIfNeeded();
+        await demo.locator('pm-tabs:defined').waitFor();
+        expect(await demo.locator('section[data-defer-elements]').count()).toBe(0);
+        await demo.getByRole('tab', { name: 'Preview' }).click();
+        await demo.getByRole('tab', { name: 'Preview', selected: true }).waitFor();
+        expect(errors).toEqual([]);
+      } finally { await close(); }
+    });
+  }
+
   test('generator: the preview follows its page heading and ships only the component choices', async () => {
     const { page, errors, close } = await open('/generator', true);
     try {
