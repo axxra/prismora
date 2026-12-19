@@ -37,7 +37,7 @@
     "registry": "bun tools/registry.ts"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
+    "@biomejs/biome": "^2.6.11",
     "@custom-elements-manifest/analyzer": "^0.11.0",
     "@prismora/elements": "workspace:*",
     "@prismora/icons": "workspace:*",
@@ -47,7 +47,7 @@
     "jsqr": "^1.4.0",
     "lightningcss": "^1.33.0",
     "pixelmatch": "^8.0.0",
-    "playwright-core": "^1.66.0",
+    "playwright-core": "^1.66.1",
     "pngjs": "^7.0.0",
     "typescript": "^6.0.0"
   },
