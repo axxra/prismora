@@ -262,7 +262,7 @@ export class PmDialog extends PmElement<PmDialogEvents> {
       @pointerup=${this.#onPointer.up}
     >
       ${this.heading || this.description
-        ? html`<header style="padding-inline-end:${this.dismiss === 'none' ? '0' : '2.25rem'}">
+        ? html`<header role="presentation" style="padding-inline-end:${this.dismiss === 'none' ? '0' : '2.25rem'}">
             ${this.heading ? html`<h1 class="pm-dialog-title" id=${this.#titleId} part="title">${this.heading}</h1>` : nothing}
             ${this.description ? html`<p class="pm-dialog-description" id=${this.#descId}>${this.description}</p>` : nothing}
           </header>`
@@ -273,7 +273,7 @@ export class PmDialog extends PmElement<PmDialogEvents> {
             aria-label=${defaultMessage(this, 'close-label', this.closeLabel, 'Close')}
             @click=${() => void this.#request('button')}>✕</button>`}
       <div class="pm-dialog-body" part="body"><slot></slot></div>
-      <footer part="footer" ?hidden=${!this.#hasFooter}>
+      <footer role="presentation" part="footer" ?hidden=${!this.#hasFooter}>
         <slot name="footer" @slotchange=${this.#onFooterSlot}></slot>
       </footer>
     </dialog>`;

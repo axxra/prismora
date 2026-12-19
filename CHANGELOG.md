@@ -10,6 +10,8 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - Select and combobox keep the language and direction of multilingual options. Search by label, alias, language tag or value in the searchable picker.
 
 ### Fixed
+- Open dialogs and drawers keep their own heading and actions without adding a second page banner or footer landmark.
+- Empty virtual lists expose the localized empty state as a status and become focusable lists when rows arrive.
 - Retained controls follow changes to `lang` and `dir`. Date and number displays, open pickers, editor toolbars, accessible names and validation errors update without resetting form values.
 - The Fyrqo example keeps the notification setting when the name field loses focus and uses CSS alone for its static badge.
 - A cancelled swipe keeps its toast. Dismissing an old toast cannot remove a newer one that reused its ID. Stacked notifications read layout together.
