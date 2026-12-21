@@ -6,7 +6,7 @@ import { SiteSearch } from '#lib/components/SiteSearch.tsx'
 import { VersionMenu } from '#lib/components/VersionMenu.tsx'
 import { closeSheet, openSheet } from '#lib/components/PanelSheet.tsx'
 import { LATEST_SITE, isVersionList, mergeLatest, versionList, type VersionList } from '#lib/versions.ts'
-import { ThemeController, type ThemeState } from '@prismora/elements/theme'
+import { ThemeController, type ThemeState, themeSwitchFallback } from '@prismora/elements/theme'
 import { applyColour, colour, loadColour } from '#lib/tuning.ts'
 import { icon } from '@prismora/icons'
 import { fileText, github, globe, grid, layout, menu, palette, phone, settings } from '#lib/site-icons.ts'
@@ -17,16 +17,6 @@ import { registerElements, wideHeader } from '#lib/elements.ts'
 import { watchPairingFonts } from '#lib/other-fonts.ts'
 import { Raw } from '#lib/components/Raw.tsx'
 import { followNavigation } from '@prismora/elements/app-transition'
-
-/**
- * What `<pm-theme-switch>` draws for each choice, in its order: the stand-in in the header shows the same three until
- * the element is defined (tests/site.test.ts compares them with the element's own).
- */
-const MODE_DRAWINGS = [
-  ['light', 'M12 3v2M12 19v2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M3 12h2M19 12h2M5.6 18.4L7 17M17 7l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'],
-  ['dark', 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z'],
-  ['system', 'M4 5h16v11H4zM9 20h6M12 16v4'],
-] as const;
 
 /**
  * The site chrome, one island for every page: the version notice of a frozen site, Prismora's app bar with the main
@@ -204,15 +194,8 @@ export function SiteChrome(props: { archive: boolean; bare: boolean }) {
    */
   const mainNav = (as: 'top' | 'bar' | 'list') => (<><nav class="pm-nav" aria-label="Main" data-top={as === 'top' ? '' : undefined} data-bar={as === 'bar' ? '' : undefined}><div class="pm-nav-list" role="list">{each(nav, (item) => (<><div class="pm-nav-item" role="listitem"><a class="pm-nav-link" href={item.href} aria-current={item.href === activeNav.value ? 'page' : undefined} data-top={as === 'top' ? '' : undefined} data-bar={as === 'bar' ? '' : undefined}>{/* The row is words alone. */}{as === 'top' ? null : (<><span class="pm-nav-icon" aria-hidden="true" innerHTML={item.icon} />{' '}</>)}
 <span class="pm-nav-label">{as === 'bar' ? item.short : item.label}</span></a></div></>))}</div></nav></>)
-  /**
-   * Prismora's light / dark / system switch, driving the site's ThemeController (the change grows from the tap).
-   * The element draws in its shadow root, so the served page has an empty box where it will be: inside it is the same
-   * control as plain markup (Prismora's segmented classes, the element's own three drawings), which shows until the
-   * element is defined and is not drawn after (a shadow root without a slot hides the element's children). Which
-   * choice is the checked one is site.css's, from `data-mode` on `<html>`, as the element reads it when it starts.
-   * Handing it the controller redraws nothing: the controller holds the mode the page was drawn with.
-   */
-  const modeSwitch = () => (<><pm-theme-switch ref={attach((el: HTMLElement & { controller?: ThemeController }) => { const c = controller.value; if (c) el.controller = c; })}><span class="pm-segmented site-mode-standin" data-size="md" aria-hidden="true">{each(MODE_DRAWINGS, ([mode, path]) => (<><span class="pm-segment" data-choice={mode}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={path}></path></svg></span></>))}</span></pm-theme-switch></>)
+  // The fallback and the live switch both follow the page mode, even before the controller connects.
+  const modeSwitch = () => (<pm-theme-switch ref={attach((el: HTMLElement & { controller?: ThemeController }) => { const c = controller.value; if (c) el.controller = c; })} innerHTML={themeSwitchFallback()} />)
   if (props.bare) return null
   return (
     <>{(outdated.value) ? (<><pm-banner class="site-old-version" tone="warning" label="Version notice">

@@ -10,7 +10,7 @@
   :where([hidden]:not([hidden="until-found"])) { display: none !important; }
   /* Overlays keep their content as children. Until the element is defined (its script has not run yet, or the page
      was rendered on a server) that content would sit in the page and move it. */
-  :where(pm-dialog, pm-drawer, pm-menu, pm-popover, pm-tooltip, pm-command):not(:defined) { display: none; }
+  :where(pm-dialog, pm-drawer, pm-menu, pm-popover, pm-tooltip, pm-command, pm-fab):not(:defined) { display: none; }
   /* A code block holds its code as text: until the element is defined it keeps the lines, in the well it will be
      drawn in, instead of running them together. */
   /* Code reads from the start of the line, in a centred section too (a hero, a pm-site-intro's neighbours). */
@@ -25,38 +25,33 @@
   /* A compact block has no bar: the room it keeps is for Copy at the end of the line, and its prompt is drawn already. */
   :where(pm-code-block[compact]):not(:defined) { padding: var(--pm-space-3) calc(var(--pm-space-2) * 2 + calc(var(--pm-space-12) + var(--pm-space-1))) var(--pm-space-3) var(--pm-space-4); overflow: hidden; }
   :where(pm-code-block[compact][prompt]):not(:defined)::before { content: attr(prompt) " "; color: var(--pm-color-accent-text); }
-  /* Code highlighted elsewhere is its own <pre>: where the lines are, without the browser's margins around it. */
-  :where(pm-code-block):not(:defined) > :where(pre) { margin: 0; }
   /* A copy button draws its button in its shadow root: until it is defined it holds the box of that button (an icon
      button of its size, sm by default), so the command or code beside it does not move when it starts. */
-  :where(pm-copy-button):not(:defined) { display: inline-block; vertical-align: middle; inline-size: var(--pm-control-height-sm); block-size: var(--pm-control-height-sm); }
-  :where(pm-copy-button[size="xs"]):not(:defined) { inline-size: var(--pm-control-height-xs); block-size: var(--pm-control-height-xs); }
-  :where(pm-copy-button[size="md"]):not(:defined) { inline-size: var(--pm-control-height-md); block-size: var(--pm-control-height-md); }
-  :where(pm-copy-button[size="lg"]):not(:defined) { inline-size: var(--pm-control-height-lg); block-size: var(--pm-control-height-lg); }
+  :where(pm-copy-button):not(:defined) { --_h: var(--pm-control-height-sm); display: inline-block; vertical-align: middle; inline-size: var(--_h); block-size: var(--_h); }
+  :where(pm-copy-button[size="xs"]):not(:defined) { --_h: var(--pm-control-height-xs); }
+  :where(pm-copy-button[size="md"]):not(:defined) { --_h: var(--pm-control-height-md); }
   :where(pm-copy-button[show-label]):not(:defined) { inline-size: auto; min-inline-size: 5em; }
   /* A theme switch draws everything in its shadow root, so until it is defined it has no size, and a header around it
-     moves when it gets one. It holds its box instead: the segmented default (three icon segments of 1.1em with
+     moves when it gets one. It holds its box instead: the segmented default (three icon segments of the small size with
      space-3 each side, 2px gaps, 3px padding) or the toggle (one square icon button), at the height of its size (the
      control height every other control of that size has; sm also sets the segmented control's smaller type). Labels
      and fewer modes differ in width, and keep the plain behaviour. */
-  :where(pm-theme-switch:not([variant], [modes], [show-labels])):not(:defined) {
-    --_h: var(--pm-control-height-md);
+  :where(pm-theme-switch):not(:defined) {
+    display: inline-block; vertical-align: middle; --_h: var(--pm-control-height-md);
+  }
+  /* themeSwitchFallback brings its own well at the live control's intrinsic size. */
+  :where(pm-theme-switch:not([variant], [modes], [show-labels], :has(*))):not(:defined) {
     --_in: calc(var(--pm-space-1) * 0.75);
     /* A segment: its icon and padding, a finger's size on a touch screen (as .pm-segment). */
-    --_seg: max(2 * var(--pm-space-3) + 1.1em, var(--pm-touch-min, 0px));
-    display: inline-block; vertical-align: middle;
+    --_seg: max(2 * var(--pm-space-3) + var(--pm-icon-size, var(--pm-icon-sm)), var(--pm-touch-min, 0px));
     inline-size: calc(3 * var(--_seg) + 2 * var(--pm-space-0-5) + 2 * var(--_in));
     block-size: var(--_h); /* a control's height, a finger's on a touch screen, as the defined well's */
     /* The well it will be drawn in, without script too; icons put inside it (its stand-in until it starts) show then. */
     border-radius: var(--pm-radius-control); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); color: var(--pm-color-fg-muted);
   }
   :where(pm-theme-switch[variant="toggle"]:not([show-labels])):not(:defined) {
-    --_h: var(--pm-control-height-md);
-    display: inline-block; vertical-align: middle;
     inline-size: var(--_h); block-size: var(--_h);
   }
-  :where(pm-theme-switch[size="sm"]):not(:defined) { --_h: var(--pm-control-height-sm); font-size: var(--pm-font-size-sm); }
-  :where(pm-theme-switch[size="lg"]):not(:defined) { --_h: var(--pm-control-height-lg); }
   /* A segmented control keeps its segments as children: laid out as the defined control lays them out (the .pm-segmented
      well's padding and gaps, each segment's padding and height), so it is the same size before and after. */
   :where(pm-segmented:not([full])):not(:defined) {
@@ -69,8 +64,8 @@
        when it did. Its well is painted where the defined one is, above the shadow of what stands before it. */
     position: relative; box-sizing: border-box; max-inline-size: 100%; overflow: hidden;
   }
-  :where(pm-segmented[size="sm"]):not(:defined) { --_h: var(--pm-control-height-sm); font-size: var(--pm-font-size-sm); }
-  :where(pm-segmented[size="lg"]):not(:defined) { --_h: var(--pm-control-height-lg); }
+  :where(pm-theme-switch[size="sm"], pm-segmented[size="sm"]):not(:defined) { --_h: var(--pm-control-height-sm); font-size: var(--pm-font-size-sm); }
+  :where(pm-theme-switch[size="lg"], pm-segmented[size="lg"], pm-copy-button[size="lg"]):not(:defined) { --_h: var(--pm-control-height-lg); }
   :where(pm-segmented:not([full])):not(:defined) > :where(pm-segment) {
     display: inline-flex; align-items: center; justify-content: center; gap: 0.4em;
     /* Inset in the well, as .pm-segment: the well is a control's height (a finger's on a touch screen, where control
@@ -100,8 +95,6 @@
     content: ''; inline-size: 1.15em; block-size: 1.15em; flex: none;
   }
   :where(pm-button[icon][icon-start]):not(:defined)::before { inline-size: 1.3em; block-size: 1.3em; }
-  /* A floating action button floats once defined; until then it would stand in the page and push it down. */
-  :where(pm-fab):not(:defined) { display: none; }
   /* A form field draws its label and control in its shadow root, so until it is defined it has no height, and what is
      below it moves when it gets one. It holds the field's box instead: the label (its text, from the label attribute,
      at the label's size) above the control's height. A hint, an error message or an inline panel are not held. */
@@ -135,9 +128,8 @@
      the field will take (a field and the gap under it), so the links do not move down when it starts. With no
      script there is no field, and no room for one. A table of contents with `collapse` keeps its links in view
      until it is defined, so a page without script still has them. */
-  :where(pm-nav-filter) { display: block; }
   /* A context menu's region is a block, from the stylesheet: no style attribute for a page's own rules to fight. */
-  :where(pm-context-menu) { display: block; }
+  :where(pm-nav-filter, pm-context-menu) { display: block; }
   @media (scripting: enabled) {
     :where(pm-nav-filter):not(:defined) { padding-block-start: calc(var(--pm-control-height-md) + var(--pm-space-3)); }
   }

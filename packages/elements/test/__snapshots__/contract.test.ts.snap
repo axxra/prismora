@@ -3959,6 +3959,7 @@ exports[`public API contract package exports 1`] = `
       "surfaceTokens",
       "surfacesCss",
       "themeParamFromUrl",
+      "themeSwitchFallback",
       "toDTCG",
       "toFigmaVariables",
       "toScss",

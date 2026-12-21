@@ -1,5 +1,5 @@
 import { noFlashScript, scriptJson } from '@prismora/elements/theme';
-import { APPLE_KEYS_SCRIPT } from '@prismora/elements/utils';
+import { APPLE_KEYS_SCRIPT, CODE_VARIANTS_KEY } from '@prismora/elements/utils';
 import { PAIRING_FONTS_HREF } from '#lib/generated/assets.ts';
 import { FIELD_KEY } from '#lib/hero/field.ts';
 import { pairingFontsLink } from '#lib/other-fonts.ts';
@@ -45,5 +45,8 @@ export const NO_FLASH = `${noFlashScript}${stillField}${direction}${appleKeys}`;
  */
 export const EARLY_RELEASE = `(()=>{if(window.pmEarlyRelease)return;window.pmEarlyRelease=1;var m=()=>{var p=document.getElementById('release-pick');if(!p||p.closest('[data-live]'))return;var h=location.hash.slice(1),o;try{h=decodeURIComponent(h)}catch(e){}for(var x of p.options)if(!o&&(h===x.value||h.startsWith(x.value+'-')))o=x.value;o=o||p.options[0].value;p.value=o;for(var a of document.querySelectorAll('#doc-menu [aria-label="Releases"]>*>a'))a.getAttribute('href')==='#'+o?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current')};addEventListener('popstate',m);addEventListener('hashchange',m);addEventListener('DOMContentLoaded',m)})()`;
 
+// The home page only. Adopt the old standalone package picker preference once.
+export const EARLY_INSTALL = `(()=>{try{var k='${CODE_VARIANTS_KEY}',c=JSON.parse(localStorage.getItem(k)||'{}'),m=c.install||localStorage.getItem('pm-site-pm');if(typeof m!=='string'||!/^(npm|pnpm|yarn|bun)$/.test(m))return;if(!c.install){c.install=m;localStorage.setItem(k,JSON.stringify(c))}if(m!=='npm')document.documentElement.dataset.manager=m}catch(e){}})()`;
+
 /** The bodies of the scripts above, for their hashes. */
-export const INLINE_SCRIPTS = [NO_FLASH, SAVED_FONTS, EARLY_RELEASE];
+export const INLINE_SCRIPTS = [NO_FLASH, SAVED_FONTS, EARLY_RELEASE, EARLY_INSTALL];

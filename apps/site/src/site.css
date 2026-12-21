@@ -61,23 +61,23 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
    change after it, so the dot is CSS's to show: added by a script, it appeared after the page had been drawn.
    apps/site/test/chrome.test.ts fails when the theme saves a choice this list does not have. */
 :root:not([data-mode], [data-theme], [data-font], [data-surface], [data-radius], [data-density], [data-motion], [data-text-size], [data-theme-transition], [mobile], [dir="rtl"], [style*="--pm-"]) .site-changed-dot { display: none; }
-/* Controls that draw in a shadow root show nothing of it until they are defined, and what they show depends on a
-   saved choice the server does not know. Until then the page draws them itself, from the attributes on <html>:
-   - the colour mode switch (pm-theme-switch) holds the same control as plain markup (SiteChrome, .site-mode-standin);
-   - the phone layout switch (pm-segmented.site-layout-seg) has its options as children.
-   The checked choice is drawn as `.pm-segment[data-checked]` draws it (segmented.css), the others in its quiet colour;
-   tests/site.test.ts compares both controls before and after they are defined. */
-/* The switch is as large as the control in it, before it is defined and after: Prismora holds a box of that size for
-   an empty element, which is the same to a 64th of a pixel only. */
-.site-header pm-theme-switch:not(:defined) { inline-size: auto; block-size: auto; }
-.site-mode-standin > .pm-segment { cursor: default; }
+/* The phone layout switch reads the saved layout from the page until its custom element starts. */
 .site-layout-seg:not(:defined) > pm-segment { color: var(--pm-color-fg-muted); }
-:root:not([data-mode]) .site-mode-standin > [data-choice="system"],
-:root[data-mode="light"] .site-mode-standin > [data-choice="light"],
-:root[data-mode="dark"] .site-mode-standin > [data-choice="dark"],
 :root:is(:not([mobile]), [mobile="false"], [mobile="off"], [mobile="web"]) .site-layout-seg:not(:defined) > pm-segment[value="web"],
 :root[mobile]:not([mobile="false"], [mobile="off"], [mobile="web"]) .site-layout-seg:not(:defined) > pm-segment[value="native"] {
   background: var(--pm-sf-raise-bg); color: var(--pm-color-fg); box-shadow: var(--pm-sf-raise), 0 0 0 1px var(--pm-sf-border);
+}
+
+/* The saved package manager is on the document before the home page is drawn. */
+:root:not([data-manager]) .s-install-tabs pm-code-block:not(:defined) [data-variant="npm"],
+:root[data-manager="pnpm"] .s-install-tabs pm-code-block:not(:defined) [data-variant="pnpm"],
+:root[data-manager="bun"] .s-install-tabs pm-code-block:not(:defined) [data-variant="bun"],
+:root[data-manager="yarn"] .s-install-tabs pm-code-block:not(:defined) [data-variant="yarn"] {
+  &:is(pre) { display: block; }
+  &:is(button) {
+    background: var(--pm-sf-raise-bg); color: var(--pm-color-accent-text);
+    box-shadow: var(--pm-sf-raise), 0 0 0 var(--pm-border-width, 1px) var(--pm-sf-border);
+  }
 }
 
 /* Display settings: Prismora's drawer (<pm-drawer id="site-settings">). Its title and close button stay at the top,

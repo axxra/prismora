@@ -1892,6 +1892,47 @@ describe('load', () => {
     expect(changes).toEqual([]);
   }, 600_000);
 
+  test('the install command, saved choice and controls are in place before registration', async () => {
+    for (const [width, choice] of [[1320, 'npm'], [390, 'pnpm']] as const) {
+      const page = await browser.newPage({ viewport: { width, height: 960 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
+      try {
+        await page.addInitScript((name) => {
+          localStorage.setItem('pm-site-field', 'still');
+          if (name !== 'npm') localStorage.setItem('pm-site-pm', name);
+        }, choice);
+        // Finish both navigations. Firefox keeps document.fonts.ready pending while modules are in flight.
+        // The first visit runs the inline preference scripts in the head but leaves the modules inert.
+        await page.route(base + '/', async (route) => {
+          const response = await route.fetch();
+          const body = (await response.text()).replaceAll('<script type="module"', '<script type="text/plain"');
+          await route.fulfill({ response, body });
+        }, { times: 1 });
+        await page.goto(base + '/');
+        const block = page.locator('.install pm-code-block');
+        expect(await block.evaluate((el) => el.matches(':defined'))).toBe(false);
+        await page.evaluate(() => document.fonts.ready);
+        const command = block.locator('pre:visible');
+        expect(await command.allTextContents()).toEqual([choice === 'npm' ? 'npx @prismora/cli init' : 'pnpm dlx @prismora/cli init']);
+        const picture = async () => {
+          const clip = await block.boundingBox();
+          if (!clip) throw new Error('The install command is missing');
+          return PNG.sync.read(await page.screenshot({ clip, animations: 'disabled' }));
+        };
+        const before = await picture();
+        await page.reload();
+        await hydrated(page);
+        await page.evaluate(() => document.fonts.ready);
+        await block.locator('button[aria-pressed="true"]').waitFor();
+        const after = await picture();
+        expect([after.width, after.height]).toEqual([before.width, before.height]);
+        expect(pixelmatch(before.data, after.data, undefined, after.width, after.height)).toBe(0);
+        await block.getByRole('button', { name: 'bun', exact: true }).click();
+        await block.locator('pre[data-variant="bun"]').waitFor();
+        expect(await command.allTextContents()).toEqual(['bunx @prismora/cli init']);
+      } finally { await page.close(); }
+    }
+  }, 90_000);
+
   test('the header looks the same before any script has run and once the page has started', async () => {
     // What the test above cannot see: an element that draws in a shadow root shows nothing of it until it is defined
     // (the colour mode switch was an empty box, the phone layout switch had no checked choice), and a page a few

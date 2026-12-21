@@ -107,6 +107,9 @@ import '@prismora/elements/button'`} />
 {each(Object.entries(DENSITY_PRESETS), ([k, v]) => (<><tr><td><code>density: '{k}'</code>,{' '}<code>data-density="{k}"</code></td><td><code>space: {'{'} density: {v} {'}'}</code></td></tr></>))}
 {each(Object.entries(MOTION_SCALE), ([k, v]) => (<><tr><td><code>motion: '{k}'</code>{' '}in a theme config</td><td><code>motion: {'{'} speed: {v} {'}'}</code>{' '}(<code>data-motion="{k}"</code>{' '}stays: it is the visitor's own setting)</td></tr></>))}</tbody></table>
 <h2 id="selecting-modes-and-themes">Selecting modes and themes</h2>
+<p>To show the default three-icon mode switch before its JavaScript loads, render the static HTML from <code>themeSwitchFallback()</code> inside the element on the server. Include <code>css/components/segmented.css</code> with your foundation or use the complete stylesheet. The fallback follows <code>data-mode</code> on the document, so the no-flash script can select a saved preference before first paint. The registered switch supplies the interactive controls.</p>
+<Code code={`import { themeSwitchFallback } from '@prismora/elements/theme'
+const switchHtml = \`<pm-theme-switch>\${themeSwitchFallback()}</pm-theme-switch>\``} />
 <table class="pm-table"><thead><tr><th>Markup</th><th>Effect</th></tr></thead>
 <tbody><tr><td>(nothing)</td><td>Follows the OS light/dark preference.</td></tr>
 <tr><td><code>data-mode="light|dark"</code></td><td>Forces a scheme for that element and its subtree.</td></tr>

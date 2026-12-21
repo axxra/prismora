@@ -6,7 +6,7 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { noFlashScript, type ThemeState } from '@prismora/elements/theme';
-import { NO_FLASH } from '../src/lib/head-scripts.ts';
+import { EARLY_INSTALL, NO_FLASH } from '../src/lib/head-scripts.ts';
 import { samePrefs } from '../src/lib/prefs.ts';
 import { withoutComments } from '../../../tools/css-rules.ts';
 
@@ -61,4 +61,24 @@ describe('samePrefs', () => {
   test('the order of the choices does not matter', () => {
     expect(samePrefs({ mode: 'dark', theme: 'ocean', tune: { '--pm-shadow-depth': '1.5', '--pm-light-angle': '315deg' } }, { tune: { '--pm-light-angle': '315deg', '--pm-shadow-depth': '1.5' }, theme: 'ocean', mode: 'dark' })).toBe(true);
   });
+});
+
+test('the install command adopts an older selection once and ignores invalid or blocked storage', () => {
+  const run = new Function('document', 'localStorage', EARLY_INSTALL);
+  const stored = new Map([['pm-site-pm', 'pnpm']]);
+  const storage = { getItem: (key: string) => stored.get(key), setItem: (key: string, value: string) => stored.set(key, value) };
+  const choice = () => {
+    const dataset: Record<string, string> = {};
+    run({ documentElement: { dataset } }, storage);
+    return dataset['manager'];
+  };
+  expect(choice()).toBe('pnpm');
+  expect(stored.get('pm-code-variants')).toBe('{"install":"pnpm"}');
+  stored.set('pm-code-variants', '{"install":"bun"}');
+  expect(choice()).toBe('bun');
+  stored.set('pm-code-variants', '{"install":["yarn"]}');
+  expect(choice()).toBeUndefined();
+  stored.set('pm-code-variants', 'invalid');
+  expect(choice()).toBeUndefined();
+  expect(() => run({}, { getItem() { throw new Error('blocked'); } })).not.toThrow();
 });
