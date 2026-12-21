@@ -3,6 +3,13 @@
    panels above the page are floats (--pm-sf-float-*), code and stages are wells (--pm-sf-well + its shadow), and
    lines are var(--pm-border-width, 1px) solid var(--pm-sf-border). No fixed background, border or shadow colour:
    packages/elements/test/theme/surface-contract.test.ts fails on one. */
+/* Local substitutes scaled to Inter's average advance widths at body and
+   heading weights. The web font can swap in without rewrapping the page. */
+@font-face { font-family: 'Inter Arial'; src: local('Arial'), local('Liberation Sans'); size-adjust: 107%; }
+@font-face { font-family: 'Inter Arial'; src: local('Arial Bold'), local('Liberation Sans Bold'); font-weight: 600 900; size-adjust: 102%; }
+@font-face { font-family: 'Inter DejaVu'; src: local('DejaVu Sans'); size-adjust: 94%; }
+@font-face { font-family: 'Inter DejaVu'; src: local('DejaVu Sans Bold'); font-weight: 600 900; size-adjust: 86%; }
+
 @view-transition { navigation: auto; }
 /* Page changes: Prismora's page-change animation (data-page-transition, set by followNavigation in SiteChrome). */
 

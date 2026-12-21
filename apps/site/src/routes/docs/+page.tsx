@@ -106,6 +106,6 @@ export default defineTheme({
 <tr><td><code>radius</code></td><td>none · sharp · rounded · soft · pill (deprecated: set the number,{' '}<code>style="--pm-radius: 12px"</code>)</td></tr>
 <tr><td><code>density</code></td><td>compact · comfortable · spacious (deprecated:{' '}<code>style="--pm-density: 0.9"</code>)</td></tr>
 <tr><td><code>motion</code></td><td>none · reduced · full</td></tr></tbody></table>
-<p><code>tone</code>,{' '}<code>surface</code>,{' '}<code>radius</code>,{' '}<code>density</code>{' '}and{' '}<code>motion</code>{' '}are{' '}<em>contextual</em>: set them on any ancestor (as{' '}<code>data-*</code>) and every descendant follows, with the nearest setting winning.</p></>
+<p><code>tone</code>,{' '}<code>surface</code>,{' '}<code>radius</code>,{' '}<code>density</code>{' '}and{' '}<code>motion</code>{' '}are contextual. Set them on an ancestor with <code>data-*</code>. Elements that support the setting inherit the nearest value.</p></>
   )
 }

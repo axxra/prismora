@@ -1690,7 +1690,10 @@ describe('load', () => {
   test('nothing moves when the scripts start: layout shift on load, wide and phone', async () => {
     const PAGES = ['/', '/docs', '/docs/color', '/components', '/components/button', '/templates', '/examples', '/generator'];
     const shifts: string[] = [];
-    for (const phone of [false, true]) {
+    for (const profile of ['wide', 'phone', 'phone with late fonts']) {
+      const phone = profile !== 'wide';
+      const late = profile === 'phone with late fonts';
+      if (late && BROWSER !== 'chromium') continue;
       const ctx = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 860 }, serviceWorkers: 'block' });
       await ctx.addInitScript(() => {
         const w = window as unknown as { __cls: number; __moved: string[] };
@@ -1706,15 +1709,27 @@ describe('load', () => {
         }).observe({ type: 'layout-shift', buffered: true });
       });
       const page = await ctx.newPage();
-      for (const path of PAGES) {
-        await page.goto(base + path);
+      for (const path of late ? ['/docs', '/examples', '/generator'] : PAGES) {
+        if (late) {
+          // Reproduce a cold visit even when the test server can deliver a font before first paint.
+          const gate = Promise.withResolvers<void>();
+          await page.route('**/*.woff2', async (route) => { await gate.promise; await route.continue(); });
+          try {
+            await page.goto(base + path, { waitUntil: 'domcontentloaded' });
+            await page.waitForFunction(() => performance.getEntriesByName('first-contentful-paint').length > 0);
+          } finally {
+            gate.resolve();
+          }
+          await page.unrouteAll({ behavior: 'wait' });
+          await page.evaluate(() => document.fonts.ready);
+        } else await page.goto(base + path);
         // A page with no islands (the template gallery) has nothing to start.
         if (await page.locator('fyrqo-island').count()) await hydrated(page);
         // A fixed wait, on purpose: this shows that nothing moves after the start, and a late shift needs time to come.
         await page.waitForTimeout(500);
         const { cls, moved } = await page.evaluate(() => { const w = window as unknown as { __cls: number; __moved: string[] }; return { cls: w.__cls, moved: w.__moved }; });
         // "Good" is under 0.1; a page here stays well under it (a component's live demo may settle inside its stage).
-        if (cls > 0.05) shifts.push(`${path} (${phone ? 'phone' : 'wide'}): ${cls.toFixed(3)}, moved ${[...new Set(moved)].join(', ')}`);
+        if (cls > 0.05) shifts.push(`${path} (${profile}): ${cls.toFixed(3)}, moved ${[...new Set(moved)].join(', ')}`);
       }
       await ctx.close();
     }
