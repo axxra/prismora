@@ -74,11 +74,32 @@ export function PreviewToolbar(props: {
       e.preventDefault();
       openPreview({ src: props.fullScreen, title: (props.title ?? 'Preview') }, 'full-preview');
     }
+  // The trigger anchors the popover. An overlaid count keeps its width fixed during a drag.
+  const count = () => changed.value ? (
+    <span class="pm-indicator-badge" data-size="sm" aria-hidden="true">{changed.value}</span>
+  ) : null
   const appearance = (withLayout = false, ids = 'tp') => (<><div class="pm-stack s-preview-toolbar" style="--pm-gap: var(--pm-space-3)">{(withLayout && device.value !== 'desktop') ? (<><div class="pm-field"><span class="pm-label" aria-hidden="true">Layout</span>{layout()}</div></>) : null}
 {each(CONTROLS, (c) => (<><div class="pm-field"><label class="pm-label" for={`${ids}-${c.key}`}>{c.label}</label>
 <select class="pm-select" id={`${ids}-${c.key}`} data-size="sm" value={options.value[c.key]} onChange={(e) => (options.value[c.key] = (e.currentTarget as HTMLSelectElement).value)}>{each(c.opts, (o) => (<><option value={o}>{optionLabel(o, c.key)}</option></>))}</select></div></>))}
-{each(TUNES, (t) => { const c = PREVIEW_TUNES[t.key]; if (!c) return null; const v = options.value[t.key] === '' ? c.default : Number(options.value[t.key]); return (<><div class="pm-field"><div class="tune-head"><label class="pm-label" for={`${ids}-${t.key}`}>{t.label}</label><output class="pm-muted" for={`${ids}-${t.key}`}>{options.value[t.key] === '' ? 'Theme default' : c.unit === 'px' ? `${v} px` : `${v}×`}</output></div>
-<input class="pm-slider" type="range" id={`${ids}-${t.key}`} min={c.min} max={c.max} step={c.step} value={v} style={`--pm-value: ${((v - c.min) / (c.max - c.min)) * 100}%`} onInput={(e) => (options.value[t.key] = (e.currentTarget as HTMLInputElement).value)} /></div></>); })}
+  {each(TUNES, ({ key, label }) => {
+    const control = PREVIEW_TUNES[key];
+    if (!control) return null;
+    const id = `${ids}-${key}`;
+    // Read the option in the bindings. Reading it while building the list replaces the
+    // native range on its first input event, ending the drag and losing keyboard focus.
+    const value = () => options.value[key] === '' ? control.default : Number(options.value[key]);
+    return (
+      <div class="pm-field">
+        <div class="tune-head">
+          <label class="pm-label" for={id}>{label}</label>
+          <output class="pm-muted" for={id}>{options.value[key] === '' ? 'Theme default' : control.unit === 'px' ? `${value()} px` : `${value()}×`}</output>
+        </div>
+        <input class="pm-slider" type="range" id={id} min={control.min} max={control.max} step={control.step}
+          value={value()} style={`--pm-value: ${((value() - control.min) / (control.max - control.min)) * 100}%`}
+          onInput={(e) => (options.value[key] = (e.currentTarget as HTMLInputElement).value)} />
+      </div>
+    );
+  })}
 <button class="pm-button" type="button" data-variant="ghost" data-tone="neutral" data-size="sm" onClick={reset} disabled={!changed.value}>Reset</button></div></>)
   const layout = () => (<>{/* Native app layouts are for touch devices: the choice shows with the Phone and Tablet previews. */}
 <div class="layout-mode s-preview-toolbar" data-device={device.value} data-narrow={(props.layoutOnNarrow ?? true) ? '' : undefined}><Segmented name="mobile" label="Layout" full value={lens(() => options.value.mobile, (v) => (options.value.mobile = v))} options={[
@@ -96,14 +117,14 @@ export function PreviewToolbar(props: {
 {props.extras?.()}{' '}
 <span class="pm-toolbar-spacer"></span>{' '}
 {mode(true)}{' '}
-<button class="pm-button" type="button" data-variant="soft" data-tone="neutral" data-size="sm" popovertarget="appearance" id="appearance-btn" aria-label={changed.value ? `Appearance, ${changed.value} changed` : 'Appearance'}><Raw html={icon(palette)} /><span class="btn-label">Appearance</span>{(changed.value) ? (<><span class="pm-badge" data-variant="solid" data-size="md">{changed.value}</span></>) : null}</button>{' '}
+<button class="pm-button pm-indicator" type="button" data-variant="soft" data-tone="neutral" data-size="sm" popovertarget="appearance" id="appearance-btn" aria-label={changed.value ? `Appearance, ${changed.value} changed` : 'Appearance'}><Raw html={icon(palette)} /><span class="btn-label">Appearance</span>{count()}</button>{' '}
 {props.actions?.(false)}{' '}
 <a class="pm-button full" data-variant="soft" data-tone="neutral" data-size="sm" href={props.fullScreen} onClick={full} aria-haspopup="dialog" title="Full screen" aria-label="Full screen"><Raw html={icon(maximize2)} /><span class="btn-label">Full screen</span></a>
 {/* With a Tablet or Phone preview, its layout (native app or responsive web) is chosen here too. */}
 <pm-popover class="appearance" id="appearance">{appearance(true)}</pm-popover></div></div>
 {/* A phone: one row of buttons. Layout, state, colour mode and appearance are one sheet that keeps the preview in
        sight above it; a component's props have their own. */}
-<div class="pm-toolbar toolbar narrow s-preview-toolbar site-below-52" data-plain role="toolbar" aria-label="Preview"><button class="pm-button" type="button" data-variant="soft" data-tone="neutral" data-size="sm" onClick={() => openSheet('appearance-sheet')} aria-haspopup="dialog" id="appearance-sheet-btn"><Raw html={icon(palette)} /><span>Preview</span>{(changed.value) ? (<><span class="pm-badge" data-variant="solid" data-size="md">{changed.value}</span></>) : null}</button>{' '}
+<div class="pm-toolbar toolbar narrow s-preview-toolbar site-below-52" data-plain role="toolbar" aria-label="Preview"><button class="pm-button pm-indicator" type="button" data-variant="soft" data-tone="neutral" data-size="sm" onClick={() => openSheet('appearance-sheet')} aria-haspopup="dialog" id="appearance-sheet-btn" aria-label={changed.value ? `Preview, ${changed.value} changed` : 'Preview'}><Raw html={icon(palette)} /><span>Preview</span>{count()}</button>{' '}
 {props.actions?.(true)}{' '}
 <span class="pm-toolbar-spacer"></span>{' '}
 <a class="pm-button" data-variant="soft" data-tone="neutral" data-size="sm" data-icon href={props.fullScreen} onClick={full} aria-haspopup="dialog" aria-label="Full screen" innerHTML={icon(maximize2)} />

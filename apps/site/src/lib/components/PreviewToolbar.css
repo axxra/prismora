@@ -3,6 +3,8 @@
   :is(:scope, :scope *):is(.toolbar) { gap: var(--pm-space-2); }
   :is(:scope, :scope *):is(.tune-head) { display: flex; justify-content: space-between; align-items: baseline; gap: var(--pm-space-2); }
   :is(:scope, :scope *):is(.tune-head output) { font-size: var(--pm-font-size-sm); }
+  /* A flat toolbar has no shadow padding to accommodate an overhanging count. */
+  :is(:scope, :scope *):is(.toolbar) .pm-indicator-badge { inset-block-start: var(--pm-space-1); }
   /* One row: the switches are icons and never shrink. */
   :is(:scope, :scope *):is(.toolbar-box) { container-type: inline-size; }
   /* As room runs out, Full screen and then the other buttons show their icon only (their aria-label names them). */
