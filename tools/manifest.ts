@@ -334,10 +334,10 @@ for (const mod of cem.modules) {
     const withAttribute = new Set(attributes.map((a) => a.property));
     const propertyFields = fields.filter((m) => m.kind === 'field' && !m.static && !m.readonly && (!m.privacy || m.privacy === 'public') && !m.attribute && !/^[_#]/.test(m.name)
       && !withAttribute.has(m.name) && propertyOnly(m.inheritedFrom?.name ?? d.name, home(m)).has(m.name));
-    const properties: ApiMember[] = [];
+    const properties: ApiComponent['properties'] = [];
     for (const m of propertyFields) {
       if (parentManaged(m.name, home(m))) managed.push(`${d.tagName}.${m.name}`);
-      else properties.push({ name: m.name, ...(m.description ? { description: m.description } : {}) });
+      else properties.push({ name: m.name, ...(m.type?.text ? { tsType: m.type.text } : {}), ...(m.description ? { description: m.description } : {}) });
     }
     // An event is written twice on purpose: `@fires` says what it means, the `Pm…Events` map types its detail. A name
     // in one and not in the other is how the two drift apart, so it stops the build.

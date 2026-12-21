@@ -803,6 +803,7 @@ export function agentsNotes(o: InitOptions, configFile: string) {
 - Use server-rendered TSX in +page.tsx. Import the foundation, font and generated theme once in the root layout.
 - For controls, start a component module with \`'use island'\` and import each element it uses, for example \`import '@prismora/elements/button'\`. Mount that component with \`client:load\` for immediate interaction.
 - Change \`${configFile}\` and run \`bunx prismora theme build\`. Use --pm-* tokens. Never edit \`${o.css}\`.
+- Check the app budget before adding a full template. The dashboard can exceed the default JavaScript budget. Keep only the controls you need.
 - Preview a route with \`bunx prismora add dashboard --framework fyrqo --json\`. Use --write instead of --json to write the route and its data and behaviour files together.
 ${audit}
 - Check \`bunx fyrqo sync\`, \`bunx tsc --noEmit\` and \`bun run build\`. See ${SITE_URL}/docs/frameworks#fyrqo.

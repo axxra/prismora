@@ -1,6 +1,6 @@
 import { DEFAULT_THEME } from '@prismora/elements/theme';
 import type { Handle } from 'fyrqo/server';
-import { PRISMORA_CSS_HREF, SITE_THEMES_PATH } from '#lib/generated/assets.ts';
+import { PRISMORA_CSS_HREF, SHELL_CSS_HREF, SITE_THEMES_PATH } from '#lib/generated/assets.ts';
 import { EARLY_RELEASE, NO_FLASH, SAVED_FONTS, shownPairingLinks } from '#lib/head-scripts.ts';
 import { structuredData } from '#lib/seo-page.ts';
 import { metaFor } from '#lib/seo.ts';
@@ -25,7 +25,11 @@ export const handle: Handle = async ({ ctx, resolve }) => {
   // The theme sheet establishes the layer order before the component styles.
   // The changelog alone: the release its address names is marked before the page has started (see EARLY_RELEASE).
   const early = ctx.url.pathname.replace(/\/$/, '') === '/docs/changelog' ? `<script>${EARLY_RELEASE}</script>` : '';
-  const head = `<script>${NO_FLASH}</script><link id="pm-site-themes" rel="stylesheet" href="${SITE_THEMES_PATH}"><link rel="stylesheet" href="${PRISMORA_CSS_HREF}">${shownPairingLinks(html)}<script>${SAVED_FONTS}</script>${early}`;
+  // The client router stages the destination stylesheets before swapping pages.
+  const styles = ['', '/docs', '/generator'].includes(ctx.url.pathname.replace(/\/$/, '')) ? SHELL_CSS_HREF : PRISMORA_CSS_HREF;
+  // Finish synchronous setup before the first stylesheet. A script between
+  // blocking sheets stalls the HTML parser until the preceding CSS arrives.
+  const head = `<script>${NO_FLASH}</script><script>${SAVED_FONTS}</script>${early}<link id="pm-site-themes" rel="stylesheet" href="${SITE_THEMES_PATH}"><link rel="stylesheet" href="${styles}">${shownPairingLinks(html)}`;
   // Right after the charset and viewport Fyrqo writes first, before the page's own styles.
   html = html.replace(/(<meta name="viewport"[^>]*>)/, `$1${head}`);
   // Structured data for search engines, in the head (`</` inside JSON would end the script early).

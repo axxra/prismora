@@ -411,8 +411,13 @@ describe('site', () => {
       expect(await page.evaluate(() => ['pm-command', 'pm-drawer'].filter((tag) => customElements.get(tag)))).toEqual([]);
       await page.keyboard.press(await page.evaluate(() => 'apple' in document.documentElement.dataset ? 'Meta+k' : 'Control+k'));
       await search.locator('input').waitFor({ state: 'visible' });
-      await search.locator('input').fill('Button');
-      await search.locator('[role=option]').first().waitFor();
+      for (const [query, title] of [
+        ['Button', 'Button'], ['doctor', 'CLI reference'], ['--imports', 'CLI reference'],
+        ['localization', 'Component languages'], ['foundation-core', 'Theming & modes'],
+      ] as const) {
+        await search.locator('input').fill(query);
+        await search.locator('[role=option][data-active]', { hasText: title }).waitFor();
+      }
       await page.keyboard.press('Escape');
       await search.locator('input').waitFor({ state: 'hidden' });
       await button.click();
@@ -1282,7 +1287,8 @@ describe('site', () => {
       const headings = await page.locator('.gen h1, .gen .ex-show :is(h2,h3,h4)').evaluateAll((items) =>
         items.filter((el) => el.getBoundingClientRect().height).map((el) => el.localName));
       expect(headings.slice(0, 2)).toEqual(['h1', 'h2']);
-      expect(await page.locator('#cd-button-variant option').count()).toBeGreaterThan(1);
+      expect(await page.locator('#cd-button-variant option').count()).toBe(0);
+      expect(await page.locator('.below .report').count()).toBe(0);
       // The manifest alone was over 400 KiB decoded. The initial scripts also include all preview examples.
       const scripts = await page.evaluate(() => performance.getEntriesByType('resource')
         .filter((e): e is PerformanceResourceTiming => e instanceof PerformanceResourceTiming && e.name.endsWith('.js'))
@@ -1290,6 +1296,9 @@ describe('site', () => {
       expect(scripts).toBeLessThan(600 * 1024);
       await page.setViewportSize({ width: 1280, height: 800 });
       await seedField(page).waitFor({ state: 'visible' });
+      expect(await page.locator('#cd-button-variant option').count()).toBeGreaterThan(1);
+      await page.locator('.below').scrollIntoViewIfNeeded();
+      await page.locator('.below .report').waitFor();
       expect(errors).toEqual([]);
     } finally { await close(); }
   });

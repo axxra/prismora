@@ -384,9 +384,9 @@
     --pm-density: 1;
   }
 
-  :root[data-mode="light"], [data-mode="light"] { color-scheme: light; }
+  [data-mode="light"], :root[data-mode="light"] { color-scheme: light; }
 
-  :root[data-mode="dark"], [data-mode="dark"] { color-scheme: dark; }
+  [data-mode="dark"], :root[data-mode="dark"] { color-scheme: dark; }
 
   [data-theme], [data-surface], [data-tune], [data-radius], [data-density], [data-motion] {
     --pm-radius-xs: calc(var(--pm-radius, 8px) * 0.25);
@@ -488,7 +488,7 @@
     --pm-transition-expand: block-size var(--pm-duration-move) var(--pm-ease-standard), opacity var(--pm-duration-normal) var(--pm-ease-standard), content-visibility var(--pm-duration-move), display var(--pm-duration-move);
   }
 
-  :root[data-surface], [data-surface] {
+  [data-surface], :root[data-surface] {
     --pm-shadow-color-soft: light-dark(color-mix(in oklab, var(--pm-shadow-ink) calc(8%*var(--pm-shadow-strength, 1)), transparent), color-mix(in oklab, var(--pm-shadow-ink) calc(30%*var(--pm-shadow-strength, 1)), transparent));
     --pm-shadow-color: light-dark(color-mix(in oklab, var(--pm-shadow-ink) calc(14%*var(--pm-shadow-strength, 1)), transparent), color-mix(in oklab, var(--pm-shadow-ink) calc(45%*var(--pm-shadow-strength, 1)), transparent));
     --pm-shadow-color-strong: light-dark(color-mix(in oklab, var(--pm-shadow-ink) calc(24%*var(--pm-shadow-strength, 1)), transparent), color-mix(in oklab, var(--pm-shadow-ink) calc(60%*var(--pm-shadow-strength, 1)), transparent));
@@ -502,7 +502,7 @@
     --pm-elevation-4: calc(var(--pm-shadow-x)*4px) calc(var(--pm-shadow-y)*4px) calc(var(--pm-shadow-blur)*8px) var(--pm-shadow-color-soft), calc(var(--pm-shadow-x)*16px) calc(var(--pm-shadow-y)*16px) calc(var(--pm-shadow-blur)*32px) calc(var(--pm-shadow-depth, 1)*-8px) var(--pm-shadow-color), calc(var(--pm-shadow-x)*8px) calc(var(--pm-shadow-y)*8px) calc(var(--pm-shadow-blur)*16px) var(--pm-shadow-color-soft);
     --pm-elevation-5: calc(var(--pm-shadow-x)*8px) calc(var(--pm-shadow-y)*8px) calc(var(--pm-shadow-blur)*16px) var(--pm-shadow-color-soft), calc(var(--pm-shadow-x)*32px) calc(var(--pm-shadow-y)*32px) calc(var(--pm-shadow-blur)*64px) calc(var(--pm-shadow-depth, 1)*-12px) var(--pm-shadow-color-strong), calc(var(--pm-shadow-x)*16px) calc(var(--pm-shadow-y)*16px) calc(var(--pm-shadow-blur)*32px) var(--pm-shadow-color-soft);
   }
-  :root[data-surface="flat"], [data-surface="flat"], [data-surface="flat"] :where([data-theme]:not([data-surface])) {
+  [data-surface="flat"], :root[data-surface="flat"], [data-surface="flat"] :where([data-theme]:not([data-surface])) {
     --pm-surface: flat;
     --pm-sf-page: var(--pm-color-bg-canvas);
     --pm-sf-page-image: none;
@@ -552,7 +552,7 @@
     --pm-sf-soft-mix: 100%;
     --pm-sf-soft-line: 0%;
   }
-  :root[data-surface="outline"], [data-surface="outline"], [data-surface="outline"] :where([data-theme]:not([data-surface])) {
+  [data-surface="outline"], :root[data-surface="outline"], [data-surface="outline"] :where([data-theme]:not([data-surface])) {
     --pm-surface: outline;
     --pm-sf-page: var(--pm-color-bg-canvas);
     --pm-sf-page-image: none;
@@ -602,7 +602,7 @@
     --pm-sf-soft-mix: 100%;
     --pm-sf-soft-line: 100%;
   }
-  :root[data-surface="gradient"], [data-surface="gradient"], [data-surface="gradient"] :where([data-theme]:not([data-surface])) {
+  [data-surface="gradient"], :root[data-surface="gradient"], [data-surface="gradient"] :where([data-theme]:not([data-surface])) {
     --pm-surface: gradient;
     --pm-sf-page: var(--pm-color-bg-canvas);
     --pm-sf-page-image: none;
@@ -652,7 +652,7 @@
     --pm-sf-soft-mix: 100%;
     --pm-sf-soft-line: 0%;
   }
-  :root[data-surface="glass"], [data-surface="glass"], [data-surface="glass"] :where([data-theme]:not([data-surface])) {
+  [data-surface="glass"], :root[data-surface="glass"], [data-surface="glass"] :where([data-theme]:not([data-surface])) {
     --pm-surface: glass;
     --pm-color-fg-muted: light-dark(color-mix(in oklab, var(--pm-color-fg) 78%, var(--pm-color-bg-canvas)), color-mix(in oklab, var(--pm-color-fg) 88%, var(--pm-color-bg-canvas)));
     --pm-sf-page: var(--pm-color-bg-canvas);
@@ -703,7 +703,7 @@
     --pm-sf-soft-mix: calc(var(--pm-glass-opacity, 58%) + 14%);
     --pm-sf-soft-line: 0%;
   }
-  :root[data-surface="neumorphic"], [data-surface="neumorphic"], [data-surface="neumorphic"] :where([data-theme]:not([data-surface])) {
+  [data-surface="neumorphic"], :root[data-surface="neumorphic"], [data-surface="neumorphic"] :where([data-theme]:not([data-surface])) {
     --pm-surface: neumorphic;
     --pm-neu-x: calc((0 - sin(var(--pm-light-angle, 315deg))) * var(--pm-shadow-depth, 1));
     --pm-neu-y: calc(cos(var(--pm-light-angle, 315deg)) * var(--pm-shadow-depth, 1));
@@ -768,32 +768,32 @@
     :is(:root, [data-surface], [data-theme]):not(#_) { --pm-glass-opacity: 92%; --pm-sf-border: var(--pm-color-border-strong); }
   }
 
-  :root[data-radius="none"], [data-radius="none"] { --pm-radius: 0px; }
-  :root[data-radius="sharp"], [data-radius="sharp"] { --pm-radius: 4px; }
-  :root[data-radius="rounded"], [data-radius="rounded"] { --pm-radius: 8px; }
-  :root[data-radius="soft"], [data-radius="soft"] { --pm-radius: 12px; }
-  :root[data-radius="pill"], [data-radius="pill"] { --pm-radius: 8px; --pm-radius-control-ratio: 10; }
-  :root[data-density="compact"], [data-density="compact"] { --pm-density: 0.85; }
-  :root[data-density="comfortable"], [data-density="comfortable"] { --pm-density: 1; }
-  :root[data-density="spacious"], [data-density="spacious"] { --pm-density: 1.18; }
-  :root[data-motion="none"], [data-motion="none"] { --pm-motion-scale: 0; --pm-motion-moves: 0; }
-  :root[data-motion="reduced"], [data-motion="reduced"] { --pm-motion-scale: 0.5; --pm-motion-moves: 0; }
-  :root[data-motion="full"], [data-motion="full"] { --pm-motion-scale: 1; --pm-motion-moves: 1; }
-  :root[data-font="system"], [data-font="system"] { --pm-font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-display: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-serif: ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, Cambria, 'Times New Roman', serif; --pm-font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace; --pm-font-body: var(--pm-font-sans); }
-  :root[data-font="inter"], [data-font="inter"] { --pm-font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-display: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-serif: 'Source Serif 4 Variable', ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, Cambria, 'Times New Roman', serif; --pm-font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace; --pm-font-body: var(--pm-font-sans); }
-  :root[data-font="figtree"], [data-font="figtree"] { --pm-font-sans: 'Figtree Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-display: 'Figtree Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-serif: 'Lora Variable', ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, Cambria, 'Times New Roman', serif; --pm-font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace; --pm-font-body: var(--pm-font-sans); }
-  :root[data-font="jakarta"], [data-font="jakarta"] { --pm-font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-display: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-serif: 'Source Serif 4 Variable', ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, Cambria, 'Times New Roman', serif; --pm-font-mono: 'Fira Code Variable', ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace; --pm-font-body: var(--pm-font-sans); }
-  :root[data-font="manrope"], [data-font="manrope"] { --pm-font-sans: 'Manrope Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-display: 'Manrope Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-serif: 'Source Serif 4 Variable', ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, Cambria, 'Times New Roman', serif; --pm-font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace; --pm-font-body: var(--pm-font-sans); }
-  :root[data-font="grotesk"], [data-font="grotesk"] { --pm-font-sans: 'DM Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-display: 'Space Grotesk Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-serif: 'Lora Variable', ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, Cambria, 'Times New Roman', serif; --pm-font-mono: 'Fira Code Variable', ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace; --pm-font-body: var(--pm-font-sans); }
-  :root[data-font="friendly"], [data-font="friendly"] { --pm-font-sans: 'Nunito Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-display: 'Nunito Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-serif: 'Lora Variable', ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, Cambria, 'Times New Roman', serif; --pm-font-mono: 'Fira Code Variable', ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace; --pm-font-body: var(--pm-font-sans); }
-  :root[data-font="editorial"], [data-font="editorial"] { --pm-font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-display: 'Fraunces Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-serif: 'Source Serif 4 Variable', ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, Cambria, 'Times New Roman', serif; --pm-font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace; --pm-font-body: var(--pm-font-serif); }
-  :root[data-current-mark="track"], [data-current-mark="track"] { --pm-current-bar: 1; --pm-current-track: 1; --pm-current-fill: 0; --pm-current-raise: 0; --pm-current-press: initial; }
-  :root[data-current-mark="bar"], [data-current-mark="bar"] { --pm-current-bar: 1; --pm-current-track: 0; --pm-current-fill: 0; --pm-current-raise: 0; --pm-current-press: initial; }
-  :root[data-current-mark="soft"], [data-current-mark="soft"] { --pm-current-bar: 0; --pm-current-track: 0; --pm-current-fill: 1; --pm-current-raise: 0; --pm-current-press: initial; }
-  :root[data-current-mark="pill"], [data-current-mark="pill"] { --pm-current-bar: 0; --pm-current-track: 0; --pm-current-fill: 0; --pm-current-raise: 1; --pm-current-press: initial; }
-  :root[data-current-mark="pressed"], [data-current-mark="pressed"] { --pm-current-bar: 0; --pm-current-track: 0; --pm-current-fill: 1; --pm-current-raise: 0; --pm-current-press: ; }
-  :root[data-current-mark], [data-current-mark] { --pm-current-mark-width: calc(var(--pm-current-bar) * var(--pm-border-width-strong)); --pm-current-track-width: calc(var(--pm-current-track) * var(--pm-border-width, 1px)); --pm-current-edge-width: calc(var(--pm-current-raise) * var(--pm-border-width, 1px)); --pm-current-fg: var(--pm-tone-text); --pm-current-mark: var(--pm-tone-solid); --pm-current-bg: color-mix(in oklab, color-mix(in oklab, var(--pm-sf-raise-bg) calc(var(--pm-current-raise) * 100%), var(--pm-tone-soft)) calc((var(--pm-current-fill) + var(--pm-current-raise)) * 100%), transparent); }
-  :root[data-font], [data-font] { font-family: var(--pm-font-sans); }
+  [data-radius="none"], :root[data-radius="none"] { --pm-radius: 0px; }
+  [data-radius="sharp"], :root[data-radius="sharp"] { --pm-radius: 4px; }
+  [data-radius="rounded"], :root[data-radius="rounded"] { --pm-radius: 8px; }
+  [data-radius="soft"], :root[data-radius="soft"] { --pm-radius: 12px; }
+  [data-radius="pill"], :root[data-radius="pill"] { --pm-radius: 8px; --pm-radius-control-ratio: 10; }
+  [data-density="compact"], :root[data-density="compact"] { --pm-density: 0.85; }
+  [data-density="comfortable"], :root[data-density="comfortable"] { --pm-density: 1; }
+  [data-density="spacious"], :root[data-density="spacious"] { --pm-density: 1.18; }
+  [data-motion="none"], :root[data-motion="none"] { --pm-motion-scale: 0; --pm-motion-moves: 0; }
+  [data-motion="reduced"], :root[data-motion="reduced"] { --pm-motion-scale: 0.5; --pm-motion-moves: 0; }
+  [data-motion="full"], :root[data-motion="full"] { --pm-motion-scale: 1; --pm-motion-moves: 1; }
+  [data-font="system"], :root[data-font="system"] { --pm-font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-display: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-serif: ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, Cambria, 'Times New Roman', serif; --pm-font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace; --pm-font-body: var(--pm-font-sans); }
+  [data-font="inter"], :root[data-font="inter"] { --pm-font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-display: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-serif: 'Source Serif 4 Variable', ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, Cambria, 'Times New Roman', serif; --pm-font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace; --pm-font-body: var(--pm-font-sans); }
+  [data-font="figtree"], :root[data-font="figtree"] { --pm-font-sans: 'Figtree Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-display: 'Figtree Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-serif: 'Lora Variable', ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, Cambria, 'Times New Roman', serif; --pm-font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace; --pm-font-body: var(--pm-font-sans); }
+  [data-font="jakarta"], :root[data-font="jakarta"] { --pm-font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-display: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-serif: 'Source Serif 4 Variable', ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, Cambria, 'Times New Roman', serif; --pm-font-mono: 'Fira Code Variable', ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace; --pm-font-body: var(--pm-font-sans); }
+  [data-font="manrope"], :root[data-font="manrope"] { --pm-font-sans: 'Manrope Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-display: 'Manrope Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-serif: 'Source Serif 4 Variable', ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, Cambria, 'Times New Roman', serif; --pm-font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace; --pm-font-body: var(--pm-font-sans); }
+  [data-font="grotesk"], :root[data-font="grotesk"] { --pm-font-sans: 'DM Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-display: 'Space Grotesk Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-serif: 'Lora Variable', ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, Cambria, 'Times New Roman', serif; --pm-font-mono: 'Fira Code Variable', ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace; --pm-font-body: var(--pm-font-sans); }
+  [data-font="friendly"], :root[data-font="friendly"] { --pm-font-sans: 'Nunito Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-display: 'Nunito Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-serif: 'Lora Variable', ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, Cambria, 'Times New Roman', serif; --pm-font-mono: 'Fira Code Variable', ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace; --pm-font-body: var(--pm-font-sans); }
+  [data-font="editorial"], :root[data-font="editorial"] { --pm-font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-display: 'Fraunces Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --pm-font-serif: 'Source Serif 4 Variable', ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, Cambria, 'Times New Roman', serif; --pm-font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace; --pm-font-body: var(--pm-font-serif); }
+  [data-current-mark="track"], :root[data-current-mark="track"] { --pm-current-bar: 1; --pm-current-track: 1; --pm-current-fill: 0; --pm-current-raise: 0; --pm-current-press: initial; }
+  [data-current-mark="bar"], :root[data-current-mark="bar"] { --pm-current-bar: 1; --pm-current-track: 0; --pm-current-fill: 0; --pm-current-raise: 0; --pm-current-press: initial; }
+  [data-current-mark="soft"], :root[data-current-mark="soft"] { --pm-current-bar: 0; --pm-current-track: 0; --pm-current-fill: 1; --pm-current-raise: 0; --pm-current-press: initial; }
+  [data-current-mark="pill"], :root[data-current-mark="pill"] { --pm-current-bar: 0; --pm-current-track: 0; --pm-current-fill: 0; --pm-current-raise: 1; --pm-current-press: initial; }
+  [data-current-mark="pressed"], :root[data-current-mark="pressed"] { --pm-current-bar: 0; --pm-current-track: 0; --pm-current-fill: 1; --pm-current-raise: 0; --pm-current-press: ; }
+  [data-current-mark], :root[data-current-mark] { --pm-current-mark-width: calc(var(--pm-current-bar) * var(--pm-border-width-strong)); --pm-current-track-width: calc(var(--pm-current-track) * var(--pm-border-width, 1px)); --pm-current-edge-width: calc(var(--pm-current-raise) * var(--pm-border-width, 1px)); --pm-current-fg: var(--pm-tone-text); --pm-current-mark: var(--pm-tone-solid); --pm-current-bg: color-mix(in oklab, color-mix(in oklab, var(--pm-sf-raise-bg) calc(var(--pm-current-raise) * 100%), var(--pm-tone-soft)) calc((var(--pm-current-fill) + var(--pm-current-raise)) * 100%), transparent); }
+  [data-font], :root[data-font] { font-family: var(--pm-font-sans); }
   @media (prefers-reduced-motion: reduce) { :root:not([data-motion]) { --pm-motion-scale: 0.5; --pm-motion-moves: 0; } }
 
   @media (forced-colors: active) {

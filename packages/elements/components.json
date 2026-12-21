@@ -478,6 +478,7 @@
       "properties": [
         {
           "name": "allowUrl",
+          "tsType": "((url: string, kind: 'link' | 'image') => boolean) | undefined | undefined",
           "description": "Decide about each link and image address: `(url, kind) => boolean`, after the built-in check."
         }
       ],
@@ -2014,6 +2015,7 @@
       "properties": [
         {
           "name": "blocks",
+          "tsType": "DocBlock[]",
           "description": "The document as blocks (JSON): for storing, or for a renderer of your own."
         }
       ],
@@ -2958,6 +2960,7 @@
       "properties": [
         {
           "name": "isDateDisabled",
+          "tsType": "((iso: string) => boolean) | undefined | undefined",
           "description": "Return true to disable a date (e.g. weekends, booked days)."
         }
       ],
@@ -4495,6 +4498,7 @@
       "properties": [
         {
           "name": "values",
+          "tsType": "string[]",
           "description": "The chosen values as a list, each exactly as its option has it. Setting it sets `value` (joined with commas).\n`value` is the short way to write a selection (`value=\"a,b\"`, or a JSON array); read `values` when an option's\nvalue can hold a comma."
         }
       ],
@@ -5544,18 +5548,22 @@
       "properties": [
         {
           "name": "options",
+          "tsType": "ComboboxOption[]",
           "description": "Options (alternative to child `<option>` elements)."
         },
         {
           "name": "values",
+          "tsType": "string[]",
           "description": "The selected values as a list: the tags with `multiple`, otherwise the one choice (or none). Setting it sets\n`value` (joined with commas); read `values` when an option's value can hold a comma."
         },
         {
           "name": "loader",
+          "tsType": "ComboboxLoader | undefined | undefined",
           "description": "Your own search function (takes precedence over `src`): `async (query, { signal }) => items`."
         },
         {
           "name": "mapOption",
+          "tsType": "((item: unknown) => ComboboxOption) | undefined | undefined",
           "description": "Turn one server item into an option (default: read the `*-key` fields; strings become value and label)."
         }
       ],
@@ -5862,18 +5870,22 @@
       ],
       "properties": [
         {
-          "name": "items"
+          "name": "items",
+          "tsType": "CommandItem[]"
         },
         {
           "name": "loader",
+          "tsType": "CommandLoader | undefined | undefined",
           "description": "Your own search function (takes precedence over `src`)."
         },
         {
           "name": "mapItem",
+          "tsType": "((item: unknown) => CommandItem) | undefined | undefined",
           "description": "Turn one server item into a command item."
         },
         {
           "name": "renderItem",
+          "tsType": "CommandItemRenderer | undefined | undefined",
           "description": "Draw the inside of each result row yourself: `(item, { active, query, index }) => template | Node | string | undefined`."
         }
       ],
@@ -7475,37 +7487,46 @@
       "properties": [
         {
           "name": "selected",
+          "tsType": "Set<string>",
           "description": "Selected row keys."
         },
         {
           "name": "sorts",
+          "tsType": "SortState[]",
           "description": "Sort levels, first wins."
         },
         {
           "name": "filters",
+          "tsType": "Record<string, string>",
           "description": "Column filters by key."
         },
         {
-          "name": "renderDetail"
+          "name": "renderDetail",
+          "tsType": "((row: R) => unknown) | undefined | undefined"
         },
         {
           "name": "strings",
+          "tsType": "Partial<DataTableStrings>",
           "description": "Override UI text (see DATA_TABLE_STRINGS)."
         },
         {
           "name": "loader",
+          "tsType": "DataTableLoader | undefined | undefined",
           "description": "Your own server loader (takes precedence over `src`). Implies `manual`."
         },
         {
           "name": "mapRow",
+          "tsType": "((item: unknown) => R) | undefined | undefined",
           "description": "Turn one server row into the row object the columns read."
         },
         {
           "name": "sort",
+          "tsType": "SortState | undefined",
           "description": "First sort level (kept for single-sort code)."
         },
         {
           "name": "state",
+          "tsType": "DataTableState",
           "description": "The user's current view; assign a saved one to restore it."
         }
       ],
@@ -7888,7 +7909,8 @@
       ],
       "properties": [
         {
-          "name": "isDateDisabled"
+          "name": "isDateDisabled",
+          "tsType": "((iso: string) => boolean) | undefined | undefined"
         }
       ],
       "events": [
@@ -9568,10 +9590,12 @@
       "properties": [
         {
           "name": "strings",
+          "tsType": "Partial<CropStrings>",
           "description": "Text of the crop step; see `CROP_STRINGS`."
         },
         {
           "name": "files",
+          "tsType": "File[]",
           "description": "Selected files."
         }
       ],
@@ -13061,6 +13085,7 @@
       "properties": [
         {
           "name": "strings",
+          "tsType": "Partial<NotificationStrings>",
           "description": "UI text (title, \"Mark all as read\", day names, the empty state); see `NOTIFICATION_STRINGS`."
         }
       ],
@@ -13359,7 +13384,8 @@
       ],
       "properties": [
         {
-          "name": "valueAsNumber"
+          "name": "valueAsNumber",
+          "tsType": "number"
         }
       ],
       "events": [
@@ -16651,10 +16677,12 @@
       "properties": [
         {
           "name": "loader",
+          "tsType": "(ctx: { signal: AbortSignal }) => Promise<unknown> | undefined",
           "description": "Your own options loader (takes precedence over `src`): `async ({ signal }) => items`."
         },
         {
           "name": "mapOption",
+          "tsType": "(item: unknown) => SelectOption & { group?: string } | undefined",
           "description": "Turn one server item into an option."
         }
       ],
@@ -17071,6 +17099,7 @@
       "properties": [
         {
           "name": "strokes",
+          "tsType": "Point[][]",
           "description": "The strokes, as lists of points in CSS pixels (store these to redraw at any size)."
         }
       ],
@@ -19720,10 +19749,12 @@
       "properties": [
         {
           "name": "controller",
+          "tsType": "ThemeSettingsController | undefined",
           "description": "A `ThemeController` to drive instead of the attributes and storage."
         },
         {
           "name": "defaultLabels",
+          "tsType": "Partial<Record<Key, string>> | undefined | undefined",
           "description": "What the empty choice of a setting says, where \"Theme default\" does not say enough (`{ surface: 'Theme default (glass)', motion: 'Follow device' }`)."
         }
       ],
@@ -19881,6 +19912,7 @@
       "properties": [
         {
           "name": "controller",
+          "tsType": "Controller | undefined",
           "description": "A `ThemeController` to drive instead of the built-in storage."
         }
       ],
@@ -21070,6 +21102,7 @@
       "properties": [
         {
           "name": "values",
+          "tsType": "string[]",
           "description": "The pressed values as a list, each exactly as its toggle has it. Setting it sets `value` (joined with commas);\nread `values` when a toggle's value can hold a comma."
         }
       ],
@@ -21706,6 +21739,7 @@
       "properties": [
         {
           "name": "values",
+          "tsType": "string[]",
           "description": "The selected values as a list, in the order they were added. Setting it sets `value`."
         }
       ],
@@ -21902,14 +21936,17 @@
       "properties": [
         {
           "name": "loader",
+          "tsType": "(parent: { value: string; item: PmTreeItem }, ctx: { signal: AbortSignal }) => Promise<unknown> | undefined",
           "description": "Your own children loader (takes precedence over `src`): `async ({ value, item }, { signal }) => items`."
         },
         {
           "name": "mapItem",
+          "tsType": "((item: unknown) => TreeItemData) | undefined | undefined",
           "description": "Turn one server item into tree item data."
         },
         {
           "name": "values",
+          "tsType": "string[]",
           "description": "Check the leaves with these values (checkbox mode)."
         }
       ],
@@ -22712,6 +22749,7 @@
       "properties": [
         {
           "name": "renderItem",
+          "tsType": "((item: unknown, index: number) => string | TemplateResult) | undefined | undefined",
           "description": "Returns a row's content: a string of trusted HTML or a Lit template. Property only."
         }
       ],
@@ -22845,6 +22883,7 @@
       "properties": [
         {
           "name": "strings",
+          "tsType": "Partial<WizardStrings>",
           "description": "UI text (Back, Next, Finish, \"Step {n} of {total}\"); see `WIZARD_STRINGS`."
         }
       ],

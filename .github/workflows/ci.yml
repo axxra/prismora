@@ -90,9 +90,13 @@ jobs:
       - run: bun run preflight --browser --no-check ${{ matrix.suite }} --allow-incomplete
         env:
           CHROME_PATH: ${{ steps.chrome.outputs.path }}
-      # Reuse the exact site build the browser tested. A cached suite has no output to measure.
+      # Reuse the browser build when present. A cached browser pass still needs
+      # mobile measurements and a Lighthouse artifact for this exact commit.
+      - name: Build the site on a browser cache hit
+        if: matrix.suite == 'site' && hashFiles('apps/site/dist/static/index.html') == ''
+        run: bun run build && cd apps/site && bun run build
       - name: Mobile Lighthouse (site)
-        if: matrix.suite == 'site' && hashFiles('apps/site/dist/static/index.html') != ''
+        if: matrix.suite == 'site'
         uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # v12.6.2
         with:
           configPath: ./apps/site/lighthouserc.json

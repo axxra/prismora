@@ -90,13 +90,14 @@ export default defineTheme({
 });`} />
 <Code code={`npx @prismora/cli theme build prismora.theme.ts -o src/prismora.theme.css`} />
 <p>When you load this complete theme, switch the base import in step 2 to <code>@prismora/elements/css/foundation-core.css</code>, then import your <code>prismora.theme.css</code>. See <a href="/docs/theming#stylesheets">the stylesheet guide</a> for plain HTML and partial themes.</p>
+<p>Next, check <a href="/docs/mobile">phone layouts</a>, set <a href="/docs/localization">component languages</a> and run <a href="/docs/cli"><code>prismora doctor --imports</code></a> before changing registrations.</p>
 <h2 id="prevent-theme-flashing">Prevent theme flashing</h2>
 <p>Inline the no-flash script near the top of{' '}<code>&lt;head&gt;</code>{' '}(after{' '}<code>&lt;meta charset&gt;</code>) so the saved mode, theme and phone layout apply before the first paint. It must be inline, not a module or deferred script:</p>
 <Code code={`import { noFlashScript } from '@prismora/elements/theme';
 // <script>{noFlashScript}<\/script> in your document head`} />
 <p>Problems? See{' '}<a href="/docs/troubleshooting">Troubleshooting and FAQ</a>.</p>
 <h2 id="shared-control-api">Shared control API</h2>
-<p>Every component accepts the same design attributes, so humans and AI agents only need to learn them once:</p>
+<p>Check the <a href="/components">component reference</a> for each tag’s supported attributes, properties and values. For example, <code>pm-card</code> accepts <code>size="sm"</code> or <code>size="md"</code>. Use <code>variant</code> on <a href="/components/button">buttons</a>. The table lists common choices across the library.</p>
 <table class="pm-table"><thead><tr><th>Attribute</th><th>Values</th></tr></thead>
 <tbody><tr><td><code>variant</code></td><td>solid · soft · outline · ghost · link</td></tr>
 <tr><td><code>tone</code></td><td>accent · secondary · neutral · success · warning · danger · info</td></tr>

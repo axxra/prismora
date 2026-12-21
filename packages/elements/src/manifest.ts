@@ -66,7 +66,7 @@ export interface ApiComponent {
    * Properties with no attribute (data, callbacks, controllers): set them in script or through a wrapper prop.
    * Their TypeScript type is the property of the element class, e.g. `PmCombobox['options']`.
    */
-  properties: ApiMember[];
+  properties: (ApiMember & { tsType?: string })[];
   events: ApiEvent[];
   slots: ApiMember[];
   parts: ApiMember[];

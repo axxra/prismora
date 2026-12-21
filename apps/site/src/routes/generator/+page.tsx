@@ -41,7 +41,7 @@ function prepareDemos(root: Element): (() => void) | undefined {
     for (const section of sections) section.removeAttribute('data-defer-elements');
     void registerElements(root);
   }
-  const unwatch = inView(first, (near) => { if (near) load(); });
+  const unwatch = inView(first, (near) => { if (near) load(); }, '80px');
   root.addEventListener('focusin', load);
   function stop() {
     unwatch();
@@ -115,13 +115,19 @@ export default function GeneratorPage(props: { data: ReturnType<typeof loader> }
       narrow.addEventListener('change', fit);
       return () => narrow.removeEventListener('change', fit);
     });
-    // The inline form works without scripts. On a phone its custom elements can wait until the sheet opens.
-    function prepareControls() {
-      const form = document.querySelector('#gen-settings[data-defer-elements]');
-      if (!form) return;
-      form.removeAttribute('data-defer-elements');
-      void registerElements(form);
+    // These editors have no work on a phone until the sheet is requested.
+    // Mount once and keep the edited values when it closes or the window resizes.
+    const controls = state(false);
+    const analysis = state(false);
+    function observeAnalysis(el: Element) {
+      const stop = inView(el, (near) => {
+        if (!near) return;
+        analysis.value = true;
+        stop();
+      });
+      return stop;
     }
+    function prepareControls() { controls.value = true; }
     onMount(() => {
       const wide = matchMedia(`(width >= ${sheetBelow}rem)`);
       if (wide.matches) return prepareControls();
@@ -403,7 +409,7 @@ export default function GeneratorPage(props: { data: ReturnType<typeof loader> }
 {/* Phones: the preview comes first and the settings open as a bottom sheet from this button. */}
 <pm-fab class="gen-open" label="Customise theme" extended ref={attach(press(() => { prepareControls(); openSheet('gen-controls'); }))} innerHTML={icon(palette).replace('<svg', '<svg slot="icon"')} />
 {/* Prismora's accordion (class="pm-accordion"); on phones in Prismora's bottom sheet. */}
-<PanelSheet id="gen-controls" title="Theme settings" sheet={{ below: sheetBelow }} actions={() => (<><button class="pm-button" type="button" data-variant="soft" onClick={() => closeSheet('gen-controls')}>Done</button></>)}><aside class="controls pm-accordion" id="gen-settings" data-defer-elements aria-label="Theme settings"><details class="pm-accordion-item" open><summary>Colour</summary>
+<PanelSheet id="gen-controls" title="Theme settings" sheet={{ below: sheetBelow }} actions={() => (<><button class="pm-button" type="button" data-variant="soft" onClick={() => closeSheet('gen-controls')}>Done</button></>)}><aside class="controls pm-accordion" id="gen-settings" aria-label="Theme settings">{controls.value ? (<><details class="pm-accordion-item" open><summary>Colour</summary>
 <div class="sec"><div class="pm-field"><label for="g-name">Theme name</label><input class="pm-input" id="g-name" data-size="sm" value={config.value.name} onInput={(e: Event) => (config.value.name = (e.currentTarget as HTMLInputElement).value)} /></div>
 <ColorField label="Seed (brand colour)" value={toHexSafe(config.value.seed)} onchange={(v) => v && (config.value.seed = v)} />
 <OklchSliders value={toHexSafe(config.value.seed)} onchange={(v) => (config.value.seed = v)} />
@@ -474,7 +480,7 @@ Apply to{' '}
 {each(saved.value, (x) => x).length ? each(saved.value, (s) => (<><div class="pm-cluster" data-nowrap><button class="pm-button" type="button" data-size="xs" data-variant="ghost" data-tone="neutral" onClick={() => loadPreset(s.config)}><span class="pm-color-swatch dot" style={{ "--_c": toHexSafe(s.config.seed) }}></span>{s.name}</button>{' '}
 <span class="pm-spacer"></span>{' '}
 <button class="pm-button" type="button" data-size="xs" data-variant="ghost" data-tone="danger" data-icon aria-label={`Delete ${s.name}`} onClick={() => deletePreset(s.name)} innerHTML={icon(x)} /></div></>)) : (<><p class="pm-text-xs pm-muted">Nothing saved yet.</p></>)}
-<button class="pm-button" type="button" data-size="xs" data-variant="ghost" data-tone="neutral" onClick={() => loadPreset(DEFAULT_CONFIG)}>Reset to default</button></div></details></aside>
+<button class="pm-button" type="button" data-size="xs" data-variant="ghost" data-tone="neutral" onClick={() => loadPreset(DEFAULT_CONFIG)}>Reset to default</button></div></details></>) : null}</aside>
 </PanelSheet>
 {/* ======================= PREVIEW ======================= */}
 <section class="main" aria-label="Preview"><div class="pm-toolbar gen-toolbar" role="toolbar" aria-label="Preview"><div class="wide-only"><Segmented value={bindTo(view)} options={[{ value: 'split', label: 'Light + dark' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} name="g-view" label="Preview mode" /></div>
@@ -486,11 +492,11 @@ Apply to{' '}
 <div class={`gen-scope panes${view.value === 'split' ? ' split' : ''}`.trim()} style={vision.value === 'none' ? '' : `filter: url(#cvd-${vision.value})`}>
 <For each={view.value === 'split' ? ['light', 'dark'] : [view.value]}>{(mode) => (<div class="pane" data-mode={mode} data-theme={previewTheme.value === 'default' ? undefined : previewTheme.value}><span class="pm-eyebrow pane-label">{mode}{previewTheme.value !== 'default' ? ` · ${previewTheme.value}` : ''}</span>{' '}
 {() => { const Screen = current.value.component; return <div ref={attach(prepareDemos)}><Screen uid={`g${mode}`} /></div> }}</div>)}</For></div>
-<div class="below"><section class="pm-stack" style="--pm-gap: var(--pm-space-3)"><h2 class="pm-section-title">Palette</h2>
+<div class="below" ref={attach(observeAnalysis)}>{analysis.value ? (<><section class="pm-stack" style="--pm-gap: var(--pm-space-3)"><h2 class="pm-section-title">Palette</h2>
 <div class="pals"><PaletteView palettes={palettes.value} mode="light" theme={previewTheme.value} onpin={(k, hex) => addPin(k, hex)} />
 <PaletteView palettes={palettes.value} mode="dark" theme={previewTheme.value} onpin={(k, hex) => addPin(k, hex)} /></div></section>
 <section class="pm-stack" style="--pm-gap: var(--pm-space-3)"><h2 class="pm-section-title">Contrast report</h2>
-<ContrastReport report={report.value} palettes={palettes.value} onfix={doFix} /></section></div></section></div></div>
+<ContrastReport report={report.value} palettes={palettes.value} onfix={doFix} /></section></>) : null}</div></section></div></div>
 <pm-dialog class="s-generator-page" id="export-dlg" heading="Export theme" description="Every format is generated from the same config." size="lg" onPm-open={() => (exportOpen.value = true)} onPm-close={() => (exportOpen.value = false)}>{(exportOpen.value) ? (<><ExportPanel config={snap.value} /></>) : null}</pm-dialog>
 <p class="pm-visually-hidden s-generator-page" aria-live="polite">{status.value}</p></>
   )

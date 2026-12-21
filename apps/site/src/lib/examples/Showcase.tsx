@@ -16,9 +16,9 @@ export function Showcase(props: { uid?: string }) {
 <div class="ex-form"><pm-input label="Full name" placeholder="Ada Lovelace"></pm-input>{' '}
 <pm-input label="Email" type="email" value="not-an-email" error="Enter a valid email address."></pm-input>{' '}
 <pm-select label="Role" value="dev"><option value="dev">Developer</option><option value="des">Designer</option></pm-select>{' '}
-<pm-slider label="Budget" value="60" show-value></pm-slider>{' '}
-<pm-radio-group label="Plan" value="pro" orientation="horizontal"><pm-radio value="free">Free</pm-radio><pm-radio value="pro">Pro</pm-radio></pm-radio-group>
-<div class="pm-stack ex-tight"><pm-checkbox checked>Subscribe</pm-checkbox><pm-switch checked>Dark previews</pm-switch></div></div></section>
+<pm-slider label="Budget" data-defer-elements="preview" value="60" show-value></pm-slider>{' '}
+<pm-radio-group label="Plan" data-defer-elements="preview" value="pro" orientation="horizontal"><pm-radio value="free">Free</pm-radio><pm-radio value="pro">Pro</pm-radio></pm-radio-group>
+<div class="pm-stack ex-tight" data-defer-elements="preview"><pm-checkbox checked>Subscribe</pm-checkbox><pm-switch checked>Dark previews</pm-switch></div></div></section>
 <section data-defer-elements="preview"><h2>Feedback</h2>
 <pm-alert tone="success" heading="Deployed">Production is live.</pm-alert>{' '}
 <pm-alert tone="danger" heading="Build failed" variant="outline">3 type errors.</pm-alert>{' '}

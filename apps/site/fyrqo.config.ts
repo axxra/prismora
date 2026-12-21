@@ -36,8 +36,8 @@ export default defineConfig({
   publicDir: 'static',
   portable: false,
   navigation: { mode: 'client', prefetch: 'hover' },
-  // Preload the default text face. Other fonts can wait until a page actually uses them.
-  fontPreloads: 1,
+  // Font requests should follow the saved pairing, including on the first visit.
+  fontPreloads: 0,
   // Each page links its own sheet under the same strict style-src policy as the shared sheet.
   css: { split: true },
   inlineCssLimit: 0,

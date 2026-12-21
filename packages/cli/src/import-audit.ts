@@ -57,6 +57,15 @@ function visit(n: Node, source: Source): void {
     if (n.type === 'ExportAllDeclaration' || !n.specifiers.length || n.specifiers.some((s) => s.type !== 'ExportSpecifier' || s.exportKind !== 'type')) imports.add(n.source.value);
   }
   if (n.type === 'JSXOpeningElement' && n.name.type === 'JSXIdentifier' && modules.has(n.name.name)) tags.add(n.name.name);
+  // Some compilers emit literal HTML in a JSX attribute. Do not treat arbitrary
+  // script strings (including examples of markup) as rendered components.
+  if (n.type === 'JSXAttribute' && n.name.type === 'JSXIdentifier' && n.name.name === 'innerHTML') {
+    const value = n.value?.type === 'JSXExpressionContainer' ? n.value.expression : n.value;
+    const text = value?.type === 'StringLiteral' ? value.value
+      : value?.type === 'TemplateLiteral' && !value.expressions.length ? value.quasis[0]?.value.cooked : undefined;
+    if (text == null) source.reasons.add('dynamic HTML');
+    else markup(text.replace(/<!--[\s\S]*?--!?>|<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, ''), source);
+  }
   if (n.type === 'CallExpression') {
     const arg = n.arguments[0];
     const name = n.callee.type === 'Identifier' ? n.callee.name : n.callee.type === 'MemberExpression' && n.callee.property.type === 'Identifier' ? n.callee.property.name : '';

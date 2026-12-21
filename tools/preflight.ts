@@ -103,6 +103,7 @@ export const JOBS: Record<string, string> = { check: '', browser: '--browser', e
 export const NOT_HERE: Record<string, string> = {
   'bun run preflight --browser --no-check': 'it is this script, run by CI for one suite with the passes of every run (the branch preflight-results): a suite whose inputs did not change is not run again',
   'bun run preflight --engines=': 'it is this script, run by CI for one engine and suite with the passes of every run (the branch preflight-results)',
+  'bun run build && cd apps/site && bun run build': 'on a cached browser run CI rebuilds the site for Lighthouse. Local browser runs use build:apps.',
   'bun tools/preflight-results.ts pull': 'it reads the passes CI keeps on the branch preflight-results; a local run has its own in .preflight',
   'bun tools/preflight-results.ts push': 'it writes CI\'s passes onto the branch preflight-results; a local pass is never sent there',
   'echo "path=$(command -v google-chrome': 'it finds Chrome on the runner; here CHROME_PATH or /usr/bin/google-chrome is used (tools/browser.ts)',
