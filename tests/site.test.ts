@@ -104,8 +104,8 @@ async function open(path: string, how: boolean | OpenOptions = false) {
 }
 const seedField = (p: Page) => p.locator('.cf input.pm-input').first();
 /** Display settings is Prismora's drawer: the element is the host, the box people see is the dialog inside it. */
-const settingsBox = (p: Page) => p.locator('#site-settings').evaluate((el) => {
-  const dialog = (el as HTMLElement & { dialog: HTMLDialogElement }).dialog;
+const settingsBox = (p: Page) => p.locator('#site-settings dialog[open]').evaluate((dialog) => {
+  if (!(dialog instanceof HTMLDialogElement)) throw new Error('Expected the display settings dialog');
   const box = dialog.getBoundingClientRect();
   return { open: dialog.open, x: box.x, y: box.y, width: box.width, height: box.height, backdrop: getComputedStyle(dialog).backdropFilter };
 });
@@ -228,6 +228,8 @@ describe('site', () => {
     try {
       await page.getByRole('button', { name: 'Display settings' }).click();
       const panel = page.locator('#site-settings');
+      // The drawer and its fields are independent imports on the first click.
+      await panel.locator('.site-settings-fields').waitFor({ state: 'visible' });
       expect((await settingsBox(page)).open).toBe(true);
       // A drawer with regions: on a short screen the fields scroll, the title stays at the top and Reset in the footer.
       await page.setViewportSize({ width: 1440, height: 520 });
