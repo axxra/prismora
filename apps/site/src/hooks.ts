@@ -1,7 +1,7 @@
 import { DEFAULT_THEME } from '@prismora/elements/theme';
 import type { Handle } from 'fyrqo/server';
 import { PREVIEW_CSS_HREF, PRISMORA_CSS_HREF, SHELL_CSS_HREF, SITE_THEMES_PATH } from '#lib/generated/assets.ts';
-import { EARLY_RELEASE, NO_FLASH, SAVED_FONTS, shownPairingLinks } from '#lib/head-scripts.ts';
+import { EARLY_INSTALL, EARLY_RELEASE, NO_FLASH, SAVED_FONTS, shownPairingLinks } from '#lib/head-scripts.ts';
 import { structuredData } from '#lib/seo-page.ts';
 import { metaFor } from '#lib/seo.ts';
 
@@ -23,10 +23,11 @@ export const handle: Handle = async ({ ctx, resolve }) => {
   const preview = /\/preview\/?$/.test(ctx.url.pathname);
   if (preview) html = html.replace(/<html([^>]*)>/, (_m, attrs: string) => `<html${attrs}${PREVIEW_SURFACE}>`);
   // The theme sheet establishes the layer order before the component styles.
-  // The changelog alone: the release its address names is marked before the page has started (see EARLY_RELEASE).
-  const early = ctx.url.pathname.replace(/\/$/, '') === '/docs/changelog' ? `<script>${EARLY_RELEASE}</script>` : '';
-  // The client router stages the destination stylesheets before swapping pages.
+  // A page-specific preference must be known before its controls are painted.
   const path = ctx.url.pathname.replace(/\/$/, '');
+  const script = path === '/docs/changelog' ? EARLY_RELEASE : path === '' ? EARLY_INSTALL : '';
+  const early = script ? `<script>${script}</script>` : '';
+  // The client router stages the destination stylesheets before swapping pages.
   const styles = ['', '/docs', '/generator'].includes(path) ? SHELL_CSS_HREF : PRISMORA_CSS_HREF;
   const generator = path === '/generator' ? `<link rel="stylesheet" href="${PREVIEW_CSS_HREF}">` : '';
   // Finish synchronous setup before the first stylesheet. A script between

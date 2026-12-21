@@ -35,7 +35,7 @@
   :where(pm-copy-button[size="lg"]):not(:defined) { inline-size: var(--pm-control-height-lg); block-size: var(--pm-control-height-lg); }
   :where(pm-copy-button[show-label]):not(:defined) { inline-size: auto; min-inline-size: 5em; }
   /* A theme switch draws everything in its shadow root, so until it is defined it has no size, and a header around it
-     moves when it gets one. It holds its box instead: the segmented default (three icon segments of 1.1em with
+     moves when it gets one. It holds its box instead: the segmented default (three icon segments of the small size with
      space-3 each side, 2px gaps, 3px padding) or the toggle (one square icon button), at the height of its size (the
      control height every other control of that size has; sm also sets the segmented control's smaller type). Labels
      and fewer modes differ in width, and keep the plain behaviour. */
@@ -43,12 +43,16 @@
     --_h: var(--pm-control-height-md);
     --_in: calc(var(--pm-space-1) * 0.75);
     /* A segment: its icon and padding, a finger's size on a touch screen (as .pm-segment). */
-    --_seg: max(2 * var(--pm-space-3) + 1.1em, var(--pm-touch-min, 0px));
+    --_seg: max(2 * var(--pm-space-3) + var(--pm-icon-size, var(--pm-icon-sm)), var(--pm-touch-min, 0px));
     display: inline-block; vertical-align: middle;
     inline-size: calc(3 * var(--_seg) + 2 * var(--pm-space-0-5) + 2 * var(--_in));
     block-size: var(--_h); /* a control's height, a finger's on a touch screen, as the defined well's */
     /* The well it will be drawn in, without script too; icons put inside it (its stand-in until it starts) show then. */
     border-radius: var(--pm-radius-control); background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); color: var(--pm-color-fg-muted);
+  }
+  /* themeSwitchFallback brings its own well with the same intrinsic size as the live control. */
+  :where(pm-theme-switch):not(:defined):has(> .pm-segmented) {
+    inline-size: auto; block-size: auto; background: none; box-shadow: none;
   }
   :where(pm-theme-switch[variant="toggle"]:not([show-labels])):not(:defined) {
     --_h: var(--pm-control-height-md);
@@ -191,4 +195,14 @@
   :where([class^="pm-"], [class*=" pm-"]),
   :where([class^="pm-"], [class*=" pm-"])::before,
   :where([class^="pm-"], [class*=" pm-"])::after { box-sizing: border-box; }
+}
+
+/* Only the light DOM needs the server-rendered switch's selection. */
+@layer pm.components {
+  :root:not([data-mode="light"], [data-mode="dark"]) pm-theme-switch [data-mode-choice="system"],
+  :root[data-mode="light"] pm-theme-switch [data-mode-choice="light"],
+  :root[data-mode="dark"] pm-theme-switch [data-mode-choice="dark"] {
+    background: var(--pm-sf-raise-bg); color: var(--pm-color-fg);
+    box-shadow: var(--pm-sf-raise), 0 0 0 var(--pm-border-width, 1px) var(--pm-sf-border);
+  }
 }

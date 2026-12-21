@@ -3,7 +3,7 @@
  * malformed or hostile values, and never throw (private mode, corrupt storage).
  */
 import { describe, expect, test } from 'bun:test';
-import { noFlashScript } from '@prismora/elements/theme';
+import { noFlashScript, themeSwitchFallback } from '@prismora/elements/theme';
 
 function run(stored: string | null, initial: Record<string, string> = {}, opts: { throws?: boolean } = {}) {
   const attrs = new Map(Object.entries(initial));
@@ -66,4 +66,12 @@ describe('noFlashScript', () => {
     expect(() => run('{not json')).not.toThrow();
     expect(() => run(null, {}, { throws: true })).not.toThrow();
   });
+});
+
+test('a server can render the default switch without registering an element', () => {
+  const markup = themeSwitchFallback();
+  expect(markup).toContain('aria-hidden="true"');
+  expect([...markup.matchAll(/data-mode-choice="(\w+)"/g)].map((entry) => entry[1])).toEqual(['light', 'dark', 'system']);
+  expect(markup.match(/<path d=/g)).toHaveLength(3);
+  expect(markup).not.toContain('<input');
 });

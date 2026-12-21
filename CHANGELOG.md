@@ -5,7 +5,11 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 
 ## Unreleased
 
+### Added
+- Server-rendered headers can use `themeSwitchFallback()` from `@prismora/elements/theme` inside the default `pm-theme-switch`. The icons and the saved mode are visible while the component loads. See [Selecting modes and themes](https://www.prismora.design/docs/theming#selecting-modes-and-themes).
+
 ### Fixed
+- The homepage install command and package choices are visible on first paint. The code block keeps the saved package manager, including choices from earlier versions of the site. <!-- docs: none, homepage behaviour -->
 - The Corners and Density sliders in component and template previews now follow a continuous drag and keep keyboard focus in the Appearance popover and phone preview sheet. The change count stays in place without shifting the slider under the pointer. <!-- docs: none, restores the existing preview controls -->
 
 ## 0.14.2 (2026-12-21)

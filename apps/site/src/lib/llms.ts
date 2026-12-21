@@ -49,6 +49,7 @@ export const RULES = `## Rules for agents
 - Typography: data-font="${Object.keys(FONT_PAIRINGS).join('|')}" on any element switches font pairings; load fonts with import '@prismora/fonts/pairing-<id>'.
   Long-form text: class="pm-prose". Text utilities: pm-text-xs…5xl, pm-heading, pm-lead, pm-eyebrow, pm-font-mono, pm-truncate, pm-line-clamp, pm-tabular.
 - Theme: data-mode="light|dark" and data-theme="<name>" on any element. Generate themes with @prismora/elements/theme defineTheme({ seed }).
+- For a default pm-theme-switch in a server-rendered header, render themeSwitchFallback() from @prismora/elements/theme as the element's inner HTML. Load the segmented stylesheet with the foundation. noFlashScript restores the saved mode before first paint.
 - CSS-only alternative (zero JS): class="pm-button" data-variant="soft" data-tone="danger", class="pm-input", class="pm-card"…
 - Setup: \`npx @prismora/cli init --yes --framework <fyrqo|next|react-router|tanstack-start|react|preact|nuxt|vue|sveltekit|svelte|solid-start|solid|qwik|astro|angular|lit|html> --json\` wires CSS, theme and the no-flash script.
 - Whole screens: start from a template (\`npx @prismora/cli add <template> --write\` or the MCP tool scaffold_page), then replace the sample data. Templates with working controls come as a page plus \`prismora/<template>/data.ts\` (sample data) and \`behavior.ts\` (framework-neutral \`setup(root, data)\` that wires the controls). The app layout alone: \`npx @prismora/cli add app-shell --write\`.

@@ -8,4 +8,5 @@ export * from './style';
 export * from './exports';
 export * from './share';
 export * from './runtime';
+export { themeSwitchFallback } from './switch';
 export { VERSION } from '../version';

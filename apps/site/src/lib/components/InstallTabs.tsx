@@ -1,31 +1,30 @@
 import './InstallTabs.css'
-import { state, watch, bindTo } from '#lib/reactive.ts'
-import { Code } from '#lib/components/Code.tsx'
-import { Segmented } from '#lib/components/Segmented.tsx'
+import { each } from '#lib/reactive.ts'
 
+const commands = Object.entries({
+  npm: 'npx @prismora/cli init',
+  pnpm: 'pnpm dlx @prismora/cli init',
+  yarn: 'yarn dlx @prismora/cli init',
+  bun: 'bunx @prismora/cli init',
+})
+
+/** One server-rendered block. The element owns variant selection, storage, wrapping and copying. */
 export function InstallTabs() {
-  'use island';
-  /** The start command for each package manager; the choice is remembered for this browser. */
-    
-    
-
-    const COMMANDS = {
-      npm: 'npx @prismora/cli init',
-      pnpm: 'pnpm dlx @prismora/cli init',
-      yarn: 'yarn dlx @prismora/cli init',
-      bun: 'bunx @prismora/cli init',
-    } as const;
-    type Pm = keyof typeof COMMANDS;
-    const pm = state<Pm>('npm');
-    const isPm = (v: string | null): v is Pm => v !== null && Object.hasOwn(COMMANDS, v);
-    watch(() => {
-      try { const saved = localStorage.getItem('pm-site-pm'); if (isPm(saved)) pm.value = saved; }
-      catch { /* storage blocked: use the default */ }
-    });
-    const pick = (v: Pm) => { try { localStorage.setItem('pm-site-pm', v); } catch { /* private mode: not saved */ } };
   return (
-    <><div class="install s-install-tabs"><Segmented value={bindTo(pm)} options={Object.keys(COMMANDS).filter(isPm)} name="install-pm" label="Package manager" onchange={pick} />
-<Code code={COMMANDS[pm.value]} lang="shell" label="Install command" />
-<p class="pm-caption">Detects your framework, asks for a brand colour, then adds the packages, theme file and setup code.</p></div></>
+    <div class="install s-install-tabs">
+      <pm-code-block sync="install" label="Install command" language="shell">
+        <div class="pm-code" slot="fallback" aria-hidden="true" inert>
+          <div class="pm-code-bar">
+            <span class="pm-code-label">Install command</span>
+            <span class="pm-code-switch">
+              {each(commands, ([name]) => (<button type="button" data-variant={name}>{name}</button>))}
+            </span>
+            <span class="pm-code-actions"><button type="button" class="pm-code-btn">Wrap</button><button type="button" class="pm-code-btn">Copy</button></span>
+          </div>
+        </div>
+        {each(commands, ([name, command]) => (<pre data-variant={name} aria-label="Install command">{command}</pre>))}
+      </pm-code-block>
+      <p class="pm-caption">Detects your framework, asks for a brand colour, then adds the packages, theme file and setup code.</p>
+    </div>
   )
 }
