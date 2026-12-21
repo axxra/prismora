@@ -1895,24 +1895,33 @@ describe('load', () => {
   test('the install command, saved choice and controls are in place before registration', async () => {
     for (const [width, choice] of [[1320, 'npm'], [390, 'pnpm']] as const) {
       const page = await browser.newPage({ viewport: { width, height: 960 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
-      const start = Promise.withResolvers<void>();
       try {
         await page.addInitScript((name) => {
           localStorage.setItem('pm-site-field', 'still');
           if (name !== 'npm') localStorage.setItem('pm-site-pm', name);
         }, choice);
-        await page.route('**/*.js', async (route) => { await start.promise; await route.continue(); });
-        await page.goto(base + '/', { waitUntil: 'commit' });
+        // Finish both navigations. Firefox keeps document.fonts.ready pending while modules are in flight.
+        // The first visit runs the inline preference scripts in the head but leaves the modules inert.
+        await page.route(base + '/', async (route) => {
+          const response = await route.fetch();
+          const body = (await response.text()).replaceAll('<script type="module"', '<script type="text/plain"');
+          await route.fulfill({ response, body });
+        }, { times: 1 });
+        await page.goto(base + '/');
         const block = page.locator('.install pm-code-block');
-        await block.waitFor();
-        await page.waitForFunction(() => [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].every((link) => !!link.sheet));
+        expect(await block.evaluate((el) => el.matches(':defined'))).toBe(false);
         await page.evaluate(() => document.fonts.ready);
         const command = block.locator('pre:visible');
         expect(await command.allTextContents()).toEqual([choice === 'npm' ? 'npx @prismora/cli init' : 'pnpm dlx @prismora/cli init']);
-        const picture = async () => PNG.sync.read(await block.screenshot({ animations: 'disabled' }));
+        const picture = async () => {
+          const clip = await block.boundingBox();
+          if (!clip) throw new Error('The install command is missing');
+          return PNG.sync.read(await page.screenshot({ clip, animations: 'disabled' }));
+        };
         const before = await picture();
-        start.resolve();
+        await page.reload();
         await hydrated(page);
+        await page.evaluate(() => document.fonts.ready);
         await block.locator('button[aria-pressed="true"]').waitFor();
         const after = await picture();
         expect([after.width, after.height]).toEqual([before.width, before.height]);
@@ -1920,7 +1929,7 @@ describe('load', () => {
         await block.getByRole('button', { name: 'bun', exact: true }).click();
         await block.locator('pre[data-variant="bun"]').waitFor();
         expect(await command.allTextContents()).toEqual(['bunx @prismora/cli init']);
-      } finally { start.resolve(); await page.close(); }
+      } finally { await page.close(); }
     }
   }, 90_000);
 
