@@ -1,6 +1,6 @@
 import './GeneratorPage.css'
 import { computed, For, onCleanup as onDestroy } from 'fyrqo'
-import { attach, each, snapshot, state, watch, onMount, bindTo } from '#lib/reactive.ts'
+import { attach, each, lazyPanel, snapshot, state, watch, onMount, bindTo } from '#lib/reactive.ts'
 import { Segmented } from '#lib/components/Segmented.tsx'
 import { extractColors, toHex, type Harmony } from '@prismora/elements/color'
 import { decodeTheme, encodeTheme, resolveThemes, tuningOptions, type ModePreference, type ThemeConfig } from '@prismora/elements/theme'
@@ -11,7 +11,7 @@ import { OklchSliders } from '#lib/generator/OklchSliders.tsx'
 import { CvdFilters } from '#lib/generator/CvdFilters.tsx'
 import { PaletteView } from '#lib/generator/PaletteView.tsx'
 import { ContrastReport } from '#lib/generator/ContrastReport.tsx'
-import { ExportPanel } from '#lib/generator/ExportPanel.tsx'
+import '#lib/generator/ExportPanel.css'
 import { PanelSheet, closeSheet, openSheet } from '#lib/components/PanelSheet.tsx'
 import { StyleControls } from '#lib/components/StyleControls.tsx'
 import { icon } from '@prismora/icons'
@@ -50,6 +50,7 @@ function prepareDemos(root: Element): (() => void) | undefined {
   return stop;
 }
 
+const defaultPreview = JSON.stringify(clean(DEFAULT_CONFIG))
 const sheetBelow = 62
 
 export default function GeneratorPage(props: { data: ReturnType<typeof loader> }) {
@@ -83,11 +84,15 @@ export default function GeneratorPage(props: { data: ReturnType<typeof loader> }
       config.value = next;
     };
     const snap = computed(() => clean(snapshot(config.value) as ThemeConfig));
-    const css = computed(() => previewCss(snap.value));
+    const pristine = computed(() => JSON.stringify(snap.value) === defaultPreview);
+    const css = computed(() => pristine.value ? '' : previewCss(snap.value));
     const report = computed(() => audit(snap.value));
 
     // Preview UI state
     const view = state<'split' | 'light' | 'dark'>('split');
+    // One served pane is enough on a phone. Keep the light pane in place
+    // when a wide screen adds the second preview after hydration.
+    const split = state(false);
     const example = state<ExampleId>('components');
     const previewTheme = state('default');
     // The swatches in both modes and the report use the same resolved colours.
@@ -110,7 +115,10 @@ export default function GeneratorPage(props: { data: ReturnType<typeof loader> }
     // A phone shows one mode at a time (its toggle in the actions row): the side-by-side view becomes light.
     watch(() => {
       const narrow = matchMedia('(width < 40rem)');
-      const fit = () => { if (narrow.matches && view.value === 'split') view.value = 'light'; };
+      const fit = () => {
+        if (narrow.matches && view.value === 'split') view.value = 'light';
+        split.value = !narrow.matches;
+      };
       fit();
       narrow.addEventListener('change', fit);
       return () => narrow.removeEventListener('change', fit);
@@ -152,6 +160,15 @@ export default function GeneratorPage(props: { data: ReturnType<typeof loader> }
     const saved = state<SavedTheme[]>([]);
     const status = state('');
     const exportOpen = state(false);
+    const { panel: exporter, open: loadExport } = lazyPanel(() =>
+      import('#lib/generator/ExportPanel.tsx').then(({ ExportPanel }) => ExportPanel));
+    function openExport() { exportOpen.value = true; loadExport(); }
+    function exportContent() {
+      const render = exporter.value;
+      if (typeof render === 'function') return render({ config: snap.value });
+      if (render === 'failed') return <p role="alert">Export could not load. Reopen to try again.</p>;
+      return <p role="status">Loading export…</p>;
+    }
     const ready = state(false);
 
     /* ---------------- stylesheet + persistence ---------------- */
@@ -163,8 +180,6 @@ export default function GeneratorPage(props: { data: ReturnType<typeof loader> }
       pending = undefined;
     }
     onMount(async () => {
-      sheet = new CSSStyleSheet();
-      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
       window.addEventListener('pagehide', flush);
       const t = new URLSearchParams(location.hash.slice(1)).get('t');
       let linked = false;
@@ -192,15 +207,20 @@ export default function GeneratorPage(props: { data: ReturnType<typeof loader> }
     });
     onDestroy(() => {
       disposed = true;
-      if (!sheet) return;
       window.removeEventListener('pagehide', flush);
       flush();
+      if (!sheet) return;
       document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== sheet);
     });
 
     watch(() => {
       const text = css.value;
-      sheet?.replaceSync(text);
+      if (!sheet) {
+        if (!text) return;
+        sheet = new CSSStyleSheet();
+        document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+      }
+      sheet.replaceSync(text);
     });
 
     let initialHistory = true;
@@ -493,15 +513,15 @@ Apply to{' '}
 <span class="pm-spacer"></span>{' '}
 <pm-select class="pick" label="Vision" hide-label size="sm" title="Vision" value={vision.value} onPm-change={(e: CustomEvent<{ value: string }>) => (vision.value = e.detail.value as typeof vision.value)}><option value="none">Typical vision</option><option value="protanopia">Protanopia</option><option value="deuteranopia">Deuteranopia</option>
 <option value="tritanopia">Tritanopia</option><option value="achromatopsia">Achromatopsia</option></pm-select></div>
-<div class={`gen-scope panes${view.value === 'split' ? ' split' : ''}`.trim()} style={vision.value === 'none' ? '' : `filter: url(#cvd-${vision.value})`}>
-<For each={view.value === 'split' ? ['light', 'dark'] : [view.value]}>{(mode) => (<div class="pane" data-mode={mode} data-theme={previewTheme.value === 'default' ? undefined : previewTheme.value}><span class="pm-eyebrow pane-label">{mode}{previewTheme.value !== 'default' ? ` · ${previewTheme.value}` : ''}</span>{' '}
+<div class={`gen-scope panes${pristine.value ? ' gen-default' : ''}${view.value === 'split' ? ' split' : ''}`.trim()} style={vision.value === 'none' ? '' : `filter: url(#cvd-${vision.value})`}>
+<For each={view.value === 'split' ? (split.value ? ['light', 'dark'] : ['light']) : [view.value]}>{(mode) => (<div class="pane" data-mode={mode} data-theme={previewTheme.value === 'default' ? undefined : previewTheme.value}><span class="pm-eyebrow pane-label">{mode}{previewTheme.value !== 'default' ? ` · ${previewTheme.value}` : ''}</span>{' '}
 {() => { const Screen = current.value.component; return <div ref={attach(prepareDemos)}><Screen uid={`g${mode}`} /></div> }}</div>)}</For></div>
 <div class="below" ref={attach(observeAnalysis)}>{analysis.value ? (<><section class="pm-stack" style="--pm-gap: var(--pm-space-3)"><h2 class="pm-section-title">Palette</h2>
 <div class="pals"><PaletteView palettes={palettes.value} mode="light" theme={previewTheme.value} onpin={(k, hex) => addPin(k, hex)} />
 <PaletteView palettes={palettes.value} mode="dark" theme={previewTheme.value} onpin={(k, hex) => addPin(k, hex)} /></div></section>
 <section class="pm-stack" style="--pm-gap: var(--pm-space-3)"><h2 class="pm-section-title">Contrast report</h2>
 <ContrastReport report={report.value} palettes={palettes.value} onfix={doFix} /></section></>) : null}</div></section></div></div>
-<pm-dialog class="s-generator-page" id="export-dlg" heading="Export theme" description="Every format is generated from the same config." size="lg" onPm-open={() => (exportOpen.value = true)} onPm-close={() => (exportOpen.value = false)}>{(exportOpen.value) ? (<><ExportPanel config={snap.value} /></>) : null}</pm-dialog>
+<pm-dialog class="s-generator-page" id="export-dlg" heading="Export theme" description="Every format is generated from the same config." size="lg" onPm-open={openExport} onPm-close={() => (exportOpen.value = false)}>{exportOpen.value ? exportContent() : null}</pm-dialog>
 <p class="pm-visually-hidden s-generator-page" aria-live="polite">{status.value}</p></>
   )
 }

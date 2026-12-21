@@ -1291,6 +1291,9 @@ describe('site', () => {
       expect(headings.slice(0, 2)).toEqual(['h1', 'h2']);
       expect(await page.locator('#cd-button-variant option').count()).toBe(0);
       expect(await page.locator('.below .report').count()).toBe(0);
+      expect(await page.locator('.gen-scope.gen-default > .pane').count()).toBe(1);
+      expect(await page.evaluate(() => performance.getEntriesByType('resource')
+        .some((e) => /\/ExportPanel-[^/]+\.js/.test(e.name)))).toBe(false);
       // The manifest alone was over 400 KiB decoded. The initial scripts also include all preview examples.
       const scripts = await page.evaluate(() => performance.getEntriesByType('resource')
         .filter((e): e is PerformanceResourceTiming => e instanceof PerformanceResourceTiming && e.name.endsWith('.js'))

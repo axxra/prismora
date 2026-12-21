@@ -24,6 +24,8 @@ import { BRAND_ICONS, ICON_WORDS } from '@prismora/icons/meta';
 import { indexablePages, ogSlug } from '../src/lib/seo.ts';
 import { renderIcon, renderOg } from '../src/lib/server/og.ts';
 import { SITE_THEMES_CSS, SITE_THEMES_FILE, SITE_THEMES_PATH } from '../src/lib/server/site-themes.ts';
+import { DEFAULT_CONFIG, clean, previewCss } from '../src/lib/generator/model.ts';
+import { minifyCss, stripComments } from '../../../tools/css-minify.ts';
 import { withoutComments } from '../../../tools/css-rules.ts';
 
 const SITE = join(import.meta.dir, '..');
@@ -103,6 +105,11 @@ for (const id of Object.keys(FONT_PAIRINGS) as FontPairingId[]) {
   pairingFontsHref[id] = href;
 }
 
+// Draw the unedited preview from the build. A first visit needs no palette compilation.
+const base = minifyCss(stripComments(previewCss(clean(DEFAULT_CONFIG), '.gen-default')), 'generator.css');
+const previewHref = `/site-themes/${hash(base)}.css`;
+asset(join(STATIC, previewHref), base);
+
 // The showcase themes.
 asset(join(STATIC, 'site-themes', SITE_THEMES_FILE), SITE_THEMES_CSS);
 
@@ -165,6 +172,6 @@ write(
 );
 write(
   join(GENERATED, 'assets.ts'),
-  `// Written by scripts/assets.ts. Do not edit.\nexport const PRISMORA_CSS_HREF = ${JSON.stringify(cssHref)};\nexport const SHELL_CSS_HREF = ${JSON.stringify(shellHref)};\nexport const PAIRING_FONTS_HREF: Readonly<Record<string, string>> = ${JSON.stringify(pairingFontsHref)};\nexport const SITE_THEMES_PATH = ${JSON.stringify(SITE_THEMES_PATH)};\n`,
+  `// Written by scripts/assets.ts. Do not edit.\nexport const PRISMORA_CSS_HREF = ${JSON.stringify(cssHref)};\nexport const PREVIEW_CSS_HREF = ${JSON.stringify(previewHref)};\nexport const SHELL_CSS_HREF = ${JSON.stringify(shellHref)};\nexport const PAIRING_FONTS_HREF: Readonly<Record<string, string>> = ${JSON.stringify(pairingFontsHref)};\nexport const SITE_THEMES_PATH = ${JSON.stringify(SITE_THEMES_PATH)};\n`,
 );
 console.log(modulesOnly ? `assets: modules, in ${Math.round(performance.now() - started)} ms` : `assets: ${BRAND_ICONS.length} brand marks, ${indexablePages().length} preview images, in ${Math.round(performance.now() - started)} ms`);

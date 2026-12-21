@@ -11,7 +11,12 @@ export function Showcase(props: { uid?: string }) {
 <div class="pm-cluster">{each(tones, (t) => (<><pm-button tone={t} size="sm" variant="soft">{t}</pm-button></>))}</div></section>
 <section><h2>Badges &amp; avatars</h2>
 <div class="pm-cluster">{each(tones, (t) => (<><pm-badge tone={t}>{t}</pm-badge></>))}</div>
-<div class="pm-cluster"><pm-avatar name="Ada Lovelace"></pm-avatar><pm-avatar name="Grace Hopper" tone="secondary"></pm-avatar><pm-avatar name="Linus T" tone="success"></pm-avatar><pm-spinner label="Loading"></pm-spinner><pm-skeleton width="8rem"></pm-skeleton></div></section>
+<div class="pm-cluster">
+<span role="img" aria-label="Ada Lovelace" class="pm-avatar">AL</span>
+<span role="img" aria-label="Grace Hopper" class="pm-avatar" data-tone="secondary">GH</span>
+<span role="img" aria-label="Linus T" class="pm-avatar" data-tone="success">LT</span>
+<span role="status" aria-label="Loading" class="pm-spinner"></span>
+<span class="pm-skeleton" aria-hidden="true"></span></div></section>
 <section class="wide"><h2>Form</h2>
 <div class="ex-form"><pm-input label="Full name" placeholder="Ada Lovelace"></pm-input>{' '}
 <pm-input label="Email" type="email" value="not-an-email" error="Enter a valid email address."></pm-input>{' '}
