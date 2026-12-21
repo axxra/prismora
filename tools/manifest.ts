@@ -195,13 +195,32 @@ function importedTypes(text: string, file: string): string[] {
 }
 
 const parsed = new Map<string, ts.SourceFile>();
+function syntax(file: string) {
+  let sf = parsed.get(file);
+  if (!sf) parsed.set(file, (sf = ts.createSourceFile(file, source(file), ts.ScriptTarget.Latest, true)));
+  return sf;
+}
+
+// The analyzer appends " | undefined" to optional fields even when already
+// present. For a callback this can also change the return type in the docs.
+function propertyType(file: string, owner: string, name: string): string | undefined {
+  const sf = syntax(file);
+  const decl = sf.statements.find((s): s is ts.ClassDeclaration => ts.isClassDeclaration(s) && s.name?.text === owner);
+  for (const member of decl?.members ?? []) {
+    if (!ts.isPropertyDeclaration(member) || !member.type || member.name.getText(sf) !== name) continue;
+    const type = member.type;
+    const text = type.getText(sf).replace(/\s+/g, ' ');
+    if (!member.questionToken || (ts.isUnionTypeNode(type) && type.types.some((t) => t.kind === ts.SyntaxKind.UndefinedKeyword))) return text;
+    return ts.isFunctionTypeNode(type) ? `(${text}) | undefined` : `${text} | undefined`;
+  }
+}
+
 /**
  * The entries of an event map (`export interface PmInputEvents extends PmFormControlEvents { 'pm-clear': void }`):
  * event → the type of its detail, as written. What the map extends is read first, so its own entries win.
  */
 function eventMap(name: string, file: string): Map<string, string> | undefined {
-  let sf = parsed.get(file);
-  if (!sf) parsed.set(file, (sf = ts.createSourceFile(file, source(file), ts.ScriptTarget.Latest, true)));
+  const sf = syntax(file);
   const decl = sf.statements.find((s): s is ts.InterfaceDeclaration => ts.isInterfaceDeclaration(s) && s.name.text === name);
   if (!decl) { const from = imported(file).get(name); return from ? eventMap(from.name, from.file) : undefined; }
   const out = new Map<string, string>();
@@ -337,7 +356,10 @@ for (const mod of cem.modules) {
     const properties: ApiComponent['properties'] = [];
     for (const m of propertyFields) {
       if (parentManaged(m.name, home(m))) managed.push(`${d.tagName}.${m.name}`);
-      else properties.push({ name: m.name, ...(m.type?.text ? { tsType: m.type.text } : {}), ...(m.description ? { description: m.description } : {}) });
+      else {
+        const tsType = propertyType(home(m), m.inheritedFrom?.name ?? d.name, m.name) ?? m.type?.text;
+        properties.push({ name: m.name, ...(tsType ? { tsType } : {}), ...(m.description ? { description: m.description } : {}) });
+      }
     }
     // An event is written twice on purpose: `@fires` says what it means, the `Pm…Events` map types its detail. A name
     // in one and not in the other is how the two drift apart, so it stops the build.

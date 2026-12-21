@@ -990,7 +990,7 @@ describe('optional registration audit', () => {
       'package.json': pkg({ '@prismora/elements': 'workspace:*' }),
       'src/routes/+page.tsx': `import '@prismora/elements/card'; import '@prismora/elements/alert';
         const prose = '<pm-alert />';
-        export default () => <div innerHTML={'<!-- <pm-alert/> --><pm-card><pm-button>Go</pm-button></pm-card>'} />`,
+        export default () => <div innerHTML={'<!-- <pm-alert/> --><script>const log = "<pm-alert>"</script><style>/* <pm-alert> */</style><pm-<!--ignored-->alert><pm-card><pm-button>Go</pm-button></pm-card>'} />`,
       'src/routes/lazy/+page.tsx': "import '@prismora/elements/alert'; export default () => <div innerHTML={userMarkup} />",
     });
     const { findings } = JSON.parse(cli(dir, ['doctor', '--imports', '--json']).out).imports;

@@ -81,7 +81,8 @@ export function commandScore(item: CommandItem, query: string): number {
   const hay = [item.label, ...(item.keywords ?? [])].join(' ').toLowerCase();
   const i = hay.indexOf(q);
   if (i === 0) return 4;
-  if (i > 0) return hay[i - 1] === ' ' ? 3 : 2;
+  // A parenthesised acronym or slash-separated term also begins a word.
+  if (i > 0) return /[\p{L}\p{N}_]/u.test(hay.charAt(i - 1)) ? 2 : 3;
   let k = 0;
   for (const ch of hay) if (ch === q[k]) k++;
   if (k === q.length) return 1;

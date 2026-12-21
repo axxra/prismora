@@ -478,7 +478,7 @@
       "properties": [
         {
           "name": "allowUrl",
-          "tsType": "((url: string, kind: 'link' | 'image') => boolean) | undefined | undefined",
+          "tsType": "((url: string, kind: 'link' | 'image') => boolean) | undefined",
           "description": "Decide about each link and image address: `(url, kind) => boolean`, after the built-in check."
         }
       ],
@@ -2960,7 +2960,7 @@
       "properties": [
         {
           "name": "isDateDisabled",
-          "tsType": "((iso: string) => boolean) | undefined | undefined",
+          "tsType": "((iso: string) => boolean) | undefined",
           "description": "Return true to disable a date (e.g. weekends, booked days)."
         }
       ],
@@ -5558,12 +5558,12 @@
         },
         {
           "name": "loader",
-          "tsType": "ComboboxLoader | undefined | undefined",
+          "tsType": "ComboboxLoader | undefined",
           "description": "Your own search function (takes precedence over `src`): `async (query, { signal }) => items`."
         },
         {
           "name": "mapOption",
-          "tsType": "((item: unknown) => ComboboxOption) | undefined | undefined",
+          "tsType": "((item: unknown) => ComboboxOption) | undefined",
           "description": "Turn one server item into an option (default: read the `*-key` fields; strings become value and label)."
         }
       ],
@@ -5875,17 +5875,17 @@
         },
         {
           "name": "loader",
-          "tsType": "CommandLoader | undefined | undefined",
+          "tsType": "CommandLoader | undefined",
           "description": "Your own search function (takes precedence over `src`)."
         },
         {
           "name": "mapItem",
-          "tsType": "((item: unknown) => CommandItem) | undefined | undefined",
+          "tsType": "((item: unknown) => CommandItem) | undefined",
           "description": "Turn one server item into a command item."
         },
         {
           "name": "renderItem",
-          "tsType": "CommandItemRenderer | undefined | undefined",
+          "tsType": "CommandItemRenderer | undefined",
           "description": "Draw the inside of each result row yourself: `(item, { active, query, index }) => template | Node | string | undefined`."
         }
       ],
@@ -7502,7 +7502,7 @@
         },
         {
           "name": "renderDetail",
-          "tsType": "((row: R) => unknown) | undefined | undefined"
+          "tsType": "((row: R) => unknown) | undefined"
         },
         {
           "name": "strings",
@@ -7511,12 +7511,12 @@
         },
         {
           "name": "loader",
-          "tsType": "DataTableLoader | undefined | undefined",
+          "tsType": "DataTableLoader | undefined",
           "description": "Your own server loader (takes precedence over `src`). Implies `manual`."
         },
         {
           "name": "mapRow",
-          "tsType": "((item: unknown) => R) | undefined | undefined",
+          "tsType": "((item: unknown) => R) | undefined",
           "description": "Turn one server row into the row object the columns read."
         },
         {
@@ -7910,7 +7910,7 @@
       "properties": [
         {
           "name": "isDateDisabled",
-          "tsType": "((iso: string) => boolean) | undefined | undefined"
+          "tsType": "((iso: string) => boolean) | undefined"
         }
       ],
       "events": [
@@ -16677,12 +16677,12 @@
       "properties": [
         {
           "name": "loader",
-          "tsType": "(ctx: { signal: AbortSignal }) => Promise<unknown> | undefined",
+          "tsType": "((ctx: { signal: AbortSignal }) => Promise<unknown>) | undefined",
           "description": "Your own options loader (takes precedence over `src`): `async ({ signal }) => items`."
         },
         {
           "name": "mapOption",
-          "tsType": "(item: unknown) => SelectOption & { group?: string } | undefined",
+          "tsType": "((item: unknown) => SelectOption & { group?: string }) | undefined",
           "description": "Turn one server item into an option."
         }
       ],
@@ -19754,7 +19754,7 @@
         },
         {
           "name": "defaultLabels",
-          "tsType": "Partial<Record<Key, string>> | undefined | undefined",
+          "tsType": "Partial<Record<Key, string>> | undefined",
           "description": "What the empty choice of a setting says, where \"Theme default\" does not say enough (`{ surface: 'Theme default (glass)', motion: 'Follow device' }`)."
         }
       ],
@@ -21936,12 +21936,12 @@
       "properties": [
         {
           "name": "loader",
-          "tsType": "(parent: { value: string; item: PmTreeItem }, ctx: { signal: AbortSignal }) => Promise<unknown> | undefined",
+          "tsType": "((parent: { value: string; item: PmTreeItem }, ctx: { signal: AbortSignal }) => Promise<unknown>) | undefined",
           "description": "Your own children loader (takes precedence over `src`): `async ({ value, item }, { signal }) => items`."
         },
         {
           "name": "mapItem",
-          "tsType": "((item: unknown) => TreeItemData) | undefined | undefined",
+          "tsType": "((item: unknown) => TreeItemData) | undefined",
           "description": "Turn one server item into tree item data."
         },
         {
@@ -22749,7 +22749,7 @@
       "properties": [
         {
           "name": "renderItem",
-          "tsType": "((item: unknown, index: number) => string | TemplateResult) | undefined | undefined",
+          "tsType": "((item: unknown, index: number) => string | TemplateResult) | undefined",
           "description": "Returns a row's content: a string of trusted HTML or a Lit template. Property only."
         }
       ],

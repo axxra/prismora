@@ -400,6 +400,8 @@ describe('docs site', () => {
       const block = blocks.find((part) => part.startsWith(tag + '>'));
       for (const prop of properties) {
         expect(block, tag).toContain('  - ' + prop.name);
+        expect(prop.tsType, tag).toBeTruthy();
+        expect(prop.tsType, tag).not.toContain('undefined | undefined');
         if (prop.tsType) expect(block, tag).toContain(prop.tsType);
       }
     }
