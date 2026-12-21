@@ -16,6 +16,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { basename, dirname, join } from 'node:path';
 import { generatedFiles } from './generated-files.ts';
+import { PATTERNS } from '@prismora/elements/patterns';
 import { FONT_PAIRINGS, type FontPairingId, pairingFonts } from '@prismora/fonts';
 import type { IconData } from '@prismora/icons';
 import * as BRANDS from '@prismora/icons/brands';
@@ -23,6 +24,8 @@ import { BRAND_ICONS, ICON_WORDS } from '@prismora/icons/meta';
 import { indexablePages, ogSlug } from '../src/lib/seo.ts';
 import { renderIcon, renderOg } from '../src/lib/server/og.ts';
 import { SITE_THEMES_CSS, SITE_THEMES_FILE, SITE_THEMES_PATH } from '../src/lib/server/site-themes.ts';
+import { DEFAULT_CONFIG, clean, previewCss } from '../src/lib/generator/model.ts';
+import { minifyCss, stripComments } from '../../../tools/css-minify.ts';
 import { withoutComments } from '../../../tools/css-rules.ts';
 
 const SITE = join(import.meta.dir, '..');
@@ -36,22 +39,37 @@ const modulesOnly = process.argv.includes('--modules');
 const { write, prune } = generatedFiles();
 const asset = (file: string, data: string | Uint8Array) => { if (!modulesOnly) write(file, data); };
 
-// Every component is demonstrated on the site. Its palettes come from the showcase sheet.
+// The catalog and full examples demonstrate every class. The front pages use
+// only the shell, prose and form classes. Elements ship their shadow CSS separately.
 const css = readFileSync(require.resolve('@prismora/elements/css/core.css'));
 const cssHref = `/_pm/prismora.${hash(css)}.css`;
 asset(join(STATIC, cssHref), css);
+
+const fontFiles = new Map<string, string>();
+const shell = [
+  'transition', 'button', 'card', 'badge', 'avatar', 'alert', 'progress', 'spinner', 'skeleton', 'table',
+  'field', 'input', 'select', 'checkbox', 'switch', 'slider', 'tabs', 'accordion',
+  'overlay', 'popover', 'icon', 'kbd', 'separator', 'tag', 'stat', 'segmented', 'color-picker', 'toolbar', 'list', 'nav', 'indicator',
+  'chart', 'banner', 'code', 'helpers', 'app', 'app-bar', 'site',
+];
+// Flatten the package's relative @imports before hashing and moving the sheet.
+const shellCss = ['foundation-core', ...shell.map((name) => `components/${name}`)]
+  .map((name) => linkedCss(join(dirname(require.resolve('@prismora/elements/css/core.css')), name + '.css')))
+  .join('\n');
+const shellHref = `/_pm/prismora-shell.${hash(shellCss)}.css`;
+asset(join(STATIC, shellHref), shellCss);
 
 // The pairings' fonts: @font-face rules, with the font files beside them. Not Bun.build: its CSS bundler inlines the
 // fonts as data URLs (a 3 MB stylesheet every visit downloaded), where a rule's font file is fetched only when a page
 // draws that face.
 const fontsDir = join(STATIC, '_pm/fonts');
-const fontFiles = new Map<string, string>();
+
 /** A stylesheet with its @imports in place and every url() pointing at a copy under /_pm/fonts/. */
-function fontCss(file: string): string {
+function linkedCss(file: string): string {
   const dir = dirname(file);
   return readFileSync(file, 'utf8')
     .replace(/@import\s+(?:url\()?['"]([^'"]+)['"]\)?\s*;/g, (_, spec: string) =>
-      fontCss(spec.startsWith('.') ? join(dir, spec) : Bun.resolveSync(spec, dir)),
+      linkedCss(spec.startsWith('.') ? join(dir, spec) : Bun.resolveSync(spec, dir)),
     )
     .replace(/url\((['"]?)([^'")]+)\1\)/g, (whole, _q: string, ref: string) => {
       if (/^(data:|https?:|\/)/.test(ref)) return whole;
@@ -76,7 +94,7 @@ const inPage = [...layout.matchAll(/import '@prismora\/fonts\/pairing-([a-z0-9-]
 if (!inPage.length) throw new Error('src/routes/+layout.tsx imports no @prismora/fonts pairing: say which fonts every page has');
 for (const id of Object.keys(FONT_PAIRINGS) as FontPairingId[]) {
   if (pairingFonts(id).every((font) => inPage.includes(font))) continue;
-  const text = withoutComments(fontCss(require.resolve(`@prismora/fonts/pairing-${id}.css`)))
+  const text = withoutComments(linkedCss(require.resolve(`@prismora/fonts/pairing-${id}.css`)))
     .replace(/\n\s*\n/g, '\n')
     .trim();
   if (!text.includes('@font-face')) continue;
@@ -86,6 +104,11 @@ for (const id of Object.keys(FONT_PAIRINGS) as FontPairingId[]) {
   asset(join(STATIC, href), text);
   pairingFontsHref[id] = href;
 }
+
+// Draw the unedited preview from the build. A first visit needs no palette compilation.
+const base = minifyCss(stripComments(previewCss(clean(DEFAULT_CONFIG), '.gen-default')), 'generator.css');
+const previewHref = `/site-themes/${hash(base)}.css`;
+asset(join(STATIC, previewHref), base);
 
 // The showcase themes.
 asset(join(STATIC, 'site-themes', SITE_THEMES_FILE), SITE_THEMES_CSS);
@@ -121,11 +144,25 @@ if (!modulesOnly) {
     JSON.stringify({ words: ICON_WORDS, brands: [...BRAND_ICONS].sort((a, b) => a.title.localeCompare(b.title, 'en')).map((b) => [b.name, b.title]) }),
   );
   // Drop superseded generated assets only after all replacements are ready.
-  prune(join(STATIC, '_pm'), /^prismora\.[a-f0-9]{12}\.css$/);
+  prune(join(STATIC, '_pm'), /^prismora(?:-shell)?\.[a-f0-9]{12}\.css$/);
   prune(fontsDir, /\.[a-f0-9]{12}\.(?:css|woff2?)$/);
   prune(join(STATIC, 'site-themes'), /^[a-f0-9]{12}\.css$/);
   prune(brandDir, /\.svg$/);
 }
+
+// Each preview needs one behaviour paired with its own sample data. Keeping
+// the pair in a module lets the type checker verify the arguments, and keeps
+// every other template and its HTML out of the browser's dependency graph.
+const previews = join(GENERATED, 'previews');
+const imports = [];
+for (const { id, behavior } of PATTERNS) {
+  if (!behavior) continue;
+  const path = '../../../../../../packages/elements/src/patterns/' + id;
+  write(join(previews, id + '.ts'), `import { setup } from '${path}/behavior';\nimport { data } from '${path}/data';\nexport const start = (root: HTMLElement) => setup(root, data);\n`);
+  imports.push(`  "${id}": () => import('./previews/${id}.ts'),`);
+}
+prune(previews, /^[a-z0-9-]+\.ts$/);
+write(join(GENERATED, 'previews.ts'), `export const previews: Record<string, () => Promise<{ start(root: HTMLElement): () => void }>> = {\n${imports.join('\n')}\n};\n`);
 
 // Generated modules.
 const manifest = JSON.parse(readFileSync(require.resolve('@prismora/elements/components.json'), 'utf8')) as { components: { tag: string; module: string }[] };
@@ -135,6 +172,6 @@ write(
 );
 write(
   join(GENERATED, 'assets.ts'),
-  `// Written by scripts/assets.ts. Do not edit.\nexport const PRISMORA_CSS_HREF = ${JSON.stringify(cssHref)};\nexport const PAIRING_FONTS_HREF: Readonly<Record<string, string>> = ${JSON.stringify(pairingFontsHref)};\nexport const SITE_THEMES_PATH = ${JSON.stringify(SITE_THEMES_PATH)};\n`,
+  `// Written by scripts/assets.ts. Do not edit.\nexport const PRISMORA_CSS_HREF = ${JSON.stringify(cssHref)};\nexport const PREVIEW_CSS_HREF = ${JSON.stringify(previewHref)};\nexport const SHELL_CSS_HREF = ${JSON.stringify(shellHref)};\nexport const PAIRING_FONTS_HREF: Readonly<Record<string, string>> = ${JSON.stringify(pairingFontsHref)};\nexport const SITE_THEMES_PATH = ${JSON.stringify(SITE_THEMES_PATH)};\n`,
 );
 console.log(modulesOnly ? `assets: modules, in ${Math.round(performance.now() - started)} ms` : `assets: ${BRAND_ICONS.length} brand marks, ${indexablePages().length} preview images, in ${Math.round(performance.now() - started)} ms`);

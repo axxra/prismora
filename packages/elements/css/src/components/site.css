@@ -29,7 +29,8 @@
   :where(.pm-site-actions) { display: flex; align-items: center; gap: var(--pm-space-2); margin-inline-start: auto; }
   :where(.pm-site-nav) + :where(.pm-site-actions) { margin-inline-start: 0; }
   :where(.pm-site-menu) { display: none; }
-  @media (width < 48rem) {
+  /* Allow space for the wordmark, navigation, search and actions before expanding the bar. */
+  @media (width < 60rem) {
     :where(.pm-site-nav, .pm-site-wide) { display: none; }
     :where(.pm-site-nav) + :where(.pm-site-actions) { margin-inline-start: auto; }
     :where(.pm-site-menu) { display: inline-flex; }

@@ -394,6 +394,20 @@ describe('docs site', () => {
     expect(sorted(table), 'Edit the tool table in apps/site/src/routes/docs/ai/+page.tsx: one row for every tool registered in packages/mcp/src/server.ts.').toEqual(sorted(tools));
   });
 
+  test('agent references include property-only members under their own tags and both CSS guides', () => {
+    const blocks = llmsFull().split('### <');
+    for (const { tag, properties } of MANIFEST.components) {
+      const block = blocks.find((part) => part.startsWith(tag + '>'));
+      for (const prop of properties) {
+        expect(block, tag).toContain('  - ' + prop.name);
+        expect(prop.tsType, tag).toBeTruthy();
+        expect(prop.tsType, tag).not.toContain('undefined | undefined');
+        if (prop.tsType) expect(block, tag).toContain(prop.tsType);
+      }
+    }
+    for (const page of ['utilities', 'typography']) expect(llmsIndex()).toContain('/components/' + page + ')');
+  });
+
   test('llms.txt: the wrapper packages that register their element are the ones with a component per element', () => {
     const hasButton = (f: string) => ['components/Button.ts', 'components/Button.tsx', 'components/Button.vue', 'Button.svelte'].some((file) => existsSync(join(ROOT, 'packages/elements/src', f, file)));
     expect([...COMPONENT_WRAPPERS], 'Edit COMPONENT_WRAPPERS in apps/site/src/lib/llms.ts: the frameworks whose wrapper (@prismora/elements/<framework>) has a component for each element (a Button file).').toEqual(FRAMEWORKS.filter(hasButton));

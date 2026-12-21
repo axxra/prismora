@@ -104,8 +104,8 @@ async function open(path: string, how: boolean | OpenOptions = false) {
 }
 const seedField = (p: Page) => p.locator('.cf input.pm-input').first();
 /** Display settings is Prismora's drawer: the element is the host, the box people see is the dialog inside it. */
-const settingsBox = (p: Page) => p.locator('#site-settings').evaluate((el) => {
-  const dialog = (el as HTMLElement & { dialog: HTMLDialogElement }).dialog;
+const settingsBox = (p: Page) => p.locator('#site-settings dialog[open]').evaluate((dialog) => {
+  if (!(dialog instanceof HTMLDialogElement)) throw new Error('Expected the display settings dialog');
   const box = dialog.getBoundingClientRect();
   return { open: dialog.open, x: box.x, y: box.y, width: box.width, height: box.height, backdrop: getComputedStyle(dialog).backdropFilter };
 });
@@ -228,6 +228,8 @@ describe('site', () => {
     try {
       await page.getByRole('button', { name: 'Display settings' }).click();
       const panel = page.locator('#site-settings');
+      // The drawer and its fields are independent imports on the first click.
+      await panel.locator('.site-settings-fields').waitFor({ state: 'visible' });
       expect((await settingsBox(page)).open).toBe(true);
       // A drawer with regions: on a short screen the fields scroll, the title stays at the top and Reset in the footer.
       await page.setViewportSize({ width: 1440, height: 520 });
@@ -411,8 +413,13 @@ describe('site', () => {
       expect(await page.evaluate(() => ['pm-command', 'pm-drawer'].filter((tag) => customElements.get(tag)))).toEqual([]);
       await page.keyboard.press(await page.evaluate(() => 'apple' in document.documentElement.dataset ? 'Meta+k' : 'Control+k'));
       await search.locator('input').waitFor({ state: 'visible' });
-      await search.locator('input').fill('Button');
-      await search.locator('[role=option]').first().waitFor();
+      for (const [query, title] of [
+        ['Button', 'Button'], ['doctor', 'CLI reference'], ['--imports', 'CLI reference'],
+        ['localization', 'Component languages'], ['foundation-core', 'Theming & modes'],
+      ] as const) {
+        await search.locator('input').fill(query);
+        await search.locator('[role=option][data-active]', { hasText: title }).waitFor();
+      }
       await page.keyboard.press('Escape');
       await search.locator('input').waitFor({ state: 'hidden' });
       await button.click();
@@ -1282,14 +1289,21 @@ describe('site', () => {
       const headings = await page.locator('.gen h1, .gen .ex-show :is(h2,h3,h4)').evaluateAll((items) =>
         items.filter((el) => el.getBoundingClientRect().height).map((el) => el.localName));
       expect(headings.slice(0, 2)).toEqual(['h1', 'h2']);
-      expect(await page.locator('#cd-button-variant option').count()).toBeGreaterThan(1);
+      expect(await page.locator('#cd-button-variant option').count()).toBe(0);
+      expect(await page.locator('.below .report').count()).toBe(0);
+      expect(await page.locator('.gen-scope.gen-default > .pane').count()).toBe(1);
+      expect(await page.evaluate(() => performance.getEntriesByType('resource')
+        .some((e) => /\/ExportPanel-[^/]+\.js/.test(e.name)))).toBe(false);
       // The manifest alone was over 400 KiB decoded. The initial scripts also include all preview examples.
       const scripts = await page.evaluate(() => performance.getEntriesByType('resource')
         .filter((e): e is PerformanceResourceTiming => e instanceof PerformanceResourceTiming && e.name.endsWith('.js'))
         .reduce((sum, e) => sum + e.decodedBodySize, 0));
       expect(scripts).toBeLessThan(600 * 1024);
+      await page.locator('.below').scrollIntoViewIfNeeded();
+      await page.locator('.below .report').waitFor();
       await page.setViewportSize({ width: 1280, height: 800 });
       await seedField(page).waitFor({ state: 'visible' });
+      expect(await page.locator('#cd-button-variant option').count()).toBeGreaterThan(1);
       expect(errors).toEqual([]);
     } finally { await close(); }
   });
@@ -1681,7 +1695,10 @@ describe('load', () => {
   test('nothing moves when the scripts start: layout shift on load, wide and phone', async () => {
     const PAGES = ['/', '/docs', '/docs/color', '/components', '/components/button', '/templates', '/examples', '/generator'];
     const shifts: string[] = [];
-    for (const phone of [false, true]) {
+    for (const profile of ['wide', 'phone', 'phone with late fonts']) {
+      const phone = profile !== 'wide';
+      const late = profile === 'phone with late fonts';
+      if (late && BROWSER !== 'chromium') continue;
       const ctx = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 860 }, serviceWorkers: 'block' });
       await ctx.addInitScript(() => {
         const w = window as unknown as { __cls: number; __moved: string[] };
@@ -1697,15 +1714,27 @@ describe('load', () => {
         }).observe({ type: 'layout-shift', buffered: true });
       });
       const page = await ctx.newPage();
-      for (const path of PAGES) {
-        await page.goto(base + path);
+      for (const path of late ? ['/docs', '/examples', '/generator'] : PAGES) {
+        if (late) {
+          // Reproduce a cold visit even when the test server can deliver a font before first paint.
+          const gate = Promise.withResolvers<void>();
+          await page.route('**/*.woff2', async (route) => { await gate.promise; await route.continue(); });
+          try {
+            await page.goto(base + path, { waitUntil: 'domcontentloaded' });
+            await page.waitForFunction(() => performance.getEntriesByName('first-contentful-paint').length > 0);
+          } finally {
+            gate.resolve();
+          }
+          await page.unrouteAll({ behavior: 'wait' });
+          await page.evaluate(() => document.fonts.ready);
+        } else await page.goto(base + path);
         // A page with no islands (the template gallery) has nothing to start.
         if (await page.locator('fyrqo-island').count()) await hydrated(page);
         // A fixed wait, on purpose: this shows that nothing moves after the start, and a late shift needs time to come.
         await page.waitForTimeout(500);
         const { cls, moved } = await page.evaluate(() => { const w = window as unknown as { __cls: number; __moved: string[] }; return { cls: w.__cls, moved: w.__moved }; });
         // "Good" is under 0.1; a page here stays well under it (a component's live demo may settle inside its stage).
-        if (cls > 0.05) shifts.push(`${path} (${phone ? 'phone' : 'wide'}): ${cls.toFixed(3)}, moved ${[...new Set(moved)].join(', ')}`);
+        if (cls > 0.05) shifts.push(`${path} (${profile}): ${cls.toFixed(3)}, moved ${[...new Set(moved)].join(', ')}`);
       }
       await ctx.close();
     }

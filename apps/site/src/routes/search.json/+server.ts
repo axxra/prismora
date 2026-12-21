@@ -13,6 +13,14 @@ const docSource = (href: string) => {
   return existsSync(file) ? readFileSync(file, 'utf8') : undefined;
 };
 
+// Common command and package names are searched literally, even when the guide has a friendlier title.
+const aliases: Record<string, string[]> = {
+  cli: ['doctor', '--imports', 'prismora init', 'theme build', 'add', 'update'],
+  theming: ['foundation-core', 'foundation.css', 'core.css', 'theme.css', 'defineTheme', 'ThemeController'],
+  localization: ['i18n', 'localisation', 'provideMessages'],
+  ai: ['mcp', 'llms.txt', 'get_component', 'validate_markup'],
+};
+
 /** Site search index (fetched when the ⌘K palette first opens): components, templates, docs pages and sections, icons. */
 export const GET = () => {
   const items: { value: string; label: string; group: string; href: string; keywords?: string[] }[] = [];
@@ -25,7 +33,9 @@ export const GET = () => {
   items.push({ value: 'c:utilities', label: 'Layout and utilities', group: 'Components', href: '/components/utilities', keywords: ['stack', 'cluster', 'grid', 'split', 'switcher', 'aspect', 'ratio', 'scroll', 'marquee', 'fab', 'details', 'container'] });
   for (const p of PATTERNS) items.push({ value: `t:${p.id}`, label: `${p.title}`, group: 'Templates', href: `/examples/${p.id}`, keywords: [p.category, 'template', ...p.description.split(/[^a-zA-Z]+/).filter((w) => w.length > 3)] });
   for (const page of DOC_NAV.flatMap((g) => g.items)) {
-    items.push({ value: `d:${page.href}`, label: page.label, group: 'Docs', href: page.href });
+    const slug = page.href.split('/').at(-1) ?? '';
+    const keywords = [slug, ...(aliases[slug] ?? [])];
+    items.push({ value: `d:${page.href}`, label: page.label, group: 'Docs', href: page.href, keywords });
     const src = docSource(page.href);
     for (const h of src ? pageHeadings(src) : []) items.push({ value: `d:${page.href}#${h.id}`, label: `${page.label} › ${h.text}`, group: 'Docs', href: `${page.href}#${h.id}` });
   }

@@ -57,6 +57,15 @@ function visit(n: Node, source: Source): void {
     if (n.type === 'ExportAllDeclaration' || !n.specifiers.length || n.specifiers.some((s) => s.type !== 'ExportSpecifier' || s.exportKind !== 'type')) imports.add(n.source.value);
   }
   if (n.type === 'JSXOpeningElement' && n.name.type === 'JSXIdentifier' && modules.has(n.name.name)) tags.add(n.name.name);
+  // Some compilers emit literal HTML in a JSX attribute. Do not treat arbitrary
+  // script strings (including examples of markup) as rendered components.
+  if (n.type === 'JSXAttribute' && n.name.type === 'JSXIdentifier' && n.name.name === 'innerHTML') {
+    const value = n.value?.type === 'JSXExpressionContainer' ? n.value.expression : n.value;
+    const text = value?.type === 'StringLiteral' ? value.value
+      : value?.type === 'TemplateLiteral' && !value.expressions.length ? value.quasis[0]?.value.cooked : undefined;
+    if (text == null) source.reasons.add('dynamic HTML');
+    else markup(text, source);
+  }
   if (n.type === 'CallExpression') {
     const arg = n.arguments[0];
     const name = n.callee.type === 'Identifier' ? n.callee.name : n.callee.type === 'MemberExpression' && n.callee.property.type === 'Identifier' ? n.callee.property.name : '';
@@ -83,8 +92,17 @@ function visit(n: Node, source: Source): void {
   }
 }
 
-function markup(text: string, source: Source) {
-  for (const [, tag] of text.matchAll(/<(pm-[\w-]+)(?=[\s/>])/g)) if (tag && modules.has(tag)) source.tags.add(tag);
+// Read tags in document order without joining text on either side of a comment.
+// Only script blocks in source files are modules. A script in innerHTML is inert.
+function markup(text: string, source: Source, script?: (code: string) => void) {
+  const tokens = /<!--[\s\S]*?(?:--!?>|$)|<(script|style|textarea|title)(?=[\s/>])([^>]*)>([\s\S]*?)(?:<\/\1(?=[\s/>])[^>]*>|$)|<(pm-[\w-]+)(?=[\s/>])/gi;
+  for (const [, block, attrs, body, name] of text.matchAll(tokens)) {
+    const tag = name?.toLowerCase();
+    if (tag && modules.has(tag)) source.tags.add(tag);
+    if (!script || block?.toLowerCase() !== 'script') continue;
+    const src = /\bsrc\s*=\s*["']([^"']+)/.exec(attrs ?? '')?.[1];
+    if (src) source.imports.add(src); else script(body ?? '');
+  }
 }
 function inspect(file: string, text: string): Source {
   const source: Source = { file, tags: new Set(), bare: new Set(), imports: new Set(), lazy: new Set(), reasons: new Set() };
@@ -98,17 +116,7 @@ function inspect(file: string, text: string): Source {
     // Inspect disjoint ranges. A tag mentioned in a comment or a script string is not markup.
     const front = file.endsWith('.astro') && /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
     if (front && front[1]) script(front[1]);
-    let start = front ? front[0].length : 0;
-    const blocks = /<!--[\s\S]*?--!?>|<script(?=[\s/>])([^>]*)>([\s\S]*?)<\/script(?=[\s/>])[^>]*>/gi;
-    blocks.lastIndex = start;
-    for (const block of text.matchAll(blocks)) {
-      markup(text.slice(start, block.index), source);
-      start = block.index + block[0].length;
-      if (block[1] === undefined) continue;
-      const src = /\bsrc\s*=\s*["']([^"']+)/.exec(block[1])?.[1];
-      if (src) source.imports.add(src); else script(block[2] ?? '');
-    }
-    markup(text.slice(start), source);
+    markup(front ? text.slice(front[0].length) : text, source, script);
   } else script(text);
   return source;
 }

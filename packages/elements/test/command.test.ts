@@ -10,6 +10,14 @@ describe('command palette search', () => {
     expect(commandScore(page, 'seed colour')).toBe(1);
   });
 
+  test('punctuation starts a new search term without splitting letters or digits', () => {
+    const item = { value: 'docs', label: 'Translation (i18n) /CLI' };
+    expect(commandScore(item, 'i18n')).toBe(3);
+    expect(commandScore(item, 'CLI')).toBe(3);
+    expect(commandScore(item, 'lation')).toBe(2);
+    expect(commandScore(item, '8n')).toBe(2);
+  });
+
   test('the description matches as written, not letter by letter: a long text holds almost any query', () => {
     expect(commandScore(page, 'dark modes')).toBeGreaterThan(0);
     expect(commandScore(page, 'xyz')).toBe(0);

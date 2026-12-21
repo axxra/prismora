@@ -3,6 +3,7 @@
  * interactive flow with piped answers, flag validation, theme build from the generated config, `add --write`, and
  * `doctor`. Set PRISMORA_NODE=/path/to/node to also run the bundled dist/prismora.js under Node.
  */
+import { PATTERN_IDS, scaffoldPage } from '@prismora/mcp/tools';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -953,6 +954,8 @@ test('Fyrqo previews match written pages and init prepares standard scripts once
   expect(preview.code).toContain('<BindTemplate client:load />');
   expect(cli(dir, ['add', 'dashboard', '--write']).code).toBe(0);
   expect(read(dir, 'src/routes/dashboard/+page.tsx').trim()).toBe(preview.code.trim());
+  const report = JSON.parse(cli(dir, ['doctor', '--imports', '--offline', '--json']).out);
+  expect(report.imports.findings).toEqual([]);
 });
 
 test('Fyrqo app shell is a TSX layout with a slot for the child route', () => {
@@ -965,6 +968,69 @@ test('Fyrqo app shell is a TSX layout with a slot for the child route', () => {
 });
 
 describe('optional registration audit', () => {
+  test('generated routes never recommend removing a registration for their rendered tags', () => {
+    const files: Record<string, string> = { 'package.json': pkg({ fyrqo: 'latest', '@prismora/elements': 'latest' }) };
+    for (const id of PATTERN_IDS) {
+      const page = scaffoldPage(id, 'fyrqo', { from: '../../prismora/' + id });
+      files['src/routes/' + id + '/+page.tsx'] = page.code;
+      for (const file of page.files) files['src/' + file.path] = file.code;
+    }
+    const result = cli(project('all-routes', files), ['doctor', '--imports', '--offline', '--json']);
+    const { findings } = JSON.parse(result.out).imports;
+    for (const finding of findings) {
+      if (finding.kind !== 'shared' || finding.usedBy.length) continue;
+      const route = finding.file.split('/')[2];
+      const page = files['src/routes/' + route + '/+page.tsx'];
+      for (const tag of finding.tags) expect(page, finding.file).not.toContain('<' + tag);
+    }
+  });
+
+  test('reads literal rendered HTML only, leaving dynamic content uncertain', () => {
+    const dir = project('literal-markup', {
+      'package.json': pkg({ '@prismora/elements': 'workspace:*' }),
+      'src/routes/+page.tsx': `import '@prismora/elements/card'; import '@prismora/elements/alert';
+        const prose = '<pm-alert />';
+        export default () => <div innerHTML={'<!-- <pm-alert/> --><script>const log = "<pm-alert>"</script><style>/* <pm-alert> */</style><pm-<!--ignored-->alert><pm-card><pm-button>Go</pm-button></pm-card>'} />`,
+      'src/routes/lazy/+page.tsx': "import '@prismora/elements/alert'; export default () => <div innerHTML={userMarkup} />",
+    });
+    const { findings } = JSON.parse(cli(dir, ['doctor', '--imports', '--json']).out).imports;
+    expect(findings).toContainEqual(expect.objectContaining({ kind: 'missing', module: '@prismora/elements/button' }));
+    expect(findings).toContainEqual(expect.objectContaining({ kind: 'shared', module: '@prismora/elements/alert' }));
+    expect(findings).toContainEqual(expect.objectContaining({ kind: 'uncertain', file: 'src/routes/lazy/+page.tsx' }));
+    expect(findings).not.toContainEqual(expect.objectContaining({ module: '@prismora/elements/card' }));
+  });
+  test('adding a full theme replaces only the global token import, including in custom source roots', () => {
+    const keep = '/*\r\n@import "@prismora/elements/css/theme.css";\r\n*/\r\n@import "print.css" print;\r\nmain { color: var(--pm-color-fg); }\r\n';
+    const original = '@import "@prismora/elements/css/theme.css";\r\n' + keep;
+    const dir = project('upgrade-tokens', {
+      'package.json': pkg({ fyrqo: '0.20', '@prismora/elements': 'workspace:*' }),
+      'fyrqo.config.ts': "export default { srcDir: 'ui' }",
+      'ui/app.css': original,
+      'ui/routes/+layout.tsx': 'export default function Root(){}',
+    });
+    const checks = JSON.parse(cli(dir, ['doctor', '--offline', '--json']).out).checks;
+    expect(checks).toContainEqual(expect.objectContaining({ level: 'info', message: expect.stringContaining('default theme tokens') }));
+    init(dir, ['--framework', 'fyrqo', '--dry-run']);
+    expect(read(dir, 'ui/app.css')).toBe(original);
+    init(dir, ['--framework', 'fyrqo']);
+    expect(read(dir, 'ui/app.css')).toBe(keep);
+    expect(read(dir, 'ui/routes/+layout.tsx')).toContain('foundation-core.css');
+    init(dir, ['--framework', 'fyrqo']);
+    expect(read(dir, 'ui/app.css')).toBe(keep);
+  });
+  test('a token-only project needs no generator wiring or local CLI', () => {
+    const dir = project('default-tokens', {
+      'package.json': pkg({ fyrqo: '0.20', '@prismora/elements': 'workspace:*' }),
+      'bun.lock': '',
+      'src/routes/+layout.tsx': 'export default function Root(){}',
+      'src/app.css': '/* Base colours */\n@import "@prismora/elements/css/theme.css";',
+    });
+    const inspect = () => JSON.parse(cli(dir, ['doctor', '--imports', '--offline', '--json']).out).checks;
+    expect(inspect()).toContainEqual(expect.objectContaining({ level: 'info', message: expect.stringContaining('bunx @prismora/cli init') }));
+    expect(inspect()).not.toContainEqual(expect.objectContaining({ level: 'warn' }));
+    writeFileSync(join(dir, 'src/app.css'), '/* @import "@prismora/elements/css/theme.css"; */');
+    expect(inspect()).toContainEqual(expect.objectContaining({ level: 'warn', message: expect.stringContaining('bunx @prismora/cli init') }));
+  });
   const fixture = () => project('imports', {
     'package.json': pkg({ '@prismora/elements': 'workspace:*' }),
     'src/routes/+layout.tsx': "import '../shell'; export default () => <pm-button />",

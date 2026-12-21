@@ -11,7 +11,7 @@ import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import {
   type Change, type InitOptions, type Settings, CLI_PACKAGE, CONFIG_FILES, KINDS, apply, ask, defaultOptions, detectProject, devInstallCommand, install, installCommand, isKind,
-  packagesFor, plan, runCommand, settingsOf, themeSource, tunableFlag, validSeed, wiringGaps,
+  packagesFor, plan, runCommand, settingsOf, themeSource, tunableFlag, validSeed, usesDefaultTokens, wiringGaps,
 } from './init';
 import { VERSION } from './version';
 import { PromptCancelled, Prompter } from './prompt';
@@ -719,7 +719,7 @@ async function doctor(file?: string) {
   const kind = s.framework && isKind(s.framework) ? s.framework : p.kind;
   const d = { deps: p.deps, label: KINDS[kind].label };
   const add = installCommand(p.pm);
-  const run = runCommand(p.pm);
+  const run = CLI_PACKAGE in p.deps ? `${runCommand(p.pm)} prismora` : `${DLX[p.pm]} ${CLI_PACKAGE}`;
   const checks: { level: 'ok' | 'info' | 'warn' | 'fail'; message: string }[] = [];
   // One package has the elements, the CSS, the theme and the framework wrappers (since 0.7).
   const main = '@prismora/elements';
@@ -736,23 +736,26 @@ async function doctor(file?: string) {
   const runtime = [...installed].filter(([n]) => n !== CLI_PACKAGE && n !== '@prismora/mcp' && !MOVED_PACKAGES.includes(n));
   const dupes = runtime.filter(([, v]) => v.size > 1);
   for (const [n, v] of dupes) {
-    checks.push({ level: n === '@prismora/elements' ? 'fail' : 'warn', message: `${n} is installed more than once (${[...v].join(', ')}): icons and toasts stop working across copies — ${run} prismora update` });
+    checks.push({ level: n === '@prismora/elements' ? 'fail' : 'warn', message: `${n} is installed more than once (${[...v].join(', ')}): icons and toasts stop working across copies — ${run} update` });
   }
   const versions = new Set(runtime.flatMap(([, v]) => [...v]));
   if (runtime.length && !dupes.length) {
     checks.push(versions.size === 1
       ? { level: 'ok', message: `${runtime.length} packages on ${[...versions][0]}` }
-      : { level: 'warn', message: `mixed versions (${runtime.map(([n, v]) => `${n.slice(10)} ${[...v][0]}`).join(', ')}) — ${run} prismora update` });
+      : { level: 'warn', message: `mixed versions (${runtime.map(([n, v]) => `${n.slice(10)} ${[...v][0]}`).join(', ')}) — ${run} update` });
   }
 
-  // Wiring: whatever init would still change in the app files.
-  if (p.hasPkg || existsSync('index.html')) {
+  // A default palette imported by the global stylesheet needs no generated theme.
+  const configFile = file ?? (existsSync(configPath()) ? configPath() : undefined);
+  const tokensOnly = !configFile && !s.css && main in d.deps && usesDefaultTokens(p, kind);
+  if (tokensOnly) {
+    checks.push({ level: 'info', message: `Using default theme tokens. Optional custom palette: ${run} init --framework ${kind} --dry-run` });
+  } else if (p.hasPkg || existsSync('index.html')) {
     const gaps = wiringGaps(p, kind);
-    if (gaps.length) for (const g of gaps) checks.push({ level: 'warn', message: `${g.file} is not set up (${g.summary}) — ${run} prismora init` });
+    if (gaps.length) for (const g of gaps) checks.push({ level: 'warn', message: `${g.file} is not set up (${g.summary}) — ${run} init` });
     else checks.push({ level: 'ok', message: 'styles, elements and the no-flash script are wired in' });
   }
 
-  const configFile = file ?? (existsSync(configPath()) ? configPath() : undefined);
   let audit: ReturnType<typeof auditSummary> | undefined;
   let config: ThemeConfig | undefined;
   if (configFile) {
@@ -765,18 +768,18 @@ async function doctor(file?: string) {
         ? { level: 'fail', message: `${configFile}: ${audit.failures.length} contrast failures` }
         : { level: 'ok', message: `${configFile}: all ${audit.checks} contrast checks pass` });
     }
-  } else {
-    checks.push({ level: 'warn', message: 'no prismora.theme.ts (default theme in use) — run `prismora init` to customise' });
+  } else if (!tokensOnly) {
+    checks.push({ level: 'warn', message: `no prismora.theme.ts (default theme in use) — run ${run} init to customise` });
   }
   if (s.css) {
-    if (!existsSync(s.css)) checks.push({ level: 'fail', message: `${s.css} missing — ${run} prismora theme build` });
+    if (!existsSync(s.css)) checks.push({ level: 'fail', message: `${s.css} missing — ${run} theme build` });
     else if (config && themeBody(readFileSync(s.css, 'utf8')) !== themeBody(buildThemeCss(config))) {
-      checks.push({ level: 'warn', message: `${s.css} is out of date with ${configFile} — ${run} prismora theme build` });
+      checks.push({ level: 'warn', message: `${s.css} is out of date with ${configFile} — ${run} theme build` });
     } else checks.push({ level: 'ok', message: `${s.css} ${config ? 'is up to date' : 'exists'}` });
   }
   const current = [...versions][0] ?? VERSION;
   const latest = await latestVersion();
-  if (latest && compareVersions(latest, current) > 0) checks.push({ level: 'info', message: `Prismora ${latest} is available (this project has ${current}) — ${run} prismora update` });
+  if (latest && compareVersions(latest, current) > 0) checks.push({ level: 'info', message: `Prismora ${latest} is available (this project has ${current}) — ${run} update` });
 
   const icon = { ok: '✓', info: 'i', warn: '!', fail: '✗' };
   const imports = flags.imports ? auditImports(p.cwd, flags['allow-imports']?.split(',').map((s) => s.trim()), p.packageImports) : undefined;

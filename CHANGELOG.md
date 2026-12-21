@@ -3,6 +3,14 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## 0.14.2 (2026-12-21)
+
+### Fixed
+- Import diagnostics recognise static JSX `innerHTML` in generated routes. Dynamic HTML remains uncertain. The default token import works without a local CLI or a generated palette. When adding a full theme to a Fyrqo starter, init replaces the standalone token import in the global stylesheet.
+- Generated themes keep their cascade without descending-specificity lint warnings. Site headers keep their compact menu until 60rem to give navigation and search room.
+- The docs and agent index explain which attributes and properties each element supports. Search finds CLI flags, stylesheet names and localization.
+- The generator serves the first preview with a prebuilt palette. It loads export tools on demand, opens settings when requested on phones and delays offscreen analysis. Template previews load their own data and behaviour. The site loads fewer styles and closed panels on first visit. The site matches local fallback fonts to its body text and uses system monospace for inline code. CI checks delayed fonts and measures mobile Lighthouse on cached browser runs too.
+
 ## 0.14.1 (2026-12-21)
 
 ### Fixed

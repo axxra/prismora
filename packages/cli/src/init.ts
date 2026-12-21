@@ -3,10 +3,11 @@
  * theme config + CSS, `prismora.json`, imports in the app's entry file, the no-flash script in <head>, optional
  * AGENTS.md notes and MCP server config. Every edit is idempotent and skipped when Prismora is already wired in.
  */
+import { withoutComments } from '../../../tools/css-rules';
 import { rel } from './html';
 import { fyrqoSetup } from './fyrqo';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import * as nodeModule from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
 import { parseColor } from '@prismora/elements/color';
@@ -371,6 +372,31 @@ export const themeSource = (config: ThemeConfig, ts = true) =>
   `import { defineTheme } from '@prismora/elements/theme';\n\n${ts ? '' : '/** @type {import(\'@prismora/elements/theme\').ThemeConfig} */\n'}export default defineTheme(${JSON.stringify(config, null, 2)});\n`;
 
 const MARK = '@prismora/elements/css';
+// Only a plain, unconditional default token import can be replaced by a
+// generated palette. Preserve comments, media conditions and all app rules.
+function withoutDefaultTokens(css: string) {
+  const visible = withoutComments(css, true);
+  return css.replace(/^[ \t]*@import\s+(?:url\(\s*(['"])@prismora\/elements\/css\/theme\.css\1\s*\)|(['"])@prismora\/elements\/css\/theme\.css\2)\s*;[ \t]*(?:\r?\n|$)/gm,
+    (line, _url, _quote, offset: number) => visible.slice(offset, offset + line.length) === line ? '' : line);
+}
+
+function fyrqoPaths(p: Project) {
+  const config = join(p.cwd, 'fyrqo.config.ts');
+  return fyrqoSetup(lstatSync(config, { throwIfNoEntry: false })?.isFile() ? readFileSync(config, 'utf8') : 'export default {}', '');
+}
+
+/** Recognise the standalone palette without loading the project's configuration. */
+export function usesDefaultTokens(p: Project, kind: Kind): boolean {
+  const files = kind === 'fyrqo' ? [fyrqoPaths(p).appCss] : ['src/app.css', 'src/styles.css', 'src/index.css', 'app.css'];
+  return files.some((file) => {
+    if (!file) return false;
+    const path = join(p.cwd, file);
+    if (!lstatSync(path, { throwIfNoEntry: false })?.isFile()) return false;
+    const css = readFileSync(path, 'utf8');
+    return withoutDefaultTokens(css) !== css;
+  });
+}
+
 /** A file that loads Prismora's CSS already: by its import path, or by the package name it had before 0.7 (@prismora/css). */
 const wired = (text: string) => /@prismora\/(?:elements\/)?css\b/.test(text);
 /** A file that imports elements already (not only the CSS or the theme, which are subpaths of the same package). */
@@ -497,8 +523,7 @@ function defaultPagesDir(p: Project, kind: Kind) {
     case 'lit': return '.';
     case 'nuxt': return join(nuxtBase(p.cwd), 'pages');
     case 'fyrqo': {
-      const config = join(p.cwd, 'fyrqo.config.ts');
-      const layout = existsSync(config) && fyrqoSetup(readFileSync(config, 'utf8'), '').layout;
+      const { layout } = fyrqoPaths(p);
       return layout ? dirname(layout) : 'src/routes';
     }
     case 'sveltekit': return 'src/routes';
@@ -698,10 +723,17 @@ function wire(p: Project, o: InitOptions, { read, edit, create, manual }: Ops, s
       const script = '<script id="pm-no-flash" data-prismora>${noFlashScript}</script>';
       const config = first(p.cwd, ['fyrqo.config.ts']);
       const src = config ? read(config) : '';
-      const { layout, next } = fyrqoSetup(config ? src : 'export default {}', script);
+      const { layout, appCss, next } = fyrqoSetup(config ? src : 'export default {}', script);
       if (layout) {
         const lines = cssImports(layout);
-        if (existsSync(join(p.cwd, layout))) {
+        const exists = existsSync(join(p.cwd, layout));
+        // Fyrqo automatically includes app.css before the layout styles. Only
+        // remove its token import when this plan actually wires a full theme.
+        if (appCss && appCss !== o.css && sheets.foundation === 'foundation-core.css' && (!exists || !wired(read(layout))) &&
+            lstatSync(join(p.cwd, appCss), { throwIfNoEntry: false })?.isFile()) {
+          edit(appCss, withoutDefaultTokens(read(appCss)), 'replace the default tokens with the generated palette');
+        }
+        if (exists) {
           if (!wired(read(layout))) edit(layout, addImports(read(layout), lines), 'Prismora styles');
         } else create(layout, `${lines.join('\n')}\nimport type { ParentProps } from 'fyrqo';\n\nexport default function Layout(props: ParentProps) {\n  return <>{props.children}</>;\n}\n`, 'root layout with Prismora styles');
       } else manual('Import the foundation and generated theme CSS in your root layout.', o.css);
@@ -803,6 +835,7 @@ export function agentsNotes(o: InitOptions, configFile: string) {
 - Use server-rendered TSX in +page.tsx. Import the foundation, font and generated theme once in the root layout.
 - For controls, start a component module with \`'use island'\` and import each element it uses, for example \`import '@prismora/elements/button'\`. Mount that component with \`client:load\` for immediate interaction.
 - Change \`${configFile}\` and run \`bunx prismora theme build\`. Use --pm-* tokens. Never edit \`${o.css}\`.
+- Check the app budget before adding a full template. The dashboard can exceed the default JavaScript budget. Keep only the controls you need.
 - Preview a route with \`bunx prismora add dashboard --framework fyrqo --json\`. Use --write instead of --json to write the route and its data and behaviour files together.
 ${audit}
 - Check \`bunx fyrqo sync\`, \`bunx tsc --noEmit\` and \`bun run build\`. See ${SITE_URL}/docs/frameworks#fyrqo.

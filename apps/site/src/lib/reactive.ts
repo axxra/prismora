@@ -216,6 +216,23 @@ export function on<E extends Event = Event>(target: EventTarget, type: string, f
   return () => target.removeEventListener(type, fn as EventListener, options);
 }
 
+/** Load panel code on demand. Reopening shares the import and retries a failed download. */
+export function lazyPanel<T>(load: () => Promise<T>) {
+  const panel = signal<T | 'idle' | 'loading' | 'failed'>('idle')
+  let disposed = false
+  onMount(() => () => { disposed = true })
+  const open = () => {
+    const current = panel.peek()
+    if (current !== 'idle' && current !== 'failed') return
+    panel.value = 'loading'
+    void load().then(
+      (component) => { if (!disposed) panel.value = component },
+      () => { if (!disposed) panel.value = 'failed' },
+    )
+  }
+  return { panel, open }
+}
+
 /** Each item of a list (an array, any iterable, an array-like, or nothing) drawn by `fn` (Svelte's `{#each}`). */
 export function each<T, R>(list: Iterable<T> | ArrayLike<T> | null | undefined, fn: (item: T, index: number) => R): R[] {
   return Array.from(list ?? [], fn);

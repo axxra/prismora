@@ -1,4 +1,10 @@
 import type { Surface, ThemeConfig } from '@prismora/elements/theme';
+import { SYSTEM_STACKS } from '@prismora/fonts';
+
+// Keep the text's measure while the variable face arrives. The local faces
+// in site.css cover the default sans pairing only.
+const sans = `'Inter Variable', 'Inter', 'Inter Arial', 'Inter DejaVu', ${SYSTEM_STACKS.sans}`;
+export const SITE_TEXT = { sans, display: sans };
 
 /**
  * The surface the site is drawn on until a visitor picks another in Display settings. Everything that needs to

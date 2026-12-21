@@ -62,7 +62,7 @@ export const head = ({ data }: { data: ReturnType<typeof loader> }) => {
 
 const FOOTER = [
   { title: 'Product', links: [{ href: '/components', label: 'Components' }, { href: '/examples', label: 'Templates' }, { href: '/generator', label: 'Theme generator' }, { href: '/docs/icons', label: 'Icons' }] },
-  { title: 'Learn', links: [{ href: '/docs', label: 'Getting started' }, { href: '/docs/frameworks', label: 'Frameworks' }, { href: '/docs/theming', label: 'Theming' }, { href: '/docs/troubleshooting', label: 'Troubleshooting' }, { href: '/docs/ai', label: 'AI & MCP' }] },
+  { title: 'Learn', links: [{ href: '/docs', label: 'Getting started' }, { href: '/docs/frameworks', label: 'Frameworks' }, { href: '/docs/theming#stylesheets', label: 'Stylesheets & themes' }, { href: '/docs/mobile', label: 'Mobile' }, { href: '/docs/localization', label: 'Component languages' }, { href: '/docs/cli', label: 'CLI & diagnostics' }, { href: '/docs/troubleshooting', label: 'Troubleshooting' }, { href: '/docs/ai', label: 'AI & MCP' }] },
   { title: 'Project', links: [{ href: SITE.repo, label: 'GitHub' }, { href: `${SITE.repo}/discussions`, label: 'Discussions' }, { href: `${SITE.repo}/issues/new/choose`, label: 'Report an issue' }, { href: '/docs/changelog', label: 'Changelog' }, { href: '/docs/contributing', label: 'Contributing' }, { href: '/brand', label: 'Brand' }, { href: '/llms.txt', label: 'llms.txt' }, { href: 'https://www.fyrqo.com', label: 'Fyrqo, our web framework' }] },
 ];
 

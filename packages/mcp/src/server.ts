@@ -29,7 +29,7 @@ export function createServer() {
     {
       instructions: `Prismora is a framework-agnostic design system (<pm-*> web components + --pm-* tokens, wrappers for ${WRAPPERS}), in one npm package: @prismora/elements (CSS at @prismora/elements/css, theme at /theme, wrappers at /react, /vue, /svelte, /solid, /angular).
 Workflow: list_components → get_component (with your framework) → write markup → validate_markup. Never hard-code colours; use search_tokens.
-Shared attributes on every component: variant, tone, size, surface, radius, density, motion. Docs: ${SITE}/llms.txt`,
+Check get_component for supported attributes and values before using variant, tone, size, surface, radius, density or motion. They vary by element. Docs: ${SITE}/llms.txt`,
     },
   );
 

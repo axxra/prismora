@@ -4,6 +4,7 @@
   :is(:scope, :scope *):is(.ex-show section) { display: grid; gap: var(--pm-space-3); align-content: start; }
   :is(:scope, :scope *):is(.ex-show .wide) { grid-column: 1 / -1; }
   :is(:scope, :scope *):is(.ex-show h2) { font-size: var(--pm-font-size-xs); text-transform: uppercase; letter-spacing: var(--pm-tracking-wider); color: var(--pm-color-fg-muted); }
+  :is(:scope, :scope *):is(.ex-show .pm-skeleton) { inline-size: 8rem; }
   :is(:scope, :scope *):is(.ex-tight) { --pm-gap: var(--pm-space-2-5); }
   :is(:scope, :scope *):is(.ex-panel) { padding-block: var(--pm-space-2); }
   :is(:scope, :scope *):is(.ex-form) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: var(--pm-space-4); align-items: start; }

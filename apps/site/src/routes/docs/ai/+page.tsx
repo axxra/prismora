@@ -11,7 +11,7 @@ export default function AiPage() {
 <h2 id="machine-readable-sources">Machine-readable sources</h2>
 <table class="pm-table"><thead><tr><th>Resource</th><th>Contents</th></tr></thead>
 <tbody><tr><td><a href="/llms.txt"><code>/llms.txt</code></a></td><td>A short index of the docs and the core rules for agents.</td></tr>
-<tr><td><a href="/llms-full.txt"><code>/llms-full.txt</code></a></td><td>Every component with its attributes, enums, events, slots, parts and examples.</td></tr>
+<tr><td><a href="/llms-full.txt"><code>/llms-full.txt</code></a></td><td>Every component with its attributes, properties, enums, events, slots, parts and examples.</td></tr>
 <tr><td><code>@prismora/elements/components.json</code></td><td>The same API as JSON: the source for wrappers, docs and the MCP server.</td></tr>
 <tr><td><code>@prismora/elements/custom-elements.json</code></td><td>The standard Custom Elements Manifest (IDE and Storybook tooling).</td></tr></tbody></table>
 <h2 id="mcp-server">MCP server</h2>
@@ -37,7 +37,7 @@ export default function AiPage() {
 <p>Paste this into your project's{' '}<code>AGENTS.md</code>{' '}or{' '}<code>CLAUDE.md</code>:</p>
 <Code code={`## UI: Prismora
 - Use Prismora components (<pm-*> / @prismora/elements/<framework>) and tokens (--pm-*); never hard-code colours, radii or shadows.
-- Shared props on every component: variant (${VARIANTS.join('|')}), tone (${ROLES.join('|')}),
+- Check the element’s attributes, properties and accepted values with get_component before writing markup. Common options include variant (${VARIANTS.join('|')}), tone (${ROLES.join('|')}),
   size (${SIZES.join('|')}), surface (${SURFACES.join('|')}), radius, density, motion.
 - Every form control needs a label (label="…"); icon-only buttons need label="…".
 - Before writing a component, read its API: MCP get_component, or /llms-full.txt.

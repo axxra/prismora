@@ -1,5 +1,5 @@
 import { computed, onMount, signal } from 'fyrqo'
-import { attach, each, state, watch } from '#lib/reactive.ts'
+import { attach, each, lazyPanel, state, watch } from '#lib/reactive.ts'
 import { page, afterNavigate, beforeNavigate } from '#lib/app-state.ts'
 import { SITE_SURFACE } from '#lib/themes.ts'
 import { SiteSearch } from '#lib/components/SiteSearch.tsx'
@@ -61,17 +61,8 @@ export function SiteChrome(props: { archive: boolean; bare: boolean }) {
     onMount(() => { colour.value = loadColour(); });
     watch(() => { applyColour(colour.value); });
 
-    type Fields = typeof import('./DisplaySettings.tsx').DisplaySettings;
-    const fields = signal<Fields | 'idle' | 'loading' | 'failed'>('idle');
-    const loadSettings = () => {
-      const last = fields.peek();
-      if (last === 'loading' || typeof last === 'function') return;
-      fields.value = 'loading';
-      void import('./DisplaySettings.tsx').then(
-        ({ DisplaySettings }) => { if (!stopped) fields.value = DisplaySettings; },
-        () => { if (!stopped) fields.value = 'failed'; },
-      );
-    };
+    const { panel: fields, open: loadSettings } = lazyPanel(() =>
+      import('./DisplaySettings.tsx').then(({ DisplaySettings }) => DisplaySettings))
     const settingsContent = () => {
       const render = fields.value;
       if (typeof render === 'function') return render({ prefs, controller, dir, setDir });

@@ -26,7 +26,7 @@ export const COMPONENT_WRAPPERS = ['react', 'vue', 'svelte'] as const satisfies 
 
 export const RULES = `## Rules for agents
 - Use Prismora components (<pm-*> or @prismora/elements/<framework> wrappers) and tokens (--pm-*). Never hard-code colours, radii, shadows or durations.
-- Shared attributes: variant (${VARIANTS.join('|')}), ${context('tone')}, size (${SIZES.join('|')}),
+- Attribute support and values vary by element. Read its entry or call get_component first. Common values include variant (${VARIANTS.join('|')}), ${context('tone')}, size (${SIZES.join('|')}),
   ${context('surface')}, ${context('radius')}, ${context('density')}, ${context('motion')}.
 - Mobile: one markup for desktop, tablet and phone. Responsive by default; add mobile to <html> (or an area/component) for native app patterns on touch devices: tab bar and bottom sheets on phones, labelled rail on tablets, back button and collapsing title in <pm-app-bar>. Desktops are the same in both modes. mobile="false" opts out; autoNative() turns it on only when installed.
 - ${Object.keys(MANIFEST.contextAttributes).join('/')} are contextual: set data-tone, data-surface… on a container and descendants inherit them.
@@ -73,6 +73,8 @@ ${docs}
 
 ## Components
 ${comps}
+- [Layout and utilities](${SITE}/components/utilities)
+- [Typography](${SITE}/components/typography)
 
 ## Templates
 ${PATTERNS.map((p) => `- [${p.title}](${SITE}/examples/${p.id}) (\`${p.id}\`, ${p.category}): ${p.description}`).join('\n')}
@@ -96,6 +98,7 @@ function componentBlock(c: ApiComponent): string {
   if (c.formAssociated) lines.push('Form-associated: participates in <form> submit/reset/validation.');
   if (attrs.length) lines.push('Attributes:', ...attrs);
   if (c.attributes.some((a) => a.context)) lines.push(`Also: contextual ${Object.keys(MANIFEST.contextAttributes).join(', ')}` + (c.attributes.some((a) => a.name === 'elevation') ? ', elevation (0–5)' : '') + '.');
+  if (c.properties.length) lines.push('Properties:', ...c.properties.map((prop) => `  - ${prop.name}${prop.tsType ? ` (\`${prop.tsType}\`)` : ''}${prop.description ? ` — ${prop.description}` : ''}`));
   if (c.events.length) lines.push(`Events: ${c.events.map((e) => `${e.name}${e.detail && e.detail !== 'void' ? ` detail ${e.detail}` : ''}${e.description ? ` (${e.description})` : ''}`).join('; ')}`);
   if (c.slots.length) lines.push(`Slots: ${c.slots.map((s) => `${s.name || 'default'}${s.description ? ` (${s.description})` : ''}`).join('; ')}`);
   if (c.parts.length) lines.push(`Parts: ${c.parts.map((p) => p.name).join(', ')}`);

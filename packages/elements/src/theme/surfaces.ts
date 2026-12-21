@@ -431,10 +431,10 @@ export function surfacesCss(ownSurface: readonly string[] = []): string {
   // override the explicit surface in a generated theme loaded after it.
   const themed = `:where([data-theme]:not(${['[data-surface]', ...ownSurface.map((name) => `[data-theme="${name}"]`)].join(', ')}))`;
   const blocks = SURFACES.map(
-    (s) => `:root[data-surface="${s}"], [data-surface="${s}"], [data-surface="${s}"] ${themed} {\n  --pm-surface: ${s};\n  ${surfaceDeclarations(s).join('\n  ')}\n}`,
+    (s) => `[data-surface="${s}"], :root[data-surface="${s}"], [data-surface="${s}"] ${themed} {\n  --pm-surface: ${s};\n  ${surfaceDeclarations(s).join('\n  ')}\n}`,
   );
   // A style control set where a surface is set (or above it) changes the shadows there: they are worked out again.
-  const shadows = `:root[data-surface], [data-surface] {\n  ${[...shadowColorDeclarations(), ...shadowDeclarations()].join('\n  ')}\n}`;
+  const shadows = `[data-surface], :root[data-surface] {\n  ${[...shadowColorDeclarations(), ...shadowDeclarations()].join('\n  ')}\n}`;
   // What people asked their system for comes last and wins wherever a surface or a theme is declared: the id that
   // no element has only lifts these rules above every selector before them.
   const everywhere = ':is(:root, [data-surface], [data-theme]):not(#_)';

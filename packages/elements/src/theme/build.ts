@@ -135,10 +135,10 @@ export function styleDeclarations(options: StyleOptions & TuningOptions | StyleO
 }
 
 /**
- * `:root[x], [x]`: on <html> this beats the core stylesheet's `:root` defaults whatever the load order
+ * `[x], :root[x]`: on <html> this beats the core stylesheet's `:root` defaults whatever the load order
  * (theme CSS is often inlined in <head> before the linked core CSS); on other elements it is a plain scope.
  */
-export const attrSelector = (attr: string) => `:root${attr}, ${attr}`;
+export const attrSelector = (attr: string) => `${attr}, :root${attr}`;
 
 /**
  * The duration scale each older motion level stands for.
@@ -215,7 +215,7 @@ export function buildThemeCss(input: ThemeConfig, opts: BuildOptions = {}): stri
   for (const t of named) {
     // A theme made for one scheme has no colours for the other: its scheme wins over a mode set on the same element,
     // in whatever order stylesheets come (the attribute twice is one step more specific than [data-mode]).
-    if (t.scheme !== 'both') blocks.push(`:root[data-theme="${t.name}"][data-theme], [data-theme="${t.name}"][data-theme] { color-scheme: ${t.scheme}; }`);
+    if (t.scheme !== 'both') blocks.push(`${attrSelector(`[data-theme="${t.name}"][data-theme]`)} { color-scheme: ${t.scheme}; }`);
     const sf = surfaceOf(t);
     const own = [...colorDeclarations(t), ...styleDeclarations(input.themes?.[t.name] ?? {})];
     if (groups.get(sf)?.length === 1) own.push(...formulas(sf));
