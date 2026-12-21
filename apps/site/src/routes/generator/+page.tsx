@@ -53,7 +53,13 @@ function prepareDemos(root: Element): (() => void) | undefined {
 const defaultPreview = JSON.stringify(clean(DEFAULT_CONFIG))
 const sheetBelow = 62
 
+// A page island preloads its full import graph alongside the first paint. Keep
+// the complete preview in HTML and start the editor when visible or on input.
 export default function GeneratorPage(props: { data: ReturnType<typeof loader> }) {
+  return <Generator data={props.data} client:visible />
+}
+
+export function Generator(props: { data: ReturnType<typeof loader> }) {
   'use island';
   const STORE_KEY = 'pm-gen-config';
     const SAVED_KEY = 'pm-gen-saved';
