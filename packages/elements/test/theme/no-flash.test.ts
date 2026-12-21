@@ -71,7 +71,7 @@ describe('noFlashScript', () => {
 test('a server can render the default switch without registering an element', () => {
   const markup = themeSwitchFallback();
   expect(markup).toContain('aria-hidden="true"');
-  expect([...markup.matchAll(/data-mode-choice="(\w+)"/g)].map((entry) => entry[1])).toEqual(['light', 'dark', 'system']);
+  expect([...markup.matchAll(/data-pm-mode="(\w+)"/g)].map((entry) => entry[1])).toEqual(['light', 'dark', 'system']);
   expect(markup.match(/<path d=/g)).toHaveLength(3);
   expect(markup).not.toContain('<input');
 });

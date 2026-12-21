@@ -1,19 +1,11 @@
-.install { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-2); max-inline-size: 30rem; }
-.install p { margin: 0; }
-/* Until the shadow bar takes over, reuse its styles and the command saved by the block. */
-.install pm-code-block:not(:defined) {
-  font: inherit;
-  &::before { content: none; }
-  & > .pm-code { display: contents; }
-  & > pre { display: none; }
-}
-:root:not([data-manager]) .install pm-code-block:not(:defined) [data-variant="npm"],
-:root[data-manager="pnpm"] .install pm-code-block:not(:defined) [data-variant="pnpm"],
-:root[data-manager="bun"] .install pm-code-block:not(:defined) [data-variant="bun"],
-:root[data-manager="yarn"] .install pm-code-block:not(:defined) [data-variant="yarn"] {
-  &:is(pre) { display: block; }
-  &:is(button) {
-    background: var(--pm-sf-raise-bg); color: var(--pm-color-accent-text);
-    box-shadow: var(--pm-sf-raise), 0 0 0 var(--pm-border-width, 1px) var(--pm-sf-border);
+@scope (.s-install-tabs) to (:is([class^="s-"], [class*=" s-"]):not(.s-install-tabs)) {
+  :scope { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-2); max-inline-size: 30rem; }
+  p { margin: 0; }
+  /* Until the shadow bar takes over, reuse its styles and the command saved by the block. */
+  pm-code-block:not(:defined) {
+    font: inherit;
+    &::before { content: none; }
+    & > .pm-code { display: contents; }
+    & > pre { display: none; }
   }
 }

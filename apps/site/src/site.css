@@ -68,6 +68,18 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
   background: var(--pm-sf-raise-bg); color: var(--pm-color-fg); box-shadow: var(--pm-sf-raise), 0 0 0 1px var(--pm-sf-border);
 }
 
+/* The saved package manager is on the document before the home page is drawn. */
+:root:not([data-manager]) .s-install-tabs pm-code-block:not(:defined) [data-variant="npm"],
+:root[data-manager="pnpm"] .s-install-tabs pm-code-block:not(:defined) [data-variant="pnpm"],
+:root[data-manager="bun"] .s-install-tabs pm-code-block:not(:defined) [data-variant="bun"],
+:root[data-manager="yarn"] .s-install-tabs pm-code-block:not(:defined) [data-variant="yarn"] {
+  &:is(pre) { display: block; }
+  &:is(button) {
+    background: var(--pm-sf-raise-bg); color: var(--pm-color-accent-text);
+    box-shadow: var(--pm-sf-raise), 0 0 0 var(--pm-border-width, 1px) var(--pm-sf-border);
+  }
+}
+
 /* Display settings: Prismora's drawer (<pm-drawer id="site-settings">). Its title and close button stay at the top,
    the fields scroll and Reset sits in its footer; on phones it is a bottom sheet (side="bottom", set in +layout). */
 .site-settings { --pm-drawer-size: 22rem; }

@@ -3,7 +3,7 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
-## Unreleased
+## 0.14.3 (2026-12-21)
 
 ### Added
 - Server-rendered headers can use `themeSwitchFallback()` from `@prismora/elements/theme` inside the default `pm-theme-switch`. The icons and the saved mode are visible while the component loads. See [Selecting modes and themes](https://www.prismora.design/docs/theming#selecting-modes-and-themes).
