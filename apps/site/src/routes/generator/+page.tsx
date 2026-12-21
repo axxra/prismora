@@ -127,7 +127,11 @@ export default function GeneratorPage(props: { data: ReturnType<typeof loader> }
       });
       return stop;
     }
-    function prepareControls() { controls.value = true; }
+    function prepareControls() {
+      controls.value = true;
+      // An editor can pin a colour and check contrast before scrolling the preview.
+      analysis.value = true;
+    }
     onMount(() => {
       const wide = matchMedia(`(width >= ${sheetBelow}rem)`);
       if (wide.matches) return prepareControls();

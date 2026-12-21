@@ -32,7 +32,7 @@ function strictPreset(program: Program, config: ObjectExpression) {
 }
 
 /** Read the exported config without loading the application's code. Leave computed layouts to the owner. */
-export function fyrqoSetup(source: string, script: string): { layout?: string; next?: string } {
+export function fyrqoSetup(source: string, script: string): { layout?: string; appCss?: string; next?: string } {
   try {
     const { program } = parse(source, { sourceType: 'module', plugins: ['typescript'] });
     const exp = program.body.find((node) => node.type === 'ExportDefaultDeclaration');
@@ -50,7 +50,8 @@ export function fyrqoSetup(source: string, script: string): { layout?: string; n
     };
     const src = path('srcDir', 'src');
     const routes = path('routesDir', 'routes');
-    const plan: { layout?: string; next?: string } = {};
+    const plan: { layout?: string; appCss?: string; next?: string } = {};
+    if (src) plan.appCss = src + '/app.css';
     if (src && routes) plan.layout = src + '/' + routes + '/+layout.tsx';
     const app = field(config, 'app');
     const preset = strictPreset(program, config);

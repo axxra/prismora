@@ -3,16 +3,15 @@
  * `init` asks questions on a terminal; every command also takes flags and prints JSON with --json, so scripts and
  * coding agents can drive it without prompts.
  */
-import { withoutComments } from '../../../tools/css-rules';
 import { auditImports, importChecks } from './import-audit';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { browserModule, htmlDocument, htmlEntry, pageStyles, rel } from './html';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import {
   type Change, type InitOptions, type Settings, CLI_PACKAGE, CONFIG_FILES, KINDS, apply, ask, defaultOptions, detectProject, devInstallCommand, install, installCommand, isKind,
-  packagesFor, plan, runCommand, settingsOf, themeSource, tunableFlag, validSeed, wiringGaps,
+  packagesFor, plan, runCommand, settingsOf, themeSource, tunableFlag, validSeed, usesDefaultTokens, wiringGaps,
 } from './init';
 import { VERSION } from './version';
 import { PromptCancelled, Prompter } from './prompt';
@@ -714,14 +713,6 @@ async function latestVersion(): Promise<string | undefined> {
 /** A theme file without its first-line header, which names the package that wrote it (it changed in 0.7). */
 const themeBody = (css: string) => css.replaceAll('\r\n', '\n').replace(/^\/\* Prismora theme: [^\n]*\*\/\n/, '');
 
-function usesDefaultTokens(): boolean {
-  return ['src/app.css', 'src/styles.css', 'src/index.css', 'app.css'].some((path) => {
-    if (!statSync(path, { throwIfNoEntry: false })?.isFile()) return false;
-    const css = withoutComments(readFileSync(path, 'utf8'));
-    return /^\s*@import\s+(?:url\(\s*)?(['"])@prismora\/elements\/css\/theme\.css\1/m.test(css);
-  });
-}
-
 async function doctor(file?: string) {
   const p = detectProject(process.cwd());
   const s = settings();
@@ -756,7 +747,7 @@ async function doctor(file?: string) {
 
   // A default palette imported by the global stylesheet needs no generated theme.
   const configFile = file ?? (existsSync(configPath()) ? configPath() : undefined);
-  const tokensOnly = !configFile && !s.css && main in d.deps && usesDefaultTokens();
+  const tokensOnly = !configFile && !s.css && main in d.deps && usesDefaultTokens(p, kind);
   if (tokensOnly) {
     checks.push({ level: 'info', message: `Using default theme tokens. Optional custom palette: ${run} init --framework ${kind} --dry-run` });
   } else if (p.hasPkg || existsSync('index.html')) {

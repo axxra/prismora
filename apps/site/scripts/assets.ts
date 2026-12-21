@@ -47,7 +47,7 @@ const fontFiles = new Map<string, string>();
 const shell = [
   'transition', 'button', 'card', 'badge', 'avatar', 'alert', 'progress', 'spinner', 'skeleton', 'table',
   'field', 'input', 'select', 'checkbox', 'switch', 'slider', 'tabs', 'accordion',
-  'overlay', 'popover', 'icon', 'kbd', 'separator', 'stat', 'segmented', 'toolbar', 'list', 'nav', 'indicator',
+  'overlay', 'popover', 'icon', 'kbd', 'separator', 'tag', 'stat', 'segmented', 'color-picker', 'toolbar', 'list', 'nav', 'indicator',
   'chart', 'banner', 'code', 'helpers', 'app', 'app-bar', 'site',
 ];
 // Flatten the package's relative @imports before hashing and moving the sheet.

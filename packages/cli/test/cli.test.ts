@@ -999,6 +999,25 @@ describe('optional registration audit', () => {
     expect(findings).toContainEqual(expect.objectContaining({ kind: 'uncertain', file: 'src/routes/lazy/+page.tsx' }));
     expect(findings).not.toContainEqual(expect.objectContaining({ module: '@prismora/elements/card' }));
   });
+  test('adding a full theme replaces only the global token import, including in custom source roots', () => {
+    const keep = '/*\r\n@import "@prismora/elements/css/theme.css";\r\n*/\r\n@import "print.css" print;\r\nmain { color: var(--pm-color-fg); }\r\n';
+    const original = '@import "@prismora/elements/css/theme.css";\r\n' + keep;
+    const dir = project('upgrade-tokens', {
+      'package.json': pkg({ fyrqo: '0.20', '@prismora/elements': 'workspace:*' }),
+      'fyrqo.config.ts': "export default { srcDir: 'ui' }",
+      'ui/app.css': original,
+      'ui/routes/+layout.tsx': 'export default function Root(){}',
+    });
+    const checks = JSON.parse(cli(dir, ['doctor', '--offline', '--json']).out).checks;
+    expect(checks).toContainEqual(expect.objectContaining({ level: 'info', message: expect.stringContaining('default theme tokens') }));
+    init(dir, ['--framework', 'fyrqo', '--dry-run']);
+    expect(read(dir, 'ui/app.css')).toBe(original);
+    init(dir, ['--framework', 'fyrqo']);
+    expect(read(dir, 'ui/app.css')).toBe(keep);
+    expect(read(dir, 'ui/routes/+layout.tsx')).toContain('foundation-core.css');
+    init(dir, ['--framework', 'fyrqo']);
+    expect(read(dir, 'ui/app.css')).toBe(keep);
+  });
   test('a token-only project needs no generator wiring or local CLI', () => {
     const dir = project('default-tokens', {
       'package.json': pkg({ fyrqo: '0.20', '@prismora/elements': 'workspace:*' }),

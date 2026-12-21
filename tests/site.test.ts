@@ -1294,11 +1294,11 @@ describe('site', () => {
         .filter((e): e is PerformanceResourceTiming => e instanceof PerformanceResourceTiming && e.name.endsWith('.js'))
         .reduce((sum, e) => sum + e.decodedBodySize, 0));
       expect(scripts).toBeLessThan(600 * 1024);
+      await page.locator('.below').scrollIntoViewIfNeeded();
+      await page.locator('.below .report').waitFor();
       await page.setViewportSize({ width: 1280, height: 800 });
       await seedField(page).waitFor({ state: 'visible' });
       expect(await page.locator('#cd-button-variant option').count()).toBeGreaterThan(1);
-      await page.locator('.below').scrollIntoViewIfNeeded();
-      await page.locator('.below .report').waitFor();
       expect(errors).toEqual([]);
     } finally { await close(); }
   });

@@ -39,16 +39,16 @@ export default function PreviewPage(props: { data: ReturnType<typeof loader> }) 
       const module = load && await load();
       if (current !== revision || !el?.isConnected) return;
       stop = module?.start(el);
+      // Setup may put a region back into its initial state. Reapply the
+      // latest frame or URL selection before announcing a ready preview.
+      applyOptions();
       if (parent !== window) sendReady();
     }
     // A prototype link swaps the template markup (fresh `mobile` on its shell): start the new page and apply the options.
     afterNavigate(({ shallow, type }) => {
       if (shallow && type === 'goto') return;
 
-      void tick().then(() => {
-        void start();
-        applyOptions();
-      });
+      void tick().then(start);
     });
 
     onMount(() => {
