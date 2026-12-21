@@ -9,9 +9,9 @@ What Prismora is working towards, in order. Dates are not promised; scope per re
 - **Site**: replace the remaining inline style attributes used for positioning and sizing where practical.
   The stylesheet policy already restricts style blocks to the framework layout hash.
 - **Tests**: run the template controls checks in CI on every framework and cover every overlay in the phone suite.
-- **AI answers**: an adapter that draws [A2UI](https://a2ui.org/) messages with Prismora elements; results measured
-  against real models (which components each model uses well, and a shorter prompt where it can be); more
-  components in the catalogue (map, calendar, file list) as answers need them.
+- Evaluate the built-in [AI responses](https://www.prismora.design/docs/ai-responses) with real models. Measure
+  how reliably each model uses the typed catalogue and how short the prompt can be. Consider maps, calendars
+  and file lists when applications need them.
 
 ## Design tools
 

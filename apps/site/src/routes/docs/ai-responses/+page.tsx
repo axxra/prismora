@@ -1,4 +1,3 @@
-import { REPO_URL } from '@prismora/elements/version'
 import './AiResponsesPage.css'
 import { onCleanup as onDestroy } from 'fyrqo'
 import { attach, each, state, watch, onMount, refTo } from '#lib/reactive.ts'
@@ -345,14 +344,15 @@ The fenced block is the default because it works with every model, streams with 
 <tr><td><code>parseMarkdown</code>,{' '}<code>parsePartial</code>,{' '}<code>safeUrl</code></td><td>The parts, for your own renderer.</td></tr>
 <tr><td><code>UI_CATALOG</code>,{' '}<code>UI_TYPES</code></td><td>The components and their props, as data.</td></tr></tbody></table>
 <p class="s-ai-responses-page">The element's attributes, properties and event are on the{' '}<a href="/components/ai-response">component page</a>. For an assistant that writes your{' '}<em>code</em>{' '}with Prismora, see{' '}<a href="/docs/ai">AI, MCP &amp; CLI</a>.</p>
-<h2 class="s-ai-responses-page" id="others">Other formats</h2>
+<h2 class="s-ai-responses-page" id="others">Using another message format</h2>
 <p class="s-ai-responses-page">
-Typed components for model output are becoming a shared idea: Google's{' '}<a href="https://a2ui.org/" rel="noopener">A2UI</a>{' '}
-defines a protocol of messages between an agent and a client with a component catalogue, and Vercel's{' '}
-<a href="https://github.com/vercel-labs/json-render" rel="noopener">json-render</a>{' '}renders a model's JSON through a
-  catalogue of your own components. Prismora's format is deliberately small: Markdown with JSON blocks and a fixed
-  catalogue, which any chat model can write without an agent framework. It is not compatible with those protocols
-  today; an adapter that draws A2UI messages with Prismora elements is on the{' '}<a href={`${REPO_URL}/blob/main/ROADMAP.md`} rel="noopener">roadmap</a>.
+Prismora supplies its own response format. The same catalogue of{' '}<strong>{UI_TYPES.length}</strong>{' '}component types
+works in Markdown <code>ui</code> blocks and the <code>show_ui</code> tool. Both work with your existing chat transport.
+</p>
+<p class="s-ai-responses-page">
+If your provider sends a different structure, map the fields your app supports to Prismora nodes. Call{' '}
+<code>checkUi()</code> on the result, handle any <code>problems</code> and pass the returned <code>nodes</code> to{' '}
+<code>pm-ai-response</code> through its <code>ui</code> property. Authorise each requested action on your server before running it.
 </p></>
   )
 }
