@@ -184,6 +184,45 @@ describe('site', () => {
     } finally { await close(); }
   });
 
+  test('Appearance keeps the native sliders through a drag, keyboard changes and reset', async () => {
+    const { page, errors, close } = await open('/components/button', { reducedMotion: 'reduce' });
+    try {
+      await page.click('#appearance-btn');
+      for (const key of ['radius', 'density']) {
+        const slider = page.locator(`#tp-${key}`);
+        await slider.scrollIntoViewIfNeeded();
+        const original = await slider.elementHandle();
+        const box = await slider.boundingBox();
+        if (!box) throw new Error(`Missing ${key} slider`);
+        const move = (part: number) => page.mouse.move(box.x + part * box.width, box.y + box.height / 2, { steps: 4 });
+        // A click alone still works if the first input event replaces the range under the pointer.
+        await move(0.3);
+        await page.mouse.down();
+        const start = Number(await slider.inputValue());
+        await move(0.85);
+        expect(Number(await slider.inputValue())).toBeGreaterThan(start);
+        await move(0.1);
+        expect(Number(await slider.inputValue())).toBeLessThan(start);
+        await page.mouse.up();
+        // Adding a changed-count badge must not move the track away from the pointer.
+        expect((await slider.boundingBox())?.x).toBeCloseTo(box.x, 0);
+        await slider.press('End');
+        const max = await slider.getAttribute('max');
+        if (max === null) throw new Error(`Missing upper bound for ${key}`);
+        expect(await slider.inputValue()).toBe(max);
+        expect(await page.locator(`#tps-${key}`).inputValue()).toBe(max);
+        expect(await page.locator(`output[for=tp-${key}]`).textContent()).toBe(key === 'radius' ? `${max} px` : `${max}×`);
+        expect(await page.locator('.stage').evaluate((el, k) => getComputedStyle(el).getPropertyValue('--pm-' + k).trim(), key))
+          .toBe(key === 'radius' ? `${max}px` : max);
+        expect(await original.evaluate((el) => el.isConnected)).toBe(true);
+      }
+      await page.locator('#appearance').getByRole('button', { name: 'Reset' }).click();
+      expect(await page.locator('#appearance output').allTextContents()).toEqual(['Theme default', 'Theme default']);
+      expect(await page.locator('.stage').getAttribute('data-tune')).toBeNull();
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
   test('narrow headers wait for desktop controls until the screen widens', async () => {
     const { page, errors, close } = await open('/', { viewport: { width: 390, height: 844 } });
     try {
@@ -1215,6 +1254,12 @@ describe('site', () => {
       // Prismora's segmented control: its options are the pm-segment elements in it.
       await tap(sheet.locator('pm-segmented[label="Colour mode"] pm-segment[value=dark]'));
       await page.waitForFunction(() => document.querySelector('iframe')?.contentDocument?.documentElement.dataset.mode === 'dark');
+      const corners = sheet.locator('#tps-radius');
+      const input = await corners.elementHandle();
+      await corners.fill('0');
+      await page.waitForFunction(() => document.querySelector('iframe')?.contentDocument?.documentElement.style.getPropertyValue('--pm-radius') === '0px');
+      expect(await input.evaluate((el) => el.isConnected)).toBe(true);
+      expect(await page.locator('#tp-radius').inputValue()).toBe('0');
       expect(errors).toEqual([]);
     } finally { await close(); }
   });

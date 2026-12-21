@@ -3,6 +3,11 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## Unreleased
+
+### Fixed
+- The Corners and Density sliders in component and template previews now follow a continuous drag and keep keyboard focus in the Appearance popover and phone preview sheet. The change count stays in place without shifting the slider under the pointer. <!-- docs: none, restores the existing preview controls -->
+
 ## 0.14.2 (2026-12-21)
 
 ### Fixed
