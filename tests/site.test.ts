@@ -1328,6 +1328,35 @@ describe('site', () => {
     });
   }
 
+  test('generator: a first tap during loading keeps the saved theme in history exactly once', async () => {
+    const gate = Promise.withResolvers<void>();
+    const seed = '#029899';
+    const { page, errors, close } = await open('/generator', {
+      started: false,
+      phone: true,
+      before: async (p) => {
+        await p.addInitScript((seed) => localStorage.setItem('pm-gen-config', JSON.stringify({ seed })), seed);
+        await p.route(/\/routes\/generator\/[^/]+\.js$/, async (route) => {
+          await gate.promise;
+          await route.continue();
+        });
+      },
+    });
+    try {
+      await hydrated(page);
+      expect(await page.locator('link[rel="modulepreload"][href*="/routes/generator/"]').count()).toBe(0);
+      expect(await page.locator('.gen-head h1').textContent()).toBe('Theme generator');
+      await tap(page.getByRole('button', { name: 'Randomize', exact: true }));
+      expect(await page.evaluate(() => localStorage.getItem('pm-gen-history'))).toBeNull();
+      gate.resolve();
+      await page.waitForFunction(() => localStorage.getItem('pm-gen-history'));
+      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pm-gen-history') ?? '[]'))).toEqual([
+        expect.objectContaining({ config: expect.objectContaining({ seed }) }),
+      ]);
+      expect(errors).toEqual([]);
+    } finally { gate.resolve(); await close(); }
+  });
+
   test('generator: the preview follows its page heading and ships only the component choices', async () => {
     const { page, errors, close } = await open('/generator', true);
     try {
