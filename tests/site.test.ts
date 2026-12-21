@@ -109,8 +109,7 @@ const settingsBox = (p: Page) => p.locator('#site-settings dialog[open]').evalua
   const box = dialog.getBoundingClientRect();
   return { open: dialog.open, x: box.x, y: box.y, width: box.width, height: box.height, backdrop: getComputedStyle(dialog).backdropFilter };
 });
-const accentBg = (p: Page) => p.evaluate(() =>
-  getComputedStyle(document.querySelector('.pane pm-button')!.shadowRoot!.querySelector('.pm-button')!).backgroundColor);
+const accentBg = (p: Page) => p.locator('.pane pm-button .pm-button').first().evaluate((el) => getComputedStyle(el).backgroundColor);
 
 describe('site', () => {
   test('component page: playground changes markup and code', async () => {
@@ -1577,8 +1576,11 @@ describe('theme generator', () => {
   test('seed change restyles the preview; share URL round-trips; export equals CLI/MCP output', async () => {
     const { page, errors, close } = await open('/generator');
     try {
+      // The shell can finish before the editor. Both palettes belong to the editor.
+      const buttons = page.locator('.pal button[aria-label^="accent-9 "]');
+      await buttons.nth(1).waitFor({ state: 'attached' });
       const before = await accentBg(page);
-      const swatches = () => page.locator('.pal button[aria-label^="accent-9 "]').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
+      const swatches = () => buttons.evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
       const colors = await swatches();
       expect(colors).toHaveLength(2);
       const address = await page.evaluate(() => location.href);
@@ -1597,8 +1599,9 @@ describe('theme generator', () => {
       expect(url).not.toBe(address);
       expect(url).toContain('#t=1.');
       const fresh = await open(url.replace(base, ''));
-      expect(await seedField(fresh.page).inputValue()).toBe('#0ea5e9');
-      await fresh.close();
+      try {
+        await eventually(async () => expect(await seedField(fresh.page).inputValue()).toBe('#0ea5e9'));
+      } finally { await fresh.close(); }
 
       await page.locator('pm-button[commandfor="export-dlg"]').click();
       // The code block holds the text without its final line break (and has it once the dialog has drawn it).
@@ -1735,14 +1738,13 @@ describe('theme generator', () => {
   test('image extraction sets the seed; auto-fix repairs a bad pin', async () => {
     const { page, errors, close } = await open('/generator');
     try {
-      await page.evaluate(async () => {
-        const c = document.createElement('canvas'); c.width = 60; c.height = 60;
-        const x = c.getContext('2d')!; x.fillStyle = '#e11d48'; x.fillRect(0, 0, 60, 45); x.fillStyle = '#facc15'; x.fillRect(0, 45, 60, 15);
-        const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b!), 'image/png'));
-        const dt = new DataTransfer(); dt.items.add(new File([blob], 'logo.png', { type: 'image/png' }));
-        // Prismora's file upload: its picker is in its shadow root.
-        const input = document.querySelector('#gen-settings pm-file-upload')!.shadowRoot!.querySelector<HTMLInputElement>('input[type=file]')!;
-        input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true }));
+      const logo = new PNG({ width: 60, height: 60 });
+      const split = 45 * logo.width * 4;
+      logo.data.fill(Buffer.from([0xe1, 0x1d, 0x48, 0xff]), 0, split);
+      logo.data.fill(Buffer.from([0xfa, 0xcc, 0x15, 0xff]), split);
+      // The picker arrives when the editor mounts and the upload element upgrades.
+      await page.locator('#gen-settings pm-file-upload input[type=file]').setInputFiles({
+        name: 'logo.png', mimeType: 'image/png', buffer: PNG.sync.write(logo),
       });
       await eventually(async () => expect((await seedField(page).inputValue()).toLowerCase()).toBe('#e11d48'));
       // A notification should load the toast helper without registering the rest of the catalog.
