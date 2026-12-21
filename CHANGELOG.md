@@ -3,9 +3,10 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
-## Unreleased
+## 0.14.1 (2026-12-21)
 
 ### Fixed
+- On narrow phones the theme generator keeps Export within reach when History gains a count. The controls wrap when the available space runs out.
 - On the theme generator page, the lower component examples load as they approach the screen or when focus enters the preview. The site and the Fyrqo example use Fyrqo 0.20.1.
 
 ## 0.14.0 (2026-12-19)

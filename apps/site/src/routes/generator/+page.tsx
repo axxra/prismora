@@ -392,14 +392,13 @@ export default function GeneratorPage(props: { data: ReturnType<typeof loader> }
 {(past.value.length) ? (<><footer><button class="pm-button" type="button" data-variant="ghost" data-tone="neutral" data-size="sm" onClick={() => (past.value = [])}>Clear history</button></footer></>) : null}</pm-popover>{' '}
 <pm-button class="wide-only" variant="soft" tone="neutral" ref={attach(press(copyLink))}>Copy link</pm-button>{' '}
 <pm-button class="wide-only" variant="soft" tone="neutral" ref={attach(press(copyPrompt))}>Copy AI prompt</pm-button>
-{/* A phone: both copies behind one Share button, so the actions fit one row. */}
+{/* On phones both copy actions share one menu. */}
 <pm-button class="narrow-only" variant="soft" tone="neutral" icon icon-start="share-2" popovertarget="share-menu" label="Share: copy the link or an AI prompt"></pm-button>{' '}
 <pm-menu id="share-menu" label="Share"><button type="button" role="menuitem" onClick={copyLink}><Raw html={icon(linkIcon)} />{' '}Copy link</button>{' '}
 <button type="button" role="menuitem" onClick={copyPrompt}><Raw html={icon(sparkles)} />{' '}Copy AI prompt</button></pm-menu>
 {/* A phone: the preview's colour mode is this one button (the preview row keeps only its two choices). */}
 <pm-theme-switch class="narrow-only" variant="toggle" label="Preview colour mode" ref={attach(drivePreviewMode)}></pm-theme-switch>{' '}
-<span class="pm-spacer narrow-only"></span>{' '}
-<pm-button commandfor="export-dlg" command="--open">Export</pm-button></div></header>
+<pm-button class="gen-export" commandfor="export-dlg" command="--open">Export</pm-button></div></header>
 <div class="gen-body">{/* ======================= CONTROLS ======================= */}
 {/* Phones: the preview comes first and the settings open as a bottom sheet from this button. */}
 <pm-fab class="gen-open" label="Customise theme" extended ref={attach(press(() => { prepareControls(); openSheet('gen-controls'); }))} innerHTML={icon(palette).replace('<svg', '<svg slot="icon"')} />

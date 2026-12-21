@@ -6,20 +6,18 @@
   :is(:scope, :scope *):is(.gen-head) { display: flex; flex-wrap: wrap; gap: var(--pm-space-4); align-items: end; }
   :is(:scope, :scope *):is(.gen-head h1) { font-size: var(--pm-font-size-3xl); letter-spacing: -0.02em; }
   :is(:scope, :scope *):is(.narrow-only) { display: none; }
-  /* A phone: one row of actions (History and Share as icons) above the preview. */
+  /* Let the cluster wrap when the current theme's touch targets need another row. */
   @media (width < 40rem) {
-    /* Randomize takes the room left and shortens its label; History and Share are icons; Export keeps its size.
-       A grid, so a count on History or a theme with bigger buttons cannot push the row past the screen. */
-    /* Six controls and Export in one row: a narrower gap leaves room for a count on History and for a theme's own
-       fonts and control heights (WebKit drew it 2 px past a 390 px screen at the 8 px gap). */
-    :is(:scope, :scope *):is(.gen-head > .pm-cluster) { inline-size: 100%; flex-wrap: nowrap; --pm-gap: var(--pm-space-1-5); }
-    /* Seven finger-sized targets do not fit the narrowest phones in one row: Export goes onto the next. */
-    @media (width < 22rem) { :is(:scope, :scope *):is(.gen-head > .pm-cluster) { flex-wrap: wrap; } }
+    :is(:scope, :scope *):is(.gen-head > .pm-cluster) { inline-size: 100%; --pm-gap: var(--pm-space-1-5); }
+    :is(:scope, :scope *):is(.gen-export) { margin-inline-start: auto; }
     :is(:scope, :scope *):is(.wide-only) { display: none; }
     :is(:scope, :scope *):is(.narrow-only) { display: inline-flex; }
     /* Randomize and History keep their names (aria-label) without the word: icon buttons. */
     :is(:scope, :scope *):is(.hist-btn .wide-label), :is(:scope, :scope *):is(.rand-main .wide-label) { display: none; }
-    :is(:scope, :scope *):is(.rand-main)::part(base) { padding-inline: 0; inline-size: var(--pm-control-height-md); }
+    :is(:scope, :scope *):is(.rand-main, .hist-btn) { inline-size: var(--pm-control-height-md); }
+    /* Anchor the slotted count to its host so it stays in place across shadow boundaries. */
+    :is(:scope, :scope *):is(.hist-btn) { position: relative; }
+    :is(:scope, :scope *):is(.hist-btn .pm-badge) { position: absolute; inset-block-start: calc(-1 * var(--pm-space-1-5)); inset-inline-end: calc(-1 * var(--pm-space-0-5)); pointer-events: none; }
     /* The preview row: only its two choices (screen and vision), side by side. */
     :is(:scope, :scope *):is(.gen-toolbar) { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
     :is(:scope, :scope *):is(.gen-toolbar > .pm-spacer) { display: none; }

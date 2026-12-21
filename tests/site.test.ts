@@ -1311,6 +1311,38 @@ describe('site', () => {
     } finally { await close(); }
   });
 
+  test('phone: generator actions fit with a full history and Export stays reachable', async () => {
+    const { page, errors, close } = await open('/generator', {
+      phone: true,
+      before: (p) => p.addInitScript(() => {
+        const history = Array.from({ length: 10 }, (_, i) => ({ at: Date.now() - i * 60_000, config: { seed: `#22445${i}` } }));
+        localStorage.setItem('pm-gen-history', JSON.stringify(history));
+      }),
+    });
+    try {
+      const actions = page.locator('.gen-head > .pm-cluster');
+      await actions.locator('.hist-btn .pm-badge').waitFor();
+      expect(await actions.locator('.hist-btn .pm-badge').textContent()).toBe('10');
+      for (const width of [360, 352, 375, 390, 320]) {
+        await page.setViewportSize({ width, height: 800 });
+        const overflow = await actions.evaluate((row) => {
+          const root = document.documentElement;
+          const bounds = row.getBoundingClientRect();
+          const outside = [...row.querySelectorAll('button, pm-button, pm-button-group, pm-theme-switch, .pm-badge')]
+            .filter((el) => {
+              const r = el.getBoundingClientRect();
+              return r.width && (r.left < bounds.left - 0.5 || r.right > bounds.right + 0.5);
+            }).map((el) => el.localName);
+          return { page: root.scrollWidth - root.clientWidth, outside };
+        });
+        expect(overflow, `actions at ${width}px`).toEqual({ page: 0, outside: [] });
+      }
+      await tap(page.getByRole('button', { name: 'Export', exact: true }));
+      await page.locator('#export-dlg .exp pre').waitFor({ state: 'visible' });
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
   test('phone: the generator never gets wider than the screen, whatever theme Randomize makes', async () => {
     const { page, errors, close } = await open('/generator', true);
     try {
