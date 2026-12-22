@@ -2,45 +2,42 @@
 @layer pm.components {
   /* ---------- Slider: <input type="range" class="pm-slider"> ---------- */
   :where(.pm-slider) {
-    --_track: 6px;
-    --_thumb: 1.1rem;
-    --_fill: var(--pm-value, 50%);
-    &[data-size="xs"], &[data-size="sm"] { --_track: 4px; --_thumb: 0.9rem; }
-    &[data-size="lg"], &[data-size="xl"] { --_track: 8px; --_thumb: 1.4rem; }
     /* At least the surface's least track height, so the groove reads on neumorphic. */
-    --_tr: max(var(--_track), var(--pm-sf-track-min));
+    --_tr: max(6px, var(--pm-sf-track-min));
+    --_s: 1.1rem;
+    &[data-size="xs"], &[data-size="sm"] { --_tr: max(4px, var(--pm-sf-track-min)); --_s: 0.9rem; }
+    &[data-size="lg"], &[data-size="xl"] { --_tr: max(8px, var(--pm-sf-track-min)); --_s: 1.4rem; }
     appearance: none;
     inline-size: 100%;
-    block-size: max(var(--_thumb), var(--pm-touch-min-sm, 0px));
+    block-size: max(var(--_s), var(--pm-touch-min-sm, 0px));
     margin: 0;
     background: transparent;
     cursor: pointer;
-    accent-color: var(--pm-tone-solid);
+    accent-color: var(--pm-tone-mark, var(--pm-tone-text));
 
+    &:dir(rtl) { --_fill-direction: to left; }
     &::-webkit-slider-runnable-track {
       block-size: var(--_tr);
-      background: linear-gradient(to right, var(--pm-tone-solid) var(--_fill), var(--pm-sf-active) var(--_fill));
+      background: linear-gradient(var(--_fill-direction, to right), var(--pm-tone-mark, var(--pm-tone-text)) var(--pm-value, 50%), var(--pm-sf-active) var(--pm-value, 50%));
     }
     &::-moz-range-track {
       block-size: var(--_tr);
       background: var(--pm-sf-active);
     }
-    &::-moz-range-progress { block-size: var(--_tr); background: var(--pm-tone-solid); }
+    &::-moz-range-progress { block-size: var(--_tr); background: var(--pm-tone-mark, var(--pm-tone-text)); }
     &::-webkit-slider-thumb {
       appearance: none;
-      inline-size: var(--_thumb);
-      block-size: var(--_thumb);
-      margin-block-start: calc((var(--_tr) - var(--_thumb)) / 2);
-      border: var(--pm-border-width-strong) solid var(--pm-tone-solid);
+      inline-size: var(--_s);
+      block-size: var(--_s);
+      margin-block-start: calc((var(--_tr) - var(--_s)) / 2);
+      border: var(--pm-border-width-strong) solid var(--pm-tone-mark, var(--pm-tone-text));
       background: var(--pm-sf-raise-bg);
-      @media (prefers-reduced-motion: no-preference) {
-        transition: scale var(--pm-duration-move) var(--pm-ease-spring);
-      }
+      @media not (prefers-reduced-motion) { transition: var(--pm-transition-press); }
     }
     &::-moz-range-thumb {
-      inline-size: var(--_thumb);
-      block-size: var(--_thumb);
-      border: var(--pm-border-width-strong) solid var(--pm-tone-solid);
+      inline-size: var(--_s);
+      block-size: var(--_s);
+      border: var(--pm-border-width-strong) solid var(--pm-tone-mark, var(--pm-tone-text));
       background: var(--pm-sf-raise-bg);
     }
     &:active::-webkit-slider-thumb { scale: 1.15; }

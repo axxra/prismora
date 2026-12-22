@@ -36,7 +36,8 @@ export class PmStat extends PmElement {
   declare align?: 'start' | 'center' | undefined;
 
   override render() {
-    const trend = this.trend ?? (this.delta?.trim().startsWith('-') || this.delta?.trim().startsWith('−') ? 'down' : this.delta ? 'up' : 'neutral');
+    const delta = this.delta?.trim();
+    const trend = this.trend ?? (!delta || /^[+−-]?0+(?:[.,]0+)?\s*%?$/.test(delta) ? 'neutral' : /^[-−]/.test(delta) ? 'down' : 'up');
     const words = { up: 'increase of', down: 'decrease of', neutral: 'no change of' } as const;
     // A number keeps its own order on a right-to-left page: "+12.5%" was drawn as "12.5%+", "$48.2k" as "48.2k$".
     return html`<div class="pm-stat" part="base" data-size=${this.size ?? nothing} data-align=${this.align ?? nothing}>

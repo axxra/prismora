@@ -2,7 +2,7 @@ import toneCss from '../styles/tone';
 import { defaultMessage } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { PmElement, nextId, defineElement } from '../base';
+import { PmElement, defineElement } from '../base';
 import { restoreModal } from '../top-layer';
 import { Presence, type TransitionEvents, type TransitionName } from '../transition';
 import { transitionSheet } from '../transition-sheet';
@@ -109,8 +109,8 @@ export class PmDialog extends PmElement<PmDialogEvents> {
   protected get edge(): string | undefined { return undefined; }
   /** The class of the native `<dialog>`, which picks its stylesheet rules. */
   protected get cls() { return 'pm-dialog'; }
-  #titleId = nextId('dlg-title');
-  #descId = nextId('dlg-desc');
+  #titleId = 'dlg-title';
+  #descId = 'dlg-desc';
 
   constructor() {
     super();
@@ -230,7 +230,8 @@ export class PmDialog extends PmElement<PmDialogEvents> {
   #onPointer = (() => {
     let downOutside = false;
     const outside = (e: PointerEvent) => {
-      const r = this.dialog!.getBoundingClientRect();
+      if (!this.dialog || e.target !== this.dialog) return false;
+      const r = this.dialog.getBoundingClientRect();
       return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
     };
     return {

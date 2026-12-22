@@ -32,7 +32,7 @@ export const UNSEEN: [reason: string, attributes: string][] = [
      toaster.position toaster.max toaster.keep-position tour.steps tour.label share-button.share-title share-button.text share-button.url command-item.keywords
      cookie-consent.customize-label pull-refresh.label nav-filter.count-label`],
   ['The value an element stands for (what is submitted, copied, or reported in an event), not something it draws.',
-    'button.value checkbox.value switch.value copy-button.value command-item.value segment.value toggle.value tag.value tree-item.value list-item.value'],
+    'button.value checkbox.value switch.value copy-button.value command-item.value segment.value tag.value tree-item.value list-item.value'],
   ['Which version of a snippet a code block shows, and the key it shares that choice under: the demo\'s first block holds one version (its second holds several and shows the switch), and a key shows on the other blocks of the page and on the next visit.',
     'code-block.variant code-block.sync'],
   ['Which countries the list offers: it shows in the list, which opens on a click.',

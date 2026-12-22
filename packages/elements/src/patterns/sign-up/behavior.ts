@@ -6,6 +6,7 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * Replace `register` (in data.ts) with a request to your server.
  */
+import { isEmailAddress } from '../../utils/validate';
 import type { PmResult } from '../../components/result';
 import type { PmInput } from '../../components/input';
 import type { PmButton } from '../../components/button';
@@ -35,7 +36,7 @@ export function setup(root: HTMLElement, _data: SignUpData): () => void {
     ref<PmAlert>('taken').hidden = true;
     const address = email.value.trim();
     name.error = name.value.trim() ? '' : 'Enter your name.';
-    email.error = !address ? 'Enter your work email.' : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) ? '' : 'Enter a full email address, like you@company.com.';
+    email.error = !address ? 'Enter your work email.' : isEmailAddress(address) ? '' : 'Enter a full email address, like you@company.com.';
     password.error = password.value.length >= 12 ? '' : `Use at least 12 characters (${password.value.length} so far).`;
     terms.error = terms.checked ? '' : 'Agree to the terms to continue.';
     const wrong = [name, email, password, terms].find((field) => field.error);

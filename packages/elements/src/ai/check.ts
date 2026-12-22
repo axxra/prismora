@@ -1,3 +1,5 @@
+import { safeUrl } from '../safe-url';
+export { safeUrl };
 /**
  * Cleans what a model wrote before anything is drawn: only catalogue components, only their props, each value of
  * the declared kind, links and images of a safe kind. What does not fit is left out and reported, never drawn.
@@ -25,23 +27,6 @@ export interface UiCheck { nodes: UiNode[]; problems: string[] }
 const open = new WeakSet<object>();
 export const markOpen = (value: object): void => { open.add(value); };
 export const isOpen = (value: unknown): boolean => typeof value === 'object' && value !== null && open.has(value);
-
-/**
- * A link or image address that is safe to put in the page, or undefined.
- * Links: https, http, mailto, tel, and addresses of this site. Images: https, http and inline PNG, JPEG, GIF or WebP.
- * Never `javascript:`, `data:` documents or anything else with a scheme.
- */
-export function safeUrl(value: unknown, kind: 'link' | 'image' = 'link'): string | undefined {
-  if (typeof value !== 'string') return undefined;
-  // Browsers drop tabs, line breaks and other control characters from an address before reading its scheme; so does this check.
-  const url = value.replace(/[\u0000-\u001f\u007f-\u009f]+/g, '').trim();
-  if (!url) return undefined;
-  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(url)?.[1]?.toLowerCase();
-  if (!scheme) return /^[\\/]{2}/.test(url) ? undefined : url;
-  if (scheme === 'https' || scheme === 'http') return url;
-  if (kind === 'link') return scheme === 'mailto' || scheme === 'tel' ? url : undefined;
-  return /^data:image\/(png|jpeg|gif|webp);base64,[a-z0-9+/=]+$/i.test(url) ? url : undefined;
-}
 
 const describe = (kind: UiKind): string => (typeof kind === 'string' ? kind : Array.isArray(kind) ? `one of ${kind.join(', ')}` : 'a list');
 
@@ -123,6 +108,10 @@ export function checkUi(value: unknown, limits: UiLimits = {}): UiCheck {
       const field: UiField | undefined = Object.hasOwn(fields, key) ? fields[key] : undefined;
       if (!field) { problems.push(`${at}.${key}: not a prop of this component`); continue; }
       const value = coerce(source[key], field.kind, `${at}.${key}`);
+      if (typeof value === 'number' && field.bounds && (value < field.bounds[0] || value > field.bounds[1])) {
+        problems.push(`${at}.${key}: expected ${field.bounds.join(' to ')}`);
+        continue;
+      }
       if (key === 'action' && actions && (typeof value !== 'string' || !actions.has(value))) {
         problems.push(`${at}.action: undeclared action`);
         continue;
@@ -149,6 +138,10 @@ export function checkUi(value: unknown, limits: UiLimits = {}): UiCheck {
     if (inForm && type === 'form') { problems.push(`${at}: forms cannot be nested`); return undefined; }
     if (spec.within && parent !== spec.within) { problems.push(`${at}: ${String(type)} belongs inside ${spec.within}`); return undefined; }
     if (depth > maxDepth) { problems.push(`${at}: nested too deep`); return undefined; }
+    if (type === 'input' && source['kind'] === 'password') {
+      problems.push(`${at}: password fields are not allowed`);
+      return undefined;
+    }
     const partial = isOpen(source);
     // Still arriving: containers and running text show what there is; a chart or a table waits until it is whole.
     if (partial && !spec.stream) return undefined;

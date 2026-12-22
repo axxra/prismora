@@ -118,7 +118,7 @@ export default function IconsPage(props: { data: PageData }) {
       { id: 'svg', label: 'SVG', text: (n: string) => (isBrand(n) ? brandSvg.value : icon(ICONS[n]!, { size: 24 })) },
     ];
   const searchField = (label: boolean, id = 'icon-q') => (<><div class="pm-field find s-icons-page"><label class={label ? undefined : 'pm-visually-hidden'} for={id}>Search{' '}{(ICON_NAMES.length + props.data.brandCount).toLocaleString('en')}{' '}icons</label>{' '}
-<input class="pm-input" id={id} type="search" value={query.value} onInput={(e: Event) => (query.value = (e.currentTarget as HTMLInputElement).value)} placeholder={label ? 'e.g. delete, money, calendar, github' : 'Search icons'} /></div></>)
+<input class="pm-input" id={id} type="search" value={query.value} onInput={(e) => (query.value = e.currentTarget.value)} placeholder={label ? 'e.g. delete, money, calendar, github' : 'Search icons'} /></div></>)
   const sliders = () => (<>{/* Prismora's sliders: their fill follows the value. */}
 <pm-slider class="s-icons-page" label="Size" min="16" max="40" step="2" value={size.value} show-value unit="px" onPm-input={(e: CustomEvent<{ value: string | number }>) => (size.value = Number(e.detail.value))}></pm-slider>{' '}
 <pm-slider class="s-icons-page" label="Stroke" min="1" max="3" step="0.25" value={stroke.value} show-value onPm-input={(e: CustomEvent<{ value: string | number }>) => (stroke.value = Number(e.detail.value))}></pm-slider></>)

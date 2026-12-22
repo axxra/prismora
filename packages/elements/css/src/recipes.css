@@ -112,7 +112,7 @@
     :where(.pm-marquee-view) :where(.pm-marquee-toggle), :where(.pm-collapsible) :where(.pm-collapsible-trigger),
     :where(.pm-consent) :where(.pm-consent-item), :where(.pm-kanban) :where(.pm-kanban-add),
     :where(.pm-site-nav) :where(a), :where(.pm-toc) :where(a), .pm-shell-command, .pm-skip-link, .pm-wizard-title,
-    .pm-notify-hit, .pm-toc-toggle, :where(.pm-tablist [role="tab"], .pm-tab)) { border-radius: var(--pm-radius-control); }
+    .pm-notify-hit, .pm-input-action, .pm-toc-toggle, :where(.pm-tablist [role="tab"], .pm-tab)) { border-radius: var(--pm-radius-control); }
   @supports (appearance: base-select) { :where(:where(.pm-select) option) { border-radius: var(--pm-radius-control); } }
   :where(.pm-search-trigger, .pm-switch, :where(.pm-empty-state[data-bordered]), .pm-tree-check, .pm-dropzone,
     .pm-dt-input, .pm-dt-btn, .pm-signature, .pm-editor-box, .pm-be, .pm-composer,
@@ -190,7 +190,7 @@
   :where(:where(.pm-tablist [role="tab"], .pm-tab),
     :where(.pm-accordion-item) > summary, :where(.pm-toc-toggle) > :where(svg), .pm-scroll-arrow) { transition: var(--pm-transition-state); }
   :where(.pm-button, .pm-search-trigger, :where(.pm-card[data-interactive], a.pm-card, .pm-card:has(.pm-card-link)),
-    .pm-switch, :where(button.pm-tag), .pm-segment, :where(.pm-code) :where(.pm-code-btn),
+    .pm-switch, .pm-input-action, :where(button.pm-tag), .pm-segment, :where(.pm-code) :where(.pm-code-btn),
     :is(:where(.pm-code) :where(.pm-code-switch)) > :where(button)) { transition: var(--pm-transition-state),
     var(--pm-transition-press); }
 
@@ -212,8 +212,8 @@
     :where(.pm-be-doc) :where(aside), :where(.pm-be-doc) :where(pre),
     :is(:where(.pm-be-doc) :where(figure)) :where(img), :is(:where(.pm-be-doc) :where(figure)) :where(iframe),
     .pm-be-bubble, .pm-be-ask, .pm-details, :where(.pm-check-label[data-card]), .pm-form-summary, .pm-bulk-bar,
-    .pm-consent, :where(.pm-kanban) :where(.pm-kanban-column), :where(.pm-kanban) :where(.pm-kanban-drop),
-    .pm-kanban-card, .pm-hero-media, .pm-art, .pm-cta, .pm-crop-frame, .pm-tour-ring, .pm-feature-icon) { border-radius: var(--pm-radius-surface); }
+    .pm-consent, :where(.pm-kanban) :where(.pm-kanban-column), .pm-hero-media, .pm-art, .pm-cta, .pm-crop-frame, .pm-tour-ring, .pm-feature-icon) { border-radius: var(--pm-radius-surface); }
+  :where(:where(.pm-kanban) :where(.pm-kanban-drop), .pm-kanban-card) { border-radius: max(0px, var(--pm-radius-surface) - var(--pm-space-2)); }
   @supports (appearance: base-select) { :where(.pm-select)::picker(select) { border-radius: var(--pm-radius-surface); } }
   :where(.pm-alert, .pm-table-wrap, .pm-accordion, .pm-menubar, .pm-file, .pm-splitter, .pm-banner, .pm-vlist,
     :where(.pm-transfer) :where(.pm-transfer-pane), .pm-scheduler, .pm-details, :where(.pm-check-label[data-card]),
@@ -260,7 +260,7 @@
     :where(.pm-marquee-view) :where(.pm-marquee-toggle), :where(.pm-collapsible) :where(.pm-collapsible-trigger),
     :where(.pm-phone) :where(.pm-phone-country), :where(.pm-phone) :where(.pm-phone-select),
     :where(.pm-consent) :where(.pm-consent-item label), :where(.pm-kanban) :where(.pm-kanban-add), .pm-notify-hit,
-    .pm-zoom-btn, .pm-toc-toggle, .pm-scroll-arrow) { cursor: pointer; }
+    .pm-zoom-btn, .pm-input-action, .pm-toc-toggle, .pm-scroll-arrow) { cursor: pointer; }
   @supports (appearance: base-select) { :where(:where(.pm-select) option) { cursor: pointer; } }
   :where(:where(.pm-splitter[data-orientation="vertical"] > .pm-splitter-bar)) { cursor: row-resize; }
   :where(.pm-combobox, :is(:where(.pm-be-doc) :where(figure)) :where(figcaption)) { cursor: text; }

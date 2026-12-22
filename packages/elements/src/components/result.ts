@@ -3,7 +3,7 @@ import { css, html, nothing, svg, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import statusCss from '../styles/status';
 import { namedIcon } from '../named-icon';
-import { showFilled } from '../slot';
+import { showFilled, slotHidden } from '../slot';
 
 const ICONS = {
   success: svg`<path d="M20 6 9 17l-5-5" />`,
@@ -57,8 +57,8 @@ export class PmResult extends PmElement {
       ${this.code ? html`<span class="pm-result-code">${this.code}</span>` : nothing}
       ${this.heading ? html`<div class="pm-result-title" role="heading" aria-level=${level}>${this.heading}</div>` : nothing}
       ${this.description ? html`<p class="pm-result-text">${this.description}</p>` : nothing}
-      <div class="pm-result-actions" part="actions" hidden><slot @slotchange=${showFilled}></slot></div>
-      <div class="pm-result-extra" part="extra" hidden><slot name="extra" @slotchange=${showFilled}></slot></div>
+      <div class="pm-result-actions" part="actions" .hidden=${slotHidden(this)}><slot @slotchange=${showFilled}></slot></div>
+      <div class="pm-result-extra" part="extra" .hidden=${slotHidden(this, 'extra')}><slot name="extra" @slotchange=${showFilled}></slot></div>
     </div>`;
   }
 }

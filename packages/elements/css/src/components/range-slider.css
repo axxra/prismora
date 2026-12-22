@@ -4,30 +4,29 @@
   :where(.pm-range-label) { font-weight: var(--pm-font-weight-medium); }
   :where(.pm-range-value) { color: var(--pm-color-fg-muted); font-variant-numeric: tabular-nums; }
   :where(.pm-range) {
-    --_track: 6px;
+    --_h: 6px;
     --_thumb: 1.25rem;
     position: relative;
     display: grid;
     align-items: center;
-    --_box: 1.5rem;
+    --_box: 1.5rem; /* 24px: the WCAG 2.5.8 minimum target, even at the small size */
     block-size: max(var(--_box), var(--pm-touch-min-sm, 0px));
     &[data-disabled] { opacity: 0.55; }
-    &[data-size="sm"] { --_track: 4px; --_thumb: 1rem; --_box: 1.5rem; /* 24px: the WCAG 2.5.8 minimum target, even at the small size */ }
-    &[data-size="lg"] { --_track: 8px; --_thumb: 1.5rem; --_box: 1.75rem; }
+    &[data-size="sm"] { --_h: 4px; --_thumb: 1rem; }
+    &[data-size="lg"] { --_h: 8px; --_thumb: 1.5rem; --_box: 1.75rem; }
   }
   :where(.pm-range-track) {
     position: absolute;
     inset-inline: calc(var(--_thumb) / 2);
-    block-size: max(var(--_track), var(--pm-sf-track-min));
+    block-size: max(var(--_h), var(--pm-sf-track-min));
     background: var(--pm-sf-active);
   }
   :where(.pm-range-fill) {
     position: absolute;
     inset-block: 0;
-    inset-inline-start: var(--_lo);
-    inline-size: calc(var(--_hi) - var(--_lo));
+    inset-inline: var(--_lo) calc(100% - var(--_hi));
     border-radius: inherit;
-    background: var(--pm-tone-solid);
+    background: var(--pm-tone-mark, var(--pm-tone-text));
   }
   :where(.pm-range-input) {
     position: absolute;
@@ -46,14 +45,14 @@
       inline-size: var(--_thumb);
       block-size: var(--_thumb);
       margin-block-start: calc((var(--_box) - var(--_thumb)) / 2);
-      border: var(--pm-border-width-strong) solid var(--pm-tone-solid);
+      border: var(--pm-border-width-strong) solid var(--pm-tone-mark, var(--pm-tone-text));
       background: var(--pm-sf-raise-bg);
     }
     &::-moz-range-thumb {
       pointer-events: auto;
       inline-size: calc(var(--_thumb) - 4px);
       block-size: calc(var(--_thumb) - 4px);
-      border: var(--pm-border-width-strong) solid var(--pm-tone-solid);
+      border: var(--pm-border-width-strong) solid var(--pm-tone-mark, var(--pm-tone-text));
       background: var(--pm-sf-raise-bg);
     }
     &:active::-webkit-slider-thumb { cursor: grabbing; }

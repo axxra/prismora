@@ -12,7 +12,12 @@
     /* One row that scrolls sideways when it runs out of room (a phone): a toolbar never wraps a separator onto a line of its own. */
     flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
     /* The edge with more to scroll to fades out (where scroll-driven animations run). */
-    @supports (animation-timeline: scroll()) { animation: pm-editor-fade linear both; animation-timeline: scroll(self inline); &:dir(rtl) { animation-direction: reverse; } }
+    @supports (animation-timeline: scroll()) {
+      animation: pm-editor-fade linear both;
+      /* Keep the timeline out of the animation shorthand when minifying. */
+      & { animation-timeline: scroll(self inline); }
+      &:dir(rtl) { animation-direction: reverse; }
+    }
     border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-groove); box-shadow: 0 1px 0 var(--pm-sf-groove-lit); background: var(--pm-sf-subtle);
     & > :where(button) {
       display: inline-grid; flex: none; place-items: center; min-inline-size: var(--pm-control-height-sm); padding: 0 var(--pm-space-1-5);

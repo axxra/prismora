@@ -727,12 +727,14 @@ const CHECKS: Record<string, Check> = {
     }
   },
   'pm-toggle-group.multiple': async (page) => {
+    await listen(page, 'pm-change');
     const group = (extra: string) => `<pm-toggle-group label="Style" ${extra}><pm-toggle value="bold">Bold</pm-toggle><pm-toggle value="italic">Italic</pm-toggle></pm-toggle-group>`;
     for (const [extra, value] of [['multiple', 'bold,italic'], ['', 'italic']] as const) {
       await mount(page, group(extra));
       await page.locator('#probe pm-toggle').nth(0).click();
       await page.locator('#probe pm-toggle').nth(1).click();
       expect(await prop<string>(page, '#probe pm-toggle-group', 'value')).toBe(value);
+      expect((await seen(page, 'pm-change')).at(-1)!.detail).toEqual({ value, values: value.split(',') });
     }
   },
   'pm-toggle-group.required': async (page) => {
@@ -1197,13 +1199,6 @@ const CHECKS: Record<string, Check> = {
     await page.locator('#probe pm-segment').nth(1).click();
     expect(await prop<string>(page, '#probe pm-segmented', 'value')).toBe('board');
     expect((await seen(page, 'pm-change')).at(-1)!.detail).toEqual({ value: 'board' });
-  },
-  'pm-toggle.value': async (page) => {
-    await listen(page, 'pm-change');
-    await mount(page, '<pm-toggle-group label="Style"><pm-toggle value="bold">B</pm-toggle><pm-toggle value="italic">I</pm-toggle></pm-toggle-group>');
-    await page.locator('#probe pm-toggle').nth(1).click();
-    expect(await prop<string>(page, '#probe pm-toggle-group', 'value')).toBe('italic');
-    expect((await seen(page, 'pm-change')).at(-1)!.detail).toEqual({ value: 'italic', values: ['italic'] });
   },
   'pm-tag.value': async (page) => {
     await listen(page, 'pm-remove', true);

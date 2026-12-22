@@ -1,3 +1,4 @@
+import { safeUrl } from '../safe-url';
 import { type MessageKey, msg as translate } from '../messages';
 import { watchLanguage } from '../watch-ancestors';
 import { svg } from '../block-editor/icons';
@@ -10,7 +11,6 @@ import { attributeProperties, type AttributeProps } from '../attribute-propertie
 
 const ALLOWED = new Set(['P', 'BR', 'STRONG', 'B', 'EM', 'I', 'U', 'S', 'H2', 'H3', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'CODE', 'PRE', 'A']);
 const DROP = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'TEMPLATE', 'NOSCRIPT', 'SVG', 'MATH', 'HEAD', 'TITLE', 'META', 'LINK']);
-const SAFE_URL = /^(https?:|mailto:|tel:|\/(?![/\\])|#)/i;
 
 /**
  * Reduce HTML to the editor's small set of formatting tags. Everything else is unwrapped (its text is kept),
@@ -31,7 +31,7 @@ export function sanitizeRichText(input: string): string {
       const copy = document.createElement(name.toLowerCase());
       if (name === 'A') {
         const href = (el.getAttribute('href') ?? '').trim();
-        if (!SAFE_URL.test(href)) { clean(el, out); continue; }
+        if (!safeUrl(href)) { clean(el, out); continue; }
         copy.setAttribute('href', href);
         if (/^https?:/i.test(href)) copy.setAttribute('rel', 'noopener noreferrer');
       }
@@ -98,7 +98,7 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
    */
   declare readonly $events: PmEditorEvents;
   static formAssociated = true;
-  static get observedAttributes() { return ['label', 'value', 'placeholder', 'hint', 'error', 'required', 'disabled', 'readonly', 'toolbar', 'maxlength']; }
+  static get observedAttributes() { return ['label', 'name', 'value', 'placeholder', 'hint', 'error', 'required', 'disabled', 'readonly', 'toolbar', 'maxlength']; }
   #internals = this.attachInternals?.();
   #id = nextId('ed');
   #area?: HTMLElement | undefined;
@@ -119,6 +119,7 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
   get value(): string { return this.#area && !this.#isEmpty() ? sanitizeRichText(this.#area.innerHTML) : this.#built ? '' : this.getAttribute('value') ?? ''; }
   set value(v: string) {
     if (!this.#area) { this.setAttribute('value', v ?? ''); return; }
+    if (this.value === v) return;
     this.#area.innerHTML = sanitizeRichText(v ?? '');
     this.#sync();
   }
@@ -192,7 +193,8 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
   disconnectedCallback() { this.#unwatch?.(); document.removeEventListener('selectionchange', this.#onSelection); }
   attributeChangedCallback(name: string, _old: string | null, value: string | null) {
     if (!this.#built) return;
-    if (name === 'value') { this.#area!.innerHTML = sanitizeRichText(value ?? ''); this.#sync(); return; }
+    if (name === 'value') { this.value = value ?? ''; return; }
+    if (name === 'name' || name === 'disabled') this.#sync();
     this.#render();
     this.#validate();
   }
@@ -345,11 +347,11 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
   }
   #closeLink() { this.#linkRow!.hidden = true; this.#restore(); }
   #applyLink(raw: string) {
-    const href = raw.trim() && !/^[a-z][a-z0-9+.-]*:|^[/#]/i.test(raw.trim()) ? `https://${raw.trim()}` : raw.trim();
+    const href = raw.trim() && /^[a-z\d-]+(?:\.[a-z\d-]+)*\.[a-z]{2,}(?::\d+)?(?:\/|$)/i.test(raw.trim()) && !/\.html?$/i.test(raw.trim()) ? `https://${raw.trim()}` : raw.trim();
     this.#linkRow!.hidden = true;
     this.#restore();
     try {
-      if (!href || !SAFE_URL.test(href)) document.execCommand('unlink');
+      if (!href || !safeUrl(href)) document.execCommand('unlink');
       else if (document.getSelection()?.isCollapsed && !this.#linkAtSelection()) document.execCommand('insertHTML', false, sanitizeRichText(`<a href="${href.replace(/"/g, '&quot;')}">${href.replace(/</g, '&lt;')}</a>`));
       else document.execCommand('createLink', false, href);
     } catch { /* not supported */ }

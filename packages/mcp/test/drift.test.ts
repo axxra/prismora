@@ -85,6 +85,8 @@ describe('continuous integration', () => {
     expect(suites('engines').filter((s) => !chrome.includes(s)), 'Edit the suite matrix of the "engines" job in .github/workflows/ci.yml: a suite there must also be in the "browser" job.').toEqual([]);
   });
 
+  const elsewhere = (line: string) => Object.keys(NOT_HERE).some((start) => line.startsWith(start));
+
   test('`bun run check` runs what the CI check job runs', () => {
     const scripts = (JSON.parse(read('package.json')) as { scripts: Record<string, string> }).scripts;
     // The check script with each `bun run <name>` followed by what that script runs, to any depth. A script that
@@ -94,8 +96,8 @@ describe('continuous integration', () => {
       return name && scripts[name] ? [c, scripts[name]!, ...expand(scripts[name]!)] : [c];
     }));
     const local = expand(scripts.check!);
-    // git fetch: a pull request's own check, against its base. echo "version=: it hands the installed playwright-core to the engines job.
-    const steps = [...job('check').matchAll(/^\s+(?:- )?run: (.+)$/gm)].map((m) => m[1]!).filter((s) => !/^bun install|^git diff|^git fetch|^echo "version=/.test(s));
+    // The preflight handles installation and generated files. Pull requests also fetch their base.
+    const steps = runs(job('check')).filter((line) => !/^(bun install|git diff|git fetch)/.test(line) && !elsewhere(line));
     expect(steps.filter((s) => !local.includes(s)), 'Edit the "check" script in package.json: it must run every step of the "check" job in .github/workflows/ci.yml.').toEqual([]);
   });
 
@@ -113,11 +115,10 @@ describe('continuous integration', () => {
   test('`bun run preflight` runs every job, every step and every suite of ci.yml', () => {
     expect(sorted(jobs(ci)), 'Edit JOBS in tools/preflight.ts: one entry for every job of .github/workflows/ci.yml, with the flag that runs it here (and its steps in plan()).').toEqual(sorted(Object.keys(JOBS)));
     const none = { browser: false, engines: null, slow: 0, codeql: false, suites: [] };
-    const plans = { check: plan(none, ci), browser: plan({ ...none, browser: true }, ci), engines: plan({ ...none, engines: [] }, ci) };
+    const plans = { record: [], check: plan(none, ci), browser: plan({ ...none, browser: true }, ci), engines: plan({ ...none, engines: [] }, ci) };
     for (const [name, steps] of Object.entries(plans)) {
       // A step stands for a line of ci.yml by its command, or by the text it names where the two cannot be the same.
       const here = (line: string) => steps.some((s) => (s.ci ? line.includes(s.ci) : line === (s.cmd ?? []).join(' ')));
-      const elsewhere = (line: string) => Object.keys(NOT_HERE).some((start) => line.startsWith(start));
       expect(runs(job(name)).filter((line) => !here(line) && !elsewhere(line)), `Edit plan() in tools/preflight.ts: it must run these steps of the "${name}" job of .github/workflows/ci.yml (or name them in NOT_HERE there, with the reason).`).toEqual([]);
     }
     const every = Object.keys(JOBS).flatMap((name) => runs(job(name)));
@@ -138,12 +139,19 @@ describe('continuous integration', () => {
     // check job reads the installed version and the engines job takes its image by it.
     const hint = 'Edit .github/workflows/ci.yml: the "check" job has the output `playwright` (the installed playwright-core, read by its step with id "playwright"), and the "engines" job needs "check" and takes its image by that output.';
     expect(job('check'), hint).toContain('playwright: ${{ steps.playwright.outputs.version }}');
-    expect(/\n +id: playwright\n +run: echo "version=\$\(node -p "require\('playwright-core\/package\.json'\)\.version"\)" >> "\$GITHUB_OUTPUT"\n/.test(job('check')), hint).toBe(true);
+    const readsInstalledVersion = /\n +id: playwright\n +run: echo "version=\$\(node -p "require\('playwright-core\/package\.json'\)\.version"\)" >> "\$GITHUB_OUTPUT"\n/;
+    expect(readsInstalledVersion.test(job('check')), hint).toBe(true);
+    const ssr = '.github/workflows/ssr.yml';
+    expect(readsInstalledVersion.test(readFileSync(join(ROOT, ssr), 'utf8')), hint).toBe(true);
     expect(/^ {4}needs: check$/m.test(job('engines')), hint).toBe(true);
     const mentions = Bun.spawnSync(['git', 'grep', '-n', 'mcr\\.microsoft\\.com/playwright', '--', '.', ':!CHANGELOG.md', ':!packages/mcp/test/drift.test.ts'], { cwd: ROOT }).stdout.toString().trim().split('\n').filter(Boolean);
     expect(mentions.some((line) => line.startsWith('.github/workflows/ci.yml:')), hint).toBe(true);
-    expect(mentions.filter((line) => !line.includes('mcr.microsoft.com/playwright:v${{ needs.check.outputs.playwright }}-')),
-      "Playwright's image is named with a version of its own here. In a workflow, take the tag from the check job of ci.yml (`v${{ needs.check.outputs.playwright }}-noble`); in prose, leave the version out.").toEqual([]);
+    expect(mentions.some((line) => line.startsWith(ssr + ':')), hint).toBe(true);
+    // SSR runs all three engines in one job, so it reads the version in that job.
+    expect(mentions.filter((line) => !line.includes(line.startsWith(ssr + ':')
+      ? 'mcr.microsoft.com/playwright:v${{ steps.playwright.outputs.version }}-noble'
+      : 'mcr.microsoft.com/playwright:v${{ needs.check.outputs.playwright }}-noble')),
+      "Playwright's image tag must use the installed playwright-core version. Leave the tag out of prose.").toEqual([]);
   });
 
   test('one Bun version: "packageManager" in package.json, read by both workflows', () => {
@@ -466,7 +474,7 @@ describe('one helper for each job', () => {
   const filesWith = (pattern: string) => {
     const found = Bun.spawnSync(['git', 'grep', '--untracked', '-l', '-E', pattern, '--', 'packages', 'apps', 'tools', ':!*.test.ts', ':!**/test/**', ':!packages/elements/src/patterns/sources.ts'], { cwd: ROOT });
     // 1 is "nothing found"; anything else is a pattern git cannot read.
-    if (found.exitCode > 1) throw new Error(`git grep -E ${pattern}: ${found.stderr.toString()}`);
+    if (found.exitCode !== 0 && found.exitCode !== 1) throw new Error(`git grep -E ${pattern}: ${found.stderr.toString()}`);
     return found.stdout.toString().trim().split('\n').filter(Boolean).sort();
   };
 

@@ -96,6 +96,7 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
   #press?: { id: string; x: number; y: number; dx: number; dy: number; el: HTMLElement; timer?: ReturnType<typeof setTimeout>; touch: boolean } | undefined;
   #ghost?: HTMLElement | undefined;
   #before?: KanbanItem[] | undefined;
+  #preview?: KanbanItem[] | undefined;
   #skipClick = false;
 
   constructor() {
@@ -132,12 +133,14 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
   /** Ask, then apply. `from` is where the card was before the gesture began. */
   #commit(id: string, column: string, index: number, before: KanbanItem[]): boolean {
     const from = this.#where(id, before);
-    if (!from) return false;
+    if (!from || !this.columns.some(c => c.id === column)) return false;
     const items = this.#placed(id, column, index, before);
     const to = this.#where(id, items)!;
     if (from.column === to.column && from.index === to.index) { this.items = before; return false; }
     const detail: KanbanMove = { id, item: to.item, from: { column: from.column, index: from.index }, to: { column: to.column, index: to.index }, items };
-    if (!this.emit('pm-move', detail)) { this.items = before; return false; }
+    const current = this.items;
+    if (!this.emit('pm-move', detail)) { if (this.items === current) this.items = before; return false; }
+    if (this.items !== current) return true;
     // The other cards glide to their new places (none where motion is reduced).
     void flip(this.renderRoot.querySelectorAll('.pm-kanban-card'), () => { this.items = items; return this.updateComplete.then(() => undefined); });
     return true;
@@ -164,7 +167,7 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
 
   #lift(x: number, y: number) {
     const p = this.#press;
-    if (!p || this._drop) return;
+    if (!p || this._drop || !this.#where(p.id)) return;
     const r = p.el.getBoundingClientRect();
     const ghost = document.createElement('div');
     ghost.className = 'pm-kanban-ghost';
@@ -174,7 +177,6 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
     this.renderRoot.append(ghost);
     try { ghost.popover = 'manual'; ghost.showPopover(); } catch { /* no top layer: it stays a fixed box */ }
     this.#ghost = ghost;
-    this.#before = this.items;
     const at = this.#where(p.id)!;
     this._drop = { id: p.id, column: at.column, index: at.index, size: r.height };
     this.#follow(x, y);
@@ -219,12 +221,12 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
     this.#follow(e.clientX, e.clientY);
   };
   #up = () => {
-    const drop = this._drop; const before = this.#before;
+    const drop = this._drop;
     this.#end();
-    if (drop && before) {
+    if (drop) {
       this.#skipClick = true;
       setTimeout(() => { this.#skipClick = false; }, 0);
-      if (this.#commit(drop.id, drop.column, drop.index, before)) this._say = translate(this, '{label} moved to {column}.', { label: this.#where(drop.id)?.item.title ?? translate(this, 'Card'), column: this.#title(drop.column) });
+      if (this.#commit(drop.id, drop.column, drop.index, this.items)) this._say = translate(this, '{label} moved to {column}.', { label: this.#where(drop.id)?.item.title ?? translate(this, 'Card'), column: this.#title(drop.column) });
     }
   };
   #cancel = () => this.#end();
@@ -253,7 +255,7 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
     if (e.key === ' ') {
       e.preventDefault();
       if (grabbed) { this.#dropKey(); return; }
-      this.#before = this.items; this._grabbed = item.id;
+      this.#before = this.items; this.#preview = undefined; this._grabbed = item.id;
       const at = this.#where(item.id)!;
       this._say = translate(this, 'Picked up {label}. {column}, position {n} of {total}. Arrow keys move it, Space drops it, Escape cancels.', { label: item.title, column: this.#title(at.column), n: at.index + 1, total: this.#of(at.column).length });
       return;
@@ -261,7 +263,8 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
     if (!grabbed) return;
     if (e.key === 'Escape') {
       e.preventDefault(); e.stopPropagation();
-      this.items = this.#before ?? this.items; this.#before = undefined; this._grabbed = null;
+      if (this.items === this.#preview && this.#before) this.items = this.#before;
+      this.#before = undefined; this.#preview = undefined; this._grabbed = null;
       this._say = translate(this, '{label} put back.', { label: item.title });
       this.#refocus(item.id);
       return;
@@ -278,17 +281,23 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
       column = next.id; index = Math.min(at.index, this.#of(next.id).length);
     } else return;
     e.preventDefault();
-    this.items = this.#placed(item.id, column, index);
+    if (this.items !== this.#preview) this.#before = this.items;
+    this.items = this.#preview = this.#placed(item.id, column, index);
     const now = this.#where(item.id)!;
     this._say = translate(this, '{column}, position {n} of {total}.', { column: this.#title(now.column), n: now.index + 1, total: this.#of(now.column).length });
     this.#refocus(item.id);
   };
   #dropKey() {
-    const id = this._grabbed; const before = this.#before;
-    if (!id || !before) return;
-    const at = this.#where(id)!;
-    this._grabbed = null; this.#before = undefined;
-    const moved = this.#commit(id, at.column, at.index, before);
+    const id = this._grabbed;
+    if (!id) return;
+    const preview = this.#preview;
+    const before = this.items === preview ? this.#before : this.items;
+    this._grabbed = null; this.#before = undefined; this.#preview = undefined;
+    const at = this.#where(id, preview);
+    if (!before || !at || !this.#where(id, before)) return;
+    const next = this.#of(at.column, preview)[at.index + 1];
+    const index = next ? this.#of(at.column, before).filter(item => item.id !== id).findIndex(item => item.id === next.id) : -1;
+    const moved = this.#commit(id, at.column, index < 0 ? at.index : index, before);
     this._say = moved ? translate(this, '{label} dropped in {column}, position {n}.', { label: at.item.title, column: this.#title(at.column), n: at.index + 1 }) : translate(this, '{label} stays where it was.', { label: at.item.title });
     this.#refocus(id);
   }

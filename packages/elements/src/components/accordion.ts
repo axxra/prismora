@@ -25,7 +25,7 @@ export class PmAccordion extends PmElement {
     this.single = false;
     this.addEventListener('pm-toggle', (e) => {
       const src = e.target as PmAccordionItem;
-      if (!this.single || !src.open) return;
+      if (!this.single || !(src instanceof PmAccordionItem) || src.parentElement !== this || !src.open) return;
       for (const item of this.querySelectorAll<PmAccordionItem>(':scope > pm-accordion-item')) {
         if (item !== src) item.open = false;
       }
@@ -65,7 +65,7 @@ export class PmAccordionItem extends PmElement<PmAccordionItemEvents> {
   declare transition?: TransitionName | undefined;
   #drawnOpen: boolean | undefined;
   protected override firstUpdated() { this.#drawnOpen = this.open; }
-  get #chosen(): TransitionName | undefined { return this.transition ?? this.closest('pm-accordion')?.transition; }
+  get #chosen(): TransitionName | undefined { return this.transition ?? this.closest?.('pm-accordion')?.transition; }
   #presence = new Presence(this, {
     surface: () => this.renderRoot?.querySelector('details'),
     name: () => this.#chosen ?? 'expand',

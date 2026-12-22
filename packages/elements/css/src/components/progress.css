@@ -8,19 +8,19 @@
     block-size: max(var(--_h), var(--pm-sf-track-min));
     border: 0;
     background: var(--pm-sf-active);
-    color: var(--pm-tone-solid);
+    color: var(--pm-tone-mark, var(--pm-tone-text));
     overflow: hidden;
     &::-webkit-progress-bar { background: transparent; }
     &::-webkit-progress-value {
-      background: var(--pm-sf-solid-image), var(--pm-tone-solid);
-      @media (prefers-reduced-motion: no-preference) { transition: inline-size calc(var(--pm-duration-slow) * var(--pm-motion-move, 1)) var(--pm-ease-standard); }
+      background: var(--pm-sf-solid-image), var(--pm-tone-mark, var(--pm-tone-text));
+      @media not (prefers-reduced-motion) { transition: inline-size calc(var(--pm-duration-slow) * var(--pm-motion-move, 1)) var(--pm-ease-standard); }
     }
-    &::-moz-progress-bar { background: var(--pm-tone-solid); }
+    &::-moz-progress-bar { background: var(--pm-tone-mark, var(--pm-tone-text)); }
     /* Indeterminate: a sliding bar; slowed (not removed) for reduced motion */
     &:indeterminate {
-      background: linear-gradient(90deg, transparent, var(--pm-tone-solid), transparent) 0 0 / 40% 100% no-repeat, var(--pm-sf-active);
+      background: linear-gradient(90deg, transparent, var(--pm-tone-mark, var(--pm-tone-text)), transparent) 0 0 / 40% 100% no-repeat, var(--pm-sf-active);
       animation: pm-progress-slide var(--pm-loop-sweep) var(--pm-ease-standard) infinite;
-      @media (prefers-reduced-motion: reduce) { animation-duration: calc(var(--pm-loop-sweep) * var(--pm-loop-reduced)); }
+      @media (prefers-reduced-motion) { animation-duration: calc(var(--pm-loop-sweep) * var(--pm-loop-reduced)); }
       &::-webkit-progress-value { background: transparent; }
       &::-moz-progress-bar { background: transparent; }
     }

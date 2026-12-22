@@ -115,13 +115,14 @@ export class PmMenu extends SafeHTMLElement<PmMenuEvents> {
   #onKey = (e: KeyboardEvent) => {
     // Keys pressed inside a submenu are that submenu's to handle.
     if ((e.target as HTMLElement).closest('pm-menu') !== this) return;
-    const sub = this.#submenuOf(document.activeElement);
+    const active = (this.getRootNode() as Document | ShadowRoot).activeElement;
+    const sub = this.#submenuOf(active);
     const forward = getComputedStyle(this).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
     const back = forward === 'ArrowRight' ? 'ArrowLeft' : 'ArrowRight';
-    if (sub && (e.key === forward || e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); this.#open(sub, document.activeElement as HTMLElement); return; }
+    if (sub && (e.key === forward || e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); this.#open(sub, active as HTMLElement); return; }
     if (this.hasAttribute('data-submenu') && e.key === back) { e.preventDefault(); e.stopPropagation(); this.#close(this); this.#invoker()?.focus(); return; }
     const items = this.items;
-    const i = items.indexOf(document.activeElement as HTMLElement);
+    const i = items.indexOf(active as HTMLElement);
     const go = (n: number) => { e.preventDefault(); items[(n + items.length) % items.length]?.focus(); };
     if (e.key === 'ArrowDown') go(i + 1);
     else if (e.key === 'ArrowUp') go(i - 1);

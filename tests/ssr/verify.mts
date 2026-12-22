@@ -2,9 +2,8 @@ import assert from 'node:assert/strict';
 import { html } from 'lit';
 import { launch, rendering } from '../serve';
 import { renderFragment } from './server.mts';
-// This class reads the light DOM during render. Registering it elsewhere in the process
-// must not force it through the server renderer.
-import '@prismora/elements/card';
+import { catalogMarkup, verifyCatalog } from './catalog.mts';
+import { staticPage } from './fyrqo.mts';
 
 const heading = 'Ready <now> & "available"';
 const message = '</template><script>throw new Error("unsafe")</script>';
@@ -23,8 +22,9 @@ assert.match(markup, /<pm-card[^>]*>Light DOM<\/pm-card>/);
 assert.ok(!markup.includes('<script>'));
 assert.ok(!markup.includes(heading));
 
+const catalog = await catalogMarkup();
 const result = await Bun.build({
-  entrypoints: [`${import.meta.dir}/client.mts`], target: 'browser', minify: true,
+  entrypoints: ['client', 'catalog-client'].map((name) => `${import.meta.dir}/${name}.mts`), target: 'browser', minify: true,
   // This fixture and the checkout intentionally have separate installs. Hydration and
   // the elements need the same browser copy of lit-html, as in a deduplicated app.
   plugins: [{
@@ -38,28 +38,45 @@ const result = await Bun.build({
   }],
 });
 if (!result.success) throw new AggregateError(result.logs);
-const [client] = result.outputs;
-assert.ok(client);
+const scripts = new Map(result.outputs.map((file) => [file.path.slice(file.path.lastIndexOf('/')), file]));
+assert.equal(scripts.size, 2);
 const css = Bun.file(new URL(import.meta.resolve('@prismora/elements/css/foundation.css')));
+const client = scripts.get('/client.js');
+assert.ok(client);
+const home = await staticPage(markup, client, css);
+const documentFor = (content: string) => new Response(content, { headers: { 'content-type': 'text/html' } });
 const server = Bun.serve({
   hostname: '127.0.0.1', port: 0,
   fetch(request) {
-    switch (new URL(request.url).pathname) {
-      case '/': return new Response(`<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/foundation.css"><main>${markup}</main>`, { headers: { 'content-type': 'text/html' } });
+    const { pathname } = new URL(request.url);
+    switch (pathname) {
+      case '/': return documentFor(home);
+      case '/catalog': return documentFor(`<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/foundation.css"><main>${catalog}</main>`);
       case '/foundation.css': return new Response(css);
-      case '/client.js': return new Response(client);
-      default: return new Response(null, { status: 404 });
+      default: return scripts.has(pathname) ? new Response(scripts.get(pathname)) : new Response(null, { status: 404 });
     }
   },
 });
 
 try {
   const browser = await launch();
+  let release = () => {};
+  const delayed = new Promise<void>(resolve => { release = resolve; });
   try {
     const page = await browser.newPage();
+    await page.route('**/*', async (route) => {
+      const url = new URL(route.request().url());
+      if (url.origin !== server.url.origin) return route.abort();
+      if (url.pathname === '/client.js') await delayed;
+      return route.continue();
+    });
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto(server.url.href);
+    await Promise.all([
+      page.waitForRequest('**/client.js'),
+      page.goto(server.url.href, { waitUntil: 'commit' }),
+    ]);
+    await page.waitForFunction(() => document.readyState !== 'loading' && document.styleSheets.length > 0);
     await rendering(page, 2);
     // No client code has been downloaded. The browser parser alone created the roots.
     assert.equal(await page.evaluate(() => customElements.get('pm-alert') === undefined), true);
@@ -85,7 +102,8 @@ try {
       return { roots, nodes, changes, watch, layout, initial: layout() };
     });
 
-    await page.addScriptTag({ type: 'module', url: '/client.js' });
+    release();
+    await page.waitForLoadState();
     await page.waitForFunction(() => ['pm-alert', 'pm-progress', 'pm-button'].every((tag) => customElements.get(tag)));
     await rendering(page, 2);
     const result = await before.evaluate(({ roots, nodes, changes, watch, layout, initial }) => {
@@ -120,8 +138,11 @@ try {
     assert.equal(await progress.getAttribute('value'), '72');
     assert.equal(await before.evaluate(({ nodes }) => nodes.every((node) => node.isConnected)), true);
     assert.deepEqual(errors, []);
-    console.log('Verified first paint, shadow node identity, layout, listeners and reactive updates.');
+    console.log('Verified Fyrqo static HTML, delayed JavaScript, shadow node identity, layout, listeners and reactive updates.');
+    await verifyCatalog(page);
+    assert.deepEqual(errors, []);
   } finally {
+    release();
     await browser.close();
   }
 } finally {

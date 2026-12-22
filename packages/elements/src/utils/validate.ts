@@ -25,3 +25,11 @@ export function isCardNumber(value: string): boolean {
   });
   return sum % 10 === 0;
 }
+
+/** A quick form check for one address with a dotted domain. Confirmation belongs to the mail service. */
+export function isEmailAddress(value: string): boolean {
+  const at = value.indexOf('@');
+  if (at <= 0 || value.lastIndexOf('@') !== at || /\s/.test(value)) return false;
+  const domain = value.slice(at + 1);
+  return domain.includes('.') && domain.split('.').every(Boolean);
+}

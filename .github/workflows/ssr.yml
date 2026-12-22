@@ -8,6 +8,7 @@ on:
       - bun.lock
       - packages/elements/**
       - tests/ssr/**
+      - examples/fyrqo/**
       - tests/serve.ts
       - tools/browser.ts
       - tools/build-css.ts
@@ -36,11 +37,16 @@ jobs:
         working-directory: tests/ssr
       - run: bun run build:css
       - run: bun node_modules/typescript/bin/tsc -p tests/ssr
-      - run: bunx --no-install playwright-core install --with-deps firefox webkit
-      - name: Verify shadow hydration in Chrome, Firefox and WebKit
+      - name: Verify first paint and hydration in Chrome
+        run: NODE_ENV=production BROWSER=chromium bun tests/ssr/verify.mts
+      # Use the same versioned container as the engine matrix. Fetching browsers and dozens
+      # of native libraries separately could time out before a single test ran.
+      - name: Read the installed browser version
+        id: playwright
+        run: echo "version=$(node -p "require('playwright-core/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Verify first paint and hydration in Firefox and WebKit
         run: |
-          for engine in chromium firefox webkit; do
-            BROWSER="$engine" bun tests/ssr/verify.mts
-          done
-        env:
-          NODE_ENV: production
+          docker run --rm --init --shm-size=512m --workdir /work \
+            --volume "$PWD:/work" --volume "$(realpath "$(command -v bun)"):/usr/local/bin/bun:ro" \
+            --env NODE_ENV=production "mcr.microsoft.com/playwright:v${{ steps.playwright.outputs.version }}-noble" \
+            sh -ec 'for engine in firefox webkit; do BROWSER="$engine" bun tests/ssr/verify.mts; done'

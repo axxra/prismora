@@ -6,7 +6,7 @@
    the reader's scrolling, by pointer and by keyboard alike. */
 /* Registered lengths for the fades below, at the top level (an @property inside @layer or nesting is invalid). */
 @property --_top { syntax: "<length>"; inherits: false; initial-value: 0px; }
-@property --_bottom { syntax: "<length>"; inherits: false; initial-value: 1.5rem; }
+@property --_bottom { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --_sa-top { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --_sa-bottom { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --_sa-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
@@ -22,11 +22,13 @@
   :where(.pm-pane > .pm-scroll-area.pm-pane-body) { max-block-size: none; }
   :where(.pm-scroll-area[data-fade]) {
     @supports (animation-timeline: scroll()) {
-      mask-image: linear-gradient(to bottom, transparent, #000 var(--_top, 0px), #000 calc(100% - var(--_bottom, 1.5rem)), transparent);
-      animation: pm-scroll-fade linear both; animation-timeline: scroll(self);
+      --_fade: var(--pm-scroll-fade, 1.5rem);
+      --_bottom: var(--_fade);
+      mask-image: linear-gradient(to bottom, transparent, #000 var(--_top, 0px), #000 calc(100% - var(--_bottom)), transparent);
+      animation-name: pm-scroll-fade; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: scroll(self);
     }
   }
-  @keyframes pm-scroll-fade { 0% { --_top: 0px; --_bottom: 1.5rem; } 8%, 92% { --_top: 1.5rem; --_bottom: 1.5rem; } 100% { --_top: 1.5rem; --_bottom: 0px; } }
+  @keyframes pm-scroll-fade { 0% { --_top: 0px; --_bottom: var(--_fade); } 8%, 92% { --_top: var(--_fade); --_bottom: var(--_fade); } 100% { --_top: var(--_fade); --_bottom: 0px; } }
 
   /* One direction only: a row of cards scrolls sideways, a column never does. */
   :where(.pm-scroll-area[data-orientation="horizontal"]) { overflow-x: auto; overflow-y: hidden; max-block-size: none; }

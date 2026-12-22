@@ -316,12 +316,12 @@
   @supports (animation-timeline: view()) {
     @media (prefers-reduced-motion: no-preference) {
       [data-reveal] {
-        animation: pm-reveal linear both;
+        animation-name: pm-reveal; animation-timing-function: linear; animation-fill-mode: both;
         animation-timeline: view();
         animation-range: entry 0% entry 60%;
       }
       [data-parallax] {
-        animation: pm-parallax linear both;
+        animation-name: pm-parallax; animation-timing-function: linear; animation-fill-mode: both;
         animation-timeline: view();
       }
     }

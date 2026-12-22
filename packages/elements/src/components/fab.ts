@@ -1,3 +1,4 @@
+import { safeUrl } from '../safe-url';
 import { msg as translate } from '../messages';
 import { html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
@@ -83,6 +84,10 @@ export class PmFab extends PmElement<PmFabEvents> {
   }
   #outside = (e: Event) => { if (this.open && !e.composedPath().includes(this)) this.#set(false); };
 
+  protected override firstUpdated() {
+    if (this.hasAttribute('data-pm-ssr')) this._dial = this.#actions().length > 0;
+  }
+
   protected override updated(changed: PropertyValues<this>) {
     if (changed.has('open') && changed.get('open') !== undefined) {
       if (this.open) requestAnimationFrame(() => this.#actions().at(-1)?.focus());
@@ -114,7 +119,7 @@ export class PmFab extends PmElement<PmFabEvents> {
     const text = this.extended && this.label ? html`<span>${this.label}</span>` : nothing;
     const name = this.extended ? nothing : (this.label ?? translate(this, 'Actions'));
     const main = this.href && !this._dial
-      ? html`<a class="pm-button pm-fab-main" part="button" href=${this.href} data-variant=${this.variant ?? 'solid'} aria-label=${name}>${icon}${text}</a>`
+      ? html`<a class="pm-button pm-fab-main" part="button" href=${safeUrl(this.href) ?? nothing} data-variant=${this.variant ?? 'solid'} aria-label=${name}>${icon}${text}</a>`
       : html`<button type="button" class="pm-button pm-fab-main" part="button" data-variant=${this.variant ?? 'solid'} aria-label=${name}
           aria-haspopup=${this._dial ? 'true' : nothing} aria-expanded=${this._dial ? (this.open ? 'true' : 'false') : nothing} aria-controls=${this._dial ? 'actions' : nothing}
           @click=${this.#click}>${icon}${text}</button>`;

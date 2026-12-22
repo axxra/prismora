@@ -1,6 +1,6 @@
 import { msg as translate } from '../messages';
 import { enterSubmits } from '../enter-submit';
-import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { css, html, isServer, nothing, type PropertyDeclarations } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { defineElement } from '../base';
 import inputCss from '../styles/input';
@@ -18,7 +18,7 @@ export class PmNumberInput extends PmFormControl {
   static override componentName = 'number-input';
   static override styles = [...PmFormControl.styles, inputCss, numberCss, css``];
   static override properties: PropertyDeclarations = { decreaseLabel: { attribute: 'decrease-label' }, increaseLabel: { attribute: 'increase-label' },
-    min: { type: Number }, max: { type: Number }, step: { type: Number }, placeholder: {}, hideButtons: { type: Boolean, attribute: 'hide-buttons' },
+    min: { type: Number }, max: { type: Number }, step: { converter: (s: string | null) => s === 'any' ? s : Number(s ?? 1) }, placeholder: {}, hideButtons: { type: Boolean, attribute: 'hide-buttons' },
   };
   declare min?: number | undefined;
   /** Name of the minus button (default "Decrease"), for another language. */
@@ -26,7 +26,8 @@ export class PmNumberInput extends PmFormControl {
   /** Name of the plus button (default "Increase"). */
   declare increaseLabel?: string | undefined;
   declare max?: number | undefined;
-  declare step: number;
+  /** Increment between allowed values. Use `any` for arbitrary decimal precision. */
+  declare step: number | 'any';
   declare placeholder?: string | undefined;
   /** Hide the − / + buttons. */
   declare hideButtons: boolean;
@@ -43,7 +44,7 @@ export class PmNumberInput extends PmFormControl {
    */
   stepBy(n: number) {
     if (this.off || this.readonly) return;
-    const next = stepValue(this.value, n, { step: this.step, min: this.min, max: this.max });
+    const next = stepValue(this.value, n, { step: this.step === 'any' ? 1 : this.step, min: this.min, max: this.max });
     if (next === undefined || next === this.value) return;
     this.value = next;
     this.emit('pm-input', { value: this.value });
@@ -64,6 +65,7 @@ export class PmNumberInput extends PmFormControl {
       ${this.hideButtons ? nothing : html`<button type="button" class="pm-number-step" data-dir="down" tabindex="-1" aria-label=${this.decreaseLabel ?? translate(this, 'Decrease')}
         ?disabled=${off || atMin} @click=${() => this.stepBy(-1)}>−</button>`}
       <input data-control part="control" class="pm-input" data-custom-controls id=${this.controlId} type="number"
+        value=${isServer ? this.value : nothing}
         name=${ifDefined(this.name)} min=${ifDefined(this.min)} max=${ifDefined(this.max)} step=${this.step}
         placeholder=${ifDefined(this.placeholder)} inputmode="decimal" data-size=${ifDefined(this.size)}
         style=${this.hideButtons ? 'padding-inline: var(--_px); text-align: start' : ''}

@@ -1326,6 +1326,24 @@
             },
             {
               "kind": "field",
+              "name": "types",
+              "privacy": "public",
+              "type": {
+                "text": "UiPolicy['types'] | undefined"
+              },
+              "description": "Allowed catalogue component types in JSON and Markdown blocks. An empty list disables components."
+            },
+            {
+              "kind": "field",
+              "name": "actions",
+              "privacy": "public",
+              "type": {
+                "text": "UiPolicy['actions'] | undefined"
+              },
+              "description": "Named actions the app accepts from answer components. An empty list disables forms and actions."
+            },
+            {
+              "kind": "field",
               "name": "value",
               "privacy": "public",
               "type": {
@@ -1868,6 +1886,14 @@
           "name": "UiActionDetail",
           "declaration": {
             "name": "UiActionDetail",
+            "module": "src/components/ai-response.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "UiPolicy",
+          "declaration": {
+            "name": "UiPolicy",
             "module": "src/components/ai-response.ts"
           }
         },
@@ -8117,6 +8143,15 @@
             },
             {
               "kind": "field",
+              "name": "_active",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "_active"
+            },
+            {
+              "kind": "field",
               "name": "collapsedBefore",
               "privacy": "public",
               "type": {
@@ -8380,6 +8415,13 @@
               "fieldName": "current"
             },
             {
+              "name": "_active",
+              "type": {
+                "text": "boolean"
+              },
+              "fieldName": "_active"
+            },
+            {
               "name": "tone",
               "type": {
                 "text": "Tone | undefined | undefined"
@@ -8591,7 +8633,11 @@
             {
               "kind": "field",
               "name": "#id",
-              "privacy": "private"
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "'bulk'"
             },
             {
               "kind": "method",
@@ -9022,15 +9068,7 @@
             {
               "kind": "method",
               "name": "#mark",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "e",
-                  "type": {
-                    "text": "Event"
-                  }
-                }
-              ]
+              "privacy": "private"
             },
             {
               "kind": "field",
@@ -9679,7 +9717,15 @@
             {
               "kind": "method",
               "name": "#onClick",
-              "privacy": "private"
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "MouseEvent"
+                  }
+                }
+              ]
             },
             {
               "kind": "field",
@@ -9701,7 +9747,7 @@
               "default": "false"
             },
             {
-              "kind": "field",
+              "kind": "method",
               "name": "#onDown",
               "privacy": "private"
             },
@@ -9709,6 +9755,14 @@
               "kind": "method",
               "name": "#invoke",
               "privacy": "private",
+              "parameters": [
+                {
+                  "name": "source",
+                  "type": {
+                    "text": "EventTarget | null"
+                  }
+                }
+              ],
               "description": "Mirrors native invoker semantics for the element referenced by commandfor / popovertarget."
             },
             {
@@ -10155,10 +10209,6 @@
               }
             }
           ]
-        },
-        {
-          "kind": "variable",
-          "name": "source"
         }
       ],
       "exports": [
@@ -12987,6 +13037,23 @@
               }
             },
             {
+              "kind": "method",
+              "name": "focus",
+              "parameters": [
+                {
+                  "name": "options",
+                  "optional": true,
+                  "type": {
+                    "text": "FocusOptions"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
               "kind": "field",
               "name": "form",
               "type": {
@@ -13811,7 +13878,8 @@
             {
               "kind": "field",
               "name": "#slice",
-              "privacy": "private"
+              "privacy": "private",
+              "default": "chartColor"
             },
             {
               "kind": "method",
@@ -15591,7 +15659,11 @@
             {
               "kind": "field",
               "name": "#listId",
-              "privacy": "private"
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "'mention'"
             },
             {
               "kind": "field",
@@ -16518,7 +16590,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -17448,6 +17524,22 @@
             },
             {
               "kind": "method",
+              "name": "formStateRestoreCallback",
+              "parameters": [
+                {
+                  "name": "state",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "syncFormValue",
               "privacy": "protected",
               "inheritedFrom": {
@@ -17643,7 +17735,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -17764,22 +17860,6 @@
                   "optional": true,
                   "type": {
                     "text": "FocusOptions"
-                  }
-                }
-              ],
-              "inheritedFrom": {
-                "name": "PmFormControl",
-                "module": "src/components/form-control.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "formStateRestoreCallback",
-              "parameters": [
-                {
-                  "name": "state",
-                  "type": {
-                    "text": "string"
                   }
                 }
               ],
@@ -18659,7 +18739,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -19493,7 +19577,7 @@
         },
         {
           "kind": "class",
-          "description": "Code snippet with syntax colours, Wrap and Copy buttons, and optional line numbers. It sits in the page as a well\nof the surface in use, in the page's text colours, as on www.prismora.design.\n\nPut the code in the `code` property, or as text inside the element (escape `<` as `&lt;` in HTML). The language\nis detected when not given. Long snippets can start collapsed with `max-lines`.\n\nCode highlighted before it reaches the page (at build time or on the server, by Shiki or any highlighter) goes in\nas its `<pre>`: `<pm-code-block label=\"app.ts\"><pre>…highlighted markup…</pre></pm-code-block>`. That `<pre>` is\nshown as it is (its own colours, never highlighted again), with the bar (label, Wrap, Copy) and `max-lines`; Copy\ncopies its text. `line-numbers` applies to text only. Shiki's two themes (`themes: { light, dark }`,\n`defaultColor: false`) show the colours of the colour mode in use, with no script. Shiki's CSS-variables theme\n(`createCssVariablesTheme`, prefix `--shiki-`) takes the theme's own token colours instead, so build-time code\nfollows the palette like the block's highlighting.\n\nSeveral versions of one snippet (TSX and JSX, npm, pnpm and bun) go in one block as several `<pre data-variant=\"…\">`\n(each may name its own `data-label`, a file name, and `data-variant-label`, the switch's text when it is not the\nname: `data-variant=\"js\" data-variant-label=\"JSX\"`): a switch in the bar shows one at a time, and Copy copies it. With\n`sync=\"key\"` every block of that key shows the same choice: on the page, on the next page and the next visit (it is\nkept in `localStorage`), and before first paint when `codeVariantScript` from `@prismora/elements/utils` is in the\npage's `<head>`. Without JavaScript the first version shows.\n\nA command to run is a code block too: `prompt=\"$\"` draws a prompt before each line (it is not copied, nor selected\nwith the line), and `compact` leaves the bar out for a snippet of a line or two, with Copy at the end of the code.",
+          "description": "Code snippet with syntax colours, Wrap and Copy buttons, and optional line numbers. It sits in the page as a well\nof the surface in use, in the page's text colours, as on www.prismora.design.\n\nPut the code in the `code` property, or as text inside the element (escape `<` as `&lt;` in HTML). The language\nis detected when not given. Long snippets can start collapsed with `max-lines`.\nOnly indentation shared by every nonblank line is removed. Start the first line right after the opening tag\nto preserve all indentation in the following lines, including tabs. Copy skips the buttons in `slot=\"actions\"`.\n\nCode highlighted before it reaches the page (at build time or on the server, by Shiki or any highlighter) goes in\nas its `<pre>`: `<pm-code-block label=\"app.ts\"><pre>…highlighted markup…</pre></pm-code-block>`. That `<pre>` is\nshown as it is (its own colours, never highlighted again), with the bar (label, Wrap, Copy) and `max-lines`; Copy\ncopies its text. `line-numbers` applies to text only. Shiki's two themes (`themes: { light, dark }`,\n`defaultColor: false`) show the colours of the colour mode in use, with no script. Shiki's CSS-variables theme\n(`createCssVariablesTheme`, prefix `--shiki-`) takes the theme's own token colours instead, so build-time code\nfollows the palette like the block's highlighting.\n\nSeveral versions of one snippet (TSX and JSX, npm, pnpm and bun) go in one block as several `<pre data-variant=\"…\">`\n(each may name its own `data-label`, a file name, and `data-variant-label`, the switch's text when it is not the\nname: `data-variant=\"js\" data-variant-label=\"JSX\"`): a switch in the bar shows one at a time, and Copy copies it. With\n`sync=\"key\"` every block of that key shows the same choice: on the page, on the next page and the next visit (it is\nkept in `localStorage`), and before first paint when `codeVariantScript` from `@prismora/elements/utils` is in the\npage's `<head>`. Without JavaScript the first version shows.\n\nA command to run is a code block too: `prompt=\"$\"` draws a prompt before each line (it is not copied, nor selected\nwith the line), and `compact` leaves the bar out for a snippet of a line or two, with Copy at the end of the code.",
           "name": "PmCodeBlock",
           "slots": [
             {
@@ -21421,7 +21505,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -22668,6 +22756,15 @@
               "default": "new PanelPresence(this, () => 'scale')"
             },
             {
+              "kind": "field",
+              "name": "#childOptions",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
               "kind": "method",
               "name": "#readChildren",
               "privacy": "private"
@@ -23051,7 +23148,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -24459,7 +24560,7 @@
               "kind": "field",
               "name": "#presence",
               "privacy": "private",
-              "default": "new Presence(this, { surface: () => this.#dialog, name: () => this.transition ?? 'scale' })"
+              "default": "new ControlledPresence(this, { surface: () => this.#dialog, name: () => this.transition ?? 'scale' })"
             },
             {
               "kind": "method",
@@ -28246,16 +28347,7 @@
               "kind": "field",
               "name": "#remote",
               "privacy": "private",
-              "default": "new RemoteRequest<DataTableQuery, { rows: R[]; total?: number | undefined }>(this, { debounce: () => this.debounce, run: async (query, ctx) => { const data = this.loader ? await this.loader(query, ctx) : await fetchJson(buildUrl(this.src!, queryParams(query), true), ctx.signal); const list = this.rowsPath ? pick(data, this.rowsPath) : Array.isArray(data) ? data : pick(data, 'rows') ?? pick(data, 'data') ?? pick(data, 'items'); if (!Array.isArray(list)) throw new Error(`Expected rows${this.rowsPath ? ` at \"${this.rowsPath}\"` : ''} in the server response`); const total = Number(this.totalPath ? pick(data, this.totalPath) : Array.isArray(data) ? undefined : pick(data, 'total') ?? pick(data, 'count')); return { rows: list.map((item) => (this.mapRow ? this.mapRow(item) : item as R)), total: Number.isFinite(total) ? total : undefined }; }, done: ({ rows, total }, query) => { this.rows = rows; this.total = total; this.emit('pm-load', { query, rows, total }); }, failed: (error, query) => this.emit('pm-load-error', { query, error }), })"
-            },
-            {
-              "kind": "field",
-              "name": "#remoteLoaded",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false"
+              "default": "new RemoteRequest<DataTableQuery, { rows: R[]; total?: number | undefined }>(this, { debounce: () => this.debounce, run: async (query, ctx) => { const data = this.loader ? await this.loader(query, ctx) : await fetchJson(buildUrl(this.src!, queryParams(query), true), ctx.signal); const array = Array.isArray(data); const list = this.rowsPath ? pick(data, this.rowsPath) : array ? data : pick(data, 'rows') ?? pick(data, 'data') ?? pick(data, 'items'); if (!Array.isArray(list)) throw new Error(`Expected rows${this.rowsPath ? ` at \"${this.rowsPath}\"` : ''} in the server response`); const total = Number(this.totalPath ? pick(data, this.totalPath) : array ? undefined : pick(data, 'total') ?? pick(data, 'count')); return { rows: list.map((item) => (this.mapRow ? this.mapRow(item) : item as R)), total: Number.isFinite(total) ? total : undefined }; }, done: ({ rows, total }, query) => { this.rows = rows; this.total = total; this.emit('pm-load', { query, rows, total }); }, failed: (error, query) => this.emit('pm-load-error', { query, error }), })"
             },
             {
               "kind": "field",
@@ -28278,22 +28370,12 @@
             },
             {
               "kind": "field",
-              "name": "#served",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "description": "Rows come from a server now, and what `manual` was before they did."
-            },
-            {
-              "kind": "field",
               "name": "#ownManual",
               "privacy": "private",
               "type": {
-                "text": "boolean"
+                "text": "boolean | undefined | undefined"
               },
-              "default": "false"
+              "description": "Rows come from a server now, and what `manual` was before they did."
             },
             {
               "kind": "field",
@@ -28364,7 +28446,7 @@
               "name": "#anchor",
               "privacy": "private",
               "type": {
-                "text": "number | undefined | undefined"
+                "text": "string | undefined | undefined"
               }
             },
             {
@@ -28372,7 +28454,7 @@
               "name": "#editing",
               "privacy": "private",
               "type": {
-                "text": "{ key: string; col: string } | undefined | undefined"
+                "text": "{ key: string; col: string; initial?: string } | undefined | undefined"
               }
             },
             {
@@ -28560,6 +28642,13 @@
                   "type": {
                     "text": "DataTableColumn<R>[]"
                   }
+                },
+                {
+                  "name": "utilityKeys",
+                  "optional": true,
+                  "type": {
+                    "text": "string[]"
+                  }
                 }
               ]
             },
@@ -28592,7 +28681,7 @@
             },
             {
               "kind": "method",
-              "name": "#match",
+              "name": "#matches",
               "privacy": "private",
               "parameters": [
                 {
@@ -28602,13 +28691,14 @@
                   }
                 },
                 {
-                  "name": "r",
+                  "name": "value",
                   "type": {
-                    "text": "R"
+                    "text": "string"
                   }
                 },
                 {
-                  "name": "q",
+                  "name": "locale",
+                  "optional": true,
                   "type": {
                     "text": "string"
                   }
@@ -28673,6 +28763,12 @@
               "kind": "method",
               "name": "resetColumns",
               "description": "Back to the column definitions (order, visibility, pins and widths)."
+            },
+            {
+              "kind": "field",
+              "name": "#storageKey",
+              "privacy": "private",
+              "readonly": true
             },
             {
               "kind": "method",
@@ -28799,15 +28895,28 @@
                   }
                 },
                 {
+                  "name": "e",
+                  "type": {
+                    "text": "MouseEvent | KeyboardEvent"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#select",
+              "privacy": "private",
+              "parameters": [
+                {
                   "name": "keys",
                   "type": {
                     "text": "string[]"
                   }
                 },
                 {
-                  "name": "e",
+                  "name": "on",
                   "type": {
-                    "text": "MouseEvent | KeyboardEvent"
+                    "text": "boolean"
                   }
                 }
               ]
@@ -28848,25 +28957,6 @@
                 }
               ],
               "description": "Move a column before (or after) another one."
-            },
-            {
-              "kind": "method",
-              "name": "#shift",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "c",
-                  "type": {
-                    "text": "DataTableColumn<R>"
-                  }
-                },
-                {
-                  "name": "dir",
-                  "type": {
-                    "text": "-1 | 1"
-                  }
-                }
-              ]
             },
             {
               "kind": "method",
@@ -28939,6 +29029,12 @@
                 }
               ],
               "description": "Expand or collapse a row's detail."
+            },
+            {
+              "kind": "field",
+              "name": "#direction",
+              "privacy": "private",
+              "readonly": true
             },
             {
               "kind": "method",
@@ -29037,9 +29133,17 @@
               ]
             },
             {
-              "kind": "field",
+              "kind": "method",
               "name": "#menuKey",
-              "privacy": "private"
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "KeyboardEvent"
+                  }
+                }
+              ]
             },
             {
               "kind": "method",
@@ -29053,11 +29157,6 @@
                   }
                 }
               ]
-            },
-            {
-              "kind": "method",
-              "name": "#rowsNav",
-              "privacy": "private"
             },
             {
               "kind": "method",
@@ -29116,9 +29215,17 @@
               ]
             },
             {
-              "kind": "field",
+              "kind": "method",
               "name": "#onGridKey",
-              "privacy": "private"
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "KeyboardEvent"
+                  }
+                }
+              ]
             },
             {
               "kind": "field",
@@ -29128,35 +29235,6 @@
                 "text": "string[]"
               },
               "default": "[]"
-            },
-            {
-              "kind": "method",
-              "name": "#canEdit",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "col",
-                  "type": {
-                    "text": "string"
-                  }
-                },
-                {
-                  "name": "key",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#editOptions",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
-              "name": "#editValue",
-              "privacy": "private"
             },
             {
               "kind": "method",
@@ -29252,24 +29330,38 @@
               "description": "Download `toCsv()` as a file, after a cancelable `pm-export` that says what the file holds and what it leaves out."
             },
             {
+              "kind": "method",
+              "name": "#observe",
+              "privacy": "private"
+            },
+            {
               "kind": "field",
               "name": "#measure",
               "privacy": "private"
             },
             {
-              "kind": "field",
+              "kind": "method",
               "name": "#onScroll",
-              "privacy": "private"
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "Event"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#sticky",
+              "privacy": "private",
+              "default": "new Map<string, { pin: 'start' | 'end'; style: string; edge: boolean }>()"
             },
             {
               "kind": "method",
               "name": "#pinAttrs",
               "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "{ pin?: 'start' | 'end' | undefined; style: string; edge: boolean }"
-                }
-              },
               "parameters": [
                 {
                   "name": "key",
@@ -29298,37 +29390,13 @@
             },
             {
               "kind": "method",
-              "name": "#listFor",
+              "name": "#choice",
               "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "ListPicker"
-                }
-              },
               "parameters": [
                 {
                   "name": "id",
                   "type": {
                     "text": "string"
-                  }
-                },
-                {
-                  "name": "cfg",
-                  "type": {
-                    "text": "ListPickerConfig"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#choice",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "p",
-                  "type": {
-                    "text": "ListPicker"
                   }
                 },
                 {
@@ -29344,40 +29412,31 @@
                   }
                 },
                 {
-                  "name": "text",
+                  "name": "value",
                   "type": {
                     "text": "string"
                   }
-                }
-              ],
-              "description": "A select-like button that opens its picker."
-            },
-            {
-              "kind": "method",
-              "name": "#optionsOf",
-              "privacy": "private",
-              "parameters": [
+                },
                 {
                   "name": "list",
                   "type": {
-                    "text": "(string | { value: string; label: string })[]"
+                    "text": "NonNullable<DataTableColumn<R>['options']>"
                   }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#filterOptions",
-              "privacy": "private",
-              "parameters": [
+                },
                 {
-                  "name": "key",
+                  "name": "choose",
+                  "type": {
+                    "text": "(value: string) => void"
+                  }
+                },
+                {
+                  "name": "text",
+                  "optional": true,
                   "type": {
                     "text": "string"
                   }
                 }
-              ],
-              "description": "The choices of a select filter: the column's options, or the values in the rows (at most 200), after \"All\"."
+              ]
             },
             {
               "kind": "method",
@@ -29445,25 +29504,6 @@
             },
             {
               "kind": "method",
-              "name": "#mergeSpans",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "cols",
-                  "type": {
-                    "text": "DataTableColumn<R>[]"
-                  }
-                },
-                {
-                  "name": "items",
-                  "type": {
-                    "text": "Item<R>[]"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
               "name": "#row",
               "privacy": "private",
               "parameters": [
@@ -29498,15 +29538,9 @@
                   }
                 },
                 {
-                  "name": "keys",
+                  "name": "aria",
                   "type": {
-                    "text": "string[]"
-                  }
-                },
-                {
-                  "name": "ctx",
-                  "type": {
-                    "text": "{ pinned?: boolean; aria: number }"
+                    "text": "number"
                   }
                 }
               ]
@@ -30860,7 +30894,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -32861,12 +32899,20 @@
             {
               "kind": "field",
               "name": "#titleId",
-              "privacy": "private"
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "'dlg-title'"
             },
             {
               "kind": "field",
               "name": "#descId",
-              "privacy": "private"
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "'dlg-desc'"
             },
             {
               "kind": "field",
@@ -34177,6 +34223,10 @@
               "kind": "field",
               "name": "#titleId",
               "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "'dlg-title'",
               "inheritedFrom": {
                 "name": "PmDialog",
                 "module": "src/components/dialog.ts"
@@ -34186,6 +34236,10 @@
               "kind": "field",
               "name": "#descId",
               "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "'dlg-desc'",
               "inheritedFrom": {
                 "name": "PmDialog",
                 "module": "src/components/dialog.ts"
@@ -35355,6 +35409,13 @@
               "translatable": true
             },
             {
+              "name": "name",
+              "type": {
+                "text": "string"
+              },
+              "description": "Form field name."
+            },
+            {
               "name": "value",
               "type": {
                 "text": "string"
@@ -35419,13 +35480,6 @@
                 "text": "number"
               },
               "description": "Longest allowed text, in characters."
-            },
-            {
-              "type": {
-                "text": "string"
-              },
-              "description": "Form field name.",
-              "name": "name"
             }
           ],
           "superclass": {
@@ -36709,6 +36763,19 @@
               "description": "After a form reset: the form value and the validity are the default's before `form.reset()` returns, so a\n`new FormData(form)` or `requestSubmit()` right after it does not send the draft that was discarded."
             },
             {
+              "kind": "method",
+              "name": "focus",
+              "parameters": [
+                {
+                  "name": "options",
+                  "optional": true,
+                  "type": {
+                    "text": "FocusOptions"
+                  }
+                }
+              ]
+            },
+            {
               "kind": "field",
               "name": "form",
               "type": {
@@ -37482,7 +37549,11 @@
             {
               "kind": "field",
               "name": "#id",
-              "privacy": "private"
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "'file'"
             },
             {
               "kind": "method",
@@ -37898,6 +37969,23 @@
                 }
               },
               "description": "After a form reset: the form value and the validity are the default's before `form.reset()` returns, so a\n`new FormData(form)` or `requestSubmit()` right after it does not send the draft that was discarded.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "focus",
+              "parameters": [
+                {
+                  "name": "options",
+                  "optional": true,
+                  "type": {
+                    "text": "FocusOptions"
+                  }
+                }
+              ],
               "inheritedFrom": {
                 "name": "PmFieldElement",
                 "module": "src/components/field-element.ts"
@@ -39214,7 +39302,11 @@
             {
               "kind": "field",
               "name": "controlId",
-              "privacy": "protected"
+              "type": {
+                "text": "string"
+              },
+              "privacy": "protected",
+              "default": "'ctl'"
             },
             {
               "kind": "field",
@@ -42634,8 +42726,34 @@
             },
             {
               "kind": "method",
+              "name": "#save",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "refocus",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
               "name": "cancel",
               "description": "Leave the input without saving."
+            },
+            {
+              "kind": "method",
+              "name": "#cancel",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "refocus",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ]
             },
             {
               "kind": "method",
@@ -43358,6 +43476,11 @@
             },
             {
               "kind": "method",
+              "name": "#observe",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
               "name": "#measure",
               "privacy": "private",
               "description": "Pad the input by the real width of adornments and action buttons."
@@ -43560,7 +43683,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -44719,6 +44846,14 @@
             {
               "kind": "field",
               "name": "#before",
+              "privacy": "private",
+              "type": {
+                "text": "KanbanItem[] | undefined | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#preview",
               "privacy": "private",
               "type": {
                 "text": "KanbanItem[] | undefined | undefined"
@@ -46368,6 +46503,16 @@
             },
             {
               "kind": "field",
+              "name": "target",
+              "privacy": "public",
+              "type": {
+                "text": "'_blank' | '_self' | undefined | undefined"
+              },
+              "description": "Open a link in the current tab or in an isolated tab.",
+              "attribute": "target"
+            },
+            {
+              "kind": "field",
               "name": "value",
               "privacy": "public",
               "type": {
@@ -46811,6 +46956,14 @@
               },
               "description": "Make the whole row a link.",
               "fieldName": "href"
+            },
+            {
+              "name": "target",
+              "type": {
+                "text": "'_blank' | '_self' | undefined | undefined"
+              },
+              "description": "Open a link in the current tab or in an isolated tab.",
+              "fieldName": "target"
             },
             {
               "name": "value",
@@ -51023,7 +51176,11 @@
             {
               "kind": "field",
               "name": "#id",
-              "privacy": "private"
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "'notify'"
             },
             {
               "kind": "field",
@@ -51650,8 +51807,9 @@
               "name": "step",
               "privacy": "public",
               "type": {
-                "text": "number"
+                "text": "number | 'any'"
               },
+              "description": "Increment between allowed values. Use `any` for arbitrary decimal precision.",
               "default": "1",
               "attribute": "step"
             },
@@ -51896,7 +52054,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -52484,8 +52646,9 @@
             {
               "name": "step",
               "type": {
-                "text": "number"
+                "text": "number | 'any'"
               },
+              "description": "Increment between allowed values. Use `any` for arbitrary decimal precision.",
               "default": "1",
               "fieldName": "step"
             },
@@ -53601,9 +53764,18 @@
             },
             {
               "kind": "field",
+              "name": "#international",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
               "name": "#picker",
               "privacy": "private",
-              "default": "new ListPicker(this, { options: () => this.#options().map(([c, name]) => ({ value: c, label: name, lead: flag(c), hint: `+${DIAL[c]}`, keywords: `${c} +${DIAL[c]} ${DIAL[c]}` })), value: () => this.#iso(), choose: (c) => this.#setCountry(c), label: () => this.countryLabel ?? translate(this, 'Country'), searchable: () => this.#list().length > 8, empty: () => translate(this, 'No country matches'), })"
+              "default": "new ListPicker(this, { options: () => this.#options().map(([c, name]) => ({ value: c, label: name, lead: flag(c), hint: `+${DIAL[c]}`, keywords: `${c} +${DIAL[c]} ${DIAL[c]}` })), value: () => this.#iso(), choose: (c) => this.#setCountry(c), label: () => this.countryLabel ?? translate(this, 'Country'), searchable: () => this.#list().length > 8, empty: () => translate(this, 'No country matches'), }, 'pick')"
             },
             {
               "kind": "method",
@@ -53922,7 +54094,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -55173,7 +55349,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -58000,7 +58180,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -59046,7 +59230,11 @@
             {
               "kind": "field",
               "name": "#id",
-              "privacy": "private"
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "'rs'"
             },
             {
               "kind": "field",
@@ -59252,6 +59440,23 @@
                 }
               },
               "description": "After a form reset: the form value and the validity are the default's before `form.reset()` returns, so a\n`new FormData(form)` or `requestSubmit()` right after it does not send the draft that was discarded.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "focus",
+              "parameters": [
+                {
+                  "name": "options",
+                  "optional": true,
+                  "type": {
+                    "text": "FocusOptions"
+                  }
+                }
+              ],
               "inheritedFrom": {
                 "name": "PmFieldElement",
                 "module": "src/components/field-element.ts"
@@ -60149,6 +60354,23 @@
                 }
               },
               "description": "After a form reset: the form value and the validity are the default's before `form.reset()` returns, so a\n`new FormData(form)` or `requestSubmit()` right after it does not send the draft that was discarded.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "focus",
+              "parameters": [
+                {
+                  "name": "options",
+                  "optional": true,
+                  "type": {
+                    "text": "FocusOptions"
+                  }
+                }
+              ],
               "inheritedFrom": {
                 "name": "PmFieldElement",
                 "module": "src/components/field-element.ts"
@@ -62098,6 +62320,24 @@
               "description": "An all-day event covers every day from its start to its end (an end at midnight belongs to the day before)."
             },
             {
+              "kind": "field",
+              "name": "#start",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0"
+            },
+            {
+              "kind": "field",
+              "name": "#end",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "24"
+            },
+            {
               "kind": "method",
               "name": "#any",
               "privacy": "private",
@@ -63568,6 +63808,15 @@
             },
             {
               "kind": "field",
+              "name": "#populated",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
               "name": "#sync",
               "privacy": "private"
             },
@@ -63738,6 +63987,23 @@
                 }
               },
               "description": "After a form reset: the form value and the validity are the default's before `form.reset()` returns, so a\n`new FormData(form)` or `requestSubmit()` right after it does not send the draft that was discarded.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "focus",
+              "parameters": [
+                {
+                  "name": "options",
+                  "optional": true,
+                  "type": {
+                    "text": "FocusOptions"
+                  }
+                }
+              ],
               "inheritedFrom": {
                 "name": "PmFieldElement",
                 "module": "src/components/field-element.ts"
@@ -64830,7 +65096,7 @@
               "kind": "field",
               "name": "#remote",
               "privacy": "private",
-              "default": "new RemoteRequest<null, (SelectOption & { group?: string | undefined })[]>(this, { run: async (_q, ctx) => { const data = this.loader ? await this.loader(ctx) : await fetchJson(this.src!, ctx.signal); const list = pick(data, this.optionsPath); if (!Array.isArray(list)) throw new Error(`Expected a list${this.optionsPath ? ` at \"${this.optionsPath}\"` : ''} of options`); return list.map((item) => this.mapOption?.(item) ?? this.#toOption(item)); }, done: (opts) => { const groups = new Map<string | undefined, SelectOption[]>(); for (const o of opts) { if (!groups.has(o.group)) groups.set(o.group, []); groups.get(o.group)!.push(o); } this.options = [...groups].flatMap(([g, list]): NonNullable<PmSelect['options']> => (g ? [{ group: g, options: list }] : list)); this.emit('pm-load', { options: opts }); }, failed: (error) => this.emit('pm-load-error', { error }), })"
+              "default": "new RemoteRequest<null, (SelectOption & { group?: string | undefined })[]>(this, { run: async (_q, ctx) => { const data = this.loader ? await this.loader(ctx) : await fetchJson(this.src!, ctx.signal); const list = pick(data, this.optionsPath); if (!Array.isArray(list)) throw new Error(`Expected a list${this.optionsPath ? ` at \"${this.optionsPath}\"` : ''} of options`); return list.map((item) => this.mapOption?.(item) ?? this.#toOption(item)); }, done: (opts) => { const groups = new Map<string | undefined, SelectOption[]>(); for (const o of opts) { if (!groups.has(o.group)) groups.set(o.group, []); groups.get(o.group)!.push(o); } this.options = [...groups].flatMap(([g, list]): NonNullable<PmSelect['options']> => (g ? [{ group: g, options: list }] : list)); this.#read(true, true); this.emit('pm-load', { options: opts }); }, failed: (error) => this.emit('pm-load-error', { error }), })"
             },
             {
               "kind": "method",
@@ -64932,9 +65198,13 @@
                 {
                   "name": "reconcile",
                   "default": "false"
+                },
+                {
+                  "name": "loaded",
+                  "default": "false"
                 }
               ],
-              "description": "The options, from `options` or the `<option>` children. `reconcile`: the options were replaced (`options` set,\nan option removed, a list loaded), so a value that is no longer offered goes: what the\nselect shows, what it holds and what it sends stay one. It becomes the placeholder (empty, which `required`\nrefuses), else the first option that can be chosen, as a native select shows. Options still arriving (the parser,\na list loading) are not a replacement, and an empty list is not taken as one."
+              "description": "The options, from `options` or the `<option>` children. `reconcile`: the options were replaced (`options` set,\nan option removed, a list loaded), so a value that is no longer offered goes: what the\nselect shows, what it holds and what it sends stay one. It becomes the placeholder (empty, which `required`\nrefuses), else the first option that can be chosen, as a native select shows. Options still arriving (the parser,\na list loading) are not a replacement. A completed empty response clears the old value."
             },
             {
               "kind": "method",
@@ -65134,7 +65404,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -67041,6 +67315,23 @@
               }
             },
             {
+              "kind": "method",
+              "name": "focus",
+              "parameters": [
+                {
+                  "name": "options",
+                  "optional": true,
+                  "type": {
+                    "text": "FocusOptions"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
               "kind": "field",
               "name": "form",
               "type": {
@@ -68301,7 +68592,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -72906,6 +73201,22 @@
             },
             {
               "kind": "method",
+              "name": "formStateRestoreCallback",
+              "parameters": [
+                {
+                  "name": "state",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "PmFormControl",
+                "module": "src/components/form-control.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "syncFormValue",
               "privacy": "protected",
               "inheritedFrom": {
@@ -73101,7 +73412,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -73222,22 +73537,6 @@
                   "optional": true,
                   "type": {
                     "text": "FocusOptions"
-                  }
-                }
-              ],
-              "inheritedFrom": {
-                "name": "PmFormControl",
-                "module": "src/components/form-control.ts"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "formStateRestoreCallback",
-              "parameters": [
-                {
-                  "name": "state",
-                  "type": {
-                    "text": "string"
                   }
                 }
               ],
@@ -76168,7 +76467,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -78613,7 +78916,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -80606,6 +80913,11 @@
             },
             {
               "kind": "method",
+              "name": "#observe",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
               "name": "toggle",
               "parameters": [
                 {
@@ -81292,6 +81604,15 @@
             },
             {
               "kind": "field",
+              "name": "#populated",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
               "name": "#sync",
               "privacy": "private"
             },
@@ -81452,6 +81773,23 @@
                 }
               },
               "description": "After a form reset: the form value and the validity are the default's before `form.reset()` returns, so a\n`new FormData(form)` or `requestSubmit()` right after it does not send the draft that was discarded.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "focus",
+              "parameters": [
+                {
+                  "name": "options",
+                  "optional": true,
+                  "type": {
+                    "text": "FocusOptions"
+                  }
+                }
+              ],
               "inheritedFrom": {
                 "name": "PmFieldElement",
                 "module": "src/components/field-element.ts"
@@ -82491,6 +82829,14 @@
           "members": [
             {
               "kind": "field",
+              "name": "#observer",
+              "privacy": "private",
+              "type": {
+                "text": "MutationObserver | undefined"
+              }
+            },
+            {
+              "kind": "field",
               "name": "items",
               "type": {
                 "text": "HTMLElement[]"
@@ -83429,6 +83775,23 @@
                 }
               },
               "description": "After a form reset: the form value and the validity are the default's before `form.reset()` returns, so a\n`new FormData(form)` or `requestSubmit()` right after it does not send the draft that was discarded.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "focus",
+              "parameters": [
+                {
+                  "name": "options",
+                  "optional": true,
+                  "type": {
+                    "text": "FocusOptions"
+                  }
+                }
+              ],
               "inheritedFrom": {
                 "name": "PmFieldElement",
                 "module": "src/components/field-element.ts"
@@ -84567,6 +84930,23 @@
                 }
               },
               "description": "After a form reset: the form value and the validity are the default's before `form.reset()` returns, so a\n`new FormData(form)` or `requestSubmit()` right after it does not send the draft that was discarded.",
+              "inheritedFrom": {
+                "name": "PmFieldElement",
+                "module": "src/components/field-element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "focus",
+              "parameters": [
+                {
+                  "name": "options",
+                  "optional": true,
+                  "type": {
+                    "text": "FocusOptions"
+                  }
+                }
+              ],
               "inheritedFrom": {
                 "name": "PmFieldElement",
                 "module": "src/components/field-element.ts"
@@ -89446,6 +89826,11 @@
             {
               "kind": "field",
               "name": "#onPointerMove",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#suppressClick",
               "privacy": "private"
             },
             {

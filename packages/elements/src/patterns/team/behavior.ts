@@ -6,6 +6,7 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * When people come from your server, replace `people` and `open` and the bodies of the actions.
  */
+import { isEmailAddress } from '../../utils/validate';
 import type { PmStat } from '../../components/stat';
 import type { PmTextarea } from '../../components/textarea';
 import type { PmTab } from '../../components/tabs';
@@ -89,7 +90,7 @@ export function setup(root: HTMLElement, data: TeamData): () => void {
     const chosen = ref<PmRadioGroup>('invite-role').value;
     const role = data.roles.find((r) => r.value === chosen)?.value ?? 'Editor';
     const list = [...new Set(field.value.split(/[\s,;]+/).map((a) => a.trim().toLowerCase()).filter(Boolean))];
-    const bad = list.find((a) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a));
+    const bad = list.find((a) => !isEmailAddress(a));
     const known = list.find((a) => people.some((m) => m.email === a) || open.some((i) => i.email === a));
     const free = data.seats - people.length - open.length;
     field.error = !list.length ? 'Enter at least one email address.'

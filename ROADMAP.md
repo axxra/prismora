@@ -6,15 +6,17 @@ What Prismora is working towards, in order. Dates are not promised; scope per re
 ## Production coverage
 
 - Native controls have a separate import path internally. Size checks cover a native menu and a single shadow element as well as complete applications.
-- The [SSR guide](https://www.prismora.design/docs/ssr#declarative-shadow-dom) describes which controls can reuse server-rendered shadow nodes. Other elements use the standard light DOM fallback.
+- The [SSR guide](https://www.prismora.design/docs/ssr#declarative-shadow-dom) lists the complete rendering contract. `@prismora/elements/ssr` groups every tag by server-rendered shadow DOM, light DOM, or browser-created internals. CI checks the groups against the manifest and tests the shadow group in a browser.
 - The template controls workflow exercises every generated framework format. Phone checks cover the overlay families. The preview preserves its controls across appearance changes.
 - [Figma variables](docs/figma.md) come from the same tokens as CSS. A release includes light and dark files.
 - The element manifest includes the former package names and replacement imports used by the CLI.
 - The [AI response guide](https://www.prismora.design/docs/ai-responses) covers scoped and compact prompts. Run `bun tools/ai-eval.ts --prompts` to collect prompts and `bun tools/ai-eval.ts --input answers.json` to score model answers using the format in `tools/ai-manual.json`. The checked-in examples are a single-session smoke test. Compare independent runs before choosing a model.
 
-## Future decisions
+## Adding a component
 
-Additional SSR controls require a stable first paint and interaction checks. New AI components depend on demonstrated use cases. Changes to package entry points are recorded in [docs/rfcs](docs/rfcs).
+Assign its rendering group, verify first paint and interaction, add regression tests and update
+the guide and catalogue. Add AI response types only for demonstrated use cases. Record changes
+to package entry points in [docs/rfcs](docs/rfcs).
 
 ## 1.0
 

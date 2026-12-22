@@ -48,9 +48,15 @@ export class PmVirtualList extends PmElement<PmVirtualListEvents> {
 
   constructor() { super(); this.items = []; this.itemHeight = 40; this.overscan = 4; this.emptyText = 'Nothing to show'; this._top = 0; this._view = 320; }
 
+  override connectedCallback() {
+    super.connectedCallback();
+    if (this.hasUpdated) this.#resize?.observe(this.renderRoot.querySelector('.pm-vlist')!);
+  }
+
   override firstUpdated() {
     const box = this.renderRoot.querySelector<HTMLElement>('.pm-vlist')!;
     this._view = box.clientHeight;
+    if (typeof ResizeObserver === 'undefined') return;
     this.#resize = new ResizeObserver(() => { this._view = box.clientHeight; });
     this.#resize.observe(box);
   }
@@ -72,9 +78,28 @@ export class PmVirtualList extends PmElement<PmVirtualListEvents> {
   };
   #onKey = (e: KeyboardEvent) => {
     const box = e.currentTarget as HTMLElement;
+    if (e.defaultPrevented || e.isComposing || !(e.target instanceof HTMLElement)) return;
+    const row = e.target.dataset['index'];
+    if ((e.target !== box && !row) || !this.items.length) return;
+    const index = row === undefined ? Math.floor(box.scrollTop / this.itemHeight) : Number(row);
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (index < this.items.length) this.emit('pm-select', { item: this.items[index], index });
+      return;
+    }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const step = row === undefined ? 0 : e.key === 'ArrowDown' ? 1 : -1;
+      const next = Math.min(this.items.length - 1, Math.max(0, index + step));
+      const top = next * this.itemHeight;
+      box.scrollTop = Math.min(top, Math.max(box.scrollTop, top + this.itemHeight - box.clientHeight));
+      this._top = box.scrollTop;
+      void this.updateComplete.then(() => box.querySelector<HTMLElement>(`[data-index="${next}"]`)?.focus({ preventScroll: true }));
+      return;
+    }
     const page = Math.max(1, Math.floor(box.clientHeight / this.itemHeight) - 1) * this.itemHeight;
     const to = e.key === 'Home' ? 0 : e.key === 'End' ? box.scrollHeight : e.key === 'PageDown' ? box.scrollTop + page : e.key === 'PageUp' ? box.scrollTop - page : null;
-    if (to !== null) { e.preventDefault(); box.scrollTo({ top: to }); }
+    if (to !== null) { e.preventDefault(); box.focus({ preventScroll: true }); box.scrollTo({ top: to }); }
   };
   #text(item: unknown): string {
     return item !== null && typeof item === 'object' ? String((item as { label?: unknown }).label ?? '') : String(item ?? '');
@@ -89,7 +114,7 @@ export class PmVirtualList extends PmElement<PmVirtualListEvents> {
     for (let i = first; i < last; i++) {
       const item = this.items[i];
       const out = this.renderItem ? this.renderItem(item, i) : this.#text(item);
-      rows.push(html`<div class="pm-vlist-row" part="row" role="listitem" aria-setsize=${n} aria-posinset=${i + 1} data-index=${i}
+      rows.push(html`<div class="pm-vlist-row" part="row" role="listitem" tabindex="-1" aria-setsize=${n} aria-posinset=${i + 1} data-index=${i}
         style="inset-block-start: ${i * h}px; block-size: ${h}px"
         @click=${() => this.emit('pm-select', { item, index: i })}>${typeof out === 'string' ? (this.renderItem ? unsafeHTML(out) : out) : out}</div>`);
     }

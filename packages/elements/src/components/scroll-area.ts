@@ -99,7 +99,7 @@ export class PmScrollArea extends PmElement<PmScrollAreaEvents> {
       this.#mo = new MutationObserver(() => this.#measure());
       this.#mo.observe(this, { childList: true, subtree: true, characterData: true });
     }
-    if (this.hasUpdated) this.#observe();
+    if (this.hasUpdated) { this.#watch(); this.#observe(); }
   }
   override disconnectedCallback() {
     super.disconnectedCallback();
@@ -108,10 +108,15 @@ export class PmScrollArea extends PmElement<PmScrollAreaEvents> {
     this.#mq?.removeEventListener('change', this.#onMedia);
     cancelAnimationFrame(this.#frame);
   }
-  protected override firstUpdated() { this.#observe(); }
+  protected override firstUpdated() {
+    if (this.when && this.hasAttribute('data-pm-ssr')) this.#watch();
+    this.#observe();
+  }
   protected override willUpdate(changed: PropertyValues<this>) {
     super.willUpdate(changed);
-    if (changed.has('when')) this.#watch();
+    // A media query may need a different set of arrow buttons. Hydrate the existing row
+    // before enabling viewport-dependent changes.
+    if (changed.has('when') && (this.hasUpdated || !this.hasAttribute('data-pm-ssr'))) this.#watch();
   }
   protected override updated() {
     // Off: the host says so, for its own styles and for a stylesheet that lays the content out as usual.
@@ -174,7 +179,7 @@ export class PmScrollArea extends PmElement<PmScrollAreaEvents> {
   override render() {
     const more = this.edges === 'none' ? '' : this._more;
     // Focusable only while there is something to scroll: an extra tab stop that does nothing helps no one.
-    const row = this.arrows && this._on && this.orientation !== 'vertical';
+    const row = this.arrows && this.orientation !== 'vertical';
     return html`<div class="pm-scroll-frame" part="frame" data-more=${this.edges === 'shadow' ? more : nothing}>
       <div class="pm-scroll-area" part="base" data-orientation=${this.orientation === 'both' ? nothing : this.orientation} ?data-off=${!this._on}
         data-edges=${this.edges} data-more=${this.edges === 'fade' ? more : nothing}
@@ -182,7 +187,7 @@ export class PmScrollArea extends PmElement<PmScrollAreaEvents> {
         @scroll=${this.#measure}><slot @slotchange=${() => this.#observe()}></slot></div>
       ${this.edges === 'shadow' ? (['top', 'bottom', 'start', 'end'] as const).map((side) => html`<span class="pm-scroll-edge" data-side=${side} aria-hidden="true"></span>`) : nothing}
       ${row ? (['start', 'end'] as const).map((side) => html`<button type="button" class="pm-scroll-arrow" part="arrow" data-side=${side}
-        ?data-shown=${this._more.split(' ').includes(side)} tabindex="-1" aria-hidden="true"
+        ?hidden=${!this._on} ?data-shown=${this._on && this._more.split(' ').includes(side)} tabindex="-1" aria-hidden="true"
         @click=${() => this.#page(side === 'start' ? -1 : 1)}>${ARROW}</button>`) : nothing}
     </div>`;
   }

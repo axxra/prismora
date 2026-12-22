@@ -78,6 +78,16 @@ test('objects and arrays are set as properties, false as false', async () => {
   expect(await attr('button', 'disabled')).toBeNull();
 });
 
+test('a controlled removal unmounts once, releases the callback ref, and resets a dropped numeric prop', async () => {
+  await page.waitForFunction(() => customElements.get('pm-rating') && customElements.get('pm-tag'));
+  expect(await prop('rating', 'max')).toBe(9);
+  expect(await attr('managed', 'class')).toContain('chip');
+  await page.locator('#managed [part="remove"]').click();
+  await page.waitForFunction(() => document.body.dataset.released === 'true');
+  expect(await page.locator('#managed').count()).toBe(0);
+  expect(await prop('rating', 'max')).toBe(5);
+});
+
 test('later renders update attributes and properties, in both directions', async () => {
   await page.locator('#button').click();
   await page.waitForFunction(() => (document.getElementById('table') as unknown as { rows: unknown[] }).rows.length === 1);

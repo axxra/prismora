@@ -64,6 +64,8 @@ test('fyrqo example registers feature controls only on their pages and the dialo
           expect(await page.evaluate(() => !!customElements.get('pm-switch'))).toBe(false);
         } else {
           await page.waitForSelector('pm-switch:defined');
+          expect(await page.evaluate(() => !!customElements.get('pm-card'))).toBe(false);
+          expect(await page.locator('.pm-card').evaluate((el) => getComputedStyle(el).display)).toBe('flex');
           const badge = page.locator('.pm-badge');
           await badge.waitFor();
           // A flex parent blockifies inline-flex. Both layouts must keep the badge recipe.

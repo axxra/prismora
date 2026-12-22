@@ -1,3 +1,4 @@
+import { composing } from '../composing';
 import { defaultMessage, msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { defineElement } from '../base';
@@ -188,6 +189,7 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
     this.#close(true);
   }
   #onKey = (e: KeyboardEvent) => {
+    if (composing(e)) return;
     if (!this._open) {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); this.#open(); }
       return;

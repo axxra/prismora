@@ -30,7 +30,7 @@
   }
 
   let {  children, onPmRemove, onPmChange, start, ...rest }: Props = $props();
-  const handlePmRemove = (e: Event) => { onPmRemove?.(e as CustomEvent); };
+  const handlePmRemove = (e: Event) => { if (onPmRemove && e.target === e.currentTarget) e.preventDefault(); onPmRemove?.(e as CustomEvent); };
   const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { iconStart: 'icon-start' };

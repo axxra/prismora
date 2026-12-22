@@ -5,7 +5,8 @@ import type { ChartContext, Drawn } from './types';
 export function donut(c: ChartContext): Drawn {
   const { H, active } = c;
   const W = Math.max(c.W, 120);
-  const vals = c.data[0]!.values.map((v) => Math.max(v ?? 0, 0)); const total = vals.reduce((a, b) => a + b, 0) || 1;
+  const vals = c.data[0]!.values.map((v) => Number.isFinite(v) ? Math.max(v, 0) : 0);
+  const total = vals.reduce((a, b) => a + b, 0);
   const r = Math.min(W, H) / 2 - 4; const inner = r * 0.64; const cx = W / 2; const cy = H / 2;
   let a = -Math.PI / 2;
   const arc = (v: number) => {

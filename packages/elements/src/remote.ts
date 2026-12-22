@@ -18,12 +18,11 @@ export type Loader<Q, T> = (query: Q, ctx: LoadContext) => Promise<T>;
 /** Read a dotted path (`data.items`, `results.0.name`) from a response; an empty path returns the value itself. */
 export function pick(value: unknown, path?: string | null): unknown {
   if (!path) return value;
-  let cur: unknown = value;
   for (const key of path.split('.')) {
-    if (cur == null || typeof cur !== 'object') return undefined;
-    cur = (cur as Record<string, unknown>)[key];
+    if (value == null || typeof value !== 'object') return undefined;
+    value = (value as Record<string, unknown>)[key];
   }
-  return cur;
+  return value;
 }
 
 /** First defined field among `keys` (e.g. `['value', 'id']`). */
@@ -32,7 +31,7 @@ export function field(item: unknown, keys: readonly (string | undefined | null)[
   for (const k of keys) {
     if (!k) continue;
     const v = pick(item, k);
-    if (v !== undefined && v !== null) return v;
+    if (v != null) return v;
   }
   return undefined;
 }
@@ -45,13 +44,17 @@ type ParamValue = string | number | boolean | null | undefined | readonly (strin
  */
 export function buildUrl(template: string, params: Record<string, ParamValue>, append = false): string {
   const used = new Set<string>();
-  const enc = (v: ParamValue) => (Array.isArray(v) ? v.map((x) => encodeURIComponent(String(x))).join(',') : encodeURIComponent(v == null ? '' : String(v)));
-  let url = template.replace(/\{(\w+)\}/g, (_, k: string) => { used.add(k); return enc(params[k]); });
+  const enc = (v: ParamValue) => encodeURIComponent(String(v ?? ''));
+  let url = template.replace(/\{(\w+)\}/g, (_, k: string) => {
+    used.add(k);
+    const value = params[k];
+    return Array.isArray(value) ? value.map(enc).join(',') : enc(value);
+  });
   if (!append) return url;
   const extra: string[] = [];
   for (const [k, v] of Object.entries(params)) {
     if (used.has(k) || v == null || v === '' || v === false) continue;
-    for (const x of Array.isArray(v) ? v : [v]) extra.push(`${encodeURIComponent(k)}=${encodeURIComponent(String(x))}`);
+    for (const x of Array.isArray(v) ? v : [v]) extra.push(`${enc(k)}=${enc(x)}`);
   }
   if (extra.length) url += (url.includes('?') ? (/[?&]$/.test(url) ? '' : '&') : '?') + extra.join('&');
   return url;
@@ -59,7 +62,7 @@ export function buildUrl(template: string, params: Record<string, ParamValue>, a
 
 /** GET JSON (credentials follow the page's same-origin default). Throws on HTTP errors with the status in the message. */
 export async function fetchJson(url: string, signal: AbortSignal, init: RequestInit = {}): Promise<unknown> {
-  const res = await fetch(url, { ...init, signal, headers: { Accept: 'application/json', ...(init.headers ?? {}) } });
+  const res = await fetch(url, { ...init, signal, headers: { Accept: 'application/json', ...init.headers } });
   if (!res.ok) throw new Error(`Request failed (${res.status}${res.statusText ? ` ${res.statusText}` : ''})`);
   return res.json();
 }
@@ -85,7 +88,6 @@ export class RemoteRequest<Q, T> implements ReactiveController {
   error: unknown = undefined;
   #timer?: ReturnType<typeof setTimeout> | undefined;
   #ctrl?: AbortController | undefined;
-  #seq = 0;
   #last?: Q | undefined;
 
   constructor(private readonly host: ReactiveControllerHost, private readonly opts: RemoteRequestOptions<Q, T>) {
@@ -96,50 +98,48 @@ export class RemoteRequest<Q, T> implements ReactiveController {
   #resume?: Q | undefined;
   #queued?: Q | undefined;
   hostConnected() { const q = this.#resume; this.#resume = undefined; if (q !== undefined) this.request(q, true); }
-  hostDisconnected() { if (this.pending || this.loading) this.#resume = this.#queued; this.cancel(); }
+  hostDisconnected() { if (this.pending) this.#resume = this.#queued; this.cancel(); }
 
   /** Load `query` after the debounce (or now with `immediate`); any pending or running request is superseded. */
   request(query: Q, immediate = false): void {
     this.#queued = query;
-    clearTimeout(this.#timer);
-    // The request this one replaces is over now, not when the new one starts: its answer, or its failure, arriving
-    // while the new query waits out its debounce is for a query nobody is asking any more.
-    this.#seq++;
-    this.#ctrl?.abort();
-    this.#ctrl = undefined;
-    if (!this.pending) { this.pending = true; this.host.requestUpdate(); }
+    this.#abort();
     const wait = immediate ? 0 : (this.opts.debounce?.() ?? 0);
-    if (wait > 0) this.#timer = setTimeout(() => void this.#run(query), wait);
-    else void this.#run(query);
+    if (wait > 0) {
+      this.#timer = setTimeout(() => void this.#run(query), wait);
+      if (!this.pending) { this.pending = true; this.host.requestUpdate(); }
+    } else void this.#run(query);
   }
   /** Run the last query again (e.g. a Retry button). */
   retry(): void { if (this.#last !== undefined) this.request(this.#last, true); }
-  /** Stop waiting: cancel the debounce timer and abort the running request. */
-  cancel(): void {
+  // Abort immediately. An old result is already stale while a new request is debouncing.
+  #abort() {
     clearTimeout(this.#timer);
     this.#ctrl?.abort();
     this.#ctrl = undefined;
-    if (this.loading || this.pending) { this.loading = false; this.pending = false; this.host.requestUpdate(); }
+  }
+  /** Stop waiting: cancel the debounce timer and abort the running request. */
+  cancel(): void {
+    this.#abort();
+    if (this.pending) { this.loading = this.pending = false; this.host.requestUpdate(); }
   }
 
   async #run(query: Q) {
-    this.#ctrl?.abort();
-    const ctrl = (this.#ctrl = new AbortController());
-    const seq = ++this.#seq;
+    // Every replacement aborts this signal immediately, even during the next debounce.
+    const { signal } = this.#ctrl = new AbortController();
     this.#last = query;
-    this.loading = true;
+    this.loading = this.pending = true;
     this.error = undefined;
     this.host.requestUpdate();
     try {
-      const result = await this.opts.run(query, { signal: ctrl.signal });
-      if (seq !== this.#seq || ctrl.signal.aborted) return;
-      this.opts.done(result, query);
+      const result = await this.opts.run(query, { signal });
+      if (!signal.aborted) this.opts.done(result, query);
     } catch (e) {
-      if (seq !== this.#seq || isAbort(e) || ctrl.signal.aborted) return;
+      if (signal.aborted || isAbort(e)) return;
       this.error = e;
       this.opts.failed?.(e, query);
     } finally {
-      if (seq === this.#seq) { this.loading = false; this.pending = false; this.#ctrl = undefined; this.host.requestUpdate(); }
+      if (!signal.aborted) { this.loading = this.pending = false; this.#ctrl = undefined; this.host.requestUpdate(); }
     }
   }
 }

@@ -117,8 +117,9 @@ export function deltaEOK(a: Oklch, b: Oklch): number {
  * colour is within a just-noticeable difference of the unclipped one.
  */
 export function gamutMap(color: Oklch, gamut: Gamut = 'srgb'): Oklch {
+  if (![color.l, color.c, color.h, color.alpha ?? 1].every(Number.isFinite)) throw new Error('Non-finite colour channel');
   const l = Math.min(1, Math.max(0, color.l));
-  const base = { ...color, l };
+  const base = { ...color, l, c: Math.max(0, Math.min(1, color.c)) };
   if (l >= 1) return { ...base, l: 1, c: 0 };
   if (l <= 0) return { ...base, l: 0, c: 0 };
   if (inGamut(base, gamut)) return base;
@@ -130,7 +131,7 @@ export function gamutMap(color: Oklch, gamut: Gamut = 'srgb'): Oklch {
   let lo = 0;
   let hi = base.c;
   let current = { ...base };
-  while (hi - lo > 1e-4) {
+  for (let i = 0; i < 30 && hi - lo > 1e-4; i++) {
     const mid = (lo + hi) / 2;
     current = { ...base, c: mid };
     if (inGamut(current, gamut)) {

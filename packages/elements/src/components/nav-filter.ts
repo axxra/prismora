@@ -1,3 +1,4 @@
+import { composing } from '../composing';
 import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { live } from 'lit/directives/live.js';
@@ -242,7 +243,7 @@ export class PmNavFilter extends PmElement<PmNavFilterEvents> {
   }
 
   #onFieldKey(e: KeyboardEvent) {
-    if (e.isComposing) return;
+    if (composing(e)) return;
     const first = this.#shown[0];
     if (e.key === 'Enter' && this.value && first) { e.preventDefault(); this.#open(first); }
     else if (e.key === 'ArrowDown' && first) { e.preventDefault(); first.focus(); }

@@ -7,6 +7,7 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * Each block stands alone: when a part moves into your own state, delete its block here.
  */
+import { isEmailAddress } from '../../utils/validate';
 import type { PmSwitch } from '../../components/switch';
 import type { PmList, PmListItem } from '../../components/list';
 import type { PmSelect } from '../../components/select';
@@ -56,7 +57,7 @@ export function setup(root: HTMLElement, data: SettingsData): () => void {
     const user = fields.username.value.trim();
     fields.name.error = fields.name.value.trim() ? '' : 'Enter your name.';
     fields.username.error = !/^[a-z0-9-]{2,24}$/.test(user) ? 'Use 2 to 24 small letters, digits or hyphens.' : taken.includes(user) ? `"${user}" is taken. Try another.` : '';
-    fields.email.error = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email.value.trim()) ? '' : 'Enter a full email address.';
+    fields.email.error = isEmailAddress(fields.email.value.trim()) ? '' : 'Enter a full email address.';
     const wrong = [fields.name, fields.username, fields.email].find((field) => field.error);
     wrong?.focus();
     return !wrong;

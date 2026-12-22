@@ -10,6 +10,8 @@ import { createComponent } from '../create-component';
 export interface EditorProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** Visible label (required for accessibility). */
   label?: string;
+  /** Form field name. */
+  name?: string;
   /** Initial HTML. */
   value?: string;
   /** Shown while empty. */
@@ -28,8 +30,6 @@ export interface EditorProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   toolbar?: string;
   /** Longest allowed text, in characters. */
   maxlength?: number;
-  /** Form field name. */
-  name?: string;
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Surface style override for this component (and its descendants). */

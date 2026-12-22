@@ -1,5 +1,6 @@
 import { css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
+import type { UiPolicy } from '../ai/catalog';
 import type { MdBlock } from '../ai/markdown';
 import { parseMarkdown } from '../ai/markdown';
 import { need } from '../ai/load';
@@ -9,7 +10,7 @@ import aiCss from '../styles/ai-response';
 interface Part { key: string; node: Node; prose: boolean; built: Map<string, HTMLElement>; problems: string[] }
 
 // The detail of `pm-action`. Passed on from this module so the declarations of the wrappers can name it.
-export type { UiActionDetail };
+export type { UiActionDetail, UiPolicy };
 export interface PmAiResponseEvents { 'pm-action': UiActionDetail }
 
 /**
@@ -35,7 +36,12 @@ export class PmAiResponse extends PmElement<PmAiResponseEvents> {
   static override properties: PropertyDeclarations = {
     value: {}, ui: { type: Object }, streaming: { type: Boolean, reflect: true }, images: { reflect: true },
     headingLevel: { type: Number, attribute: 'heading-level' }, allowUrl: { attribute: false },
+    types: { attribute: false }, actions: { attribute: false },
   };
+  /** Allowed catalogue component types in JSON and Markdown blocks. An empty list disables components. */
+  declare types?: UiPolicy['types'];
+  /** Named actions the app accepts from answer components. An empty list disables forms and actions. */
+  declare actions?: UiPolicy['actions'];
   /** The answer so far: Markdown, with components as JSON in fenced blocks of the language `ui`. Text inside the element is used when it is not set. */
   declare value?: string | undefined;
   /** Components as data: the input of the `show_ui` tool (`{ ui: [...] }`), a list of components, or their JSON text while it still arrives. Drawn after `value`. */
@@ -105,7 +111,7 @@ export class PmAiResponse extends PmElement<PmAiResponseEvents> {
     this.toggleAttribute('aria-busy', !!this.streaming);
     if (this.streaming) this.setAttribute('aria-busy', 'true');
     // Options that change how everything is drawn start from nothing.
-    if (changed.has('images') || changed.has('headingLevel') || changed.has('allowUrl')) this.#clear(0);
+    if (changed.has('types') || changed.has('actions') || changed.has('images') || changed.has('headingLevel') || changed.has('allowUrl')) this.#clear(0);
     this.#draw();
   }
 
@@ -133,7 +139,7 @@ export class PmAiResponse extends PmElement<PmAiResponseEvents> {
     for (const [n, { block, key }] of next.slice(same).entries()) {
       const part: Part = { key, node: null as unknown as Node, prose: block.t !== 'ui', built: new Map(), problems: [] };
       const options: UiRenderOptions = {
-        need, images: this.images !== 'off', built: part.built, problems: part.problems,
+        need, types: this.types, actions: this.actions, images: this.images !== 'off', built: part.built, problems: part.problems,
         ...(this.headingLevel ? { headingLevel: this.headingLevel } : {}), ...(this.allowUrl ? { allowUrl: this.allowUrl } : {}), ...(n === 0 && reuse ? { reuse } : {}),
       };
       part.node = renderBlock(block, options);

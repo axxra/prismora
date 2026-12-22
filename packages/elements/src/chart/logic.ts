@@ -16,17 +16,26 @@ export function affixes(series: Pick<Series, 'prefix' | 'suffix'> | undefined, p
 
 /** Round axis steps: 1, 2 or 5 times a power of ten. */
 export function niceTicks(min: number, max: number, count = 4): number[] {
+  if (![min, max, count].every(Number.isFinite) || count <= 0) return [0, 1];
+  count = Math.min(count, 100);
   if (min > max) [min, max] = [max, min];
   if (min === max) { max = min + 1; }
   const raw = (max - min) / count;
+  if (!Number.isFinite(raw) || !raw) return [0, 1];
   const mag = 10 ** Math.floor(Math.log10(raw));
   const norm = raw / mag;
   const step = (norm < 1.5 ? 1 : norm < 3 ? 2 : norm < 7 ? 5 : 10) * mag;
   const lo = Math.floor(min / step) * step;
   const hi = Math.ceil(max / step) * step;
   const out: number[] = [];
-  for (let v = lo; v <= hi + step / 2; v += step) out.push(Number(v.toPrecision(12)));
-  return out;
+  // Repeated addition may not advance at large magnitudes. Bound work by the requested scale.
+  for (let i = 0; i <= count * 2 + 2; i++) {
+    const v = lo + i * step;
+    if (!Number.isFinite(v) || v > hi + step / 2) break;
+    const rounded = Number(v.toPrecision(12));
+    if (Number.isFinite(rounded) && rounded !== out.at(-1)) out.push(rounded);
+  }
+  return out.length > 1 && out[0] !== out.at(-1) ? out : min < max ? [min, max] : [0, 1];
 }
 
 /**
@@ -34,18 +43,23 @@ export function niceTicks(min: number, max: number, count = 4): number[] {
  * axis' grid lines.
  */
 export function alignedTicks(min: number, max: number, steps: number): number[] {
+  if (![min, max, steps].every(Number.isFinite)) return [0, 1];
   if (min > max) [min, max] = [max, min];
   if (min === max) max = min + 1;
-  steps = Math.max(1, Math.round(steps));
+  steps = Math.max(1, Math.min(202, Math.round(steps)));
   let mag = 10 ** Math.floor(Math.log10((max - min) / steps));
-  for (;;) {
+  for (let i = 0; i < 3 && mag > 0 && Number.isFinite(mag); i++) {
     for (const m of [1, 2, 2.5, 5]) {
       const step = m * mag;
       const lo = Math.floor(min / step) * step;
-      if (lo + step * steps >= max - step * 1e-9) return Array.from({ length: steps + 1 }, (_, i) => Number((lo + step * i).toPrecision(12)));
+      if (Number.isFinite(lo + step * steps) && lo + step * steps >= max - step * 1e-9) {
+        const ticks = Array.from({ length: steps + 1 }, (_, i) => Number((lo + step * i).toPrecision(12)));
+        if (ticks[0] !== ticks.at(-1) && ticks.every(Number.isFinite)) return ticks;
+      }
     }
     mag *= 10;
   }
+  return min < max ? Array.from({ length: steps + 1 }, (_, i) => min * (1 - i / steps) + max * (i / steps)) : [0, 1];
 }
 
 /** `v` kept within lo..hi. */

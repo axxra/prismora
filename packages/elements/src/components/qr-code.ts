@@ -1,8 +1,9 @@
 import { msg as translate } from '../messages';
-import { css, html, nothing, svg, type PropertyDeclarations } from 'lit';
+import { css, html, svg, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { type QrLevel, qrMatrix, qrPath } from '../qr';
 import extrasCss from '../styles/extras';
+import { showFilled, slotHidden } from '../slot';
 
 /**
  * QR code for a link or short text, drawn as SVG without any dependency.
@@ -53,10 +54,9 @@ export class PmQrCode extends PmElement {
       return html`<figure class="pm-qr" part="base" style=${style}><div class="pm-qr-error" role="img" aria-label=${this.value ? translate(this, 'QR code unavailable: the text is too long') : translate(this, 'No QR code')}>${this.value ? translate(this, 'Too much text for a QR code') : translate(this, 'Nothing to encode')}</div></figure>`;
     }
     const n = m.length + this.margin * 2;
-    const hasCaption = !!this.textContent?.trim() || this.childElementCount > 0;
     return html`<figure class="pm-qr" part="base" style=${style}>
       <svg part="svg" viewBox="0 0 ${n} ${n}" role="img" aria-label=${this.label ?? translate(this, 'QR code: {value}', { value: this.value ?? '' })} shape-rendering="crispEdges">${svg`<path d=${qrPath(m, this.margin)} fill="currentColor"/>`}</svg>
-      ${hasCaption ? html`<figcaption part="caption"><slot></slot></figcaption>` : nothing}
+      <figcaption part="caption" .hidden=${slotHidden(this)}><slot @slotchange=${showFilled}></slot></figcaption>
     </figure>`;
   }
 }

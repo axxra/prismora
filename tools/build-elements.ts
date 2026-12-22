@@ -35,6 +35,7 @@ const standalone = await Bun.build({
   files: { [browserEntry]: [...sheets.map((name) => `import './styles/${name}';`), "import './standalone';"].join('\n') },
   outdir: join(root, 'dist'),
   naming: 'prismora.standalone.js',
+  banner: '/*! Bundled licenses in THIRD-PARTY-LICENSES */',
   // Every element is in this bundle already: the table that loads an AI answer's elements on demand would only
   // repeat them as lazy modules (about 4 KB gzip).
   plugins: [{ name: 'no-lazy-elements', setup(build) { build.onLoad({ filter: /[\\/]ai[\\/]load\.ts$/ }, () => ({ contents: 'export const need = () => {};', loader: 'ts' })); } }],

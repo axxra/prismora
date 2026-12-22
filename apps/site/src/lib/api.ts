@@ -5,7 +5,7 @@ import { COMPONENTS, type ApiAttribute, type ApiComponent } from '@prismora/elem
 import { inlineMd } from './md';
 export { COMPONENTS, type ApiAttribute, type ApiComponent };
 export const component = (tag: string) => COMPONENTS.find((c) => c.tag === tag);
-export const TOP_LEVEL = CATALOG.filter((e) => !e.childOf);
+export const TOP_LEVEL = /* @__PURE__ */ CATALOG.filter((e) => !e.childOf);
 export const CATEGORIES = CATALOG_CATEGORIES;
 /** The frameworks code is written for, as prose names: HTML, React, Vue… */
 export const FRAMEWORK_NAMES = FRAMEWORKS.map((f) => (f === 'html' ? 'HTML' : f[0]!.toUpperCase() + f.slice(1)));

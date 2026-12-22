@@ -15,7 +15,7 @@ export function isPhone(): boolean {
 }
 
 // Page-wide, so setMobile() from one copy of this package reaches the elements another copy registered.
-const state = shared('mobile', () => ({ on: false, mirrored: false, listeners: new Set<() => void>(), observer: undefined as MutationObserver | undefined }));
+const state = /* @__PURE__ */ shared('mobile', () => ({ on: false, mirrored: false, listeners: new Set<() => void>(), observer: undefined as MutationObserver | undefined }));
 /**
  * Native-style mobile patterns for the whole app (default off = responsive web only). Same as `<html mobile>`.
  * When on, phones get bottom sheets for pickers, dialogs and menus, swipe-to-close and a bottom tab bar;

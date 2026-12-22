@@ -52,7 +52,7 @@
   }
 
   let { value = $bindable(), children, onPmClear, onPmInput, onPmChange, end, start, ...rest }: Props = $props();
-  function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
+  function sync(e: Event) { if (e.target !== e.currentTarget) return; value = (e.target as unknown as Record<string, Props['value']>)['value']; }
   const handlePmClear = (e: Event) => { onPmClear?.(e as CustomEvent); };
   const handlePmInput = (e: Event) => { sync(e); onPmInput?.(e as CustomEvent); };
   const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };

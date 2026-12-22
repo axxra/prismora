@@ -66,7 +66,28 @@ import { toast } from '@prismora/elements/toast';
 export function Save() {
   return <pm-button onClick={() => toast({ title: 'Saved', tone: 'success' })}>Save</pm-button>;
 }`} />
-<p>Static parts need no island:{' '}<code>&lt;a class="pm-button" data-variant="solid" href="/docs"&gt;</code>{' '}and{' '}<code>&lt;article class="pm-card"&gt;</code>{' '}are plain HTML with Prismora's classes. Elements are typed in TSX like any custom element.</p>
+<p>Static parts need no island. Use <code>&lt;a class="pm-button" data-variant="solid" href="/docs"&gt;</code> or <code>&lt;article class="pm-card"&gt;</code> for plain HTML with Prismora’s classes. For styled shadow controls before JavaScript, see <a href="/docs/ssr#fyrqo">Fyrqo static rendering and hydration</a>.</p>
+<h3 id="fyrqo-typed-elements">Typed custom elements</h3>
+<p>To let Fyrqo register individual tags, add <code>elements</code> to the app config. Remove any eager import of the same control after checking its other uses. Run <code>bunx fyrqo sync</code> and include <code>.fyrqo/types</code> in the project’s TypeScript configuration. Fyrqo reads the package’s Custom Elements Manifest and generates JSX types for the configured tags.</p>
+<Code file="fyrqo.config.ts" code={`import { defineConfig } from 'fyrqo/config'
+
+export default defineConfig({
+  elements: {
+    'pm-progress': '@prismora/elements/progress',
+    'pm-command': { load: '@prismora/elements/command', when: 'idle' },
+  },
+})`} />
+<p>In HTML, the browser parses quoted attributes and the element converts their values.</p>
+<Code lang="markup" code={`<pm-progress label="Upload" value="40" max="100"></pm-progress>
+<pm-command min-chars="2" debounce="150"></pm-command>`} />
+<p>In typed JSX, pass numbers in braces. Keep the attribute name <code>min-chars</code> on the custom element. The DOM property is <code>minChars</code>.</p>
+<Code file="src/routes/+page.tsx" code={`export default function Page() {
+  return <>
+    <pm-progress label="Upload" value={40} max={100} />
+    <pm-command min-chars={2} debounce={150} />
+  </>
+}`} />
+<p>Use <a href="/docs/cli#import-audit">the import audit</a> to check ownership on direct page loads. For localizable attributes and application props, see <a href="/docs/localization#extraction">extract application text</a>.</p>
 <h2 id="react-next-js">React / Next.js</h2>
 <Code code={`import '@prismora/elements/css/foundation.css';
 import { Button, Input, Switch, toast } from '@prismora/elements/react';
@@ -210,6 +231,11 @@ import '@prismora/elements/css/foundation.css';
 <script>import '@prismora/elements/button';<\/script>`} />
 <p>In Qwik, import{' '}<code>@prismora/elements/define</code>{' '}(or single elements) inside a{' '}<code>useVisibleTask$</code>{' '}in{' '}<code>src/root.tsx</code>{' '}so they load in the browser. Inside Lit components, Prismora elements work in the shadow root as they are; they bring their own styles and read the theme tokens, which inherit through shadow roots.</p>
 <p>Without a bundler, use the standalone build, which registers everything:{' '}<code>&lt;script type="module" src="…/prismora.standalone.js"&gt;</code>{' '}with{' '}<code>prismora.css</code>.</p>
+<h2 id="controlled-removal">Removing tags and tabs in a wrapper</h2>
+<p>In React, Vue and Svelte, handle <code>pm-remove</code> on the tag or <code>pm-close</code> on the tabs by updating your list. When you supply a listener, the wrapper leaves removal to your renderer. With raw elements, call <code>event.preventDefault()</code> before updating a managed list. A nested field keeps its own model binding.</p>
+<Code code={`<Tag removable onPmRemove={() => setTags(tags.filter(t => t.id !== tag.id))}>
+  {tag.name}
+</Tag>`} />
 <h2 id="page-progress">Page progress from your router</h2>
 <p><code>.pm-page-progress</code>{' '}is a bar across the top of the window while the next page loads. It reads two custom properties, set on it or on{' '}<code>&lt;html&gt;</code>:{' '}<code>--pm-progress</code>{' '}(0 to 1) and{' '}<code>--pm-progress-visible</code>{' '}(0 or 1). Any router that says when a navigation starts and ends can drive it:</p>
 <Code code={`const root = document.documentElement.style;
@@ -224,7 +250,9 @@ export const progressDone = () => { root.setProperty('--pm-progress', '1'); root
       ['Fyrqo', 'CSS only: :root { --pm-progress: var(--fyrqo-nav-progress, 0); --pm-progress-visible: 0 } :root[data-nav] { --pm-progress-visible: 1 }'],
     ], ([name, how]) => (<><tr><td>{name}</td><td>{how}</td></tr></>))}</tbody></table>
 <h2 id="tailwind-css-v4">Tailwind CSS v4</h2>
-<Code code={`@import 'tailwindcss';
+<p>Reserve the order in the first stylesheet the page loads. This keeps Preflight below Prismora and lets Tailwind utilities override component styles. On a fresh project with Tailwind, <code>prismora init</code> loads this layer declaration from <code>prismora.layers.css</code>.</p>
+<Code code={`@layer theme, base, pm, components, utilities;
+@import 'tailwindcss';
 @import '@prismora/elements/css';
 @import './prismora.tailwind.css'; /* exported from the generator */
 

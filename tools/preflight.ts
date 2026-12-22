@@ -95,7 +95,7 @@ export const SIZE_SUITES = ['budget', 'treeshake'];
 /** A size suite's plain step: what it measures does not depend on the browser engine. */
 const sizeStep = (name: string): Step => ({ name: `size-${name}`, cmd: ['bun', 'test', `tests/${name}.test.ts`], ci: 'bun test tests/${{ matrix.suite }}.test.ts' });
 
-export const JOBS: Record<string, string> = { check: '', browser: '--browser', engines: '--engines' };
+export const JOBS: Record<string, string> = { check: '', browser: '--browser', engines: '--engines', record: '' };
 
 /**
  * Steps of ci.yml with nothing to run here, each with its reason. The text is the start of the step's `run:` line.
@@ -105,9 +105,11 @@ export const NOT_HERE: Record<string, string> = {
   'bun run preflight --engines=': 'it is this script, run by CI for one engine and suite with the passes of every run (the branch preflight-results)',
   'bun run build && cd apps/site && bun run build': 'on a cached browser run CI rebuilds the site for Lighthouse. Local browser runs use build:apps.',
   'bun tools/preflight-results.ts pull': 'it reads the passes CI keeps on the branch preflight-results; a local run has its own in .preflight',
-  'bun tools/preflight-results.ts push': 'it writes CI\'s passes onto the branch preflight-results; a local pass is never sent there',
+  'mkdir -p passes/': 'only CI hands the browser records to a separate job',
+  'bun --no-install tools/preflight-results.ts push': 'it writes CI\'s passes onto the branch preflight-results; a local pass is never sent there',
   'echo "path=$(command -v google-chrome': 'it finds Chrome on the runner; here CHROME_PATH or /usr/bin/google-chrome is used (tools/browser.ts)',
-  'npm install --global "bun@': 'it puts Bun in Playwright\'s image; here Bun is what runs this script',
+  'cp "$(command -v bun)"': 'CI stages its pinned Bun to reuse in the Playwright containers',
+  'cd "$RUNNER_TEMP/browser-runtime"': 'CI verifies and installs that runtime. Locally Bun is already running this script',
   'echo "version=$(node -p "require(\'playwright-core/package.json\').version")"': 'it tells the engines job which image to take; here the browsers are the ones `bunx playwright-core install` gave the installed version',
   'git config --global --add safe.directory': 'Playwright\'s image runs as root over a checkout the runner\'s user owns; here the checkout is yours',
 };

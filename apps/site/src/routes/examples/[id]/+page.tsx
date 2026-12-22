@@ -22,8 +22,20 @@ export const loader = ({ params }: RequestContext) => {
   const pattern = patternById(params.id ?? '')
   if (!pattern) throw error(404, 'Unknown template')
   const i = PATTERNS.indexOf(pattern)
-  // The template's files: read at build time.
-  return { pattern, files: pattern.source ? PATTERN_SOURCES[pattern.id] : undefined, prev: PATTERNS[i - 1], next: PATTERNS[i + 1] }
+  // Resolve child components to their parent docs at build time. Only links go to the browser.
+  const used = new Set<string>()
+  for (const [name] of pattern.html.matchAll(/<pm-[a-z0-9-]+/g)) {
+    const tag = name.slice(1)
+    used.add(catalogEntry(tag)?.childOf ?? tag)
+  }
+  const link = (item: (typeof PATTERNS)[number] | undefined) => item && { href: `/examples/${item.id}`, label: item.title }
+  return {
+    pattern,
+    files: pattern.source ? PATTERN_SOURCES[pattern.id] : undefined,
+    used: [...used].sort(),
+    prev: link(PATTERNS[i - 1]),
+    next: link(PATTERNS[i + 1]),
+  }
 }
 
 type PageData = ReturnType<typeof loader>
@@ -61,11 +73,6 @@ export default function IdPage(props: { data: PageData }) {
     const site = useSiteSurface();
     const query = computed(() => new URLSearchParams(Object.entries({ ...options.value, surface: options.value.surface || site.current }).filter(([, v]) => v) as [string, string][]).toString());
 
-    /** Components used, linked to their docs (child elements link to their parent's page). */
-    const used = computed(() => [...new Set([...p.value.html.matchAll(/<(pm-[a-z-]+)/g)].map((m) => m[1]!))]
-      .map((tag) => ({ tag, page: catalogEntry(tag)?.childOf ?? tag }))
-      .filter((u, i, all) => all.findIndex((x) => x.page === u.page) === i)
-      .sort((a, b) => a.page.localeCompare(b.page)));
   return (
     <><div class="pm-container pm-stack page s-id-page pm-gap-6"><nav aria-label="Breadcrumb"><ol class="pm-breadcrumb pm-text-sm"><li><a href="/examples">Templates</a></li><li><span aria-current="page">{p.value.category}</span></li></ol></nav>
 <header class="pm-stack pm-gap-2"><span class="pm-eyebrow">{p.value.category}{' '}template</span>
@@ -96,7 +103,7 @@ Native app: a tab bar, a back button and bottom sheets. Responsive web: a menu d
 <div class="pm-stack tip pm-gap-2"><h3 class="pm-section-title">With an AI agent (MCP)</h3>
 <Code code={`scaffold_page({ pattern: "${p.value.id}", framework: "${fw.value}" })`} label="MCP tool call" /></div></div></section>
 <section class="pm-stack pm-gap-3" aria-labelledby="used-title"><h2 id="used-title">Components in this template</h2>
-<ul class="pm-cluster chips" role="list">{each(used.value, (u) => (<><li><a class="pm-tag" data-size="sm" href={`/components/${u.page.replace(/^pm-/, '')}`}>{pascalName(u.page)}</a></li></>))}</ul></section>
-<Pager label="More templates" prev={props.data.prev && { href: `/examples/${props.data.prev.id}`, label: props.data.prev.title }} next={props.data.next && { href: `/examples/${props.data.next.id}`, label: props.data.next.title }} /></div></>
+<ul class="pm-cluster chips" role="list">{each(props.data.used, (tag) => (<><li><a class="pm-tag" data-size="sm" href={`/components/${tag.replace(/^pm-/, '')}`}>{pascalName(tag)}</a></li></>))}</ul></section>
+<Pager label="More templates" prev={props.data.prev} next={props.data.next} /></div></>
   )
 }

@@ -18,7 +18,7 @@ npx @prismora/cli update                  # move every @prismora/* package to on
 - Every command takes `--json` (for scripts and coding agents), `--cwd <dir>` and `--help`. Where there is no terminal
   to confirm on, `init` needs `--yes` to write files; without it it prints the plan and exits with code 1.
 - In a standalone HTML project created by `init`, `add dashboard --write` reuses the entry's styles and script. The page includes its own icons and uses JavaScript modules for its data and behavior. Preview it over HTTP from the project root with the packages installed.
-- `doctor --imports` traces relative imports, package imports and TypeScript paths within the project. It skips symbolic links. Review `reasons` and `blockedBy` in `imports.findings` with `--json` before moving an import.
+- `doctor --imports` traces registrations by page through layouts, local modules, package aliases and TypeScript paths. It skips symbolic links. With `--json`, inspect `imports.byRoute` for each tag’s creating file, line, owners and confidence. Check `reasons` and `blockedBy` in `imports.findings` before moving an import. Test each page directly so an earlier visit cannot hide a missing registration.
 - `add` never replaces an existing file unless you pass `--force`.
 - Runs on Node 20+ and Bun. On Node older than 22.13 the theme config is written as `prismora.theme.mjs`.
 

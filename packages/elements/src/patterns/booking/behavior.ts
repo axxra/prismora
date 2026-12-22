@@ -7,6 +7,7 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * Replace `slotsFor` and `book` (in data.ts) with requests to your server.
  */
+import { isEmailAddress } from '../../utils/validate';
 import type { PmResult } from '../../components/result';
 import type { PmRadioGroup } from '../../components/radio-group';
 import type { PmListItem } from '../../components/list';
@@ -70,7 +71,7 @@ export function setup(root: HTMLElement, data: BookingData): () => void {
     e.preventDefault();
     const address = email.value.trim();
     name.error = name.value.trim() ? '' : 'Enter your name.';
-    email.error = !address ? 'Enter your email.' : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) ? '' : 'Enter a full email address, like you@company.com.';
+    email.error = !address ? 'Enter your email.' : isEmailAddress(address) ? '' : 'Enter a full email address, like you@company.com.';
     ref('time-error').hidden = time !== '';
     if (!time) { slots.querySelector<Slot>('pm-toggle:not([disabled])')?.focus(); return; }
     const wrong = [name, email].find((field) => field.error);

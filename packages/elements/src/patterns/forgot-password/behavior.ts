@@ -6,6 +6,7 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * Replace `send` (in data.ts) with a request to your server.
  */
+import { isEmailAddress } from '../../utils/validate';
 import type { PmResult } from '../../components/result';
 import type { PmButton } from '../../components/button';
 import { type ForgotData, send } from './data';
@@ -52,7 +53,7 @@ export function setup(root: HTMLElement, data: ForgotData): () => void {
   ref<HTMLFormElement>('form').addEventListener('submit', (e) => {
     e.preventDefault();
     address = email.value.trim();
-    email.error = !address ? 'Enter your email.' : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) ? '' : 'Enter a full email address, like you@company.com.';
+    email.error = !address ? 'Enter your email.' : isEmailAddress(address) ? '' : 'Enter a full email address, like you@company.com.';
     if (email.error) { email.focus(); return; }
     void deliver(submit);
   }, on);

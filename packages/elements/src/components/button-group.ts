@@ -22,8 +22,12 @@ export class PmButtonGroup extends PmElement {
     </div>`;
   }
 
-  #mark(e: Event) {
-    const items = (e.target as HTMLSlotElement).assignedElements();
+  protected override firstUpdated() {
+    if (this.hasAttribute('data-pm-ssr')) this.#mark();
+  }
+
+  #mark() {
+    const items = this.renderRoot.querySelector('slot')?.assignedElements() ?? [];
     items.forEach((el, i) => {
       const pos = items.length === 1 ? null : i === 0 ? 'first' : i === items.length - 1 ? 'last' : 'middle';
       if (pos) el.setAttribute('data-group', pos);

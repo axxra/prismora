@@ -86,7 +86,7 @@ const COMMAND_HELP = {
 Options
   -y, --yes                 no questions; apply with these flags and defaults (needed when there is no terminal)
   -f, --framework <name>    ${Object.keys(KINDS).join(' | ')}
-      --seed <colour>       brand colour, any CSS colour (default ${DEFAULT_THEME.seed})
+      --seed <colour>       brand colour, hex, rgb(), hsl() or oklch() (default ${DEFAULT_THEME.seed})
       --surface <s>         ${ENUMS.surface.join(' | ')}
       --radius <r>          ${NUMBERS.radius}
       --density <d>         ${NUMBERS.density}
@@ -124,7 +124,7 @@ Options
 
   Packages installed and on one version, no duplicate copies, styles and elements wired into the app, the no-flash
   script in place, theme contrast (WCAG 2.2 AA), and the theme CSS up to date with its config. Exit code 1 on failures.
-      --imports   trace registrations by page through local, package and TS paths (read-only)
+      --imports   trace tag creators and registration owners by page through local, package and TS paths (read-only)
       --allow-imports <modules>   intentional registrations, comma-separated package paths
       --offline   skip the check for a newer release`,
   update: `prismora update — move every @prismora package in this project to one version, then rebuild the theme CSS
@@ -370,7 +370,7 @@ async function init() {
       preview ? 'Dry run: nothing was written.' : `✓ Prismora is set up for ${k.label}.`,
       installed ? '' : `\nInstall: ${installCommand(p.pm)} ${packages.join(' ')}\n         ${devInstallCommand(p.pm)} ${CLI_PACKAGE}`,
       '\nNext:',
-      `  • Use components: ${k.wrapper && k.fw !== 'html' && k.fw !== 'solid' ? `import { Button } from '${k.wrapper}'` : '<pm-button variant="soft">Save</pm-button>'}`,
+      `  • Use components: ${k.wrapper && k.fw !== 'html' && k.fw !== 'solid' && k.fw !== 'angular' ? `import { Button } from '${k.wrapper}'` : '<pm-button variant="soft">Save</pm-button>'}`,
       `  • Start from a template: ${run} prismora add dashboard --write   (list: ${run} prismora list patterns)`,
       `  • Change the theme: edit ${config && config.type !== 'manual' ? config.file : configPath()}, then ${run} prismora theme build`,
       `  • Check the setup any time: ${run} prismora doctor   ·   ${SITE}/docs/frameworks`,
@@ -401,8 +401,8 @@ async function theme(sub: string | undefined, args: string[]) {
       for (const k of Object.keys(NUMBERS) as (keyof typeof NUMBERS)[]) { const v = flags[k]; if (v !== undefined) opts[k] = numberFlag(k, v); }
       const r = await generateTheme({ seed: flags.seed, ...opts } as never);
       if (flags.config) writeOrPrint(themeSource(r.config), flags.config);
-      if (flags.json) return emit({ ...r, css: flags.out ? undefined : r.css }, () => '');
-      writeOrPrint(r.css, flags.out);
+      if (flags.out || !flags.json) writeOrPrint(r.css, flags.out);
+      if (flags.json) return emit({ ...r, css: flags.out ? undefined : r.css, file: flags.out }, () => '');
       reportAudit(r.config);
       info(`↗ open in generator: ${r.shareUrl}`);
       return;
@@ -418,8 +418,8 @@ async function theme(sub: string | undefined, args: string[]) {
       if (!args[0]) throw new CliError('theme import needs a generator URL or code');
       const r = await importThemeUrl(args[0]);
       if (flags.config) writeOrPrint(themeSource(r.config), flags.config);
-      if (flags.json) return emit(r, () => '');
-      writeOrPrint(r.css, flags.out);
+      if (flags.out || !flags.json) writeOrPrint(r.css, flags.out);
+      if (flags.json) return emit({ ...r, css: flags.out ? undefined : r.css, file: flags.out }, () => '');
       reportAudit(r.config);
       return;
     }

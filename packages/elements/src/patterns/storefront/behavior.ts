@@ -6,6 +6,7 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * In a real store, adding to the cart and subscribing are requests to your server.
  */
+import { isEmailAddress } from '../../utils/validate';
 import type { PmSegmented } from '../../components/segmented';
 import type { PmResult } from '../../components/result';
 import type { PmInput } from '../../components/input';
@@ -63,7 +64,7 @@ export function setup(root: HTMLElement, data: StorefrontData): () => void {
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const address = email.value.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
+    if (!isEmailAddress(address)) {
       email.error = address ? 'Enter a full email address, like you@example.com.' : 'Enter your email address.';
       email.focus();
       return;

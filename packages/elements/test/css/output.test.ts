@@ -31,3 +31,11 @@ test('only the document stylesheets include the server switch selection', () => 
   expect(sheet('css/dist/components/segmented.css')).toContain('data-pm-mode');
   expect(sheet('src/styles/segmented.ts')).not.toContain('data-pm-mode');
 });
+
+test('minification keeps scroll timelines separate from animation shorthands', () => {
+  for (const name of ['core', 'layout', 'components/scroll-area', 'components/editor', 'components/toolbar', 'components/meter', 'components/block-editor']) {
+    const sheet = readFileSync(join(import.meta.dir, '../../css/dist', name + '.css'), 'utf8');
+    expect(sheet).not.toMatch(/\banimation:[^;{}]*(?:scroll|view)\(/);
+    expect(sheet).toContain('animation-timeline:');
+  }
+});

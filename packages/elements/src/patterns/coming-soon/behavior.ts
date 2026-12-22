@@ -6,6 +6,7 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * Replace `join` (in data.ts) with a request to your server.
  */
+import { isEmailAddress } from '../../utils/validate';
 import type { PmSegmented } from '../../components/segmented';
 import type { PmResult } from '../../components/result';
 import type { PmInput } from '../../components/input';
@@ -29,7 +30,7 @@ export function setup(root: HTMLElement, data: ComingSoonData): () => void {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const address = email.value.trim();
-    email.error = !address ? 'Enter your email.' : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) ? '' : 'Enter a full email address, like you@company.com.';
+    email.error = !address ? 'Enter your email.' : isEmailAddress(address) ? '' : 'Enter a full email address, like you@company.com.';
     if (email.error) { email.focus(); return; }
     submit.loading = true;
     const { ok, place } = await join(address);

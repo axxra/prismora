@@ -8,15 +8,12 @@ import { CODE_VARIANTS_KEY, readCodeVariant, saveCodeVariant } from '../utils/co
 
 /** Remove the indentation the markup around a snippet added, and blank lines at both ends. */
 export function dedent(text: string): string {
-  const lines = text.replace(/\t/g, '  ').split('\n');
+  const lines = text.split('\n');
   while (lines.length && !lines[0]!.trim()) lines.shift();
   while (lines.length && !lines[lines.length - 1]!.trim()) lines.pop();
-  const width = (l: string) => l.match(/^ */)![0].length;
-  // Code that starts right after the opening tag has an unindented first line: measure the lines after it.
-  const inline = lines.length > 1 && width(lines[0]!) === 0;
-  const indent = Math.min(...lines.slice(inline ? 1 : 0).filter((l) => l.trim()).map(width));
-  if (!Number.isFinite(indent)) return lines.join('\n');
-  return lines.map((l, i) => (inline && i === 0 ? l : l.slice(Math.min(indent, width(l))))).join('\n');
+  let prefix = lines[0]?.match(/^[ \t]*/)?.[0] ?? '';
+  for (const line of lines) if (line.trim()) while (prefix && !line.startsWith(prefix)) prefix = prefix.slice(0, -1);
+  return lines.map(line => line.startsWith(prefix) ? line.slice(prefix.length) : line).join('\n');
 }
 
 export interface PmCodeBlockEvents { 'pm-copy': { value: string }; 'pm-change': { variant: string } }
@@ -33,6 +30,8 @@ const VARIANT_EVENT = 'pm-code-variant';
  *
  * Put the code in the `code` property, or as text inside the element (escape `<` as `&lt;` in HTML). The language
  * is detected when not given. Long snippets can start collapsed with `max-lines`.
+ * Only indentation shared by every nonblank line is removed. Start the first line right after the opening tag
+ * to preserve all indentation in the following lines, including tabs. Copy skips the buttons in `slot="actions"`.
  *
  * Code highlighted before it reaches the page (at build time or on the server, by Shiki or any highlighter) goes in
  * as its `<pre>`: `<pm-code-block label="app.ts"><pre>…highlighted markup…</pre></pm-code-block>`. That `<pre>` is
@@ -131,7 +130,9 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
     const pre = this._variants.length ? this.#shown()?.pre : pres[0];
     this._pre = !!pre;
     // Highlighted markup is shown as it is, so it is copied as it is: no dedent.
-    this._text = pre ? pre.textContent ?? '' : dedent(this.textContent ?? '');
+    this._text = pre ? pre.textContent ?? '' : dedent([...this.childNodes]
+      .filter(node => node.nodeType === Node.TEXT_NODE || (node instanceof Element && !node.slot))
+      .map(node => node.textContent).join(''));
     // A <pre> that scrolls sideways is reached with the keyboard, as the block's own one is.
     for (const p of pres) if (!p.hasAttribute('tabindex')) p.tabIndex = 0;
     this.#hide();

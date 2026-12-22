@@ -1,6 +1,6 @@
 /* Steps / stepper — <ol class="pm-steps"><li class="pm-step" data-status="complete|current|upcoming|error">…</li></ol> */
 @layer pm.components {
-  :where(.pm-steps) { display: flex; margin: 0; padding: 0; list-style: none; counter-reset: pm-step; }
+  :where(.pm-steps) { display: flex; margin: 0; padding: 0; list-style: none; }
   :where(.pm-step) {
     --_dot: 2rem;
     position: relative;
@@ -10,7 +10,6 @@
     row-gap: var(--pm-space-2);
     justify-items: start;
     min-inline-size: 0;
-    counter-increment: pm-step;
     color: var(--pm-color-fg-muted);
     /* connector: from this marker to the next one */
     &::after {
@@ -33,7 +32,6 @@
       background: var(--pm-sf-opaque);
       font-weight: var(--pm-font-weight-semibold);
       font-variant-numeric: tabular-nums;
-      &:empty::before { content: counter(pm-step); }
     }
     & :where(.pm-step-text) { display: grid; gap: var(--pm-space-0-5); padding-inline-end: var(--pm-space-3); }
     & :where(.pm-step-label) { color: var(--pm-color-fg); font-weight: var(--pm-font-weight-medium); }
@@ -42,19 +40,25 @@
     @media (hover: hover) { & :where(button.pm-step-hit:hover) ~ :where(.pm-step-text) :where(.pm-step-label) { text-decoration: underline; } }
   }
   :where(.pm-step[data-status="complete"]) {
-    & :where(.pm-step-marker) { border-color: var(--pm-tone-solid); background: var(--pm-tone-solid); color: var(--pm-tone-on-solid); }
-    & :where(.pm-step-marker:empty)::before { content: "✓"; }
-    &::after { background: var(--pm-tone-solid); }
+    & :where(.pm-step-marker) { border-color: var(--pm-tone-mark, var(--pm-tone-text)); background: var(--pm-tone-solid); color: var(--pm-tone-on-solid); }
+    &::after { background: var(--pm-tone-mark, var(--pm-tone-text)); }
   }
   :where(.pm-step[data-status="current"]) {
-    & :where(.pm-step-marker) { border-color: var(--pm-tone-solid); color: var(--pm-tone-text); box-shadow: 0 0 0 var(--pm-space-1) var(--pm-tone-soft); }
+    & :where(.pm-step-marker) { border-color: var(--pm-tone-mark, var(--pm-tone-text)); color: var(--pm-tone-text); box-shadow: 0 0 0 var(--pm-space-1) var(--pm-tone-soft); }
     & :where(.pm-step-label) { color: var(--pm-tone-text); }
   }
   :where(.pm-step[data-status="error"]) {
-    & :where(.pm-step-marker) { border-color: var(--pm-color-danger-solid); color: var(--pm-color-danger-text); }
-    & :where(.pm-step-marker:empty)::before { content: "!"; }
+    & :where(.pm-step-marker) { border-color: var(--pm-color-danger-mark, var(--pm-color-danger-text)); color: var(--pm-color-danger-text); }
     & :where(.pm-step-label) { color: var(--pm-color-danger-text); }
   }
+  /* An empty marker is supported in plain HTML. The element always renders a number, a status or an icon. */
+  /* document only */
+  :where(.pm-steps) { counter-reset: pm-step; }
+  :where(.pm-step) { counter-increment: pm-step; }
+  :where(.pm-step .pm-step-marker:empty)::before { content: counter(pm-step); }
+  :where(.pm-step[data-status="complete"] .pm-step-marker:empty)::before { content: "✓"; }
+  :where(.pm-step[data-status="error"] .pm-step-marker:empty)::before { content: "!"; }
+  /* end document only */
   :where(.pm-steps[data-orientation="vertical"]) { flex-direction: column; }
   :where(.pm-steps[data-orientation="vertical"]) :where(.pm-step), :where(.pm-step[data-vertical]) {
     grid-template-rows: none;

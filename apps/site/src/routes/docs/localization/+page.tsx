@@ -89,13 +89,17 @@ if (section) provideMessages(section, { fr: { Copy: 'Dupliquer' } })
     <p>Translate your own content, item labels, server errors, and supplied strings in the application. The operating system controls the language of native browser prompts. Test long names at narrow widths, both directions, and the keyboard path back to the original control.</p>
     <h2 id="extraction">Extract application text</h2>
     <p>Read <code>@prismora/elements/custom-elements.json</code>. Match a declaration by tag and extract string attributes marked <code>translatable</code>. For example, the dialog’s heading and close label are copy. Keep identifiers, numbers, URLs, field names and submitted values intact. The same flag appears in <code>components.json</code> and on the component reference pages.</p>
-    <h2 id="routing">Client navigation</h2>
-    <p>Keep the provider on a persistent root. When your router changes languages, update the root’s language and direction together. Mounted controls refresh without replacing their DOM. With <a href="https://www.fyrqo.com/docs/i18n">Fyrqo</a>, include the manifest in the existing <code>i18n</code> settings.</p>
+    <p>With <a href="https://www.fyrqo.com/docs/i18n">Fyrqo</a>, include the manifest in the existing <code>i18n</code> settings. Add your own text props through <code>attributes</code>. These extra names apply across the app, so use names reserved for display text.</p>
     <Code code={`i18n: {
   locales: ['en', 'fr', 'ar'],
   source: 'en',
-  manifests: ['@prismora/elements/custom-elements.json']
+  manifests: ['@prismora/elements/custom-elements.json'],
+  attributes: ['emptyMessage', 'retryText']
 }`} />
-    <p>The manifest describes application attributes. Install the component messages separately in browser startup. No router adapter is required.</p>
+    <Code code={`<pm-dialog heading="Upload files" close-label="Close upload" />
+<Results emptyMessage="No files yet" retryText="Try again" />`} />
+    <p>Run <code>bunx fyrqo i18n extract</code> and review the new messages. Prismora’s manifest covers the dialog attributes. The extra names cover the text passed to the app’s <code>Results</code> component. Keep numeric settings, keys, URLs and identifiers out of that list. Install Prismora’s own component messages separately in browser startup.</p>
+    <h2 id="routing">Client navigation</h2>
+    <p>Keep the provider on a persistent root. When your router changes languages, update the root’s language and direction together. Mounted controls refresh without replacing their DOM. No router adapter is required.</p>
   </>
 }

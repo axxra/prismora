@@ -13,6 +13,7 @@ import { DEFAULT_THEME, type MotionLevel, type NamedTheme, type PaletteOptions, 
 import { STYLE_COLORS, STYLE_CONTROLS, type StyleGroup, type StyleOptions, type TuningOptions, controlValue } from './controls';
 import { CURRENT_MARK_NAMES, currentColorDeclarations, currentDerivedDeclarations, currentMarkDeclarations, currentSwitchDeclarations } from './current';
 import { type Surface, shadowColorDeclarations, surfaceDeclarations, surfacesCss } from './surfaces';
+import { parseThemeConfig } from './validate';
 import { toneColorDeclarations } from './tone';
 export { TONE_KEYS, toneColorDeclarations } from './tone';
 
@@ -80,12 +81,14 @@ export function resolveThemes(config: ThemeConfig): ResolvedTheme[] {
     },
   ];
   for (const [name, t] of Object.entries(config.themes ?? {}) as [string, NamedTheme][]) {
-    const base = { ...root, ...pickPalette(t) };
+    // A named brand has its own palette. Shared contrast and harmony preferences still apply.
+    const independent = t.seed !== undefined;
+    const base = { ...(independent ? { harmony: root.harmony, contrast: root.contrast, neutralChroma: root.neutralChroma } : root), ...pickPalette(t) };
     out.push({
       name,
       scheme: t.scheme ?? 'both',
-      light: paletteFor(base, 'light', { ...config.light, ...t.light }),
-      dark: paletteFor(base, 'dark', { ...config.dark, ...t.dark }),
+      light: paletteFor(base, 'light', independent ? t.light : { ...config.light, ...t.light }),
+      dark: paletteFor(base, 'dark', independent ? t.dark : { ...config.dark, ...t.dark }),
     });
   }
   return out;
@@ -162,6 +165,7 @@ export interface BuildOptions {
 
 /** Compile a theme config into a standalone CSS string. */
 export function buildThemeCss(input: ThemeConfig, opts: BuildOptions = {}): string {
+  input = parseThemeConfig(input);
   const config: ThemeConfig = { ...DEFAULT_THEME, ...input, typography: { ...DEFAULT_THEME.typography, ...input.typography } };
   const { layer = true, includeSurfaces = true, selector = ':root' } = opts;
   const themes = resolveThemes(config);
@@ -181,7 +185,6 @@ export function buildThemeCss(input: ThemeConfig, opts: BuildOptions = {}): stri
       ...(typo.mono !== undefined && { fontMono: typo.mono }),
       ...(typo.body !== undefined && { fontBody: typo.body }),
     }),
-    ...tunedDeclarations(),
     ...currentMarkDeclarations(config.currentMark),
     `--pm-surface: ${config.surface ?? 'flat'};`,
     ...surfaceDeclarations(config.surface ?? 'flat'),
@@ -225,11 +228,12 @@ export function buildThemeCss(input: ThemeConfig, opts: BuildOptions = {}): stri
     if (selectors.length > 1) blocks.push(`${selectors.join(', ')} {\n  ${formulas(sf).join('\n  ')}\n}`);
   }
 
-  // The tokens worked out from the parameters, declared again wherever a parameter may be set below the root.
-  blocks.push(`${TUNED_SCOPES} {\n  ${tunedDeclarations().join('\n  ')}\n}`);
+  // Share the formulas across the root and scopes that can override their inputs.
+  blocks.push(`${selector}, ${TUNED_SCOPES} {\n  ${tunedDeclarations().join('\n  ')}\n}`);
 
   if (includeSurfaces) {
-    blocks.push(surfacesCss(named.filter((t) => input.themes?.[t.name]?.surface).map((t) => t.name)));
+    const fixed = named.filter((t) => input.themes?.[t.name]?.surface).map((t) => t.name);
+    blocks.push(surfacesCss(fixed, named.length > fixed.length));
     blocks.push(presetAttributesCss());
   }
 

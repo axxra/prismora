@@ -17,12 +17,12 @@ export function watchInputModality(): void {
   if (watching || typeof document === 'undefined') return;
   watching = true;
   const root = document.documentElement;
-  const set = (keyboard: boolean) => {
-    const input = keyboard ? 'keyboard' : 'pointer';
-    root.setAttribute('data-pm-input', input);
+  const set = (input: 'keyboard' | 'pointer') => {
+    if (root.dataset['pmInput'] === input) return;
+    root.dataset['pmInput'] = input;
     try { sessionStorage.setItem(KEY, input); } catch { /* storage off */ }
   };
-  try { const saved = sessionStorage.getItem(KEY); if (saved === 'keyboard' || saved === 'pointer') root.setAttribute('data-pm-input', saved); } catch { /* storage off */ }
-  document.addEventListener('keydown', (e) => { if (!e.metaKey && !e.ctrlKey && !e.altKey && /^(Tab|Arrow|Enter$| $|Home$|End$|Page)/.test(e.key)) set(true); }, true);
-  document.addEventListener('pointerdown', () => set(false), true);
+  try { const saved = sessionStorage.getItem(KEY); if (saved === 'keyboard' || saved === 'pointer') root.dataset['pmInput'] = saved; } catch { /* storage off */ }
+  document.addEventListener('keydown', (e) => { if (!e.metaKey && !e.ctrlKey && !e.altKey && /^(Tab|Arrow|Enter$| $|Home$|End$|Page)/.test(e.key)) set('keyboard'); }, true);
+  document.addEventListener('pointerdown', () => set('pointer'), true);
 }

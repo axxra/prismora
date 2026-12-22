@@ -27,7 +27,7 @@
 
   let {  children, onPmChange, onPmClose, ...rest }: Props = $props();
   const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
-  const handlePmClose = (e: Event) => { onPmClose?.(e as CustomEvent); };
+  const handlePmClose = (e: Event) => { if (onPmClose && e.target === e.currentTarget) e.preventDefault(); onPmClose?.(e as CustomEvent); };
 </script>
 
 <pm-tabs {...rest}

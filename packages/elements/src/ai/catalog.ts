@@ -22,7 +22,7 @@ export type UiTone = (typeof TONES)[number];
  * - `{ list }`: an array of that kind, or of objects with these fields.
  */
 export type UiKind = 'string' | 'text' | 'number' | 'boolean' | 'url' | 'image' | 'icon' | 'params' | readonly string[] | { list: UiKind | UiFields };
-export interface UiField { kind: UiKind; about?: string | undefined; required?: boolean }
+export interface UiField { kind: UiKind; about?: string | undefined; required?: boolean; bounds?: readonly [number, number] | undefined }
 export type UiFields = Record<string, UiField>;
 
 export interface UiComponent {
@@ -42,7 +42,7 @@ export interface UiComponent {
 
 const str = (about?: string): UiField => ({ kind: 'string', about });
 const text = (about?: string): UiField => ({ kind: 'text', about });
-const num = (about?: string): UiField => ({ kind: 'number', about });
+const num = (about?: string, bounds?: readonly [number, number]): UiField => ({ kind: 'number', about, bounds });
 const bool = (about?: string): UiField => ({ kind: 'boolean', about });
 const one = (values: readonly string[], about?: string): UiField => ({ kind: values, about });
 const list = (of: UiKind | UiFields, about?: string): UiField => ({ kind: { list: of }, about });
@@ -103,11 +103,11 @@ export const UI_CATALOG = {
         points: list({ x: req(num()), y: req(num()), size: num('Bubble size'), label: str() }, 'scatter only, in place of values'),
         prefix: str(), suffix: str(),
       }, 'One or more series; or use `values` for a single one'),
-      values: list('number'), stacked: bool(), min: num('Value axis start; gauge start'), max: num('Value axis end; gauge end'), height: num('Pixels'), valuePrefix: str('"$"'), valueSuffix: str('"%"'),
+      values: list('number'), stacked: bool(), min: num('Value axis start; gauge start', [-1e15, 1e15]), max: num('Value axis end; gauge end', [-1e15, 1e15]), height: num('Pixels', [1, 2000]), valuePrefix: str('"$"'), valueSuffix: str('"%"'),
     },
   },
   progress: { about: 'How far something has come.', props: { label: req(str()), value: req(num()), max: num('Default 100'), showValue: bool(), variant: one(['linear', 'circular']) } },
-  rating: { about: 'A star rating. With `name` inside a form it is an input.', props: { label: req(str()), value: num(), max: num('Default 5'), name: str() } },
+  rating: { about: 'A star rating. With `name` inside a form it is an input.', props: { label: req(str()), value: num(), max: num('Default 5', [1, 20]), name: str() } },
   details: { about: 'Label and value pairs: the facts of one thing (an order, a person, a booking).', props: { items: req(list({ label: req(str()), value: req(text()) })), layout: one(['horizontal', 'vertical']), columns: num() } },
   list: {
     about: 'A list of items with a heading, a description and an optional link or action each.',
@@ -125,8 +125,8 @@ export const UI_CATALOG = {
 
   /* ---- Forms ---- */
   form: { about: 'Fields the reader fills in and sends back to you. Children are fields and text.', props: { action: req(action), params, submit: str('Text of the send button') }, children: true, stream: true },
-  input: { about: 'One line of text.', props: { ...input, kind: one(['text', 'email', 'number', 'tel', 'url', 'password', 'search']), placeholder: str(), value: str() }, within: 'form' },
-  textarea: { about: 'Several lines of text.', props: { ...input, placeholder: str(), value: str(), rows: num() }, within: 'form' },
+  input: { about: 'One line of text.', props: { ...input, kind: one(['text', 'email', 'number', 'tel', 'url', 'search']), placeholder: str(), value: str() }, within: 'form' },
+  textarea: { about: 'Several lines of text.', props: { ...input, placeholder: str(), value: str(), rows: num('Rows', [1, 50]) }, within: 'form' },
   select: { about: 'One choice from a dropdown. For more than five options.', props: { ...input, options, value: str(), placeholder: str() }, within: 'form' },
   choice: { about: 'One choice from a few visible options.', props: { ...input, options, value: str(), layout: one(['list', 'card']) }, within: 'form' },
   checkbox: { about: 'A yes or no the reader ticks.', props: { name: input.name, label: input.label, hint: input.hint, checked: bool() }, within: 'form' },

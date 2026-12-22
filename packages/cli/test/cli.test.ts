@@ -312,6 +312,62 @@ describe('prismora init', () => {
     expect(JSON.parse(cli(dir, ['init', '--yes', '--dry-run', '--json']).out).packageManager).toBe('pnpm');
   });
 
+  test('the application package manager wins over a lockfile above it', () => {
+    const dir = project('ancestor-lock', { 'package-lock.json': '{}', 'app/package.json': JSON.stringify({ packageManager: 'pnpm@10.0.0', dependencies: { react: '19' } }) });
+    expect(JSON.parse(cli(join(dir, 'app'), ['init', '--yes', '--dry-run', '--json']).out).packageManager).toBe('pnpm');
+  });
+  test('configured Nuxt projects get a merge step instead of duplicate keys', () => {
+    for (const [i, source] of ["    css: ['./styles.css'],", "\tvue: {},", "'app': { head: {} },"].entries()) {
+      const config = `export default defineNuxtConfig({\n${source}\n});\n`;
+      const dir = project(`nuxt-existing-${i}`, { 'package.json': pkg({ nuxt: '4' }), 'nuxt.config.ts': config });
+      const result = init(dir);
+      expect(read(dir, 'nuxt.config.ts')).toBe(config);
+      expect(result.changes.some(c => c.type === 'manual' && c.summary.includes('Merge into nuxt.config.ts'))).toBe(true);
+    }
+  });
+  test('Angular keeps Sass modules first and raw elements in agent guidance', () => {
+    const dir = project('angular-sass', {
+      'package.json': pkg({ '@angular/core': '20' }), 'src/main.ts': '', 'src/index.html': HTML,
+      'src/styles.scss': "@use 'sass:map';\n@forward 'palette';\nbody { display: block; }\n",
+    });
+    init(dir, ['--agents']);
+    const css = read(dir, 'src/styles.scss');
+    expect(css.indexOf('@import')).toBeGreaterThan(css.indexOf('@forward'));
+    expect(css.indexOf('body')).toBeGreaterThan(css.indexOf('@import'));
+    expect(read(dir, 'AGENTS.md')).not.toContain('/angular wrappers');
+    expect(cli(dir, ['init', '--yes', '--no-install']).out).not.toContain("import { Button }");
+  });
+  test('Tailwind reset precedes Prismora and utility classes follow, and managed notes refresh', () => {
+    const dir = project('layers', {
+      'package.json': pkg({ react: '19', tailwindcss: '4' }), 'src/main.tsx': "'use client';\nimport './global.css';\n", 'src/global.css': "@import 'tailwindcss';\n",
+      'AGENTS.md': '# Existing\n',
+    });
+    init(dir, ['--agents']);
+    const entry = read(dir, 'src/main.tsx');
+    expect(entry).toStartWith("'use client';\nimport './prismora.layers.css';");
+    expect(read(dir, 'src/prismora.layers.css')).toBe('@layer theme, base, pm, components, utilities;\n');
+    const original = read(dir, 'AGENTS.md');
+    writeFileSync(join(dir, 'AGENTS.md'), original.replace('<!-- /prismora -->', '# Team\n').replace('prismora.theme.css', 'old-theme.css'));
+    init(dir, ['--agents']);
+    const after = read(dir, 'AGENTS.md');
+    expect(after).toStartWith('# Existing');
+    expect(after).toContain('# Team');
+    expect(after).not.toContain('old-theme.css');
+    expect(after.match(/<!-- \/prismora -->/g)).toHaveLength(1);
+  });
+  test('a JSON theme generation or import with an output path writes the requested file', () => {
+    const dir = project('json-theme-file', {});
+    const generated = cli(dir, ['theme', 'generate', '--seed', '#123', '-o', 'initial.css', '--json']);
+    expect(generated.code, generated.err).toBe(0);
+    const data = JSON.parse(generated.out);
+    expect(data.file).toBe('initial.css');
+    expect(data.css).toBeUndefined();
+    const imported = cli(dir, ['theme', 'import', data.shareUrl, '-o', 'import.css', '--json']);
+    expect(imported.code, imported.err).toBe(0);
+    expect(JSON.parse(imported.out).file).toBe('import.css');
+    expect(read(dir, 'initial.css')).toBe(read(dir, 'import.css'));
+  });
+
   test('interactive answers from piped input', () => {
     const dir = project('interactive', { 'package.json': pkg({ react: '19' }), 'tsconfig.json': '{}', 'index.html': HTML, 'src/main.tsx': '\n' });
     // framework, colour (invalid then valid), surface, corners, density, fonts, mode, phones, css path, wire, install, agents, mcp, confirm
@@ -1201,7 +1257,7 @@ describe('optional registration audit', () => {
     expect(result.findings).toContainEqual(expect.objectContaining({ kind: 'uncertain', tags: ['pm-card'] }));
   });
 
-  test('doctor explains the one skipped link behind several uncertain registrations', () => {
+  test('an unresolved link is explained once, separately from the actual tag creators', () => {
     const dir = project('cause', {
       'package.json': pkg({ '@prismora/elements': 'workspace:*' }),
       'src/main.ts': "import '../linked/boot'; import '@prismora/elements/button';",
@@ -1218,11 +1274,109 @@ describe('optional registration audit', () => {
       expect(finding.kind).toBe('uncertain');
       if (finding.module) expect(finding.blockedBy).toEqual(['src/main.ts']);
     }
-    const summary = checks.map((c: { message: string }) => c.message).filter((s: string) => s.includes('skipped symbolic link'));
+    const messages: string[] = checks.map((c: { message: string }) => c.message);
+    const summary = messages.filter((s: string) => s.includes('skipped symbolic link'));
     expect(summary).toHaveLength(1);
-    expect(summary[0]).toContain('1 shared import');
-    expect(summary[0]).toContain('pm-meter');
-    expect(summary[0]).toContain('pm-card');
+    expect(summary[0]).not.toContain('pm-');
+    expect(messages.filter(s => s.includes('shared import'))).toHaveLength(1);
+    expect(messages.some(s => s.includes('src/pages/a.tsx:1 <pm-card>') && s.includes('check src/main.ts'))).toBe(true);
+    expect(messages.some(s => s.includes('src/pages/b.tsx:1 <pm-meter>') && s.includes('confidence uncertain'))).toBe(true);
+  });
+
+  test('a cold route owns its callback tags even when another route registered them earlier', () => {
+    const dir = project('callback-owner', {
+      'package.json': JSON.stringify({ imports: { '#widgets/*': '#src/widgets/*', '#src/*': './src/*' } }),
+      'tsconfig.json': '{"compilerOptions":{"baseUrl":"./src"}}',
+      'src/routes/+layout.tsx': "import 'links';",
+      'src/links.ts': 'export const link = (kind: string) => document.createElement(kind);',
+      'src/routes/orders/+page.tsx': "export { default } from '#widgets/Rows.js';",
+      'src/routes/history/+page.tsx': "import 'registrations'; export { default } from '#widgets/Rows.js';",
+      'src/registrations.ts': "import './controls';",
+      'src/controls.ts': "\nimport '@prismora/elements/meter';",
+      'src/widgets/Rows.tsx': `export default () => <pm-table columns={[{
+  render: (value: number) => (
+    <pm-meter value={value}/>
+  )
+}]} />`,
+    });
+    const { imports } = JSON.parse(cli(dir, ['doctor', '--imports', '--offline', '--json']).out);
+    const meter = { tag: 'pm-meter', line: 3, file: 'src/widgets/Rows.tsx', confidence: 'high' };
+    expect(imports.byRoute).toContainEqual({ route: 'src/routes/orders/+page.tsx', uses: expect.arrayContaining([
+      expect.objectContaining({ ...meter, status: 'missing', owners: [] }),
+    ]) });
+    expect(imports.byRoute).toContainEqual({ route: 'src/routes/history/+page.tsx', uses: expect.arrayContaining([
+      expect.objectContaining({ ...meter, status: 'registered', owners: [
+        { kind: 'eager', file: 'src/controls.ts', line: 2, module: '@prismora/elements/meter' },
+      ] }),
+    ]) });
+    const output = cli(dir, ['doctor', '--imports', '--offline']).out;
+    const lines = output.split('\n').filter(line => line.includes('<pm-meter>'));
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain('src/widgets/Rows.tsx:3');
+    expect(lines[0]).toContain('owner none');
+    expect(lines[0]).toContain("import '@prismora/elements/meter'");
+    expect(output).toContain('Page src/routes/orders/+page.tsx');
+  });
+
+  test('delayed views share their own static registration chain, never registrations from unrelated lazy views', () => {
+    const dir = project('delayed-controls', {
+      'src/main.ts': "void import('./feature'); void import('./other');",
+      'src/feature.ts': "import './controls'; import './rows';",
+      'src/controls.ts': "export * from './register';",
+      'src/register.ts': "import '@prismora/elements/meter';",
+      'src/rows.ts': "export const cell = () => document.createElement('pm-meter');",
+      'src/other.tsx': "export const popup = () => <pm-meter/>;",
+    });
+    const { imports } = JSON.parse(cli(dir, ['doctor', '--imports', '--offline', '--json']).out);
+    expect(imports.findings).toEqual([expect.objectContaining({
+      kind: 'uncertain', file: 'src/other.tsx', owners: [expect.objectContaining({ kind: 'deferred', file: 'src/register.ts' })],
+    })]);
+    expect(imports.findings[0].suggestion).toBeUndefined();
+    expect(imports.byRoute[0].uses).toContainEqual(expect.objectContaining({ file: 'src/rows.ts', status: 'registered' }));
+  });
+
+  test('literal registry owners count only on matching routes and never execute config code', () => {
+    const dir = project('registry-controls', {
+      'package.json': JSON.stringify({ imports: { '#ui/*': '@prismora/elements/*' } }),
+      'fyrqo.config.ts': `throw new Error('do not execute')
+        export default defineConfig({ elements: {
+          'pm-meter': { load: () => import('#ui/meter'), when: 'visible' },
+          'pm-card': './src/cards',
+          'pm-progress': customLoader,
+        } })`,
+      'src/routes/+page.tsx': "import '../controls';\nexport default () => <><pm-meter/><pm-card/><pm-progress/></>;",
+      'src/routes/info/+page.tsx': 'export default () => <h1>Info</h1>;',
+      'src/controls.ts': "import '@prismora/elements/meter';",
+      'src/cards.ts': "import '@prismora/elements/card';",
+    });
+    const { imports } = JSON.parse(cli(dir, ['doctor', '--imports', '--offline', '--json']).out);
+    expect(imports.findings).toEqual([
+      expect.objectContaining({ kind: 'duplicate', tags: ['pm-meter'], line: 2, owners: [
+        expect.objectContaining({ kind: 'eager', file: 'src/controls.ts', line: 1 }),
+        expect.objectContaining({ kind: 'registry', file: 'fyrqo.config.ts', line: 3 }),
+      ] }),
+      expect.objectContaining({ kind: 'uncertain', tags: ['pm-progress'] }),
+    ]);
+    expect(imports.byRoute).toContainEqual({ route: 'src/routes/info/+page.tsx', uses: [] });
+    const human = cli(dir, ['doctor', '--imports', '--offline']).out;
+    expect(human).toContain('both an eager import and the registry own this tag');
+    expect(human).toContain('registry fyrqo.config.ts:3');
+  });
+
+  test('line numbers survive component script blocks, HTML comments, tagged templates and repeated tags', () => {
+    const dir = project('template-lines', {
+      'src/pages/a.astro': "---\nimport '@prismora/elements/card'\n---\n<!-- <pm-card/> -->\n<pm-card/>",
+      'src/pages/b.vue': "<script setup>\nimport '@prismora/elements/card';\n</script>\n<template>\n<pm-card/>\n</template>",
+      'src/pages/c.ts': 'const render = () => `<unused>`; const tags = html`\n<pm-card></pm-card>\n<pm-card></pm-card>`;',
+    });
+    const { imports } = JSON.parse(cli(dir, ['doctor', '--imports', '--offline', '--json']).out);
+    expect(imports.byRoute).toContainEqual({ route: 'src/pages/a.astro', uses: [
+      expect.objectContaining({ line: 5, owners: [expect.objectContaining({ line: 2 })] }),
+    ] });
+    expect(imports.byRoute).toContainEqual({ route: 'src/pages/b.vue', uses: [
+      expect.objectContaining({ line: 5, owners: [expect.objectContaining({ line: 2 })] }),
+    ] });
+    expect(imports.findings).toEqual([expect.objectContaining({ line: 2 }), expect.objectContaining({ line: 3 })]);
   });
 
   test('doctor reports proven missing registrations separately from unresolved routes', () => {

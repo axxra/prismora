@@ -77,6 +77,7 @@ export class PmToc extends PmElement<PmTocEvents> {
     this.#observer.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['href', 'aria-current'] });
     this.#follow();
     this.#watchMedia();
+    if (this.hasUpdated) this.#observe();
   }
 
   override disconnectedCallback() {
@@ -95,7 +96,9 @@ export class PmToc extends PmElement<PmTocEvents> {
     if (changed.has('offset') && this.isConnected) { this.#hrefs = ''; this.#follow(); }
   }
 
-  protected override firstUpdated(): void {
+  protected override firstUpdated(): void { this.#observe(); }
+
+  #observe() {
     const list = this.renderRoot.querySelector<HTMLElement>('.pm-toc-list');
     if (list && typeof ResizeObserver === 'function') {
       this.#resize = new ResizeObserver(() => this.#place());

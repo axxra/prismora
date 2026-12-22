@@ -7,6 +7,7 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * In a real page Refresh asks your monitoring for the latest state, and subscribing is a request to your server.
  */
+import { isEmailAddress } from '../../utils/validate';
 import type { PmSegmented } from '../../components/segmented';
 import type { PmInput } from '../../components/input';
 import type { PmChart } from '../../components/chart';
@@ -60,7 +61,7 @@ export function setup(root: HTMLElement, data: StatusData): () => void {
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const address = email.value.trim();
-    email.error = !address ? 'Enter your email.' : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) ? '' : 'Enter a full email address, like you@company.com.';
+    email.error = !address ? 'Enter your email.' : isEmailAddress(address) ? '' : 'Enter a full email address, like you@company.com.';
     if (email.error) { email.focus(); return; }
     ref('subscribed-text').textContent = `Updates on incidents and maintenance go to ${address}.`;
     form.hidden = true;

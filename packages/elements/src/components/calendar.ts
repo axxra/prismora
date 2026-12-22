@@ -202,9 +202,9 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
     const m = first.getUTCMonth();
     const fd = this.firstDay ?? firstDayOf(loc);
     const start = addDays(first, -((first.getUTCDay() - fd + 7) % 7));
-    const wdLong = new Intl.DateTimeFormat(loc, { weekday: 'long', timeZone: 'UTC' });
-    const wdShort = new Intl.DateTimeFormat(loc, { weekday: 'narrow', timeZone: 'UTC' });
-    const full = new Intl.DateTimeFormat(loc, { dateStyle: 'full', timeZone: 'UTC' });
+    const wdLong = new Intl.DateTimeFormat(loc, { calendar: 'gregory', weekday: 'long', timeZone: 'UTC' });
+    const wdShort = new Intl.DateTimeFormat(loc, { calendar: 'gregory', weekday: 'narrow', timeZone: 'UTC' });
+    const full = new Intl.DateTimeFormat(loc, { calendar: 'gregory', dateStyle: 'full', timeZone: 'UTC' });
     const today = todayISO();
     const [rs, reRaw] = this.#range;
     const preview = this.range && this._anchor && this._hover;
@@ -238,10 +238,10 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
     const count = this.#count;
     const firsts = Array.from({ length: count }, (_, i) => addMonths(startD, i));
     const lastFirst = firsts[count - 1]!;
-    const monthYear = new Intl.DateTimeFormat(loc, { month: 'long', year: 'numeric', timeZone: 'UTC' });
-    const monthName = new Intl.DateTimeFormat(loc, { month: 'long', timeZone: 'UTC' });
-    const monthShort = new Intl.DateTimeFormat(loc, { month: 'short', timeZone: 'UTC' });
-    const yearFmt = new Intl.DateTimeFormat(loc, { year: 'numeric', timeZone: 'UTC' });
+    const monthYear = new Intl.DateTimeFormat(loc, { calendar: 'gregory', month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const monthName = new Intl.DateTimeFormat(loc, { calendar: 'gregory', month: 'long', timeZone: 'UTC' });
+    const monthShort = new Intl.DateTimeFormat(loc, { calendar: 'gregory', month: 'short', timeZone: 'UTC' });
+    const yearFmt = new Intl.DateTimeFormat(loc, { calendar: 'gregory', year: 'numeric', timeZone: 'UTC' });
     const minY = this.min ? +this.min.slice(0, 4) : -Infinity;
     const maxY = this.max ? +this.max.slice(0, 4) : Infinity;
     const id = `cal-${this._start}`;

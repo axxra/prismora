@@ -20,10 +20,11 @@ describe('component language catalogs', () => {
 
 test('both manifests opt in only text labels, scoped to the owning element', () => {
   type Entry = { name: string; translatable?: boolean | undefined };
-  type Module = { declarations?: { tagName?: string; attributes?: Entry[] }[] };
+  type Module = { declarations?: { tagName?: string; attributes?: (Entry & { type?: { text: string } })[] }[] };
   const cem: { modules: Module[] } = JSON.parse(readFileSync(join(import.meta.dir, '../custom-elements.json'), 'utf8'));
   const copy = (entries: Entry[]) => entries.filter((a) => a.translatable === true).map((a) => a.name).sort();
-  const tags = new Map(cem.modules.flatMap((m) => (m.declarations ?? []).map((d) => [d.tagName, copy(d.attributes ?? [])] as const)));
+  const attributes = new Map(cem.modules.flatMap((m) => (m.declarations ?? []).map((d) => [d.tagName, d.attributes ?? []] as const)));
+  const tags = new Map([...attributes].map(([tag, attrs]) => [tag, copy(attrs)]));
   for (const component of COMPONENTS) {
     const marked = component.attributes.filter((a) => a.translatable);
     expect(tags.get(component.tag), component.tag).toEqual(copy(marked));
@@ -36,4 +37,12 @@ test('both manifests opt in only text labels, scoped to the owning element', () 
   expect(tags.get('pm-dialog')).toEqual(['close-label', 'description', 'heading']);
   expect(tags.get('pm-input')).toContain('label');
   expect(tags.get('pm-share-button')).toContain('text');
+  // Numeric JSX in the framework guide depends on the same manifest as extraction.
+  for (const [tag, names] of Object.entries({ 'pm-progress': ['max', 'value'], 'pm-command': ['min-chars', 'debounce'] })) {
+    for (const name of names) {
+      const attribute = attributes.get(tag)?.find(entry => entry.name === name);
+      expect(attribute?.type?.text.split(' | ').filter(t => t !== 'undefined'), `${tag} ${name}`).toEqual(['number']);
+      expect(attribute?.translatable).not.toBe(true);
+    }
+  }
 });

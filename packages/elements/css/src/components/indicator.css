@@ -36,7 +36,7 @@
     translate: var(--_x) var(--_y);
     &:dir(rtl) { --_x: calc(-1 * var(--_d)); }
     &[hidden] { display: none; }
-    &[data-dot] { --_s: 0.6rem; padding: 0; min-inline-size: var(--_s); }
+    &[data-dot] { background: var(--pm-tone-mark, var(--pm-tone-text)); --_s: 0.6rem; padding: 0; }
     &[data-size="sm"] { --_s: 1rem; }
     &[data-size="lg"] { --_s: 1.35rem; }
     &[data-dot][data-size="sm"] { --_s: 0.5rem; }
@@ -46,7 +46,7 @@
       position: absolute;
       inset: 0;
       border-radius: inherit;
-      background: var(--pm-tone-solid);
+      background: var(--pm-tone-mark, var(--pm-tone-text));
       animation: pm-indicator-pulse var(--pm-loop-pulse) var(--pm-ease-decelerate) infinite;
       z-index: -1;
     }

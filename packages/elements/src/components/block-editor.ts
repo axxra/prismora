@@ -1,3 +1,5 @@
+import { safeUrl } from '../safe-url';
+import { composing } from '../composing';
 import { elementLocale } from '../locale';
 import { type MessageKey, msg as translate } from '../messages';
 import { watchLanguage } from '../watch-ancestors';
@@ -61,7 +63,6 @@ const ALIGNS: { id: string; label: MessageKey; icon: string }[] = [
   { id: 'justify', label: 'Justify', icon: 'alignJustify' },
 ];
 const TEXT_BLOCKS = new Set(['P', 'H1', 'H2', 'H3', 'H4', 'BLOCKQUOTE', 'ASIDE', 'PRE', 'UL', 'OL']);
-const SAFE_URL = /^(https?:|mailto:|tel:|\/(?!\/)|#)/i;
 const CHECK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 const MOD = isMac() ? '⌘' : 'Ctrl';
 
@@ -165,6 +166,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
   get value(): string { return this.#built ? (this.#isEmpty() ? '' : sanitizeBlocks(this.#clean())) : this.getAttribute('value') ?? ''; }
   set value(v: string) {
     if (!this.#built) { this.setAttribute('value', v ?? ''); return; }
+    if (this.value === v) return;
     // A value from outside is a new document: undo does not go back into the old one.
     this.#history = []; this.#future = [];
     this.#load(v ?? '');
@@ -245,6 +247,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     if (!this.#built) return;
     if (name === 'value') { this.value = value ?? ''; return; }
     if (name === 'name') { this.#sync(); return; }
+    if (name === 'disabled') this.#sync();
     this.#render();
     this.#validate();
   }
@@ -576,6 +579,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
   };
 
   #onKey = (e: KeyboardEvent) => {
+    if (composing(e)) return;
     if (this.#menu.matches(':popover-open') && this.#menuKey(e)) return;
     const mod = e.metaKey || e.ctrlKey;
     const key = e.key.toLowerCase();
@@ -762,7 +766,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
       this.#change(() => {
         const link = this.#inside('A') as HTMLAnchorElement | null;
         if (!href) { if (link) link.replaceWith(...link.childNodes); else document.execCommand('unlink'); return; }
-        if (!SAFE_URL.test(href)) return;
+        if (!safeUrl(href)) return;
         if (link) { link.setAttribute('href', href); return; }
         const sel = document.getSelection()!;
         if (sel.isCollapsed) { const a = Object.assign(document.createElement('a'), { href, textContent: href }); sel.getRangeAt(0).insertNode(a); this.#caretToEnd(a); }
@@ -989,7 +993,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     e.preventDefault();
     this.#flushTyping();
     if (html) {
-      const clean = sanitizeBlocks(html);
+      const clean = sanitizeBlocks(html, true);
       // Blocks pasted inside a line: the browser splits the line around them.
       document.execCommand('insertHTML', false, clean || text.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!));
     } else document.execCommand('insertText', false, text);

@@ -8,7 +8,8 @@ export default function AccessibilityPage() {
 <h2 id="colour-contrast">Colour &amp; contrast</h2>
 <ul><li>Text pairs meet WCAG 2.x{' '}<strong>4.5:1</strong>{' '}(body text targets 7:1). Component boundaries and focus rings meet{' '}<strong>3:1</strong>. This is enforced by unit tests across 12 seed colours × light/dark × normal/more contrast.</li>
 <li>Text on solid fills automatically switches between white and a dark tint. If neither passes, the fill itself is adjusted.</li>
-<li><code>contrast: 'more'</code>{' '}(or a high-contrast theme) raises every target. Forced-colours mode maps tokens to system colours.</li>
+<li><code>contrast: 'more'</code> checks text, including solid labels and hover states, at <strong>7:1</strong> and control edges and marks at <strong>4.5:1</strong>. The checker rounds colours to displayed sRGB channels. Audit your final theme after pinning colours. Forced-colours mode maps tokens to system colours.</li>
+<li>Use <code>--pm-tone-mark</code> for a value drawn directly on a track, as in sliders and meters. Chart series use eight independent light and dark pairs, even with a monochrome brand. Override <code>--pm-chart-1</code> through <code>--pm-chart-8</code> to customise them. Lines and their legend keys also use matching dash patterns.</li>
 <li>State is never shown by colour alone: errors have an icon and text, and selected tabs have an underline drawn with a border, so it survives forced colours.</li></ul>
 <h2 id="native-first">Native first</h2>
 <ul><li>Dialogs use native{' '}<code>&lt;dialog&gt;</code>{' '}+{' '}<code>showModal()</code>: inert page, focus containment, Esc and focus return come from the browser.</li>

@@ -70,6 +70,8 @@ JavaScript: `<button class="pm-button" data-variant="solid">Save</button>`.
 | Import | Holds |
 |---|---|
 | `@prismora/elements/css` | Everything: foundation, the default theme and every component's classes |
+| `@prismora/elements/css/base.css` | Reset, global accessibility, motion, surfaces and tone for a complete generated theme. Add component imports as needed. |
+| `@prismora/elements/css/layout.css` | Optional layout and spacing helpers for `base.css`. |
 | `@prismora/elements/css/foundation-core.css` | Base styles, motion, tone, typography and layout for selected components. Supply the complete theme, including surfaces. |
 | `@prismora/elements/css/foundation.css` | Tokens, the default theme, reset, base, surfaces, typography and layout, without component CSS |
 | `@prismora/elements/css/core.css` | Everything except the default theme, to pair with your own theme CSS |

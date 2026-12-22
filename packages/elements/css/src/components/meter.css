@@ -11,28 +11,20 @@
     & :where(.pm-meter-value) { color: var(--pm-color-fg-muted); font-variant-numeric: tabular-nums; }
     & :where(.pm-meter-track) { position: relative; block-size: max(var(--_h), var(--pm-sf-track-min)); background: var(--pm-sf-well); overflow: hidden; }
     & :where(.pm-meter-fill) {
-      block-size: 100%; inline-size: var(--_pct, calc(var(--pm-value, 0) * 1%)); border-radius: inherit; background: var(--_fill, var(--pm-tone-solid));
-      transition: inline-size var(--pm-duration-move) var(--pm-ease-standard);
-      @media (prefers-reduced-motion: reduce) { transition: none; }
+      block-size: 100%; inline-size: var(--_pct, calc(var(--pm-value, 0) * 1%)); border-radius: inherit; background: var(--_fill, var(--pm-tone-mark, var(--pm-tone-text)));
+      @media (prefers-reduced-motion: no-preference) { transition: inline-size var(--pm-duration-move) var(--pm-ease-standard); }
     }
-    &:where([data-level="good"]) { --_fill: var(--pm-color-success-solid); }
-    &:where([data-level="ok"]) { --_fill: var(--pm-color-warning-solid); }
-    &:where([data-level="bad"]) { --_fill: var(--pm-color-danger-solid); }
+    &:where([data-level="good"]) { --_fill: var(--pm-color-success-mark, var(--pm-color-success-text)); }
+    &:where([data-level="ok"]) { --_fill: var(--pm-color-warning-mark, var(--pm-color-warning-text)); }
+    &:where([data-level="bad"]) { --_fill: var(--pm-color-danger-mark, var(--pm-color-danger-text)); }
     /* data-fill="gradient": the bar in the theme's two colours (a brand's figures); the plain-HTML meter takes its value
        as --pm-value, 0 to 100 (<div class="pm-meter-fill" style="--pm-value: 40">). */
-    &:where([data-fill="gradient"]) { --_fill: linear-gradient(90deg in oklch, var(--pm-color-accent-solid), var(--pm-color-secondary-solid)); }
-    /* data-reveal: the bar grows to its value as it scrolls into view (where scroll-driven animations run, without
-       reduced motion). */
-    @supports (animation-timeline: view()) {
-      @media (prefers-reduced-motion: no-preference) {
-        &:where([data-reveal]) :where(.pm-meter-fill) { transform-origin: 0 50%; animation: pm-meter-grow linear both; animation-timeline: view(); animation-range: entry 0% cover 35%; }
-        &:where([data-reveal]):dir(rtl) :where(.pm-meter-fill) { transform-origin: 100% 50%; }
-      }
-    }
+    &:where([data-fill="gradient"]) { --_fill: linear-gradient(90deg in oklch, var(--pm-color-accent-mark, var(--pm-color-accent-text)), var(--pm-color-secondary-mark, var(--pm-color-secondary-text))); }
     /* Segments: equal steps with gaps (password strength, ratings out of n). */
     &:where([data-segments]) :where(.pm-meter-track) {
       background: none; box-shadow: none; border-radius: 0;
-      mask: repeating-linear-gradient(to right, #000 0 calc((100% - (var(--_n) - 1) * 3px) / var(--_n)), transparent 0 calc((100% - (var(--_n) - 1) * 3px) / var(--_n) + 3px));
+      /* One repeat includes the gap. Include one spare gap in the dividend so the final segment ends at 100%. */
+      mask: repeating-linear-gradient(to right, #000 0 calc((100% + 3px) / var(--_n) - 3px), transparent 0 calc((100% + 3px) / var(--_n)));
     }
     /* The steps still to go. On outline, which has no fills, they are drawn in the line colour (a ring is cut by the mask). */
     &:where([data-segments]) :where(.pm-meter-track)::before { content: ""; position: absolute; inset: 0; background: color-mix(in oklab, var(--pm-sf-border) calc(var(--pm-sf-soft-line) * 0.45), var(--pm-sf-neutral)); }
@@ -59,16 +51,26 @@
       color: var(--pm-tone-text); font-family: var(--pm-font-display); font-size: calc(var(--_s) * 0.29); font-weight: var(--pm-font-weight-bold); font-variant-numeric: tabular-nums;
       &::before {
         content: ""; position: absolute; inset: 0;
-        background: conic-gradient(var(--pm-tone-solid) calc(var(--pm-score-fill) * 1%), var(--pm-sf-active) 0);
+        background: conic-gradient(var(--pm-tone-mark, var(--pm-tone-text)) calc(var(--pm-score-fill) * 1%), var(--pm-sf-active) 0);
         mask: radial-gradient(farthest-side, transparent 78%, #000 80%);
       }
     }
     & > :where(.pm-score-label) { color: var(--pm-color-fg-muted); }
     @media (forced-colors: active) { & > :where(.pm-score-value)::before { background: conic-gradient(Highlight calc(var(--pm-score-fill) * 1%), Canvas 0); } }
   }
+  /* Grow to the value on entry. Nested timeline declarations stay out of the animation shorthand when minified. */
   @supports (animation-timeline: view()) {
     @media (prefers-reduced-motion: no-preference) {
-      :where(.pm-score[data-reveal]) > :where(.pm-score-value) { animation: pm-score-fill linear both; animation-timeline: view(); animation-range: entry 0% cover 40%; }
+      :where(.pm-meter[data-reveal]) :where(.pm-meter-fill) {
+        transform-origin: 0 50%;
+        animation: pm-meter-grow linear both;
+        & { animation-timeline: view(); animation-range: entry 0% cover 35%; }
+      }
+      :where(.pm-meter[data-reveal]):dir(rtl) :where(.pm-meter-fill) { transform-origin: 100% 50%; }
+      :where(.pm-score[data-reveal]) > :where(.pm-score-value) {
+        animation: pm-score-fill linear both;
+        & { animation-timeline: view(); animation-range: entry 0% cover 40%; }
+      }
     }
   }
   @keyframes pm-score-fill { from { --pm-score-fill: 0; } }

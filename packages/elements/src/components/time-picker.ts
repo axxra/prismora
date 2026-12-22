@@ -1,5 +1,6 @@
+import { localTimeText } from '../local-date';
 import { msg as translate } from '../messages';
-import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { css, html, isServer, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { defineElement } from '../base';
 import { deprecated } from '../deprecate';
@@ -106,7 +107,7 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
     if (!c) return;
     let msg = '';
     if (this.error) msg = this.error;
-    else if (this._text !== undefined && this._text.trim() && !parseTime(this._text)) msg = translate(this, 'Enter a valid time.');
+    else if (this._text !== undefined && this._text.trim() && !parseTime(localTimeText(this._text, this.#locale))) msg = translate(this, 'Enter a valid time.');
     else if (this.value && this.#out(this.value)) msg = translate(this, 'Choose a time between {min} and {max}.', { min: this.#fmt(this.min) || '…', max: this.#fmt(this.max) || '…' });
     if (msg) this.internals.setValidity({ customError: true }, msg, c);
     else if (this.required && !this.value) this.internals.setValidity({ valueMissing: true }, translate(this, 'Please choose a time.'), c);
@@ -121,7 +122,7 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
     if (this._text === undefined) return;
     const t = this._text.trim();
     if (!t) { this._text = undefined; if (this.value) this.#set(''); return; }
-    const v = parseTime(t);
+    const v = parseTime(localTimeText(t, this.#locale));
     if (v) this.#set(v);
   }
 
@@ -214,8 +215,10 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
   }
 
   override render() {
+    const displayed = this._text ?? this.#fmt(this.value);
     return this.field(html`<div class="pm-input-group">
         <input data-control part="control" class="pm-input" id=${this.controlId} type="text" autocomplete="off" inputmode="numeric"
+          value=${isServer ? displayed : nothing}
           placeholder=${ifDefined(this.placeholder ?? (this.#h12 ? 'h:mm AM' : 'hh:mm'))}
           data-size=${ifDefined(this.size)} ?required=${this.required} ?disabled=${this.off} ?readonly=${this.readonly}
           aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(this.describedBy())} role="combobox" aria-haspopup="listbox" aria-expanded=${this.open ? 'true' : 'false'}
@@ -230,7 +233,7 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
         @keydown=${(e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.hide(true); } }}
         @focusout=${(e: FocusEvent) => this.#panel.focusOut(this, e)}>
         ${this.open ? this.#popup() : nothing}
-      </div>`, this._text ?? this.#fmt(this.value));
+      </div>`, displayed);
   }
 }
 

@@ -1,8 +1,9 @@
+import { composing } from '../composing';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { defaultMessage, msg } from '../messages';
 import { fold, optionText, type OptionText } from '../option-text';
-import { defineElement } from '../base';
+import { defineShadow as defineElement } from '../register';
 import { followLink } from '../follow-link';
 import { attachBelow, hidePopup, showPopup } from '../floating';
 import { RemoteRequest, buildUrl, fetchJson, field, pick, type Loader } from '../remote';
@@ -228,6 +229,7 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
   }
   override disconnectedCallback() { super.disconnectedCallback(); this.#mo?.disconnect(); this.#close(); this.#panel.disconnect(); }
 
+  #childOptions = false;
   #readChildren() {
     let current: string | undefined;
     const opts = [...this.querySelectorAll<HTMLOptionElement | HTMLAnchorElement>('option, :scope > a[href]')].map((o): ComboboxOption => {
@@ -246,7 +248,8 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
       if (mark !== null && mark !== 'false') current = value;
       return { ...optionText(o), value, label: o.textContent?.trim() || value, href, description: o.dataset['description'], group: o.dataset['group'], disabled: o.getAttribute('aria-disabled') === 'true' };
     });
-    if (opts.length) this.options = opts;
+    if (opts.length || this.#childOptions) this.options = opts;
+    this.#childOptions = !!opts.length;
     // The page marks where it is: the current link is the choice, unless the author set a value.
     if (current !== undefined && !this.multiple && !this.hasAttribute('value') && this.value !== current) this.value = current;
   }
@@ -255,6 +258,11 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed);
+    if (changed.has('value') || changed.has('options')) {
+      const selected = new Set(this.multiple ? this.values : [this.value]);
+      for (const key of this.#known.keys()) if (!selected.has(key)) this.#known.delete(key);
+      for (const option of this.options) if (selected.has(option.value)) this.#known.set(option.value, option);
+    }
     // A value set from outside wins over half-typed text, as in the pickers: the field shows the new value.
     if (changed.has('value') && this._typing) { this._typing = false; this._query = ''; }
   }
@@ -262,8 +270,8 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
   protected override syncFormValue() {
     if (this.multiple) {
       const data = new FormData();
-      for (const v of this.values) data.append(this.name ?? 'value', v);
-      this.internals.setFormValue(this.values.length ? data : null, this.#chosen.state(this.value));
+      if (this.name) for (const v of this.values) data.append(this.name, v);
+      this.internals.setFormValue(this.name && this.values.length ? data : null, this.#chosen.state(this.value));
     } else this.internals.setFormValue(this.value || null);
   }
   protected override syncValidity() {
@@ -388,6 +396,13 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
   }
 
   #onKey(e: KeyboardEvent) {
+    if (composing(e)) return;
+    if (this.clearable && !this.multiple && this.value && this._typing && !this._query.trim() && (e.key === 'Enter' || e.key === 'Tab')) {
+      if (e.key === 'Enter') e.preventDefault();
+      this.#close();
+      this.#clear();
+      return;
+    }
     const rows = this.#rows;
     switch (e.key) {
       case 'ArrowDown':
@@ -470,7 +485,7 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
           ?required=${this.required} ?disabled=${this.off} ?readonly=${this.readonly}
           @input=${this.#onInput} @keydown=${this.#onKey} />
         <span class="pm-combobox-icon">${this.clearable && hasValue && !this.off && !this.readonly
-          ? html`<button type="button" class="pm-input-action pm-combobox-clear" aria-label=${msg(this, 'Clear selection')} tabindex="-1" @click=${(e: Event) => { e.stopPropagation(); this.#clear(); }}>✕</button>`
+          ? html`<button type="button" class="pm-input-action pm-combobox-clear" aria-label=${msg(this, 'Clear selection')} @click=${(e: Event) => { e.stopPropagation(); this.#clear(); }}>✕</button>`
           : CHEVRON}</span>
       </div>
       <div class="pm-listbox-popup" popover="manual" part="popup">

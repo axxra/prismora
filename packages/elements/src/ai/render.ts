@@ -258,7 +258,7 @@ class Renderer {
       case 'list': return this.h('pm-list', { label: p('label'), divided: p('divided') }, ...records(n['items']).map((r) => {
         const i = texts(r);
         const href = i['href'];
-        const item = this.h('pm-list-item', { heading: i['heading'], description: i['description'], 'icon-start': i['icon'], href, interactive: !href && !!i['action'] },
+        const item = this.h('pm-list-item', { heading: i['heading'], description: i['description'], 'icon-start': i['icon'], href, target: href && isExternal(href) ? '_blank' : undefined, interactive: !href && !!i['action'] },
           i['end'] && this.h('span', { slot: 'end', class: 'pm-text-sm pm-muted' }, i['end']));
         return this.act(item, href ? undefined : r['action'], r['params'], i['heading'] ?? '');
       }));

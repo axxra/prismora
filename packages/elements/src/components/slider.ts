@@ -51,6 +51,13 @@ export class PmSlider extends PmFormControl {
 
   protected override willUpdate(changed: PropertyValues<this>) {
     super.willUpdate(changed);
+    const min = Number.isFinite(this.min) ? this.min : 0;
+    const max = Math.max(min, Number.isFinite(this.max) ? this.max : 100);
+    const value = this.value ? Number(this.value) : min;
+    const clamped = Math.max(min, Math.min(max, Number.isFinite(value) ? value : min));
+    const step = this.step > 0 && Number.isFinite(this.step) ? this.step : 1;
+    const units = Math.min(Math.floor((max - min) / step + 1e-10), Math.round((clamped - min) / step));
+    this.value = String(Number((min + step * units).toPrecision(14)));
     if (typeof this.marks === 'string') { try { this.marks = JSON.parse(this.marks); } catch { this.marks = []; } }
   }
 

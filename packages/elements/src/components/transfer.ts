@@ -1,6 +1,6 @@
 import { defaultMessage, msg as translate } from '../messages';
 import toneCss from '../styles/tone';
-import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { defineElement } from '../base';
 import { FieldValidity } from '../field-validity';
 import { PmFieldElement, toList } from './field-element';
@@ -89,6 +89,17 @@ export class PmTransfer extends PmFieldElement<PmTransferEvents> {
   override connectedCallback() { super.connectedCallback(); this.#default ??= this.value; }
   formResetCallback() { this.value = this.#default ?? ''; this._ticked = { source: [], target: [] }; this.resetDone(); }
   formStateRestoreCallback(state: string | File | FormData | null) { this.value = typeof state === 'string' ? state : ''; }
+  protected override willUpdate(changed: PropertyValues<this>) {
+    super.willUpdate(changed);
+    if (!changed.has('options') && !changed.has('value')) return;
+    const previous = changed.get('options');
+    if (!this.options.length && !(Array.isArray(previous) && previous.length)) return;
+    const offered = new Set(this.options.map(item => item.value));
+    const retained = (values: string[]) => values.filter(value => offered.has(value));
+    const next = retained(this.#values);
+    if (next.length !== this.#values.length) this.values = next;
+    this._ticked = { source: retained(this._ticked.source), target: retained(this._ticked.target) };
+  }
   protected override updated() {
     const data = new FormData();
     if (this.name) for (const v of this.#values) data.append(this.name, v);

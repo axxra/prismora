@@ -71,7 +71,7 @@ export function DocsMenu() {
 {(nests) ? (<Show when={open.value}>{releaseRows()}</Show>) : null}</div>) }
   return (
     <SideMenu id="doc-menu" label="Documentation" heading="Documentation" button="Docs menu" head={() => (<><label class="pm-visually-hidden" for="doc-search">Search the docs</label>{' '}
-<input class="pm-input site-doc-search" id="doc-search" data-size="sm" type="search" placeholder="Search docs…" autocomplete="off" value={query.value} onInput={(e: Event) => (query.value = (e.currentTarget as HTMLInputElement).value)} /></>)} foot={() => (<><a class="pm-button" href="/components" data-variant="soft" data-tone="neutral" data-size="sm">Components</a>{' '}
+<input class="pm-input site-doc-search" id="doc-search" data-size="sm" type="search" placeholder="Search docs…" autocomplete="off" value={query.value} onInput={(e) => (query.value = e.currentTarget.value)} /></>)} foot={() => (<><a class="pm-button" href="/components" data-variant="soft" data-tone="neutral" data-size="sm">Components</a>{' '}
 <a class="pm-button" href="/docs" data-variant="soft" data-size="sm">Get started{' '}<Raw html={icon(arrowRight)} /></a></>)}>
 <For each={DOC_NAV}>{(g, i) => (<div class="pm-nav-group" data-labelled hidden={!g.items.some((it) => matches(g, it))}><h2 class="pm-nav-heading" id={`doc-group-${i}`}>{g.group}</h2>
 <div role="list" aria-labelledby={`doc-group-${i}`}><For each={g.items}>{(it) => row(g, it)}</For></div></div>)}</For>

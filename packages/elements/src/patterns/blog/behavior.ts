@@ -6,6 +6,7 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * In a real site the filters would ask your CMS for the posts, and subscribing is a request to your server.
  */
+import { isEmailAddress } from '../../utils/validate';
 import type { PmSegmented } from '../../components/segmented';
 import type { PmResult } from '../../components/result';
 import type { PmPagination } from '../../components/pagination';
@@ -71,7 +72,7 @@ export function setup(root: HTMLElement, data: BlogData): () => void {
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const address = email.value.trim();
-    email.error = !address ? 'Enter your email.' : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) ? '' : 'Enter a full email address, like you@company.com.';
+    email.error = !address ? 'Enter your email.' : isEmailAddress(address) ? '' : 'Enter a full email address, like you@company.com.';
     if (email.error) { email.focus(); return; }
     ref<PmResult>('done').description = `New posts go to ${address}, once a week at most.`;
     form.hidden = true;

@@ -10,6 +10,26 @@ import type { ApiManifest } from '../src/manifest';
 
 const manifest = JSON.parse(readFileSync(join(import.meta.dir, '../components.json'), 'utf8')) as ApiManifest;
 
+describe('answer policies', () => {
+  test('bounds in the model schema also constrain runtime answers', () => {
+    const rating = checkUi({ type: 'rating', value: 4, max: 1e9 });
+    expect(rating.nodes[0]).not.toHaveProperty('max');
+    expect(rating.problems).not.toEqual([]);
+    expect(uiSchema({ types: ['rating'] })).toMatchObject({ $defs: { component: { anyOf: [
+      { properties: { max: { minimum: 1, maximum: 20 } } },
+    ] } } });
+    const chart = checkUi({ type: 'chart', label: 'Sales', min: -1e30, max: 1e30, height: 1e8 });
+    expect(chart.problems.length).toBeGreaterThanOrEqual(3);
+    expect(parseMarkdown('> '.repeat(5000) + 'End')).not.toEqual([]);
+  });
+  test('disallow password fields even inside an allowed form', () => {
+    const form = checkUi({ type: 'form', action: 'submit', children: [{ type: 'input', kind: 'password', name: 'pw', label: 'Password' }] });
+    expect(form.problems.join(' ')).toContain('password');
+    expect(JSON.stringify(form.nodes)).not.toContain('password');
+    expect(JSON.stringify(uiSchema())).not.toContain('password');
+  });
+});
+
 describe('markdown', () => {
   test('inline: emphasis, code, links, bare addresses, markup stays text', () => {
     expect(parseInline('**bold** and *soft* and ~~gone~~ and `a < b`')).toEqual([{ t: 'b', c: ['bold'] }, ' and ', { t: 'i', c: ['soft'] }, ' and ', { t: 's', c: ['gone'] }, ' and ', { t: 'code', text: 'a < b' }]);

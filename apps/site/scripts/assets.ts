@@ -21,6 +21,7 @@ import { FONT_PAIRINGS, type FontPairingId, pairingFonts } from '@prismora/fonts
 import type { IconData } from '@prismora/icons';
 import * as BRANDS from '@prismora/icons/brands';
 import { BRAND_ICONS, ICON_WORDS } from '@prismora/icons/meta';
+import { CATEGORIES, TOP_LEVEL } from '../src/lib/api.ts';
 import { indexablePages, ogSlug } from '../src/lib/seo.ts';
 import { renderIcon, renderOg } from '../src/lib/server/og.ts';
 import { SITE_THEMES_CSS, SITE_THEMES_FILE, SITE_THEMES_PATH } from '../src/lib/server/site-themes.ts';
@@ -163,6 +164,16 @@ for (const { id, behavior } of PATTERNS) {
 }
 prune(previews, /^[a-z0-9-]+\.ts$/);
 write(join(GENERATED, 'previews.ts'), `export const previews: Record<string, () => Promise<{ start(root: HTMLElement): () => void }>> = {\n${imports.join('\n')}\n};\n`);
+
+// The sidebar needs only category names and top-level tags. Keep demos and controls out of its module graph.
+const categories = CATEGORIES.map((category) => ({
+  category,
+  tags: TOP_LEVEL.filter((entry) => entry.category === category).map((entry) => entry.tag),
+}));
+write(
+  join(GENERATED, 'component-groups.ts'),
+  `// Written by scripts/assets.ts. Do not edit.\nexport const COMPONENT_GROUPS = ${JSON.stringify(categories)};\n`,
+);
 
 // Generated modules.
 const manifest = JSON.parse(readFileSync(require.resolve('@prismora/elements/components.json'), 'utf8')) as { components: { tag: string; module: string }[] };

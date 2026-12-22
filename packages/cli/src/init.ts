@@ -132,17 +132,17 @@ function ancestors(cwd: string) {
 const LOCKFILES: [file: string, pm: PackageManager][] = [['bun.lock', 'bun'], ['bun.lockb', 'bun'], ['pnpm-lock.yaml', 'pnpm'], ['yarn.lock', 'yarn'], ['package-lock.json', 'npm']];
 
 /**
- * The package manager of this project: the nearest lockfile (this folder, then its parents, for workspaces), then
- * the nearest `packageManager` field, then the tool that started the CLI (`pnpm dlx`, `yarn dlx`, `bunx`), else npm.
+ * The nearest project wins. Prefer its `packageManager` field to a lockfile in the same folder.
+ * Fall back to the tool that started the CLI (`pnpm dlx`, `yarn dlx`, `bunx`), else npm.
  */
 function detectPm(cwd: string): PackageManager {
   const dirs = ancestors(cwd);
-  for (const dir of dirs) for (const [file, pm] of LOCKFILES) if (existsSync(join(dir, file))) return pm;
   for (const dir of dirs) {
     const pkg = readJson(join(dir, 'package.json'));
     const field = isRecord(pkg) && typeof pkg['packageManager'] === 'string' ? pkg['packageManager'] : '';
     const named = packageManager(/^(\w+)@/.exec(field)?.[1]);
     if (named) return named;
+    for (const [file, pm] of LOCKFILES) if (existsSync(join(dir, file))) return pm;
   }
   return packageManager(/^(\w+)\//.exec(process.env.npm_config_user_agent ?? '')?.[1]) ?? 'npm';
 }
@@ -329,7 +329,7 @@ export async function ask(p: Project, given: Partial<InitOptions>, prompt: Promp
   const d = defaultOptions(p, { ...given, kind });
   // The project already has a theme config: colour, surface, corners and density come from it, so they are not asked.
   const keep = !!p.themeFile;
-  const seed = given.seed ?? (keep ? d.seed : await prompt.text('Brand colour (any CSS colour)', { default: d.seed, validate: validSeed }));
+  const seed = given.seed ?? (keep ? d.seed : await prompt.text('Brand colour (hex, rgb(), hsl() or oklch())', { default: d.seed, validate: validSeed }));
   const surface = given.surface ?? (keep ? d.surface : await prompt.select('Surface style', SURFACE_CHOICES, d.surface));
   const radius = given.radius ?? (keep ? d.radius : Number(await prompt.text(`Corner radius in pixels (${FLAG_CONTROLS.radius.min} square to ${FLAG_CONTROLS.radius.max} very round)`, { default: String(d.radius), validate: (v) => validParam('radius', v) })));
   const density = given.density ?? (keep ? d.density : Number(await prompt.text(`Density (${FLAG_CONTROLS.density.default} as designed, ${FLAG_CONTROLS.density.min} tight to ${FLAG_CONTROLS.density.max} airy)`, { default: String(d.density), validate: (v) => validParam('density', v) })));
@@ -503,8 +503,9 @@ export function plan(p: Project, o: InitOptions, existing?: ThemeConfig): Change
     const file = existsSync(join(p.cwd, 'AGENTS.md')) || !existsSync(join(p.cwd, 'CLAUDE.md')) ? 'AGENTS.md' : 'CLAUDE.md';
     const cur = existsSync(join(p.cwd, file)) ? read(file) : '';
     const marked = /<!-- prismora -->[\s\S]*?<!-- \/prismora -->\n?/;
-    if (o.kind === 'fyrqo' && marked.test(cur)) {
-      edit(file, cur.replace(marked, () => agentsNotes(o, existingConfig ?? configFile)), 'refresh the managed Fyrqo notes');
+    const legacy = /<!-- prismora -->\n## UI: Prismora design system\n\n- Use Prismora components .*\n- Never hard-code .*\n(?:- Trace registrations .*\n)?- API reference: .*\n- Start screens from a template: .*\n?/;
+    if (marked.test(cur) || legacy.test(cur)) {
+      edit(file, cur.replace(marked.test(cur) ? marked : legacy, () => agentsNotes(o, existingConfig ?? configFile)), 'refresh the managed Prismora notes');
     } else if (!cur.includes('<!-- prismora -->')) {
       const next = `${cur}${cur && !cur.endsWith('\n') ? '\n' : ''}${cur ? '\n' : ''}${agentsNotes(o, existingConfig ?? configFile)}`;
       changes.push({ type: cur ? 'edit' : 'create', file, content: next, summary: 'notes for AI coding agents' });
@@ -568,7 +569,12 @@ function patchJsxDocument(src: string, o: InitOptions, opts: { head?: string; ht
 
 function wire(p: Project, o: InitOptions, { read, edit, create, manual }: Ops, sheets: { foundation: string; full: string }) {
   const ext = p.ts ? 'ts' : 'js';
+  // Reserve the relative order before either sheet declares its first layer.
+  const tailwind = 'tailwindcss' in p.deps;
+  const layers = 'prismora.layers.css';
+  if (tailwind) create(join(dirname(o.css), layers), '@layer theme, base, pm, components, utilities;\n', 'Tailwind reset, Prismora and utility layer order');
   const stylesheets = (theme: string) => [
+    ...(tailwind ? [theme.replace(/[^/]+$/, layers)] : []),
     `${MARK}/${sheets.foundation}`,
     ...(o.font !== 'system' ? [`@prismora/fonts/pairing-${o.font}.css`] : []),
     theme,
@@ -689,7 +695,7 @@ function wire(p: Project, o: InitOptions, { read, edit, create, manual }: Ops, s
         `  app: { head: { ${htmlAttrs(o).length ? `htmlAttrs: { ${htmlAttrs(o).map((a) => (a === 'mobile' ? `mobile: ''` : `'data-mode': '${o.mode}'`)).join(', ')} }, ` : ''}script: [{ innerHTML: noFlashScript, tagPosition: 'head' }] } },`,
       ];
       const src = cfg ? read(cfg) : '';
-      if (cfg && !wired(src) && /defineNuxtConfig\(\{/.test(src) && !/^\s{2}(css|vue|app)\s*:/m.test(src)) {
+      if (cfg && !wired(src) && /defineNuxtConfig\(\{/.test(src) && !/['"]?\b(css|vue|app)['"]?\s*[:},]|\.\.\./.test(src)) {
         edit(cfg, addImports(src, [`import { noFlashScript } from '@prismora/elements/theme';`]).replace(/defineNuxtConfig\(\{\n?/, (m) => `${m.endsWith('\n') ? m : `${m}\n`}${block.join('\n')}\n`), 'styles, custom elements and no-flash script');
       } else if (!wired(src)) {
         manual(`Merge into ${cfg ?? 'nuxt.config.ts'} (import { noFlashScript } from '@prismora/elements/theme'):`, block.join('\n'));
@@ -770,8 +776,17 @@ function wire(p: Project, o: InitOptions, { read, edit, create, manual }: Ops, s
     case 'angular': {
       const styles = first(p.cwd, ['src/styles.css', 'src/styles.scss', 'src/styles.sass', 'src/styles.less']);
       const lines = stylesheets(rel(styles ?? 'src/styles.css', o.css)).map((file) => `@import '${file}';`);
-      if (styles) { if (!wired(read(styles))) edit(styles, `${lines.join('\n')}\n${read(styles)}`, 'Prismora styles'); }
-      else manual('Add to your global stylesheet:', lines.join('\n'));
+      if (styles) {
+        const src = read(styles);
+        if (!wired(src)) {
+          const sass = styles.endsWith('.sass');
+          const modules = sass ? /^@(use|forward)\b[^\n]*(?:\n|$)/gm : /^@(use|forward)\b[^;]*;/gm;
+          const at = [...src.matchAll(modules)].at(-1);
+          const end = at ? at.index + at[0].length : 0;
+          const imports = lines.map((line) => sass ? line.slice(0, -1) : line).join('\n');
+          edit(styles, `${src.slice(0, end)}${at ? '\n' : ''}${imports}\n${src.slice(end)}`, 'Prismora styles');
+        }
+      } else manual('Add to your global stylesheet:', lines.join('\n'));
       const main = first(p.cwd, [`src/main.${ext}`, 'src/main.ts']);
       // Every element at once is larger than the 1 MB a new Angular project allows for its first bundle, so they
       // load in a chunk of their own, after the app starts.
@@ -843,11 +858,12 @@ ${audit}
   return `<!-- prismora -->
 ## UI: Prismora design system
 
-- Use Prismora components (\`<pm-*>\` elements${fw.wrapper ? ` or the ${fw.wrapper} wrappers` : ''}) and layout classes (\`pm-stack\`, \`pm-cluster\`, \`pm-grid\`, \`pm-container\`) before writing custom UI.
+- Use Prismora components (\`<pm-*>\` elements${fw.wrapper && fw.fw !== 'solid' && fw.fw !== 'angular' ? ` or the ${fw.wrapper} wrappers` : ''}) and layout classes (\`pm-stack\`, \`pm-cluster\`, \`pm-grid\`, \`pm-container\`) before writing custom UI.
 - Never hard-code colours, spacing or radii: use \`--pm-*\` tokens. To change the theme, edit \`${configFile}\` and run \`npx @prismora/cli theme build\` (writes \`${o.css}\`); never edit the generated CSS.
 ${audit}
 - API reference: ${SITE_URL}/llms.txt (or the MCP server: \`npx -y @prismora/mcp\`). Validate markup with \`npx @prismora/cli validate <file>\`.
 - Start screens from a template: \`npx @prismora/cli list patterns\`, then \`npx @prismora/cli add <pattern> --framework ${fw.fw}\`.
+<!-- /prismora -->
 `;
 }
 

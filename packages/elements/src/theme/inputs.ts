@@ -123,7 +123,7 @@ export const INPUTS = [
   s('--pm-listbox-max', '<length>', ['18rem', '20rem', '16rem', '22rem'], '.pm-listbox', 'How tall a list of options grows before it scrolls (each kind of list has its own default).'),
   s('--pm-inline-edit-width', '<length>', '16rem', 'pm-inline-edit', 'The width of the field an inline edit opens.'),
   s('--pm-filter-min', '<length>', '26rem', '.pm-filter-group', 'The width under which a filter bar folds its filters away.'),
-  s('--pm-rating-color', '<color>', 'var(--pm-color-warning-solid)', '.pm-rating-star', 'The colour of a filled star.'),
+  s('--pm-rating-color', '<color>', 'var(--pm-color-warning-mark, var(--pm-color-warning-text))', '.pm-rating-star', 'The colour of a filled star.'),
   // Content
   s('--pm-breadcrumb-separator', '<string>', '"/"', '.pm-breadcrumb', 'What stands between the steps of a breadcrumb.'),
   s('--pm-divider-space', '<length>', ['var(--pm-space-4)', 'var(--pm-space-3)'], 'pm-divider', 'The space on each side of a divider (less for a vertical one).'),

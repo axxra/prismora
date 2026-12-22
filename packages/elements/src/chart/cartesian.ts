@@ -1,5 +1,6 @@
 /** Bar, line, area and combo (bars with lines on a second axis) charts: categories along x, values up. */
 import { nothing, svg, type TemplateResult } from 'lit';
+import { seriesDash } from './series-style';
 import { alignedTicks, clamp, clip, niceTicks } from './logic';
 import { gridLine, textWidth, wellFilter } from './parts';
 import type { ChartContext, Drawn, Series } from './types';
@@ -30,11 +31,29 @@ export function cartesian(c: ChartContext): Drawn {
   const group = (si: number) => `${kinds[si]}|${axes[si]}`;
   const stacks = c.stacked && data.length > 1;
   const stacked = (si: number) => stacks && kinds[si] !== 'line' && data.some((_, sj) => sj !== si && group(sj) === group(si));
-  const base = (si: number, i: number) => (stacked(si) ? data.slice(0, si).reduce((a, p, sj) => a + (group(sj) === group(si) ? Math.max(p.values[i] ?? 0, 0) : 0), 0) : 0);
+  const base = (si: number, i: number) => {
+    if (!stacked(si)) return 0;
+    const negative = (data[si]?.values[i] ?? 0) < 0;
+    let sum = 0;
+    for (let sj = 0; sj < si; sj++) {
+      const value = data[sj]?.values[i] ?? 0;
+      if (group(sj) === group(si) && Number.isFinite(value) && (value < 0) === negative) sum += value;
+    }
+    return sum;
+  };
 
   const extent = (axis: Axis) => {
-    const vs = data.flatMap((s, si) => (axes[si] === axis ? s.values.map((v, i) => (v === undefined || v === null ? 0 : base(si, i) + v)) : []));
-    return [Math.min(0, ...vs), Math.max(0, ...vs)] as const;
+    let lo = 0; let hi = 0;
+    data.forEach((s, si) => {
+      if (axes[si] !== axis) return;
+      s.values.forEach((v, i) => {
+        if (!Number.isFinite(v)) return;
+        const total = base(si, i) + v;
+        lo = Math.min(lo, total);
+        hi = Math.max(hi, total);
+      });
+    });
+    return [lo, hi] as const;
   };
   const [plo, phi] = extent('primary');
   const ticks = niceTicks(c.min ?? plo, c.max ?? phi);
@@ -71,6 +90,7 @@ export function cartesian(c: ChartContext): Drawn {
     const s = data[si]!; const y = yOf(si);
     for (let i = 0; i < n; i++) {
       const v = s.values[i] ?? 0;
+      if (!Number.isFinite(v)) continue;
       const b = base(si, i);
       const ya = y(b); const yb = y(b + v);
       const x = cx(i) - (bw * slots.length) / 2 + bw * slotOf(si);
@@ -86,19 +106,23 @@ export function cartesian(c: ChartContext): Drawn {
     if (kind === 'bar') return;
     const y = yOf(si);
     const pts = Array.from({ length: n }, (_, i) => {
-      const v = s.values[i]; if (v === undefined || v === null) return undefined;
+      const v = s.values[i]; if (v === undefined || !Number.isFinite(v)) return undefined;
       const b = base(si, i);
       return { x: cx(i), y: y(b + v), y0: y(b) };
     });
-    const live = pts.filter((p): p is { x: number; y: number; y0: number } => !!p);
-    if (!live.length) return;
-    const line = live.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join('');
     const color = c.color(si, s);
-    if (kind === 'area') areas.push(svg`<path class="pm-chart-area" fill=${color} d=${`${line}${[...live].reverse().map((p) => `L${p.x.toFixed(1)},${p.y0.toFixed(1)}`).join('')}Z`}></path>`);
-    lines.push(svg`<path class="pm-chart-line" stroke=${color} d=${line}></path>`);
-    if (live.length === 1 || (active >= 0 && pts[active])) {
-      const p = pts[active >= 0 ? active : 0] ?? live[0]!;
-      lines.push(svg`<circle class="pm-chart-dot" cx=${p.x} cy=${p.y} r="4.5" fill=${color}></circle>`);
+    // Missing readings are gaps. Break both the stroke and the filled polygon there.
+    for (let from = 0; from < pts.length;) {
+      if (!pts[from]) { from++; continue; }
+      let end = from + 1;
+      while (pts[end]) end++;
+      const live = pts.slice(from, end).filter((p) => p !== undefined);
+      const line = live.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join('');
+      if (kind === 'area') areas.push(svg`<path class="pm-chart-area" fill=${color} d=${`${line}${[...live].reverse().map((p) => `L${p.x.toFixed(1)},${p.y0.toFixed(1)}`).join('')}Z`}></path>`);
+      lines.push(svg`<path class="pm-chart-line" stroke=${color} stroke-dasharray=${seriesDash(si)} d=${line}></path>`);
+      const p = live.length === 1 ? live[0] : active >= from && active < end ? pts[active] : undefined;
+      if (p) lines.push(svg`<circle class="pm-chart-dot" cx=${p.x} cy=${p.y} r="4.5" fill=${color}></circle>`);
+      from = end;
     }
   });
   const move = (e: PointerEvent) => {

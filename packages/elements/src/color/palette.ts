@@ -59,11 +59,13 @@ export function generateScale(seedInput: Oklch | string, opts: ScaleOptions): Sc
   const bg = gamutMap(steps[1] as Oklch);
   const canvas = gamutMap(steps[0] as Oklch);
 
+  const hover = gamutMap(steps[3] as Oklch);
+  // Leave headroom for CSS precision and byte rounding on 8-bit displays.
   // Step 8: strong border must meet 3:1 (WCAG 1.4.11) against the app backgrounds.
-  steps[7] = ensure(steps[7] as Oklch, [canvas, bg], contrast === 'more' ? 4.5 : 3, dark);
-  // Step 11: muted text ≥ 4.5:1 (≥ 7 for 'more') against steps 1–3.
+  steps[7] = ensure(steps[7] as Oklch, [canvas, bg, hover], contrast === 'more' ? 4.6 : 3.1, dark);
+  // Step 11: muted text ≥ 4.5:1 (≥ 7 for 'more') against steps 1–4.
   const s3 = gamutMap(steps[2] as Oklch);
-  steps[10] = ensure(steps[10] as Oklch, [canvas, bg, s3], contrast === 'more' ? 7 : 4.6, dark);
+  steps[10] = ensure(steps[10] as Oklch, [canvas, bg, s3, hover], contrast === 'more' ? 7.15 : 4.65, dark);
   // Step 12: body text ≥ 7:1 (≥ 10 for 'more').
   steps[11] = ensure(steps[11] as Oklch, [canvas, bg, s3], contrast === 'more' ? 10 : 7.2, dark);
 
@@ -88,7 +90,7 @@ const WHITE: Oklch = { l: 1, c: 0, h: 0 };
  * Choose the foreground for text on a solid fill, adjusting the fill itself if neither
  * white nor a dark tint of the hue can reach 4.5:1.
  */
-export function onSolid(solid: Oklch, target = 4.55): { fg: Oklch; solid: Oklch } {
+export function onSolid(solid: Oklch, target = 4.6): { fg: Oklch; solid: Oklch } {
   const darkFg: Oklch = gamutMap({ l: 0.2, c: Math.min(solid.c, 0.06), h: solid.h });
   const cw = contrastRatio(WHITE, solid);
   const cd = contrastRatio(darkFg, solid);

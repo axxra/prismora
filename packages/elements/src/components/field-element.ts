@@ -52,6 +52,8 @@ export class PmFieldElement<E extends object = Record<never, never>> extends PmE
    */
   protected resetDone(): void { this.field.reset(); this.settle(); this.field.sync(); }
 
+  override focus(options?: FocusOptions) { if (!this.off) this.field.focus(options); }
+
   /** The form this control belongs to. */
   get form(): HTMLFormElement | null { return this.internals.form; }
   /** Validity of the current value (`valueMissing` when required and empty, `customError` with `error`). */

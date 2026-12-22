@@ -12,10 +12,20 @@ import { toneColorDeclarations } from '../../src/theme/build';
 
 const styles = join(import.meta.dir, '../../src/styles');
 const components = join(import.meta.dir, '../../src/components');
+const sheet = (name: string) => readFileSync(join(import.meta.dir, '../../css/dist', name), 'utf8');
 
 describe('layer order', () => {
   test('both document foundations reserve the theme layer before component rules', () => {
-    const sheet = (name: string) => readFileSync(join(import.meta.dir, '../../css/dist', name), 'utf8');
+    const base = sheet('base.css');
+    const layout = sheet('layout.css');
+    expect(base).not.toContain('--pm-color-accent-solid:');
+    expect(base).not.toContain('.pm-stack');
+    expect(base).not.toContain('.pm-prose');
+    expect(base).not.toContain('@font-face');
+    expect(base).toContain('.pm-visually-hidden');
+    expect(base).toContain('[data-elevation=');
+    expect(layout).toContain('.pm-stack');
+    expect(layout).not.toContain('.pm-visually-hidden');
     const core = sheet('foundation-core.css');
     const original = sheet('foundation.css');
     for (const css of [core, original]) {
@@ -30,6 +40,17 @@ describe('layer order', () => {
     expect(core).not.toContain('@layer pm.themes{');
     expect(core).not.toContain('--pm-color-accent-solid:');
     expect(original).toContain('--pm-color-accent-solid:');
+  });
+
+  test('document recipes keep public selectors and leave shadow-only parts to their own sheets', () => {
+    for (const css of [sheet('core.css'), sheet('prismora.css')]) {
+      expect(css).not.toContain('.pm-wizard-title');
+      expect(css).not.toContain('.pm-kanban-card');
+      expect(css).toContain('.pm-chart-plot');
+      expect(css).toContain('.pm-command-search');
+    }
+    expect(sheet('components/wizard.css')).toContain('.pm-wizard-title');
+    expect(sheet('components/kanban.css')).toContain('.pm-kanban-card');
   });
 
   test('the foundation and layers.ts declare it, and no other element sheet does', async () => {

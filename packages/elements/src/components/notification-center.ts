@@ -1,13 +1,14 @@
+import { safeUrl } from '../safe-url';
 import toneCss from '../styles/tone';
 import { msg as translate } from '../messages';
 import { css, html, nothing, svg, type PropertyDeclarations, type PropertyValues, type SVGTemplateResult } from 'lit';
-import { PmElement, defineElement, nextId } from '../base';
+import { PmElement, defineElement } from '../base';
 import { countLabel, formatCount } from '../count';
 import { elementLocale } from '../locale';
 import { namedIcon } from '../named-icon';
 import { fallbackPosition } from '../position';
 import { enableSheetDrag, isCompact } from '../sheet';
-import { showFilled } from '../slot';
+import { showFilled, slotHidden } from '../slot';
 import {
   NOTIFICATION_STRINGS, groupByDay, timeLabel, timeOf, unreadCount,
   type NotificationItem, type NotificationStrings,
@@ -77,7 +78,7 @@ export class PmNotificationCenter extends PmElement<PmNotificationCenterEvents> 
   declare open: boolean;
   /** UI text (title, "Mark all as read", day names, the empty state); see `NOTIFICATION_STRINGS`. */
   declare strings: Partial<NotificationStrings>;
-  #id = nextId('notify');
+  #id = 'notify';
   #undrag?: (() => void) | undefined;
 
   constructor() { super(); this.notifications = []; this.open = false; this.strings = {}; }
@@ -183,8 +184,8 @@ export class PmNotificationCenter extends PmElement<PmNotificationCenterEvents> 
       </span>
       ${n.read ? nothing : html`<span class="pm-notify-dot" aria-hidden="true"></span><span class="pm-visually-hidden">, ${this.#t('unreadItem')}</span>`}`;
     return html`<li class="pm-notify-item" part="item" ?data-unread=${!n.read}>
-      ${n.href
-        ? html`<a class="pm-notify-hit" href=${n.href} @click=${() => this.#choose(n)}>${inner}</a>`
+      ${safeUrl(n.href)
+        ? html`<a class="pm-notify-hit" href=${safeUrl(n.href) ?? nothing} @click=${() => this.#choose(n)}>${inner}</a>`
         : html`<button type="button" class="pm-notify-hit" @click=${() => this.#choose(n)}>${inner}</button>`}
     </li>`;
   }
@@ -222,7 +223,7 @@ export class PmNotificationCenter extends PmElement<PmNotificationCenterEvents> 
                 <p class="pm-empty-state-description">${this.#t('emptyHint')}</p>
               </div>`}
         </div>
-        <footer hidden><slot name="footer" @slotchange=${showFilled}></slot></footer>
+        <footer .hidden=${slotHidden(this, 'footer')}><slot name="footer" @slotchange=${showFilled}></slot></footer>
       </div>`;
   }
 }

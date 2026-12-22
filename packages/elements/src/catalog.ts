@@ -70,7 +70,8 @@ const IMG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBo
 const ICONS = ['plus', 'check', 'arrow-right', 'download', 'trash', 'settings', 'star', 'search'] as const;
 const STATUS_ICONS = ['info', 'check-circle', 'alert-triangle', 'bell', 'sparkles'] as const;
 
-export const CATALOG: CatalogEntry[] = [
+// Snippet-only imports should never ship the catalog's demo markup.
+export const CATALOG: CatalogEntry[] = /* @__PURE__ */ ((): CatalogEntry[] => [
   { tag: 'pm-button', category: 'Actions', playground: ['variant', 'tone', 'size', 'surface', 'radius', 'icon-start', 'icon-end', 'loading', 'disabled'],
     choices: { 'icon-start': ICONS, 'icon-end': ICONS },
     demo: `<pm-button icon-start="plus">Save changes</pm-button>
@@ -950,7 +951,7 @@ export default defineTheme({
 </div>` },
   { tag: 'pm-nav-group', category: 'Navigation', childOf: 'pm-nav', demo: `<pm-nav-group label="Workspace"></pm-nav-group>` },
   { tag: 'pm-nav-item', category: 'Navigation', childOf: 'pm-nav', demo: `<pm-nav-item href="/inbox" label="Inbox" icon="inbox" count="4" count-label="{count} unread"></pm-nav-item>` },
-];
+])();
 
 export const catalogEntry = (tag: string) => CATALOG.find((e) => e.tag === tag);
 

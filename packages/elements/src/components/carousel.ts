@@ -165,6 +165,10 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
     </section>`;
   }
 
+  protected override firstUpdated() {
+    if (this.hasAttribute('data-pm-ssr')) this.#setup();
+  }
+
   #setup = () => {
     const slides = this.#slides();
     this._count = slides.length;

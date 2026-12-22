@@ -1,18 +1,14 @@
 /* Input */
 @layer pm.components {
-  /* State and press (motion.css's words): colours change smoothly, and it gives a little when pressed. */
-  :where(.pm-input-action) { transition: var(--pm-transition-state), var(--pm-transition-press); }
-  :where(.pm-input-action):where(:active):where(:not(:disabled, [aria-disabled="true"])) { scale: var(--pm-press-scale); }
   /* ---------- Text inputs & textarea ---------- */
   :where(.pm-input, .pm-select) {
     --_h: var(--pm-control-height-md);
     --_px: calc(var(--pm-space-3) * var(--pm-density, 1));
-    --_border: var(--pm-sf-control-border);
 
     inline-size: 100%;
     min-block-size: var(--_h);
     padding: 0 var(--_px);
-    border: var(--pm-border-width, 1px) solid var(--_border);
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border);
     border-radius: var(--pm-radius-control);
     background: var(--pm-sf-control-bg);
     box-shadow: var(--pm-sf-control-shadow);
@@ -20,14 +16,12 @@
     font: inherit;
     font-size: var(--pm-font-size-sm);
     corner-shape: var(--pm-corner-control, squircle);
-    transition:
-      border-color var(--pm-duration-fast) var(--pm-ease-standard),
-      box-shadow var(--pm-duration-fast) var(--pm-ease-standard);
+    transition: var(--pm-transition-state);
 
     &::placeholder { color: var(--pm-color-fg-muted); opacity: 1; }
-    @media (hover: hover) { &:hover:not(:disabled, :focus-visible) { --_border: var(--pm-color-accent-border-strong); } }
-    &:focus-visible { --_border: var(--pm-color-ring); }
-    &:is(:user-invalid, [aria-invalid="true"]) { --_border: var(--pm-color-danger-border-strong); }
+    @media (hover: hover) { &:hover:not(:disabled, :focus-visible) { border-color: var(--pm-color-accent-border-strong); } }
+    &:focus-visible { border-color: var(--pm-color-ring); }
+    &:is(:user-invalid, [aria-invalid="true"]) { border-color: var(--pm-color-danger-border-strong); }
     &[readonly] { background: var(--pm-sf-neutral); }
   }
   :where(textarea.pm-input) {
@@ -62,8 +56,8 @@
     & > :where([data-slot="start"]) { inset-inline-start: 0; }
     & > :where([data-slot="end"]) { inset-inline-end: 0; }
     /* Adornment widths are measured into --_start / --_end (falls back to one control height). */
-    &:has([data-slot="start"]) > .pm-input { padding-inline-start: var(--_start, var(--pm-control-height-md)); }
-    &:has([data-slot="end"], .pm-input-actions) > .pm-input { padding-inline-end: var(--_end, var(--pm-control-height-md)); }
+    &:has([data-slot="start"]:not([hidden])) > .pm-input { padding-inline-start: var(--_start, var(--_h)); }
+    &:has([data-slot="end"]:not([hidden]), .pm-input-actions) > .pm-input { padding-inline-end: var(--_end, var(--_h)); }
     & > :where(.pm-input-actions) {
       position: absolute;
       inset-inline-end: var(--_end-slot, 0px);
@@ -80,11 +74,10 @@
     block-size: calc((var(--pm-control-height-xs) + var(--pm-control-height-sm)) / 2);
     padding: 0;
     border: 0;
-    border-radius: var(--pm-radius-control);
     background: transparent;
     color: var(--pm-color-fg-muted);
     font: inherit;
-    cursor: pointer;
+    &:where(:active:not(:disabled, [aria-disabled="true"])) { scale: var(--pm-press-scale); }
     @media (hover: hover) { &:hover { background: var(--pm-sf-hover); color: var(--pm-color-fg); } }
   }
   :where(.pm-input-counter) {

@@ -6,6 +6,7 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * What prints is set by CSS: the app's navigation and bars and anything marked `data-print="hide"` stay on screen.
  */
+import { isEmailAddress } from '../../utils/validate';
 import type { PmInput } from '../../components/input';
 import type { PmCheckbox } from '../../components/checkbox';
 import type { PmButton } from '../../components/button';
@@ -42,7 +43,7 @@ export function setup(root: HTMLElement, data: InvoiceData): () => void {
   const to = ref<PmInput>('send-to');
   const send = () => {
     const address = to.value.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) { to.error = address ? 'Enter a full email address.' : 'Enter an email address.'; to.focus(); return; }
+    if (!isEmailAddress(address)) { to.error = address ? 'Enter a full email address.' : 'Enter an email address.'; to.focus(); return; }
     void dialog.close();
     if (!paid) { ref<PmBadge>('status').textContent = 'Sent'; ref<PmBadge>('status').setAttribute('tone', 'info'); }
     toast({ title: `Invoice ${data.invoice.number} sent`, description: `To ${address}${ref<PmCheckbox>('send-copy').checked ? ', with a copy to you' : ''}.`, tone: 'success' });

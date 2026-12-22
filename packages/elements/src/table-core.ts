@@ -1,3 +1,4 @@
+import { localDate } from './local-date';
 /**
  * Shared by <pm-table> (basic) and <pm-data-table> (advanced): column type, natural sorting and locale formatting.
  * Kept small and free of side effects so the basic table stays light.
@@ -53,13 +54,13 @@ export interface TableColumn<R extends Row = Row> {
 
 // One collator per locale given: building one is slow, and a sort compares thousands of times.
 const collators = new Map<string | undefined, Intl.Collator>();
+const empty = (v: unknown) => v == null || v === '' || (typeof v === 'number' && !Number.isFinite(v));
 /** Natural, case-insensitive compare in the table's `locale` (default: the browser's); empty values sort last. */
 export function compare(a: unknown, b: unknown, locale?: string): number {
-  if (a == null || a === '') return b == null || b === '' ? 0 : 1;
-  if (b == null || b === '') return -1;
-  if (a instanceof Date && b instanceof Date) return a.getTime() - b.getTime();
+  if (empty(a)) return empty(b) ? 0 : 1;
+  if (empty(b)) return -1;
   if (typeof a === 'number' && typeof b === 'number') return a - b;
-  if (typeof a === 'boolean' && typeof b === 'boolean') return Number(a) - Number(b);
+  if ((a instanceof Date && b instanceof Date) || (typeof a === 'boolean' && typeof b === 'boolean')) return Number(a) - Number(b);
   let c = collators.get(locale);
   if (!c) collators.set(locale, c = new Intl.Collator(localeOf(locale), { numeric: true, sensitivity: 'base' }));
   return c.compare(String(a), String(b));
@@ -87,9 +88,8 @@ function fmt(given: string | undefined, type: ColumnType, currency?: string, ext
   if (!f) {
     const locale = localeOf(given);
     const o = extra ?? {};
-    f = type === 'date' ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium', ...o })
-      : type === 'datetime' ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', ...o })
-      : type === 'time' ? new Intl.DateTimeFormat(locale, { timeStyle: 'short', ...o })
+    f = type === 'date' || type === 'datetime' || type === 'time'
+      ? new Intl.DateTimeFormat(locale, { dateStyle: type === 'time' ? undefined : 'medium', timeStyle: type === 'date' ? undefined : 'short', ...o })
       : type === 'currency' ? new Intl.NumberFormat(locale, { style: 'currency', currency: currency ?? 'USD', ...o })
       : type === 'percent' ? new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1, ...o })
       : new Intl.NumberFormat(locale, o);
@@ -105,7 +105,7 @@ function typed(value: unknown, col: TableColumn<Row>, locale?: string): unknown 
   const o = col.formatOptions;
   if (t === 'date' || t === 'datetime' || t === 'time') {
     const clock = t === 'time' && typeof value === 'string' ? timeOf(value) : undefined;
-    const d = value instanceof Date ? value : clock ?? new Date(value as string | number);
+    const d = value instanceof Date ? value : clock ?? localDate(value as string | number);
     return Number.isNaN(d.getTime()) ? String(value) : (fmt(locale, t, undefined, o) as Intl.DateTimeFormat).format(d);
   }
   if (t === 'number' || t === 'currency' || t === 'percent' || t === 'bytes') {
@@ -155,7 +155,7 @@ function fillTemplate(tpl: HTMLTemplateElement, data: Record<string, unknown>): 
   return frag;
 }
 const tplOf = (host: Element | undefined, kind: 'cell' | 'header', key: string) =>
-  host?.querySelector<HTMLTemplateElement>(`:scope > template[data-${kind}="${CSS.escape(key)}"]`) ?? null;
+  host?.querySelector?.<HTMLTemplateElement>(`:scope > template[data-${kind}="${CSS.escape(key)}"]`) ?? null;
 
 /** Cell content, first match wins: `render(row)` → `<template data-cell="key">` → formatted value. */
 export function cellContent<R extends Row>(col: TableColumn<R>, row: R, locale?: string, host?: Element): unknown {

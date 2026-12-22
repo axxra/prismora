@@ -1,7 +1,8 @@
+import { composing } from '../composing';
 import { msg as translate } from '../messages';
 import toneCss from '../styles/tone';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
-import { PmElement, defineElement, nextId } from '../base';
+import { PmElement, defineElement } from '../base';
 import { attachBelow, hidePopup, showPopup } from '../floating';
 import { insertMention, matchMentions, mentionQuery, mentionedIds, type MentionCandidate } from '../mentions';
 import { reducedMotion } from '../reduced-motion';
@@ -9,7 +10,7 @@ import { transitionSheet } from '../transition-sheet';
 import buttonCss from '../styles/button';
 import chatCss from '../styles/chat';
 import listboxCss from '../styles/listbox';
-import { showFilled } from '../slot';
+import { showFilled, slotHidden } from '../slot';
 import type { TransitionName } from '../transition';
 
 export type { MentionCandidate };
@@ -165,7 +166,7 @@ export class PmComposer extends PmElement<PmComposerEvents> {
   /** The mention being typed: where its `@` is and the text after it. */
   declare _mention: { start: number; query: string } | null;
   declare _active: number;
-  #listId = nextId('mention');
+  #listId = 'mention';
   /** People chosen from the list since the box was last cleared. */
   #picked: MentionCandidate[] = [];
   #detach?: (() => void) | undefined;
@@ -206,7 +207,7 @@ export class PmComposer extends PmElement<PmComposerEvents> {
   }
 
   #onKey = (e: KeyboardEvent) => {
-    if (this._mention && !e.isComposing) {
+    if (this._mention && !composing(e)) {
       const list = this.#matches;
       if (list.length) {
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -219,7 +220,7 @@ export class PmComposer extends PmElement<PmComposerEvents> {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this._mention = null; return; }
     }
     // Touch keyboards have no Shift+Enter habit: Enter is a new line there.
-    if (e.key !== 'Enter' || e.shiftKey || e.isComposing || matchMedia('(pointer: coarse)').matches) return;
+    if (e.key !== 'Enter' || e.shiftKey || composing(e) || matchMedia('(pointer: coarse)').matches) return;
     e.preventDefault();
     this.#send();
   };
@@ -261,7 +262,7 @@ export class PmComposer extends PmElement<PmComposerEvents> {
     const icon = (d: string) => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${d}></path></svg>`;
     const mentionOpen = !!this._mention && this.#people.length > 0;
     return html`<div class="pm-composer" part="base" ?data-disabled=${!!this.disabled}>
-      <div class="pm-composer-top" hidden><slot name="top" @slotchange=${showFilled}></slot></div>
+      <div class="pm-composer-top" .hidden=${slotHidden(this, 'top')}><slot name="top" @slotchange=${showFilled}></slot></div>
       <div class="pm-composer-start"><slot name="start"></slot></div>
       <textarea part="input" rows="1" aria-label=${this.label ?? this.placeholder ?? translate(this, 'Message')} placeholder=${this.placeholder ?? nothing} maxlength=${this.maxlength ?? nothing}
         .value=${this.value} ?disabled=${!!this.disabled} enterkeyhint="send"

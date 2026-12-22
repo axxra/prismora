@@ -24,15 +24,17 @@ export function parseColor(input: string): Oklch {
   const fn = /^(oklch|rgba?|hsla?)\((.*)\)$/.exec(s);
   if (!fn) throw new Error(`Unsupported colour: ${input}`);
   const [, name, body = ''] = fn;
-  const [main = '', alphaPart] = body.split('/');
-  const parts = main.replace(/,/g, ' ').trim().split(/\s+/);
-  const alphaRaw = alphaPart?.trim() ?? (parts.length === 4 ? parts[3] : undefined);
-  const alpha = alphaRaw === undefined ? undefined : num(alphaRaw, 1);
+  const [main = '', alphaPart, extra] = body.split('/');
+  const comma = main.includes(',');
+  const parts = comma ? main.split(',').map(v => v.trim()) : main.trim().split(/\s+/);
+  const alphaRaw = comma && parts.length === 4 ? parts.pop() : alphaPart?.trim();
+  if (extra !== undefined || parts.length !== 3 || (comma && (name === 'oklch' || alphaPart !== undefined))) throw new Error('Invalid colour components');
+  const alpha = alphaRaw === undefined ? undefined : Math.min(1, Math.max(0, num(alphaRaw, 1)));
 
   if (name === 'oklch') {
     const l = num(parts[0] ?? '0', 1);
-    const c = num(parts[1] ?? '0', 0.4);
-    const h = parts[2] === 'none' ? 0 : Number.parseFloat(parts[2] ?? '0');
+    const c = Math.max(0, num(parts[1] ?? '0', 0.4));
+    const h = angle(parts[2]!);
     return alpha === undefined ? { l, c, h } : { l, c, h, alpha };
   }
   if (name === 'rgb' || name === 'rgba') {
@@ -40,7 +42,7 @@ export function parseColor(input: string): Oklch {
     return rgbToOklch(rgb, 'srgb', alpha);
   }
   // hsl
-  const h = Number.parseFloat(parts[0] ?? '0');
+  const h = angle(parts[0]!);
   const sat = frac(parts[1] ?? '0', 100);
   const lig = frac(parts[2] ?? '0', 100);
   return rgbToOklch(hslToRgb(h, sat, lig), 'srgb', alpha);
@@ -48,12 +50,23 @@ export function parseColor(input: string): Oklch {
 
 /** Parse a number or percentage; percentages map 100% -> `scale`. */
 function num(token: string, scale: number): number {
-  return token.endsWith('%') ? (Number.parseFloat(token) / 100) * scale : Number.parseFloat(token);
+  if (token === 'none') return 0;
+  if (!/^[+-]?(?:\d+|\d*\.\d+)(?:e[+-]?\d+)?%?$/.test(token)) throw new Error('Invalid colour channel');
+  const n = Number.parseFloat(token);
+  if (!Number.isFinite(n)) throw new Error('Non-finite colour channel');
+  return token.endsWith('%') ? n / 100 * scale : n;
+}
+
+function angle(token: string) {
+  if (token.endsWith('%')) throw new Error('Expected a hue angle');
+  const unit = token.match(/(deg|grad|rad|turn)$/)?.[1];
+  const n = num(unit ? token.slice(0, -unit.length) : token, 1);
+  return unit === 'turn' ? n % 1 * 360 : unit === 'grad' ? n % 400 * 0.9 : unit === 'rad' ? n % (2 * Math.PI) * 180 / Math.PI : n % 360;
 }
 
 /** Parse a number or percentage into a 0..1 fraction; bare numbers are divided by `max`. */
 function frac(token: string, max: number): number {
-  return token.endsWith('%') ? Number.parseFloat(token) / 100 : Number.parseFloat(token) / max;
+  return Math.min(1, Math.max(0, num(token, max) / max));
 }
 
 function hslToRgb(h: number, s: number, l: number): Rgb {

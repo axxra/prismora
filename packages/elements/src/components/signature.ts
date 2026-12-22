@@ -64,9 +64,15 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
   get empty(): boolean { return this._empty; }
   /** The strokes, as lists of points in CSS pixels (store these to redraw at any size). */
   get strokes(): Point[][] { return this.#strokes.map((s) => s.map((p) => ({ ...p }))); }
-  set strokes(v: Point[][]) { this.#strokes = (v ?? []).map((s) => s.map((p) => ({ x: p.x, y: p.y }))); this._empty = !this.#strokes.length; this.#paint(); this.#commit(false); }
+  set strokes(v: Point[][]) { this.#strokes = (v ?? []).filter((s) => s.length).map((s) => s.map((p) => ({ x: p.x, y: p.y }))); this._empty = !this.#strokes.length; if (this.hasUpdated) { this.#paint(); this.#commit(false); } }
 
+  override connectedCallback() {
+    super.connectedCallback();
+    if (this.hasUpdated) this.#resize?.observe(this.#canvas);
+  }
   override firstUpdated() {
+    if (!this._empty) { this.#paint(); this.#commit(false); }
+    if (typeof ResizeObserver === 'undefined') return;
     this.#resize = new ResizeObserver(() => this.#paint());
     this.#resize.observe(this.#canvas);
   }
@@ -109,7 +115,7 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
     }
   }
   #paint() {
-    const c = this.renderRoot.querySelector<HTMLCanvasElement>('canvas');
+    const c = this.renderRoot?.querySelector<HTMLCanvasElement>('canvas');
     if (!c || !c.clientWidth) return;
     const ratio = Math.min(3, devicePixelRatio || 1);
     const w = Math.round(c.clientWidth * ratio), h = Math.round(c.clientHeight * ratio);

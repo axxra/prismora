@@ -17,7 +17,7 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isRecord } from '../packages/elements/src/utils/validate';
-import { cached, RESULTS, type RunRecord, sha, type Store, loadStore } from './preflight-cache';
+import { cached, RESULTS, type RunRecord, sha, type Store, loadStore } from './preflight-records';
 
 const ROOT = join(import.meta.dir, '..');
 /** The branch the passes are kept on. */
@@ -97,6 +97,7 @@ export function adopt(store: Store, id: string, hash: string, root = ROOT): bool
 export function exportPasses(dir: string, store: Store, now = new Date(), root = ROOT): number {
   let written = 0;
   for (const [id, r] of Object.entries(store.units)) {
+    if (!/^[a-zA-Z0-9_-]+(?::[a-zA-Z0-9_-]+)?$/.test(id) || !/^[0-9a-f]{8,64}$/.test(r.hash)) continue;
     if (r.result !== 'pass' || expired(r.date, now)) continue;
     const to = join(dir, 'passes', fileName(id), `${r.hash}.json`);
     if (existsSync(to)) continue;
@@ -176,15 +177,16 @@ export function pull(root = ROOT, remote = git(root, 'remote', 'get-url', 'origi
 }
 
 /** `push`: this run's passes onto the branch, again from its new tip when another run pushed first. */
-export function push(root = ROOT, remote = git(root, 'remote', 'get-url', 'origin'), now = new Date()): number {
+export function push(root = ROOT, remote = git(root, 'remote', 'get-url', 'origin'), now = new Date(), stores: string[] = [root]): number {
   if (!remote) return 0;
   const dir = join(root, CHECKOUT);
-  const store = loadStore(root);
+  const sources = stores.map((path) => ({ path, store: loadStore(path) }));
   const bot = ['-c', 'user.name=github-actions[bot]', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com'];
   for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
     if (attempt > 1) Bun.sleepSync(Math.random() * 1000 * attempt);
     const tip = checkout(root, dir, remote);
-    const written = exportPasses(dir, store, now, root);
+    let written = 0;
+    for (const { path, store } of sources) written += exportPasses(dir, store, now, path);
     git(dir, 'add', '--all');
     const tree = git(dir, 'write-tree');
     if (!tree) throw new Error('preflight-results: git write-tree failed');
@@ -201,7 +203,10 @@ if (import.meta.main) {
   const mode = process.argv[2];
   if (mode === 'pull') console.log(`preflight-results: ${pull()} pass(es) on ${BRANCH}`);
   else if (mode === 'push') {
-    try { console.log(`preflight-results: ${push()} new pass(es) onto ${BRANCH}`); }
+    try {
+      const artifacts = process.argv[3];
+      const dirs = artifacts ? files(artifacts).filter((d) => /^passes-[a-z0-9-]+$/.test(d)).map((d) => join(artifacts, d)) : [ROOT];
+      console.log(`preflight-results: ${push(ROOT, undefined, new Date(), dirs)} new pass(es) onto ${BRANCH}`); }
     // A pass not kept only runs again: never a reason for CI to fail.
     catch (e) { console.log(`::warning::${e instanceof Error ? e.message : String(e)}`); }
   } else {

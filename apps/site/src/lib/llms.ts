@@ -41,8 +41,9 @@ export const RULES = `## Rules for agents
   import '@prismora/elements/button'; import '@prismora/elements/combobox' (each registers its tag and brings its own CSS).
 - For your own complete theme, load @prismora/elements/css/foundation-core.css once, then the CSS from prismora theme build, including surfaces. Use @prismora/elements/css/core.css instead for all component classes. Keep foundation.css for partial overrides. Register the needed elements separately.
   Wrappers (@prismora/elements/${COMPONENT_WRAPPERS.join('|')}) register their element automatically. '@prismora/elements/define' registers everything (prototypes only).
-- Run \`npx @prismora/cli doctor --imports --offline --json\` to trace registrations by page, including package imports, local TS paths and imported project folders. Check reasons and blockedBy in imports.findings. The audit skips symbolic links. Verify conditional registrations before changing imports.
-- For Lit SSR, opt into shadow hydration only for pm-alert, pm-button and pm-progress. Load hydration support before registering elements. See ${SITE}/docs/ssr#declarative-shadow-dom.
+- Run \`npx @prismora/cli doctor --imports --offline --json\`. In imports.byRoute inspect each route’s uses for the creating file and line, registration owners and confidence. Check reasons and blockedBy in imports.findings and test a cold load before adding an import. The audit follows local imports, package and TS aliases and skips symbolic links.
+- In Fyrqo, use one registration owner per tag. With elements configured, run fyrqo sync and pass numeric JSX values such as max={100}, min-chars={2} and debounce={150}. For extraction use i18n.manifests with @prismora/elements/custom-elements.json and list application text props in i18n.attributes. See ${SITE}/docs/frameworks#fyrqo-typed-elements and ${SITE}/docs/ssr#fyrqo.
+- For Lit SSR import { SSR, shadowRenderer } from @prismora/elements/ssr. Pass shadowRenderer(LitElementRenderer, tags) in elementRenderers. Pick route tags from SSR.shadow and register only those modules. Keep SSR.light as HTML and provide initial text or a native fallback for SSR.client. Load hydration support before Lit. See ${SITE}/docs/ssr#declarative-shadow-dom.
 - For migration tooling, MANIFEST.moved from @prismora/elements/manifest maps old package names and subpaths to current imports.
 - For Figma, import both release token files into one variables collection or build from your theme. See ${SITE}/docs/tokens#figma.
 - Keep essential actions native until upgrade. For a chart, render the summary from its data as text inside the tag. See ${SITE}/docs/ssr#fallback.
@@ -55,7 +56,7 @@ export const RULES = `## Rules for agents
 - For a default pm-theme-switch in a server-rendered header, render themeSwitchFallback() from @prismora/elements/theme as the element's inner HTML. Load the segmented stylesheet with the foundation. noFlashScript restores the saved mode before first paint.
 - CSS-only alternative (zero JS): class="pm-button" data-variant="soft" data-tone="danger", class="pm-input", class="pm-card"…
 - Setup: \`npx @prismora/cli init --yes --framework <fyrqo|next|react-router|tanstack-start|react|preact|nuxt|vue|sveltekit|svelte|solid-start|solid|qwik|astro|angular|lit|html> --json\` wires CSS, theme and the no-flash script.
-- Whole screens: start from a template (\`npx @prismora/cli add <template> --write\` or the MCP tool scaffold_page), then replace the sample data. Templates with working controls come as a page plus \`prismora/<template>/data.ts\` (sample data) and \`behavior.ts\` (framework-neutral \`setup(root, data)\` that wires the controls). The app layout alone: \`npx @prismora/cli add app-shell --write\`.
+- Whole screens: start from a template (\`npx @prismora/cli add <template> --write\` or the MCP tool scaffold_page), then replace the sample data. If scaffold_page returns a next call, repeat it with part="files" to fetch the modules. Templates with working controls come as a page plus \`prismora/<template>/data.ts\` (sample data) and \`behavior.ts\` (framework-neutral \`setup(root, data)\` that wires the controls). The app layout alone: \`npx @prismora/cli add app-shell --write\`.
 - Layout: pm-stack, pm-cluster, pm-grid (--pm-grid-min), pm-split (sidebar), pm-switcher, pm-scroll-x (horizontal lanes), pm-container, pm-center; page actions: pm-action-bar (pinned above the tab bar on native phones); brand lockup: pm-brand.
 - App shell: <pm-app> with aside.pm-app-side (pm-brand, pm-nav, .pm-app-side-footer), div.pm-app-main (<pm-app-bar>, main.pm-app-content) and optional aside.pm-app-detail. It picks sidebar, icon rail, labelled rail, drawer, tab bar or top row from the screen size and the mobile mode (layout, collapsible, persist, tablet-nav, mobile-nav, max-tabs; showDetail(), toggleNav()).`;
 
@@ -86,6 +87,7 @@ ${PATTERNS.map((p) => `- [${p.title}](${SITE}/examples/${p.id}) (\`${p.id}\`, ${
 ## Optional
 - [Full API for every component](${SITE}/llms-full.txt)
 - [Reference app per framework](${REPO_URL}/tree/main/examples)
+- Theme tools generate_theme and import_theme_url return a short summary and write command. Set includeCss=true only when inline stylesheet text is needed.
 - MCP server: \`npx -y @prismora/mcp\` (tools: list_components, get_component, search_tokens, generate_theme, import_theme_url, validate_markup, scaffold_page, scaffold_app_shell, ai_ui_kit, validate_ai_ui)
 - AI answers as components: \`<pm-ai-response>\` draws a model's Markdown and typed components (cards, tables, charts, forms); \`uiPrompt()\` from \`@prismora/elements/ai\` is the system prompt for the model. Set compact: true to shorten it and pass the same types and actions to validation. Guide: ${SITE}/docs/ai-responses
 `;

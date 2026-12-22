@@ -62,7 +62,7 @@ export { PmWizard, PmWizardStep, WIZARD_STRINGS, type PmWizardEvents, type Wizar
 export { PmNotificationCenter, NOTIFICATION_STRINGS, type NotificationItem, type NotificationStrings, type PmNotificationCenterEvents } from './components/notification-center';
 export { PmCompare, type PmCompareEvents } from './components/compare';
 export { PmTypewriter, type PmTypewriterEvents } from './components/typewriter';
-export { PmAiResponse, type PmAiResponseEvents, type UiActionDetail } from './components/ai-response';
+export { PmAiResponse, type PmAiResponseEvents, type UiActionDetail, type UiPolicy } from './components/ai-response';
 export { PmStatus } from './components/status';
 export { PmResult } from './components/result';
 export { PmCollapsible, type PmCollapsibleEvents } from './components/collapsible';

@@ -35,12 +35,18 @@ export function parseColor(input: string): Hsva | undefined {
     [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
     if (h.length === 8) a = parseInt(h.slice(6, 8), 16) / 255;
   }
+  if (![r, g, b, a].every(Number.isFinite)) return undefined;
   r /= 255; g /= 255; b /= 255;
   const max = Math.max(r, g, b); const d = max - Math.min(r, g, b);
   let hue = 0;
   if (d) hue = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
   return { h: (hue * 60 + 360) % 360, s: max ? d / max : 0, v: max, a: clamp(a) };
 }
+function swatch(color: string) {
+  const value = parseColor(color);
+  return value ? toHex(value) : 'transparent';
+}
+
 export function hsvaToRgb({ h, s, v }: Hsva): [number, number, number] {
   const f = (n: number) => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
   return [f(5) * 255, f(3) * 255, f(1) * 255];
@@ -256,17 +262,17 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
             @input=${(e: Event) => this.#set({ ...this._hsva, a: +(e.target as HTMLInputElement).value / 100 }, false)}
             @change=${() => this.emit('pm-change', { value: this.value })} />` : nothing}
         </div>
-        <span class="pm-color-preview" style=${`--_c: ${this.value || 'transparent'}`} aria-hidden="true"></span>
+        <span class="pm-color-preview" style=${`--_c: ${swatch(this.value)}`} aria-hidden="true"></span>
       </div>
       ${sw.length ? html`<div class="pm-color-swatches" role="group" aria-label=${translate(this, 'Preset colours')}>${sw.map((s) => html`<button type="button" class="pm-color-swatch"
-        style=${`--_c: ${s}`} aria-label=${s} aria-pressed=${s.toLowerCase() === this.value.toLowerCase() ? 'true' : 'false'} ?disabled=${dis}
+        style=${`--_c: ${swatch(s)}`} aria-label=${s} aria-pressed=${s.toLowerCase() === this.value.toLowerCase() ? 'true' : 'false'} ?disabled=${dis}
         @click=${() => { const p = parseColor(s); if (p) this.#set(this.alpha ? p : { ...p, a: 1 }, true); }}></button>`)}</div>` : nothing}
     </div>`;
   }
 
   override render() {
     const field = html`<div class="pm-input-group">
-        <button type="button" class="pm-color-swatch swatch-btn" part="trigger" style=${`--_c: ${this.value || 'transparent'}`}
+        <button type="button" class="pm-color-swatch swatch-btn" part="trigger" style=${`--_c: ${swatch(this.value)}`}
           aria-label=${this.inline ? translate(this, 'Current colour') : translate(this, 'Open colour picker')} aria-haspopup=${this.inline ? nothing : 'dialog'} aria-expanded=${this.inline ? nothing : this.open ? 'true' : 'false'}
           ?disabled=${this.off || this.readonly} tabindex=${this.inline ? -1 : 0} @click=${() => this.toggle()}></button>
         <input data-control part="control" class="pm-input" id=${this.controlId} type="text" autocomplete="off" spellcheck="false"

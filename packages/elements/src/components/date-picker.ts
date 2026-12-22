@@ -1,5 +1,6 @@
+import { localDateText } from '../local-date';
 import { defaultMessage, msg as translate } from '../messages';
-import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { css, html, isServer, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { defineElement } from '../base';
 import { deprecated } from '../deprecate';
@@ -124,7 +125,7 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
   get #locale() { return elementLocale(this, this.locale) ?? 'en-US'; }
   #fmt(iso?: string) {
     const d = parseISODate(iso);
-    return d ? new Intl.DateTimeFormat(this.#locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(d) : '';
+    return d ? new Intl.DateTimeFormat(this.#locale, { calendar: 'gregory', dateStyle: 'medium', timeZone: 'UTC' }).format(d) : '';
   }
   /** The value as the reader reads it; a value that is not a date (or a whole range) as it came, to be corrected. */
   get #display() {
@@ -155,16 +156,7 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
 
   /** Parse "2026-12-02" or the locale's numeric order (e.g. 12/2/2026, 2.12.2026). */
   #parse(text: string): string | undefined {
-    const t = text.trim();
-    if (parseISODate(t)) return t;
-    const nums = t.split(/[^\d]+/).filter(Boolean).map(Number);
-    if (nums.length !== 3) return undefined;
-    const order = new Intl.DateTimeFormat(this.#locale, { timeZone: 'UTC' }).formatToParts(new Date(Date.UTC(2000, 0, 2)))
-      .filter((p) => p.type === 'year' || p.type === 'month' || p.type === 'day').map((p) => p.type);
-    const get = (k: string) => nums[order.indexOf(k as never)]!;
-    let y = get('year');
-    if (y < 100) y += 2000;
-    const iso = `${String(y).padStart(4, '0')}-${String(get('month')).padStart(2, '0')}-${String(get('day')).padStart(2, '0')}`;
+    const iso = localDateText(text, this.#locale);
     return parseISODate(iso) ? iso : undefined;
   }
 
@@ -252,8 +244,10 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
   }
 
   override render() {
+    const displayed = this._text ?? this.#display;
     return this.field(html`<div class="pm-input-group">
         <input data-control part="control" class="pm-input" id=${this.controlId} type="text" autocomplete="off"
+          value=${isServer ? displayed : nothing}
           placeholder=${ifDefined(this.placeholder)}
           data-size=${ifDefined(this.size)} ?required=${this.required} ?disabled=${this.off} ?readonly=${this.readonly} style=${this.range ? 'cursor: pointer' : ''}
           @beforeinput=${(e: InputEvent) => { if (this.range) e.preventDefault(); }}
@@ -270,7 +264,7 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
         @keydown=${(e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.hide(true); } }}
         @focusout=${(e: FocusEvent) => this.#panel.focusOut(this, e)}>
         ${this.open ? this.#popup() : nothing}
-      </div>`, this._text ?? this.#display);
+      </div>`, displayed);
   }
 }
 

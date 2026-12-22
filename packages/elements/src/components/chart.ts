@@ -1,3 +1,4 @@
+import { chartColor, seriesDash } from '../chart/series-style';
 import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit';
 import { PmElement, defineElement, type Tone } from '../base';
@@ -131,10 +132,10 @@ export class PmChart extends PmElement<PmChartEvents> {
   /** What the arrow keys step through. */
   get #items() { return itemCount(this.#type, this.#data, this.#count, (i) => this.#labelAt(i)); }
   #color(i: number, s?: ChartSeries) {
-    if (s?.tone) return `var(--pm-color-${s.tone}-solid)`;
-    return this.#data.length === 1 && this.#type !== 'donut' ? 'var(--pm-tone-solid)' : `var(--pm-color-${TONES[i % TONES.length]}-solid)`;
+    if (s?.tone && TONES.includes(s.tone)) return `var(--pm-color-${s.tone}-mark, var(--pm-color-${s.tone}-text))`;
+    return this.#data.length === 1 && this.#type !== 'donut' ? 'var(--pm-tone-mark, var(--pm-tone-text))' : chartColor(i);
   }
-  #slice = (i: number) => `var(--pm-color-${TONES[i % TONES.length]}-solid)`;
+  #slice = chartColor;
   #fmt(n: number, compact = false, s?: ChartSeries) {
     const f = new Intl.NumberFormat(elementLocale(this), compact ? { notation: 'compact', maximumFractionDigits: 1 } : { maximumFractionDigits: 2 });
     const [before, after] = affixes(s, this.valuePrefix, this.valueSuffix);
@@ -239,10 +240,10 @@ export class PmChart extends PmElement<PmChartEvents> {
     if (type === 'donut') items = Array.from({ length: this.#count }, (_, i) => ({ name: this.#labelAt(i), color: this.#slice(i), value: this.#fmt(data[0]!.values[i] ?? 0) }));
     else if (type !== 'funnel' && type !== 'gauge' && data.length > 1) {
       const kinds = kindsOf({ type, data }); const axes = axesOf({ type, data }, kinds); const two = axes.includes('secondary');
-      items = data.map((s, i) => ({ name: two && axes[i] === 'secondary' ? `${s.name} (right axis)` : s.name, color: this.#color(i, s), line: type === 'combo' && kinds[i] !== 'bar' }));
+      items = data.map((s, i) => ({ name: two && axes[i] === 'secondary' ? `${s.name} (right axis)` : s.name, color: this.#color(i, s), line: (type === 'combo' || type === 'line' || type === 'area') && kinds[i] !== 'bar' }));
     }
     if (!items.length) return nothing;
-    return html`<ul class="pm-chart-legend" part="legend">${items.map((l) => html`<li><span class="pm-chart-swatch" style="--_c:${l.color}" ?data-line=${l.line}></span>${l.name}${l.value ? html` <strong>${l.value}</strong>` : nothing}</li>`)}</ul>`;
+    return html`<ul class="pm-chart-legend" part="legend">${items.map((l, i) => html`<li><span class="pm-chart-swatch" style="--_c:${l.color}" ?data-line=${l.line}>${l.line ? html`<svg viewBox="0 0 28 4" width="28" height="4" aria-hidden="true"><path d="M0 2H28" stroke="currentColor" stroke-width="2" stroke-dasharray=${seriesDash(i)} /></svg>` : nothing}</span>${l.name}${l.value ? html` <strong>${l.value}</strong>` : nothing}</li>`)}</ul>`;
   }
 
   /** The data as a table for screen readers, laid out the way each type reads (in a visually hidden box, see render). */

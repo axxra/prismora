@@ -82,7 +82,9 @@ for (const name of ['vue', 'svelte']) {
     test('a prop that changes, or goes away, reaches the element', async () => {
       await set('nav', 'bar');
       expect(await attr('app', 'mobile-nav')).toBe('bar');
+      if (name === 'vue') expect(await prop('rating', 'max')).toBe(8);
       await set('icon', undefined);
+      if (name === 'vue') expect(await prop('rating', 'max')).toBe(5);
       expect(await attr('input', 'icon-start')).toBeNull();
       expect(await prop<string | undefined>('input', 'iconStart') ?? null).toBeNull();
       await set('icon', 'mail');
@@ -106,6 +108,14 @@ for (const name of ['vue', 'svelte']) {
     test('the model follows a control that fires only pm-change', async () => {
       expect(await out()).toBe('2031-03-14|false');
       expect(await prop('date', 'value')).toBe('2031-03-14');
+      // A nested control can report changes without becoming the parent model.
+      await page.evaluate(() => {
+        const nested = Object.assign(document.createElement('input'), { value: 'unrelated' });
+        document.getElementById('date')!.append(nested);
+        nested.dispatchEvent(new CustomEvent('pm-change', { bubbles: true, composed: true, detail: { value: nested.value } }));
+        nested.remove();
+      });
+      expect(await out()).toBe('2031-03-14|false');
       // What the picker does when a day is chosen.
       await page.evaluate(() => {
         const el = document.getElementById('date') as HTMLElement & { value: string };

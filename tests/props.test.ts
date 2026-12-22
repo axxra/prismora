@@ -74,6 +74,8 @@ const NEEDS: Record<string, Record<string, string | null>> = {
   'pm-tree-item.indeterminate': { '^selection': 'checkbox' },
   'pm-tree-select.value': { multiple: null, values: null },
   'pm-slider.locale': { max: '100000', value: '50000' },
+  // Replacing all options intentionally drops a selection. Probe the list independently of the value.
+  'pm-transfer.options': { value: '' },
   'pm-table.manual': { sort: '{"key":"seats","direction":"desc"}' },
   'pm-chart.values': { series: null },
   'pm-ai-response.images': { value: 'Text ![A picture](data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==)' },
@@ -82,12 +84,17 @@ const NEEDS: Record<string, Record<string, string | null>> = {
   'pm-color-picker.swatches': { inline: '' },
 };
 
-/** A value the element is right to change: `phone-input` writes a number in its international form. */
 /**
  * Values that mean something to an attribute, where the general ones (a word, a number, an empty list) do not:
- * a column to sort by, a list of the right shape.
+ * a column to sort by, a list of the right shape. For unsupported inputs, assert the actual fallback too.
  */
-const TRY: Record<string, string[]> = {
+const TRY: Record<string, (string | { input: string; expected: string })[]> = {
+  'pm-radio-group.value': [{ input: 'Probe text', expected: '' }, 'team'],
+  'pm-checkbox-group.value': ['Probe text', 'replies,billing'],
+  'pm-segmented.value': [{ input: 'Probe text', expected: 'list' }, 'calendar'],
+  'pm-toggle-group.value': [{ input: 'Probe text', expected: '' }, 'bold,italic'],
+  'pm-transfer.value': [{ input: 'Probe text', expected: '' }, 'email,role'],
+  'pm-slider.value': [{ input: 'Probe text', expected: '0' }, { input: '120', expected: '100' }, '65'],
   'pm-slider.marks': ['[25, 50, 75]'],
   'pm-toc.collapse': [''], // a media query: the probe text is none, so it matches nowhere; empty collapses everywhere
   'pm-cookie-consent.categories': ['[{"id":"probe","label":"Probe text","description":"Tried by the test"}]'],
@@ -209,13 +216,20 @@ async function opens(el: HTMLElement & { updateComplete?: Promise<unknown> }) {
   await el.updateComplete; await new Promise((r) => setTimeout(r, 120));
 }
 
-async function probe(args: { tag: string; selector?: string | undefined; parent?: string | undefined; setup: string; attrs: Attr[]; context: Record<string, string[]>; needs: Record<string, Record<string, string | null>>; tries: Record<string, string[]> }) {
+async function probe(args: { tag: string; selector?: string | undefined; parent?: string | undefined; setup: string; attrs: Attr[]; context: Record<string, string[]>; needs: Record<string, Record<string, string | null>>; tries: typeof TRY }) {
   // No transitions while probing: what is compared is where things end up. (`motion` itself is checked by its token.)
   document.documentElement.dataset.motion = 'none';
   const el = document.querySelector(args.selector ?? args.tag) as (HTMLElement & Record<string, unknown> & { updateComplete?: Promise<unknown> }) | null;
   if (!el) return null;
   // A child element shows in its parent: a radio in its group, a tab in its tabs.
-  const root = (args.parent && el.closest(args.parent)) || el;
+  const root = (args.parent && el.closest<HTMLElement & Record<string, unknown>>(args.parent)) || el;
+  // Removing the current choice moves the selection. Restoring that option must not select it again.
+  // Assert the parent's new state, then replay the original selection before comparing the full rendering.
+  const selections: Record<string, { key: string; after: string | number }> = {
+    'pm-tab.disabled': { key: 'selected', after: 1 },
+    'pm-choice.value': { key: 'value', after: 'billing' },
+    'pm-toggle.value': { key: 'value', after: '' },
+  };
   const setups = args.setup.split('+');
   if (setups.includes('native')) document.documentElement.setAttribute('mobile', '');
   if (setups.includes('open')) { await (window as unknown as { __opens: (el: Element) => Promise<void> }).__opens(el); }
@@ -306,6 +320,21 @@ async function probe(args: { tag: string; selector?: string | undefined; parent?
     const had = el.hasAttribute(a.name);
     const original = el.getAttribute(a.name);
     const originalProp = el[a.property];
+    const write = (value: string | boolean) => {
+      if (value === false) el.removeAttribute(a.name);
+      else el.setAttribute(a.name, value === true ? '' : value);
+    };
+    const selection = selections[`${args.tag}.${a.name}`];
+    const selected = selection && root[selection.key];
+    const restore = async () => {
+      if (had) el.setAttribute(a.name, original!); else el.removeAttribute(a.name);
+      await wait();
+      if (!selection) return;
+      const actual = root[selection.key];
+      if (actual !== selection.after) throw new Error(`${root.localName}.${selection.key}: expected ${selection.after}, got ${String(actual)}`);
+      root[selection.key] = selected;
+      await wait();
+    };
     const values = args.context[a.name] ?? a.values;
     let candidates: (string | boolean)[];
     // A boolean that can say "off" is tried as `"false"` too: that is not the same as leaving it out.
@@ -317,18 +346,22 @@ async function probe(args: { tag: string; selector?: string | undefined; parent?
     else if (a.type === 'string') candidates = STRINGS.filter((v) => v !== original);
     else candidates = ['[]', '{}'];
     const tries = args.tries[`${args.tag}.${a.name}`];
-    if (tries) candidates = tries;
+    if (tries) candidates = tries.map(t => typeof t === 'string' ? t : t.input);
     const row = { tag: args.tag, attr: a.name, type: a.type, effect: 'none', propOk: true, same: true, restored: true, context: undefined as boolean | undefined, dead: [] as string[], errors: [] as string[], note: '' };
     const baseTokens = tokens(a.name);
     let threw = false;
     let last: { value: string | boolean; f: ReturnType<typeof fp> } | undefined;
     try {
       for (const c of candidates) {
-        if (typeof c === 'boolean') { if (c) el.setAttribute(a.name, ''); else el.removeAttribute(a.name); } else el.setAttribute(a.name, c);
+        write(c);
         await wait();
         const f = fp();
-        const want = inherited ? c === true : a.type === 'boolean' ? c : a.type === 'number' ? Number(c) : c;
+        const fallback = tries?.find(t => typeof t !== 'string' && t.input === c);
+        const want = fallback && typeof fallback !== 'string' ? fallback.expected
+          : inherited ? c === true : a.type === 'boolean' ? c : a.type === 'number' ? Number(c) : c;
         if (a.type !== 'json' && el[a.property] !== want && !(a.type === 'boolean' && c === false && !el[a.property])) { row.propOk = false; row.note += ` prop=${String(el[a.property])} for ${String(c)};`; }
+        // A fallback can change the drawing too. Only a supported value counts as the visible effect.
+        if (fallback) continue;
         const effect = f.style !== base.style ? 'style' : f.html !== base.html ? 'dom' : hostOf() !== baseHost ? 'host' : 'none';
         if (TOKENS[a.name] && tokens(a.name) !== baseTokens) row.context = true;
         if (effect === 'none') row.dead.push(String(c));
@@ -336,20 +369,20 @@ async function probe(args: { tag: string; selector?: string | undefined; parent?
         if (effect !== 'none' || !last) last = { value: c, f };
         if (effect !== 'none' && !(a.type === 'enum' || values) && !tries && !inherited) break;
       }
-      if (had) el.setAttribute(a.name, original!); else el.removeAttribute(a.name);
-      await wait();
+      await restore();
       if (last && row.effect !== 'none') {
         // The same value as a property (how React 19, Vue, Svelte and the wrappers set it) must draw the same thing.
-        if (typeof last.value === 'boolean') { if (last.value) el.setAttribute(a.name, ''); else el.removeAttribute(a.name); await wait(); last.f = fp(); if (had) el.setAttribute(a.name, original!); else el.removeAttribute(a.name); await wait(); }
-        else { el.setAttribute(a.name, last.value); await wait(); last.f = fp(); if (had) el.setAttribute(a.name, original!); else el.removeAttribute(a.name); await wait(); }
+        write(last.value);
+        await wait();
+        last.f = fp();
+        await restore();
         el[a.property] = inherited ? last.value === true : a.type === 'boolean' ? last.value : a.type === 'number' ? Number(last.value) : a.type === 'json' ? JSON.parse(String(last.value)) : last.value;
         await wait();
         const f = fp();
         row.same = f.style === last.f.style && f.html === last.f.html;
         if (!row.same) row.note += ` as property ${String(last.value)}: ${diff(last.f, f)};`;
         el[a.property] = originalProp;
-        if (had) el.setAttribute(a.name, original!); else el.removeAttribute(a.name);
-        await wait();
+        await restore();
       }
       const back = fp();
       row.restored = back.style === base.style && back.html === base.html;

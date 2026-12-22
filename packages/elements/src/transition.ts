@@ -76,10 +76,8 @@ interface Options {
  * The lifecycle of one element that opens and closes: fires the events, waits for what moves, and keeps only the
  * latest of an open and a close that overlap.
  */
-export class Presence {
+export class ControlledPresence {
   #gen = 0;
-  /** A close this instance runs itself: the native toggle it causes is not a second close. */
-  #own = false;
   constructor(private readonly host: HTMLElement, private readonly o: Options) {}
 
   /** True while a close of this element is under way. */
@@ -94,25 +92,16 @@ export class Presence {
   }
 
   /** Call when the element has just been shown: fires the start, waits, fires the end (unless a close came first). */
-  opened(): Promise<boolean> { return this.#run(true); }
+  opened(): Promise<boolean> { return this.run(true); }
 
   /**
    * Close it: the surface takes its closed look (`data-closing`), the start fires, the exit runs, then `hide` hides
    * it (closes the dialog, hides the popover, removes the toast) and the end fires. Resolves false, and hides
    * nothing, when it was opened again first.
    */
-  close(hide: () => void): Promise<boolean> { return this.#run(false, hide); }
+  close(hide: () => void): Promise<boolean> { return this.run(false, hide); }
 
-  /**
-   * Call when the element has just been hidden by the browser or by its own state (a light-dismissed popover, a
-   * details closed, a collapsible's `open` set false): fires the start, waits for the exit the stylesheet runs
-   * (it keeps the element on screen meanwhile, a custom exit for as long as the app's promise), then releases it
-   * (`data-settled`) and fires the end.
-   */
-  hidden(): Promise<boolean> { return this.#run(false); }
-
-  async #run(opening: boolean, hide?: () => void): Promise<boolean> {
-    if (!opening && !hide && this.#own) return false;
+  protected async run(opening: boolean, hide?: () => void, finish?: (animation: Animation) => Promise<unknown>): Promise<boolean> {
     const gen = ++this.#gen;
     this.closing = !opening;
     const surface = this.o.surface();
@@ -127,7 +116,7 @@ export class Presence {
       if (a.effect?.getComputedTiming().iterations === Infinity || HOLDS.has(propertyOf(a))) continue;
       // A busy frame can start animating after the nominal duration has elapsed.
       // Only a surface the browser has already hidden can stop advancing entirely.
-      moving.push(opening || hide ? a.finished : ended(a));
+      moving.push(finish ? finish(a) : a.finished);
     }
     const more = this.o.more?.();
     if (more) moving.push(sleep(more));
@@ -139,8 +128,7 @@ export class Presence {
       // Commit the final keyframe before a caller starts the exit in the same frame (Chrome).
       for (const part of this.o.parts?.() ?? []) void getComputedStyle(part).opacity;
     } else if (hide) {
-      this.#own = true;
-      try { release(surface, hide); } finally { this.#own = false; }
+      release(surface, hide);
       surface?.removeAttribute('data-closing');
     } else release(this.o.surface());
     this.#emit(opening ? 'pm-open-end' : 'pm-close-end');
@@ -154,6 +142,21 @@ export class Presence {
     this.closing = false;
     this.o.surface()?.removeAttribute('data-closing');
   }
+}
+
+/** Surfaces the browser can hide independently of the caller (a light-dismissed popover or a closed details). */
+export class Presence extends ControlledPresence {
+  // The native toggle triggered by hide() isn't another close.
+  #own = false;
+  override close(hide: () => void): Promise<boolean> {
+    return super.close(() => {
+      this.#own = true;
+      try { hide(); } finally { this.#own = false; }
+    });
+  }
+
+  /** Wait for the stylesheet's exit until the browser stops drawing it, then release the surface. */
+  hidden(): Promise<boolean> { return this.#own ? Promise.resolve(false) : this.run(false, undefined, ended); }
 }
 
 /**

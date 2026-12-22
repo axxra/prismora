@@ -24,7 +24,7 @@ import { toast } from '../../toast';
 import { type Folder, type InboxData, type Message, incoming } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
 import { closestTarget, part, refs } from '../../utils/dom';
-import { isRecord } from '../../utils/validate';
+import { isEmailAddress, isRecord } from '../../utils/validate';
 
 type Props = Record<string, unknown>;
 
@@ -184,7 +184,7 @@ export function setup(root: HTMLElement, data: InboxData): () => void {
     const subject = ref<PmInput>('new-subject');
     const body = ref<PmTextarea>('new-body');
     const address = to.value.trim();
-    to.error = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) ? '' : 'Enter a full email address.';
+    to.error = isEmailAddress(address) ? '' : 'Enter a full email address.';
     subject.error = subject.value.trim() ? '' : 'Add a subject.';
     body.error = body.value.trim() ? '' : 'Write a message.';
     if (to.error || subject.error || body.error) return;

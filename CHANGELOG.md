@@ -3,6 +3,36 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## 0.16.0 (2026-12-22)
+
+### Added
+- Use `@prismora/elements/css/base.css` with a complete theme for essential styles. Layout helpers and typography are optional imports.
+- Select Lit server-rendered elements per route with `shadowRenderer` from `@prismora/elements/ssr`. The [SSR guide](https://www.prismora.design/docs/ssr#declarative-shadow-dom) lists all 85 shadow, 18 light DOM and 27 browser-rendered controls. Importing the entry alone registers no elements.
+- Cross-check the rendering groups against the published manifest. Browser tests now verify node identity across the supported shadow catalogue.
+- Inspect `imports.byRoute` with `prismora doctor --imports --json` for tag creators, source lines, registration owners and confidence. A literal Fyrqo registry entry that overlaps an eager import is flagged on affected pages.
+- The [Fyrqo guide](https://www.prismora.design/docs/frameworks#fyrqo-typed-elements) shows HTML and typed JSX side by side, application text props alongside manifest attributes and an optional static rendering example tested with delayed JavaScript.
+- Use `isEmailAddress` from `@prismora/elements/utils/validate` for the shared single-address check in form templates.
+
+- Set `pm-ai-response.types` and `.actions` before streaming to enforce the same catalogue policy on Markdown and structured answers. Validate incoming themes with `parseThemeConfig`.
+- Use `--pm-tone-mark` for controls drawn on a track. Multi-series charts have eight independent light and dark colour pairs and matching line and legend dashes.
+
+### Fixed
+- Keep scroll fades relative to the root font size with valid property registrations. Identify the command search field for browsers.
+- Type-check individual component and source stylesheet imports in consuming applications. Packed bundles include third-party notices.
+- Keep test jobs read-only, publish the tested archives, and preserve the latest npm channel when releasing a patch on an earlier line.
+- Keep international phone digits, input composition, read-only PINs, selected options, step values and submitted forms consistent through edits, data replacement and disabled states.
+- Preserve local calendar days, localized date and time input, table edits, selection and server paging. Fit out-of-hours appointments into the scheduler.
+- Keep editor selection and rich text during paste or controlled updates. Retain relative links, filter unsafe link and swatch values, and validate shared theme data before it becomes CSS.
+- Preserve relative indentation and tabs in code snippets. Copy excludes action buttons.
+- Keep controls keyboard reachable after a list update. Nested overlays, action toasts, touch panning and app-managed refresh now respect the current interaction. Account for bottom bars and right-to-left controls.
+- Bound malformed chart and AI inputs, preserve mixed-sign stacks and zero totals, and keep password fields out of the AI catalogue.
+- Audit rounded text and UI colours, including solid labels in high contrast. Restore authored mode and theme preferences. Keep named palettes independent and follow the nearest surface.
+- Restore wrapper defaults and callback refs. Leave controlled removals to the application and isolate nested model events.
+- Respect Nuxt configuration, Sass modules, Tailwind layer order and the project package manager. Refresh managed agent notes and honour `--json -o` for theme generation and import. MCP theme tools return concise results with `includeCss` available on request. Large page scaffolds provide a follow-up call for supporting files.
+- Preserve initial form state and identifiers across server rendering and hydration. Keep hidden input adornments out of layout before upgrade.
+- Keep missing registrations with the callback or component that creates the tag. Trace chained aliases, local `baseUrl` imports and shared dependencies inside deferred features before recommending an import.
+- Refresh the build, test, example and workflow dependencies together. Treat an interrupted type check as an error.
+
 ## 0.15.0 (2026-12-22)
 
 ### Added

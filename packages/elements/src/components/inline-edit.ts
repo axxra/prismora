@@ -1,3 +1,4 @@
+import { composing } from '../composing';
 import { defaultMessage, msg as translate } from '../messages';
 import toneCss from '../styles/tone';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
@@ -83,7 +84,8 @@ export class PmInlineEdit extends PmElement<PmInlineEditEvents> {
     input?.select();
   }
   /** Save what was typed. Returns false when the value is refused. */
-  save(): boolean {
+  save(): boolean { return this.#save(true); }
+  #save(refocus: boolean) {
     if (!this._editing) return true;
     const next = this.#draft.trim();
     if (this.required && !next) { this._error = true; return false; }
@@ -91,27 +93,29 @@ export class PmInlineEdit extends PmElement<PmInlineEditEvents> {
     this._editing = false;
     this._error = false;
     if (next !== previous) { this.value = next; this.emit('pm-change', { value: next, previous }); }
-    this.#refocus();
+    if (refocus) this.#refocus();
     return true;
   }
   /** Leave the input without saving. */
-  cancel() {
+  cancel() { this.#cancel(true); }
+  #cancel(refocus: boolean) {
     if (!this._editing) return;
     this._editing = false;
     this._error = false;
     this.emit('pm-cancel', { value: this.value });
-    this.#refocus();
+    if (refocus) this.#refocus();
   }
   #refocus() { this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>('.text')?.focus()); }
 
   #onKey(e: KeyboardEvent) {
+    if (composing(e)) return;
     if (e.key === 'Enter') { e.preventDefault(); this.save(); }
     else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.cancel(); }
   }
   #onBlur(e: FocusEvent) {
     // Moving to the tick or cross is not leaving.
     if (this.renderRoot.contains(e.relatedTarget as Node)) return;
-    if (!this.save()) this.cancel();
+    if (!this.#save(false)) this.#cancel(false);
   }
 
   override render() {

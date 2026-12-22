@@ -4,7 +4,8 @@ import { shownPath } from '#lib/chrome.ts'
 import { SideMenu } from '#lib/components/SideMenu.tsx'
 import { icon } from '@prismora/icons'
 import { arrowRight, chevronRight } from '#lib/site-icons.ts'
-import { CATEGORIES, TOP_LEVEL, pascalName } from '#lib/api.ts'
+import { pascalName } from '@prismora/elements/catalog'
+import { COMPONENT_GROUPS } from '#lib/generated/component-groups.ts'
 import { Raw } from '#lib/components/Raw.tsx'
 
 interface Link { href: string; label: string; words: string[] }
@@ -13,8 +14,17 @@ const slug = (tag: string) => tag.replace(/^pm-/, '');
 /** The foundations pages, then the components by category: the menu's rows, the same on every page. */
 const GROUPS: Group[] = [
   { id: 'foundations', label: 'Foundations', links: [{ id: 'typography', label: 'Typography' }, { id: 'utilities', label: 'Layout & utilities' }].map((f) => ({ href: `/components/${f.id}`, label: f.label, words: [f.label.toLowerCase()] })) },
-  ...CATEGORIES.map((cat) => ({ id: cat, label: cat, links: TOP_LEVEL.filter((e) => e.category === cat).map((e) => ({ href: `/components/${slug(e.tag)}`, label: pascalName(e.tag), words: [pascalName(e.tag).toLowerCase(), e.tag] })) })),
+  ...COMPONENT_GROUPS.map(({ category, tags }) => ({
+    id: category,
+    label: category,
+    links: tags.map((tag) => {
+      const label = pascalName(tag);
+      return { href: `/components/${slug(tag)}`, label, words: [label.toLowerCase(), tag] };
+    }),
+  })),
 ].filter((g) => g.links.length);
+
+const total = COMPONENT_GROUPS.reduce((sum, group) => sum + group.tags.length, 0);
 
 export function ComponentNav(props: { current: string }) {
   'use island';
@@ -46,9 +56,9 @@ export function ComponentNav(props: { current: string }) {
 <div class="pm-nav-children" data-guide role="list" hidden={!shown()}><For each={g.links}>{(l) => (<div class="pm-nav-item" role="listitem" hidden={!fits(l)}><a class="pm-nav-link" href={l.href} aria-current={path.value === l.href ? 'page' : undefined}><span class="pm-nav-label">{l.label}</span></a></div>)}</For></div></div>) }
   return (
     <>
-<SideMenu id="doc-menu" label="Components" heading="Components" button="Components" navEl={bindTo(navEl)} head={() => (<><a class="pm-nav-link" href="/components"><span class="pm-nav-label">All components</span><span class="pm-nav-end"><span class="pm-nav-count">{TOP_LEVEL.length}</span></span></a>{' '}
+<SideMenu id="doc-menu" label="Components" heading="Components" button="Components" navEl={bindTo(navEl)} head={() => (<><a class="pm-nav-link" href="/components"><span class="pm-nav-label">All components</span><span class="pm-nav-end"><span class="pm-nav-count">{total}</span></span></a>{' '}
 <label class="pm-visually-hidden" for="comp-filter">Filter components</label>{' '}
-<input class="pm-input site-doc-search" id="comp-filter" data-size="sm" type="search" placeholder="Filter…" autocomplete="off" value={filter.value} onInput={(e: Event) => (filter.value = (e.currentTarget as HTMLInputElement).value)} /></>)} foot={() => (<><a class="pm-button" href="/examples" data-variant="soft" data-tone="neutral" data-size="sm">Templates</a>{' '}
+<input class="pm-input site-doc-search" id="comp-filter" data-size="sm" type="search" placeholder="Filter…" autocomplete="off" value={filter.value} onInput={(e) => (filter.value = e.currentTarget.value)} /></>)} foot={() => (<><a class="pm-button" href="/examples" data-variant="soft" data-tone="neutral" data-size="sm">Templates</a>{' '}
 <a class="pm-button" href="/generator" data-variant="soft" data-size="sm">Theme generator{' '}<Raw html={icon(arrowRight)} /></a></>)}>
 <div class="pm-nav-list" role="list"><For each={GROUPS}>{(g) => group(g)}</For></div>
 {(none.value) ? (<><p class="pm-text-sm pm-muted site-doc-none">No matches.</p></>) : null}

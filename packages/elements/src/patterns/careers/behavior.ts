@@ -7,6 +7,7 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * In a real site, loading the roles and sending an application are requests to your server.
  */
+import { isEmailAddress } from '../../utils/validate';
 import type { PmTextarea } from '../../components/textarea';
 import type { PmSwitch } from '../../components/switch';
 import type { PmSelect } from '../../components/select';
@@ -112,7 +113,7 @@ export function setup(root: HTMLElement, data: CareersData): () => void {
     const email = fields.email.value.trim();
     const link = fields.link.value.trim();
     fields.name.error = name ? '' : 'Enter your name.';
-    fields.email.error = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? '' : email ? 'Enter a full email address, like you@example.com.' : 'Enter your email.';
+    fields.email.error = isEmailAddress(email) ? '' : email ? 'Enter a full email address, like you@example.com.' : 'Enter your email.';
     fields.link.error = !link || /^https?:\/\/\S+\.\S+/.test(link) ? '' : 'Enter a full address, starting with https://.';
     cv.error = cv.files?.length ? '' : 'Add your CV as a PDF.';
     const first = [fields.name, fields.email, fields.link].find((f) => f.error);

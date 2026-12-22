@@ -426,7 +426,7 @@ export function aiUiKit(opts: AiUiOptions = {}) {
       "// Server: add the prompt to your system prompt (import { uiPrompt } from '@prismora/elements/ai').",
       "// Browser: import '@prismora/elements/ai-response'; then, for each chunk of the model's text:",
       "//   answer.streaming = true; answer.write(chunk);   and answer.streaming = false at the end",
-      "// For restricted answers, pass the same types and actions to checkUi before setting answer.ui.",
+      "// Set answer.types and answer.actions to the same allowed lists before streaming or assigning answer.ui.",
       "// Authorize pm-action events in the app before using their data.",
       '<pm-ai-response></pm-ai-response>',
     ].join('\n'),

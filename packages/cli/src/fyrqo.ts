@@ -14,6 +14,35 @@ function field(object: ObjectExpression, name: string) {
   return found;
 }
 
+function configuration(program: Program) {
+  const exp = program.body.find((node) => node.type === 'ExportDefaultDeclaration');
+  const decl = exp?.declaration;
+  const config = decl?.type === 'CallExpression' && decl.callee.type === 'Identifier' && decl.callee.name === 'defineConfig'
+    ? decl.arguments[0] : decl;
+  return config?.type === 'ObjectExpression' ? config : undefined;
+}
+
+/** Only literal element loaders can establish ownership without executing a project's config. */
+export function fyrqoElements(source: string) {
+  const entries = new Map<string, { module?: string; line: number }>();
+  try {
+    const config = configuration(parse(source, { sourceType: 'module', plugins: ['typescript'], createImportExpressions: false }).program);
+    const elements = config && field(config, 'elements');
+    if (elements?.type !== 'ObjectExpression') return entries;
+    for (const item of elements.properties) {
+      if (item.type !== 'ObjectProperty' || item.computed || item.key.type !== 'StringLiteral') continue;
+      const tag = item.key.value;
+      const value = field(elements, tag);
+      const load = value?.type === 'ObjectExpression' ? field(value, 'load') : value;
+      const arg = load?.type === 'ArrowFunctionExpression' && load.body.type === 'CallExpression'
+        && load.body.callee.type === 'Import' ? load.body.arguments[0] : load;
+      const line = item.loc?.start.line ?? 1;
+      entries.set(tag, arg?.type === 'StringLiteral' ? { module: arg.value, line } : { line });
+    }
+  } catch { /* Never evaluate a dynamic or invalid config. */ }
+  return entries;
+}
+
 /** Only the stock strict preset needs Lit added. Never replace an application's own CSP. */
 function strictPreset(program: Program, config: ObjectExpression) {
   const imported = program.body.some((node) => node.type === 'ImportDeclaration' &&
@@ -35,12 +64,8 @@ function strictPreset(program: Program, config: ObjectExpression) {
 export function fyrqoSetup(source: string, script: string): { layout?: string; appCss?: string; next?: string } {
   try {
     const { program } = parse(source, { sourceType: 'module', plugins: ['typescript'] });
-    const exp = program.body.find((node) => node.type === 'ExportDefaultDeclaration');
-    if (!exp) return {};
-    const decl = exp.declaration;
-    const config = decl.type === 'CallExpression' && decl.callee.type === 'Identifier' && decl.callee.name === 'defineConfig'
-      ? decl.arguments[0] : decl;
-    if (config?.type !== 'ObjectExpression' || config.start == null) return {};
+    const config = configuration(program);
+    if (config?.start == null) return {};
     const path = (key: string, fallback: string) => {
       const node = field(config, key);
       if (node === undefined) return fallback;

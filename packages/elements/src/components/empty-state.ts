@@ -2,7 +2,7 @@ import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import emptyStateCss from '../styles/empty-state';
 import { namedIcon } from '../named-icon';
-import { showFilled } from '../slot';
+import { showFilled, slotHidden } from '../slot';
 
 /**
  * Empty state: what to do when there is nothing to show yet.
@@ -25,12 +25,11 @@ export class PmEmptyState extends PmElement {
   declare bordered: boolean;
   constructor() { super(); this.bordered = false; }
   override render() {
-    const hasIcon = !!this.icon || !!this.querySelector('[slot="icon"]');
     return html`<div class="pm-empty-state" part="base" ?data-bordered=${this.bordered}>
-      ${hasIcon ? html`<span class="pm-empty-state-icon" part="icon"><slot name="icon">${namedIcon(this.icon)}</slot></span>` : nothing}
+      <span class="pm-empty-state-icon" part="icon" .hidden=${slotHidden(this, 'icon', !!this.icon)}><slot name="icon" @slotchange=${showFilled}>${namedIcon(this.icon)}</slot></span>
       ${this.heading ? html`<div class="pm-empty-state-title" part="heading" role="heading" aria-level=${Math.min(6, Math.max(1, this.headingLevel ?? 2))}>${this.heading}</div>` : nothing}
       ${this.description ? html`<p class="pm-empty-state-description" part="description">${this.description}</p>` : nothing}
-      <div class="pm-empty-state-actions" part="actions" hidden><slot @slotchange=${showFilled}></slot></div>
+      <div class="pm-empty-state-actions" part="actions" .hidden=${slotHidden(this)}><slot @slotchange=${showFilled}></slot></div>
     </div>`;
   }
 }

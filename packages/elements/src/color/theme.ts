@@ -1,6 +1,6 @@
-import { apcaContrast, contrastRatio } from './contrast';
+import { apcaContrast, contrastRatio, solveLightness } from './contrast';
 import { type Oklch, gamutMap } from './convert';
-import { parseColor } from './format';
+import { parseColor, toHex, toOklchString } from './format';
 import {
   HARMONY_OFFSETS,
   type Harmony,
@@ -36,6 +36,7 @@ export interface PaletteConfig {
 }
 
 export interface Palette {
+  contrast?: 'normal' | 'more';
   mode: Mode;
   scales: Record<Role, Scale>;
   /** Semantic colour tokens (names without the `--pm-color-` prefix). */
@@ -76,10 +77,10 @@ export function generatePalette(config: PaletteConfig): Palette {
     if (scale && idx >= 0 && idx < 12) scale[idx] = gamutMap(toOklch(value));
   }
 
-  return { mode, scales, semantic: semanticTokens(scales, mode) };
+  return { mode, contrast, scales, semantic: semanticTokens(scales, mode, contrast === 'more') };
 }
 
-function semanticTokens(scales: Record<Role, Scale>, mode: Mode): Record<string, Oklch> {
+function semanticTokens(scales: Record<Role, Scale>, mode: Mode, more: boolean): Record<string, Oklch> {
   const dark = mode === 'dark';
   const n = scales.neutral;
   const t: Record<string, Oklch> = {};
@@ -105,7 +106,10 @@ function semanticTokens(scales: Record<Role, Scale>, mode: Mode): Record<string,
 
   for (const role of ROLES) {
     const sc = scales[role];
-    const { fg, solid } = onSolid(s(sc, 9));
+    const { fg, solid } = onSolid(s(sc, 9), more ? 7.15 : 4.6);
+    // A button needs a legible label. A progress fill must itself stand out on the track.
+    const mark = solveLightness(solid, s(n, 5), more ? 4.6 : 3.1, dark ? 'lighter' : 'darker') ?? s(sc, 11);
+    t[`${role}-mark`] = gamutMap(mark);
     const hover = solidHover(solid, fg);
     t[`${role}-solid`] = solid;
     t[`${role}-solid-hover`] = hover;
@@ -114,7 +118,7 @@ function semanticTokens(scales: Record<Role, Scale>, mode: Mode): Record<string,
     t[`${role}-soft-hover`] = s(sc, 4);
     t[`${role}-soft-active`] = s(sc, 5);
     t[`${role}-border`] = s(sc, 7);
-    t[`${role}-border-strong`] = s(sc, 8);
+    t[`${role}-border-strong`] = gamutMap(solveLightness(s(sc, 8), s(n, 4), more ? 4.6 : 3.1, dark ? 'lighter' : 'darker') ?? s(sc, 8));
     t[`${role}-text`] = s(sc, 11);
     t[`${role}-text-strong`] = s(sc, 12);
   }
@@ -123,7 +127,7 @@ function semanticTokens(scales: Record<Role, Scale>, mode: Mode): Record<string,
   const canvas = t['bg-canvas'] as Oklch;
   const accent9 = t['accent-solid'] as Oklch;
   t['ring'] =
-    contrastRatio(accent9, canvas) >= 3 && contrastRatio(accent9, t['bg-surface'] as Oklch) >= 3
+    contrastRatio(accent9, canvas) >= (more ? 4.6 : 3.1) && contrastRatio(accent9, t['bg-surface'] as Oklch) >= (more ? 4.6 : 3.1)
       ? accent9
       : s(scales.accent, 11);
   t['selection'] = { ...s(scales.accent, 5), alpha: 0.6 };
@@ -161,12 +165,14 @@ const TEXT_PAIRS: [string, string][] = [
   ['fg-muted', 'bg-surface'],
   // Muted labels on muted tracks (segmented controls, tab lists, table headers) and subtle panels (sidebars).
   ['fg-muted', 'bg-muted'],
+  ['fg-muted', 'bg-hover'],
   ['fg-muted', 'bg-subtle'],
   ['fg-inverse', 'bg-inverse'],
 ];
 const UI_PAIRS: [string, string][] = [
   ['border-strong', 'bg-canvas'],
   ['border-strong', 'bg-surface'],
+  ['border-strong', 'bg-hover'],
   ['ring', 'bg-canvas'],
   ['ring', 'bg-surface'],
 ];
@@ -174,7 +180,11 @@ const UI_PAIRS: [string, string][] = [
 /** Audit every meaningful fg/bg pair of a palette against WCAG 2.x. */
 export function auditPalette(p: Palette): ContrastCheck[] {
   const out: ContrastCheck[] = [];
-  const t = p.semantic;
+  // Test the colours people actually see after both CSS and sRGB channel rounding.
+  const t = Object.fromEntries(Object.entries(p.semantic).map(([key, c]) =>
+    [key, parseColor(toHex(parseColor(toOklchString(c))))]));
+  const text = p.contrast === 'more' ? 7 : 4.5;
+  const ui = p.contrast === 'more' ? 4.5 : 3;
   const push = (fg: string, bg: string, required: number, kind: 'text' | 'ui') => {
     const a = t[fg];
     const b = t[bg];
@@ -182,15 +192,17 @@ export function auditPalette(p: Palette): ContrastCheck[] {
     const ratio = contrastRatio(a, b);
     out.push({ fg, bg, ratio, apca: apcaContrast(a, b), required, pass: ratio >= required, kind });
   };
-  for (const [fg, bg] of TEXT_PAIRS) push(fg, bg, 4.5, 'text');
-  for (const [fg, bg] of UI_PAIRS) push(fg, bg, 3, 'ui');
+  for (const [fg, bg] of TEXT_PAIRS) push(fg, bg, text, 'text');
+  for (const [fg, bg] of UI_PAIRS) push(fg, bg, ui, 'ui');
   for (const role of ROLES) {
-    push(`${role}-on-solid`, `${role}-solid`, 4.5, 'text');
-    push(`${role}-on-solid`, `${role}-solid-hover`, 4.5, 'text');
-    push(`${role}-text`, 'bg-canvas', 4.5, 'text');
-    push(`${role}-text`, 'bg-surface', 4.5, 'text');
-    push(`${role}-text`, `${role}-soft`, 4.5, 'text');
-    push(`${role}-border-strong`, 'bg-surface', 3, 'ui');
+    push(`${role}-on-solid`, `${role}-solid`, text, 'text');
+    push(`${role}-on-solid`, `${role}-solid-hover`, text, 'text');
+    push(`${role}-text`, 'bg-canvas', text, 'text');
+    push(`${role}-text`, 'bg-surface', text, 'text');
+    push(`${role}-text`, `${role}-soft`, text, 'text');
+    push(`${role}-text`, `${role}-soft-hover`, text, 'text');
+    for (const bg of ['bg-surface', 'bg-canvas', 'bg-hover']) push(`${role}-border-strong`, bg, ui, 'ui');
+    for (const bg of ['bg-surface', 'bg-canvas', 'bg-active']) push(`${role}-mark`, bg, ui, 'ui');
   }
   return out;
 }
