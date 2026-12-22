@@ -1344,7 +1344,7 @@ describe('site', () => {
         const demo = page.locator('.gen .ex-show').first();
         expect(await demo.locator('pm-button:defined').count()).toBeGreaterThan(0);
         expect(await demo.locator('pm-tabs:not(:defined)').count()).toBe(1);
-        if (trigger === 'focus') await demo.locator('pm-button').first().focus();
+        if (trigger === 'focus') await demo.getByRole('button', { name: 'Solid', exact: true }).focus();
         else await demo.locator('pm-alert').first().scrollIntoViewIfNeeded();
         await demo.locator('pm-tabs:defined').waitFor();
         expect(await demo.locator('section[data-defer-elements]').count()).toBe(0);
@@ -1738,7 +1738,8 @@ describe('theme generator', () => {
     try {
       const rand = page.getByRole('button', { name: 'Randomize', exact: true });
       const histBtn = page.locator('.hist-btn');
-      expect(await rand.locator('svg').count()).toBe(1);
+      // The server supplies the icon in the start slot, outside the button's shadow tree.
+      expect(await page.locator('.rand-main > svg[slot="start"]:visible').count()).toBe(1);
       expect(await page.locator('.gen-head').textContent()).not.toMatch(/\p{Extended_Pictographic}/u);
       // Closed popovers draw nothing over the buttons.
       expect(await page.locator('#rand-menu, #gen-history').evaluateAll((els) => els.map((e) => e.matches(':popover-open') || !!e.getClientRects().length))).toEqual([false, false]);

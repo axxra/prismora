@@ -43,6 +43,8 @@ function prepareDemos(root: Element): (() => void) | undefined {
   }
   const unwatch = inView(first, (near) => { if (near) load(); }, '80px');
   root.addEventListener('focusin', load);
+  // The visible editor may hydrate after keyboard focus has entered the server-rendered demo.
+  if (root.matches(':focus-within')) load();
   function stop() {
     unwatch();
     root.removeEventListener('focusin', load);

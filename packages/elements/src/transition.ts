@@ -123,11 +123,11 @@ export class Presence {
     this.#emit(opening ? 'pm-open-start' : 'pm-close-start', moving);
     await frame();
     const current = this.o.surface();
-    // WebKit may still have the starting style in a newly opened iframe. Resolve it
-    // before asking for animations so the end event waits for the sheet to land.
-    if (current) void getComputedStyle(current).opacity;
     for (const a of current?.getAnimations?.({ subtree: true }) ?? []) {
-      if (a.effect?.getComputedTiming().iterations !== Infinity && !HOLDS.has(propertyOf(a))) moving.push(ended(a));
+      if (a.effect?.getComputedTiming().iterations === Infinity || HOLDS.has(propertyOf(a))) continue;
+      // A busy frame can start animating after the nominal duration has elapsed.
+      // Only a surface the browser has already hidden can stop advancing entirely.
+      moving.push(opening || hide ? a.finished : ended(a));
     }
     const more = this.o.more?.();
     if (more) moving.push(sleep(more));
