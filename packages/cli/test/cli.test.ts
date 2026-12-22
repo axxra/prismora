@@ -312,6 +312,62 @@ describe('prismora init', () => {
     expect(JSON.parse(cli(dir, ['init', '--yes', '--dry-run', '--json']).out).packageManager).toBe('pnpm');
   });
 
+  test('the application package manager wins over a lockfile above it', () => {
+    const dir = project('ancestor-lock', { 'package-lock.json': '{}', 'app/package.json': JSON.stringify({ packageManager: 'pnpm@10.0.0', dependencies: { react: '19' } }) });
+    expect(JSON.parse(cli(join(dir, 'app'), ['init', '--yes', '--dry-run', '--json']).out).packageManager).toBe('pnpm');
+  });
+  test('configured Nuxt projects get a merge step instead of duplicate keys', () => {
+    for (const [i, source] of ["    css: ['./styles.css'],", "\tvue: {},", "'app': { head: {} },"].entries()) {
+      const config = `export default defineNuxtConfig({\n${source}\n});\n`;
+      const dir = project(`nuxt-existing-${i}`, { 'package.json': pkg({ nuxt: '4' }), 'nuxt.config.ts': config });
+      const result = init(dir);
+      expect(read(dir, 'nuxt.config.ts')).toBe(config);
+      expect(result.changes.some(c => c.type === 'manual' && c.summary.includes('Merge into nuxt.config.ts'))).toBe(true);
+    }
+  });
+  test('Angular keeps Sass modules first and raw elements in agent guidance', () => {
+    const dir = project('angular-sass', {
+      'package.json': pkg({ '@angular/core': '20' }), 'src/main.ts': '', 'src/index.html': HTML,
+      'src/styles.scss': "@use 'sass:map';\n@forward 'palette';\nbody { display: block; }\n",
+    });
+    init(dir, ['--agents']);
+    const css = read(dir, 'src/styles.scss');
+    expect(css.indexOf('@import')).toBeGreaterThan(css.indexOf('@forward'));
+    expect(css.indexOf('body')).toBeGreaterThan(css.indexOf('@import'));
+    expect(read(dir, 'AGENTS.md')).not.toContain('/angular wrappers');
+    expect(cli(dir, ['init', '--yes', '--no-install']).out).not.toContain("import { Button }");
+  });
+  test('Tailwind reset precedes Prismora and utility classes follow, and managed notes refresh', () => {
+    const dir = project('layers', {
+      'package.json': pkg({ react: '19', tailwindcss: '4' }), 'src/main.tsx': "'use client';\nimport './global.css';\n", 'src/global.css': "@import 'tailwindcss';\n",
+      'AGENTS.md': '# Existing\n',
+    });
+    init(dir, ['--agents']);
+    const entry = read(dir, 'src/main.tsx');
+    expect(entry).toStartWith("'use client';\nimport './prismora.layers.css';");
+    expect(read(dir, 'src/prismora.layers.css')).toBe('@layer theme, base, pm, components, utilities;\n');
+    const original = read(dir, 'AGENTS.md');
+    writeFileSync(join(dir, 'AGENTS.md'), original.replace('<!-- /prismora -->', '# Team\n').replace('prismora.theme.css', 'old-theme.css'));
+    init(dir, ['--agents']);
+    const after = read(dir, 'AGENTS.md');
+    expect(after).toStartWith('# Existing');
+    expect(after).toContain('# Team');
+    expect(after).not.toContain('old-theme.css');
+    expect(after.match(/<!-- \/prismora -->/g)).toHaveLength(1);
+  });
+  test('a JSON theme generation or import with an output path writes the requested file', () => {
+    const dir = project('json-theme-file', {});
+    const generated = cli(dir, ['theme', 'generate', '--seed', '#123', '-o', 'initial.css', '--json']);
+    expect(generated.code, generated.err).toBe(0);
+    const data = JSON.parse(generated.out);
+    expect(data.file).toBe('initial.css');
+    expect(data.css).toBeUndefined();
+    const imported = cli(dir, ['theme', 'import', data.shareUrl, '-o', 'import.css', '--json']);
+    expect(imported.code, imported.err).toBe(0);
+    expect(JSON.parse(imported.out).file).toBe('import.css');
+    expect(read(dir, 'initial.css')).toBe(read(dir, 'import.css'));
+  });
+
   test('interactive answers from piped input', () => {
     const dir = project('interactive', { 'package.json': pkg({ react: '19' }), 'tsconfig.json': '{}', 'index.html': HTML, 'src/main.tsx': '\n' });
     // framework, colour (invalid then valid), surface, corners, density, fonts, mode, phones, css path, wire, install, agents, mcp, confirm

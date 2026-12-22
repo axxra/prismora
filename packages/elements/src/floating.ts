@@ -13,36 +13,19 @@ export function attachBelow(popup: HTMLElement, anchor: HTMLElement, opts: {
    */
   drag?: ((popup: HTMLElement) => () => void) | undefined;
 } = {}): () => void {
-  const gap = opts.gap ?? 4;
   let undrag: (() => void) | undefined;
+  const clear = () => { for (const k of ['top', 'left', 'minWidth', 'maxWidth'] as const) popup.style[k] = ''; };
   const place = () => {
     // Phones: pickers become bottom sheets (styled by sheet.css) instead of anchored dropdowns.
     if (opts.sheet && isCompact(popup)) {
       popup.setAttribute('data-sheet', '');
       if (opts.drag) undrag ??= opts.drag(popup);
-      for (const k of ['top', 'left', 'minWidth', 'maxWidth'] as const) popup.style[k] = '';
+      clear();
       return;
     }
     popup.removeAttribute('data-sheet');
     undrag?.(); undrag = undefined;
-    const r = anchor.getBoundingClientRect();
-    const vw = document.documentElement.clientWidth;
-    const vh = document.documentElement.clientHeight;
-    if (opts.matchWidth !== false) popup.style.minWidth = `${r.width}px`;
-    // Kept over `within` (an editor, say) where it fits: no wider than it, and not past its edges.
-    const box = opts.within?.getBoundingClientRect();
-    popup.style.maxWidth = `${Math.max(200, Math.min(vw - 16, box ? box.width : Infinity))}px`;
-    const h = popup.offsetHeight;
-    const w = popup.offsetWidth;
-    const below = vh - r.bottom - gap;
-    const top = below >= h || below >= r.top ? r.bottom + gap : Math.max(8, r.top - gap - h);
-    const rtl = getComputedStyle(anchor).direction === 'rtl';
-    const alignEnd = (opts.align === 'end') !== rtl;
-    let left = alignEnd ? r.right - w : r.left;
-    if (box && w <= box.width) left = Math.min(Math.max(box.left, left), box.right - w);
-    left = Math.min(Math.max(8, left), vw - w - 8);
-    popup.style.top = `${Math.round(top)}px`;
-    popup.style.left = `${Math.round(left)}px`;
+    placeBelow(popup, anchor, opts);
   };
   place();
   let frame = 0;
@@ -62,11 +45,31 @@ export function attachBelow(popup: HTMLElement, anchor: HTMLElement, opts: {
     undrag?.(); undrag = undefined;
     afterExit(popup, () => {
       if (popup.matches(':popover-open')) return;
-      for (const k of ['top', 'left', 'minWidth', 'maxWidth'] as const) popup.style[k] = '';
+      clear();
       if (!popup.getAttribute('style')) popup.removeAttribute('style');
     });
     // data-sheet stays: a phone sheet still slides out with it (sheet.css).
   };
+}
+
+/** Place a menu or popup once, with the same viewport bounds and direction as tracked popups. */
+export function placeBelow(popup: HTMLElement, anchor: Element, opts: { matchWidth?: boolean; gap?: number; align?: 'start' | 'end'; within?: Element | undefined }) {
+  const r = anchor.getBoundingClientRect();
+  const { clientWidth: vw, clientHeight: vh } = document.documentElement;
+  const gap = opts.gap ?? 4;
+  if (opts.matchWidth !== false) popup.style.minWidth = `${r.width}px`;
+  // Kept over `within` (an editor, say) where it fits: no wider than it, and not past its edges.
+  const box = opts.within?.getBoundingClientRect();
+  popup.style.maxWidth = `${Math.max(200, Math.min(vw - 16, box?.width ?? Infinity))}px`;
+  const h = popup.offsetHeight;
+  const w = popup.offsetWidth;
+  const below = vh - r.bottom - gap;
+  const top = below >= h || below >= r.top ? r.bottom + gap : Math.max(8, r.top - gap - h);
+  const rtl = getComputedStyle(anchor).direction === 'rtl';
+  let left = (opts.align === 'end') !== rtl ? r.right - w : r.left;
+  if (box && w <= box.width) left = Math.min(Math.max(box.left, left), box.right - w);
+  popup.style.top = `${Math.round(top)}px`;
+  popup.style.left = `${Math.round(Math.max(8, Math.min(left, vw - w - 8)))}px`;
 }
 
 /** A popup in an element's shadow root moves as the element's `transition` says (data-transition, transition.css). */

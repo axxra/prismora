@@ -1,6 +1,8 @@
+import { safeUrl } from '../safe-url';
 import { defaultMessage, msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
-import { PmElement, defineElement } from '../base';
+import { PmElement } from '../base';
+import { defineShadow as defineElement } from '../register';
 import paginationCss from '../styles/pagination';
 
 type Item = number | 'gap';
@@ -8,9 +10,12 @@ type Item = number | 'gap';
 /** Page numbers to show: first/last `boundaries`, `siblings` around the current page, gaps in between. */
 export function pageItems(page: number, pages: number, siblings = 1, boundaries = 1): Item[] {
   const set = new Set<number>();
-  for (let i = 1; i <= Math.min(boundaries, pages); i++) set.add(i);
-  for (let i = Math.max(1, pages - boundaries + 1); i <= pages; i++) set.add(i);
-  for (let i = Math.max(1, page - siblings); i <= Math.min(pages, page + siblings); i++) set.add(i);
+  const add = (from: number, to: number) => {
+    for (let i = Math.max(1, from); i <= Math.min(to, pages); i++) set.add(i);
+  };
+  add(1, boundaries);
+  add(pages - boundaries + 1, pages);
+  add(page - siblings, page + siblings);
   const sorted = [...set].sort((a, b) => a - b);
   const out: Item[] = [];
   sorted.forEach((n, i) => {
@@ -96,13 +101,15 @@ export class PmPagination extends PmElement<PmPaginationEvents> {
   }
 
   #item(page: number, content: unknown, opts: { label?: string; disabled?: boolean; current?: boolean; dir?: string } = {}) {
-    if (this.disabled) opts = { ...opts, disabled: true };
-    if (this.hrefTemplate && !opts.disabled && !opts.current) {
-      return html`<a class="pm-page-btn" part="page" href=${this.hrefTemplate.replace('{page}', String(page))} aria-label=${opts.label ?? nothing}
-        @click=${() => { this.page = page; this.emit('pm-change', { page }); }}>${content}</a>`;
+    const disabled = this.disabled || opts.disabled;
+    if (this.hrefTemplate && !disabled && !opts.current) {
+      return html`<a class="pm-page-btn" part="page" href=${safeUrl(this.hrefTemplate.replace('{page}', String(page))) ?? nothing} aria-label=${opts.label ?? nothing}
+        @click=${(e: MouseEvent) => {
+          if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          this.page = page; this.emit('pm-change', { page }); }}>${content}</a>`;
     }
     return html`<button type="button" class="pm-page-btn" part="page" aria-label=${opts.label ?? nothing}
-      aria-current=${opts.current ? 'page' : nothing} ?disabled=${opts.disabled} @click=${() => !opts.current && this.goTo(page)}>${content}</button>`;
+      aria-current=${opts.current ? 'page' : nothing} ?disabled=${disabled} @click=${() => !opts.current && this.goTo(page)}>${content}</button>`;
   }
 
   override render() {

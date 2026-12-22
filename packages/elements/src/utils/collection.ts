@@ -22,7 +22,7 @@ export function sortBy<T>(items: readonly T[], keys: Key<T> | Key<T>[], directio
   const list = Array.isArray(keys) ? keys : [keys];
   const dirs = list.map((_, i) => ((Array.isArray(direction) ? direction[i] ?? 'asc' : direction) === 'desc' ? -1 : 1));
   const collator = new Intl.Collator(localeOf(locale), { numeric: true, sensitivity: 'base' });
-  const empty = (v: unknown) => v === null || v === undefined || v === '';
+  const empty = (v: unknown) => v === null || v === undefined || v === '' || Number.isNaN(v) || (v instanceof Date && Number.isNaN(v.getTime()));
   return [...items].sort((a, b) => {
     for (let i = 0; i < list.length; i++) {
       const x = read(a, list[i]!); const y = read(b, list[i]!);

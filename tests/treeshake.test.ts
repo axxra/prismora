@@ -15,7 +15,7 @@ beforeAll(async () => {
 
 /** Strings unique to each component's implementation or CSS. */
 const MARK = {
-  button: 'pm-button',
+  button: '.pm-button', // The input can find a submitter by tag without importing its implementation or stylesheet.
   input: '.pm-input',
   dialog: 'pm-dialog-title',
   tabs: 'pm-tablist',

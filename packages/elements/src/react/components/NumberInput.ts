@@ -16,8 +16,8 @@ export interface NumberInputProps extends Omit<React.HTMLAttributes<HTMLElement>
   min?: number;
   /** Highest allowed value. */
   max?: number;
-  /** Increment between allowed values. */
-  step?: number;
+  /** Increment between allowed values. Use `any` for arbitrary decimal precision. */
+  step?: number | 'any';
   /** Hint text shown while empty (not a replacement for `label`). */
   placeholder?: string;
   /** Hide the − / + buttons. */

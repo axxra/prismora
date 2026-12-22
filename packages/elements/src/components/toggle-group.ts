@@ -95,9 +95,16 @@ export class PmToggleGroup extends PmFieldElement<PmToggleGroupEvents> {
     } else this.internals.setFormValue(this.value || null);
   }
 
+  #populated = false;
   #sync = () => {
-    const vals = this.values;
     const ts = this.#toggles();
+    if (this.#populated) {
+      const offered = new Set(ts.map(item => item.value));
+      const kept = this.values.filter(v => offered.has(v));
+      if (kept.length !== this.values.length) this.values = kept;
+    }
+    this.#populated = ts.length > 0;
+    const vals = this.values;
     const focusable = ts.find((t) => vals.includes(t.value) && !t.disabled) ?? ts.find((t) => !t.disabled);
     for (const t of ts) {
       t.pressed = vals.includes(t.value);
@@ -185,7 +192,8 @@ export class PmToggle extends PmElement<PmToggleEvents> {
   #onKey = (e: KeyboardEvent) => {
     if (this.#standalone && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); this.click(); }
   };
-  protected override updated() {
+  protected override updated(changed: Map<PropertyKey, unknown>) {
+    if ((changed.has('value') || changed.has('disabled')) && this.parentElement instanceof PmToggleGroup) this.parentElement.requestUpdate();
     this.setAttribute('aria-pressed', String(this.pressed));
     if (this.label) this.setAttribute('aria-label', this.label);
     if (this.disabled || this.groupDisabled) this.setAttribute('aria-disabled', 'true');

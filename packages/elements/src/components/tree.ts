@@ -267,7 +267,10 @@ export class PmTree extends PmElement<PmTreeEvents> {
 
   #onKey = (e: KeyboardEvent) => {
     // A field inside an item (an inline rename) keeps its keys: typing, arrows and Enter are its own.
-    if (editable(e.composedPath()[0])) return;
+    for (const node of e.composedPath()) {
+      if (node instanceof PmTreeItem) break;
+      if (node instanceof Element && node.matches(CONTROL)) return;
+    }
     const cur = (e.target as Element).closest?.('pm-tree-item');
     if (!(cur instanceof PmTreeItem)) return;
     const vis = this.visibleItems();
@@ -310,9 +313,6 @@ export class PmTree extends PmElement<PmTreeEvents> {
   };
 }
 
-/** Whether keys pressed on this element are its own (a text field, a select, editable content). */
-const editable = (t: EventTarget | undefined): boolean =>
-  t instanceof HTMLElement && (t.isContentEditable || t.matches('input, textarea, select'));
 /** Controls whose clicks are their own, not the item's. */
 const CONTROL = 'button, a[href], input, select, textarea, label, [contenteditable]:not([contenteditable="false"]), [role="button"], [role="menuitem"]';
 

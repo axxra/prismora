@@ -1,3 +1,4 @@
+import { composing } from '../composing';
 import toneCss from '../styles/tone';
 import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
@@ -165,7 +166,7 @@ export class PmWizard extends PmElement<PmWizardEvents> {
 
   /** An Enter in a text field of a step: the wizard's, as it would submit a one-page form. Buttons, text areas and the like keep theirs. */
   #mine(e: KeyboardEvent): boolean {
-    if (e.key !== 'Enter' || e.defaultPrevented || e.isComposing || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return false;
+    if (e.key !== 'Enter' || e.defaultPrevented || composing(e) || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return false;
     const target = e.composedPath()[0];
     if (!(target instanceof HTMLInputElement) || ['button', 'submit', 'reset', 'checkbox', 'radio', 'file', 'color', 'range'].includes(target.type)) return false;
     return this._steps.some((s) => s.contains(e.target as Node));

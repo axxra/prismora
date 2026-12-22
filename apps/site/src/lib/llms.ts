@@ -56,7 +56,7 @@ export const RULES = `## Rules for agents
 - For a default pm-theme-switch in a server-rendered header, render themeSwitchFallback() from @prismora/elements/theme as the element's inner HTML. Load the segmented stylesheet with the foundation. noFlashScript restores the saved mode before first paint.
 - CSS-only alternative (zero JS): class="pm-button" data-variant="soft" data-tone="danger", class="pm-input", class="pm-card"…
 - Setup: \`npx @prismora/cli init --yes --framework <fyrqo|next|react-router|tanstack-start|react|preact|nuxt|vue|sveltekit|svelte|solid-start|solid|qwik|astro|angular|lit|html> --json\` wires CSS, theme and the no-flash script.
-- Whole screens: start from a template (\`npx @prismora/cli add <template> --write\` or the MCP tool scaffold_page), then replace the sample data. Templates with working controls come as a page plus \`prismora/<template>/data.ts\` (sample data) and \`behavior.ts\` (framework-neutral \`setup(root, data)\` that wires the controls). The app layout alone: \`npx @prismora/cli add app-shell --write\`.
+- Whole screens: start from a template (\`npx @prismora/cli add <template> --write\` or the MCP tool scaffold_page), then replace the sample data. If scaffold_page returns a next call, repeat it with part="files" to fetch the modules. Templates with working controls come as a page plus \`prismora/<template>/data.ts\` (sample data) and \`behavior.ts\` (framework-neutral \`setup(root, data)\` that wires the controls). The app layout alone: \`npx @prismora/cli add app-shell --write\`.
 - Layout: pm-stack, pm-cluster, pm-grid (--pm-grid-min), pm-split (sidebar), pm-switcher, pm-scroll-x (horizontal lanes), pm-container, pm-center; page actions: pm-action-bar (pinned above the tab bar on native phones); brand lockup: pm-brand.
 - App shell: <pm-app> with aside.pm-app-side (pm-brand, pm-nav, .pm-app-side-footer), div.pm-app-main (<pm-app-bar>, main.pm-app-content) and optional aside.pm-app-detail. It picks sidebar, icon rail, labelled rail, drawer, tab bar or top row from the screen size and the mobile mode (layout, collapsible, persist, tablet-nav, mobile-nav, max-tabs; showDetail(), toggleNav()).`;
 
@@ -87,6 +87,7 @@ ${PATTERNS.map((p) => `- [${p.title}](${SITE}/examples/${p.id}) (\`${p.id}\`, ${
 ## Optional
 - [Full API for every component](${SITE}/llms-full.txt)
 - [Reference app per framework](${REPO_URL}/tree/main/examples)
+- Theme tools generate_theme and import_theme_url return a short summary and write command. Set includeCss=true only when inline stylesheet text is needed.
 - MCP server: \`npx -y @prismora/mcp\` (tools: list_components, get_component, search_tokens, generate_theme, import_theme_url, validate_markup, scaffold_page, scaffold_app_shell, ai_ui_kit, validate_ai_ui)
 - AI answers as components: \`<pm-ai-response>\` draws a model's Markdown and typed components (cards, tables, charts, forms); \`uiPrompt()\` from \`@prismora/elements/ai\` is the system prompt for the model. Set compact: true to shorten it and pass the same types and actions to validation. Guide: ${SITE}/docs/ai-responses
 `;

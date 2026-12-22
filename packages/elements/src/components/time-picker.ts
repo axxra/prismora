@@ -1,3 +1,4 @@
+import { localTimeText } from '../local-date';
 import { msg as translate } from '../messages';
 import { css, html, isServer, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
@@ -106,7 +107,7 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
     if (!c) return;
     let msg = '';
     if (this.error) msg = this.error;
-    else if (this._text !== undefined && this._text.trim() && !parseTime(this._text)) msg = translate(this, 'Enter a valid time.');
+    else if (this._text !== undefined && this._text.trim() && !parseTime(localTimeText(this._text, this.#locale))) msg = translate(this, 'Enter a valid time.');
     else if (this.value && this.#out(this.value)) msg = translate(this, 'Choose a time between {min} and {max}.', { min: this.#fmt(this.min) || '…', max: this.#fmt(this.max) || '…' });
     if (msg) this.internals.setValidity({ customError: true }, msg, c);
     else if (this.required && !this.value) this.internals.setValidity({ valueMissing: true }, translate(this, 'Please choose a time.'), c);
@@ -121,7 +122,7 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
     if (this._text === undefined) return;
     const t = this._text.trim();
     if (!t) { this._text = undefined; if (this.value) this.#set(''); return; }
-    const v = parseTime(t);
+    const v = parseTime(localTimeText(t, this.#locale));
     if (v) this.#set(v);
   }
 

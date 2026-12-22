@@ -1,4 +1,6 @@
 import type { ThemeConfig } from './config';
+import { parseThemeConfig } from './validate';
+export { parseThemeConfig };
 
 /**
  * Encode a theme config for a share URL: JSON → deflate-raw → base64url.
@@ -12,11 +14,9 @@ export async function encodeTheme(config: ThemeConfig): Promise<string> {
 
 export async function decodeTheme(encoded: string): Promise<ThemeConfig> {
   const [version, data] = encoded.split('.', 2);
-  if (version !== '1' || !data) throw new Error('Unsupported theme link');
+  if (version !== '1' || !data || data.length > 1024 * 1024) throw new Error('Unsupported theme link');
   const bytes = await pipe(fromBase64Url(data), new DecompressionStream('deflate-raw'));
-  const parsed = JSON.parse(new TextDecoder().decode(bytes)) as ThemeConfig;
-  if (!parsed || typeof parsed !== 'object' || !('seed' in parsed)) throw new Error('Invalid theme');
-  return parsed;
+  return parseThemeConfig(JSON.parse(new TextDecoder().decode(bytes)));
 }
 
 /** Extract the encoded theme from a full generator URL (`…/generator#t=1.xxxx` or `?t=`). */
@@ -27,7 +27,14 @@ export function themeParamFromUrl(url: string): string | null {
 }
 
 async function pipe(bytes: Uint8Array, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
-  const out = new Blob([bytes as BlobPart]).stream().pipeThrough(stream);
+  let size = 0;
+  const out = new Blob([bytes as BlobPart]).stream().pipeThrough(stream).pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, controller) {
+      size += chunk.byteLength;
+      if (size > 1024 * 1024) throw new Error('Theme is too large');
+      controller.enqueue(chunk);
+    },
+  }));
   return new Uint8Array(await new Response(out).arrayBuffer());
 }
 

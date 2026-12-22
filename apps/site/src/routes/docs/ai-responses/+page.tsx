@@ -230,6 +230,9 @@ export default function AiResponsesPage() {
   const system = uiPrompt(options); // For Markdown with fenced UI.
   const tool = uiTool(options);     // For structured tool input.
 
+  // Apply the same policy to streamed Markdown and tool output.
+  answer.types = options.types;
+  answer.actions = options.actions;
   // On a tool call, validate its input before displaying it.
   const { nodes, problems } = checkUi(toolInput, options);
   answer.ui = nodes;`;
@@ -283,10 +286,10 @@ The prompt is plain text. With OpenAI, Gemini or a model you host, put{' '}<code
 <Code lang="js" code={types} />
 <p class="s-ai-responses-page">
 Pass the same options to{' '}<code>checkUi</code>,{' '}<code>renderUi</code>{' '}or{' '}<code>renderMarkdown</code>. A prompt alone cannot enforce the policy.
-For restricted content in{' '}<code>&lt;pm-ai-response&gt;</code>, send checked nodes to{' '}<code>ui</code>{' '}and keep unchecked Markdown out of{' '}<code>value</code>.
+Set the <code>types</code> and <code>actions</code> properties on <code>&lt;pm-ai-response&gt;</code> before the first chunk. They apply to Markdown blocks in <code>value</code> and to <code>ui</code>.
 An empty{' '}<code>types</code>{' '}list disables all components. Include both parent and child types for tabs, accordions and forms.
 An empty{' '}<code>actions</code>{' '}list removes forms and named actions. The prompt assumes this by default. The schema, tool and checker allow the full catalogue when you omit both lists.
-Always authorize actions in your app before using their parameters.
+Always authorize actions in your app before using their parameters. The catalogue excludes password fields and bounds chart dimensions and rating sizes. Keep secrets out of model-generated forms and review submitted fields before forwarding them to a model.
 </p>
 <h2 class="s-ai-responses-page" id="actions">Buttons, suggestions and forms</h2>
 <p class="s-ai-responses-page">

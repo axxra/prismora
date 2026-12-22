@@ -1,5 +1,5 @@
 import { HARMONIES as ALL_HARMONIES, ROLES, STATUS_SEEDS, parseColor, toHex, type Harmony, type Oklch, type StatusRole } from '@prismora/elements/color';
-import { DEFAULT_THEME, SURFACES, auditTheme, buildThemeCss, tuningOptions, type ThemeConfig } from '@prismora/elements/theme';
+import { DEFAULT_THEME, SURFACES, parseThemeConfig, auditTheme, buildThemeCss, tuningOptions, type ThemeConfig } from '@prismora/elements/theme';
 import { isRecord } from '@prismora/elements/utils/validate';
 import { SITE_URL } from '@prismora/elements/version';
 import { SITE_TEXT } from '../themes.ts';
@@ -58,8 +58,8 @@ export interface PastTheme { at: number; config: ThemeConfig }
 export function isThemeConfig(v: unknown): v is ThemeConfig {
   if (!isRecord(v)) return false;
   try {
-    const seed = typeof v.seed === 'string' ? parseColor(v.seed) : v.seed;
-    return isRecord(seed) && [seed.l, seed.c, seed.h].every(Number.isFinite);
+    parseThemeConfig(v);
+    return true;
   } catch {
     return false;
   }

@@ -1,3 +1,4 @@
+import { safeUrl } from '../safe-url';
 import toneCss from '../styles/tone';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
@@ -75,7 +76,7 @@ export class PmListItem extends PmElement<PmListItemEvents> {
     .pm-list-item, .pm-list-swipe { border-radius: inherit; }
   `];
   static override properties: PropertyDeclarations = { iconStart: { attribute: 'icon-start', reflect: true }, iconEnd: { attribute: 'icon-end', reflect: true },
-    heading: {}, description: {}, href: {}, value: {}, interactive: { type: Boolean }, selected: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true },
+    heading: {}, description: {}, href: {}, target: {}, value: {}, interactive: { type: Boolean }, selected: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true },
     open: { reflect: true }, _drag: { state: true },
   };
   /** Which swipe actions are showing: `start`, `end`, or none. */
@@ -89,6 +90,8 @@ export class PmListItem extends PmElement<PmListItemEvents> {
   declare description?: string | undefined;
   /** Make the whole row a link. */
   declare href?: string | undefined;
+  /** Open a link in the current tab or in an isolated tab. */
+  declare target?: '_blank' | '_self' | undefined;
   declare value?: string | undefined;
   /** Make the whole row a button. */
   declare interactive: boolean;
@@ -213,7 +216,7 @@ export class PmListItem extends PmElement<PmListItemEvents> {
     const end = html`<span class="pm-list-end" part="end"><slot name="end">${namedIcon(this.iconEnd)}</slot></span>`;
     const cls = 'pm-list-main';
     const main = this.href && !this.disabled
-      ? html`<a class=${cls} href=${this.href} aria-current=${this.selected ? 'page' : nothing}>${body}</a>`
+      ? html`<a class=${cls} href=${safeUrl(this.href) ?? nothing} target=${this.target ?? nothing} rel=${this.target === '_blank' ? 'noopener noreferrer' : nothing} aria-current=${this.selected ? 'page' : nothing}>${body}</a>`
       : this.interactive
         ? html`<button type="button" class=${cls} ?disabled=${this.disabled} aria-pressed=${this.selected ? 'true' : nothing} @click=${this.#activate}>${body}</button>`
         : html`<div class=${cls}>${body}</div>`;

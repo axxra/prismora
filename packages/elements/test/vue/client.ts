@@ -1,6 +1,6 @@
 /** What tests/wrappers.test.ts mounts in a browser: props that change after the first render, and v-model. */
 import { createApp, defineComponent, h, ref } from 'vue';
-import { App, Checkbox, DataTable, DatePicker, Input } from '../../src/vue';
+import { App, Checkbox, DataTable, DatePicker, Input, Rating } from '../../src/vue';
 
 const Harness = defineComponent({
   setup() {
@@ -15,6 +15,7 @@ const Harness = defineComponent({
     };
     return () => [
       h(App, { id: 'app', mobileNav: nav.value, maxTabs: 4, mobile: false }, () => h('main', { class: 'pm-app-content' }, 'Page')),
+      h(Rating, { id: 'rating', label: 'Rating', ...(icon.value ? { max: 8 } : {}) }),
       h(Input, { id: 'input', label: 'Search', iconStart: icon.value, hideLabel: hide.value, minlength: 2 }),
       h(DatePicker, { id: 'date', label: 'Day', modelValue: date.value, 'onUpdate:modelValue': (v: string) => { date.value = v; } }),
       h(Checkbox, { id: 'agree', modelValue: agreed.value, 'onUpdate:modelValue': (v: boolean) => { agreed.value = v; } }, () => 'Agree'),

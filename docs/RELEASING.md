@@ -15,7 +15,8 @@ git push && git push --tags            # .github/workflows/release.yml builds, t
 The workflow first checks that every package has the tag's version and that `CHANGELOG.md` has a section for it
 (`tools/release-check.ts`), and after publishing creates the GitHub Release from that section.
 The release includes the default [Figma variables](figma.md) as a JSON file per mode. Re-running publication preserves existing files.
-The workflow uses npm trusted publishing (OIDC) and adds provenance. It waits for approval if the `npm`
+The build and tests run with read access. The npm job publishes the checked archives with scripts disabled
+using trusted publishing (OIDC) and adds provenance. A separate job creates the GitHub Release and moves the site. It waits for approval if the `npm`
 environment requires a reviewer, and skips packages whose version is already on npm, so a failed run can be re-run.
 
 ## The packages that moved into @prismora/elements (0.7.0)
@@ -31,9 +32,8 @@ import paths, so apps that still import an old name keep working. `tools/publish
 bun run build && bun tools/publish-moved.ts     # look at .publish/moved/ (nothing is published)
 ```
 
-The release workflow publishes them after everything else, in the run of 0.7.0, and skips them in every later run
-(their version is on npm). Their trusted publishers on npmjs.com already name `release.yml` and the `npm`
-environment. Then deprecate each one by hand (every version, so an install of an older one says it too):
+The workflow published these once at 0.7.0. Current releases publish only the active packages.
+The original deprecation process covered every version, including installs of older versions.
 
 ```sh
 npm login --auth-type=web
@@ -83,7 +83,10 @@ When it is wanted:
    `<project>.pages.dev` (until then the domain shows the latest site). Check that the copy shows the
    earlier-version notice before calling it done.
 4. A correction to the documentation of an earlier line is a commit on its branch. A patch release of an earlier
-   line is tagged on that branch and published by the same workflow.
+   line is tagged on that branch and published by the same workflow. An older tag publishes under
+   `line-<major>.<minor>` and leaves `latest` and the site unchanged. For example,
+   `npm install @prismora/elements@line-0.14` selects the most recently published patch on that line.
+   To pin a particular patch, use its full version.
 
 No copies are kept today: 0.1 and 0.2 had no users when 0.3.0 came out, so their branches were removed (their tags
 `v0.1.3` and `v0.2.0` stay; a copy can be made from a tag if it is ever needed).

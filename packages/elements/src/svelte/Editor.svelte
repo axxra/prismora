@@ -7,6 +7,7 @@
 
   interface Props {
     label?: string;
+    name?: string;
     value?: string;
     placeholder?: string;
     hint?: string;
@@ -16,7 +17,6 @@
     readonly?: boolean;
     toolbar?: string;
     maxlength?: number;
-    name?: string;
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
     surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
     radius?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -31,7 +31,7 @@
   }
 
   let { value = $bindable(), children, onPmInput, onPmChange, ...rest }: Props = $props();
-  function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
+  function sync(e: Event) { if (e.target !== e.currentTarget) return; value = (e.target as unknown as Record<string, Props['value']>)['value']; }
   const handlePmInput = (e: Event) => { sync(e); onPmInput?.(e as CustomEvent); };
   const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
 </script>

@@ -12,6 +12,7 @@
     heading?: string;
     description?: string;
     href?: string;
+    target?: '_blank' | '_self';
     value?: string;
     interactive?: boolean;
     selected?: boolean;

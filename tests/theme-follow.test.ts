@@ -122,13 +122,17 @@ test('a generated nested theme can choose its own surface over an earlier defaul
     document.body.append(root);
     try {
       root.innerHTML = '<section data-theme="inherited"></section><section data-theme="panel"><pm-button>Save</pm-button></section><section data-theme="panel" data-surface="outline"></section>';
+      const nested = document.createElement('div');
+      nested.innerHTML = '<span><section data-theme="inherited"></section></span>';
+      root.append(nested);
       return surfaces.map((surface) => {
         root.dataset.surface = surface;
+        nested.dataset.surface = surface === 'flat' ? 'glass' : 'flat';
         return [...root.querySelectorAll('section, pm-button')].map((el) => getComputedStyle(el).getPropertyValue('--pm-surface').trim());
       });
     } finally { root.remove(); style.remove(); }
   }, { css, surfaces: SURFACES });
-  expect(actual).toEqual(SURFACES.map((surface) => [surface, 'glass', 'glass', 'outline']));
+  expect(actual).toEqual(SURFACES.map((surface) => [surface, 'glass', 'glass', 'outline', surface === 'flat' ? 'glass' : 'flat']));
 });
 
 const CONTEXT = ['tone', 'surface', 'radius', 'density', 'motion', 'elevation'];

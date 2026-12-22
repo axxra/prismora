@@ -20,6 +20,7 @@ const FOCUSABLE = 'button, [role="button"], a[href], input, select, textarea, pm
  * @example <pm-toolbar label="Formatting"><pm-button variant="ghost">Bold</pm-button><pm-button variant="ghost">Italic</pm-button></pm-toolbar>
  */
 export class PmToolbar extends SafeHTMLElement {
+  #observer?: MutationObserver;
   static observedAttributes = ['label', 'orientation'];
   connectedCallback() {
     this.classList.add('pm-toolbar');
@@ -27,9 +28,11 @@ export class PmToolbar extends SafeHTMLElement {
     this.attributeChangedCallback();
     this.addEventListener('keydown', this.#onKey);
     this.addEventListener('focusin', this.#onFocus);
+    this.#observer ??= new MutationObserver(() => this.#reset());
+    this.#observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'aria-disabled'] });
     queueMicrotask(() => this.#reset());
   }
-  disconnectedCallback() { this.removeEventListener('keydown', this.#onKey); this.removeEventListener('focusin', this.#onFocus); }
+  disconnectedCallback() { this.#observer?.disconnect(); this.removeEventListener('keydown', this.#onKey); this.removeEventListener('focusin', this.#onFocus); }
   attributeChangedCallback() {
     const l = this.getAttribute('label');
     if (l) this.setAttribute('aria-label', l);
@@ -54,7 +57,7 @@ export class PmToolbar extends SafeHTMLElement {
   #onKey = (e: KeyboardEvent) => {
     if (e.defaultPrevented) return;
     const t = e.target as HTMLElement;
-    if (t.matches('input:not([type=checkbox]):not([type=radio]), textarea, select') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return;
+    if (t.matches('input:not([type=checkbox]):not([type=radio]), textarea, select') && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
     const items = this.items;
     const i = items.findIndex((x) => x === t || x.contains(t));
     if (i < 0) return;

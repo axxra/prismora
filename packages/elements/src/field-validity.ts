@@ -73,6 +73,8 @@ export class FieldValidity implements ReactiveController {
   /** Message currently shown (custom errors always; required only after submit/interaction). */
   get message(): string { return this.opts.error() || (this.#touched ? this.#problem() : ''); }
   get invalid(): boolean { return !!this.message; }
+  /** The same focus target as native validation uses. */
+  focus(options?: FocusOptions) { this.opts.anchor()?.focus(options); }
   /** Ids for `aria-describedby` on the focusable control(s). */
   get describedBy(): string | undefined {
     const ids = [this.opts.hint() ? this.hintId : '', this.message ? this.errorId : ''].filter(Boolean);

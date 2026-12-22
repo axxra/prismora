@@ -1,3 +1,4 @@
+import { safeUrl } from '../safe-url';
 import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement, nextId } from '../base';
@@ -96,8 +97,11 @@ export class PmNav extends PmElement {
     const items = [...this.querySelectorAll<PmNavItem>('pm-nav-item')].filter((it) => it.href);
     let best: PmNavItem | undefined; let len = -1;
     for (const it of items) {
-      const h = new URL(it.href!, location.href).pathname;
-      if ((path === h || path.startsWith(h.endsWith('/') ? h : `${h}/`)) && h.length > len) { best = it; len = h.length; }
+      let url: URL;
+      try { url = new URL(it.href!, location.href); } catch { continue; }
+      if (url.origin !== location.origin) continue;
+      const h = url.pathname;
+      if ((path === h || h !== '/' && path.startsWith(h.endsWith('/') ? h : `${h}/`)) && h.length > len) { best = it; len = h.length; }
     }
     for (const it of items) it.current = it === best;
   }
@@ -143,7 +147,7 @@ export class PmNav extends PmElement {
       ${item.count && !item.dot ? html`<span class="pm-nav-end"><span class="pm-nav-count" aria-hidden="true">${formatCount(item.count, item.max ?? 99)}</span></span>` : nothing}`;
     return html`<div role="listitem">${kids.length
       ? html`<div class="pm-nav-link" style="--_depth: ${depth}; cursor: default" ?data-has-current=${!!item.querySelector('pm-nav-item[current]')}>${row}</div>`
-      : html`<a class="pm-nav-link" style="--_depth: ${depth}" href=${item.href ?? nothing} aria-current=${item.current ? 'page' : nothing} aria-disabled=${item.disabled ? 'true' : nothing}
+      : html`<a class="pm-nav-link" style="--_depth: ${depth}" href=${safeUrl(item.href) ?? nothing} aria-current=${item.current ? 'page' : nothing} aria-disabled=${item.disabled ? 'true' : nothing}
           @click=${(e: MouseEvent) => this.#follow(e, item)}>${row}</a>`}
       ${kids.length ? html`<div role="list" class="pm-nav-children">${kids.map((k) => this.#moreLink(k, depth + 1))}</div>` : nothing}</div>`;
   }
@@ -319,7 +323,7 @@ export class PmNavItem extends PmElement<PmNavItemEvents> {
           title=${name ?? nothing} aria-label=${name ?? nothing} ?data-has-current=${!!this.querySelector('pm-nav-item[current]')} @click=${this.#toggle}>${inner}</button>`
       : this.disabled
         ? html`<a class="pm-nav-link" part="link" style=${style} aria-disabled="true" role="link" title=${name ?? nothing} aria-label=${name ?? nothing}>${inner}</a>`
-        : html`<a class="pm-nav-link" part="link" style=${style} href=${this.href ?? nothing} aria-current=${this.current ? 'page' : nothing}
+        : html`<a class="pm-nav-link" part="link" style=${style} href=${safeUrl(this.href) ?? nothing} aria-current=${this.current ? 'page' : nothing}
             title=${name ?? nothing} aria-label=${name ?? nothing} @click=${this.#closeDrawer}>${inner}</a>`;
     return html`<div class="pm-nav-item" part="base" ?data-collapsed=${collapsed}>${link}
       ${parent ? html`<div role="list" class="pm-nav-children" ?hidden=${!this.expanded || collapsed}><slot @slotchange=${children.changed}></slot></div>` : html`<slot hidden @slotchange=${children.changed}></slot>`}

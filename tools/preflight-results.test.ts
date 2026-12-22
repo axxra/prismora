@@ -183,16 +183,22 @@ describe('the branch', () => {
   });
 });
 
-test('every CI job that runs the preflight pulls the passes before it and pushes them after', () => {
+test('every CI job that runs the preflight can read results but only the isolated writer can publish them', () => {
   const ci = readFileSync(join(import.meta.dir, '../.github/workflows/ci.yml'), 'utf8');
   const jobs = ci.split(/\n {2}(?=[a-z-]+:\n)/).filter((j) => j.includes('bun run preflight'));
   expect(jobs.length).toBeGreaterThan(0);
   for (const job of jobs) {
     const at = (s: string) => job.indexOf(s);
-    expect(at('contents: write')).toBeGreaterThan(-1);
+    expect(job).not.toContain('contents: write');
+    expect(job).toContain('persist-credentials: false');
     expect(at('preflight-results.ts pull')).toBeGreaterThan(-1);
     expect(at('preflight-results.ts pull')).toBeLessThan(at('bun run preflight'));
-    expect(at('preflight-results.ts push')).toBeGreaterThan(at('bun run preflight'));
+    expect(at('actions/upload-artifact')).toBeGreaterThan(at('bun run preflight'));
     expect(job).not.toContain('actions/cache');
   }
+  const writer = ci.split('\n  record:\n')[1] ?? '';
+  expect(writer).toContain('contents: write');
+  expect(writer).toContain('github.event.pull_request.base.sha');
+  expect(writer).toContain('preflight-results.ts push incoming');
+  expect(writer).not.toContain('bun install');
 });

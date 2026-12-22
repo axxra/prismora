@@ -1,5 +1,6 @@
+import { safeUrl } from '../safe-url';
 import { defaultMessage, msg as translate } from '../messages';
-import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
 import breadcrumbCss from '../styles/breadcrumb';
 
@@ -34,10 +35,11 @@ export class PmBreadcrumb extends PmElement {
 
   #layout() {
     const items = [...this.children].filter((e): e is PmBreadcrumbItem => e instanceof PmBreadcrumbItem);
+    const current = items.find((item) => item.current) ?? items.at(-1);
     const collapse = !this._expanded && this.max && items.length > this.max ? items.length - this.max : 0;
     items.forEach((it, i) => {
       it.toggleAttribute('data-first', i === 0);
-      it.current = it.current || i === items.length - 1;
+      it._active = it === current;
       const hidden = collapse > 0 && i >= 1 && i <= collapse;
       it.hidden = hidden;
       it.collapsedBefore = collapse > 0 && i === collapse + 1;
@@ -61,10 +63,15 @@ export class PmBreadcrumbItem extends PmElement<ItemSignals> {
     :host(:not([data-first]))::before { content: var(--pm-breadcrumb-separator, "/"); content: var(--pm-breadcrumb-separator, "/") / ""; color: var(--pm-color-border-strong); }
     .pm-breadcrumb-more + .sep::before { content: var(--pm-breadcrumb-separator, "/"); color: var(--pm-color-border-strong); }
   `];
-  static override properties: PropertyDeclarations = { href: {}, current: { type: Boolean, reflect: true }, collapsedBefore: { type: Boolean, attribute: false } };
+  static override properties: PropertyDeclarations = { href: {}, current: { type: Boolean, reflect: true }, _active: { state: true }, collapsedBefore: { type: Boolean, attribute: false } };
   declare href?: string | undefined;
   /** Marks the current page (set automatically on the last item). */
   declare current: boolean;
+  declare _active: boolean;
+  protected override updated(changed: PropertyValues<this>) {
+    super.updated(changed);
+    if (changed.has('current') && this.parentElement instanceof PmBreadcrumb) this.parentElement.requestUpdate();
+  }
   declare collapsedBefore: boolean;
   constructor() { super(); this.current = false; this.collapsedBefore = false; }
   override connectedCallback() { super.connectedCallback(); this.setAttribute('role', 'listitem'); }
@@ -74,9 +81,10 @@ export class PmBreadcrumbItem extends PmElement<ItemSignals> {
       ? html`<button type="button" class="pm-breadcrumb-more" aria-label=${translate(this, 'Show all breadcrumb items')}
           @click=${() => this.emit('pm-expand')}>…</button><span class="sep" aria-hidden="true"></span>`
       : nothing;
-    const link = this.href && !this.current
-      ? html`<a class="pm-breadcrumb-link" part="link" href=${this.href}><slot></slot></a>`
-      : html`<span class="pm-breadcrumb-link" part="link" aria-current=${this.current ? 'page' : nothing}><slot></slot></span>`;
+    const current = this.parentElement instanceof PmBreadcrumb ? this._active : this.current;
+    const link = this.href && !current
+      ? html`<a class="pm-breadcrumb-link" part="link" href=${safeUrl(this.href) ?? nothing}><slot></slot></a>`
+      : html`<span class="pm-breadcrumb-link" part="link" aria-current=${current ? 'page' : nothing}><slot></slot></span>`;
     return html`${more}${link}`;
   }
 }

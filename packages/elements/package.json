@@ -35,6 +35,8 @@
     "./css": "./css/dist/prismora.css",
     "./css/core.css": "./css/dist/core.css",
     "./css/foundation.css": "./css/dist/foundation.css",
+    "./css/base.css": "./css/dist/base.css",
+    "./css/layout.css": "./css/dist/layout.css",
     "./css/foundation-core.css": "./css/dist/foundation-core.css",
     "./css/theme.css": "./css/dist/theme.css",
     "./css/typography.css": "./css/dist/typography.css",

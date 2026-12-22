@@ -28,9 +28,11 @@
   /* Header cell: label, pin mark, actions; resize handle on the edge */
   :where(.pm-dt-th) { display: flex; align-items: center; gap: var(--pm-space-1); min-inline-size: 0; }
   :where(.pm-dt-th) > :where(.pm-sort, .pm-dt-label) { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
-  :where(.pm-data-table) :where(thead th) { position: relative; }
-  :where(.pm-data-table) :where(thead th[data-align="end"]) :where(.pm-dt-th) { justify-content: flex-end; }
-  :where(.pm-data-table) :where(thead th[data-align="center"]) :where(.pm-dt-th) { justify-content: center; }
+  :where(.pm-data-table thead th) {
+    position: relative;
+    &:where([data-align="end"]) :where(.pm-dt-th) { justify-content: flex-end; }
+    &:where([data-align="center"]) :where(.pm-dt-th) { justify-content: center; }
+  }
   :where(.pm-dt-level) { color: var(--pm-tone-text); font-weight: var(--pm-font-weight-bold); }
   :where(.pm-dt-pinmark) { display: inline-flex; color: var(--pm-color-fg-muted); }
   :where(.pm-dt-icon) {
@@ -45,9 +47,10 @@
     color: var(--pm-color-fg-muted);
     @media (hover: hover) { &:hover { background: var(--pm-sf-hover); color: var(--pm-color-fg); } }
   }
-  :where(.pm-dt-colmenu) { margin-inline-start: auto; opacity: 0; }
-  :where(th:hover, th:focus-within) :where(.pm-dt-colmenu), :where(.pm-dt-colmenu[aria-expanded="true"]) { opacity: 1; }
-  @media (hover: none) { :where(.pm-dt-colmenu) { opacity: 1; } }
+  :where(.pm-dt-colmenu) { margin-inline-start: auto; }
+  @media (hover: hover) {
+    :where(th:not(:hover, :focus-within) .pm-dt-colmenu:not([aria-expanded="true"])) { opacity: 0; }
+  }
   :where(.pm-dt-expand) {
     & :where(svg) { @media (prefers-reduced-motion: no-preference) { transition: rotate var(--pm-duration-move-fast) var(--pm-ease-standard); } }
     &[aria-expanded="true"] :where(svg) { rotate: 90deg; }
@@ -66,22 +69,21 @@
      sideways, and with classic scrollbars that grew a scrollbar and a small inner scroll that caught the wheel. */
   :where(th:last-child) > :where(.pm-dt-resizer) { inset-inline-end: 0; }
 
-  :where(th[data-drop="before"]) { box-shadow: inset var(--pm-border-width-strong) 0 0 var(--pm-color-accent-solid); }
-  :where(th[data-drop="after"]) { box-shadow: inset calc(0px - var(--pm-border-width-strong)) 0 0 var(--pm-color-accent-solid); }
+  :where(th[data-drop="before"]:dir(ltr), th[data-drop="after"]:dir(rtl)) { box-shadow: inset var(--pm-border-width-strong) 0 0 var(--pm-color-accent-solid); }
+  :where(th[data-drop="after"]:dir(ltr), th[data-drop="before"]:dir(rtl)) { box-shadow: inset calc(0px - var(--pm-border-width-strong)) 0 0 var(--pm-color-accent-solid); }
   :where(.pm-dt-group-head) { text-align: center; }
 
   /* Frozen columns (sticky with measured offsets) and pinned rows */
   :where(.pm-data-table) :where(.pm-table) {
-    & :where([data-pin]) {
-      position: sticky;
-      z-index: 1;
+    & :where([data-pin]) { position: sticky; z-index: 1; }
+    & :where([data-pin], tbody.pm-dt-pinned td) {
       background-color: var(--pm-sf-opaque);
       background-image: linear-gradient(var(--_row, transparent), var(--_row, transparent));
       background-clip: border-box; /* under a see-through border too: nothing that scrolls by shows through it */
     }
     & :where(thead [data-pin]) { z-index: 2; background-image: linear-gradient(var(--pm-sf-subtle), var(--pm-sf-subtle)); }
-    & :where([data-pin="start"][data-pin-edge]) { box-shadow: var(--_line, 0 0 #0000), inset calc(0px - var(--pm-border-width, 1px)) 0 0 var(--pm-color-border), var(--pm-space-1-5) 0 var(--pm-space-2) calc(-1 * var(--pm-space-1-5)) var(--pm-shadow-color); }
-    & :where([data-pin="end"][data-pin-edge]) { box-shadow: var(--_line, 0 0 #0000), inset var(--pm-border-width, 1px) 0 0 var(--pm-color-border), calc(-1 * var(--pm-space-1-5)) 0 var(--pm-space-2) calc(-1 * var(--pm-space-1-5)) var(--pm-shadow-color); }
+    & :where([data-pin="start"][data-pin-edge]:dir(ltr), [data-pin="end"][data-pin-edge]:dir(rtl)) { box-shadow: var(--_line, 0 0 #0000), inset calc(0px - var(--pm-border-width, 1px)) 0 0 var(--pm-color-border), var(--pm-space-1-5) 0 var(--pm-space-2) calc(-1 * var(--pm-space-1-5)) var(--pm-shadow-color); }
+    & :where([data-pin="end"][data-pin-edge]:dir(ltr), [data-pin="start"][data-pin-edge]:dir(rtl)) { box-shadow: var(--_line, 0 0 #0000), inset var(--pm-border-width, 1px) 0 0 var(--pm-color-border), calc(-1 * var(--pm-space-1-5)) 0 var(--pm-space-2) calc(-1 * var(--pm-space-1-5)) var(--pm-shadow-color); }
     /* The row is the sticky piece, not each cell: cells' edges fall between pixels, and sticky cells side by side left
        a sub-pixel seam between them while scrolling, which the rows beneath showed through. */
     & :where(tbody.pm-dt-pinned tr) {
@@ -91,9 +93,6 @@
       z-index: 2;
     }
     & :where(tbody.pm-dt-pinned td) {
-      background-color: var(--pm-sf-opaque);
-      background-image: linear-gradient(var(--_row, transparent), var(--_row, transparent));
-      background-clip: border-box;
       /* Its divider inside the fill too (see the header in table.css). */
       border-block-end-style: none;
       --_line: inset 0 calc(0px - var(--pm-border-width, 1px)) 0 var(--pm-sf-groove);
@@ -303,9 +302,8 @@
       & :where(tfoot tr) { border-block-start: var(--pm-border-width-strong) solid var(--pm-color-border-strong); }
       & :where(thead th) { box-shadow: none; }
       /* The rows come first: one toolbar line (search, then icon buttons); the toolbar's own actions under it. */
-      & :where(thead) { display: none; }
       /* The sort buttons of every header row (a column group makes two) flow as one list; the filters go under it. */
-      & :where(thead) { flex-wrap: wrap; align-items: center; gap: var(--pm-space-2) var(--pm-space-4); padding: var(--pm-space-2) var(--pm-space-3); }
+      & :where(thead) { display: none; flex-wrap: wrap; align-items: center; gap: var(--pm-space-2) var(--pm-space-4); padding: var(--pm-space-2) var(--pm-space-3); }
       & :where(thead tr:not(.pm-dt-filters)) { display: contents; }
       /* Filters: a grid of labelled fields (a box reading "All" or "…" says nothing without its column). */
       & :where(.pm-dt-filters) {
@@ -329,7 +327,6 @@
     /* Sort and filter open from the toolbar button. */
     :where(.pm-data-table[data-tools-open]) :where(.pm-table) :where(thead) { display: flex; }
     :where(.pm-data-table) {
-      & :where(.pm-data-table-bar) { flex-wrap: wrap; }
       & :where(.pm-dt-bar-start, .pm-dt-bar-end) { display: contents; }
       & :where(.pm-dt-search) { flex: 1 1 0; min-inline-size: 0; max-inline-size: none; }
       & :where(.pm-dt-tools) { display: inline-flex; }

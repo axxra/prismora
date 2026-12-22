@@ -30,7 +30,7 @@
   }
 
   let { value = $bindable(), children, onPmChange, ...rest }: Props = $props();
-  function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
+  function sync(e: Event) { if (e.target !== e.currentTarget) return; value = (e.target as unknown as Record<string, Props['value']>)['value']; }
   const handlePmChange = (e: Event) => { sync(e); onPmChange?.(e as CustomEvent); };
 </script>
 

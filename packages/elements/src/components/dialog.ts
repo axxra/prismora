@@ -230,7 +230,8 @@ export class PmDialog extends PmElement<PmDialogEvents> {
   #onPointer = (() => {
     let downOutside = false;
     const outside = (e: PointerEvent) => {
-      const r = this.dialog!.getBoundingClientRect();
+      if (!this.dialog || e.target !== this.dialog) return false;
+      const r = this.dialog.getBoundingClientRect();
       return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
     };
     return {

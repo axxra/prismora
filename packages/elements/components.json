@@ -525,6 +525,16 @@
       ],
       "properties": [
         {
+          "name": "types",
+          "tsType": "UiPolicy['types'] | undefined",
+          "description": "Allowed catalogue component types in JSON and Markdown blocks. An empty list disables components."
+        },
+        {
+          "name": "actions",
+          "tsType": "UiPolicy['actions'] | undefined",
+          "description": "Named actions the app accepts from answer components. An empty list disables forms and actions."
+        },
+        {
           "name": "allowUrl",
           "tsType": "((url: string, kind: 'link' | 'image') => boolean) | undefined",
           "description": "Decide about each link and image address: `(url, kind) => boolean`, after the built-in check."
@@ -544,7 +554,8 @@
       ],
       "types": [
         "PmAiResponseEvents",
-        "UiActionDetail"
+        "UiActionDetail",
+        "UiPolicy"
       ],
       "examples": []
     },
@@ -3634,6 +3645,7 @@
       "parts": [],
       "methods": [
         "clear",
+        "focus",
         "checkValidity",
         "reportValidity",
         "validate"
@@ -8907,6 +8919,12 @@
           "description": "Visible label (required for accessibility)."
         },
         {
+          "name": "name",
+          "property": "name",
+          "type": "string",
+          "description": "Form field name."
+        },
+        {
           "name": "value",
           "property": "value",
           "type": "string",
@@ -8962,12 +8980,6 @@
           "property": "maxlength",
           "type": "number",
           "description": "Longest allowed text, in characters."
-        },
-        {
-          "name": "name",
-          "property": "name",
-          "type": "string",
-          "description": "Form field name."
         },
         {
           "name": "tone",
@@ -9681,6 +9693,7 @@
         "setStatus",
         "addFiles",
         "removeFile",
+        "focus",
         "checkValidity",
         "reportValidity",
         "validate"
@@ -11564,6 +11577,16 @@
           "description": "Make the whole row a link."
         },
         {
+          "name": "target",
+          "property": "target",
+          "type": "enum",
+          "values": [
+            "_blank",
+            "_self"
+          ],
+          "description": "Open a link in the current tab or in an isolated tab."
+        },
+        {
           "name": "value",
           "property": "value",
           "type": "string",
@@ -13254,8 +13277,9 @@
           "name": "step",
           "property": "step",
           "type": "number",
+          "tsType": "number | 'any'",
           "default": "1",
-          "description": "Increment between allowed values."
+          "description": "Increment between allowed values. Use `any` for arbitrary decimal precision."
         },
         {
           "name": "placeholder",
@@ -15257,6 +15281,7 @@
       "slots": [],
       "parts": [],
       "methods": [
+        "focus",
         "checkValidity",
         "reportValidity",
         "validate"
@@ -15449,6 +15474,7 @@
       "slots": [],
       "parts": [],
       "methods": [
+        "focus",
         "checkValidity",
         "reportValidity",
         "validate"
@@ -16480,6 +16506,7 @@
       ],
       "parts": [],
       "methods": [
+        "focus",
         "checkValidity",
         "reportValidity",
         "validate"
@@ -17163,6 +17190,7 @@
       "methods": [
         "clear",
         "toDataURL",
+        "focus",
         "checkValidity",
         "reportValidity",
         "validate"
@@ -21169,6 +21197,7 @@
       ],
       "parts": [],
       "methods": [
+        "focus",
         "checkValidity",
         "reportValidity",
         "validate"
@@ -21802,6 +21831,7 @@
       "parts": [],
       "methods": [
         "move",
+        "focus",
         "checkValidity",
         "reportValidity",
         "validate"
@@ -22473,6 +22503,7 @@
       "slots": [],
       "parts": [],
       "methods": [
+        "focus",
         "checkValidity",
         "reportValidity",
         "validate"

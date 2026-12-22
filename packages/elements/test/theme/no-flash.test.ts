@@ -7,27 +7,24 @@ import { noFlashScript, themeSwitchFallback } from '@prismora/elements/theme';
 
 function run(stored: string | null, initial: Record<string, string> = {}, opts: { throws?: boolean } = {}) {
   const attrs = new Map(Object.entries(initial));
-  const dataset: Record<string, string> = {};
   const root = {
-    dataset,
     getAttribute: (k: string) => attrs.get(k) ?? null,
     setAttribute: (k: string, v: string) => attrs.set(k, v),
     removeAttribute: (k: string) => attrs.delete(k),
   };
   const localStorage = { getItem: () => { if (opts.throws) throw new Error('denied'); return stored; } };
   new Function('document', 'localStorage', noFlashScript)({ documentElement: root }, localStorage);
-  return { attrs: Object.fromEntries(attrs), dataset };
+  return { attrs: Object.fromEntries(attrs) };
 }
 
 describe('noFlashScript', () => {
   test('applies mode, theme and visual preferences', () => {
     const r = run(JSON.stringify({ mode: 'dark', theme: 'midnight', surface: 'glass', radius: 'pill', density: 'compact', font: 'editorial', textSize: 'lg' }));
-    expect(r.dataset).toEqual({ mode: 'dark', theme: 'midnight' });
-    expect(r.attrs).toEqual({ 'data-surface': 'glass', 'data-radius': 'pill', 'data-density': 'compact', 'data-font': 'editorial', 'data-text-size': 'lg' });
+    expect(r.attrs).toEqual({ 'data-mode': 'dark', 'data-theme': 'midnight', 'data-surface': 'glass', 'data-radius': 'pill', 'data-density': 'compact', 'data-font': 'editorial', 'data-text-size': 'lg' });
   });
 
   test('system mode leaves the page to prefers-color-scheme', () => {
-    expect(run(JSON.stringify({ mode: 'system' })).dataset).toEqual({});
+    expect(run(JSON.stringify({ mode: 'system' })).attrs).toEqual({});
   });
 
   test('phone layout: native adds mobile, web overrides markup with mobile="false", unset keeps markup', () => {
@@ -50,15 +47,15 @@ describe('noFlashScript', () => {
     };
     expect(run2({ mobile: 'web', tune: { '--pm-shadow-depth': '1.5' } }, '', '0.4')).toEqual({ mobile: '', tune: { '--pm-shadow-depth': '0.4' }, prefs: {} });
     expect(run2({ mobile: 'native', tune: { '--pm-shadow-depth': '1.5' } }, null, '')).toEqual({ mobile: null, tune: { '--pm-shadow-depth': '' }, prefs: {} });
-    // Nothing saved goes over nothing: the controller reads the page itself.
-    expect(run2({ mode: 'dark' }, '', '0.4')).toEqual({ tune: {}, prefs: {} });
+    // The page's forced mode and named theme also survive a preference reset.
+    expect(run2({ mode: 'dark' }, 'light', '0.4')).toEqual({ tune: {}, prefs: { 'data-mode': 'light' } });
+    expect(run2({ theme: 'ocean' }, 'forest', '0.4')).toEqual({ tune: {}, prefs: { 'data-theme': 'forest' } });
     // A saved preference over one the page has (data-motion="reduced" here): the page's is kept for a reset.
     expect(run2({ motion: 'full' }, 'reduced', '')).toEqual({ tune: {}, prefs: { 'data-motion': 'reduced' } });
   });
 
   test('ignores values that are not simple tokens', () => {
     const r = run(JSON.stringify({ mode: 'purple', theme: '"><script>', surface: 'a b', radius: 'x'.repeat(40), mobile: 'yes' }));
-    expect(r.dataset).toEqual({});
     expect(r.attrs).toEqual({});
   });
 

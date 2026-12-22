@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import {
+  type Rgb,
+  linearSrgbFromRgb,
+  linearSrgbToOklab,
+  toSrgb,
   auditPalette,
   contrastRatio,
   extractColors,
@@ -12,7 +16,40 @@ import {
   toOklchString,
 } from '../../src/color';
 
+import { SERIES_COLORS, seriesDash } from '../../src/chart/series-style';
+
+test('chart series keep distinct line dashes and colours in both modes', () => {
+  expect(new Set(SERIES_COLORS.map((_, i) => seriesDash(i))).size).toBe(8);
+  // Full-severity protan, deutan and tritan simulations in linear sRGB (Machado et al.).
+  const matrices = [
+    [1,0,0,0,1,0,0,0,1],
+    [0.152286,1.052583,-0.204868,0.114503,0.786281,0.099216,-0.003882,-0.048116,1.051998],
+    [0.367322,0.860646,-0.227968,0.280085,0.672501,0.047413,-0.011820,0.042940,0.968881],
+    [1.255528,-0.076749,-0.178779,-0.078411,0.930809,0.147602,0.004733,0.691367,0.303900],
+  ];
+  for (const mode of [0, 1] as const) {
+    const colors = SERIES_COLORS.map(pair => parseColor(pair[mode]));
+    for (const c of colors) expect(contrastRatio(c, parseColor(mode ? '#1e1e1e' : '#f5f5f5'))).toBeGreaterThan(3);
+    for (const m of matrices) {
+      const seen: Rgb[] = [];
+      for (const c of colors) {
+        const [r, g, b] = linearSrgbFromRgb(toSrgb(c));
+        const channel = (i: number) => Math.max(0, Math.min(1, m[i]! * r + m[i + 1]! * g + m[i + 2]! * b));
+        const p = linearSrgbToOklab([channel(0), channel(3), channel(6)]);
+        for (const [l, a, b] of seen) expect(Math.hypot(l - p[0], a - p[1], b - p[2])).toBeGreaterThan(0.07);
+        seen.push(p);
+      }
+    }
+  }
+});
+
 describe('conversion', () => {
+  test('finite channel grammar, angular units and powerless components', () => {
+    for (const s of ['oklch(60% 1e999 20)', 'rgb(1x 2 3)', 'hsl(40foo 20% 40%)', 'oklch(0.5 1foo 2deg)']) expect(() => parseColor(s)).toThrow();
+    expect(parseColor('oklch(60% none 0.5turn)')).toEqual({ l: 0.6, c: 0, h: 180 });
+    expect(parseColor('oklch(0.4 0.1 100grad)').h).toBe(90);
+    expect(() => gamutMap({ l: 0.6, c: Infinity, h: 20 })).toThrow();
+  });
   test('hex round-trips', () => {
     for (const hex of ['#000000', '#ffffff', '#7c5cff', '#ff0000', '#00ff00', '#0000ff', '#123456']) {
       expect(toHex(parseColor(hex))).toBe(hex);
@@ -83,7 +120,10 @@ describe('palette contrast guarantees', () => {
       for (const contrast of ['normal', 'more'] as const) {
         test(`${seed} ${mode} ${contrast}`, () => {
           const p = generatePalette({ seed, mode, contrast });
-          const failures = auditPalette(p).filter((c) => !c.pass);
+          const checks = auditPalette(p);
+          expect(checks.find(c => c.fg === 'accent-on-solid')?.required).toBe(contrast === 'more' ? 7 : 4.5);
+          expect(checks.find(c => c.fg === 'warning-mark' && c.bg === 'bg-active')?.pass).toBe(true);
+          const failures = checks.filter((c) => !c.pass);
           expect(failures.map((f) => `${f.fg} on ${f.bg}: ${f.ratio.toFixed(2)} < ${f.required}`)).toEqual([]);
         });
       }

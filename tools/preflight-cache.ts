@@ -11,7 +11,6 @@
  * - Only a pass is ever reused. A failure, a step that could not run, a suite that skipped a test or a test file with
  *   `.only` is run again next time.
  */
-import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CHROME_PATH } from './browser';
@@ -20,15 +19,15 @@ import type { Step } from './preflight';
 import { closure, pathTo, type Registry, type Trail } from './registry';
 import { EXTERNAL, NEVER_CACHED, SPLITS } from './registry.config';
 
+import { RESULTS, type RunRecord, type Store, STORE, sha } from './preflight-records';
+export { RESULTS, type RunRecord, type Store, STORE, cached, loadStore, sha } from './preflight-records';
+
 const ROOT = join(import.meta.dir, '..');
-export const STORE = '.preflight/status.json';
 const TREES = '.preflight/trees';
-/** Where the groups of a split suite save their results, for the suite's lists unit. */
-export const RESULTS = '.preflight/results';
 export const FONTS_CONF = 'tools/ci-fonts.conf';
 
 /** The preflight's own scripts: a change in how units are found, hashed or run runs them all again. */
-export const SCRIPTS = ['tools/preflight.ts', 'tools/preflight-cache.ts', 'tools/registry.ts', 'tools/registry.config.ts'];
+export const SCRIPTS = ['tools/preflight.ts', 'tools/preflight-cache.ts', 'tools/preflight-records.ts', 'tools/registry.ts', 'tools/registry.config.ts'];
 
 /** One thing the preflight runs and remembers. */
 export interface Unit {
@@ -45,30 +44,11 @@ export interface Unit {
   group?: string | undefined;
 }
 
-export interface RunRecord {
-  hash: string;
-  result: 'pass' | 'fail' | 'incomplete';
-  pass: number;
-  fail: number;
-  skip: number;
-  seconds: number;
-  date: string;
-  commit: string;
-  /** The tree the inputs were in (git's tree hash of the work tree, new files included). */
-  tree: string;
-  /** What outside the repository was part of the hash. */
-  env: { [key: string]: string };
-  /** The hash of the results a group saved for its suite's lists. */
-  saved?: string | undefined;
-}
-
-export interface Store { tree?: string; commit?: string; date?: string; units: { [id: string]: RunRecord } }
 
 const run = (cmd: string[], env: { [key: string]: string } = {}) => {
   const r = Bun.spawnSync(cmd, { cwd: ROOT, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, ...env } });
   return { ok: r.exitCode === 0, out: r.stdout.toString().trim() };
 };
-export const sha = (text: string | Uint8Array) => createHash('sha256').update(text).digest('hex').slice(0, 32);
 
 /** The engine of a browser step: `browser-x` runs in Chrome, `firefox-x` and `webkit-x` in those. */
 export function engineOf(step: string): string | undefined {
@@ -212,16 +192,6 @@ export class Hasher {
   }
 }
 
-export function loadStore(root = ROOT): Store {
-  const file = join(root, STORE);
-  if (!existsSync(file)) return { units: {} };
-  // A store cut short (a cancelled run's cache) or in an older shape is no store: everything runs again.
-  try {
-    const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'));
-    const units: unknown = parsed && typeof parsed === 'object' ? Reflect.get(parsed, 'units') : undefined;
-    return units && typeof units === 'object' && !Array.isArray(units) ? (parsed as Store) : { units: {} };
-  } catch { return { units: {} }; }
-}
 
 /** Writes the store, and the files of the trees its records were taken at (for `--affected`), dropping the others. */
 export function saveStore(store: Store, blobs: Map<string, string>, tree: string, root = ROOT): void {
@@ -240,10 +210,6 @@ function snapshotOf(tree: string, root = ROOT): Map<string, string> | undefined 
   return new Map(Object.entries(JSON.parse(readFileSync(file, 'utf8')) as { [path: string]: string }));
 }
 
-/** Whether a unit can be skipped: a recorded pass with this hash. */
-export function cached(record: RunRecord | undefined, hash: string, id: string, noCache: boolean): boolean {
-  return !noCache && !NEVER_CACHED[id] && record?.result === 'pass' && record.hash === hash;
-}
 
 /** Why a unit runs: no record, the last result, or the paths through the registry to what changed. */
 export function why(unit: Unit, record: RunRecord | undefined, hasher: Hasher, root = ROOT): string[] {

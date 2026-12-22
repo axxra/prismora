@@ -404,13 +404,21 @@ export function surfaceDeclarations(surface: Surface): string[] {
  * A named theme inside a surface draws that surface again with its own colours (surface tokens are worked out where
  * they are declared), unless the theme names a surface of its own (`ownSurface`: those theme names).
  */
-export function surfacesCss(ownSurface: readonly string[] = []): string {
+export function surfacesCss(ownSurface: readonly string[] = [], nested = false): string {
   // Match a named theme's specificity. A stronger fallback in the default sheet would
   // override the explicit surface in a generated theme loaded after it.
   const themed = `:where([data-theme]:not(${['[data-surface]', ...ownSurface.map((name) => `[data-theme="${name}"]`)].join(', ')}))`;
   const blocks = SURFACES.map(
     (s) => `[data-surface="${s}"], :root[data-surface="${s}"], [data-surface="${s}"] ${themed} {\n  --pm-surface: ${s};\n  ${surfaceDeclarations(s).join('\n  ')}\n}`,
   );
+  // Scope proximity breaks ties between two matching ancestors. Write these rules only for
+  // themes that can inherit a surface. Older engines keep the unscoped single-surface rules.
+  if (nested) {
+    const boundaries = ['[data-surface]', ...ownSurface.map((name) => `[data-theme="${name}"]`)];
+    for (const s of SURFACES) {
+      blocks.push(`@scope ([data-surface="${s}"]) to (${boundaries.join(', ')}) {\n  :scope ${themed} {\n    --pm-surface: ${s};\n    ${surfaceDeclarations(s).join('\n    ')}\n  }\n}`);
+    }
+  }
   // A style control set where a surface is set (or above it) changes the shadows there: they are worked out again.
   const shadows = `[data-surface], :root[data-surface] {\n  ${[...shadowColorDeclarations(), ...shadowDeclarations()].join('\n  ')}\n}`;
   // What people asked their system for comes last and wins wherever a surface or a theme is declared: the id that

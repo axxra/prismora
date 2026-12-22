@@ -106,11 +106,13 @@ export class PmZoom extends PmElement<PmZoomEvents> {
   override connectedCallback() {
     super.connectedCallback();
     if (typeof ResizeObserver === 'function') this.#ro = new ResizeObserver(() => this.#place(this.scale, this._x, this._y, false));
+    if (this.hasUpdated && this.#view) this.#ro?.observe(this.#view);
   }
 
   override disconnectedCallback() {
     super.disconnectedCallback();
     this.#ro?.disconnect();
+    this.removeEventListener('click', this.#suppressClick, true);
   }
 
   protected override firstUpdated() {
@@ -249,13 +251,19 @@ export class PmZoom extends PmElement<PmZoomEvents> {
     this.#place(this.scale, this._x + (e.clientX - prev.x), this._y + (e.clientY - prev.y));
   };
 
+  #suppressClick = (c: Event) => { c.preventDefault(); c.stopPropagation(); };
+
   #onPointerUp = (e: PointerEvent) => {
     const press = this.#press;
     this.#pointers.delete(e.pointerId);
     if (this.#pointers.size < 2) this.#pinch = undefined;
     if (press?.id === e.pointerId) {
       // A pan is not a click on what is under the pointer.
-      if (press.panning) this.addEventListener('click', (c) => { c.preventDefault(); c.stopPropagation(); }, { capture: true, once: true });
+      if (press.panning && e.type === 'pointerup') {
+        this.addEventListener('click', this.#suppressClick, { capture: true, once: true });
+        // A finger pan often produces no click. Do not consume a later tap or key press.
+        setTimeout(() => this.removeEventListener('click', this.#suppressClick, true), 0);
+      }
       else if (e.pointerType === 'touch' && e.type === 'pointerup') this.#tap(e);
       this.#press = undefined;
     }

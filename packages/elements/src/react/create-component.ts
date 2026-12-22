@@ -49,7 +49,7 @@ export function createComponent<E extends HTMLElement, P extends object>(
     for (const [k, v] of Object.entries(props)) {
       if (k in events) handlers[events[k] as string] = v as unknown as (e: Event) => void;
       else if (k === 'children') continue;
-      else if (OWN.test(k)) rest[k] = v;
+      else if (OWN.test(k)) rest[k === 'className' ? 'class' : k] = v;
       else if (v === false || (v != null && (typeof v === 'object' || typeof v === 'function' || propertyOnly.includes(k)))) {
         late[k] = v;
         if (v === false && saysOff.includes(k)) rest[names[k] ?? k] = 'false';
@@ -68,25 +68,48 @@ export function createComponent<E extends HTMLElement, P extends object>(
         // A property that was set and is gone from the props goes back to the element's own default (not when it is
         // now an attribute). Undefined is not that: an element that starts with an empty Set reads it as one.
         let blank: HTMLElement | undefined;
-        for (const k in s.set) if (!(k in s.late) && s.props[k] == null) el[k] = Reflect.get((blank ??= document.createElement(tag)), k);
+        for (const k in s.set) {
+          if (s.set[k] == null || s.props[k] != null || OWN.test(k) || k in events || k === 'children' || !(k in el)) continue;
+          el[k] = Reflect.get((blank ??= document.createElement(tag)), k);
+        }
         for (const k in s.late) if (el[k] !== s.late[k]) el[k] = s.late[k];
-        s.set = s.late;
+        s.set = s.props;
       };
       if (customElements.get(tag)) apply();
-      else if (Object.keys(late).length) void customElements.whenDefined(tag).then(apply);
+      else {
+        // Attribute-only props can also disappear on the first update after definition.
+        state.current.set = state.current.props;
+        if (Object.keys(late).length) void customElements.whenDefined(tag).then(apply);
+      }
     });
     React.useEffect(() => {
       if (!loaded) { loaded = true; void load(); }
       const el = local.current;
       if (!el) return;
       const names = Object.values(events);
-      const listener = (e: Event) => latest.current[e.type]?.(e);
+      const listener = (e: Event) => {
+        const handle = latest.current[e.type];
+        if (!handle) return;
+        // If the application handles a removal, its renderer owns the DOM change.
+        if (e.target === el && ((tag === 'pm-tag' && e.type === 'pm-remove') || (tag === 'pm-tabs' && e.type === 'pm-close'))) e.preventDefault();
+        handle(e);
+      };
       for (const n of names) el.addEventListener(n, listener);
       return () => { for (const n of names) el.removeEventListener(n, listener); };
     }, []);
+    const cleanup = React.useRef<(() => void) | undefined>(undefined);
     const setRef = React.useCallback((el: E | null) => {
       local.current = el;
-      if (typeof forwarded === 'function') forwarded(el);
+      if (typeof forwarded === 'function') {
+        if (!el && cleanup.current) {
+          const release = cleanup.current;
+          cleanup.current = undefined;
+          release();
+        } else {
+          const result: unknown = forwarded(el);
+          if (el && typeof result === 'function') cleanup.current = () => { result(); };
+        }
+      }
       else if (forwarded) (forwarded as React.MutableRefObject<E | null>).current = el;
     }, [forwarded]);
     return React.createElement(tag, { ...rest, ref: setRef }, props.children);

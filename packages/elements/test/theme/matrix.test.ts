@@ -5,7 +5,7 @@
  */
 import { describe, expect, test } from 'bun:test';
 import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/elements/tokens';
-import { SURFACES, type ThemeConfig, auditTheme, buildThemeCss } from '../../src/theme';
+import { SURFACES, type ThemeConfig, auditTheme, buildThemeCss, decodeTheme, encodeTheme, parseThemeConfig, resolveThemes } from '../../src/theme';
 
 const SEEDS = ['#7c5cff', '#e11d48', '#f59e0b', '#facc15', '#16a34a', '#06b6d4', '#2563eb', '#111827', '#f8fafc', '#ff00ff'];
 const HARMONIES = ['mono', 'analogous', 'complementary', 'triadic', 'split'] as const;
@@ -18,6 +18,32 @@ const valid = (css: string) => {
   expect(css).not.toMatch(/NaN|undefined|\[object/);
   expect(css.split('{').length).toBe(css.split('}').length);
 };
+
+test('shared themes and direct generation enforce the same boundaries', async () => {
+  for (const input of [
+    { seed: '#fff', name: 'End */ body { color: red } /*' },
+    { seed: '#fff', themes: { 'x"]{color:red}': { seed: '#123' } } },
+    { seed: '#fff', typography: { sans: 'Inter; } body { color: red' } },
+    { seed: '#fff', themes: { blue: { seed: '#123', typography: { serif: 'url(example)' } } } },
+    { seed: '#fff', components: { card: { surface: 'flat; color: red' } } },
+  ]) {
+    expect(() => parseThemeConfig(input)).toThrow();
+    // A JSON import has no static type information. Exercise both public entry points.
+    const loaded: ThemeConfig = JSON.parse(JSON.stringify(input));
+    expect(() => buildThemeCss(loaded)).toThrow();
+    await expect(decodeTheme(await encodeTheme(loaded))).rejects.toThrow();
+  }
+  expect(() => parseThemeConfig({ seed: { l: 1, c: Infinity, h: 0 } })).toThrow();
+  const stack = '"A Name", var(--fallback, sans-serif)';
+  expect(parseThemeConfig({ seed: '#123', typography: { sans: stack } }).typography?.sans).toBe(stack);
+});
+test('a named seed owns its brand, including mode-specific values and pins', () => {
+  const base = { seed: '#0d9488' };
+  const themes = resolveThemes({ seed: '#7c5cff', secondary: '#fff', light: { seed: '#6d4aff' }, pins: { 'accent-9': '#7c5cff' }, themes: { ocean: base } });
+  for (const mode of ['light', 'dark'] as const) {
+    expect(themes[1]![mode].semantic['accent-solid']).toEqual(resolveThemes(base)[0]![mode].semantic['accent-solid']);
+  }
+});
 
 describe('theme matrix: colour options keep contrast', () => {
   for (const seed of SEEDS) {

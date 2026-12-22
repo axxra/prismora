@@ -74,7 +74,7 @@ const offProps = (c: ApiComponent) => c.attributes.filter((a) => a.inherited || 
 function tsType(a: ApiAttribute, c: ApiComponent, kept = false): string {
   if (a.type === 'enum') return a.values!.map((v) => `'${v}'`).join(' | ');
   if (a.type === 'boolean') return 'boolean';
-  if (a.type === 'number') return 'number';
+  if (a.type === 'number') return a.tsType ?? 'number';
   // Data (arrays, objects), and text that names a field of the row type (`rowKey`): the element's type, minus the
   // `undefined` an optional property carries.
   if (a.type === 'json' || a.tsType) return `NonNullable<${propertyType(c, a.property, kept)}>`;
@@ -249,7 +249,7 @@ export function createComponent<E extends HTMLElement, P extends object>(
     for (const [k, v] of Object.entries(props)) {
       if (k in events) handlers[events[k] as string] = v as unknown as (e: Event) => void;
       else if (k === 'children') continue;
-      else if (OWN.test(k)) rest[k] = v;
+      else if (OWN.test(k)) rest[k === 'className' ? 'class' : k] = v;
       else if (v === false || (v != null && (typeof v === 'object' || typeof v === 'function' || propertyOnly.includes(k)))) {
         late[k] = v;
         if (v === false && saysOff.includes(k)) rest[names[k] ?? k] = 'false';
@@ -268,25 +268,48 @@ export function createComponent<E extends HTMLElement, P extends object>(
         // A property that was set and is gone from the props goes back to the element's own default (not when it is
         // now an attribute). Undefined is not that: an element that starts with an empty Set reads it as one.
         let blank: HTMLElement | undefined;
-        for (const k in s.set) if (!(k in s.late) && s.props[k] == null) el[k] = Reflect.get((blank ??= document.createElement(tag)), k);
+        for (const k in s.set) {
+          if (s.set[k] == null || s.props[k] != null || OWN.test(k) || k in events || k === 'children' || !(k in el)) continue;
+          el[k] = Reflect.get((blank ??= document.createElement(tag)), k);
+        }
         for (const k in s.late) if (el[k] !== s.late[k]) el[k] = s.late[k];
-        s.set = s.late;
+        s.set = s.props;
       };
       if (customElements.get(tag)) apply();
-      else if (Object.keys(late).length) void customElements.whenDefined(tag).then(apply);
+      else {
+        // Attribute-only props can also disappear on the first update after definition.
+        state.current.set = state.current.props;
+        if (Object.keys(late).length) void customElements.whenDefined(tag).then(apply);
+      }
     });
     React.useEffect(() => {
       if (!loaded) { loaded = true; void load(); }
       const el = local.current;
       if (!el) return;
       const names = Object.values(events);
-      const listener = (e: Event) => latest.current[e.type]?.(e);
+      const listener = (e: Event) => {
+        const handle = latest.current[e.type];
+        if (!handle) return;
+        // If the application handles a removal, its renderer owns the DOM change.
+        if (e.target === el && ((tag === 'pm-tag' && e.type === 'pm-remove') || (tag === 'pm-tabs' && e.type === 'pm-close'))) e.preventDefault();
+        handle(e);
+      };
       for (const n of names) el.addEventListener(n, listener);
       return () => { for (const n of names) el.removeEventListener(n, listener); };
     }, []);
+    const cleanup = React.useRef<(() => void) | undefined>(undefined);
     const setRef = React.useCallback((el: E | null) => {
       local.current = el;
-      if (typeof forwarded === 'function') forwarded(el);
+      if (typeof forwarded === 'function') {
+        if (!el && cleanup.current) {
+          const release = cleanup.current;
+          cleanup.current = undefined;
+          release();
+        } else {
+          const result: unknown = forwarded(el);
+          if (el && typeof result === 'function') cleanup.current = () => { result(); };
+        }
+      }
       else if (forwarded) (forwarded as React.MutableRefObject<E | null>).current = el;
     }, [forwarded]);
     return React.createElement(tag, { ...rest, ref: setRef }, props.children);
@@ -301,7 +324,23 @@ export function createComponent<E extends HTMLElement, P extends object>(
 /* ---------------------------------------------------------------- */
 /* Vue                                                               */
 /* ---------------------------------------------------------------- */
+const removesNode = (tag: string, event: string) => (tag === 'pm-tag' && event === 'pm-remove') || (tag === 'pm-tabs' && event === 'pm-close');
+
 function vue() {
+  write(join(root, 'packages/elements/src/vue/prop-defaults.ts'), HEADER + `import type { VNode } from 'vue';
+
+/** Vue coerces a removed numeric DOM property to zero. Restore the element's actual default. */
+export function restoreDefaults(next: VNode, prior: VNode | null) {
+  const el = next.el;
+  if (!(el instanceof HTMLElement) || !prior?.props) return;
+  let blank: HTMLElement | undefined;
+  for (const key of Object.keys(prior.props)) {
+    if (prior.props[key] == null || next.props?.[key] != null || /^on[A-Z]|^(?:class|style|ref|key)$/.test(key)) continue;
+    const property = key.startsWith('.') ? key.slice(1) : key;
+    if (property in el) Reflect.set(el, property, Reflect.get(blank ??= document.createElement(el.localName), property));
+  }
+}
+`);
   rmSync(join(root, 'packages/elements/src/vue/components'), { recursive: true, force: true });
   const index: string[] = [HEADER];
   const names: string[] = [];
@@ -312,7 +351,7 @@ function vue() {
     // Runtime check and TypeScript type of an attribute's prop; v-model takes the ones of `value`, whatever it holds.
     // A field name of the row type (`rowKey`) is checked against the row in the React and Svelte wrappers; here it stays
     // text, since a runtime `String` does not convert to a type only the app's row knows without a cast.
-    const propOf = (a: ApiAttribute, kept = false) => `{ type: ${a.type === 'boolean' ? 'Boolean' : a.type === 'number' ? 'Number' : a.type === 'json' ? '[Array, Object, String]' : 'String'} as PropType<${tsType(a, c, kept && !(a.type === 'string' && a.tsType))}>, default: undefined }`;
+    const propOf = (a: ApiAttribute, kept = false) => `{ type: ${a.type === 'boolean' ? 'Boolean' : a.type === 'number' ? (a.tsType ? '[Number, String]' : 'Number') : a.type === 'json' ? '[Array, Object, String]' : 'String'} as PropType<${tsType(a, c, kept && !(a.type === 'string' && a.tsType))}>, default: undefined }`;
     const propsOf = (kept = false) => [
       ...c.attributes.map((a) => `    ${propName(a)}: ${propOf(a, kept)},`),
       // No attribute, so no text form: any value is allowed at runtime and the type is the element's.
@@ -370,7 +409,8 @@ function vue() {
       : [];
     const out = [
       HEADER,
-      "import { defineComponent, h, type PropType } from 'vue';",
+      `import { defineComponent, h, ${c.events.some(e => removesNode(c.tag, e.name)) ? 'getCurrentInstance, ' : ''}type PropType } from 'vue';`,
+      "import { restoreDefaults } from '../prop-defaults';",
       c.events.length ? EVENT_DETAIL : '',
       usesClass(c) ? `import type { ${c.className} } from '${c.module}';` : '',
       `import '${c.module}';`,
@@ -386,13 +426,14 @@ function vue() {
       '  },',
       emitTypes.length ? `  emits: [${emits}] as unknown as {\n${emitTypes.join('\n')}\n  },` : `  emits: [${emits}],`,
       '  setup(props, { attrs, slots, emit }) {',
+      c.events.some(e => removesNode(c.tag, e.name)) ? '    const instance = getCurrentInstance();' : '',
       '    return () => {',
-      '      const p: Record<string, unknown> = { ...attrs };',
+      '      const p: Record<string, unknown> = { ...attrs, onVnodeUpdated: restoreDefaults };',
       copy,
       model ? `      if (props.modelValue !== undefined) p['${model.prop}'] = props.modelValue;` : '',
       ...c.events.map(
         (e) =>
-          `      p['on${cap(e.name)}'] = (ev: ${eventType(c, e.name)}) => { emit('${e.name}', ev);${model && model.event === e.name ? ` emit('update:modelValue', (ev.target as unknown as { ${model.prop}: ${modelType} })['${model.prop}']);` : ''} };`,
+          `      p['on${cap(e.name)}'] = (ev: ${eventType(c, e.name)}) => { ${removesNode(c.tag, e.name) ? `if (ev.target === ev.currentTarget && (instance?.vnode.props?.['${eventProp(e.name)}'] || instance?.vnode.props?.['on${cap(e.name)}'])) ev.preventDefault(); ` : ''}emit('${e.name}', ev);${model && model.event === e.name ? ` if (ev.target === ev.currentTarget) emit('update:modelValue', (ev.target as unknown as { ${model.prop}: ${modelType} })['${model.prop}']);` : ''} };`,
       ),
       `      return h('${c.tag}', p, slots.default?.());`,
       '    };',
@@ -454,7 +495,7 @@ function svelte() {
     const off = offProps(c).filter((p) => /[A-Z]/.test(p));
     const split = keys.length > 0 || c.properties.some((p) => /[A-Z]/.test(p.name));
     const sync = model
-      ? `\n  function sync(e: Event) { ${model.prop} = (e.target as unknown as Record<string, Props['${model.prop}']>)['${model.prop}']; }`
+      ? `\n  function sync(e: Event) { if (e.target !== e.currentTarget) return; ${model.prop} = (e.target as unknown as Record<string, Props['${model.prop}']>)['${model.prop}']; }`
       : '';
     // Svelte 5 drops `slot="x"` children of components, so named slots are snippet props rendered into the element's slot.
     const attrNames = new Set([...c.attributes.map((a) => a.property), ...c.properties.map((p) => p.name)]);
@@ -469,7 +510,7 @@ function svelte() {
     // stripped (packages/elements/svelte.config.js), and a preprocessor only sees the script.
     const handler = (name: string) => eventProp(name).replace(/^on/, 'handle');
     const evHandlers = c.events
-      .map((e) => `\n  const ${handler(e.name)} = (e: Event) => { ${model && model.event === e.name ? 'sync(e); ' : ''}${eventProp(e.name)}?.(e as CustomEvent); };`)
+      .map((e) => `\n  const ${handler(e.name)} = (e: Event) => { ${model && model.event === e.name ? 'sync(e); ' : ''}${removesNode(c.tag, e.name) ? `if (${eventProp(e.name)} && e.target === e.currentTarget) e.preventDefault(); ` : ''}${eventProp(e.name)}?.(e as CustomEvent); };`)
       .join('');
     const evAttrs = c.events.map((e) => `on${e.name}={${handler(e.name)}}`).join('\n  ');
     // A generic component writes the type where it is used: an interface in a generic script cannot be named by the
@@ -622,7 +663,7 @@ export class PmValueAccessor implements ControlValueAccessor {
   registerOnTouched(fn: () => void) { this.#onTouched = fn; }
   setDisabledState(d: boolean) { this.#el.nativeElement.disabled = d; }
   @HostListener('pm-input', ['$event']) @HostListener('pm-change', ['$event'])
-  onEvent(e: Event) { this.#onChange((e as CustomEvent<{ value?: unknown }>).detail?.value ?? this.#el.nativeElement.value); }
+  onEvent(e: Event) { if (e.target === this.#el.nativeElement) this.#onChange((e as CustomEvent<{ value?: unknown }>).detail?.value ?? this.#el.nativeElement.value); }
   @HostListener('focusout') onBlur() { this.#onTouched(); }
 }
 
@@ -640,7 +681,7 @@ export class PmCheckedAccessor implements ControlValueAccessor {
   registerOnChange(fn: (v: boolean) => void) { this.#onChange = fn; }
   registerOnTouched(fn: () => void) { this.#onTouched = fn; }
   setDisabledState(d: boolean) { this.#el.nativeElement.disabled = d; }
-  @HostListener('pm-change', ['$event']) onEvent(e: Event) { this.#onChange((e as CustomEvent<{ checked?: boolean }>).detail?.checked ?? this.#el.nativeElement.checked); }
+  @HostListener('pm-change', ['$event']) onEvent(e: Event) { if (e.target === this.#el.nativeElement) this.#onChange((e as CustomEvent<{ checked?: boolean }>).detail?.checked ?? this.#el.nativeElement.checked); }
   @HostListener('focusout') onBlur() { this.#onTouched(); }
 }
 

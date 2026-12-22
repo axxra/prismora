@@ -105,10 +105,12 @@ export class PmSegmented extends PmFieldElement<PmSegmentedEvents> {
     if (changed.has('value') && changed.get('value') !== undefined) this.#reveal();
   }
 
+  #populated = false;
   #sync = () => {
     const segs = this.#segments();
     const first = segs.find((s) => !s.disabled);
-    this.value ??= first?.value;
+    if (this.value == null || (this.#populated && !segs.some(s => s.value === this.value))) this.value = first?.value;
+    this.#populated = segs.length > 0;
     const focusable = segs.find((s) => s.value === this.value && !s.disabled) ?? first;
     for (const s of segs) {
       this.#ro?.observe(s);
@@ -178,7 +180,8 @@ export class PmSegment extends PmElement {
   #named = false;
   constructor() { super(); this.value = ''; this.disabled = false; this.checked = false; this.groupDisabled = false; }
   override connectedCallback() { super.connectedCallback(); this.setAttribute('role', 'radio'); }
-  protected override updated() {
+  protected override updated(changed: Map<PropertyKey, unknown>) {
+    if ((changed.has('value') || changed.has('disabled')) && this.parentElement instanceof PmSegmented) this.parentElement.requestUpdate();
     this.setAttribute('aria-checked', String(this.checked));
     if (this.label) { this.setAttribute('aria-label', this.label); this.#named = true; }
     else if (this.#named) { this.removeAttribute('aria-label'); this.#named = false; }

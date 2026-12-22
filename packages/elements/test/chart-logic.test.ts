@@ -8,6 +8,16 @@ import type { Series } from '../src/chart/types';
 const label = (i: number) => `L${i}`;
 
 describe('chart logic', () => {
+  test('axis computation is bounded for malformed, repeated, tiny and extreme readings', () => {
+    for (const [lo, hi] of [[NaN, 8], [1, Infinity], [1e20, 1e20], [-1e308, 1e308], [0, Number.MIN_VALUE], [1e308, Number.MAX_VALUE]] as const) {
+      for (const ticks of [alignedTicks(lo, hi, 3), niceTicks(lo, hi, 1e12)]) {
+        expect(ticks.length).toBeGreaterThan(1);
+        expect(ticks.length).toBeLessThan(205);
+        expect(ticks.every(Number.isFinite)).toBe(true);
+      }
+    }
+  });
+
   test('affixes: a series with its own prefix or suffix replaces both of the chart\'s; others take the chart\'s', () => {
     expect(affixes({ suffix: '%' }, '$', '')).toEqual(['', '%']);
     expect(affixes({ prefix: '€' }, '$', ' USD')).toEqual(['€', '']);

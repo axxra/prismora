@@ -5,9 +5,10 @@ import { transitionSheet } from './transition-sheet';
 import buttonCss from './styles/button';
 import overlayCss from './styles/overlay';
 import toastCss from './styles/toast';
-import { Presence, transitionName, type TransitionName } from './transition';
+import { ControlledPresence, transitionName, type TransitionName } from './transition';
 import { isPhone } from './sheet';
 import { shared } from './shared';
+import { composedParent, type Step } from './reduced-motion';
 
 /* ------------------------------------------------------------------ */
 /* Toasts                                                              */
@@ -39,21 +40,22 @@ export interface ToastOptions {
   transition?: TransitionName | undefined;
 }
 
-const SVG = (d: string) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-const TOAST_ICONS: Record<string, string> = {
-  success: SVG('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/>'),
-  warning: SVG('<path d="M12 3.5L2.5 20h19z"/><path d="M12 10v4M12 17h.01"/>'),
-  danger: SVG('<circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/>'),
-  info: SVG('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'),
-  accent: SVG('<path d="M12 3l2 5.5L19.5 10 14 12l-2 5.5L10 12 4.5 10 10 8.5z"/>'),
-  neutral: SVG('<circle cx="12" cy="12" r="9"/><path d="M12 8v4l2.5 2"/>'),
+const SVG = (d: string, circle = true) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${circle ? '<circle cx="12" cy="12" r="9"/>' : ''}<path d="${d}"/></svg>`;
+const TOAST_ICONS: Record<ToastTone, string> = {
+  success: SVG('M8 12.5l2.5 2.5L16 9.5'),
+  warning: SVG('M12 3.5L2.5 20h19zM12 10v4M12 17h.01', false),
+  danger: SVG('M15 9l-6 6M9 9l6 6'),
+  info: SVG('M12 11v5M12 8h.01'),
+  accent: SVG('M12 3l2 5.5L19.5 10 14 12l-2 5.5L10 12 4.5 10 10 8.5z', false),
+  neutral: SVG('M12 8v4l2.5 2'),
 };
 const SPINNER = '<span class="pm-toast-spinner"></span>';
-const CLOSE = SVG('<path d="M18 6L6 18M6 6l12 12"/>');
+const CLOSE = SVG('M18 6L6 18M6 6l12 12', false);
+const sheets = [transitionSheet, overlayCss, buttonCss, toastCss];
 
 /** Region that holds toasts (created on demand; a `<pm-toaster>` element configures it). */
 function toaster(): HTMLElement {
-  adoptDocumentStyles([transitionSheet, overlayCss, buttonCss, toastCss]);
+  adoptDocumentStyles(sheets);
   let region = document.querySelector<HTMLElement>('pm-toaster, [data-pm-toaster]');
   if (!region) {
     region = document.createElement('div');
@@ -65,20 +67,31 @@ function toaster(): HTMLElement {
 }
 const positionOf = (region: HTMLElement) => region.getAttribute('position') ?? 'bottom-end';
 
-function announce(text: string, urgent = false) {
+// A top-layer popover is still inert if its DOM parent lies outside the active modal.
+// Follow focus through nested shadow trees and slots, including controls supplied by the app.
+function activeModal(): HTMLDialogElement | undefined {
+  let node: Element | null = document.activeElement;
+  while (node?.shadowRoot?.activeElement) node = node.shadowRoot.activeElement;
+  for (let n: Step | null | undefined = node; n; n = composedParent(n)) {
+    if (n instanceof HTMLDialogElement && n.matches(':modal')) return n;
+  }
+  return undefined;
+}
+
+function announce(region: HTMLElement, text: string, urgent = false) {
   const doc = document as Document & { ariaNotify?: ((t: string, o?: { priority?: string | undefined }) => void) | undefined };
   if (doc.ariaNotify) {
     doc.ariaNotify(text, urgent ? { priority: 'high' } : undefined);
     return;
   }
   const id = urgent ? 'pm-live-assertive' : 'pm-live';
-  let live = document.getElementById(id);
+  let live = region.querySelector<HTMLElement>(`#${id}`);
   if (!live) {
     live = document.createElement('div');
     live.id = id;
     live.className = 'pm-visually-hidden';
     live.ariaLive = urgent ? 'assertive' : 'polite';
-    document.body.append(live);
+    region.append(live);
   }
   live.textContent = '';
   setTimeout(() => { live!.textContent = text; }, 50);
@@ -128,7 +141,7 @@ export function toast(opts: ToastOptions | string): () => void {
   const text = (key: MessageKey) => language.read?.(el, key) ?? key;
   const chosen = o.transition ?? transitionName(region.getAttribute('transition'));
   if (chosen) el.dataset['transition'] = chosen;
-  const presence = new Presence(el, { surface: () => el, name: () => chosen ?? (positionOf(region).startsWith('top') ? 'slide-down' : 'slide-up') });
+  const presence = new ControlledPresence(el, { surface: () => el, name: () => chosen ?? (positionOf(region).startsWith('top') ? 'slide-down' : 'slide-up') });
 
   const render = (n: ToastOptions) => {
     current = { ...current, ...n };
@@ -143,12 +156,12 @@ export function toast(opts: ToastOptions | string): () => void {
     close.nextElementSibling?.remove();
     if (current.action) {
       const btn = document.createElement('button');
+      const action = current.action;
       btn.type = 'button';
       btn.className = 'pm-button pm-toast-action';
       btn.dataset['variant'] = 'soft';
       btn.dataset['size'] = 'xs';
-      btn.textContent = current.action.label;
-      const action = current.action;
+      btn.textContent = action.label;
       btn.onclick = () => { action.onClick(); void dismiss(); };
       el.append(btn);
     }
@@ -156,7 +169,7 @@ export function toast(opts: ToastOptions | string): () => void {
     pause();
     start();
     restack(region);
-    announce([n.title, n.description, n.action ? text('Actions available') : ''].filter(Boolean).join('. '), n.tone === 'danger');
+    announce(el.parentElement ?? region, [n.title, n.description, n.action ? text('Actions available') : ''].filter(Boolean).join('. '), n.tone === 'danger');
   };
   const start = () => {
     const { loading, duration, tone, action } = current;
@@ -170,6 +183,7 @@ export function toast(opts: ToastOptions | string): () => void {
     if (LIVE.get(id)?.el !== el) return;
     LIVE.delete(id);
     unwatch?.();
+    modal?.removeEventListener('close', place);
     if (!el.isConnected) return;
     const hadFocus = el.contains(document.activeElement);
     // Out of the stack at once (the others make room), on screen until its exit has run, then gone.
@@ -180,14 +194,24 @@ export function toast(opts: ToastOptions | string): () => void {
     if (hadFocus) region.querySelector<HTMLElement>('.pm-toast-close')?.focus();
   }
 
-  region.append(el);
+  let modal: HTMLDialogElement | undefined;
+  function place() {
+    modal?.removeEventListener('close', place);
+    modal = activeModal();
+    const root = modal?.getRootNode();
+    if (root instanceof ShadowRoot) adoptDocumentStyles(sheets, root);
+    // Persistent notifications return to the next modal or the configured region on close.
+    (modal ?? region).append(el);
+    modal?.addEventListener('close', place, { once: true });
+    el.showPopover();
+  }
   const label = () => {
     if ('pmToaster' in region.dataset) region.ariaLabel = text('Notifications');
     close.ariaLabel = text('Close');
   };
+  place();
   label();
   const unwatch = language.watch?.(el, label);
-  el.showPopover();
   LIVE.set(id, { el, dismiss, update: render });
   render(o);
   void presence.opened();
@@ -240,9 +264,8 @@ toast.dismiss = (id?: string) => { for (const [k, l] of LIVE) if (!id || k === i
 toast.promise = <T>(p: Promise<T>, m: { loading: string; success: string | ((v: T) => string); error: string | ((e: unknown) => string); description?: string }): Promise<T> => {
   const id = nextId('toast-p');
   toast({ id, title: m.loading, description: m.description, loading: true, tone: 'neutral' });
-  p.then(
-    (v) => toast({ id, title: typeof m.success === 'function' ? m.success(v) : m.success, tone: 'success', loading: false, duration: 4000 }),
-    (e) => toast({ id, title: typeof m.error === 'function' ? m.error(e) : m.error, tone: 'danger', loading: false, duration: 0 }),
-  );
+  const finish = <V>(title: string | ((value: V) => string), tone: ToastTone, duration: number) =>
+    (v: V) => toast({ id, title: typeof title === 'function' ? title(v) : title, tone, loading: false, duration });
+  p.then(finish(m.success, 'success', 4000), finish(m.error, 'danger', 0));
   return p;
 };

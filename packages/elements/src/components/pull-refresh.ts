@@ -87,9 +87,10 @@ export class PmPullRefresh extends PmElement<PmPullRefreshEvents> {
   refresh() {
     if (this.refreshing) return;
     const work: Promise<unknown>[] = [];
-    this.refreshing = true;
     this.emit('pm-refresh', { waitUntil: (p: Promise<unknown>) => void work.push(p) } satisfies PullRefreshDetail);
-    // Listeners that call waitUntil keep the spinner; without one it shows briefly as confirmation.
+    // A listener may own the spinner instead of supplying a promise.
+    if (this.refreshing) return;
+    this.refreshing = true;
     void Promise.allSettled(work.length ? work : [new Promise((r) => setTimeout(r, 600))]).then(() => { this.refreshing = false; });
   }
 

@@ -22,6 +22,7 @@
  * Release steps: docs/RELEASING.md.
  */
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 import { REPO_URL, SITE_URL } from '../packages/elements/src/version';
 
@@ -155,7 +156,7 @@ const toDist = (v: string, ext: '.js' | '.d.ts') => v.replace(/^\.\/src\//, './d
 const STYLESHEET_TYPES = './dist/stylesheet.d.ts';
 
 function mapExports(e: Exports): Exports {
-  if (typeof e === 'string' && e.endsWith('.css')) return { types: STYLESHEET_TYPES, default: e };
+  if (typeof e === 'string' && (e.endsWith('.css') || /^\.\/css\/(?:dist\/components|src)\/\*$/.test(e))) return { types: STYLESHEET_TYPES, default: e };
   if (typeof e === 'string') return e.startsWith('./src/') && e.endsWith('.ts') ? { types: toDist(e, '.d.ts'), default: toDist(e, '.js') } : e;
   const out: { [k: string]: Exports } = {};
   for (const [k, v] of Object.entries(e)) {
@@ -164,6 +165,30 @@ function mapExports(e: Exports): Exports {
     else out[k] = mapExports(v);
   }
   return out;
+}
+
+// Bundled code travels without its dependency's LICENSE file. Read the exact versions selected
+// by the workspace, including Lit's transitive packages under an isolated install.
+function bundleNotices(dir: string): string | undefined {
+  if (dir !== 'elements' && dir !== 'cli') return;
+  const resolve = createRequire(join(ROOT, 'packages/elements/package.json'));
+  const fromLit = createRequire(resolve.resolve('lit'));
+  const folders = dir === 'elements'
+    ? [dirname(resolve.resolve('lit')), dirname(fromLit.resolve('lit-html')), dirname(fromLit.resolve('lit-element'))]
+    : ['@babel/parser', 'jsonc-parser'].map((name) => join(ROOT, 'packages/cli/node_modules', name));
+  // Node may select a node/ or development/ entry rather than the browser entry.
+  folders.push(dirname(resolve.resolve('@lit/reactive-element')));
+  return folders.map((start) => {
+    let folder = start;
+    while (!existsSync(join(folder, 'package.json'))) {
+      if (dirname(folder) === folder) throw new Error(`Missing package metadata for ${start}`);
+      folder = dirname(folder);
+    }
+    const { name, version } = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'));
+    const file = readdirSync(folder).find((entry) => /^license(?:\.md|\.txt)?$/i.test(entry));
+    if (!file) throw new Error(`Missing license for ${name}`);
+    return `${name} ${version}\n\n${readFileSync(join(folder, file), 'utf8').trim()}\n`;
+  }).join('\n');
 }
 
 function manifest(p: Pkg, version: string, names: Set<string>): Json {
@@ -193,6 +218,7 @@ function manifest(p: Pkg, version: string, names: Set<string>): Json {
   }
   if (Array.isArray(j.sideEffects)) j.sideEffects = [...new Set((j.sideEffects as string[]).map((s) => s.startsWith('./src/') ? toDist(s, '.js') : s))];
   const keep = (j.files as string[] | undefined)?.filter((f) => f !== 'src' && f !== 'dist') ?? [];
+  if (p.dir === 'cli' || p.dir === 'elements') keep.push('THIRD-PARTY-LICENSES');
   j.files = [...new Set(['dist', ...keep])];
   j.author = 'Aravind Kumar';
   j.homepage = SITE_URL;
@@ -253,6 +279,8 @@ export function stage(p: Pkg, version: string, names: Set<string>): string {
     const from = existsSync(join(src, f)) ? join(src, f) : join(ROOT, f);
     cpSync(from, join(dest, f));
   }
+  const notices = bundleNotices(p.dir);
+  if (notices) writeFileSync(join(dest, 'THIRD-PARTY-LICENSES'), notices);
   const json = manifest(p, version, names);
   if (JSON.stringify(json.exports ?? {}).includes(STYLESHEET_TYPES)) {
     mkdirSync(join(dest, 'dist'), { recursive: true });

@@ -231,6 +231,11 @@ import '@prismora/elements/css/foundation.css';
 <script>import '@prismora/elements/button';<\/script>`} />
 <p>In Qwik, import{' '}<code>@prismora/elements/define</code>{' '}(or single elements) inside a{' '}<code>useVisibleTask$</code>{' '}in{' '}<code>src/root.tsx</code>{' '}so they load in the browser. Inside Lit components, Prismora elements work in the shadow root as they are; they bring their own styles and read the theme tokens, which inherit through shadow roots.</p>
 <p>Without a bundler, use the standalone build, which registers everything:{' '}<code>&lt;script type="module" src="…/prismora.standalone.js"&gt;</code>{' '}with{' '}<code>prismora.css</code>.</p>
+<h2 id="controlled-removal">Removing tags and tabs in a wrapper</h2>
+<p>In React, Vue and Svelte, handle <code>pm-remove</code> on the tag or <code>pm-close</code> on the tabs by updating your list. When you supply a listener, the wrapper leaves removal to your renderer. With raw elements, call <code>event.preventDefault()</code> before updating a managed list. A nested field keeps its own model binding.</p>
+<Code code={`<Tag removable onPmRemove={() => setTags(tags.filter(t => t.id !== tag.id))}>
+  {tag.name}
+</Tag>`} />
 <h2 id="page-progress">Page progress from your router</h2>
 <p><code>.pm-page-progress</code>{' '}is a bar across the top of the window while the next page loads. It reads two custom properties, set on it or on{' '}<code>&lt;html&gt;</code>:{' '}<code>--pm-progress</code>{' '}(0 to 1) and{' '}<code>--pm-progress-visible</code>{' '}(0 or 1). Any router that says when a navigation starts and ends can drive it:</p>
 <Code code={`const root = document.documentElement.style;
@@ -245,7 +250,9 @@ export const progressDone = () => { root.setProperty('--pm-progress', '1'); root
       ['Fyrqo', 'CSS only: :root { --pm-progress: var(--fyrqo-nav-progress, 0); --pm-progress-visible: 0 } :root[data-nav] { --pm-progress-visible: 1 }'],
     ], ([name, how]) => (<><tr><td>{name}</td><td>{how}</td></tr></>))}</tbody></table>
 <h2 id="tailwind-css-v4">Tailwind CSS v4</h2>
-<Code code={`@import 'tailwindcss';
+<p>Reserve the order in the first stylesheet the page loads. This keeps Preflight below Prismora and lets Tailwind utilities override component styles. On a fresh project with Tailwind, <code>prismora init</code> loads this layer declaration from <code>prismora.layers.css</code>.</p>
+<Code code={`@layer theme, base, pm, components, utilities;
+@import 'tailwindcss';
 @import '@prismora/elements/css';
 @import './prismora.tailwind.css'; /* exported from the generator */
 

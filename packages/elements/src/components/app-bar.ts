@@ -1,3 +1,4 @@
+import { safeUrl } from '../safe-url';
 import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
@@ -151,7 +152,7 @@ export class PmAppBar extends PmElement<PmAppBarEvents> {
       ${toggle ? html`<button type="button" class="pm-app-bar-btn" part="nav-toggle" aria-label=${this.menuLabel ?? translate(this, 'Menu')} aria-expanded=${expanded === undefined ? nothing : String(expanded)} @click=${this.#onMenu}>
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>` : nothing}
       ${showBack ? (this.back
-        ? html`<a class="pm-app-bar-btn" part="back" href=${this.back} aria-label=${this.backLabel ?? translate(this, 'Back')} @click=${this.#onBack}>${chevron}</a>`
+        ? html`<a class="pm-app-bar-btn" part="back" href=${safeUrl(this.back) ?? nothing} aria-label=${this.backLabel ?? translate(this, 'Back')} @click=${this.#onBack}>${chevron}</a>`
         : html`<button type="button" class="pm-app-bar-btn" part="back" aria-label=${this.backLabel ?? translate(this, 'Back')} @click=${this.#onBack}>${chevron}</button>`) : nothing}
       <slot name="start"></slot>
       ${title ? html`<div class="pm-app-bar-title" part="title" aria-hidden=${collapsing ? 'true' : nothing} ?data-collapsing=${collapsing} ?data-shown=${collapsing && this._scrolled}>${title}</div>` : nothing}

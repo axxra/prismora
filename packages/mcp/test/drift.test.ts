@@ -113,7 +113,7 @@ describe('continuous integration', () => {
   test('`bun run preflight` runs every job, every step and every suite of ci.yml', () => {
     expect(sorted(jobs(ci)), 'Edit JOBS in tools/preflight.ts: one entry for every job of .github/workflows/ci.yml, with the flag that runs it here (and its steps in plan()).').toEqual(sorted(Object.keys(JOBS)));
     const none = { browser: false, engines: null, slow: 0, codeql: false, suites: [] };
-    const plans = { check: plan(none, ci), browser: plan({ ...none, browser: true }, ci), engines: plan({ ...none, engines: [] }, ci) };
+    const plans = { record: [], check: plan(none, ci), browser: plan({ ...none, browser: true }, ci), engines: plan({ ...none, engines: [] }, ci) };
     for (const [name, steps] of Object.entries(plans)) {
       // A step stands for a line of ci.yml by its command, or by the text it names where the two cannot be the same.
       const here = (line: string) => steps.some((s) => (s.ci ? line.includes(s.ci) : line === (s.cmd ?? []).join(' ')));

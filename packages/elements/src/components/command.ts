@@ -1,12 +1,14 @@
+import { composing } from '../composing';
 import { defaultMessage, msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
-import { PmElement, SafeHTMLElement, defineElement, nextId } from '../base';
+import { PmElement, SafeHTMLElement, nextId } from '../base';
+import { defineShadow as defineElement } from '../register';
 import { followLink } from '../follow-link';
 import { namedIcon } from '../named-icon';
 import { isMac } from '../is-mac';
 import { RemoteRequest, buildUrl, fetchJson, field, pick, type Loader } from '../remote';
 import { restoreModal } from '../top-layer';
-import { Presence, type TransitionEvents, type TransitionName } from '../transition';
+import { ControlledPresence, type TransitionEvents, type TransitionName } from '../transition';
 import { transitionSheet } from '../transition-sheet';
 import badgeCss from '../styles/badge';
 import commandCss from '../styles/command';
@@ -320,7 +322,7 @@ export class PmCommand extends PmElement<PmCommandEvents> {
    * `expand` or `custom` (the app animates in `pm-open-start` and `pm-close-start`).
    */
   declare transition?: TransitionName | undefined;
-  #presence = new Presence(this, { surface: () => this.#dialog, name: () => this.transition ?? 'scale' });
+  #presence = new ControlledPresence(this, { surface: () => this.#dialog, name: () => this.transition ?? 'scale' });
   /** Open the palette. */
   show() { this.open = true; }
   /** Close the palette. */
@@ -383,6 +385,7 @@ export class PmCommand extends PmElement<PmCommandEvents> {
   }
 
   #onKey(e: KeyboardEvent) {
+    if (composing(e)) return;
     const flat = this.#ordered.flatMap(([, items]) => items);
     const enabled = (i: number) => flat[i] && !flat[i]!.disabled;
     const move = (dir: 1 | -1) => {
@@ -425,7 +428,7 @@ export class PmCommand extends PmElement<PmCommandEvents> {
         @click=${(e: MouseEvent) => { if (e.target === e.currentTarget) this.hide(); }}>
       <div class="pm-command-search">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <input part="input" type="text" role="combobox" aria-expanded="true" aria-controls="cmd-list" aria-autocomplete="list" autocomplete="off" spellcheck="false"
+        <input part="input" name="search" type="text" role="combobox" aria-expanded="true" aria-controls="cmd-list" aria-autocomplete="list" autocomplete="off" spellcheck="false"
           aria-label=${defaultMessage(this, 'label', this.label, 'Command palette')} placeholder=${defaultMessage(this, 'placeholder', this.placeholder, 'Type a command or search…')} .value=${this._query} aria-activedescendant=${activeId ?? nothing}
           @input=${(e: Event) => this.#onQuery((e.target as HTMLInputElement).value)} @keydown=${this.#onKey} />
       </div>

@@ -24,7 +24,12 @@ const context = <K extends string>(name: string, aliases: Readonly<Record<K, unk
 const numeric = (c: StyleControl) => z.number().min(c.min).max(c.max).describe(`${c.about} Default ${c.default}${c.unit}.`);
 const control = (id: ParamId) => numeric(STYLE_CONTROLS.find((c) => c.id === id)!);
 
-const json = (data: unknown) => ({ content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] });
+// Keep small results readable. For long schemas whitespace alone can double the response.
+const json = (data: unknown) => {
+  const compact = JSON.stringify(data);
+  return { content: [{ type: 'text' as const, text: compact.length > 12_000 ? compact : JSON.stringify(data, null, 2) }] };
+};
+const includeCssOption = z.boolean().default(false).describe('Include the full stylesheet. For a small reply use the CLI command in the result.');
 const fail = (e: unknown) => ({ isError: true, content: [{ type: 'text' as const, text: e instanceof Error ? e.message : String(e) }] });
 
 export function createServer() {
@@ -91,23 +96,26 @@ Check get_component for supported attributes and values before using variant, to
       motion: z.union([control('motion.speed'), styleSchema.motion!.unwrap(), context('motion', MOTION_SCALE)]).optional(),
       themes: z.record(z.string(), z.object({ seed: z.string().optional(), scheme: z.enum(['both', 'light', 'dark']).optional() }).passthrough()).optional()
         .describe('Extra named themes, e.g. { "midnight": { "seed": "#8b5cf6", "scheme": "dark" } }'),
-      includeCss: z.boolean().default(true),
+      includeCss: includeCssOption,
     },
     annotations: ro,
   }, async ({ includeCss, ...config }) => {
     try {
       const r = await generateTheme(config);
-      return json({ ...r, css: includeCss ? r.css : `(${r.css.length} chars omitted)` });
+      return json({ ...r, css: includeCss ? r.css : undefined, cssChars: r.css.length, write: `npx @prismora/cli theme import '${r.shareUrl}' -o prismora.theme.css` });
     } catch (e) { return fail(e); }
   });
 
   tool('import_theme_url', {
     title: 'Import generator link',
     description: `Turn a theme generator share link (${SITE}/generator#t=1.…) or bare code into its config and CSS.`,
-    inputSchema: { url: z.string() },
+    inputSchema: { url: z.string(), includeCss: includeCssOption },
     annotations: ro,
-  }, async ({ url }) => {
-    try { return json(await importThemeUrl(url)); } catch (e) { return fail(e); }
+  }, async ({ url, includeCss }) => {
+    try {
+      const r = await importThemeUrl(url);
+      return json({ ...r, css: includeCss ? r.css : undefined, cssChars: r.css.length, write: "npx @prismora/cli theme import '<share-url>' -o prismora.theme.css" });
+    } catch (e) { return fail(e); }
   });
 
   tool('validate_markup', {
@@ -120,10 +128,21 @@ Check get_component for supported attributes and values before using variant, to
   tool('scaffold_page', {
     title: 'Scaffold page',
     description: `Starter page built from Prismora components. Returns the page code and, for templates with working controls, \`files\`: a data module and a behaviour module the page imports. Patterns: ${PATTERN_IDS.join(', ')}.`,
-    inputSchema: { pattern: z.enum(PATTERN_IDS as [string, ...string[]]), framework },
+    inputSchema: {
+      pattern: z.enum(PATTERN_IDS as [string, ...string[]]), framework,
+      part: z.enum(['auto', 'page', 'files', 'all']).default('auto').describe('Large templates return the page and file paths first. Ask for files separately or choose all for a single large response.'),
+    },
     annotations: ro,
-  }, async ({ pattern, framework: fw }) => {
-    try { return json(scaffoldPage(pattern, fw)); } catch (e) { return fail(e); }
+  }, async ({ pattern, framework: fw, part }) => {
+    try {
+      const page = scaffoldPage(pattern, fw);
+      if (part === 'files') return json({ files: page.files });
+      if (part === 'all' || (part === 'auto' && JSON.stringify(page).length < 48_000)) return json(page);
+      return json({
+        ...page, files: page.files.map(({ path, shared }) => ({ path, shared })),
+        next: page.files.length ? { tool: 'scaffold_page', arguments: { pattern, framework: fw, part: 'files' } } : undefined,
+      });
+    } catch (e) { return fail(e); }
   });
 
   tool('scaffold_app_shell', {

@@ -99,7 +99,7 @@ export class PmScrollArea extends PmElement<PmScrollAreaEvents> {
       this.#mo = new MutationObserver(() => this.#measure());
       this.#mo.observe(this, { childList: true, subtree: true, characterData: true });
     }
-    if (this.hasUpdated) this.#observe();
+    if (this.hasUpdated) { this.#watch(); this.#observe(); }
   }
   override disconnectedCallback() {
     super.disconnectedCallback();

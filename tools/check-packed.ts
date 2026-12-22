@@ -91,11 +91,13 @@ if (failed.length) { console.error(failed.join('\\n')); process.exit(1); }
   const dir = join(OUT, '.check-types');
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'consumer.ts'), `${typed.map((name, i) => `import * as p${i} from '${name}';`).join('\n')}\nexport const all = [${typed.map((_, i) => `p${i}`).join(', ')}];\n`);
+  writeFileSync(join(dir, 'consumer.ts'), `import '@prismora/elements/css/components/button.css';
+import '@prismora/elements/css/src/base.css';
+${typed.map((name, i) => `import * as p${i} from '${name}';`).join('\n')}\nexport const all = [${typed.map((_, i) => `p${i}`).join(', ')}];\n`);
   writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify({
     compilerOptions: {
       target: 'ES2023', module: 'ESNext', moduleResolution: 'bundler', lib: ['ES2023', 'DOM', 'DOM.Iterable'], strict: true, noEmit: true,
-      skipLibCheck: false, types: [], jsx: 'preserve',
+      skipLibCheck: false, noUncheckedSideEffectImports: true, types: [], jsx: 'preserve',
     },
     files: ['consumer.ts'],
   }, null, 2));

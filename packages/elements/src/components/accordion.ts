@@ -25,7 +25,7 @@ export class PmAccordion extends PmElement {
     this.single = false;
     this.addEventListener('pm-toggle', (e) => {
       const src = e.target as PmAccordionItem;
-      if (!this.single || !src.open) return;
+      if (!this.single || !(src instanceof PmAccordionItem) || src.parentElement !== this || !src.open) return;
       for (const item of this.querySelectorAll<PmAccordionItem>(':scope > pm-accordion-item')) {
         if (item !== src) item.open = false;
       }

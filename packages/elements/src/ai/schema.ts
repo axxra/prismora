@@ -49,7 +49,9 @@ function kindSchema(kind: UiKind, about?: string): Json {
 }
 function fieldsSchema(fields: UiFields, extra: Json = {}, required: string[] = []): Json {
   const properties: Json = { ...extra };
-  for (const [name, field] of Object.entries(fields)) properties[name] = kindSchema(field.kind, field.about);
+  for (const [name, field] of Object.entries(fields)) properties[name] = {
+    ...kindSchema(field.kind, field.about), ...(field.bounds ? { minimum: field.bounds[0], maximum: field.bounds[1] } : {}),
+  };
   return { type: 'object', properties, required: [...required, ...Object.entries(fields).filter(([, f]) => f.required).map(([n]) => n)], additionalProperties: false };
 }
 

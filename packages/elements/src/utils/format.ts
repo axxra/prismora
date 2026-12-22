@@ -1,3 +1,4 @@
+import { localDate } from '../local-date';
 /**
  * Formatters on top of `Intl`: numbers, money, sizes, durations, dates and lists in the reader's language.
  * Each takes an optional locale (default: the page's `lang`, else the browser's). No dependencies, safe on a server.
@@ -43,7 +44,7 @@ export function formatDuration(seconds: number): string {
  * wherever the reader is.
  */
 export function formatDate(date: Date | string | number, style: 'short' | 'medium' | 'long' | 'full' = 'medium', locale?: string, time = false, options: Intl.DateTimeFormatOptions = {}): string {
-  const d = date instanceof Date ? date : new Date(date);
+  const d = localDate(date);
   if (Number.isNaN(d.getTime())) return '';
   return new Intl.DateTimeFormat(loc(locale), { ...options, dateStyle: style, ...(time ? { timeStyle: 'short' } : {}) }).format(d);
 }
@@ -52,7 +53,7 @@ export function formatDate(date: Date | string | number, style: 'short' | 'mediu
  * gives "". `<pm-relative-time>` writes its text with it.
  */
 export function formatRelative(date: Date | string | number, now: Date | number = Date.now(), locale?: string, numeric: 'auto' | 'always' = 'auto'): string {
-  const d = date instanceof Date ? date : new Date(date);
+  const d = localDate(date);
   if (Number.isNaN(d.getTime())) return '';
   const diff = (d.getTime() - (now instanceof Date ? now.getTime() : now)) / 1000;
   const steps: [Intl.RelativeTimeFormatUnit, number][] = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60], ['second', 1]];

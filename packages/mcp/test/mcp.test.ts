@@ -133,6 +133,25 @@ describe('stdio server', () => {
       expect(data.example).toContain('<template>');
       const bad = await client.callTool({ name: 'get_component', arguments: { name: 'nope' } });
       expect(bad.isError).toBe(true);
+      const readTool = async (name: string, args: Record<string, unknown>) => {
+        const result = await client.callTool({ name, arguments: args });
+        expect(result.isError).not.toBe(true);
+        return (result.content as { text: string }[])[0]!.text;
+      };
+      const compactTheme = await readTool('generate_theme', { seed: '#15803d' });
+      expect(compactTheme.length).toBeLessThan(48_000);
+      expect(JSON.parse(compactTheme).write).toContain('theme import');
+      expect(JSON.parse(compactTheme).css).toBeUndefined();
+      const url = JSON.parse(compactTheme).shareUrl;
+      expect((await readTool('import_theme_url', { url })).length).toBeLessThan(48_000);
+      expect(JSON.parse(await readTool('import_theme_url', { url, includeCss: true })).css).toContain('--pm-color-accent-mark');
+      expect((await readTool('ai_ui_kit', { tool: true })).length).toBeLessThan(48_000);
+      const inbox = await readTool('scaffold_page', { pattern: 'inbox', framework: 'html' });
+      expect(inbox.length).toBeLessThan(48_000);
+      const first = JSON.parse(inbox);
+      const next = await readTool(first.next.tool, first.next.arguments);
+      expect(next.length).toBeLessThan(48_000);
+      expect(JSON.parse(next).files).toEqual(scaffoldPage('inbox').files);
       const theme = await client.callTool({ name: 'generate_theme', arguments: { seed: 'oklch(0.6 0.2 30)', includeCss: false } });
       expect(JSON.parse((theme.content as { text: string }[])[0]!.text).audit.failures).toEqual([]);
       for (const flag of ['motion', 'density', 'radius']) {

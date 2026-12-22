@@ -120,7 +120,7 @@ import 'solid-js';
  */
 export const definePrismora = (): Promise<unknown> => import('@prismora/elements/define');
 export { toast, type ToastOptions } from '@prismora/elements/toast';
-export type { AppLayoutDetail, AppNav, CascaderOption, ChartPoint, ChartSeries, ChartType, CloseReason, ComboboxLoader, ComboboxOption, CommandGroupDisplay, CommandItemRenderer, CommandItemState, CommandLoader, Consent, ConsentCategory, CropStrings, DataTableColumn, DataTableLoader, DataTableQuery, DataTableResult, DataTableState, DataTableStrings, DocBlock, EventDetail, FormSubmitDetail, Hsva, IconDefinition, IconLoader, KanbanColumn, KanbanItem, KanbanMove, MentionCandidate, NavPresentation, NotificationItem, NotificationStrings, PmAccordionItemEvents, PmAiResponseEvents, PmAlertEvents, PmAppBarEvents, PmAppEvents, PmBannerEvents, PmBlockEditorEvents, PmBulkBarEvents, PmCalendarEvents, PmCarouselEvents, PmCascaderEvents, PmChartEvents, PmCheckboxEvents, PmCheckboxGroupEvents, PmCodeBlockEvents, PmCollapsibleEvents, PmColorPickerEvents, PmComboboxEvents, PmCommandEvents, PmCompareEvents, PmComposerEvents, PmContextMenuEvents, PmCookieConsentEvents, PmCopyButtonEvents, PmCountdownEvents, PmDataTableEvents, PmDatePickerEvents, PmDialogEvents, PmEditorEvents, PmFabEvents, PmFileUploadEvents, PmFilterBarEvents, PmFormControlEvents, PmFormEvents, PmImageEvents, PmInlineEditEvents, PmInputEvents, PmKanbanEvents, PmListItemEvents, PmMenuEvents, PmNavFilterEvents, PmNavItemEvents, PmNotificationCenterEvents, PmPaginationEvents, PmPhoneInputEvents, PmPinInputEvents, PmPopoverEvents, PmPullRefreshEvents, PmRadioGroupEvents, PmRangeSliderEvents, PmRatingEvents, PmSchedulerEvents, PmScrollAreaEvents, PmSegmentedEvents, PmSelectEvents, PmShareButtonEvents, PmSignatureEvents, PmSortableEvents, PmSplitterEvents, PmStepsEvents, PmTableEvents, PmTabsEvents, PmTagEvents, PmThemeSettingsEvents, PmThemeSwitchEvents, PmTimePickerEvents, PmTocEvents, PmToggleEvents, PmToggleGroupEvents, PmTooltipEvents, PmTourEvents, PmTransferEvents, PmTreeEvents, PmTreeItemEvents, PmTreeSelectEvents, PmTypewriterEvents, PmVirtualListEvents, PmWizardEvents, PmZoomEvents, PullRefreshDetail, Row, SchedulerEvent, SchedulerView, SelectOption, SortDirection, SortState, TableColumn, TabsAlign, ThemeSettingsController, ThemeSwitchController, TourStep, TransferOption, TreeItemData, TreeOption, UiActionDetail, WizardStrings } from '@prismora/elements';
+export type { AppLayoutDetail, AppNav, CascaderOption, ChartPoint, ChartSeries, ChartType, CloseReason, ComboboxLoader, ComboboxOption, CommandGroupDisplay, CommandItemRenderer, CommandItemState, CommandLoader, Consent, ConsentCategory, CropStrings, DataTableColumn, DataTableLoader, DataTableQuery, DataTableResult, DataTableState, DataTableStrings, DocBlock, EventDetail, FormSubmitDetail, Hsva, IconDefinition, IconLoader, KanbanColumn, KanbanItem, KanbanMove, MentionCandidate, NavPresentation, NotificationItem, NotificationStrings, PmAccordionItemEvents, PmAiResponseEvents, PmAlertEvents, PmAppBarEvents, PmAppEvents, PmBannerEvents, PmBlockEditorEvents, PmBulkBarEvents, PmCalendarEvents, PmCarouselEvents, PmCascaderEvents, PmChartEvents, PmCheckboxEvents, PmCheckboxGroupEvents, PmCodeBlockEvents, PmCollapsibleEvents, PmColorPickerEvents, PmComboboxEvents, PmCommandEvents, PmCompareEvents, PmComposerEvents, PmContextMenuEvents, PmCookieConsentEvents, PmCopyButtonEvents, PmCountdownEvents, PmDataTableEvents, PmDatePickerEvents, PmDialogEvents, PmEditorEvents, PmFabEvents, PmFileUploadEvents, PmFilterBarEvents, PmFormControlEvents, PmFormEvents, PmImageEvents, PmInlineEditEvents, PmInputEvents, PmKanbanEvents, PmListItemEvents, PmMenuEvents, PmNavFilterEvents, PmNavItemEvents, PmNotificationCenterEvents, PmPaginationEvents, PmPhoneInputEvents, PmPinInputEvents, PmPopoverEvents, PmPullRefreshEvents, PmRadioGroupEvents, PmRangeSliderEvents, PmRatingEvents, PmSchedulerEvents, PmScrollAreaEvents, PmSegmentedEvents, PmSelectEvents, PmShareButtonEvents, PmSignatureEvents, PmSortableEvents, PmSplitterEvents, PmStepsEvents, PmTableEvents, PmTabsEvents, PmTagEvents, PmThemeSettingsEvents, PmThemeSwitchEvents, PmTimePickerEvents, PmTocEvents, PmToggleEvents, PmToggleGroupEvents, PmTooltipEvents, PmTourEvents, PmTransferEvents, PmTreeEvents, PmTreeItemEvents, PmTreeSelectEvents, PmTypewriterEvents, PmVirtualListEvents, PmWizardEvents, PmZoomEvents, PullRefreshDetail, Row, SchedulerEvent, SchedulerView, SelectOption, SortDirection, SortState, TableColumn, TabsAlign, ThemeSettingsController, ThemeSwitchController, TourStep, TransferOption, TreeItemData, TreeOption, UiActionDetail, UiPolicy, WizardStrings } from '@prismora/elements';
 
 declare module 'solid-js' {
   namespace JSX {
@@ -199,6 +199,8 @@ declare module 'solid-js' {
         'prop:density'?: 'compact' | 'comfortable' | 'spacious';
         'prop:motion'?: 'none' | 'reduced' | 'full';
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:types'?: PmAiResponse['types'];
+        'prop:actions'?: PmAiResponse['actions'];
         'prop:allowUrl'?: PmAiResponse['allowUrl'];
         'onPm-action'?: (event: CustomEvent<EventDetail<PmAiResponse, 'pm-action'>>) => void;
         'on:pm-action'?: (event: CustomEvent<EventDetail<PmAiResponse, 'pm-action'>>) => void;
@@ -1802,6 +1804,7 @@ declare module 'solid-js' {
       };
       'pm-editor': HTMLAttributes<PmEditor> & {
         'label'?: string;
+        'name'?: string;
         'value'?: string;
         'placeholder'?: string;
         'hint'?: string;
@@ -1811,7 +1814,6 @@ declare module 'solid-js' {
         'readonly'?: boolean;
         'toolbar'?: string;
         'maxlength'?: number | string;
-        'name'?: string;
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -1819,6 +1821,7 @@ declare module 'solid-js' {
         'motion'?: 'none' | 'reduced' | 'full';
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'prop:label'?: string;
+        'prop:name'?: string;
         'prop:value'?: string;
         'prop:placeholder'?: string;
         'prop:hint'?: string;
@@ -1828,7 +1831,6 @@ declare module 'solid-js' {
         'prop:readonly'?: boolean;
         'prop:toolbar'?: string;
         'prop:maxlength'?: number;
-        'prop:name'?: string;
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -2308,6 +2310,7 @@ declare module 'solid-js' {
         'heading'?: string;
         'description'?: string;
         'href'?: string;
+        'target'?: '_blank' | '_self';
         'value'?: string;
         'interactive'?: boolean;
         'selected'?: boolean;
@@ -2324,6 +2327,7 @@ declare module 'solid-js' {
         'prop:heading'?: string;
         'prop:description'?: string;
         'prop:href'?: string;
+        'prop:target'?: '_blank' | '_self';
         'prop:value'?: string;
         'prop:interactive'?: boolean;
         'prop:selected'?: boolean;
@@ -2632,7 +2636,7 @@ declare module 'solid-js' {
         'prop:increaseLabel'?: string;
         'prop:min'?: number;
         'prop:max'?: number;
-        'prop:step'?: number;
+        'prop:step'?: number | 'any';
         'prop:placeholder'?: string;
         'prop:hideButtons'?: boolean;
         'prop:name'?: string;
@@ -4581,6 +4585,8 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:density'?: 'compact' | 'comfortable' | 'spacious';
         'prop:motion'?: 'none' | 'reduced' | 'full';
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
+        'prop:types'?: PmAiResponse['types'];
+        'prop:actions'?: PmAiResponse['actions'];
         'prop:allowUrl'?: PmAiResponse['allowUrl'];
         'onPm-action'?: (event: CustomEvent<EventDetail<PmAiResponse, 'pm-action'>>) => void;
         'on:pm-action'?: (event: CustomEvent<EventDetail<PmAiResponse, 'pm-action'>>) => void;
@@ -6184,6 +6190,7 @@ declare module '@solidjs/web/jsx-runtime' {
       };
       'pm-editor': HTMLAttributes<PmEditor> & {
         'label'?: string;
+        'name'?: string;
         'value'?: string;
         'placeholder'?: string;
         'hint'?: string;
@@ -6193,7 +6200,6 @@ declare module '@solidjs/web/jsx-runtime' {
         'readonly'?: boolean;
         'toolbar'?: string;
         'maxlength'?: number | string;
-        'name'?: string;
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -6201,6 +6207,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'motion'?: 'none' | 'reduced' | 'full';
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'prop:label'?: string;
+        'prop:name'?: string;
         'prop:value'?: string;
         'prop:placeholder'?: string;
         'prop:hint'?: string;
@@ -6210,7 +6217,6 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:readonly'?: boolean;
         'prop:toolbar'?: string;
         'prop:maxlength'?: number;
-        'prop:name'?: string;
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
         'prop:radius'?: 'none' | 'sharp' | 'rounded' | 'soft' | 'pill';
@@ -6690,6 +6696,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'heading'?: string;
         'description'?: string;
         'href'?: string;
+        'target'?: '_blank' | '_self';
         'value'?: string;
         'interactive'?: boolean;
         'selected'?: boolean;
@@ -6706,6 +6713,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:heading'?: string;
         'prop:description'?: string;
         'prop:href'?: string;
+        'prop:target'?: '_blank' | '_self';
         'prop:value'?: string;
         'prop:interactive'?: boolean;
         'prop:selected'?: boolean;
@@ -7014,7 +7022,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:increaseLabel'?: string;
         'prop:min'?: number;
         'prop:max'?: number;
-        'prop:step'?: number;
+        'prop:step'?: number | 'any';
         'prop:placeholder'?: string;
         'prop:hideButtons'?: boolean;
         'prop:name'?: string;

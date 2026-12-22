@@ -123,6 +123,9 @@ function resolveType(text = 'string', file = BASE, where = text): Resolved {
       else if (d.type !== 'string') kind = d.type;
     }
   }
+  // A numeric field can accept an HTML keyword too, such as step="any".
+  // Its literals describe the extra cases, not every allowed value.
+  if (kind === 'number' && values.size) return { type: kind, tsType: parts.join(' | ') };
   if (values.size) return { type: 'enum', values: [...values] };
   return { type: kind };
 }

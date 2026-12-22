@@ -27,10 +27,9 @@
     & :where(.pm-chart-guide) { stroke: var(--pm-color-border-strong); stroke-width: 1; stroke-dasharray: 3 3; }
     & :where(.pm-chart-line) { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
     & :where(.pm-chart-area) { opacity: 0.16; stroke: none; }
-    & :where(.pm-chart-dot) { stroke: var(--pm-sf-opaque); stroke-width: 2; }
+    & :where(.pm-chart-dot, .pm-chart-slice) { stroke: var(--pm-sf-opaque); stroke-width: 2; }
     & :where(.pm-chart-mark) { transition: opacity var(--pm-duration-fast); }
     & :where(.pm-chart-mark[data-dim]) { opacity: 0.45; }
-    & :where(.pm-chart-slice) { stroke: var(--pm-sf-opaque); stroke-width: 2; }
     /* Axis captions (combo, scatter) and the item the keyboard or pointer is on. */
     & :where(.pm-chart-caption, text[data-active]) { fill: var(--pm-color-fg); font-weight: var(--pm-font-weight-semibold); }
     & :where(.pm-chart-ring) { fill: none; }
@@ -68,7 +67,7 @@
   }
   /* A series' colour in the legend and tooltip: a square, or a short line for a line in a combo chart. */
   :where(.pm-chart-swatch) { flex: none; inline-size: 0.65rem; block-size: 0.65rem; background: var(--_c); forced-color-adjust: none; }
-  :where(.pm-chart-swatch[data-line]) { inline-size: 0.9rem; block-size: 3px; }
+  :where(.pm-chart-swatch[data-line]) { inline-size: 28px; block-size: 4px; display: flex; background: none; color: var(--_c); }
   /* A heat map's scale: lowest value, the five steps, highest value. */
   :where(.pm-chart-scale) { align-items: center; gap: var(--pm-space-1); & :where(.pm-chart-swatch) { inline-size: 1rem; block-size: 0.75rem; } & :where(span:first-child) { margin-inline-end: var(--pm-space-1); } & :where(span:last-child) { margin-inline-start: var(--pm-space-1); } }
   :where(.pm-chart-tip) {

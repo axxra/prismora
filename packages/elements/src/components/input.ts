@@ -85,8 +85,15 @@ export class PmInput extends PmFormControl<PmInputEvents> {
   }
 
   #ro?: ResizeObserver | undefined;
+  override connectedCallback() {
+    super.connectedCallback();
+    if (this.hasUpdated) this.#observe();
+  }
   protected override firstUpdated(changed: PropertyValues<this>): void {
     super.firstUpdated(changed);
+    this.#observe();
+  }
+  #observe() {
     if (typeof ResizeObserver === 'undefined') return;
     this.#ro = new ResizeObserver(() => this.#measure());
     this.#ro.observe(this.renderRoot.querySelector('.pm-input-group')!);

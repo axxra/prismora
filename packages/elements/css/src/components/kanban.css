@@ -20,7 +20,7 @@
     & :where(.pm-kanban-column[data-target]) { border-color: var(--pm-color-accent-border-strong); background: var(--pm-color-accent-soft); }
     & :where(.pm-kanban-head) { display: flex; align-items: center; gap: var(--pm-space-2); padding-inline: var(--pm-space-2) var(--pm-space-1); }
     & :where(.pm-kanban-dot) { flex: none; inline-size: 0.5rem; block-size: 0.5rem; background: var(--pm-tone-solid); }
-    & :where(.pm-kanban-heading) { margin: 0; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--pm-font-weight-semibold); }
+    & :where(.pm-kanban-heading) { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--pm-font-weight-semibold); }
     & :where(.pm-kanban-count) {
       margin-inline-end: auto; padding: 0 var(--pm-space-1-5);
  background: var(--pm-sf-neutral); outline: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-sf-border) var(--pm-sf-soft-line), transparent); outline-offset: calc(-1 * var(--pm-border-width, 1px));
@@ -45,8 +45,9 @@
     display: grid; gap: var(--pm-space-2); padding: var(--pm-space-3);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
     background: var(--pm-sf-image), var(--pm-sf-bg); color: var(--pm-color-fg);
- list-style: none;
- user-select: none; -webkit-user-select: none; touch-action: manipulation;
+    /* Cards are grids. The list owns marker removal and the base gives every focusable item touch-action. */
+    -webkit-user-select: none;
+    user-select: none;
     @media (hover: hover) { &:hover { border-color: var(--pm-color-border-strong); } }
     &:where([data-tone]) { box-shadow: inset var(--pm-border-width-strong) 0 0 var(--pm-tone-solid), var(--pm-sf-raise); }
     &:where([data-tone]:dir(rtl)) { box-shadow: inset calc(0px - var(--pm-border-width-strong)) 0 0 var(--pm-tone-solid), var(--pm-sf-raise); }

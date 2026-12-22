@@ -6,8 +6,9 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Browser, type Page } from 'playwright-core';
+import { buildThemeCss } from '../packages/elements/src/theme/build';
 import type { PmDataTable } from '@prismora/elements/data-table';
-import { arrived, clipboardText, copyText, eventually, launch, serve, until, updated } from './serve';
+import { BROWSER, arrived, clipboardText, copyText, eventually, launch, serve, until, updated } from './serve';
 
 declare const axe: typeof import('axe-core');
 
@@ -40,6 +41,307 @@ beforeAll(async () => {
   // Launching the browser and defining every element on one page: a busy CI machine took over the 20 s a test gets.
 }, 60_000);
 afterAll(async () => { await browser?.close(); server?.stop(true); });
+
+
+test('international input preserves submitted digits and recognizes a country typed key by key', async () => {
+  const actual = await page.evaluate(async () => {
+    const form = document.createElement('form');
+    const phone = Object.assign(document.createElement('pm-phone-input'), { name: 'number', label: 'Phone', country: 'US' });
+    form.append(phone);
+    document.body.append(form);
+    try {
+      const result: [string | undefined, FormDataEntryValue | null][] = [];
+      for (const value of ['+2250708123456', '+2290197123456', '+22607123456', '+242061234567', '+3906123456']) {
+        phone.value = value;
+        await phone.updateComplete;
+        result.push([phone.country, new FormData(form).get('number')]);
+      }
+      const field = phone.shadowRoot!.querySelector<HTMLInputElement>('input[type="tel"]')!;
+      for (const [country, raw] of [['US', '+4917012345678'], ['US', '14155550123'], ['RU', '89123456789'], ['HU', '06201234567']] as const) {
+        phone.country = country;
+        phone.value = '';
+        await phone.updateComplete;
+        for (const ch of raw) {
+          field.value += ch;
+          field.dispatchEvent(new Event('input', { bubbles: true }));
+          await phone.updateComplete;
+        }
+        result.push([phone.country, new FormData(form).get('number')]);
+      }
+      return result;
+    } finally { form.remove(); }
+  });
+  expect(actual).toEqual([
+    ['CI', '+2250708123456'], ['BJ', '+2290197123456'], ['BF', '+22607123456'], ['CG', '+242061234567'], ['IT', '+3906123456'],
+    ['DE', '+4917012345678'], ['US', '+14155550123'], ['RU', '+79123456789'], ['HU', '+36201234567'],
+  ]);
+});
+
+test('changing option lists reconciles each form value including in-place and loaded options', async () => {
+  const result = await page.evaluate(async () => {
+    const form = document.createElement('form');
+    form.innerHTML = `<pm-radio-group label="Radio" name="radio" value="old"><pm-radio value="old">Old</pm-radio><pm-radio value="new">New</pm-radio></pm-radio-group>
+      <pm-segmented label="Segment" name="segment" value="old"><pm-segment value="old">Old</pm-segment><pm-segment value="new">New</pm-segment></pm-segmented>
+      <pm-toggle-group label="Toggle" multiple name="toggle" value="old,new"><pm-toggle value="old">Old</pm-toggle><pm-toggle value="new">New</pm-toggle></pm-toggle-group>
+      <pm-select label="Plan" name="plan" value="old"><option value="old">Old</option><option value="next">Next</option></pm-select>
+      <pm-transfer label="Move" name="move" value="old,new" options='[{"label":"Old","value":"old"},{"label":"New","value":"new"}]'></pm-transfer>`;
+    const loaded = Object.assign(document.createElement('pm-select'), {
+      name: 'loaded', label: 'Group', value: 'old', loader: async () => [{ value: 'off', label: 'Off', disabled: true }, { value: 'new', label: 'New' }],
+    });
+    const done = new Promise<void>(resolve => loaded.addEventListener('pm-load', () => resolve(), { once: true }));
+    form.append(loaded);
+    document.body.append(form);
+    try {
+      await done;
+      await loaded.updateComplete;
+      const before = new FormData(form);
+      for (const tag of ['pm-radio', 'pm-segment', 'pm-toggle']) form.querySelector(tag)!.remove();
+      form.querySelector('option')!.value = 'new';
+      form.querySelector('pm-transfer')!.options = [{ label: 'New', value: 'new' }];
+      await new Promise<void>(r => requestAnimationFrame(() => r()));
+      const after = new FormData(form);
+      return { before: before.get('plan'), after: [...after.values()], values: ['segment', 'toggle', 'plan', 'move', 'loaded'].map(name => after.getAll(name)) };
+    } finally { form.remove(); }
+  });
+  expect(result.before).toBe('old');
+  expect(result.after).not.toContain('old');
+  expect(result.values).toEqual([['new'], ['new'], ['new'], ['new'], ['new']]);
+});
+
+test('disabled and read-only controls, composition and restored state respect native form semantics', async () => {
+  const result = await page.evaluate(async () => {
+    const form = document.createElement('form');
+    form.innerHTML = `<pm-input name="query" label="Search"></pm-input><pm-button type="submit" loading>Run</pm-button>
+      <pm-pin-input value="123456" length="6" readonly label="PIN"></pm-pin-input>
+      <pm-number-input name="amount" label="Amount" step="any"></pm-number-input>
+      <pm-slider name="volume" label="Volume" value="120" max="50"></pm-slider>
+      <pm-file-upload label="Documents" disabled></pm-file-upload>`;
+    const box = Object.assign(document.createElement('pm-checkbox'), { name: 'checked', value: 'custom', error: 'Required' });
+    form.append(box);
+    let submits = 0;
+    form.addEventListener('submit', e => { e.preventDefault(); submits++; });
+    form.noValidate = true;
+    document.body.append(form);
+    try {
+      const upload = form.querySelector('pm-file-upload')!;
+      upload.addFiles([new File(['text'], 'example.txt')]);
+      await upload.updateComplete;
+      await box.updateComplete;
+      const query = form.querySelector('pm-input')!.shadowRoot!.querySelector('input')!;
+      query.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true, cancelable: true }));
+      const button = form.querySelector('pm-button')!;
+      button.loading = false;
+      await button.updateComplete;
+      query.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true, cancelable: true, isComposing: true }));
+      const blocked = submits;
+      query.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true, cancelable: true }));
+      const pin = form.querySelector('pm-pin-input')!;
+      pin.shadowRoot!.querySelector('input')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
+      box.formStateRestoreCallback('custom');
+      await box.updateComplete;
+      const remove = upload.shadowRoot!.querySelector<HTMLButtonElement>('.pm-tag-remove')!;
+      remove.click();
+      const disabled = remove.disabled && upload.files.length === 1;
+      upload.disabled = false;
+      await upload.updateComplete;
+      const data = new FormData(form);
+      return {
+        blocked, submits, disabled, pin: pin.value, checked: data.get('checked'), file: data.has('files'), volume: data.get('volume'),
+        message: box.shadowRoot!.querySelector('[part="error"]')!.textContent?.trim(),
+        step: form.querySelector('pm-number-input')!.shadowRoot!.querySelector('input')!.step,
+      };
+    } finally { form.remove(); }
+  });
+  expect(result).toEqual({ blocked: 0, submits: 1, disabled: true, pin: '123456', checked: 'custom', file: false, volume: '50', message: 'Required', step: 'any' });
+});
+
+test('editor round trips keep one paragraph, safe relative links, selection nodes and form entries', async () => {
+  for (const tag of ['pm-editor', 'pm-block-editor'] as const) {
+    const actual = await page.evaluate(async name => {
+      const form = document.createElement('form');
+      const editor = document.createElement(name);
+      editor.setAttribute('name', 'article');
+      editor.setAttribute('disabled', '');
+      editor.setAttribute('value', 'Hello <strong>world</strong> and <a href="../docs">guide</a>.');
+      form.append(editor);
+      document.body.append(form);
+      try {
+        await new Promise<void>(r => requestAnimationFrame(() => r()));
+        editor.disabled = false;
+        await new Promise<void>(r => requestAnimationFrame(() => r()));
+        const before = editor.querySelector('a[href="../docs"]');
+        const value = editor.value;
+        editor.value = value;
+        return { keep: !!before && before === editor.querySelector('a[href="../docs"]'), value, field: new FormData(form).get('article') };
+      } finally { form.remove(); }
+    }, tag);
+    expect(actual.keep, tag).toBe(true);
+    expect(actual.field, tag).toBe(actual.value);
+    expect(actual.value, tag).toContain('Hello <strong>world</strong> and <a href="../docs">guide</a>.');
+    if (tag === 'pm-block-editor') expect(actual.value.match(/<p>/g)).toHaveLength(1);
+  }
+});
+
+test('nested dialogs isolate backdrop presses and an action toast stays interactive over the modal', async () => {
+  await page.evaluate(async () => {
+    const panel = document.createElement('pm-drawer');
+    panel.id = 'nested-check';
+    panel.heading = 'Edit';
+    panel.innerHTML = '<pm-dialog heading="Confirm" dismiss="none"><button id="nested-check-action">Delete</button></pm-dialog>';
+    document.body.append(panel);
+    panel.open = true;
+    await panel.updateComplete;
+    const dialog = panel.querySelector('pm-dialog')!;
+    dialog.open = true;
+    await dialog.updateComplete;
+    document.getElementById('nested-check-action')!.onclick = () => {
+      const api = (window as unknown as { Prismora: typeof import('@prismora/elements') }).Prismora;
+      api.toast({ title: 'Deleted', action: { label: 'Undo', onClick: () => { panel.dataset['undone'] = 'yes'; } } });
+    };
+  });
+  try {
+    await page.locator('#nested-check-action').click();
+    await page.locator('#nested-check .pm-toast-action').click();
+    expect(await page.locator('#nested-check').getAttribute('data-undone')).toBe('yes');
+    expect(await page.locator('#nested-check dialog:modal').count()).toBe(2);
+  } finally { await page.locator('#nested-check').evaluate(el => el.remove()); }
+});
+
+test('the first tap after touch panning zooms and an app can own refresh completion', async () => {
+  const actual = await page.evaluate(async () => {
+    const el = document.createElement('pm-zoom');
+    el.innerHTML = '<div style="width: 250px; height: 160px"></div>';
+    const pull = document.createElement('pm-pull-refresh');
+    pull.addEventListener('pm-refresh', () => { pull.refreshing = true; });
+    document.body.append(el, pull);
+    try {
+      await Promise.all([el.updateComplete, pull.updateComplete]);
+      el.zoomIn();
+      await el.updateComplete;
+      const start = el.scale;
+      const view = el.shadowRoot!.querySelector('.pm-zoom')!;
+      for (const [type, x] of [['pointerdown', 60], ['pointermove', 90], ['pointerup', 90]] as const) {
+        view.dispatchEvent(new PointerEvent(type, { pointerId: 2, pointerType: 'touch', clientX: x, clientY: 25, bubbles: true }));
+      }
+      pull.refresh();
+      await new Promise(resolve => setTimeout(resolve, 720));
+      view.querySelector<HTMLButtonElement>('[aria-label="Zoom in"]')!.click();
+      return { zoomed: el.scale > start, spinning: pull.refreshing };
+    } finally { el.remove(); pull.remove(); }
+  });
+  expect(actual).toEqual({ zoomed: true, spinning: true });
+});
+
+
+test('remote page and keyboard board gestures preserve changes made while work is pending', async () => {
+  const actual = await page.evaluate(async () => {
+    const table = document.createElement('pm-data-table');
+    table.columns = [{ key: 'id', label: 'Record' }];
+    table.pageSize = 10;
+    table.page = 3;
+    const pages: number[] = [];
+    table.loader = async ({ page }) => { pages.push(page); return { rows: [{ id: '21' }], total: 95 }; };
+    const done = new Promise<void>(resolve => table.addEventListener('pm-load', () => resolve(), { once: true }));
+    const board = document.createElement('pm-kanban');
+    board.columns = [{ id: 'todo', title: 'Queued' }, { id: 'done', title: 'Finished' }];
+    board.items = [{ id: 'one', column: 'todo', title: 'Original' }];
+    document.body.append(table, board);
+    try {
+      await Promise.all([done, board.updateComplete]);
+      const key = async (key: string) => {
+        board.shadowRoot!.querySelector('[data-id="one"]')!.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key }));
+        await board.updateComplete;
+      };
+      for (const action of ['Escape', ' ']) {
+        await key(' ');
+        await key('ArrowRight');
+        board.items = [{ id: 'one', column: 'todo', title: 'Edited' }, { id: 'two', column: 'todo', title: 'New' }];
+        await board.updateComplete;
+        await key(action);
+        if (action === 'Escape' && board.items.length !== 2) throw new Error('cancel lost a card');
+      }
+      return { pages, cards: board.items.map(item => item.title + '/' + item.column).sort() };
+    } finally { board.remove(); table.remove(); }
+  });
+  expect(actual.pages[0]).toBe(3);
+  expect(actual.cards).toEqual(['Edited/done', 'New/todo']);
+});
+
+test('selection and keyboard stops recover when tabs, breadcrumb and toolbar children change', async () => {
+  const actual = await page.evaluate(async () => {
+    const host = document.createElement('section');
+    host.innerHTML = `<pm-toolbar label="Edit"><button>One</button><button>Two</button></pm-toolbar>
+      <pm-tabs label="Views"><pm-tab>One</pm-tab><pm-tab>Two</pm-tab><pm-tab-panel>A</pm-tab-panel><pm-tab-panel>B</pm-tab-panel></pm-tabs>
+      <pm-breadcrumb><pm-breadcrumb-item href="/">Home</pm-breadcrumb-item><pm-breadcrumb-item href="/items">Items</pm-breadcrumb-item></pm-breadcrumb>
+      <pm-rating label="Average" value="4.1"></pm-rating>
+      <pm-code-block>if enabled:\n\twork()<button slot="actions">Run</button></pm-code-block>`;
+    document.body.append(host);
+    const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    try {
+      await frame();
+      const [a, b] = host.querySelectorAll<HTMLButtonElement>('pm-toolbar button');
+      a!.focus();
+      a!.disabled = true;
+      const tabs = host.querySelector('pm-tabs')!;
+      tabs.tabs[0]!.focus();
+      tabs.tabs[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      await frame();
+      const reached = tabs.tabs.map(tab => tab.tabIndex);
+      tabs.tabs[1]!.remove();
+      tabs.panels[1]!.remove();
+      host.querySelector('pm-breadcrumb')!.append(Object.assign(document.createElement('pm-breadcrumb-item'), { textContent: 'Details' }));
+      await frame();
+      const crumbs = [...host.querySelectorAll('pm-breadcrumb-item')];
+      const stars = host.querySelector('pm-rating')!.shadowRoot!;
+      return {
+        toolbar: b!.tabIndex, reached, restored: tabs.selected, selected: tabs.tabs[0]!.getAttribute('aria-selected'),
+        crumbs: crumbs.map(item => !!item.shadowRoot!.querySelector('[aria-current="page"]')),
+        stars: stars.querySelectorAll('[data-on]').length, focusable: stars.querySelectorAll('[aria-checked="true"][tabindex="0"]').length,
+        code: host.querySelector('pm-code-block')!.value,
+      };
+    } finally { host.remove(); }
+  });
+  expect(actual).toEqual({ toolbar: 0, reached: [-1, 0], restored: 0, selected: 'true', crumbs: [false, false, true], stars: 4, focusable: 1, code: 'if enabled:\n\twork()' });
+});
+
+test('untrusted notification links, colour values and streamed UI obey their input policies', async () => {
+  const actual = await page.evaluate(async () => {
+    const notices = document.createElement('pm-notification-center');
+    notices.notifications = [{ id: 'x', title: 'Message', href: 'java\nscript:void(0)' }, { id: 'ok', title: 'Guide', href: '../guide' }];
+    const picker = document.createElement('pm-color-picker');
+    picker.inline = true;
+    picker.alpha = true;
+    picker.dir = 'rtl';
+    picker.swatches = ['#123', 'red;position:fixed;inset:0'];
+    const slider = document.createElement('pm-slider');
+    slider.dir = 'rtl';
+    const answer = document.createElement('pm-ai-response');
+    answer.types = ['list'];
+    answer.actions = [];
+    answer.ui = { type: 'list', label: 'Resources', items: [{ heading: 'Docs', href: 'https://example.org/doc' }] };
+    answer.value = '```ui\n{"type":"rating","value":4}\n```';
+    document.body.append(notices, picker, slider, answer);
+    try {
+      await Promise.all([notices.updateComplete, picker.updateComplete, slider.updateComplete, answer.updateComplete]);
+      const external = answer.querySelector('pm-list-item')!;
+      await external.updateComplete;
+      const link = external.shadowRoot!.querySelector('a')!;
+      const target = link.target;
+      const rel = link.rel;
+      const hidden = !answer.querySelector('pm-rating');
+      answer.types = [];
+      await answer.updateComplete;
+      const direction = (el: Element) => getComputedStyle(el).getPropertyValue('--_fill-direction').trim();
+      return {
+        links: [...notices.shadowRoot!.querySelectorAll('a[href]')].map(link => link.getAttribute('href')),
+        unsafe: [...picker.shadowRoot!.querySelectorAll('[style]')].some(item => item.getAttribute('style')?.includes('position:fixed')),
+        target, rel, hidden, cleared: !answer.querySelector('pm-list-item'),
+        tracks: [...picker.shadowRoot!.querySelectorAll('input[type="range"]'), slider.shadowRoot!.querySelector('input')!].map(direction),
+      };
+    } finally { answer.remove(); picker.remove(); slider.remove(); notices.remove(); }
+  });
+  expect(actual).toEqual({ links: ['../guide'], unsafe: false, target: '_blank', rel: 'noopener noreferrer', hidden: true, cleared: true, tracks: ['to left', 'to left', 'to left'] });
+});
 
 test('modal surfaces defer queued opens while detached and reopen once when attached', async () => {
   for (const tag of ['pm-dialog', 'pm-drawer', 'pm-command'] as const) {
@@ -4611,4 +4913,90 @@ describe('components', () => {
   test('no console or page errors', () => {
     expect(errors).toEqual([]);
   });
+});
+
+test('scroll fade lengths and command search fields register cleanly in Chrome', async () => {
+  if (BROWSER !== 'chromium') return;
+  const probe = await browser.newPage();
+  const session = await probe.context().newCDPSession(probe);
+  const issues: string[] = [];
+  session.on('Audits.issueAdded', ({ issue }) => {
+    const details = JSON.stringify(issue.details);
+    if (/propertyRuleIssueDetails|FormEmptyIdAndNameAttributesForInputError/.test(details)) issues.push(details);
+  });
+  try {
+    await session.send('Audits.enable');
+    await probe.route('**/check-controls', (r) => r.fulfill({ contentType: 'text/html', body: `<!doctype html><html lang="en">
+      <link rel="stylesheet" href="/packages/elements/css/dist/components/scroll-area.css">
+      <script type="module" src="/packages/elements/dist/prismora.standalone.js"></script>
+      <pm-command shortcut=""></pm-command>
+      <pm-scroll-area orientation="horizontal"><div style="width:1800px">Content</div></pm-scroll-area>
+      <div class="pm-scroll-area" data-fade style="height:100px"><div style="height:900px"></div></div></html>` }));
+    await probe.goto(`http://localhost:${server.port}/check-controls`);
+    const field = probe.locator('pm-command input');
+    await field.waitFor({ state: 'attached' });
+    expect(await field.getAttribute('name')).toBe('search');
+    expect(await field.getAttribute('aria-label')).toBeTruthy();
+    for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+      await probe.emulateMedia({ reducedMotion });
+      for (const dir of ['ltr', 'rtl']) for (const size of [16, 32]) {
+        const result = await probe.evaluate(async ({ dir, size }) => {
+          const pane = document.querySelector<HTMLElement>('body > .pm-scroll-area');
+          if (!pane) throw new Error('Missing fade container');
+          document.documentElement.dir = dir;
+          document.documentElement.style.fontSize = `${size}px`;
+          const stops = [];
+          const frame = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
+          for (const top of [0, 400, 800]) {
+            pane.scrollTop = top;
+            await frame();
+            await frame();
+            const style = getComputedStyle(pane);
+            stops.push(['--_top', '--_bottom'].map((key) => Number.parseFloat(style.getPropertyValue(key))));
+          }
+          return stops;
+        }, { dir, size });
+        expect(result).toEqual([[0, 1.5 * size], [1.5 * size, 1.5 * size], [1.5 * size, 0]]);
+      }
+    }
+    expect(issues).toEqual([]);
+  } finally {
+    await probe.close();
+  }
+});
+
+test('minimal base and a generated theme give controls the same tokens and geometry as foundation-core', async () => {
+  const probe = await browser.newPage();
+  try {
+    const theme = buildThemeCss({ seed: '#00685f' });
+    await probe.route('**/custom-theme/*', (route) => {
+      const file = new URL(route.request().url()).pathname.split('/').pop();
+      return route.fulfill({ contentType: 'text/html', body: `<!doctype html><html lang="en">
+        <link rel="stylesheet" href="/packages/elements/css/dist/${file}.css">
+        <style>${theme}</style>
+        <script type="module" src="/packages/elements/dist/prismora.standalone.js"></script>
+        <pm-button>Continue</pm-button><span class="pm-visually-hidden">Instructions</span>
+        <section class="pm-stack"></section></html>` });
+    });
+    async function sample(file: string) {
+      await probe.goto(`http://localhost:${server.port}/custom-theme/${file}`);
+      const button = probe.locator('pm-button button');
+      await button.waitFor();
+      const result = await button.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return [style.getPropertyValue('--pm-color-accent-solid').trim(), style.backgroundColor, style.color,
+          style.borderRadius, style.fontSize, style.height, style.width];
+      });
+      expect(result[0]).toBeTruthy();
+      expect(await probe.locator('span').evaluate((el) => el.getBoundingClientRect().width)).toBe(1);
+      expect(await probe.locator('section').evaluate((el) => getComputedStyle(el).display)).toBe(file === 'base' ? 'block' : 'flex');
+      return result;
+    }
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await probe.emulateMedia({ colorScheme });
+      expect(await sample('base')).toEqual(await sample('foundation-core'));
+    }
+  } finally {
+    await probe.close();
+  }
 });

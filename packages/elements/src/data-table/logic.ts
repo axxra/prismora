@@ -3,6 +3,7 @@
  * Pure functions, so they are unit-tested without a browser and reusable server-side (e.g. the same CSV on export).
  */
 import { csvField } from '../csv-field';
+import { localDigits } from '../local-date';
 import { compare, type Row } from '../table-core';
 import type { DataTableColumn, DataTableItem, DataTableQuery } from './types';
 
@@ -11,14 +12,15 @@ import type { DataTableColumn, DataTableItem, DataTableQuery } from './types';
  * Anything else falls back to a case-insensitive text match.
  */
 export function matchNumber(v: unknown, q: string): boolean {
-  const n = typeof v === 'number' ? v : Number(v);
+  if (v == null || (typeof v === 'string' && !v.trim())) return false;
+  const n = Number(v);
   const s = q.replace(/\s+/g, '');
   if (s.includes('..')) {
     const [a, b] = s.split('..');
     return Number.isFinite(n) && (!a || n >= Number(a)) && (!b || n <= Number(b));
   }
   const m = s.match(/^(>=|<=|!=|>|<|=)?(-?\d*\.?\d+)$/);
-  if (!m) return String(v ?? '').toLowerCase().includes(q.toLowerCase());
+  if (!m) return String(v).toLowerCase().includes(q.toLowerCase());
   if (!Number.isFinite(n)) return false;
   const x = Number(m[2]);
   switch (m[1]) {
@@ -31,19 +33,35 @@ export function matchNumber(v: unknown, q: string): boolean {
   }
 }
 
+/** Normalize a query once per filter, independent of how many rows it matches. */
+export function numberQuery(q: string, locale?: string, percent = false) {
+  const fmt = new Intl.NumberFormat(locale, { style: percent ? 'percent' : 'decimal', minimumFractionDigits: 1 });
+  const symbols = fmt.formatToParts(-12345.6);
+  let text = localDigits(q, fmt.resolvedOptions().locale);
+  for (const { type, value } of symbols) {
+    if (type === 'group') text = text.split('..').map(side => side.replaceAll(value, '')).join('..');
+    if (type === 'decimal') text = text.replaceAll(value, '.');
+    if (type === 'minusSign') text = text.replaceAll(value, '-');
+    if (type === 'percentSign') text = text.replaceAll(value, '%');
+  }
+  return percent ? text.replace(/(-?(?:\d*\.)?\d+)\s*%/g, (_, n) => String(Number(n) / 100)) : text;
+}
+
 /** Rows interleaved with group headers for `groupBy` (rows must already be sorted by it). Collapsed groups hide their rows. */
 export function groupItems<R extends Row>(rows: R[], groupBy: string | undefined, collapsed: ReadonlySet<string> = new Set()): DataTableItem<R>[] {
   if (!groupBy) return rows.map((row) => ({ type: 'row', row }));
-  const groups: Extract<DataTableItem<R>, { type: 'group' }>[] = [];
-  for (const row of rows) {
-    const v = String(row[groupBy] ?? '');
-    const last = groups[groups.length - 1];
-    if (last && last.value === v) { last.rows.push(row); last.count++; } else groups.push({ type: 'group', value: v, first: row, count: 1, rows: [row] });
-  }
   const out: DataTableItem<R>[] = [];
-  for (const grp of groups) {
-    out.push(grp);
-    if (!collapsed.has(grp.value)) for (const row of grp.rows) out.push({ type: 'row', row });
+  let group: Extract<DataTableItem<R>, { type: 'group' }> | undefined;
+  let open = false;
+  for (const row of rows) {
+    const value = String(row[groupBy] ?? '');
+    if (group?.value !== value) {
+      group = { type: 'group', value, first: row, count: 0, rows: [] };
+      out.push(group);
+      open = !collapsed.has(value);
+    }
+    group.count = group.rows.push(row);
+    if (open) out.push({ type: 'row', row });
   }
   return out;
 }
@@ -118,12 +136,13 @@ export function toCsv<R extends Row>(cols: DataTableColumn<R>[], rows: R[]): str
  * Use any of them as `{placeholders}` in the `src` template; the rest are appended as query parameters.
  */
 export function queryParams(q: DataTableQuery): Record<string, string | number | undefined> {
+  const first = q.sorts[0];
   const out: Record<string, string | number | undefined> = {
     q: q.filter.trim() || undefined,
     page: q.page,
     pageSize: q.pageSize || undefined,
-    sort: q.sorts[0]?.key,
-    order: q.sorts[0]?.direction,
+    sort: first?.key,
+    order: first?.direction,
     sorts: q.sorts.length > 1 ? q.sorts.map((s) => `${s.key}:${s.direction}`).join(',') : undefined,
   };
   for (const [k, v] of Object.entries(q.filters)) if (v?.trim()) out[`filter[${k}]`] = v.trim();

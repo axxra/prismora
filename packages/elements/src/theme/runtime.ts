@@ -52,6 +52,7 @@ export interface ThemeState {
 
 /** Preference → root attribute. */
 const PREFS = { font: 'data-font', surface: 'data-surface', radius: 'data-radius', density: 'data-density', motion: 'data-motion', textSize: 'data-text-size', transition: 'data-theme-transition' } as const;
+const ATTRS = { mode: 'data-mode', theme: 'data-theme', ...PREFS } as const;
 const TOKEN = /^[a-z0-9-]{1,32}$/;
 type Pref = keyof typeof PREFS;
 /** One value for every preference of PREFS, so reading and resetting cannot leave one out. */
@@ -78,7 +79,7 @@ const authored = (root: HTMLElement): Authored => {
  * Inline this in <head> before any stylesheet to apply the saved mode/theme before first paint
  * (prevents a flash of the wrong theme). Framework-agnostic string; safe for SSR templates.
  */
-export const noFlashScript = `(()=>{try{var s=JSON.parse(localStorage.getItem('${THEME_STORAGE_KEY}')||'{}'),d=document.documentElement,ok=function(v){return typeof v==='string'&&/^[a-z0-9-]{1,32}$/.test(v)},p=${scriptJson(PREFS)};if(s.mode==='light'||s.mode==='dark')d.dataset.mode=s.mode;if(ok(s.theme))d.dataset.theme=s.theme;var a=d.${AUTHORED}||(d.${AUTHORED}={tune:{}}),w=a.prefs||(a.prefs={});for(var k in p)if(ok(s[k])){if(!(p[k] in w))w[p[k]]=d.getAttribute(p[k]);d.setAttribute(p[k],s[k])}if(s.mobile==='native'||s.mobile==='web'){if(!('mobile' in a))a.mobile=d.getAttribute('mobile');d.setAttribute('mobile',s.mobile==='web'?'false':'')}var t=s.tune;if(t&&typeof t==='object')for(var n in t)if(/^--pm-[a-z-]{1,40}$/.test(n)&&typeof t[n]==='string'&&/^-?\\d{1,4}(\\.\\d{1,4})?(deg|px|%|rem|em)?$/.test(t[n])){if(!(n in a.tune))a.tune[n]=d.style.getPropertyValue(n);d.style.setProperty(n,t[n])}}catch(e){}})();`;
+export const noFlashScript = `(()=>{try{var s=JSON.parse(localStorage.getItem('${THEME_STORAGE_KEY}')||'{}'),d=document.documentElement,ok=function(v){return typeof v==='string'&&/^[a-z0-9-]{1,32}$/.test(v)},p=${scriptJson(ATTRS)};var a=d.${AUTHORED}||(d.${AUTHORED}={tune:{}}),w=a.prefs||(a.prefs={});for(var k in p)if(k==='mode'?s.mode==='light'||s.mode==='dark':ok(s[k])){if(!(p[k] in w))w[p[k]]=d.getAttribute(p[k]);d.setAttribute(p[k],s[k])}if(s.mobile==='native'||s.mobile==='web'){if(!('mobile' in a))a.mobile=d.getAttribute('mobile');d.setAttribute('mobile',s.mobile==='web'?'false':'')}var t=s.tune;if(t&&typeof t==='object')for(var n in t)if(/^--pm-[a-z-]{1,40}$/.test(n)&&typeof t[n]==='string'&&/^-?\\d{1,4}(\\.\\d{1,4})?(deg|px|%|rem|em)?$/.test(t[n])){if(!(n in a.tune))a.tune[n]=d.style.getPropertyValue(n);d.style.setProperty(n,t[n])}}catch(e){}})();`;
 
 /**
  * A theme's CSS for a shadow tree. `:root` is the document's element and matches nothing in a shadow tree: what the
@@ -209,7 +210,7 @@ export class ThemeController {
     // The same for the preferences (`data-motion`, `data-radius`, …): one the page was written with stays until the
     // visitor picks one, and comes back when they let it go.
     const own = (this.#authored.prefs ??= {});
-    for (const attr of Object.values(PREFS)) if (!(attr in own)) own[attr] = root.getAttribute(attr);
+    for (const attr of Object.values(ATTRS)) if (!(attr in own)) own[attr] = root.getAttribute(attr);
     this.#apply();
     addEventListener('storage', this.#onStorage);
     controllers().add(this.#follow);
@@ -269,6 +270,8 @@ export class ThemeController {
   /** Resolved scheme currently shown. */
   get resolvedMode(): 'light' | 'dark' {
     if (this.#state.mode !== 'system') return this.#state.mode;
+    const mode = this.#authored.prefs?.['data-mode'];
+    if (mode === 'light' || mode === 'dark') return mode;
     return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
 
@@ -358,17 +361,14 @@ export class ThemeController {
   }
 
   #apply() {
-    const { mode, theme } = this.#state;
     // Attribute observers also run for a write of the same value. A slider should touch only its token.
     const write = (name: string, value: string | null) => {
       if (this.#root.getAttribute(name) === value) return;
       if (value === null) this.#root.removeAttribute(name); else this.#root.setAttribute(name, value);
     };
-    write('data-mode', mode === 'system' ? null : mode);
-    write('data-theme', theme || null);
-    for (const [k, attr] of Object.entries(PREFS)) {
-      const v = this.#state[k as Pref] || this.#authored.prefs?.[attr];
-      write(attr, v || null);
+    for (const [key, attr] of Object.entries(ATTRS)) {
+      const value = this.#state[key as keyof typeof ATTRS];
+      write(attr, value && !(key === 'mode' && value === 'system') ? value : this.#authored.prefs?.[attr] ?? null);
     }
     // `mobile` is the visitor's when they chose; otherwise what the page was written with, or without.
     const m = this.#state.mobile === 'native' ? '' : this.#state.mobile === 'web' ? 'false' : this.#authored.mobile ?? null;

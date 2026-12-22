@@ -2,12 +2,13 @@
 @layer pm.components {
   :where(.pm-color-panel) { display: grid; gap: var(--pm-space-3); inline-size: min(100%, 16.5rem); }
   :where(.pm-color-area) {
-    --_hue: 0;
+    /* The element writes the hue inline. */
+    /* document only */ --_hue: 0; /* end document only */
     position: relative;
     aspect-ratio: 4 / 3;
     background:
-      linear-gradient(to top, #000, transparent),
-      linear-gradient(to right, #fff, hsl(calc(var(--_hue) * 1deg) 100% 50%));
+      linear-gradient(#0000, #000),
+      linear-gradient(to right, #fff, hsl(var(--_hue) 100% 50%));
     box-shadow: inset 0 0 0 var(--pm-border-width, 1px) color-mix(in oklab, var(--pm-color-fg) 15%, transparent);
     touch-action: none;
   }
@@ -33,16 +34,20 @@
     &::-webkit-slider-thumb { appearance: none; inline-size: 1.125rem; block-size: 1.125rem; border: var(--pm-border-width-strong) solid #fff; background: transparent; box-shadow: 0 0 0 var(--pm-border-width, 1px) rgb(0 0 0 / 0.45), 0 var(--pm-space-px) var(--pm-space-1) rgb(0 0 0 / 0.35); }
     &::-moz-range-thumb { inline-size: 0.875rem; block-size: 0.875rem; border: var(--pm-border-width-strong) solid #fff; background: transparent; box-shadow: 0 0 0 var(--pm-border-width, 1px) rgb(0 0 0 / 0.45); }
   }
-  :where(.pm-color-hue) { background: linear-gradient(to right in hsl longer hue, hsl(0 100% 50%), hsl(0 100% 50%)); }
+  :where(.pm-color-hue, .pm-color-alpha) {
+    --_fill-direction: to right;
+    &:dir(rtl) { --_fill-direction: to left; }
+  }
+  :where(.pm-color-hue) { background: linear-gradient(var(--_fill-direction) in hsl longer hue, red, red); }
   @supports not (background: linear-gradient(in hsl longer hue, red, red)) {
-    :where(.pm-color-hue) { background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
+    :where(.pm-color-hue) { background: linear-gradient(var(--_fill-direction), #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
   }
   :where(.pm-color-alpha) {
-    --_checker: repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 8px 8px;
-    background: linear-gradient(to right, transparent, var(--_solid, #000)), var(--_checker);
+    background: linear-gradient(var(--_fill-direction), transparent, var(--_solid, #000)), repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 8px 8px;
   }
+  /* The element writes each colour inline. Its swatches are grid items or an absolute button. */
   :where(.pm-color-preview, .pm-color-swatch) {
-    --_c: transparent;
+    /* document only */ --_c: transparent; /* end document only */
     flex: none;
     background: linear-gradient(var(--_c), var(--_c)), repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 8px 8px;
     box-shadow: inset 0 0 0 var(--pm-border-width, 1px) color-mix(in oklab, var(--pm-color-fg) 20%, transparent);
@@ -50,7 +55,7 @@
   :where(.pm-color-preview) { inline-size: calc(var(--pm-space-8) + var(--pm-space-1)); block-size: calc(var(--pm-space-8) + var(--pm-space-1)); border-radius: var(--pm-radius-control); }
   :where(.pm-color-swatches) { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(1.75rem, var(--pm-touch-min-sm, 0px)), 1fr)); gap: var(--pm-space-1-5); }
   :where(.pm-color-swatch) {
-    display: inline-block;
+    /* document only */ display: inline-block; /* end document only */
     inline-size: max(1.75rem, var(--pm-touch-min-sm, 0px));
     block-size: calc((var(--pm-control-height-xs) + var(--pm-control-height-sm)) / 2);
     padding: 0;

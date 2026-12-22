@@ -1,3 +1,4 @@
+import { composing } from './composing';
 import { html, nothing, type ReactiveController, type ReactiveControllerHost, type TemplateResult } from 'lit';
 import { msg } from './messages';
 import { fold, type OptionText } from './option-text';
@@ -96,12 +97,12 @@ export class ListPicker implements ReactiveController {
   }
 
   /** What the trigger button carries: its role and its link to the list. */
-  triggerAttrs() {
-    const rows = this.rows();
+  triggerAttrs(cfg?: ListPickerConfig) {
+    if (cfg) this.#cfg = cfg;
     return {
       expanded: String(this.open),
       controls: `${this.id}-list`,
-      active: this.open && !this.#searchable && rows[this.active] ? `${this.id}-${this.active}` : undefined,
+      active: this.open && !this.#searchable && this.rows()[this.active] ? `${this.id}-${this.active}` : undefined,
     };
   }
 
@@ -111,7 +112,8 @@ export class ListPicker implements ReactiveController {
     this.open = true;
     this.query = '';
     const rows = this.rows();
-    const at = rows.findIndex((o) => o.value === this.#cfg.value());
+    const value = this.#cfg.value();
+    const at = rows.findIndex((o) => o.value === value);
     this.active = at >= 0 ? at : rows.findIndex((o) => !o.disabled);
     this.#host.requestUpdate();
     if (this.#searchable && matchMedia('(pointer: fine)').matches) {
@@ -136,30 +138,27 @@ export class ListPicker implements ReactiveController {
 
   #pick(o: PickerOption | undefined) {
     if (!o || o.disabled) return;
-    const changed = o.value !== this.#cfg.value();
-    if (changed) this.#cfg.choose(o.value);
+    if (o.value !== this.#cfg.value()) this.#cfg.choose(o.value);
     this.#chosen = true;
     this.close(true);
   }
 
-  #move(to: number) {
-    const rows = this.rows();
+  #move(rows: PickerOption[], to: number) {
     if (!rows.length) return;
     const dir = to >= this.active ? 1 : -1;
     let i = Math.min(Math.max(to, 0), rows.length - 1);
-    while (rows[i]?.disabled && i >= 0 && i < rows.length) i += dir;
-    if (rows[i] && !rows[i]!.disabled) { this.active = i; this.#host.requestUpdate(); }
+    while (rows[i]?.disabled) i += dir;
+    if (rows[i]) { this.active = i; this.#host.requestUpdate(); }
   }
 
   /** Letters typed in quick succession jump to the next option that starts with them. */
-  #typeahead(key: string): boolean {
+  #typeahead(rows: PickerOption[], key: string): boolean {
     const now = Date.now();
     this.#typed = now - this.#typedAt > 700 ? key : this.#typed + key;
     this.#typedAt = now;
-    const rows = this.rows();
     const q = fold(this.#typed);
     const same = this.#typed.length > 1 && [...this.#typed].every((c) => c === this.#typed[0]);
-    const start = this.#typed.length === 1 || same ? this.active + 1 : this.active;
+    const start = this.#typed.length === 1 || same ? this.active + 1 : Math.max(this.active, 0);
     for (let n = 0; n < rows.length; n++) {
       const i = (start + n) % rows.length;
       const o = rows[i]!;
@@ -170,15 +169,17 @@ export class ListPicker implements ReactiveController {
 
   /** Keys of the trigger (and of the search field). */
   onKey = (e: KeyboardEvent, anchor?: HTMLElement) => {
+    if (composing(e)) return;
     const inSearch = (e.target as HTMLElement).localName === 'input';
+    const typing = !inSearch && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey;
     if (!this.open) {
       if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) { e.preventDefault(); if (anchor) this.show(anchor); return; }
       // Letters on a closed picker choose the next match at once, as a native select does.
-      if (anchor && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (anchor && typing) {
         const before = this.active;
         const rows = this.rows();
         this.active = rows.findIndex((o) => o.value === this.#cfg.value());
-        if (this.#typeahead(e.key)) { e.preventDefault(); const o = rows[this.active]; if (o && o.value !== this.#cfg.value()) this.#cfg.choose(o.value); }
+        if (this.#typeahead(rows, e.key)) { e.preventDefault(); const o = rows[this.active]; if (o && o.value !== this.#cfg.value()) this.#cfg.choose(o.value); }
         else this.active = before;
       }
       return;
@@ -186,18 +187,18 @@ export class ListPicker implements ReactiveController {
     const rows = this.rows();
     const page = 8;
     switch (e.key) {
-      case 'ArrowDown': e.preventDefault(); if (e.altKey) return; this.#move(this.active + 1); break;
-      case 'ArrowUp': e.preventDefault(); if (e.altKey) { this.#pick(rows[this.active]); return; } this.#move(this.active - 1); break;
-      case 'PageDown': e.preventDefault(); this.#move(this.active + page); break;
-      case 'PageUp': e.preventDefault(); this.#move(this.active - page); break;
-      case 'Home': if (inSearch) return; e.preventDefault(); this.active = -1; this.#move(0); break;
-      case 'End': if (inSearch) return; e.preventDefault(); this.active = rows.length; this.#move(rows.length - 1); break;
+      case 'ArrowDown': e.preventDefault(); if (e.altKey) return; this.#move(rows, this.active + 1); break;
+      case 'ArrowUp': e.preventDefault(); if (e.altKey) { this.#pick(rows[this.active]); return; } this.#move(rows, this.active - 1); break;
+      case 'PageDown': e.preventDefault(); this.#move(rows, this.active + page); break;
+      case 'PageUp': e.preventDefault(); this.#move(rows, this.active - page); break;
+      case 'Home': if (inSearch) return; e.preventDefault(); this.active = -1; this.#move(rows, 0); break;
+      case 'End': if (inSearch) return; e.preventDefault(); this.active = rows.length; this.#move(rows, rows.length - 1); break;
       case 'Enter': e.preventDefault(); this.#pick(rows[this.active]); break;
       case ' ': if (inSearch) return; e.preventDefault(); this.#pick(rows[this.active]); break;
       case 'Escape': e.preventDefault(); e.stopPropagation(); this.close(true); break;
       case 'Tab': this.close(); break;
       default:
-        if (!inSearch && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && this.#typeahead(e.key)) e.preventDefault();
+        if (typing && this.#typeahead(rows, e.key)) e.preventDefault();
     }
   };
 

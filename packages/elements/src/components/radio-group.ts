@@ -47,12 +47,14 @@ export class PmRadioGroup extends PmChoiceGroup<PmRadioGroupEvents> {
     this.#observer?.disconnect();
   }
   #read() {
+    const replacing = this.#items.length > 0;
     this.#items = [...this.querySelectorAll('pm-radio')].map((r) => ({
       value: r.getAttribute('value') ?? '',
       label: r.textContent?.trim() ?? '',
       description: r.getAttribute('description') ?? '',
       disabled: r.hasAttribute('disabled'),
     }));
+    if (replacing && this.value && !this.#items.some(i => i.value === this.value)) this.value = '';
   }
 
   protected override get control() {

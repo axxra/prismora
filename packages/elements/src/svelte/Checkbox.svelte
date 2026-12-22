@@ -32,7 +32,7 @@
   }
 
   let { checked = $bindable(), children, onPmChange, ...rest }: Props = $props();
-  function sync(e: Event) { checked = (e.target as unknown as Record<string, Props['checked']>)['checked']; }
+  function sync(e: Event) { if (e.target !== e.currentTarget) return; checked = (e.target as unknown as Record<string, Props['checked']>)['checked']; }
   const handlePmChange = (e: Event) => { sync(e); onPmChange?.(e as CustomEvent); };
   // Props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { hideLabel: 'hide-label' };

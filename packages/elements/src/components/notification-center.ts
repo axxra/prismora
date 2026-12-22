@@ -1,3 +1,4 @@
+import { safeUrl } from '../safe-url';
 import toneCss from '../styles/tone';
 import { msg as translate } from '../messages';
 import { css, html, nothing, svg, type PropertyDeclarations, type PropertyValues, type SVGTemplateResult } from 'lit';
@@ -183,8 +184,8 @@ export class PmNotificationCenter extends PmElement<PmNotificationCenterEvents> 
       </span>
       ${n.read ? nothing : html`<span class="pm-notify-dot" aria-hidden="true"></span><span class="pm-visually-hidden">, ${this.#t('unreadItem')}</span>`}`;
     return html`<li class="pm-notify-item" part="item" ?data-unread=${!n.read}>
-      ${n.href
-        ? html`<a class="pm-notify-hit" href=${n.href} @click=${() => this.#choose(n)}>${inner}</a>`
+      ${safeUrl(n.href)
+        ? html`<a class="pm-notify-hit" href=${safeUrl(n.href) ?? nothing} @click=${() => this.#choose(n)}>${inner}</a>`
         : html`<button type="button" class="pm-notify-hit" @click=${() => this.#choose(n)}>${inner}</button>`}
     </li>`;
   }

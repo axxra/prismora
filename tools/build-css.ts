@@ -5,6 +5,7 @@
  *   dist/core.css            — everything except the theme (pair with your own generated theme CSS)
  *   dist/theme.css           — default theme only
  *   dist/typography.css      — prose (.pm-prose) and text utilities only
+ *   dist/base.css — essentials for a complete custom theme; layout.css and typography.css are independent
  *   dist/foundation-core.css — the foundation without a theme, for use with a full generated theme
  *   dist/foundation.css      — tokens, default theme, base, surfaces, typography, utilities: everything except component CSS.
  *                              Pair with web components (they carry their own CSS) or with dist/components/*.css
@@ -82,12 +83,11 @@ const joinedInto = joiner(src, componentFiles);
  * a page that loads the element gets them from it, and a page that does not has no use for them.
  */
 export const ELEMENT_ONLY = new Set(['zoom', 'marquee', 'compare', 'typewriter', 'collapsible', 'fab', 'phone-input', 'cookie-consent', 'kanban', 'ai-response', 'block-editor', 'wizard', 'notification-center', 'crop', 'nav-filter']);
-const components = ORDER.filter((n) => !ELEMENT_ONLY.has(n) && !OPT_IN.has(n)).map((n) => read(`components/${n}.css`));
+const inBundle = (n: string) => !ELEMENT_ONLY.has(n) && !OPT_IN.has(n);
 
 /**
- * The recipes (recipes.css): the decisions elements share, each written once with the list of what joins it. A page
- * stylesheet carries them whole; an element's own sheet (its shadow stylesheet module and dist/components/<name>.css)
- * carries the part that names its classes, so a bundle pays for what its elements use and no rule is copied by hand.
+ * The recipes (recipes.css): the decisions elements share, each written once with the list of what joins it.
+ * Document bundles and individual element sheets carry only the selectors their components own.
  */
 // What ships of recipes.css: its layered recipes; the joined ones are written into the element sheets.
 const recipes = (() => {
@@ -131,7 +131,6 @@ function splitSelectors(list: string): string[] {
 }
 const RECIPE_RULES = recipeRules(recipes);
 const classesOf = (css: string) => new Set(css.match(/\.pm-[a-z0-9-]+/g) ?? []);
-/** The part of the recipes that names a class of this sheet. */
 /** A recipe selector's own list (`:where(a, b, c):focus-visible` → a, b, c and the rest), or the selector alone. */
 function whereList(sel: string): { items: string[]; rest: string } | undefined {
   if (!sel.startsWith(':where(')) return undefined;
@@ -163,15 +162,16 @@ const sheetsOf = (sel: string): string[] => {
   return [];
 };
 /** A selector of a recipe, kept to what the sheet draws: `:where(a, b, c):focus-visible` keeps its own a, b or c. */
-function ownSelector(sel: string, sheet: string): string | undefined {
+function ownSelector(sel: string, owns: (name: string) => boolean): string | undefined {
   const list = whereList(sel);
-  if (!list) return sheetsOf(sel).includes(sheet) ? sel : undefined;
-  const kept = list.items.filter((item) => sheetsOf(`${item} ${list.rest}`).includes(sheet));
+  if (!list) return sheetsOf(sel).some(owns) ? sel : undefined;
+  const kept = list.items.filter((item) => sheetsOf(`${item} ${list.rest}`).some(owns));
   return kept.length ? `:where(${kept.join(',')})${list.rest}` : undefined;
 }
-function recipeSlice(sheet: string): string {
+function recipeSlice(sheet?: string): string {
+  const owns = sheet === undefined ? inBundle : (name: string) => name === sheet;
   const rules = RECIPE_RULES.flatMap((r) => {
-    const selectors = r.selectors.flatMap((sel) => ownSelector(sel, sheet) ?? []);
+    const selectors = r.selectors.flatMap((sel) => ownSelector(sel, owns) ?? []);
     if (!selectors.length) return [];
     const rule = `${selectors.join(',')}{${r.body}}`;
     return [r.at.reduceRight((inner, head) => `${head}{${inner}}`, rule)];
@@ -208,9 +208,15 @@ const layers = read('layers.css');
 const tone = stripComments(toneCss());
 const typography = read('typography.css');
 const theme = stripComments(buildThemeCss(DEFAULT_THEME));
+const utilities = stripComments(read('utilities.css'));
+const split = utilities.indexOf('.pm-visually-hidden');
+if (split < 0) throw new Error('Missing visually hidden utility');
+const hidden = '@layer pm.utilities{' + utilities.slice(split);
+const layout = utilities.slice(0, split) + '}';
 const start = [layers, read('reset.css'), read('base.css')];
 const end = [typography, read('utilities.css'), read('layout.css')];
-const fullSet = [recipes, ...components];
+const components = [...SHEET_TEXT].flatMap(([name, css]) => inBundle(name) ? [css] : []);
+const fullSet = [recipeSlice(), ...components];
 const foundation = [read('components/motion.css'), read('components/surface.css')];
 
 // The same layer order and recipes serve both palette choices. A complete generated theme
@@ -223,6 +229,9 @@ writeCss(join(dist, 'core.css'), core);
 writeCss(join(dist, 'prismora.css'), bundle(fullSet, true));
 writeCss(join(dist, 'foundation.css'), bundle(foundation, true));
 writeCss(join(dist, 'foundation-core.css'), bundle(foundation, false));
+// Custom themes can omit typography and layout helpers while retaining the accessibility rule.
+writeCss(join(dist, 'base.css'), [...start, tone, ...foundation, hidden].join('\n'));
+writeCss(join(dist, 'layout.css'), [layers, layout, read('layout.css')].join('\n'));
 // With the root's tone, which elements read from the document now that their shadow sheets no longer declare it.
 writeCss(join(dist, 'theme.css'), `${layers}\n${theme}\n${stripComments(`@layer pm.components { :where(:root, [data-theme]) { ${toneDeclarations('accent').join(' ')} } }`)}`);
 writeCss(join(dist, 'typography.css'), `${layers}\n${typography}`);
@@ -252,7 +261,7 @@ for (const [from, css] of sources) {
 }
 
 // Shadow-root stylesheet for @prismora/elements (bundler-agnostic TS string module).
-const shadowBase = `@layer pm.base { :host { font: inherit; color: inherit; } :where(:focus-visible) { outline: var(--pm-ring, var(--pm-ring-width, 2px) solid var(--pm-color-ring)); outline-offset: var(--pm-ring-offset, 2px); } :where(button, input, select, textarea) { font: inherit; } :where(h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd) { margin: 0; } :where([hidden]:not([hidden='until-found'])) { display: none !important; } *, *::before, *::after { box-sizing: border-box; } :where(a, button, input, select, textarea, label, summary, [role='button'], [role='option'], [role='gridcell'], [role='menuitem'], [tabindex]) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; } :where([popover], dialog) { overscroll-behavior: contain; } }
+const shadowBase = `@layer pm.base { :where(:focus-visible) { outline: var(--pm-ring, var(--pm-ring-width, 2px) solid var(--pm-color-ring)); outline-offset: var(--pm-ring-offset, 2px); } :where(button, input, select, textarea) { font: inherit; } :where(h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd) { margin: 0; } :where([hidden]:not([hidden='until-found'])) { display: none !important; } *, *::before, *::after { box-sizing: border-box; } :where(button, input, select, textarea, a, summary, label, [tabindex], [role='button'], [role='option'], [role='gridcell'], [role='menuitem']) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; } :where([popover], dialog) { overscroll-behavior: contain; } }
 @layer pm.components { :where(a[href], summary) { transition: var(--pm-transition-state); } }`;
 const stylesDir = join(import.meta.dir, '../packages/elements/src/styles');
 mkdirSync(stylesDir, { recursive: true });
@@ -261,11 +270,6 @@ const HEAD = '// Generated by tools/build-css.ts from packages/elements/css/src 
 // expand once per module, with no import of the palette generator.
 // The page utility sheet is public. Only a handful of shadow templates use its layout classes.
 // Keep the accessibility rule universal and load the rest with the templates that use them.
-const utilities = stripComments(read('utilities.css'));
-const split = utilities.indexOf('.pm-visually-hidden');
-if (split < 0) throw new Error('Missing visually hidden utility');
-const hidden = '@layer pm.utilities{' + utilities.slice(split);
-const layout = utilities.slice(0, split) + '}';
 output.set(join(stylesDir, 'utilities.ts'), `${HEAD}export default /* @__PURE__ */ unsafeCSS(${JSON.stringify(minifyCss(layout, 'utilities.ts'))});\n`);
 
 function shadowToneSource(): string {

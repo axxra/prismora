@@ -1,3 +1,4 @@
+import { localDate } from '../local-date';
 import { html, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { elementLocale } from '../locale';
@@ -41,14 +42,14 @@ export class PmRelativeTime extends PmElement {
   protected override updated() {
     clearTimeout(this.#timer);
     if (this.format !== 'relative' || !this.isConnected) return;
-    const d = new Date(this.datetime).getTime();
+    const d = localDate(this.datetime).getTime();
     if (Number.isNaN(d)) return;
     const age = Math.abs(Date.now() - d);
     const wait = age < 6e4 ? 1e4 : age < 36e5 ? 3e4 : age < 864e5 ? 6e5 : 36e5;
     this.#timer = setTimeout(() => { this._now = Date.now(); }, wait);
   }
   override render() {
-    const d = new Date(this.datetime);
+    const d = localDate(this.datetime);
     if (Number.isNaN(d.getTime())) return html`<slot></slot>`;
     const loc = this.#locale;
     const full = new Intl.DateTimeFormat(loc, { dateStyle: 'full', timeStyle: 'short' }).format(d);

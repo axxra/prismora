@@ -30,9 +30,13 @@ export interface AiResponseProps extends Omit<React.HTMLAttributes<HTMLElement>,
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  /** Allowed catalogue component types in JSON and Markdown blocks. An empty list disables components. */
+  types?: PmAiResponse['types'];
+  /** Named actions the app accepts from answer components. An empty list disables forms and actions. */
+  actions?: PmAiResponse['actions'];
   /** Decide about each link and image address: `(url, kind) => boolean`, after the built-in check. */
   allowUrl?: PmAiResponse['allowUrl'];
   onPmAction?: (event: CustomEvent<EventDetail<PmAiResponse, 'pm-action'>>) => void;
   children?: React.ReactNode;
 }
-export const AiResponse = /* @__PURE__ */ createComponent<PmAiResponse, AiResponseProps>('pm-ai-response', { onPmAction: 'pm-action' }, () => import('@prismora/elements/ai-response'), 'headingLevel', 'allowUrl');
+export const AiResponse = /* @__PURE__ */ createComponent<PmAiResponse, AiResponseProps>('pm-ai-response', { onPmAction: 'pm-action' }, () => import('@prismora/elements/ai-response'), 'headingLevel', 'types actions allowUrl');

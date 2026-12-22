@@ -18,6 +18,10 @@
     density?: 'compact' | 'comfortable' | 'spacious';
     motion?: 'none' | 'reduced' | 'full';
     elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+    /** Allowed catalogue component types in JSON and Markdown blocks. An empty list disables components. */
+    types?: PmAiResponse['types'];
+    /** Named actions the app accepts from answer components. An empty list disables forms and actions. */
+    actions?: PmAiResponse['actions'];
     /** Decide about each link and image address: `(url, kind) => boolean`, after the built-in check. */
     allowUrl?: PmAiResponse['allowUrl'];
     onPmAction?: (event: CustomEvent<EventDetail<PmAiResponse, 'pm-action'>>) => void;

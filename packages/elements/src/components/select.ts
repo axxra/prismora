@@ -96,6 +96,7 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
       const groups = new Map<string | undefined, SelectOption[]>();
       for (const o of opts) { if (!groups.has(o.group)) groups.set(o.group, []); groups.get(o.group)!.push(o); }
       this.options = [...groups].flatMap(([g, list]): NonNullable<PmSelect['options']> => (g ? [{ group: g, options: list }] : list));
+      this.#read(true, true);
       this.emit('pm-load', { options: opts });
     },
     failed: (error) => this.emit('pm-load-error', { error }),
@@ -169,19 +170,20 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
    * an option removed, a list loaded), so a value that is no longer offered goes: what the
    * select shows, what it holds and what it sends stay one. It becomes the placeholder (empty, which `required`
    * refuses), else the first option that can be chosen, as a native select shows. Options still arriving (the parser,
-   * a list loading) are not a replacement, and an empty list is not taken as one.
+   * a list loading) are not a replacement. A completed empty response clears the old value.
    */
-  #read(reconcile = false) {
+  #read(reconcile = false, loaded = false) {
+    const replacing = loaded || this.#options.length > 0;
     const opts = [...this.querySelectorAll('option')];
     const norm = (o: string | SelectOption, group?: string) => (typeof o === 'string' ? { value: o, label: o, group } : { ...o, label: o.label ?? o.value, group });
     this.#options = this.options?.length
       ? this.options.flatMap((o) => (typeof o === 'object' && 'group' in o ? o.options.map((x) => norm(x, o.group)) : [norm(o)]))
       : opts.map((o) => ({ ...optionText(o), value: o.value, label: o.label || o.textContent?.trim() || o.value, disabled: o.disabled || !!o.closest('optgroup:disabled'), group: (o.parentElement as HTMLOptGroupElement | null)?.closest('optgroup')?.label }));
     if (!this.value && !this.placeholder && !((this.src || this.loader) && !this.options?.length)) {
-      const selected = opts.find((o) => o.selected && o.hasAttribute('selected'))?.value ?? this.#options[0]?.value;
+      const selected = opts.find((o) => !o.disabled && o.selected && o.hasAttribute('selected'))?.value ?? this.#options.find(o => !o.disabled)?.value;
       if (selected !== undefined) this.value = selected;
     }
-    if (reconcile && this.value && this.#options.length && !this.#remote.loading && !this.#options.some((o) => o.value === this.value)) {
+    if (reconcile && this.value && (replacing || this.#options.length) && (loaded || !this.#remote.loading) && !this.#options.some((o) => o.value === this.value)) {
       this.value = this.placeholder ? '' : (this.#options.find((o) => !o.disabled)?.value ?? '');
     }
   }
@@ -246,7 +248,9 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
 }
 
 /** A change that takes an option away: an `<option>` or `<optgroup>` removed (or a node holding one). */
-const optionGone = (r: MutationRecord) => [...r.removedNodes].some((n) => n instanceof Element && (n.localName === 'option' || n.localName === 'optgroup' || !!n.querySelector('option')));
+const optionGone = (r: MutationRecord) => (r.target instanceof HTMLOptionElement
+  || (r.type === 'characterData' && r.target.parentElement instanceof HTMLOptionElement))
+  || [...r.removedNodes].some((n) => n instanceof Element && (n.localName === 'option' || n.localName === 'optgroup' || !!n.querySelector('option')));
 
 defineElement('pm-select', PmSelect);
 

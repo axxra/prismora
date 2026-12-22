@@ -212,8 +212,8 @@
     :where(.pm-be-doc) :where(aside), :where(.pm-be-doc) :where(pre),
     :is(:where(.pm-be-doc) :where(figure)) :where(img), :is(:where(.pm-be-doc) :where(figure)) :where(iframe),
     .pm-be-bubble, .pm-be-ask, .pm-details, :where(.pm-check-label[data-card]), .pm-form-summary, .pm-bulk-bar,
-    .pm-consent, :where(.pm-kanban) :where(.pm-kanban-column), :where(.pm-kanban) :where(.pm-kanban-drop),
-    .pm-kanban-card, .pm-hero-media, .pm-art, .pm-cta, .pm-crop-frame, .pm-tour-ring, .pm-feature-icon) { border-radius: var(--pm-radius-surface); }
+    .pm-consent, :where(.pm-kanban) :where(.pm-kanban-column), .pm-hero-media, .pm-art, .pm-cta, .pm-crop-frame, .pm-tour-ring, .pm-feature-icon) { border-radius: var(--pm-radius-surface); }
+  :where(:where(.pm-kanban) :where(.pm-kanban-drop), .pm-kanban-card) { border-radius: max(0px, var(--pm-radius-surface) - var(--pm-space-2)); }
   @supports (appearance: base-select) { :where(.pm-select)::picker(select) { border-radius: var(--pm-radius-surface); } }
   :where(.pm-alert, .pm-table-wrap, .pm-accordion, .pm-menubar, .pm-file, .pm-splitter, .pm-banner, .pm-vlist,
     :where(.pm-transfer) :where(.pm-transfer-pane), .pm-scheduler, .pm-details, :where(.pm-check-label[data-card]),

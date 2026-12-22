@@ -1,5 +1,5 @@
 import { defaultMessage, msg as translate } from '../messages';
-import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { defineElement } from '../base';
 import { FieldValidity } from '../field-validity';
 import { PmFieldElement } from './field-element';
@@ -58,6 +58,11 @@ export class PmRating extends PmFieldElement<PmRatingEvents> {
   override connectedCallback() { super.connectedCallback(); this.#default ??= Number(this.getAttribute('value') ?? 0); }
   formResetCallback() { this.value = this.#default ?? 0; this.resetDone(); }
   formStateRestoreCallback(v: string) { this.value = Number(v); }
+  protected override willUpdate(changed: PropertyValues<this>) {
+    super.willUpdate(changed);
+    this.max = Number.isFinite(this.max) ? Math.min(100, Math.max(1, Math.floor(this.max))) : 5;
+    this.value = Number.isFinite(this.value) ? Math.min(this.max, Math.max(0, this.value)) : 0;
+  }
   protected override updated() { this.internals.setFormValue(this.value ? String(this.value) : null); }
 
   #set(v: number, focus = false) {
@@ -70,25 +75,25 @@ export class PmRating extends PmFieldElement<PmRatingEvents> {
   #onKey(e: KeyboardEvent) {
     const rtl = getComputedStyle(this).direction === 'rtl';
     const d = { ArrowRight: rtl ? -1 : 1, ArrowUp: 1, ArrowLeft: rtl ? 1 : -1, ArrowDown: -1 }[e.key];
-    if (d) { e.preventDefault(); this.#set(Math.max(1, this.value + d), true); }
+    if (d) { e.preventDefault(); this.#set(Math.max(1, Math.round(this.value) + d), true); }
     else if (e.key === 'Home') { e.preventDefault(); this.#set(1, true); }
     else if (e.key === 'End') { e.preventDefault(); this.#set(this.max, true); }
   }
 
   override render() {
     const label = defaultMessage(this, 'label', this.label, 'Rating');
-    const shown = this._hover || this.value;
+    const shown = this._hover || Math.round(this.value);
     if (this.readonly) {
       return html`<span class="pm-rating" part="base" data-readonly data-size=${this.size ?? nothing} role="img" aria-label=${translate(this, '{label}: {value} out of {max}', { label, value: this.value, max: this.max })}>
-        ${Array.from({ length: this.max }, (_, i) => html`<span class="pm-rating-star" ?data-on=${i < this.value}>${STAR}</span>`)}</span>`;
+        ${Array.from({ length: this.max }, (_, i) => html`<span class="pm-rating-star" ?data-on=${i < shown}>${STAR}</span>`)}</span>`;
     }
-    const focusIndex = Math.max(0, this.value - 1);
+    const focusIndex = Math.max(0, Math.round(this.value) - 1);
     const group = html`<div class="pm-rating" part="base" role="radiogroup" aria-label=${label} data-size=${this.size ?? nothing}
         aria-required=${this.required ? 'true' : nothing} aria-invalid=${this.field.invalid ? 'true' : nothing}
         aria-describedby=${this.field.describedBy ?? nothing}
         aria-disabled=${this.off ? 'true' : nothing} @keydown=${this.#onKey} @pointerleave=${() => (this._hover = 0)}>
       ${Array.from({ length: this.max }, (_, i) => html`<button type="button" class="pm-rating-star" part="star" role="radio"
-        aria-checked=${i + 1 === this.value ? 'true' : 'false'} aria-label=${i ? translate(this, '{n} stars', { n: i + 1 }) : translate(this, '1 star')} tabindex=${i === focusIndex ? 0 : -1}
+        aria-checked=${i + 1 === Math.round(this.value) ? 'true' : 'false'} aria-label=${i ? translate(this, '{n} stars', { n: i + 1 }) : translate(this, '1 star')} tabindex=${i === focusIndex ? 0 : -1}
         ?data-on=${i < shown} ?disabled=${this.off} @pointerenter=${() => (this._hover = i + 1)} @click=${() => this.#set(i + 1)}>${STAR}</button>`)}
     </div>`;
     return this.hint || this.field.message ? html`<div class="pm-field" part="field">${group}${this.field.messages()}</div>` : group;

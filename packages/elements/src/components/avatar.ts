@@ -1,4 +1,4 @@
-import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { PmElement, type Size, defineElement } from '../base';
 import avatarCss from '../styles/avatar';
@@ -34,6 +34,11 @@ export class PmAvatar extends PmElement {
   constructor() {
     super();
     this._failed = false;
+  }
+
+  protected override willUpdate(changed: PropertyValues<this>) {
+    super.willUpdate(changed);
+    if (changed.has('src')) this._failed = false;
   }
 
   get initials() {

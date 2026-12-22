@@ -1,6 +1,6 @@
 /** Unit tests for the DOM-free data logic behind <pm-data-table>. */
 import { describe, expect, test } from 'bun:test';
-import { aggregateValue, csvField, groupItems, matchNumber, mergeSpans, toCsv } from '../src/data-table/logic';
+import { aggregateValue, csvField, groupItems, matchNumber, mergeSpans, numberQuery, toCsv } from '../src/data-table/logic';
 import { DATA_TABLE_STRINGS, fillString } from '../src/data-table/strings';
 import type { DataTableColumn } from '../src/data-table/types';
 
@@ -13,6 +13,14 @@ const rows: R[] = [
 ];
 
 describe('matchNumber', () => {
+  test('local decimal separators, ranges, percent units and empty cells', () => {
+    expect(matchNumber(1234.56, numberQuery('1.234,56', 'de-DE'))).toBe(true);
+    expect(matchNumber(1234.56, numberQuery('1.230..1.250', 'de-DE'))).toBe(true);
+    expect(matchNumber(0.25, numberQuery('>=25%', 'fr-FR', true))).toBe(true);
+    expect(matchNumber(25, numberQuery('٢٥', 'ar-EG'))).toBe(true);
+    for (const blank of ['', '  ', null, undefined, NaN]) expect(matchNumber(blank, '<1')).toBe(false);
+  });
+
   test.each([
     [5, '>3', true], [5, '>5', false], [5, '>=5', true], [5, '<=4', false], [5, '!=5', false], [5, '=5', true], [5, '5', true],
     [5, '1..9', true], [5, '6..', false], [5, '..5', true], [-2, '<0', true], [2.5, '>2.4', true], [5, ' > 3 ', true],

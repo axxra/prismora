@@ -1,3 +1,4 @@
+import { composing } from '../composing';
 import { msg as translate } from '../messages';
 import toneCss from '../styles/tone';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
@@ -206,7 +207,7 @@ export class PmComposer extends PmElement<PmComposerEvents> {
   }
 
   #onKey = (e: KeyboardEvent) => {
-    if (this._mention && !e.isComposing) {
+    if (this._mention && !composing(e)) {
       const list = this.#matches;
       if (list.length) {
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -219,7 +220,7 @@ export class PmComposer extends PmElement<PmComposerEvents> {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this._mention = null; return; }
     }
     // Touch keyboards have no Shift+Enter habit: Enter is a new line there.
-    if (e.key !== 'Enter' || e.shiftKey || e.isComposing || matchMedia('(pointer: coarse)').matches) return;
+    if (e.key !== 'Enter' || e.shiftKey || composing(e) || matchMedia('(pointer: coarse)').matches) return;
     e.preventDefault();
     this.#send();
   };

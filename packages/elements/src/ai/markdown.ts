@@ -41,7 +41,10 @@ const NOTE = /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*$/i;
 /* ---- Inline ---- */
 
 /** Text inside a block: emphasis, code, links, images, line breaks. Unclosed marks run to the end of the text. */
-export function parseInline(src: string): MdInline[] {
+export function parseInline(src: string): MdInline[] { return inline(src, 0); }
+function inline(src: string, depth: number): MdInline[] {
+  if (depth >= 24) return [src];
+  const unclosed = new Set<string>();
   const out: MdInline[] = [];
   let text = '';
   const flush = () => { if (text) { out.push(text); text = ''; } };
@@ -84,7 +87,7 @@ export function parseInline(src: string): MdInline[] {
         const link = readLink(src, image ? i + 1 : i);
         if (link) {
           flush();
-          out.push(image ? { t: 'img', src: link.href, alt: link.label } : { t: 'a', href: link.href, c: parseInline(link.label) });
+          out.push(image ? { t: 'img', src: link.href, alt: link.label } : { t: 'a', href: link.href, c: inline(link.label, depth + 1) });
           i = link.end;
           continue;
         }
@@ -112,12 +115,13 @@ export function parseInline(src: string): MdInline[] {
       const opens = size > 0 && after !== undefined && !/\s/.test(after) && (ch !== '_' || !before || !/\w/.test(before));
       if (opens) {
         const mark = ch.repeat(size);
-        const close = findClose(src, i + size, mark);
+        const close = unclosed.has(mark) ? -1 : findClose(src, i + size, mark);
+        if (close < 0) unclosed.add(mark);
         const inner = src.slice(i + size, close < 0 ? src.length : close);
         // `**bold` that is still arriving is read as bold; an underscore without its partner is far more often a name.
-        if (inner.trim() && (ch !== '_' || close >= 0)) {
+        if ((ch !== '_' || close >= 0) && inner.trim()) {
           flush();
-          out.push({ t: ch === '~' ? 's' : size === 2 ? 'b' : 'i', c: parseInline(inner) });
+          out.push({ t: ch === '~' ? 's' : size === 2 ? 'b' : 'i', c: inline(inner, depth + 1) });
           i = close < 0 ? src.length : close + size;
           continue;
         }
@@ -191,7 +195,8 @@ export function parseMarkdown(source: string): MdBlock[] {
   return blocks(source.replace(/\r\n?/g, '\n').split('\n'), true);
 }
 
-function blocks(lines: string[], top = false): MdBlock[] {
+function blocks(lines: string[], top = false, depth = 0): MdBlock[] {
+  if (depth >= 24) return [{ t: 'p', c: [lines.join('\n')] }];
   const out: MdBlock[] = [];
   let i = 0;
   const push = (block: MdBlock, from: number) => { if (top) block.raw = lines.slice(from, i).join('\n'); out.push(block); };
@@ -220,7 +225,7 @@ function blocks(lines: string[], top = false): MdBlock[] {
       const body: string[] = [];
       while (i < lines.length && QUOTE.test(lines[i]!)) body.push(lines[i++]!.replace(QUOTE, ''));
       const note = NOTE.exec(body[0] ?? '')?.[1]?.toLowerCase() as MdNote | undefined;
-      push({ t: 'quote', ...(note ? { note } : {}), blocks: blocks(note ? body.slice(1) : body) }, from);
+      push({ t: 'quote', ...(note ? { note } : {}), blocks: blocks(note ? body.slice(1) : body, false, depth + 1) }, from);
       continue;
     }
 
@@ -269,7 +274,7 @@ function blocks(lines: string[], top = false): MdBlock[] {
         }
         const task = /^\[([ xX])\][ \t]+/.exec(body[0]!);
         if (task) body[0] = body[0]!.slice(task[0].length);
-        list.items.push({ ...(task ? { task: task[1] !== ' ' } : {}), blocks: blocks(body) });
+        list.items.push({ ...(task ? { task: task[1] !== ' ' } : {}), blocks: blocks(body, false, depth + 1) });
         while (i < lines.length && !lines[i]!.trim() && i + 1 < lines.length && ITEM.test(lines[i + 1]!)) i++;
       }
       push(list, from);

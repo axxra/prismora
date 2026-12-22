@@ -196,6 +196,8 @@ export class PmTabs extends PmElement<PmTabsEvents> {
   #sync = () => {
     const tabs = this.tabs;
     const panels = this.panels;
+    if (tabs.length && !this.#enabled(this.selected)) this.selected = this.#near(Math.min(Math.max(0, this.selected), tabs.length - 1));
+    const focus = this.activation === 'manual' ? tabs.find(tab => tab.matches(':focus') && !tab.hasAttribute('disabled')) : undefined;
     tabs.forEach((tab, i) => {
       tab.slot = 'tab';
       tab.classList.add('pm-tab');
@@ -203,7 +205,7 @@ export class PmTabs extends PmElement<PmTabsEvents> {
       tab.id ||= nextId('tab');
       const on = i === this.selected;
       tab.setAttribute('aria-selected', String(on));
-      if (!tab.matches(':focus')) tab.tabIndex = on ? 0 : -1;
+      tab.tabIndex = (focus ? focus === tab : on) ? 0 : -1;
       if (tab.hasAttribute('disabled')) tab.setAttribute('aria-disabled', 'true'); else tab.removeAttribute('aria-disabled');
       const count = tab.getAttribute('count');
       let badge = tab.querySelector<HTMLElement>(':scope > .pm-tab-count');

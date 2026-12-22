@@ -118,7 +118,7 @@ export class PmCheckboxGroup extends PmChoiceGroup<PmCheckboxGroupEvents> {
  * A change that takes an option away: a `pm-choice` removed (or a node holding one). A choice given another value is
  * not one taken away: it can be given its value back.
  */
-const optionGone = (r: MutationRecord) => [...r.removedNodes].some((n) => n instanceof Element && (n.localName === 'pm-choice' || !!n.querySelector('pm-choice')));
+const optionGone = (r: MutationRecord) => (r.attributeName === 'value' && r.target instanceof Element && r.target.localName === 'pm-choice') || [...r.removedNodes].some((n) => n instanceof Element && (n.localName === 'pm-choice' || !!n.querySelector('pm-choice')));
 
 /**
  * Option declaration for `pm-checkbox-group` (renders nothing itself).

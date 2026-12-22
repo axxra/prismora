@@ -1,6 +1,7 @@
+import { safeUrl } from '../safe-url';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
-import { ifDefined } from 'lit/directives/if-defined.js';
-import { PmElement, type Size, type Variant, defineElement } from '../base';
+import { PmElement, type Size, type Variant } from '../base';
+import { defineShadow as defineElement } from '../register';
 import buttonCss from '../styles/button';
 import { namedIcon } from '../named-icon';
 import { drawFormDisabled } from '../form-disabled';
@@ -106,33 +107,33 @@ export class PmButton extends PmElement {
 
   override render() {
     const variant = this.themedValue('variant') ?? 'solid';
-    const size = this.themedValue('size');
+    const size = this.themedValue('size') ?? nothing;
+    const label = this.label ?? nothing;
     const content = html`<slot name="start">${namedIcon(this.iconStart)}</slot><slot></slot><slot name="end">${namedIcon(this.iconEnd)}</slot>`;
     if (this.href && !this.off) {
       return html`<a
         part="base"
         class="pm-button"
-        href=${this.href}
-        target=${ifDefined(this.target)}
-        rel=${ifDefined(this.target === '_blank' ? 'noopener noreferrer' : undefined)}
+        href=${safeUrl(this.href) ?? nothing}
+        target=${this.target ?? nothing}
+        rel=${this.target === '_blank' ? 'noopener noreferrer' : nothing}
         data-variant=${variant}
-        data-size=${ifDefined(size)}
+        data-size=${size}
         ?data-icon=${this.icon}
-        aria-label=${ifDefined(this.label)}
-        >${content}</a
-      >`;
+        aria-label=${label}
+        >${content}</a>`;
     }
     return html`<button
       part="base"
       class="pm-button"
       type="button"
       data-variant=${variant}
-      data-size=${ifDefined(size)}
+      data-size=${size}
       ?data-icon=${this.icon}
       ?data-loading=${this.loading}
       ?disabled=${this.off}
       aria-busy=${this.loading ? 'true' : nothing}
-      aria-label=${ifDefined(this.label)}
+      aria-label=${label}
       @pointerdown=${this.#onDown}
       @click=${this.#onClick}
     >
@@ -140,12 +141,9 @@ export class PmButton extends PmElement {
     </button>`;
   }
 
-  #onClick() {
+  #onClick(e: MouseEvent) {
     if (this.off || this.loading) return;
-    if (this.commandfor || this.popovertarget) {
-      this.#invoke();
-      return;
-    }
+    if (this.commandfor || this.popovertarget) return this.#invoke(e.currentTarget);
     const form = this.#internals.form;
     if (!form) return;
     if (this.type === 'submit') {
@@ -156,11 +154,8 @@ export class PmButton extends PmElement {
         proxy.name = this.name;
         proxy.value = this.value ?? '';
         form.append(proxy);
-        form.requestSubmit();
-        proxy.remove();
-      } else {
-        form.requestSubmit();
-      }
+        try { form.requestSubmit(); } finally { proxy.remove(); }
+      } else form.requestSubmit();
     } else if (this.type === 'reset') {
       form.reset();
     }
@@ -174,34 +169,28 @@ export class PmButton extends PmElement {
   // A press outside an open popover closes it before the click arrives (the browser knows its own buttons as the
   // popover's, not this element): that click must leave it closed, not open it again.
   #wasOpen = false;
-  #onDown = () => { try { this.#wasOpen = !!this.#target?.matches(':popover-open'); } catch { this.#wasOpen = false; } };
+  #onDown() { try { this.#wasOpen = !!this.#target?.matches(':popover-open'); } catch { this.#wasOpen = false; } }
 
   /** Mirrors native invoker semantics for the element referenced by commandfor / popovertarget. */
-  #invoke() {
+  #invoke(source: EventTarget | null) {
     const target = this.#target;
     if (!target) return;
     const command = this.commandfor ? (this.command ?? '') : 'toggle-popover';
-    const source = this.renderRoot.querySelector<HTMLElement>('.pm-button') ?? this;
-    const ev = Object.assign(new Event('command', { cancelable: true }), { command, source: this });
-    if (!target.dispatchEvent(ev)) return;
+    if (!target.dispatchEvent(Object.assign(new Event('command', { cancelable: true }), { command, source: this }))) return;
     if (target instanceof HTMLDialogElement) {
       if (command === 'show-modal' && !target.open) target.showModal();
       else if (command === 'close') target.close();
       else if (command === 'request-close') (target as HTMLDialogElement & { requestClose?: (() => void) | undefined }).requestClose?.();
     } else if (target.hasAttribute('popover')) {
       const p = target as HTMLElement & { togglePopover(o?: unknown): boolean; showPopover(o?: unknown): void };
-      const closedByPress = this.#wasOpen && !p.matches(':popover-open');
+      const closedByPress = command === 'toggle-popover' && this.#wasOpen && !p.matches(':popover-open');
       this.#wasOpen = false;
-      if (command === 'toggle-popover' && closedByPress) return;
-      const opts = { source };
+      if (closedByPress) return;
+      const show = command === 'toggle-popover' ? p.togglePopover : command === 'show-popover' ? p.showPopover : undefined;
       try {
-        if (command === 'toggle-popover') p.togglePopover(opts);
-        else if (command === 'show-popover') p.showPopover(opts);
-        else if (command === 'hide-popover') p.hidePopover();
-      } catch {
-        if (command === 'toggle-popover') p.togglePopover();
-        else if (command === 'show-popover') p.showPopover();
-      }
+        if (command === 'hide-popover') p.hidePopover();
+        else show?.call(p, { source });
+      } catch { show?.call(p); }
     }
   }
 }

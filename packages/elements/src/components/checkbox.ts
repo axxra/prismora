@@ -38,11 +38,16 @@ export class PmCheckbox extends PmFormControl<PmCheckboxEvents> {
   override connectedCallback(): void {
     super.connectedCallback();
     this.#defaultChecked ??= this.hasAttribute('checked');
-    if (!this.getAttribute('value')) this.value = 'on';
   }
 
   override formResetCallback() {
     this.checked = this.#defaultChecked ?? false;
+    this.settle();
+  }
+
+  override formStateRestoreCallback(state: string) {
+    this.checked = state === this.value;
+    this.indeterminate = false;
     this.settle();
   }
 
@@ -51,6 +56,7 @@ export class PmCheckbox extends PmFormControl<PmCheckboxEvents> {
   }
 
   override render() {
+    const message = this.error || (this.showInvalid ? this.internals.validationMessage : '');
     const isSwitch = this.kind === 'switch';
     return html`<label class="pm-check-label" part="label" data-size=${ifDefined(this.size)}>
         <input
@@ -77,7 +83,8 @@ export class PmCheckbox extends PmFormControl<PmCheckboxEvents> {
         />
         <span class=${this.hideLabel ? 'pm-visually-hidden' : nothing}><slot>${this.label}</slot></span>
       </label>
-      ${this.hint ? html`<div class="pm-hint" id=${`${this.controlId}-hint`} part="hint">${this.hint}</div>` : nothing}`;
+      ${this.hint ? html`<div class="pm-hint" id=${`${this.controlId}-hint`} part="hint">${this.hint}</div>` : nothing}
+      <span class="pm-error" id=${`${this.controlId}-err`} part="error" ?hidden=${!message} role=${message ? 'alert' : nothing}>${message}</span>`;
   }
 }
 

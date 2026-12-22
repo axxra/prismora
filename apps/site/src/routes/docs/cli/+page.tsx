@@ -64,7 +64,7 @@ prismora doctor --imports --allow-imports @prismora/elements/button,@prismora/el
 <tr><td><code>--mode</code>{' '}·{' '}<code>--mobile</code></td><td>system, light, dark{' '}·{' '}native or web layout on phones.</td></tr>
 <tr><td><code>--css &lt;file&gt;</code>{' '}·{' '}<code>--dir &lt;folder&gt;</code></td><td>Where the theme CSS goes: a file, or a folder for{' '}<code>prismora.theme.css</code>.</td></tr>
 <tr><td><code>--no-install</code>{' '}·{' '}<code>--no-wire</code></td><td>Do not run the package manager · do not edit app files (prints what to add).</td></tr>
-<tr><td><code>--agents</code>{' '}·{' '}<code>--no-agents</code></td><td>Add (or skip) Prismora notes in{' '}<code>AGENTS.md</code>.</td></tr>
+<tr><td><code>--agents</code>{' '}·{' '}<code>--no-agents</code></td><td>Add, update or skip the managed Prismora block in{' '}<code>AGENTS.md</code>.</td></tr>
 <tr><td><code>--mcp &lt;tool&gt;</code></td><td>Set up the MCP server for claude, cursor or vscode (or none).</td></tr>
 <tr><td><code>--dry-run</code></td><td>Show the changes, write nothing.</td></tr></tbody></table>
   </>)

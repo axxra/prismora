@@ -68,6 +68,7 @@ export class PmPinInput extends PmFormControl<PmPinInputEvents> {
   }
 
   #onKey(i: number, e: KeyboardEvent) {
+    if (this.off || (this.readonly && (e.key === 'Backspace' || e.key === 'Delete'))) return;
     const chars = [...this.value];
     const rtl = getComputedStyle(this).direction === 'rtl';
     const back = rtl ? 'ArrowRight' : 'ArrowLeft';
@@ -84,6 +85,7 @@ export class PmPinInput extends PmFormControl<PmPinInputEvents> {
   }
 
   #onPaste(i: number, e: ClipboardEvent) {
+    if (this.readonly || this.off) return;
     e.preventDefault();
     const text = [...(e.clipboardData?.getData('text') ?? '')].filter((c) => this.#allowed(c));
     if (!text.length) return;

@@ -1,3 +1,4 @@
+import { composing } from '../composing';
 import { msg as translate } from '../messages';
 import toneCss from '../styles/tone';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
@@ -77,7 +78,7 @@ export class PmFilterBar extends PmElement<PmFilterBarEvents> {
     this.#timer = window.setTimeout(() => this.emit('pm-search', { value: this.value }, { cancelable: false }), Math.max(0, this.debounce || 0));
   }
   #onKey(e: KeyboardEvent) {
-    if (e.key !== 'Enter' || e.isComposing) return;
+    if (e.key !== 'Enter' || composing(e)) return;
     e.preventDefault();
     clearTimeout(this.#timer);
     this.emit('pm-search', { value: this.value }, { cancelable: false });

@@ -28,7 +28,12 @@
     /* One row that scrolls sideways when it runs out of room (a phone): a toolbar never wraps a separator onto a line of its own. */
     flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
     /* The edge with more to scroll to fades out (where scroll-driven animations run). */
-    @supports (animation-timeline: scroll()) { animation: pm-be-fade linear both; animation-timeline: scroll(self inline); &:dir(rtl) { animation-direction: reverse; } }
+    @supports (animation-timeline: scroll()) {
+      animation: pm-be-fade linear both;
+      /* Keep the timeline out of the animation shorthand when minifying. */
+      & { animation-timeline: scroll(self inline); }
+      &:dir(rtl) { animation-direction: reverse; }
+    }
     &:where([hidden]) { display: none; }
   }
   :where(.pm-be-tool) {
