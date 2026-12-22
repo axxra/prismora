@@ -138,12 +138,19 @@ describe('continuous integration', () => {
     // check job reads the installed version and the engines job takes its image by it.
     const hint = 'Edit .github/workflows/ci.yml: the "check" job has the output `playwright` (the installed playwright-core, read by its step with id "playwright"), and the "engines" job needs "check" and takes its image by that output.';
     expect(job('check'), hint).toContain('playwright: ${{ steps.playwright.outputs.version }}');
-    expect(/\n +id: playwright\n +run: echo "version=\$\(node -p "require\('playwright-core\/package\.json'\)\.version"\)" >> "\$GITHUB_OUTPUT"\n/.test(job('check')), hint).toBe(true);
+    const readsInstalledVersion = /\n +id: playwright\n +run: echo "version=\$\(node -p "require\('playwright-core\/package\.json'\)\.version"\)" >> "\$GITHUB_OUTPUT"\n/;
+    expect(readsInstalledVersion.test(job('check')), hint).toBe(true);
+    const ssr = '.github/workflows/ssr.yml';
+    expect(readsInstalledVersion.test(readFileSync(join(ROOT, ssr), 'utf8')), hint).toBe(true);
     expect(/^ {4}needs: check$/m.test(job('engines')), hint).toBe(true);
     const mentions = Bun.spawnSync(['git', 'grep', '-n', 'mcr\\.microsoft\\.com/playwright', '--', '.', ':!CHANGELOG.md', ':!packages/mcp/test/drift.test.ts'], { cwd: ROOT }).stdout.toString().trim().split('\n').filter(Boolean);
     expect(mentions.some((line) => line.startsWith('.github/workflows/ci.yml:')), hint).toBe(true);
-    expect(mentions.filter((line) => !line.includes('mcr.microsoft.com/playwright:v${{ needs.check.outputs.playwright }}-')),
-      "Playwright's image is named with a version of its own here. In a workflow, take the tag from the check job of ci.yml (`v${{ needs.check.outputs.playwright }}-noble`); in prose, leave the version out.").toEqual([]);
+    expect(mentions.some((line) => line.startsWith(ssr + ':')), hint).toBe(true);
+    // SSR runs all three engines in one job, so it reads the version in that job.
+    expect(mentions.filter((line) => !line.includes(line.startsWith(ssr + ':')
+      ? 'mcr.microsoft.com/playwright:v${{ steps.playwright.outputs.version }}-noble'
+      : 'mcr.microsoft.com/playwright:v${{ needs.check.outputs.playwright }}-noble')),
+      "Playwright's image tag must use the installed playwright-core version. Leave the tag out of prose.").toEqual([]);
   });
 
   test('one Bun version: "packageManager" in package.json, read by both workflows', () => {

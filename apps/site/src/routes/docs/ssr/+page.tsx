@@ -66,7 +66,7 @@ document.querySelector('pm-dialog').show();`} />
 <p>For a Lit template, select the controls whose styled interiors should arrive in the original response. The browser parses each shadow root before JavaScript arrives. Hydration connects listeners to those same controls. Each instance adds HTML and inline shadow styles, so check response size and your site’s style policy.</p>
 <p>Install the optional <a href="https://lit.dev/docs/ssr/server-usage/">Lit Labs server renderer</a> and <a href="https://lit.dev/docs/ssr/client-usage/">hydration support</a> in the app using them. The default Prismora installation has no dependency on those experimental packages.</p>
 <Code code={`bun add lit@3 @lit-labs/ssr@4 @lit-labs/ssr-client@1`} />
-<h3>1. Share a template</h3>
+<h3 id="shared-template">1. Share a template</h3>
 <Code file="status.ts" code={`import { html } from 'lit';
 
 export const status = (value: number) => html\`
@@ -75,7 +75,7 @@ export const status = (value: number) => html\`
     <pm-button slot="footer" href="/files">Files</pm-button>
   </pm-card>
 \`;`} />
-<h3>2. Choose the server-rendered controls</h3>
+<h3 id="select-controls">2. Choose the server-rendered controls</h3>
 <Code file="server.ts" code={`import { LitElementRenderer, render } from '@lit-labs/ssr';
 import { collectResult } from '@lit-labs/ssr/lib/render-result.js';
 import { shadowRenderer } from '@prismora/elements/ssr';
@@ -92,7 +92,7 @@ const body = await collectResult(render(status(40), {
 }));`} />
 <p>Send the resulting HTML as the contents of a dedicated container such as <code>&lt;main id="upload"&gt;</code>. The renderer selects only the listed tags, even when another route registers more elements. Use the static attribute <code>data-pm-client</code> on an individual instance to leave its interior for the browser. The renderer marks declarative hosts with <code>data-pm-ssr</code> to skip placeholder sizing rules.</p>
 <p>Use trusted templates and escaped bindings for text. Validate link destinations and keep secrets out of the HTML. Preserve Lit’s comments, attributes and shadow templates through minification and caching. Assigning the fragment to <code>innerHTML</code> does not attach declarative roots.</p>
-<h3>3. Hydrate after parsing</h3>
+<h3 id="hydrate-after-parsing">3. Hydrate after parsing</h3>
 <Code file="client.ts" code={`import '@lit-labs/ssr-client/lit-element-hydrate-support.js';
 import { hydrate } from '@lit-labs/ssr-client';
 import { status } from './status';
@@ -143,13 +143,13 @@ bunx fyrqo preview`} />
 <p>Append the module to any existing head content. Module scripts defer until parsing finishes. The <a href={`${REPO_URL}/blob/main/tests/ssr/fyrqo.mts`}>static fixture</a> builds a real page. Its <a href={`${REPO_URL}/blob/main/tests/ssr/verify.mts`}>browser check</a> holds the script request until the original controls are visible. It then releases the script and checks node identity, layout, events and value updates. To repeat manually, block the module, reload and check the progress value before testing normal navigation with the module enabled.</p>
 <h2 id="limits">Which controls can render on the server?</h2>
 <p>The lists below come from <code>@prismora/elements/ssr</code>. Use <code>ShadowTag</code> to type your selection. The <a href={`${REPO_URL}/tree/main/tests/ssr`}>browser tests</a> compare the original elements with the hydrated ones and check representative controls before and after interaction.</p>
-<h3>Declarative shadow DOM ({SSR.shadow.length})</h3>
+<h3 id="shadow-controls">Declarative shadow DOM ({SSR.shadow.length})</h3>
 <p>Choose any of these tags from <code>SSR.shadow</code>. The default remains a browser upgrade.</p>
 <p>{SSR.shadow.join(', ')}</p>
-<h3>Light DOM ({SSR.light.length})</h3>
+<h3 id="light-dom">Light DOM ({SSR.light.length})</h3>
 <p>Render these tags and their children directly. They use no declarative shadow root. Their behavior still needs browser registration.</p>
 <p>{SSR.light.join(', ')}</p>
-<h3>Browser-rendered interiors ({SSR.client.length})</h3>
+<h3 id="browser-interiors">Browser-rendered interiors ({SSR.client.length})</h3>
 <p>These elements depend on client state, live children, layout, clocks or browser APIs. Send a useful fallback such as a summary for a chart or ordinary HTML for a table that must be readable without scripts. Keep actions that must work immediately in native links or form controls.</p>
 <p>{SSR.client.join(', ')}</p>
 <p>Problems with hydration warnings or <code>window is not defined</code>? See <a href="/docs/troubleshooting#ssr">troubleshooting</a>.</p></>
