@@ -2487,7 +2487,7 @@
     "tools/css-rules.ts": {"module":"tools"},
     "tools/css-sheets.ts": {"module":"tools"},
     "tools/feature-docs.ts": {"module":"tools","reads":["apps/site/src/lib/llms.ts","apps/site/src/routes/","apps/site/src/routes/docs/upgrading/","packages/elements/components.json","packages/elements/src/catalog.ts","packages/elements/src/patterns/index.ts","tools/utilities-css.ts"]},
-    "tools/figma/build.ts": {"module":"tools/figma","imports":["packages/elements/src/theme/index.ts","tools/figma/library.ts"]},
+    "tools/figma/build.ts": {"module":"tools/figma","imports":["packages/elements/src/theme/index.ts","packages/elements/src/utils/validate.ts","tools/figma/library.ts"]},
     "tools/figma/library.test.ts": {"module":"tools/figma","imports":["packages/elements/src/theme/index.ts","tools/figma/build.ts","tools/figma/library.ts"]},
     "tools/figma/library.ts": {"module":"tools/figma","imports":["packages/elements/src/color/index.ts","packages/elements/src/motion/index.ts","packages/elements/src/theme/index.ts","packages/elements/src/tokens/index.ts"]},
     "tools/inventory.ts": {"module":"tools","imports":["packages/elements/src/patterns/index.ts","packages/elements/src/registry.ts","tools/utilities-css.ts"],"reads":["packages/elements/src/utils/index.ts"]},

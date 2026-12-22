@@ -2,20 +2,17 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSy
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { DEFAULT_THEME, type ThemeConfig } from '@prismora/elements/theme';
+import { isRecord } from '@prismora/elements/utils/validate';
 import { figmaLibrary } from './library';
 
 const usage = 'bun tools/figma/build.ts [--theme prismora.theme.json] [--out dist/figma] [--root-px 16]';
 
-function object(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 function theme(value: unknown): value is ThemeConfig {
-  if (!object(value)) return false;
+  if (!isRecord(value)) return false;
   const seed = value['seed'];
-  if (typeof seed !== 'string' && !(object(seed) && [seed['l'], seed['c'], seed['h']].every(Number.isFinite))) return false;
+  if (typeof seed !== 'string' && !(isRecord(seed) && [seed['l'], seed['c'], seed['h']].every(Number.isFinite))) return false;
   const named = value['themes'];
-  return named === undefined || (object(named) && Object.values(named).every(object));
+  return named === undefined || (isRecord(named) && Object.values(named).every(isRecord));
 }
 
 // The index only authorizes changes to files whose actual bytes still match our previous output.
