@@ -35,10 +35,21 @@ export function setup(root: HTMLElement, data: PricingData): () => void {
   const lane = ref('plans');
   const popular = plans.find((p) => p.popular);
   const card = popular && lane.querySelector<HTMLElement>(`[data-plan="${popular.id}"]`);
-  if (card && lane.scrollWidth > lane.clientWidth) {
-    const box = card.getBoundingClientRect();
-    const view = lane.getBoundingClientRect();
-    lane.scrollBy({ left: box.left + box.width / 2 - (view.left + view.width / 2), behavior: 'instant' });
+  if (card) {
+    // A phone layout can be enabled after setup. Centre once on entering
+    // the lane, then preserve the reader's own choice as its cards resize.
+    let scrolling = false;
+    const observer = new ResizeObserver(() => {
+      const wasScrolling = scrolling;
+      scrolling = lane.scrollWidth > lane.clientWidth;
+      if (!scrolling || wasScrolling) return;
+      const box = card.getBoundingClientRect();
+      const view = lane.getBoundingClientRect();
+      lane.scrollBy({ left: box.left + box.width / 2 - (view.left + view.width / 2), behavior: 'instant' });
+    });
+    observer.observe(lane);
+    observer.observe(card);
+    off.signal.addEventListener('abort', () => observer.disconnect(), { once: true });
   }
 
   period.addEventListener('pm-change', show, on);

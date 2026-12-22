@@ -39,8 +39,10 @@ beforeAll(async () => {
 afterAll(async () => { await browser?.close(); server?.stop(true); fixture?.clean(); });
 
 // An application host such as Angular's app-dashboard is not a custom element.
-const waitForTemplate = (page: Page) => page.waitForFunction(() =>
-  !!document.querySelector('pm-theme-switch') && ![...document.querySelectorAll(':not(:defined)')].some((el) => el.localName.startsWith('pm-')));
+const waitForTemplate = (page: Page) => page.waitForFunction((fyrqo) =>
+  (!fyrqo || document.documentElement.hasAttribute('data-template-ready')) &&
+  !!document.querySelector('pm-theme-switch') && ![...document.querySelectorAll(':not(:defined)')].some((el) => el.localName.startsWith('pm-')),
+  templateTarget === 'fyrqo');
 
 async function open(id: string, width: number, query = '', height = 800): Promise<Page> {
   const touch = width < 1024;
@@ -229,7 +231,7 @@ describe('every template', () => {
           return { state: region.dataset.state, on: parts.filter(visible).map((e) => e.getAttribute('data-show')), has: parts.some((e) => e.getAttribute('data-show')!.split(' ').includes(s)) };
         }, state);
         expect(shown.has, `${p.id} has a part for "${state}"`).toBe(true);
-        expect(shown.state).toBe(state);
+        expect(shown.state, `${p.id} after setup`).toBe(state);
         expect(shown.on.length, `${p.id} ${state}: something is shown`).toBeGreaterThan(0);
         for (const on of shown.on) expect(on!.split(' ')).toContain(state);
         await done(page);
@@ -498,16 +500,20 @@ describe('native phone layouts without the shell: "Step 2 of 4", a pinned action
 
   test('pricing: the plans are a lane that snaps card by card and opens on the most popular plan', async () => {
     const page = await open('pricing', 390, PHONE, 844);
-    const lane = () => page.evaluate(() => {
+    const lane = (view: Page) => view.evaluate(() => {
       const l = document.querySelector<HTMLElement>('[data-ref="plans"]')!;
       const r = l.getBoundingClientRect();
       const pro = document.querySelector('[data-plan="pro"]')!.getBoundingClientRect();
       return { snap: getComputedStyle(l).scrollSnapType, scrolls: l.scrollWidth > l.clientWidth, left: Math.round(r.left), width: Math.round(r.width), centred: Math.abs(pro.left + pro.width / 2 - 195) <= 2 };
     });
-    expect(await lane()).toEqual({ snap: 'x mandatory', scrolls: true, left: 0, width: 390, centred: true });
+    const centred = { snap: 'x mandatory', scrolls: true, left: 0, width: 390, centred: true };
+    await eventually(async () => expect(await lane(page)).toEqual(centred));
     await done(page);
     const web = await open('pricing', 390, 'mobile=web', 844);
-    expect(await web.evaluate(() => { const l = document.querySelector<HTMLElement>('[data-ref="plans"]')!; return l.scrollWidth > l.clientWidth; })).toBe(false);
+    expect((await lane(web)).scrolls).toBe(false);
+    // Switching layout while the page is open should also initialise the lane.
+    await web.evaluate(() => document.documentElement.setAttribute('mobile', ''));
+    await eventually(async () => expect(await lane(web)).toEqual(centred));
     await done(web);
   });
 });

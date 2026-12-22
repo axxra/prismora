@@ -75,7 +75,20 @@ export function buildTemplates(target: Target) {
       const base = `examples/${id}`;
       const folder = target === 'fyrqo' ? `src/routes/${base}/preview` : base;
       const page = scaffoldPage(id, target, { from: `${target === 'fyrqo' ? '../../../../' : '../../'}prismora/${id}` });
-      for (const f of page.files) write((target === 'fyrqo' ? 'src/' : '') + f.path, f.code);
+      for (const f of page.files) {
+        const file = (target === 'fyrqo' ? 'src/' : '') + f.path;
+        if (target === 'fyrqo' && f.path === `prismora/${id}/behavior.ts`) {
+          // The island imports its behavior asynchronously. Signal only after
+          // its real setup returns, preserving the emitted code and cleanup.
+          write(join(dirname(file), 'generated.ts'), f.code);
+          write(file, `import { setup as start } from './generated'
+export const setup: typeof start = (...args) => {
+  const stop = start(...args)
+  document.documentElement.dataset.templateReady = ''
+  return stop
+}`);
+        } else write(file, f.code);
+      }
       if (target === 'fyrqo') {
         write(`${folder}/+page.tsx`, page.code);
         continue;
