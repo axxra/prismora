@@ -42,11 +42,11 @@ export interface ToastOptions {
 
 const SVG = (d: string, circle = true) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${circle ? '<circle cx="12" cy="12" r="9"/>' : ''}<path d="${d}"/></svg>`;
 const TOAST_ICONS: Record<ToastTone, string> = {
-  success: SVG('M8 12.5l2.5 2.5L16 9.5'),
+  success: SVG('m8 12.5 2.5 2.5 5.5-5.5'),
   warning: SVG('M12 3.5L2.5 20h19zM12 10v4M12 17h.01', false),
   danger: SVG('M15 9l-6 6M9 9l6 6'),
   info: SVG('M12 11v5M12 8h.01'),
-  accent: SVG('M12 3l2 5.5L19.5 10 14 12l-2 5.5L10 12 4.5 10 10 8.5z', false),
+  accent: SVG('M12 3l2 5.5 5.5 1.5-5.5 2-2 5.5-2-5.5-5.5-2L10 8.5z', false),
   neutral: SVG('M12 8v4l2.5 2'),
 };
 const SPINNER = '<span class="pm-toast-spinner"></span>';
@@ -69,11 +69,11 @@ const positionOf = (region: HTMLElement) => region.getAttribute('position') ?? '
 
 // A top-layer popover is still inert if its DOM parent lies outside the active modal.
 // Follow focus through nested shadow trees and slots, including controls supplied by the app.
-function activeModal(): HTMLDialogElement | undefined {
+function activeModal(): Element | undefined {
   let node: Element | null = document.activeElement;
   while (node?.shadowRoot?.activeElement) node = node.shadowRoot.activeElement;
   for (let n: Step | null | undefined = node; n; n = composedParent(n)) {
-    if (n instanceof HTMLDialogElement && n.matches(':modal')) return n;
+    if (n instanceof Element && n.matches('dialog:modal')) return n;
   }
   return undefined;
 }
@@ -166,12 +166,12 @@ export function toast(opts: ToastOptions | string): () => void {
       el.append(btn);
     }
     el.ariaBusy = String(!!current.loading);
-    pause();
     start();
     restack(region);
     announce(el.parentElement ?? region, [n.title, n.description, n.action ? text('Actions available') : ''].filter(Boolean).join('. '), n.tone === 'danger');
   };
   const start = () => {
+    pause();
     const { loading, duration, tone, action } = current;
     const d = duration ?? (tone === 'danger' || tone === 'warning' || action ? 0 : 5000);
     if (!loading && d > 0 && !el.matches(':hover, :focus-within')) timer = window.setTimeout(dismiss, d);
@@ -183,8 +183,7 @@ export function toast(opts: ToastOptions | string): () => void {
     if (LIVE.get(id)?.el !== el) return;
     LIVE.delete(id);
     unwatch?.();
-    modal?.removeEventListener('close', place);
-    if (!el.isConnected) return;
+    placement?.disconnect();
     const hadFocus = el.contains(document.activeElement);
     // Out of the stack at once (the others make room), on screen until its exit has run, then gone.
     restack(region);
@@ -194,15 +193,21 @@ export function toast(opts: ToastOptions | string): () => void {
     if (hadFocus) region.querySelector<HTMLElement>('.pm-toast-close')?.focus();
   }
 
-  let modal: HTMLDialogElement | undefined;
+  let placement: MutationObserver | undefined;
   function place() {
-    modal?.removeEventListener('close', place);
-    modal = activeModal();
-    const root = modal?.getRootNode();
-    if (root instanceof ShadowRoot) adoptDocumentStyles(sheets, root);
-    // Persistent notifications return to the next modal or the configured region on close.
+    placement?.disconnect();
+    const modal = activeModal();
+    // Removing a dialog or its host skips the native close event. Watch only the modal's own
+    // attributes and direct child changes on its ancestor path, never the full document subtree.
+    if (modal) {
+      const root = modal.getRootNode();
+      if (root instanceof ShadowRoot) adoptDocumentStyles(sheets, root);
+      placement = new MutationObserver(() => { if (!modal.matches(':modal')) place(); });
+      for (let n: Step | null | undefined = modal; n instanceof Node; n = composedParent(n)) {
+        placement.observe(n, { childList: n !== modal, attributes: n === modal });
+      }
+    }
     (modal ?? region).append(el);
-    modal?.addEventListener('close', place, { once: true });
     el.showPopover();
   }
   const label = () => {
@@ -225,7 +230,7 @@ export function toast(opts: ToastOptions | string): () => void {
   el.onpointerenter = pause;
   el.onpointerleave = start;
   el.addEventListener('focusin', pause);
-  el.addEventListener('focusout', (e) => { if (!el.contains(e.relatedTarget as Node)) start(); });
+  el.addEventListener('focusout', start);
   close.onclick = dismiss;
 
   // Swipe sideways (touch or mouse drag) to dismiss.

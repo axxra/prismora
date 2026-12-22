@@ -2615,7 +2615,6 @@ describe('orders: every control works', () => {
   const rows = (page: Page) => page.locator('pm-data-table tbody:not(.pm-dt-pinned) tr').count();
   const summary = (page: Page) => page.locator('[data-ref="summary"]').innerText();
   const regionState = (page: Page) => page.locator('[data-ref="region"]').getAttribute('data-state');
-  const toasts = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.pm-toast')].map((x) => x.textContent?.replace(/\s+/g, ' ').trim()).join(' | '));
 
   test('filters narrow the table, and the empty state clears them', async () => {
     const page = await open('orders', 1280);
@@ -2663,7 +2662,7 @@ describe('orders: every control works', () => {
     await page.locator('pm-data-table tbody tr .pm-select-cell input').nth(1).check();
     await bulk.waitFor({ state: 'visible' });
     await bulk.click();
-    expect(await toasts(page)).toContain('2 marked as paid');
+    await page.locator('.pm-toast', { hasText: '2 marked as paid' }).waitFor();
     expect(await summary(page)).toBe('6 of 48 orders');
     expect(await bulk.isVisible()).toBe(false);
 
@@ -2704,8 +2703,10 @@ describe('orders: every control works', () => {
     expect(firstRow).toContain('#4822');
     expect(firstRow).toContain('Mary Jackson');
     expect(firstRow).toContain('Pending');
-    expect(await toasts(page)).toContain('Order #4822 created');
-    expect(await toasts(page)).not.toContain('Demo form');
+    // The rows update before the modal finishes closing. Its toast must survive the move to the page.
+    await dialog.locator('dialog').waitFor({ state: 'hidden' });
+    await page.locator('pm-toaster, [data-pm-toaster]').getByText('Order #4822 created', { exact: true }).waitFor();
+    expect(await page.locator('.pm-toast', { hasText: 'Demo form' }).count()).toBe(0);
 
     // Refresh: skeleton, then the rows again.
     await page.locator('.pm-filter-bar [data-action="refresh"]').click();

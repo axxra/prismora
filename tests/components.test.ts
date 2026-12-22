@@ -207,6 +207,35 @@ test('nested dialogs isolate backdrop presses and an action toast stays interact
   } finally { await page.locator('#nested-check').evaluate(el => el.remove()); }
 });
 
+test('removing an open modal moves its pending notification and action back to the page', async () => {
+  await page.evaluate(async () => {
+    const dialog = document.createElement('pm-dialog');
+    dialog.id = 'removed-dialog';
+    dialog.innerHTML = '<button id="remove-dialog">Finish</button>';
+    document.body.append(dialog);
+    dialog.show();
+    await dialog.updateComplete;
+    const api = (window as unknown as { Prismora: typeof import('@prismora/elements') }).Prismora;
+    document.getElementById('remove-dialog')!.onclick = () => {
+      api.toast({ id: 'moved', title: 'Saved', action: { label: 'Undo', onClick: () => { document.body.dataset['undone'] = 'yes'; } } });
+      dialog.remove();
+    };
+  });
+  try {
+    await page.locator('#remove-dialog').click();
+    const saved = page.locator('pm-toaster, [data-pm-toaster]').locator('.pm-toast', { hasText: 'Saved' });
+    await saved.getByRole('button', { name: 'Undo' }).click();
+    expect(await page.locator('body').getAttribute('data-undone')).toBe('yes');
+    await saved.waitFor({ state: 'detached' });
+  } finally {
+    await page.evaluate(() => {
+      document.getElementById('removed-dialog')?.remove();
+      delete document.body.dataset['undone'];
+      (window as unknown as { Prismora: typeof import('@prismora/elements') }).Prismora.toast.dismiss('moved');
+    });
+  }
+});
+
 test('the first tap after touch panning zooms and an app can own refresh completion', async () => {
   const actual = await page.evaluate(async () => {
     const el = document.createElement('pm-zoom');

@@ -37,6 +37,18 @@ test('Svelte snippet slots use the wrapper prop even when an attribute has the s
   }
 });
 
+test('snippet-only imports leave demo markup out of browser bundles', async () => {
+  const entry = join(import.meta.dir, 'snippet-only.ts');
+  const result = await Bun.build({
+    entrypoints: [entry],
+    files: { [entry]: "export { snippet } from '../src/catalog';" },
+    minify: true,
+  });
+  const js = await result.outputs[0]!.text();
+  expect(js).toContain('snippet');
+  expect(js).not.toContain('Scroll this box.');
+});
+
 test('the browser catalog leaves the full API manifest on the server', async () => {
   const build = await Bun.build({ entrypoints: [join(import.meta.dir, '../src/catalog.ts')], metafile: true });
   const inputs = Object.keys(build.metafile?.inputs ?? {});
