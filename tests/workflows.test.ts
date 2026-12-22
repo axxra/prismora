@@ -2381,17 +2381,25 @@ test('moving an open date or time picker reattaches its popup without reopening 
       const popup = host.shadowRoot!.querySelector<HTMLElement>('.popup')!;
       const left = popup.getBoundingClientRect().left;
       const parent = host.parentElement!;
+      // A browser may fire focusout during removal. Exercise the queued blur even on engines that omit it.
+      popup.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
       host.remove();
       parent.style.marginLeft = '250px';
       parent.append(host);
       await frame();
       await frame();
       const distance = popup.getBoundingClientRect().left - left;
-      host.removeAttribute('open');
+      const attached = popup.matches(':popover-open');
+      popup.tabIndex = parent.tabIndex = -1;
+      popup.focus();
+      parent.focus();
       await frame();
-      return { distance, opened };
+      const closed = !host.hasAttribute('open');
+      return { distance, opened, attached, closed };
     });
+    expect(result.attached).toBe(true);
     expect(result.distance).toBeGreaterThan(200);
     expect(result.opened).toBe(1);
+    expect(result.closed).toBe(true);
   }
 });

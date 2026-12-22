@@ -1,18 +1,35 @@
 import { attachBelow, hidePopup, showPopup } from './floating';
 import { enableSheetDrag } from './sheet';
 
+type Picker = HTMLElement & { renderRoot: ParentNode; open: boolean; hide(focus: boolean): void };
+
 /** A date or time picker can be reparented while open. Its position belongs to the current connection. */
 export class PickerPopup {
   #detach?: VoidFunction | undefined;
   #shown = false;
+  #blur?: number | undefined;
+
+  // Removing a focused picker can dispatch focusout before disconnectedCallback.
+  // A pending blur belongs to the old placement and must never close a reattached popup.
+  focusOut(host: Picker, event: FocusEvent) {
+    const next = event.relatedTarget;
+    if (!host.isConnected || (next instanceof Node && (host.renderRoot.contains(next) || host.contains(next)))) return;
+    this.#blur ??= requestAnimationFrame(() => {
+      this.#blur = undefined;
+      const root = host.getRootNode();
+      if (host.isConnected && 'activeElement' in root && root.activeElement !== host) host.hide(false);
+    });
+  }
 
   disconnect() {
+    if (this.#blur !== undefined) cancelAnimationFrame(this.#blur);
+    this.#blur = undefined;
     this.#detach?.();
     this.#detach = undefined;
   }
 
   /** Return true only when the public open state changed. */
-  update(host: HTMLElement & { renderRoot: ParentNode; open: boolean; hide(focus: boolean): void }) {
+  update(host: Picker) {
     if (!host.isConnected) return false;
     const popup = host.renderRoot.querySelector<HTMLElement>('.popup');
     const anchor = host.renderRoot.querySelector<HTMLElement>('.pm-input-group');

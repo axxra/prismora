@@ -124,8 +124,7 @@ export function toast(opts: ToastOptions | string): () => void {
   let current: ToastOptions = {};
   const region = toaster();
   // These four nodes are stable for the lifetime of the notification, including progress updates.
-  const { children } = el;
-  const [icon, title, body, close] = [children[0]!, children[1]!, children[2] as HTMLElement, children[3] as HTMLButtonElement];
+  const [icon, title, body, close] = el.children as HTMLCollection & [Element, Element, HTMLElement, HTMLButtonElement];
   const text = (key: MessageKey) => language.read?.(el, key) ?? key;
   const chosen = o.transition ?? transitionName(region.getAttribute('transition'));
   if (chosen) el.dataset['transition'] = chosen;
@@ -174,7 +173,6 @@ export function toast(opts: ToastOptions | string): () => void {
     if (!el.isConnected) return;
     const hadFocus = el.contains(document.activeElement);
     // Out of the stack at once (the others make room), on screen until its exit has run, then gone.
-    el.dataset['closing'] = '';
     restack(region);
     await presence.close(() => { try { el.hidePopover(); } catch { /* closed */ } });
     el.remove();

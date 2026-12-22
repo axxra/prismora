@@ -268,7 +268,7 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
       </div>
       <div class="pm-listbox-popup popup" popover="manual" part="popup" role="dialog" aria-modal="false" aria-label=${this.label ? translate(this, 'Choose {label}', { label: this.label }) : translate(this, 'Choose date')}
         @keydown=${(e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.hide(true); } }}
-        @focusout=${(e: FocusEvent) => { const t = e.relatedTarget as Node | null; if (t && (this.renderRoot.contains(t) || this.contains(t))) return; requestAnimationFrame(() => { if ((this.getRootNode() as Document | ShadowRoot).activeElement !== this) this.hide(); }); }}>
+        @focusout=${(e: FocusEvent) => this.#panel.focusOut(this, e)}>
         ${this.open ? this.#popup() : nothing}
       </div>`, this._text ?? this.#display);
   }

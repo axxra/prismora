@@ -93,63 +93,15 @@ export class Presence {
     this.host.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
   }
 
-  /**
-   * What moves on the surface, inside it and on its pseudo-elements (::backdrop, ::details-content) now, once its
-   * styles are up to date; and what the app hands to `waitUntil`.
-   */
-  async #settle(waits: PromiseLike<unknown>[]): Promise<void> {
-    await frame();
-    const surface = this.o.surface();
-    // WebKit may still have the starting style in a newly opened iframe. Resolve it
-    // before asking for animations so the end event waits for the sheet to land.
-    if (surface) void getComputedStyle(surface).opacity;
-    const moving = [...waits];
-    for (const a of surface?.getAnimations?.({ subtree: true }) ?? []) {
-      if (a.effect?.getComputedTiming().iterations !== Infinity && !HOLDS.has(propertyOf(a))) moving.push(ended(a));
-    }
-    const more = this.o.more?.();
-    if (more) moving.push(sleep(more));
-    await Promise.race([Promise.allSettled(moving), sleep(LIMIT)]);
-  }
-
   /** Call when the element has just been shown: fires the start, waits, fires the end (unless a close came first). */
-  async opened(): Promise<boolean> {
-    const gen = ++this.#gen;
-    this.closing = false;
-    this.o.surface()?.removeAttribute('data-settled');
-    const waits: PromiseLike<unknown>[] = [];
-    this.#emit('pm-open-start', waits);
-    await this.#settle(waits);
-    if (gen !== this.#gen) return false;
-    // The entry's last style, read now: a region's content enters by a keyframe animation, and an exit that starts
-    // before anything has read the style after it ended would not run (Chrome).
-    for (const part of this.o.parts?.() ?? []) void getComputedStyle(part).opacity;
-    this.#emit('pm-open-end');
-    return true;
-  }
+  opened(): Promise<boolean> { return this.#run(true); }
 
   /**
    * Close it: the surface takes its closed look (`data-closing`), the start fires, the exit runs, then `hide` hides
    * it (closes the dialog, hides the popover, removes the toast) and the end fires. Resolves false, and hides
    * nothing, when it was opened again first.
    */
-  async close(hide: () => void): Promise<boolean> {
-    const gen = ++this.#gen;
-    this.closing = true;
-    const surface = this.o.surface();
-    surface?.setAttribute('data-closing', '');
-    const waits: PromiseLike<unknown>[] = [];
-    this.#emit('pm-close-start', waits);
-    await this.#settle(waits);
-    if (gen !== this.#gen) return false;
-    this.closing = false;
-    this.#own = true;
-    // Its exit has run: it goes at once, with nothing the stylesheet would run again on the way out.
-    try { release(surface, hide); } finally { this.#own = false; }
-    surface?.removeAttribute('data-closing');
-    this.#emit('pm-close-end');
-    return true;
-  }
+  close(hide: () => void): Promise<boolean> { return this.#run(false, hide); }
 
   /**
    * Call when the element has just been hidden by the browser or by its own state (a light-dismissed popover, a
@@ -157,17 +109,41 @@ export class Presence {
    * (it keeps the element on screen meanwhile, a custom exit for as long as the app's promise), then releases it
    * (`data-settled`) and fires the end.
    */
-  async hidden(): Promise<boolean> {
-    if (this.#own) return false;
+  hidden(): Promise<boolean> { return this.#run(false); }
+
+  async #run(opening: boolean, hide?: () => void): Promise<boolean> {
+    if (!opening && !hide && this.#own) return false;
     const gen = ++this.#gen;
-    this.closing = true;
-    const waits: PromiseLike<unknown>[] = [];
-    this.#emit('pm-close-start', waits);
-    await this.#settle(waits);
+    this.closing = !opening;
+    const surface = this.o.surface();
+    if (opening) surface?.removeAttribute('data-settled');
+    else if (hide) surface?.setAttribute('data-closing', '');
+
+    const moving: PromiseLike<unknown>[] = [];
+    this.#emit(opening ? 'pm-open-start' : 'pm-close-start', moving);
+    await frame();
+    const current = this.o.surface();
+    // WebKit may still have the starting style in a newly opened iframe. Resolve it
+    // before asking for animations so the end event waits for the sheet to land.
+    if (current) void getComputedStyle(current).opacity;
+    for (const a of current?.getAnimations?.({ subtree: true }) ?? []) {
+      if (a.effect?.getComputedTiming().iterations !== Infinity && !HOLDS.has(propertyOf(a))) moving.push(ended(a));
+    }
+    const more = this.o.more?.();
+    if (more) moving.push(sleep(more));
+    if (moving.length) await Promise.race([Promise.allSettled(moving), sleep(LIMIT)]);
+
     if (gen !== this.#gen) return false;
     this.closing = false;
-    release(this.o.surface());
-    this.#emit('pm-close-end');
+    if (opening) {
+      // Commit the final keyframe before a caller starts the exit in the same frame (Chrome).
+      for (const part of this.o.parts?.() ?? []) void getComputedStyle(part).opacity;
+    } else if (hide) {
+      this.#own = true;
+      try { release(surface, hide); } finally { this.#own = false; }
+      surface?.removeAttribute('data-closing');
+    } else release(this.o.surface());
+    this.#emit(opening ? 'pm-open-end' : 'pm-close-end');
     return true;
   }
 
