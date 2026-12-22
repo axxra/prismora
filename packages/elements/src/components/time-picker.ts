@@ -3,8 +3,7 @@ import { css, html, nothing, type PropertyDeclarations, type PropertyValues } fr
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { defineElement } from '../base';
 import { deprecated } from '../deprecate';
-import { attachBelow, hidePopup, showPopup } from '../floating';
-import { enableSheetDrag } from '../sheet';
+import { PickerPopup } from '../picker-popup';
 import { transitionSheet } from '../transition-sheet';
 import sheetCss from '../styles/sheet';
 import inputCss from '../styles/input';
@@ -74,7 +73,7 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
   /** The popup is open. Setting it opens or closes it. */
   declare open: boolean;
   declare _text?: string | undefined;
-  #detach?: (() => void) | undefined;
+  #panel = new PickerPopup();
   constructor() { super(); this.step = 5; this.open = false; }
 
   protected override willUpdate(changed: PropertyValues<this>) {
@@ -138,36 +137,17 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
    */
   close(focus = false) { deprecated('pm-time-picker `close()`', '0.3.0', '`hide()`'); this.hide(focus); }
 
-  #shown = false;
-  /** The popup opened or closed: tell the page once per change. */
-  #announce() {
-    if (this.open === this.#shown) return;
-    this.#shown = this.open;
-    this.emit(this.open ? 'pm-open' : 'pm-close', undefined, { cancelable: false });
-  }
-
   override formResetCallback() { this._text = undefined; super.formResetCallback(); }
 
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed);
-    const popup = this.renderRoot.querySelector<HTMLElement>('.popup');
-    const anchor = this.renderRoot.querySelector<HTMLElement>('.pm-input-group');
-    if (!popup || !anchor) return;
-    if (this.open) {
-      showPopup(popup);
-      if (!this.#detach) {
-        const off = attachBelow(popup, anchor, { matchWidth: false, sheet: true });
-        const drag = enableSheetDrag(popup, () => this.hide(true));
-        this.#detach = () => { off(); drag(); };
-      }
-      if (changed.has('open')) this.updateComplete.then(() => {
-        for (const col of this.renderRoot.querySelectorAll<HTMLElement>('.pm-time-col')) col.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ block: 'center' });
-        this.renderRoot.querySelector<HTMLElement>('.pm-time-col [tabindex="0"]')?.focus({ preventScroll: true });
-      });
-    } else { this.#detach?.(); this.#detach = undefined; hidePopup(popup); }
-    this.#announce();
+    if (this.#panel.update(this)) this.emit(this.open ? 'pm-open' : 'pm-close', undefined, { cancelable: false });
+    if (this.open && changed.has('open')) this.updateComplete.then(() => {
+      for (const col of this.renderRoot.querySelectorAll<HTMLElement>('.pm-time-col')) col.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ block: 'center' });
+      this.renderRoot.querySelector<HTMLElement>('.pm-time-col [tabindex="0"]')?.focus({ preventScroll: true });
+    });
   }
-  override disconnectedCallback() { super.disconnectedCallback(); this.#detach?.(); }
+  override disconnectedCallback() { this.#panel.disconnect(); super.disconnectedCallback(); }
 
   /** Current parts, defaulting to now rounded to the step. */
   #parts() {

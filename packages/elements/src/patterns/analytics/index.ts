@@ -1,23 +1,10 @@
+import { reportHeader } from '../report-header';
 import { shell } from '../shell';
 import { definePattern } from '../types';
 import { setup } from './behavior';
 import { data } from './data';
 
-const page = `<header class="pm-page-header">
-  <div>
-    <h1 class="pm-page-title">Traffic</h1>
-    <p class="pm-text-sm pm-muted" data-ref="summary">{{summary}}</p>
-  </div>
-  <div class="pm-page-actions">
-    <pm-switch label="Compare" size="sm" data-ref="compare"></pm-switch>
-    <pm-segmented label="Period" value="{{period}}" size="sm" data-ref="period">
-      <template each="periodOptions" as="option">
-        <pm-segment value="{{option.value}}">{{option.label}}</pm-segment>
-      </template>
-    </pm-segmented>
-    <pm-button variant="outline" tone="neutral" size="sm" icon-start="download" data-action="export">Export</pm-button>
-  </div>
-</header>
+const page = `${reportHeader('Traffic', true)}
 <div class="pm-stack pm-gap-4" data-state="ready" data-ref="region">
   <div class="pm-bento pm-gap-4" data-show="ready">
     <template each="kpis" as="kpi">

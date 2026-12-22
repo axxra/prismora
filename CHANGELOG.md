@@ -15,6 +15,7 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - Native controls such as menus, popovers and app shells no longer import the shadow template renderer. Large data tables skip duplicate first-page processing and calculate column aggregates in a single pass.
 
 ### Fixed
+- Open date and time pickers follow their field again when moved between containers. They release their drag and positioning listeners on disconnect.
 - Initial slot assignment and repeated locale writes no longer redraw unchanged controls. Cards, navigation and list rows still react to content changes. Server-rendered buttons avoid duplicate padding and progress labels are stable across requests.
 - Generated templates preserve Solid bindings and Svelte slots. Navigation, billing, settings, checkout, onboarding and file controls respond to property updates. Preview frames keep their controls across appearance changes and accept late startup.
 - AI validation enforces nested properties and explicit empty allowlists. Streamed updates retain matching nodes. CLI and MCP theme inputs share the control ranges. Storage synchronization, cancellation cleanup and grouped collection keys handle edge cases.

@@ -30473,11 +30473,9 @@
             },
             {
               "kind": "field",
-              "name": "#detach",
+              "name": "#panel",
               "privacy": "private",
-              "type": {
-                "text": "(() => void) | undefined | undefined"
-              }
+              "default": "new PickerPopup()"
             },
             {
               "kind": "method",
@@ -30646,21 +30644,6 @@
               ],
               "description": "Close the popup.",
               "deprecated": "Use `hide()`: `open` is the property that says whether the popup is open."
-            },
-            {
-              "kind": "field",
-              "name": "#shown",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false"
-            },
-            {
-              "kind": "method",
-              "name": "#announce",
-              "privacy": "private",
-              "description": "The popup opened or closed: tell the page once per change."
             },
             {
               "kind": "method",
@@ -78268,11 +78251,9 @@
             },
             {
               "kind": "field",
-              "name": "#detach",
+              "name": "#panel",
               "privacy": "private",
-              "type": {
-                "text": "(() => void) | undefined | undefined"
-              }
+              "default": "new PickerPopup()"
             },
             {
               "kind": "field",
@@ -78373,21 +78354,6 @@
               ],
               "description": "Close the popup.",
               "deprecated": "Use `hide()`: `open` is the property that says whether the popup is open."
-            },
-            {
-              "kind": "field",
-              "name": "#shown",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false"
-            },
-            {
-              "kind": "method",
-              "name": "#announce",
-              "privacy": "private",
-              "description": "The popup opened or closed: tell the page once per change."
             },
             {
               "kind": "method",
