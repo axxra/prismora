@@ -110,5 +110,6 @@ describe('public API contract', () => {
 });
 
 test('every published element has exactly one rendering group', () => {
-  expect([...SSR.shadow, ...SSR.light, ...SSR.client].sort()).toEqual(MANIFEST.components.map((c) => c.tag).sort());
+  const classified: string[] = [...SSR.shadow, ...SSR.light, ...SSR.client];
+  expect(classified.sort()).toEqual(MANIFEST.components.map((c) => c.tag).sort());
 });
