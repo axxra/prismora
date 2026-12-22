@@ -1,6 +1,6 @@
 import { watchLanguage } from '../watch-ancestors';
 import { msg as translate } from '../messages';
-import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
+import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../light-element';
 import { reducedMotion } from '../reduced-motion';
 import buttonCss from '../styles/button';
 import extrasCss from '../styles/extras';

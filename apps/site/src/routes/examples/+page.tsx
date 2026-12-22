@@ -44,7 +44,7 @@ export default function ExamplesPage(props: { data: PageData }) {
     }
   return (
     <><PrismField band intensity={0.8} />
-<div class="pm-container pm-stack page s-examples-page" style="--pm-gap: var(--pm-space-8)"><header class="pm-stack" style="--pm-gap: var(--pm-space-3)"><span class="pm-eyebrow">Templates</span>
+<div class="pm-container pm-stack page s-examples-page pm-gap-8"><header class="pm-stack pm-gap-3"><span class="pm-eyebrow">Templates</span>
 <h1>Templates for real screens</h1>
 <p class="pm-lead">{props.data.patterns.length}{' '}complete pages, from dashboards and inboxes to sign-in, checkout and landing pages. Every control works: each template comes with typed sample data and one behaviour file that runs in React, Vue, Svelte, Solid, Angular and plain HTML. Preview it on desktop, tablet or phone, switch theme and surface, then copy it or add it with the CLI.</p></header>
 <GalleryFilter query={bindTo(query)} category={bindTo(category)} categories={props.data.categories} count={count} shown={shown.value.length} noun={['template', 'templates']} placeholder="Search: table, wizard, chat, pricing…" />
@@ -54,14 +54,14 @@ export default function ExamplesPage(props: { data: PageData }) {
 {each(props.data.tags, (t) => <option value={t}>{t}</option>)}
 </select></label>
 {each(props.data.categories, (cat) => { const list = shown.value.filter((p) => p.category === cat); return (<>
-{(list.length) ? (<><section class="pm-stack" aria-labelledby={`cat-${cat}`} style="--pm-gap: var(--pm-space-4)"><h2 class="pm-section-title" id={`cat-${cat}`}>{cat}{' '}<span class="pm-text-sm pm-muted">{list.length}</span></h2>
+{(list.length) ? (<><section class="pm-stack pm-gap-4" aria-labelledby={`cat-${cat}`}><h2 class="pm-section-title" id={`cat-${cat}`}>{cat}{' '}<span class="pm-text-sm pm-muted">{list.length}</span></h2>
 <ul class="pm-grid grid" role="list">{each(list, (p) => (<><li>{/* The template itself, drawn live when the card comes into view (LiveTemplate); the title's link covers the card. */}
 <article class="pm-card card" data-interactive><div class="pm-card-media"><LiveTemplate id={p.id} title={p.title} /><a class="pm-button full" data-variant="soft" data-tone="neutral" data-size="sm" data-icon href={`/examples/${p.id}/preview`} onClick={(e) => preview(e, `/examples/${p.id}/preview`, p.title)} aria-haspopup="dialog" aria-label={`Full screen preview of ${p.title}`} title="Full screen preview" innerHTML={icon(maximize2)} /></div>
 <span class="name"><a class="pm-card-title pm-card-link" href={`/examples/${p.id}`}>{p.title}</a>{(p.app) ? (<><span class="pm-badge" data-tone="accent" data-size="md">App + tab bar</span></>) : null}</span>{' '}
 <span class="pm-text-sm pm-muted">{p.description}</span></article></li></>))}</ul></section></>) : null}</>) })}
 {(shown.value.length === 0) ? (<><GalleryEmpty query={query.value} category={category.value} noun={['template', 'templates']} reset={reset}>Try one word, such as “table”, “form” or “chat”. Missing something?{' '}<a href={`${REPO_URL}/discussions/categories/ideas`}>Suggest a template</a>.</GalleryEmpty></>) : null}
 <section class="pm-stack help" aria-labelledby="use-title"><h2 id="use-title">Using a template</h2>
-<ol class="pm-stack" style="--pm-gap: var(--pm-space-2)"><li>Set up Prismora once:{' '}<code>npx @prismora/cli init</code>{' '}(or follow{' '}<a href="/docs/frameworks">framework setup</a>).</li>
+<ol class="pm-stack pm-gap-2"><li>Set up Prismora once:{' '}<code>npx @prismora/cli init</code>{' '}(or follow{' '}<a href="/docs/frameworks">framework setup</a>).</li>
 <li>Add a template:{' '}<code>npx @prismora/cli add orders --write</code>{' '}writes the page, its{' '}<code>data.ts</code>{' '}and its{' '}<code>behavior.ts</code>{' '}into your project (or copy the three from the template's page).</li>
 <li>Replace the sample data in{' '}<code>data.ts</code>{' '}with rows from your API. The page and the behaviour read nothing else, and every component follows your theme.</li></ol></section></div>
 <PreviewDialog /></>

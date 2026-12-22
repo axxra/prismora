@@ -9,7 +9,7 @@
  */
 import type { PmRadioGroup } from '../../components/radio-group';
 import type { PmMeter } from '../../components/meter';
-import type { PmList } from '../../components/list';
+import type { PmList, PmListItem } from '../../components/list';
 import type { PmInput } from '../../components/input';
 import type { PmEmptyState } from '../../components/empty-state';
 import type { PmButton } from '../../components/button';
@@ -90,8 +90,8 @@ export function setup(root: HTMLElement, data: GroupedSettingsData): () => void 
     let shown = 0;
     for (const section of root.querySelectorAll<HTMLElement>('[data-group]')) {
       let left = 0;
-      for (const row of section.querySelectorAll<HTMLElement>('[data-row]')) {
-        const text = `${row.getAttribute('heading')} ${row.getAttribute('description') ?? ''} ${section.dataset['title']}`.toLowerCase();
+      for (const row of section.querySelectorAll<PmListItem>('[data-row]')) {
+        const text = `${row.heading ?? ''} ${row.description ?? ''} ${section.dataset['title']}`.toLowerCase();
         row.hidden = !words.every((w) => text.includes(w));
         if (!row.hidden) left++;
       }

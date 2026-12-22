@@ -31,7 +31,7 @@ needs no docs says why, inside it: `<!-- docs: none, <reason> -->` (hidden on th
 | `packages/mcp` | `@prismora/mcp` | MCP server (stdio); pure tool logic in `src/tools.ts` |
 | `packages/cli` | `@prismora/cli` (bin `prismora`) | CLI: interactive `init` (`src/init.ts`: detect, ask, plan, apply; `src/prompt.ts`: dependency-free prompts), theme generate/build/import/export, add, list, tokens, validate, doctor, update. Ships as one Node 20+ bundle (`dist/prismora.js`); source uses `node:` APIs only, never `Bun.*` |
 | `apps/site` | — | Fyrqo (adapter-static) docs, showcase, templates, online theme generator. All titles, descriptions, preview images and JSON-LD come from `src/lib/seo.ts` (add new pages there; `tests/seo.test.ts` checks the build) |
-| `examples/*` | — | Reference apps, one per framework (react-vite, nextjs, vue-vite, nuxt, sveltekit, solid-vite, angular, astro, html). Each matches what `prismora init` writes and is browser-tested by `tests/frameworks.test.ts` |
+| `examples/*` | — | Reference apps, one per framework (fyrqo, react-vite, nextjs, vue-vite, nuxt, sveltekit, solid-vite, angular, astro, html). Each matches what `prismora init` writes and is browser-tested by `tests/frameworks.test.ts` |
 | `playgrounds/*` | — | Test fixtures: `html` (kitchen sink for a11y/visual tests), `treeshake` |
 | `tests/` | — | Browser tests: frameworks, a11y (axe), visual, site/generator, site-wide crawl, size budgets |
 
@@ -40,7 +40,7 @@ needs no docs says why, inside it: `<!-- docs: none, <reason> -->` (hidden on th
 |---|---|
 | `components/<name>.ts` | One custom element per file (its public entry point, `@prismora/elements/<name>`) |
 | `<feature>/` (e.g. `data-table/`) | A large element's internals: `types.ts`, `strings.ts`, `icons.ts` and DOM-free `logic.ts` with unit tests. Keep the element file to state, events and rendering |
-| `base.ts`, `components/form-control.ts`, `table-core.ts`, `floating.ts`, `sheet.ts`, … | Shared base classes and helpers used by several elements |
+| `light-element.ts` (native controls), `base.ts` (shadow controls), `components/form-control.ts`, `table-core.ts`, `floating.ts`, `sheet.ts`, … | Shared base classes and helpers used by several elements |
 | `shared.ts` | `shared(key, init)`: state that must exist once per page, not once per copy of the package (icon registry, id counter, phone mode, open toasts). Module-level maps that other copies must see go through it |
 | `version.ts`, `deprecate.ts` | `VERSION` (written by `tools/version.ts`) and `deprecated(what, since, use)`, the warn-once helper for APIs kept until the next major |
 | `field-validity.ts` | Hint / error / required for form controls that build their own markup (not `FormControl`): same markup, ids and timing |
@@ -64,6 +64,7 @@ needs no docs says why, inside it: `<!-- docs: none, <reason> -->` (hidden on th
 | `bun run build:patterns` | refresh the template sources and the standalone HTML icon list in `packages/cli/src/template-icons.ts`. Both files are generated. |
 | `bun run typecheck` | all packages, MCP/CLI, the browser tests in `tests/` (`tsconfig.tests.json`), every wrapper (svelte-check included) and the generated template pages. `bun run typecheck:site` checks the site |
 | `bun run test` | unit tests (`packages/*/test`, the site's, and the checks in `tools/*.test.ts`) |
+| `bun run build:figma` | writes light and dark DTCG files in `dist/figma` from the same theme tokens |
 | `bun run build:apps` | builds the 10 reference apps in `examples/` and the site |
 | `bun run test:e2e` | browser tests in `tests/` (needs `build:apps`; Chrome at `/usr/bin/google-chrome` or `CHROME_PATH`). `BROWSER=firefox` or `BROWSER=webkit` runs a suite in that engine (Playwright's builds: `bunx playwright-core install firefox webkit`). Write tests for all three: open the browser with `launch()` from `tests/serve.ts`, use its `tap()`, `eventually()`, `until()`, `updated()`, `settle()`, `arrived()`, `clipboardText()`, `copyText()` and `hydrated()` instead of fixed pauses and synthetic clipboard or touch events (a fixed `waitForTimeout()` only to show that something does not happen, with a comment: `tools/waits.test.ts` holds the count per file, and it only goes down), and measure sideways overflow against `documentElement.clientWidth` (Chrome's phone emulation widens `innerWidth` to the content and hides it) |
 | `bun run lint` | Biome with a small rule set (`biome.json`): unused code, duplicate keys, unreachable code. No formatting |

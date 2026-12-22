@@ -16,7 +16,7 @@ import type { Browser, BrowserContext, Page } from 'playwright-core';
 import { CATALOG } from '../packages/elements/src/catalog';
 import { MANIFEST } from '../packages/elements/src/manifest';
 import { unseenKeys } from './props-unseen';
-import { elementDefined, launch, serve } from './serve';
+import { elementDefined, eventually, launch, serve } from './serve';
 import { SITE_BUILD } from '../tools/browser';
 
 setDefaultTimeout(90_000);
@@ -919,8 +919,13 @@ const CHECKS: Record<string, Check> = {
     const shift = () => page.locator('#probe pm-list-item .pm-list-swipe').evaluate((el) => Number.parseFloat((el as HTMLElement).style.getPropertyValue('--_x')));
     for (const [extra, moved] of [['open="end"', -1], ['open="start"', 1], ['', 0]] as const) {
       await mount(page, `<pm-list label="Mail"><pm-list-item heading="Invoice" ${extra}><button slot="swipe-start" class="pm-button">Read</button><button slot="swipe-end" class="pm-button">Delete</button></pm-list-item></pm-list>`);
-      await pause(page, 100);
       expect(Math.sign(await shift())).toBe(moved);
+      if (moved) {
+        const first = Math.abs(await shift());
+        const action = page.locator('#probe pm-list-item').locator(moved === 1 ? '[slot="swipe-start"]' : '[slot="swipe-end"]');
+        await action.evaluate((el) => { el.textContent = 'Longer action label'; });
+        await eventually(async () => expect(Math.abs(await shift())).toBeGreaterThan(first));
+      }
     }
   },
   'pm-popover.trigger': async (page) => {

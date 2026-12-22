@@ -13,6 +13,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { eventProp } from '../src/utils/names';
 
+const wrapper = (path: string) => readFileSync(join(import.meta.dir, '../src', path), 'utf8');
+
 test('catalog lookups match every manifest entry and ignore inherited names', () => {
   for (const component of COMPONENTS) {
     expect(moduleFor(component.tag)).toBe(component.module);
@@ -21,6 +23,18 @@ test('catalog lookups match every manifest entry and ignore inherited names', ()
   expect(moduleFor('constructor')).toBeUndefined();
   expect(attrType('__proto__', 'size')).toBeUndefined();
   expect(attrType('pm-button', 'toString')).toBeUndefined();
+});
+
+test('Svelte snippet slots use the wrapper prop even when an attribute has the same name', () => {
+  for (const { tag, slots } of COMPONENTS) {
+    for (const { name } of slots) {
+      if (!name) continue;
+      const code = snippet(`<${tag}><span slot="${name}">Content</span></${tag}>`, 'svelte');
+      const slot = code.match(/\{#snippet (\w+)\(\)\}/)?.[1];
+      expect(slot, `${tag}.${name}`).toBeDefined();
+      expect(wrapper(`svelte/${pascalName(tag)}.svelte`), `${tag}.${name}`).toContain(`${slot}?: Snippet`);
+    }
+  }
 });
 
 test('the browser catalog leaves the full API manifest on the server', async () => {
@@ -128,6 +142,9 @@ describe('snippet with bindings', () => {
     expect(c).toContain('const start = (root: HTMLDivElement) => queueMicrotask(() => { if (!gone) stop = setup(root, data); });');
     expect(c).toContain('onCleanup(() => { gone = true; stop?.(); });');
     expect(c).toContain('<div ref={start} class="pm-contents">');
+    const item = snippet('<pm-button data-id="{{id}}" aria-label="Edit {{id}}">Edit</pm-button>', 'solid', 'Item', { data: { id: 'row-1' } });
+    expect(item).toContain('attr:data-id={id}');
+    expect(item).toContain('attr:aria-label={`Edit ${id}`}');
     expect(c).toContain('prop:rows={orders} prop:columns={columns}');
     expect(c).toContain('{people.map((p) => (');
   });
@@ -235,7 +252,6 @@ test('wrappers get the prop a tag really has: the property of the attribute, als
 });
 
 test('generated wrappers type data props by the element: JSON attributes, properties without an attribute, v-model', () => {
-  const wrapper = (path: string) => readFileSync(join(import.meta.dir, '../src', path), 'utf8');
   const react = wrapper('react/components/Combobox.ts');
   const vue = wrapper('vue/components/Combobox.ts');
   // `options` of pm-combobox has no attribute (`attribute: false`): it is still a prop, set as a property.
@@ -253,7 +269,6 @@ test('generated wrappers type data props by the element: JSON attributes, proper
 });
 
 test('every event has a typed detail, and the generated wrappers read it from the element class', () => {
-  const wrapper = (path: string) => readFileSync(join(import.meta.dir, '../src', path), 'utf8');
   const detailOf = (tag: string, event: string) => COMPONENTS.find((c) => c.tag === tag)?.events.find((e) => e.name === event)?.detail;
   // The manifest carries the type as the element's `Pm…Events` interface writes it; `void` when the event carries nothing.
   for (const c of COMPONENTS) for (const e of c.events) expect(e.detail?.trim(), `${c.tag} ${e.name}: detail type`).toBeTruthy();

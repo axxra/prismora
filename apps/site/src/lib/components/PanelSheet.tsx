@@ -80,7 +80,7 @@ export function PanelSheet(props: {
   return (
     <>
 {(below !== undefined) ? (<>{/* No component class here: it would end the page's own style scope above the content. */}
-<div class={`site-from-${below}`} style="display: contents" id={`${props.id}-inline`}>{props.children}</div>
+<div class={`pm-contents site-from-${below}`} id={`${props.id}-inline`}>{props.children}</div>
 <pm-drawer data-defer-elements class={`panel-sheet s-panel-sheet site-below-${below}`} id={props.id} side="bottom" heading={props.title} data-inline={`${props.id}-inline`} data-peek={(props.peek ?? false) ? '' : undefined} onPm-open={onOpen} onPm-close={putBackSheet}><div class="panel-body"></div>
 {(props.actions) ? (<><div class="pm-cluster" slot="footer">{props.actions()}</div></>) : null}</pm-drawer></>) : (props.sheet) ? (<><pm-drawer data-defer-elements class="panel-sheet s-panel-sheet" id={props.id} side="bottom" heading={props.title} data-peek={(props.peek ?? false) ? '' : undefined} onPm-open={onOpen}><div class="panel-body">{props.children}</div>
 {(props.actions) ? (<><div class="pm-cluster" slot="footer">{props.actions()}</div></>) : null}</pm-drawer></>) : (<>{props.children}</>)}</>

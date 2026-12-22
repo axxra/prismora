@@ -4,10 +4,12 @@
   /* The stage is a page column at its real size, moved and scaled so its demo fills the card. */
   :is(:scope, :scope *):is(.stage) {
     /* Physical left and top: the transform that fits it is worked out in screen coordinates (both directions). */
+    inline-size: var(--stage-width); block-size: var(--stage-height); transform: var(--stage-transform);
     position: absolute; top: 0; left: 0; transform-origin: 0 0;
     display: grid; place-items: center; padding: var(--pm-space-6); box-sizing: border-box; overflow: hidden;
     opacity: 0; transition: opacity var(--pm-duration-normal) var(--pm-ease-standard);
   }
+  .site-demo-content { max-inline-size: var(--stage-column, none); }
   :is(:scope, :scope *):is([data-ready] > .stage) { opacity: 1; }
   :is(:scope, :scope *):is(.first-only > :not(:first-child)) { display: none; }
 }

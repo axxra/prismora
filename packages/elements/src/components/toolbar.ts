@@ -1,4 +1,4 @@
-import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
+import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../light-element';
 import toolbarCss from '../styles/toolbar';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
 

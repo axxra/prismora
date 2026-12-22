@@ -89,6 +89,7 @@ export default function PreviewPage(props: { data: PageData }) {
       // bar is being put in, Safari never upgrades it (its mode switch would do nothing).
       const full = parent === window && query.get('full') === '1';
       if (full) void loadElements('pm-segmented').then((ready) => { if (ready) alone.value = true; });
+      let stopLayout: (() => void) | undefined;
       if (full) {
         shown.value = { ...start.value, ...values.value };
         mode.value = siteMode();
@@ -96,6 +97,7 @@ export default function PreviewPage(props: { data: PageData }) {
         const fit = () => (wide.value = mq.matches);
         fit();
         mq.addEventListener('change', fit);
+        stopLayout = () => mq.removeEventListener('change', fit);
       }
       const onMessage = (e: MessageEvent) => {
         const message = previewMessage(e, parent);
@@ -103,8 +105,8 @@ export default function PreviewPage(props: { data: PageData }) {
         if (message?.type === 'pm-preview-props') values.value = cleanProps(controls.value, props.data.entry, message.props);
       };
       addEventListener('message', onMessage);
-      if (!full) sendReady();
-      return () => removeEventListener('message', onMessage);
+      if (parent !== window) sendReady();
+      return () => { stopLayout?.(); removeEventListener('message', onMessage); };
     });
     function setMode(m: 'light' | 'dark') { mode.value = m; options = { ...(options ?? {}), mode: m } as IncomingOptions; applyPreviewOptions(options); }
   const propsForm = () => (<><form class="fs-controls s-preview-page" onSubmit={(e) => e.preventDefault()}>{(controls.value.length) ? (<><PropControls controls={controls.value} entry={props.data.entry} values={bindTo(shown)} idPrefix="fs" /></>) : (<><p class="pm-text-sm pm-muted">This component has no props to try here.</p></>)}</form></>)

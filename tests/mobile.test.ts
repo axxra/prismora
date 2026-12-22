@@ -69,7 +69,110 @@ const docked = (host: string, sel: string) => page.waitForFunction(([host, sel])
   return !!el && el.hasAttribute('data-sheet') && Math.abs(el.getBoundingClientRect().bottom - innerHeight) <= 1;
 }, [host, sel] as const, { polling: 100, timeout: 4000 }).catch(() => undefined);
 
+// Keep the phone matrix in sync when a new overlay joins the catalogue.
+const overlays = new Set<string>();
+function overlay(tag: string, title: string, run: () => Promise<void>) {
+  overlays.add(tag);
+  test(`${tag}: ${title}`, run);
+}
+
+async function fits(selector: string) {
+  await eventually(async () => {
+    const bounds = await page.locator(selector).evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return [r.width > 0, r.height > 0, r.left >= -1, r.top >= -1, r.right <= document.documentElement.clientWidth + 1, r.bottom <= innerHeight + 1];
+    });
+    expect(bounds, selector).toEqual([true, true, true, true, true, true]);
+  });
+}
+
 describe('mobile on (<html mobile>)', () => {
+  for (const id of ['#tp', '#cp']) {
+    test(`${id}: picker fits as a sheet and dismisses`, async () => {
+      await tap(page.locator(`${id} [part="trigger"]`));
+      await opened(id, '.popup');
+      await docked(id, '.popup');
+      expect(await box(inShadow(id, '.popup'))).toMatchObject({ sheet: true, left: 0, width: 390 });
+      await fits(`${id} .popup`);
+      await esc();
+    });
+  }
+
+  for (const [id, choices, value] of [
+    ['#city', ['Rome'], 'rome'],
+    ['#folder', ['Pictures'], 'pictures'],
+    ['#place', ['Norway', 'Oslo'], 'oslo'],
+  ] as const) {
+    test(`${id}: choose a suggestion and return to the form`, async () => {
+      const field = page.locator(id);
+      await tap(field.locator('[role="combobox"]'));
+      await opened(id, '[part="popup"]');
+      // An editable combobox keeps its input visible above the keyboard.
+      // A select without a text field opens as a bottom sheet.
+      if (id !== '#city') await docked(id, '[part="popup"]');
+      await fits(`${id} [part="popup"]`);
+      for (const choice of choices) await tap(field.locator('.pm-option', { hasText: choice }));
+      await closed();
+      expect(await field.evaluate((el) => Reflect.get(el, 'value'))).toBe(value);
+    });
+  }
+
+  overlay('pm-notification-center', 'notifications are readable and actionable in the sheet', async () => {
+    const panel = page.locator('#notifications [part="panel"]');
+    await tap(page.locator('#notifications [part="trigger"]'));
+    await opened('#notifications', '[part="panel"]');
+    await fits('#notifications [part="panel"][data-sheet]');
+    expect(await panel.textContent()).toContain('Build complete');
+    const mark = panel.locator('header button');
+    await tap(mark);
+    await eventually(async () => expect(await mark.isDisabled()).toBe(true));
+    await esc();
+  });
+
+  overlay('pm-context-menu', 'a keyboard action opens a touchable sheet', async () => {
+    await page.locator('#file').press('Shift+F10');
+    await opened('#actions');
+    await fits('#actions[data-sheet]');
+    await tap(page.locator('#actions [role="menuitem"]').first());
+    await closed();
+  });
+
+  overlay('pm-tooltip', 'focus describes the trigger and Escape dismisses', async () => {
+    const info = page.locator('#info');
+    await info.scrollIntoViewIfNeeded();
+    await info.focus();
+    await opened('#help');
+    expect(await info.getAttribute('aria-describedby')).toBe('help');
+    await fits('#help');
+    await esc();
+  });
+
+  overlay('pm-tour', 'both anchored and unanchored steps fit and can finish', async () => {
+    await tap(page.locator('#start'));
+    const card = '#tour .pm-tour-card';
+    for (const title of ['Welcome', 'Finish']) {
+      await opened(card);
+      await fits(card);
+      await page.locator(card).getByText(title, { exact: true }).first().waitFor();
+      await tap(page.locator(`${card} [data-act="next"]`));
+    }
+    await closed();
+    expect(await page.locator(card).count()).toBe(0);
+  });
+
+  test('command search fits the phone, filters and closes on selection', async () => {
+    await tap(page.locator('#find'));
+    await opened('#commands', 'dialog');
+    await fits('#commands dialog');
+    await page.locator('#commands input').fill('new');
+    await tap(page.locator('#commands [role="option"]', { hasText: 'New file' }));
+    await closed();
+  });
+
+  test('every overlay has a phone interaction check', () => {
+    expect([...overlays].sort()).toEqual(CATALOG.filter((entry) => entry.category === 'Overlays').map((entry) => entry.tag).sort());
+  });
+
   test('date picker opens as a full-width bottom sheet', async () => {
     await tap(page.locator('#dp [part="trigger"]'));
     await docked('#dp', '.popup');
@@ -87,7 +190,7 @@ describe('mobile on (<html mobile>)', () => {
     expect((await box(inShadow('#dp-web', '.popup'))).sheet).toBe(false);
     await esc();
   });
-  test('dialog is a bottom sheet and swipe down closes it', async () => {
+  overlay('pm-dialog', 'dialog is a bottom sheet and swipe down closes it', async () => {
     await tap(page.locator('#open-dlg'));
     await docked('#dlg', 'dialog');
     await settle(page);
@@ -114,7 +217,7 @@ describe('mobile on (<html mobile>)', () => {
     expect((await box(inShadow('#dlg-c', 'dialog'))).sheet).toBe(false);
     await esc();
   });
-  test('a drawer follows mobile-variant: a bottom sheet by default, the whole screen, a centred dialog; mobile="false" keeps its side', async () => {
+  overlay('pm-drawer', 'a drawer follows mobile-variant: a bottom sheet by default, the whole screen, a centred dialog; mobile="false" keeps its side', async () => {
     const look = async (id: string) => {
       await page.evaluate((i) => (document.getElementById(i) as unknown as { show(): void }).show(), id);
       await opened(`#${id}`, 'dialog');
@@ -135,7 +238,7 @@ describe('mobile on (<html mobile>)', () => {
     expect(await look('drw-c')).toBe('pm-dialog sheet=false middle=195xless bottom=false');
     expect(await look('drw-web')).toBe('pm-drawer sheet=false 6,0,384xscreen bottom=true');
   });
-  test('menu opens as an action sheet', async () => {
+  overlay('pm-menu', 'menu opens as an action sheet', async () => {
     await tap(page.locator('#menu-btn'));
     await opened('#menu');
     const r = await page.evaluate(() => { const m = document.querySelector('#menu')!; const b = m.getBoundingClientRect(); return { sheet: m.hasAttribute('data-sheet'), w: Math.round(b.width) }; });
@@ -171,7 +274,7 @@ describe('mobile on (<html mobile>)', () => {
     // mobile="false": the platform's own select.
     expect(await page.locator('#msel-web').evaluate((el) => el.shadowRoot!.querySelector('[data-control]')!.localName)).toBe('select');
   });
-  test('popover opens as a bottom sheet', async () => {
+  overlay('pm-popover', 'popover opens as a bottom sheet', async () => {
     await tap(page.locator('#pop-btn'));
     await opened('#mpop');
     // The sheet slides up: it is at the bottom edge when it has arrived.
@@ -193,7 +296,7 @@ describe('mobile on (<html mobile>)', () => {
       expect(await seg.evaluate((el) => { const r = el.shadowRoot!.querySelector('.pm-segmented')!.getBoundingClientRect(); const s = el.querySelector('pm-segment[value="d"]')!.getBoundingClientRect(); return s.left >= r.left - 1 && s.right <= r.right + 1; })).toBe(true);
     });
   });
-  test('nav becomes a bottom tab bar; parents open a sheet; toasts sit above it', async () => {
+  overlay('pm-toaster', 'nav becomes a bottom tab bar; parents open a sheet; toasts sit above it', async () => {
     const n = await page.evaluate(() => { const el = document.querySelector('#nav')!; const r = el.getBoundingClientRect(); return { bar: el.hasAttribute('data-bar'), bottom: Math.round(r.bottom), vh: innerHeight }; });
     expect(n.bar).toBe(true);
     expect(n.bottom).toBe(n.vh);

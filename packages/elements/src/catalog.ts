@@ -1065,8 +1065,12 @@ function boundAttr(n: Node, k: string, v: string, fw: Framework, wrap: boolean, 
   const expr = whole ?? template;
   switch (fw) {
     case 'react': return `${k === 'class' ? 'className' : k === 'for' && !wrap ? 'htmlFor' : wrap ? propName(k, n.tag) : k}={${expr}}`;
-    // `hidden` and `inert` belong to every element, so they are not one of the element's own typed properties.
-    case 'solid': return `${pm && rich && k !== 'hidden' && k !== 'inert' ? `prop:${camelCase(k)}` : k}={${expr}}`;
+    case 'solid': {
+      // Solid assigns dynamic values to properties on custom elements. Selectors and
+      // assistive technology read data-* and aria-* from the actual attributes.
+      if (pm && /^(data|aria)-/.test(k)) return `attr:${k}={${expr}}`;
+      return `${pm && rich && k !== 'hidden' && k !== 'inert' ? `prop:${camelCase(k)}` : k}={${expr}}`;
+    }
     case 'vue': return `:${k}="${expr}"`;
     case 'svelte': { const key = wrap ? propName(k, n.tag) : k; return whole ? `${key}={${whole}}` : `${key}="${v.replace(BIND, (_, p: string) => `{${p}}`)}"`; }
     case 'angular': {
@@ -1207,7 +1211,9 @@ function render(nodes: (Node | string)[], fw: Framework, depth = 0, ctx?: BindCt
     const inline = n.children.length === 1 && typeof n.children[0] === 'string';
     if (inline) return `${pad}${open}>${text(n.children[0] as string)}</${name}>`;
     if (fw === 'svelte' && wrap) {
-      // Svelte 5 wrappers take named slots as snippet props.
+      // The generated Svelte wrapper reserves the property name for the
+      // attribute, e.g. icon="..." and {#snippet iconSlot()}.
+      const slotProp = (slot: string) => attrType(n.tag, slot) ? `${camelCase(slot)}Slot` : camelCase(slot);
       const slotOf = (c: Node | string) => (typeof c === 'string' ? undefined : (c.attrs.find(([k]) => k === 'slot')?.[1] as string | undefined));
       const plain = n.children.filter((c) => !slotOf(c));
       const named = new Map<string, Node[]>();
@@ -1217,7 +1223,7 @@ function render(nodes: (Node | string)[], fw: Framework, depth = 0, ctx?: BindCt
       }
       const inner = [
         ...(plain.length ? [render(plain, fw, depth + 1, ctx)] : []),
-        ...[...named].map(([sl, nodes]) => `${pad}  {#snippet ${camelCase(sl)}()}\n${render(nodes, fw, depth + 2, ctx)}\n${pad}  {/snippet}`),
+        ...[...named].map(([sl, nodes]) => `${pad}  {#snippet ${slotProp(sl)}()}\n${render(nodes, fw, depth + 2, ctx)}\n${pad}  {/snippet}`),
       ];
       return `${pad}${open}>\n${inner.join('\n')}\n${pad}</${name}>`;
     }

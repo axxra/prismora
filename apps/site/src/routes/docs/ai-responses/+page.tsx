@@ -111,7 +111,8 @@ export default function AiResponsesPage() {
       const spec: UiComponent = UI_CATALOG[type];
       return { type, about: spec.about, props: Object.entries(spec.props).map(([name, field]) => `${name}${field.required ? '' : '?'}`), children: !!spec.children, within: spec.within };
     });
-    const tokens = Math.round(uiPrompt({ actions: [{ name: 'a', about: 'b' }] }).length / 400) * 100;
+    const fullCharacters = uiPrompt().length;
+    const compactCharacters = uiPrompt({ compact: true }).length;
 
     const server = `import Anthropic from '@anthropic-ai/sdk';
   import { uiPrompt } from '@prismora/elements/ai';
@@ -223,10 +224,15 @@ export default function AiResponsesPage() {
     // What was left out of the last answer, and why.
     console.log(answer.problems);
   <\/script>`;
-    const types = `import { uiPrompt } from '@prismora/elements/ai';
+    const types = `import { checkUi, uiPrompt, uiTool } from '@prismora/elements/ai';
 
-  // Fewer components: a shorter prompt, and nothing else is drawn even if the model writes it.
-  uiPrompt({ types: ['stat', 'grid', 'table', 'chart', 'alert', 'suggestions'] });`;
+  const options = { types: ['stat', 'grid', 'table', 'chart'], actions: [], compact: true };
+  const system = uiPrompt(options); // For Markdown with fenced UI.
+  const tool = uiTool(options);     // For structured tool input.
+
+  // On a tool call, validate its input before displaying it.
+  const { nodes, problems } = checkUi(toolInput, options);
+  answer.ui = nodes;`;
   return (
     <><h1 class="s-ai-responses-page">AI responses</h1>
 <p class="pm-lead s-ai-responses-page">
@@ -242,7 +248,7 @@ Let the model in your product answer with interface instead of a wall of text: n
 <pm-ai-response heading-level="3" ref={refTo(answer)}></pm-ai-response></div></section></div>
 <p class="ai-event" aria-live="polite">{(last.value) ? (<><code>pm-action</code>{' '}{last.value}</>) : (<>Use a button, a suggestion or the form in an answer: the event it fires shows here.</>)}</p></div>
 <h2 class="s-ai-responses-page" id="how">How it works</h2>
-<ol class="s-ai-responses-page"><li><strong>The model learns the components.</strong>{' '}<code>uiPrompt()</code>{' '}returns instructions for your system prompt: how to add components to an answer, and the list of components with their props (about{' '}{tokens.toLocaleString('en')}{' '}tokens).</li>
+<ol class="s-ai-responses-page"><li><strong>The model learns the components.</strong>{' '}<code>uiPrompt()</code>{' '}returns instructions and the available props in {fullCharacters.toLocaleString('en')} characters.{' '}<code>uiPrompt({'{ compact: true }'})</code>{' '}omits examples and explanations for a total of {compactCharacters.toLocaleString('en')} characters. Token counts depend on the model.</li>
 <li><strong>It answers in Markdown</strong>, and where a component is clearer than prose it adds a fenced block with the language{' '}<code>ui</code>{' '}that holds JSON.</li>
 <li><strong><code>&lt;pm-ai-response&gt;</code>{' '}draws it.</strong>{' '}Text becomes headings, lists, tables and code blocks; each{' '}<code>ui</code>{' '}block becomes Prismora elements. What the model wrote is checked first, and nothing in it ever becomes HTML.</li></ol>
 <p class="s-ai-responses-page">
@@ -273,8 +279,15 @@ The prompt is plain text. With OpenAI, Gemini or a model you host, put{' '}<code
 <tbody>{each(rows, (row) => (<><tr><td><code>{row.type}</code></td>
 <td>{row.about}{(row.within) ? (<><span class="pm-muted">Inside{' '}<code>{row.within}</code>.</span></>) : null}</td>
 <td class="ai-props">{each(row.props, (prop) => (<><code>{prop}</code></>))}{(row.children) ? (<><code>children</code></>) : null}</td></tr></>))}</tbody></table></div>
-<p class="s-ai-responses-page">To give the model fewer components:</p>
+<p class="s-ai-responses-page">Use one set of options to give the model fewer components and check its answer.</p>
 <Code lang="js" code={types} />
+<p class="s-ai-responses-page">
+Pass the same options to{' '}<code>checkUi</code>,{' '}<code>renderUi</code>{' '}or{' '}<code>renderMarkdown</code>. A prompt alone cannot enforce the policy.
+For restricted content in{' '}<code>&lt;pm-ai-response&gt;</code>, send checked nodes to{' '}<code>ui</code>{' '}and keep unchecked Markdown out of{' '}<code>value</code>.
+An empty{' '}<code>types</code>{' '}list disables all components. Include both parent and child types for tabs, accordions and forms.
+An empty{' '}<code>actions</code>{' '}list removes forms and named actions. The prompt assumes this by default. The schema, tool and checker allow the full catalogue when you omit both lists.
+Always authorize actions in your app before using their parameters.
+</p>
 <h2 class="s-ai-responses-page" id="actions">Buttons, suggestions and forms</h2>
 <p class="s-ai-responses-page">
 Components never do anything themselves. A button with an{' '}<code>action</code>, a picked suggestion and a sent form fire{' '}
@@ -333,9 +346,22 @@ Where you prefer tool use (or structured output) to a fenced block,{' '}<code>ui
 The fenced block is the default because it works with every model, streams with the text, and keeps text and
   components in the order the model wrote them.
 </p>
+<h2 class="s-ai-responses-page" id="evaluate">Check a model’s answers</h2>
+<p class="s-ai-responses-page">
+From a Prismora repository checkout, run{' '}<code>bun tools/ai-eval.ts</code>{' '}to check the catalogue, schema, tool and prompt sizes offline.
+It also replays six manually recorded compact answers from the development session. These are regression fixtures from the same context as the implementation. They cannot establish how a model performs on new tasks.
+</p>
+<Code lang="shell" code={`bun tools/ai-eval.ts --prompts > prompts.json
+bun tools/ai-eval.ts --input answers.json`} />
+<p class="s-ai-responses-page">
+For a fresh comparison, send each system prompt and request to your model in a separate conversation.
+Record a JSON array with one{' '}<code>{'{ model, mode, id, answer }'}</code>{' '}object per task for each model and mode.
+Use the supplied{' '}<code>id</code>{' '}and{' '}<code>mode</code>{' '}(<code>full</code>{' '}or{' '}<code>compact</code>) and keep the raw answer as a string.
+The report separates answers accepted without repairs from those that also contain the requested facts. The command exits unsuccessfully for incomplete sets or failed tasks.
+</p>
 <h2 class="s-ai-responses-page" id="api">API</h2>
 <table class="pm-table s-ai-responses-page"><thead><tr><th>From{' '}<code>@prismora/elements/ai</code></th><th>Does</th></tr></thead>
-<tbody><tr><td><code>uiPrompt({'{ actions?, types? }'})</code></td><td>The instructions for the model.</td></tr>
+<tbody><tr><td><code>uiPrompt({'{ actions?, types?, compact? }'})</code></td><td>The instructions for the model.</td></tr>
 <tr><td><code>uiSchema(options)</code>,{' '}<code>uiTool(options)</code></td><td>JSON Schema of the components, and the{' '}<code>show_ui</code>{' '}tool that carries it.</td></tr>
 <tr><td><code>checkUi(value, limits?)</code></td><td>Cleans what a model wrote:{' '}<code>{'{ nodes, problems }'}</code>.</td></tr>
 <tr><td><code>uiOf(value)</code></td><td>The components of an answer: a{' '}<code>ui</code>{' '}block as it is, the{' '}<code>show_ui</code>{' '}tool's input without its{' '}<code>{'{ ui }'}</code>.</td></tr>

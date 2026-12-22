@@ -212,6 +212,29 @@ describe('pm-ai-response', () => {
     expect(errors).toEqual([]);
   });
 
+  test('duplicate fields retain separate edits through an unchanged card and a changed card', async () => {
+    const kept = await page.evaluate(async () => {
+      const el = document.querySelector<Answer>('#b')!;
+      const form = { type: 'form', action: 'save', children: [{ type: 'input', name: 'note', label: 'Note' }] };
+      const card = { type: 'card', heading: 'Notes', children: [form, form] };
+      Object.assign(el, { value: '', ui: [card] });
+      await el.updateComplete;
+      const fields = () => [...el.querySelectorAll<HTMLElement & { value: string }>('pm-input')];
+      const initial = fields();
+      initial.forEach((input, i) => { input.value = String(i + 1); });
+      el.ui = [card, { type: 'divider' }];
+      await el.updateComplete;
+      el.ui = [{ ...card, heading: 'Notes updated' }];
+      await el.updateComplete;
+      const result = fields().map((field, i) => [field === initial[i], field.value]);
+      el.ui = undefined;
+      await el.updateComplete;
+      return result;
+    });
+    expect(kept).toEqual([[true, '1'], [true, '2']]);
+    expect(errors).toEqual([]);
+  });
+
   test('a block that never closed is drawn as far as it is valid when the stream ends', async () => {
     await page.evaluate(async () => {
       const el = document.getElementById('a') as Answer;

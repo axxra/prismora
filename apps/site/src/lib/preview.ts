@@ -53,7 +53,9 @@ export function applyTune(el: HTMLElement, options: Pick<IncomingOptions, 'radiu
     const token = PREVIEW_TUNES[k]?.token;
     if (!token) continue;
     const v = tuneValue(k, options[k]);
-    if (v) { el.style.setProperty(token, v); any = true; } else el.style.removeProperty(token);
+    if (v) any = true;
+    if (el.style.getPropertyValue(token) === (v ?? '')) continue;
+    if (v) el.style.setProperty(token, v); else el.style.removeProperty(token);
   }
   el.toggleAttribute('data-tune', any);
 }
@@ -70,24 +72,28 @@ export function optionsFromQuery(query: URLSearchParams): IncomingOptions | unde
   return Object.fromEntries(KEYS.map((key) => [key, query.get(key)]));
 }
 
-/** Apply display options to the preview's own document. */
-export function applyPreviewOptions(options: IncomingOptions | undefined): void {
+// A same-value attribute write still calls a custom element's attributeChangedCallback.
+function set(el: Element, name: string, value: string) {
+  if (el.getAttribute(name) !== value) el.setAttribute(name, value);
+}
+
+/** The same options apply to the server's frame and to the hydrated preview. */
+export function applyPreviewOptions(options: IncomingOptions | undefined, root = document.documentElement): void {
   if (!options) return;
-  const root = document.documentElement;
-  if (options.mode === 'light' || options.mode === 'dark') root.dataset.mode = options.mode;
-  root.dataset.theme = token(options.theme) ?? root.dataset.theme ?? 'default';
+  if (options.mode === 'light' || options.mode === 'dark') set(root, 'data-mode', options.mode);
+  set(root, 'data-theme', token(options.theme) ?? root.dataset.theme ?? 'default');
   const v = token(options.surface);
-  if (v) root.setAttribute('data-surface', v); else if (options.surface === '') root.removeAttribute('data-surface');
+  if (v) set(root, 'data-surface', v); else if (options.surface === '') root.removeAttribute('data-surface');
   if (options.radius !== undefined || options.density !== undefined) applyTune(root, options);
-  if (options.dir === 'rtl' || options.dir === 'ltr') root.dir = options.dir;
+  if (options.dir === 'rtl' || options.dir === 'ltr') set(root, 'dir', options.dir);
   if (options.mobile === 'native' || options.mobile === 'web') {
     const value = options.mobile === 'native' ? '' : 'false';
-    root.setAttribute('mobile', value);
-    for (const el of document.querySelectorAll('[data-pm-preview] [mobile]')) el.setAttribute('mobile', value);
+    set(root, 'mobile', value);
+    for (const el of root.querySelectorAll('[data-pm-preview] [mobile]')) set(el, 'mobile', value);
   }
   // The State control: every region of the page that has states shows the chosen one.
   if (options.state === 'ready' || options.state === 'loading' || options.state === 'empty' || options.state === 'error') {
-    for (const el of document.querySelectorAll<HTMLElement>('[data-pm-preview] [data-state]')) el.dataset.state = options.state;
+    for (const el of root.querySelectorAll('[data-pm-preview] [data-state]')) set(el, 'data-state', options.state);
   }
 }
 

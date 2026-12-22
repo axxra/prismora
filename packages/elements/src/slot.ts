@@ -12,3 +12,9 @@ export function showFilled(e: Event): void {
   const box = slot.parentElement;
   if (box) box.hidden = !slot.assignedNodes({ flatten: true }).some((n) => n.nodeType === 1 || !!n.textContent?.trim());
 }
+
+/** Initial slot assignment fires after render. Only invalidate a template when its input has changed. */
+export function slotState<T>(host: { requestUpdate(): void }, read: () => T) {
+  const value = read();
+  return { value, changed: () => { if (value !== read()) host.requestUpdate(); } };
+}

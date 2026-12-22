@@ -4,7 +4,7 @@ export function Auth(props: { uid?: string }) {
   'use island';
 
   return (
-    <><div class="ex-auth s-auth"><pm-card elevation="3"><div class="pm-stack" style="--pm-gap: var(--pm-space-5)"><div class="pm-stack" style="--pm-gap: var(--pm-space-1); text-align: center"><h3 class="pm-text-2xl">Welcome back</h3>
+    <><div class="ex-auth s-auth"><pm-card elevation="3"><div class="pm-stack pm-gap-5"><div class="pm-stack pm-gap-1 pm-text-center"><h3 class="pm-text-2xl">Welcome back</h3>
 <p class="pm-muted pm-text-sm">Sign in to continue to your workspace</p></div>
 <form class="pm-stack" onSubmit={(e) => e.preventDefault()}><pm-input label="Email" type="email" name="email" autocomplete="username webauthn" placeholder="you@company.com" required></pm-input>{' '}
 <pm-input label="Password" type="password" name="password" autocomplete="current-password" required></pm-input>

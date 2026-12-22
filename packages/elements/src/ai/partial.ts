@@ -2,7 +2,7 @@
  * Reads JSON that has not finished arriving: what is complete so far, with the unfinished end left out.
  * Used to draw an answer's components while the model is still writing them.
  */
-import { markOpen } from './check';
+import { markOpen, UI_LIMITS } from './check';
 
 export interface PartialJson {
   /** The value so far; undefined when nothing usable has arrived. */
@@ -49,7 +49,9 @@ export function parsePartial(text: string): PartialJson {
     return out;
   };
 
-  const value = (): unknown => {
+  const value = (depth = 0): unknown => {
+    // A cut-off document takes the recursive path. Bound it before the component checker runs.
+    if (depth > 2 * UI_LIMITS.depth + 8) { cut = true; return NOTHING; }
     ws();
     if (i >= text.length) { cut = true; return NOTHING; }
     const ch = text[i]!;
@@ -67,7 +69,7 @@ export function parsePartial(text: string): PartialJson {
         ws();
         if (text[i] !== ':') break;
         i++;
-        const member = value();
+        const member = value(depth + 1);
         if (member !== NOTHING && typeof key === 'string') Object.defineProperty(out, key, { value: member, enumerable: true, writable: true, configurable: true });
         if (cut) break;
       }
@@ -83,7 +85,7 @@ export function parsePartial(text: string): PartialJson {
         if (text[i] === ',') { i++; continue; }
         if (text[i] === ']') { i++; return out; }
         if (i >= text.length) break;
-        const member = value();
+        const member = value(depth + 1);
         if (member !== NOTHING) out.push(member);
         if (cut) break;
       }

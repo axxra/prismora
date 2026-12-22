@@ -2,7 +2,7 @@ import utilityCss from '../styles/utilities';
 import { html, nothing, type PropertyDeclarations } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
-import { SafeHTMLElement, defineElement } from '../base';
+import { SafeHTMLElement, defineElement } from '../light-element';
 import { PmChoiceGroup } from './choice-group';
 import type { PmFormControlEvents } from './form-control';
 import checkboxCss from '../styles/checkbox';

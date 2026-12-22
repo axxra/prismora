@@ -154,6 +154,8 @@ export function setup(root: HTMLElement, data: BillingData): () => void {
     'keep-plan': () => { ending(false); toast({ title: 'The plan continues', tone: 'success' }); },
     card: () => {
       ref<HTMLFormElement>('card-form').reset();
+      // form.reset() restores attributes. Wrappers may have supplied the value as a property.
+      ref<PmInput>('card-name').value = data.card.name;
       for (const name of ['card-name', 'card-number', 'card-exp', 'card-code']) ref<Field>(name).error = '';
       void dialog('card').show();
     },

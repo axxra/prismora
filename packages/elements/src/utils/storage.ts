@@ -35,7 +35,8 @@ export function persisted<T>(key: string, initial: T, options: PersistedOptions<
   const load = () => { if (!loaded) { loaded = true; try { value = parse(area()?.getItem(key)); } catch { value = initial; } } };
   const subs = new Set<(value: T) => void>();
   const tell = () => { for (const fn of subs) fn(value); };
-  const onStorage = (e: StorageEvent) => { if (e.key === key && e.storageArea === area()) { value = parse(e.newValue); tell(); } };
+  // localStorage.clear() in another tab sends one event with a null key for the entire area.
+  const onStorage = (e: StorageEvent) => { if ((e.key === key || e.key === null) && e.storageArea === area()) { value = parse(e.newValue); tell(); } };
   return {
     get() { load(); return value; },
     set(next) {

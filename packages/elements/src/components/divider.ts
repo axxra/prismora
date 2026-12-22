@@ -1,5 +1,6 @@
 import { css, html, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
+import { slotState } from '../slot';
 import separatorCss from '../styles/separator';
 
 /**
@@ -18,8 +19,8 @@ export class PmDivider extends PmElement {
   declare orientation: 'horizontal' | 'vertical';
   constructor() { super(); this.orientation = 'horizontal'; }
   override render() {
-    const empty = !this.textContent?.trim() && !this.children.length;
-    return html`<div class="pm-separator" part="base" role="separator" aria-orientation=${this.orientation} ?data-empty=${empty}><slot @slotchange=${() => this.requestUpdate()}></slot></div>`;
+    const empty = slotState(this, () => !this.textContent?.trim() && !this.children.length);
+    return html`<div class="pm-separator" part="base" role="separator" aria-orientation=${this.orientation} ?data-empty=${empty.value}><slot @slotchange=${empty.changed}></slot></div>`;
   }
 }
 

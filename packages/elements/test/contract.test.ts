@@ -11,13 +11,20 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ApiManifest } from '../src/manifest';
-import { sharedStyles } from '../src/base';
+import { MOVED } from '../../cli/src/moved';
+import { MANIFEST } from '../src/manifest';
+import { CONTEXT_ATTRS, sharedStyles } from '../src/base';
 import { buildThemeCss } from '../src/theme/index';
 
 const PACKAGES = join(import.meta.dir, '../..');
 const names = (list: { name: string }[] | undefined) => (list ?? []).map((x) => x.name).sort();
 
 describe('public API contract', () => {
+  test('the public manifest describes every context key and every import migration', () => {
+    expect(Object.keys(MANIFEST.contextAttributes)).toEqual([...CONTEXT_ATTRS]);
+    expect(MANIFEST.moved).toEqual(MOVED);
+  });
+
   test('elements: tags, attributes, events, slots and parts', () => {
     const manifest = JSON.parse(readFileSync(join(PACKAGES, 'elements/components.json'), 'utf8')) as ApiManifest;
     const api = Object.fromEntries(manifest.components.map((c) => [c.tag, {

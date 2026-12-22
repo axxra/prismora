@@ -9,7 +9,7 @@
  * Replace `available` and `create` (in data.ts) with requests to your server.
  */
 import type { PmSwitch } from '../../components/switch';
-import type { PmSteps } from '../../components/steps';
+import type { PmStep, PmSteps } from '../../components/steps';
 import type { PmSelect } from '../../components/select';
 import type { PmSegmented } from '../../components/segmented';
 import type { PmResult } from '../../components/result';
@@ -87,10 +87,11 @@ export function setup(root: HTMLElement, data: OnboardingData): () => void {
 
   /* ---- Moving between the steps ---- */
   /* ---- "Step 2 of 4": the phone's header in native mode, in place of the step indicator ---- */
-  const names = [...steps.querySelectorAll('pm-step')].map((s) => s.getAttribute('label') ?? '');
   const header = (to: number) => {
-    ref('step-count').textContent = `Step ${to + 1} of ${names.length}`;
-    ref('step-next').textContent = names[to + 1] ? `Next: ${names[to + 1]}` : 'Last step';
+    const items = steps.querySelectorAll<PmStep>('pm-step');
+    const next = items[to + 1]?.label;
+    ref('step-count').textContent = `Step ${to + 1} of ${items.length}`;
+    ref('step-next').textContent = next ? `Next: ${next}` : 'Last step';
     ref<PmProgress>('step-progress').value = to + 1;
   };
 

@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Browser, type Page } from 'playwright-core';
+import type { PmCard } from '@prismora/elements/card';
 import { codeVariantScript } from '../packages/elements/src/utils/code-variants';
 import { eventually, launch, rendering, serve } from './serve';
 
@@ -238,6 +239,35 @@ describe('basics', () => {
     expect(await read('card-custom')).toEqual({ article: true, title: null, description: null, header: true, footer: false, media: true });
     await page.evaluate(() => { (document.getElementById('card') as unknown as Bag).heading = 'Disk'; });
     await page.waitForFunction(() => document.getElementById('card')!.shadowRoot!.querySelector('.pm-card-title')?.textContent?.trim() === 'Disk');
+  });
+
+  test('card: initial slot assignment and replacement keep the current render', async () => {
+    const draws = await page.evaluate(async () => {
+      const card: PmCard = document.createElement('pm-card');
+      const render = card.render.bind(card);
+      let count = 0;
+      card.render = () => { count++; return render(); };
+      const footer = Object.assign(document.createElement('span'), { slot: 'footer', textContent: 'Next' });
+      card.append('Body', footer);
+      document.body.append(card);
+      const snapshot = async () => {
+        await new Promise(requestAnimationFrame);
+        await card.updateComplete;
+        return [count, !!card.shadowRoot?.querySelector('footer')];
+      };
+      try {
+        const initial = await snapshot();
+        card.replaceChildren('Updated', footer);
+        const replaced = await snapshot();
+        footer.remove();
+        const removed = await snapshot();
+        card.append(footer);
+        return [initial, replaced, removed, await snapshot()];
+      } finally {
+        card.remove();
+      }
+    });
+    expect(draws).toEqual([[1, true], [1, true], [2, false], [3, true]]);
   });
 
   test('button group: labelled group, marks first / middle / last and follows changes', async () => {

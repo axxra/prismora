@@ -58,6 +58,9 @@ describe('markdown', () => {
 });
 
 describe('partial JSON', () => {
+  test('a deeply truncated array never overflows the stack', () => {
+    expect(parsePartial('['.repeat(20_000)).done).toBe(false);
+  });
   test('whole JSON is done; cut-off JSON keeps what is complete and marks what is open', () => {
     expect(parsePartial('{"a":[1,2,{"b":"c"}]}')).toEqual({ value: { a: [1, 2, { b: 'c' }] }, done: true });
     const cut = parsePartial('{"type":"grid","children":[{"type":"stat","label":"Rev","value":"$4') as { value: { type: string; children: Record<string, unknown>[] }; done: boolean };
@@ -79,6 +82,37 @@ describe('partial JSON', () => {
 });
 
 describe('check', () => {
+  test('server checks enforce the same type and action policy on tool input and nested rows', () => {
+    const input = { ui: [
+      { type: 'button', label: 'Save', action: 'save', params: { id: 1 } },
+      { type: 'list', label: 'Files', items: [{ heading: 'Remove', action: 'delete', params: { id: 1 } }] },
+      { type: 'image', src: '/pixel', alt: '' },
+    ] };
+    const result = checkUi(input, { types: ['button', 'list'], actions: [] });
+    expect(result.nodes).toEqual([{ type: 'button', label: 'Save' }, { type: 'list', label: 'Files', items: [{ heading: 'Remove' }] }]);
+    expect(result.problems).toHaveLength(3);
+    expect(checkUi(input, { actions: [{ name: 'save', about: 'Save a file' }] }).problems).toHaveLength(1);
+    expect(checkUi(input, { types: [] }).nodes).toEqual([]);
+    expect(checkUi({ type: 'form', action: 'save' }, { actions: [] }).nodes).toEqual([]);
+    expect(checkUi(Object.create({ type: 'divider' })).nodes).toEqual([]);
+    for (const path of ['/\\example.com', '\\/example.com', '\\\\example.com']) expect(safeUrl(path)).toBeUndefined();
+  });
+  test('illegal nesting is removed, and malformed nodes count toward the limit', () => {
+    const invalid = { type: 'text', text: 'outside a panel' };
+    const tab = { type: 'tab' as const, label: 'Valid', children: [] };
+    expect(checkUi({ type: 'tabs', children: [] }, { types: ['tabs'] }).nodes).toEqual([]);
+    const checked = checkUi([
+      { type: 'tabs', children: [invalid, tab] },
+      { type: 'accordion', children: ['wrong'] },
+      { type: 'form', action: 'save', children: [{ type: 'card', children: [{ type: 'form', action: 'other' }] }] },
+    ]);
+    expect(checked.problems).toHaveLength(3);
+    expect(checked.nodes[0]?.children).toEqual([tab]);
+    expect(checked.nodes[1]?.children).toEqual([]);
+    expect(checked.nodes[2]?.children).toEqual([{ type: 'card', children: [] }]);
+    expect(checkUi(Array(1_000).fill(null), { nodes: 2 }).problems).toHaveLength(3);
+    expect(checkUi({ type: 'tabs', children: Array(1_000).fill(invalid) }, { nodes: 2 }).problems).toHaveLength(2);
+  });
   test('addresses: only http(s), mailto, tel and site paths for links; only http(s) and inline pictures for images', () => {
     for (const ok of ['https://example.com', 'http://example.com/a?b=1', 'mailto:a@example.com', 'tel:+123', '/docs', '#top', 'page.html']) expect(safeUrl(ok)).toBe(ok);
     for (const bad of ['javascript:alert(1)', 'JaVaScRiPt:alert(1)', ' javascript:alert(1)', 'java\tscript:alert(1)', 'java\nscript:alert(1)', '\u0001javascript:alert(1)', 'data:text/html,<script>alert(1)</script>', 'vbscript:x', 'file:///etc/passwd', 'blob:https://example.com/x', '//evil.example/x', '', 5, null, {}]) expect(safeUrl(bad)).toBeUndefined();
@@ -140,6 +174,25 @@ describe('check', () => {
 });
 
 describe('what the model is given', () => {
+  test('empty, restricted and parent-only selections never fall back to unrelated examples', () => {
+    expect(uiPrompt({ types: ['form', 'input'] })).toBe(uiPrompt({ types: [] }));
+    expect(uiPrompt({ types: ['tab'] })).toBe(uiPrompt({ types: [] }));
+    expect(uiPrompt({ types: ['chart'] })).not.toContain('"type":"grid"');
+    expect(uiPrompt({ types: ['list'], compact: true })).not.toContain('action?:');
+    expect(uiSchema({ types: [] })).toMatchObject({ $defs: { component: false, root: false } });
+    const actions = [{ name: 'book', about: 'Book a ticket' }];
+    expect(uiSchema({ types: ['tabs', 'tab', 'button'], actions })).toMatchObject({ $defs: {
+      root: { anyOf: [{ $ref: '#/$defs/component/anyOf/0' }, { $ref: '#/$defs/component/anyOf/2' }] },
+      component: { anyOf: [
+        { properties: { children: { items: { anyOf: [{ $ref: '#/$defs/component/anyOf/1' }] } } } },
+        { properties: { type: { const: 'tab' } } },
+        { properties: { action: { enum: ['book'] } } },
+      ] },
+    } });
+    expect(uiSchema({ types: ['list'], actions })).toMatchObject({ $defs: { component: { anyOf: [
+      { properties: { items: { items: { properties: { action: { enum: ['book'] } } } } } },
+    ] } } });
+  });
   test('schema: one entry per component, with its required props; the tool carries it', () => {
     const schema = uiSchema() as { properties: { ui: unknown }; $defs: { component: { anyOf: { properties: Record<string, { const?: string }>; required: string[]; additionalProperties: boolean }[] } } };
     const entries = schema.$defs.component.anyOf;
@@ -200,7 +253,7 @@ const fill = (fields: UiFields, n: number): Record<string, unknown> => Object.fr
 function sampleNode(type: UiType, n: number): Record<string, unknown> {
   const spec: UiComponent = UI_CATALOG[type];
   // A button is a link or an action, not both; the action form is the one a form needs.
-  const node: Record<string, unknown> = { type, ...fill(spec.props, n), ...(type === 'button' && n % 2 ? { href: undefined } : {}), ...(spec.children ? { children: ['A string child'] } : {}) };
+  const node: Record<string, unknown> = { type, ...fill(spec.props, n), ...(type === 'button' && n % 2 ? { href: undefined } : {}), ...(spec.children ? { children: spec.only ? [] : ['A string child'] } : {}) };
   return spec.within ? { type: spec.within, ...fill((UI_CATALOG[spec.within as UiType] as UiComponent).props, n), children: [node] } : node;
 }
 
@@ -214,6 +267,43 @@ describe('catalogue and elements agree', () => {
   });
   afterAll(() => { delete (globalThis as Record<string, unknown>)['document']; });
 
+  test('identical controls stay distinct when a parent is reused and later updated', () => {
+    made = [];
+    const link = { type: 'button', label: 'Help', href: '/help' };
+    const card = { type: 'card', heading: 'First', children: [link, link] };
+    const before = new Map<string, HTMLElement>();
+    const same = new Map<string, HTMLElement>();
+    const after = new Map<string, HTMLElement>();
+    const buttons = (map: Map<string, HTMLElement>) => [...map.values()].filter((el) => el.localName === 'pm-button');
+    renderUi(card, { built: before });
+    const initial = buttons(before);
+    expect(initial).toHaveLength(2);
+    expect(initial[0]).not.toBe(initial[1]);
+    renderUi(card, { reuse: before, built: same });
+    renderUi({ ...card, heading: 'Updated' }, { reuse: same, built: after });
+    expect(buttons(after)[0]).toBe(initial[0]);
+    expect(buttons(after)[1]).toBe(initial[1]);
+    expect(made.filter((el) => el.localName === 'pm-button')).toHaveLength(2);
+  });
+  test('fences have separate caches, nested fences remain code and changed image policy redraws inline text', () => {
+    made = [];
+    const fence = '```ui\n{"type":"button","label":"Help","href":"/help"}\n```';
+    const built = new Map<string, HTMLElement>();
+    let links = 0;
+    renderMarkdown([fence, fence].join('\n\n'), { built, allowUrl: () => { links++; return true; } });
+    expect(links).toBe(2);
+    expect(built.size).toBe(2);
+    renderUi({ type: 'markdown', text: fence });
+    expect(made.filter((el) => el.localName === 'pm-button')).toHaveLength(2);
+    expect(made.some((el) => el.localName === 'pm-code-block')).toBe(true);
+    const before = new Map<string, HTMLElement>();
+    const after = new Map<string, HTMLElement>();
+    const node = { type: 'text', text: '![picture](/image.png)' };
+    renderUi(node, { built: before });
+    renderUi(node, { reuse: before, built: after, images: false });
+    expect([...after.values()][0]).not.toBe([...before.values()][0]);
+    expect(made.filter((el) => el.localName === 'img')).toHaveLength(1);
+  });
   test('no prop is called like a key of the component itself', () => {
     for (const type of UI_TYPES) for (const taken of ['type', 'children']) expect(Object.keys((UI_CATALOG[type] as UiComponent).props)).not.toContain(taken);
   });

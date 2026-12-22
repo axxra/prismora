@@ -7,6 +7,7 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * In a real site the version switch loads that version's page, and feedback is a request to your server.
  */
+import type { PmNavGroup, PmNavItem } from '../../components/nav';
 import type { PmTextarea } from '../../components/textarea';
 import type { PmSelect } from '../../components/select';
 import type { PmAlert } from '../../components/alert';
@@ -26,10 +27,10 @@ export function setup(root: HTMLElement, data: DocsData): () => void {
   const filter = (field: Field, nav: HTMLElement, none: HTMLElement) => {
     const words = field.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     let shown = 0;
-    for (const group of nav.querySelectorAll<HTMLElement>('pm-nav-group')) {
+    for (const group of nav.querySelectorAll<PmNavGroup>('pm-nav-group')) {
       let inGroup = 0;
-      for (const item of group.querySelectorAll<HTMLElement>('pm-nav-item')) {
-        const label = `${item.getAttribute('label')} ${group.getAttribute('label')}`.toLowerCase();
+      for (const item of group.querySelectorAll<PmNavItem>('pm-nav-item')) {
+        const label = `${item.label ?? ''} ${group.label ?? ''}`.toLowerCase();
         item.hidden = !words.every((w) => label.includes(w));
         if (!item.hidden) inGroup++;
       }
@@ -46,7 +47,7 @@ export function setup(root: HTMLElement, data: DocsData): () => void {
   }
   // A page chosen in the phone's menu closes it.
   const menu = ref<PmDrawer>('menu');
-  ref('menu-nav').addEventListener('click', (e) => { if (closestTarget(e, 'pm-nav-item[href]')) void menu.close(); }, on);
+  ref('menu-nav').addEventListener('click', (e) => { if (closestTarget<PmNavItem>(e, 'pm-nav-item')?.href) void menu.close(); }, on);
 
   /* ---- On this page follows the scroll position: the section scrolled up to where its link lands ---- */
   const body = ref('body');

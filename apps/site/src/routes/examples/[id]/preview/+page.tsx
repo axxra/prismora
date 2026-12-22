@@ -1,12 +1,11 @@
 import { previews } from '#lib/generated/previews.ts'
 import { afterNavigate } from '#lib/app-state.ts'
-import { PATTERN_ROUTES } from '@prismora/elements/patterns'
 import { type IncomingOptions, applyPreviewOptions, optionsFromQuery } from '#lib/preview.ts'
 import { onMount, state, tick, refTo } from '#lib/reactive.ts'
 import { previewMessage, sendReady } from '#lib/preview-protocol.ts'
 
 import { error, type RequestContext } from 'fyrqo/server'
-import { PATTERNS, patternById } from '@prismora/elements/patterns'
+import { PATTERNS, PATTERN_ROUTES, patternById } from '@prismora/elements/patterns'
 
 export const prerender = { entries: () => PATTERNS.map((p) => ({ id: p.id })) }
 
@@ -45,11 +44,7 @@ export default function PreviewPage(props: { data: ReturnType<typeof loader> }) 
       if (parent !== window) sendReady();
     }
     // A prototype link swaps the template markup (fresh `mobile` on its shell): start the new page and apply the options.
-    afterNavigate(({ shallow, type }) => {
-      if (shallow && type === 'goto') return;
-
-      void tick().then(start);
-    });
+    afterNavigate(() => { void tick().then(start); });
 
     onMount(() => {
       // Opened directly (not in the gallery frame): ?mode=dark&theme=…&surface=…&radius=…&density=…&mobile=native|web&state=loading|empty|error

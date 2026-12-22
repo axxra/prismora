@@ -120,6 +120,9 @@ test('persisted: survives a reload, follows another tab, rejects a stored value 
   await other.evaluate(() => u.persisted('orders:view', { density: 'x', columns: [] as string[] }).set({ density: 'spacious', columns: [] }));
   await page.waitForFunction(() => (window as unknown as { seen: unknown[] }).seen.length === 3);
   expect(await page.evaluate(() => (window as unknown as { seen: { density: string }[] }).seen.map((v) => v.density))).toEqual(['comfortable', 'compact', 'spacious']);
+  await other.evaluate(() => localStorage.clear());
+  await page.waitForFunction(() => 'seen' in window && Array.isArray(window.seen) && window.seen.length === 4);
+  expect(await page.evaluate(() => 'seen' in window && Array.isArray(window.seen) && window.seen.at(-1))).toEqual({ density: 'comfortable', columns: ['id'] });
   await other.close();
   // A stored value that fails the check falls back to the initial one; broken JSON too.
   expect(await page.evaluate(() => {

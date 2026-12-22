@@ -1,4 +1,4 @@
-import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
+import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../light-element';
 import { byId } from '../id-ref';
 import { transitionSheet } from '../transition-sheet';
 import popoverCss from '../styles/popover';

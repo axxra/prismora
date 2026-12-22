@@ -3,29 +3,33 @@
  * Prismora MCP server (stdio).
  *   claude mcp add prismora -- bunx @prismora/mcp
  */
-import { createRequire } from 'node:module';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import { HARMONIES } from '@prismora/elements/color';
 import { MANIFEST } from '@prismora/elements/manifest';
-import { STYLE_COLORS, STYLE_CONTROLS, STYLE_GROUPS, SURFACES } from '@prismora/elements/theme';
+import { MOTION_SCALE, STYLE_COLORS, STYLE_CONTROLS, STYLE_GROUPS, SURFACES, type ParamId, type StyleControl } from '@prismora/elements/theme';
+import { DENSITY_PRESETS, RADIUS_ALIASES } from '@prismora/elements/tokens';
+import { isKey } from '@prismora/elements/utils/validate';
 import {
-  FRAMEWORKS, PATTERN_IDS, SITE, aiUiKit, generateTheme, getComponent, importThemeUrl, listComponents, scaffoldPage, scaffoldShell, searchTokens, validateAiUi, validateMarkup,
+  FRAMEWORKS, PATTERN_IDS, SITE, VERSION, aiUiKit, generateTheme, getComponent, importThemeUrl, listComponents, scaffoldPage, scaffoldShell, searchTokens, validateAiUi, validateMarkup,
 } from './tools';
 
 const framework = z.enum([...FRAMEWORKS, 'fyrqo']).default('html').describe(`Output flavour: fyrqo, ${FRAMEWORKS.slice(0, -1).join(', ')} or ${FRAMEWORKS.at(-1)}.`);
 /** The frameworks with a wrapper (@prismora/elements/<framework>), as names: React/Vue/… */
 const WRAPPERS = FRAMEWORKS.filter((f) => f !== 'html').map((f) => f[0]!.toUpperCase() + f.slice(1)).join('/');
 /** The values of a shared attribute, from the manifest (which takes them from the tokens). */
-const context = (name: string) => z.enum(MANIFEST.contextAttributes[name] as [string, ...string[]]);
+const context = <K extends string>(name: string, aliases: Readonly<Record<K, unknown>>) =>
+  z.enum((MANIFEST.contextAttributes[name] ?? []).filter((k): k is K => isKey(aliases, k)));
+const numeric = (c: StyleControl) => z.number().min(c.min).max(c.max).describe(`${c.about} Default ${c.default}${c.unit}.`);
+const control = (id: ParamId) => numeric(STYLE_CONTROLS.find((c) => c.id === id)!);
 
 const json = (data: unknown) => ({ content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] });
 const fail = (e: unknown) => ({ isError: true, content: [{ type: 'text' as const, text: e instanceof Error ? e.message : String(e) }] });
 
 export function createServer() {
   const server = new McpServer(
-    { name: 'prismora', version: (createRequire(import.meta.url)('../package.json') as { version: string }).version },
+    { name: 'prismora', version: VERSION },
     {
       instructions: `Prismora is a framework-agnostic design system (<pm-*> web components + --pm-* tokens, wrappers for ${WRAPPERS}), in one npm package: @prismora/elements (CSS at @prismora/elements/css, theme at /theme, wrappers at /react, /vue, /svelte, /solid, /angular).
 Workflow: list_components → get_component (with your framework) → write markup → validate_markup. Never hard-code colours; use search_tokens.
@@ -34,13 +38,11 @@ Check get_component for supported attributes and values before using variant, to
   );
 
   const ro = { readOnlyHint: true, openWorldHint: false } as const;
-  // Loosely typed on purpose: the SDK's generic ToolCallback inference over zod shapes costs >3 GB in tsc.
-  // Inputs are still validated at runtime by the zod schemas below.
-  type Args = any;
-  const tool = server.registerTool.bind(server) as unknown as (
+  // Infer the validated arguments directly. The SDK's full ToolCallback inference costs >3 GB in tsc.
+  const tool = server.registerTool.bind(server) as unknown as <S extends Record<string, z.ZodType>>(
     name: string,
-    config: { title: string; description: string; inputSchema?: Record<string, unknown> | undefined; annotations?: typeof ro },
-    cb: (args: Args) => Promise<unknown>,
+    config: { title: string; description: string; inputSchema?: S; annotations?: typeof ro },
+    cb: (args: { [K in keyof S]: z.output<S[K]> }) => Promise<ReturnType<typeof json> | ReturnType<typeof fail>>,
   ) => void;
 
   tool('list_components', {
@@ -55,7 +57,7 @@ Check get_component for supported attributes and values before using variant, to
     inputSchema: { name: z.string().describe('Tag or name: "pm-button", "button", "Button", "RadioGroup"…'), framework },
     annotations: ro,
   }, async ({ name, framework: fw }) => {
-    try { return json(getComponent(name, fw as never)); } catch (e) { return fail(e); }
+    try { return json(getComponent(name, fw)); } catch (e) { return fail(e); }
   });
 
   tool('search_tokens', {
@@ -67,7 +69,7 @@ Check get_component for supported attributes and values before using variant, to
 
   // The style controls of @prismora/elements/theme, per group: light and shadows, borders, and what each surface is made of.
   const styleSchema = Object.fromEntries(STYLE_GROUPS.map((group) => [group, z.object({
-    ...Object.fromEntries(STYLE_CONTROLS.filter((c) => c.group === group).map((c) => [c.key, z.number().min(c.min).max(c.max).optional().describe(`${c.about} Default ${c.default}${c.unit}.`)])),
+    ...Object.fromEntries(STYLE_CONTROLS.filter((c) => c.group === group).map((c) => [c.key, numeric(c).optional()])),
     ...Object.fromEntries(STYLE_COLORS.filter((c) => c.group === group).map((c) => [c.key, z.string().optional().describe(`${c.about} Default: ${c.default}.`)])),
   }).optional()]));
 
@@ -84,9 +86,9 @@ Check get_component for supported attributes and values before using variant, to
       surface: z.enum(SURFACES).optional(),
       ...styleSchema,
       // Numbers (the parameters); the older names still read, deprecated.
-      radius: z.union([z.number().describe('The base corner radius in pixels.'), styleSchema.radius!.unwrap(), context('radius')]).optional(),
-      density: z.union([z.number().describe('Density, 1 as designed.'), context('density')]).optional(),
-      motion: z.union([z.number().describe('Duration scale, 0 (no movement) to 3.'), styleSchema.motion!.unwrap(), context('motion')]).optional(),
+      radius: z.union([control('radius.base'), styleSchema.radius!.unwrap(), context('radius', RADIUS_ALIASES)]).optional(),
+      density: z.union([control('space.density'), context('density', DENSITY_PRESETS)]).optional(),
+      motion: z.union([control('motion.speed'), styleSchema.motion!.unwrap(), context('motion', MOTION_SCALE)]).optional(),
       themes: z.record(z.string(), z.object({ seed: z.string().optional(), scheme: z.enum(['both', 'light', 'dark']).optional() }).passthrough()).optional()
         .describe('Extra named themes, e.g. { "midnight": { "seed": "#8b5cf6", "scheme": "dark" } }'),
       includeCss: z.boolean().default(true),
@@ -94,7 +96,7 @@ Check get_component for supported attributes and values before using variant, to
     annotations: ro,
   }, async ({ includeCss, ...config }) => {
     try {
-      const r = await generateTheme(config as never);
+      const r = await generateTheme(config);
       return json({ ...r, css: includeCss ? r.css : `(${r.css.length} chars omitted)` });
     } catch (e) { return fail(e); }
   });
@@ -121,7 +123,7 @@ Check get_component for supported attributes and values before using variant, to
     inputSchema: { pattern: z.enum(PATTERN_IDS as [string, ...string[]]), framework },
     annotations: ro,
   }, async ({ pattern, framework: fw }) => {
-    try { return json(scaffoldPage(pattern, fw as never)); } catch (e) { return fail(e); }
+    try { return json(scaffoldPage(pattern, fw)); } catch (e) { return fail(e); }
   });
 
   tool('scaffold_app_shell', {
@@ -130,28 +132,35 @@ Check get_component for supported attributes and values before using variant, to
     inputSchema: { framework },
     annotations: ro,
   }, async ({ framework: fw }) => {
-    try { return json(scaffoldShell(fw as never)); } catch (e) { return fail(e); }
+    try { return json(scaffoldShell(fw)); } catch (e) { return fail(e); }
   });
+
+  const aiPolicy = {
+    actions: z.array(z.object({ name: z.string(), about: z.string(), params: z.string().optional() })).optional().describe('Named actions handled by the app. An empty list disables actions and forms.'),
+    types: z.array(z.string()).optional().describe('Only these component types, including required parent and child types. An empty list disables all components.'),
+  };
 
   tool('ai_ui_kit', {
     title: 'AI answers as components',
     description: 'For apps with an AI chat: the system prompt (and optionally the tool definition) that lets the app\'s model answer with Prismora components (cards, stats, tables, charts, steps, forms) instead of plain text, and how to show the answer with <pm-ai-response>.',
     inputSchema: {
-      actions: z.array(z.object({ name: z.string(), about: z.string(), params: z.string().optional() })).optional().describe('Actions the app handles when a button or form of an answer is used, e.g. { name: "book", about: "Book the chosen flight", params: "{ flight: string }" }. Without any, answers have no forms or action buttons.'),
-      types: z.array(z.string()).optional().describe('Only these component types (default: all).'),
+      ...aiPolicy,
+      compact: z.boolean().default(false).describe('Omit prompt examples and descriptions. Actions and forms require declared actions in both modes.'),
       tool: z.boolean().default(false).describe('Also return the show_ui tool definition (JSON Schema) for APIs with tool use.'),
     },
     annotations: ro,
-  }, async ({ actions, types, tool: withTool }) => {
-    try { return json(aiUiKit({ actions, types, tool: withTool })); } catch (e) { return fail(e); }
+  }, async (options) => {
+    try { return json(aiUiKit(options)); } catch (e) { return fail(e); }
   });
 
   tool('validate_ai_ui', {
     title: 'Validate AI answer components',
     description: 'Check the JSON of answer components (a ```ui block or the input of the show_ui tool) against the catalogue: unknown components, props of the wrong kind, addresses that are not allowed.',
-    inputSchema: { ui: z.string().describe('The JSON: one component, a list of components, or { "ui": [...] }.') },
+    inputSchema: { ...aiPolicy, ui: z.string().describe('One component, a list of components or { "ui": [...] }. Pass the same types and actions to enforce a policy. Omit both to check the entire catalogue.') },
     annotations: ro,
-  }, async ({ ui }) => json(validateAiUi(ui)));
+  }, async ({ ui, ...policy }) => {
+    try { return json(validateAiUi(ui, policy)); } catch (e) { return fail(e); }
+  });
 
   return server;
 }

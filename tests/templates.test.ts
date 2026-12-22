@@ -6,37 +6,63 @@
  *   - a template with a behaviour module works: each of its controls changes something, and its loading, empty and
  *     error states can be reached.
  *
- * Needs the site build (cd apps/site && bun run build).
+ * To run with a generated project instead, use PRISMORA_TEMPLATE=react bun test tests/templates.test.ts.
  */
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { type Browser, type BrowserContext, type Page } from 'playwright-core';
+import { type Browser, type Page } from 'playwright-core';
 import { PATTERNS, PATTERN_ROUTES } from '../packages/elements/src/patterns';
+import { buildTemplates, templateTarget, templateTargets } from './template-app';
 import { BROWSER, eventually, launch, serve, tap, updated } from './serve';
 
 setDefaultTimeout(60_000);
 let browser: Browser;
 let server: ReturnType<typeof serve>;
 const errors: string[] = [];
-const contexts: BrowserContext[] = [];
+let fixture: ReturnType<typeof buildTemplates> | undefined;
+const route = (id: string) => Object.entries(PATTERN_ROUTES).find(([, value]) => value === id)?.[0];
+const link = (id: string) => {
+  if (!templateTarget) return `/examples/${id}/preview`;
+  const path = route(id);
+  if (!path) throw new Error(`Missing route for ${id}`);
+  return path;
+};
 
 beforeAll(async () => {
-  server = serve(join(import.meta.dir, '../apps/site/build'));
+  if (templateTarget) fixture = buildTemplates(templateTarget);
+  server = serve(fixture?.path ?? join(import.meta.dir, '../apps/site/build'));
   browser = await launch();
   // Its own limit, not the tests' default: the first browser start on a CI runner takes about 10 s and now and
   // then over 20.
 }, 60_000);
-afterAll(async () => { await browser?.close(); server?.stop(true); });
+afterAll(async () => { await browser?.close(); server?.stop(true); fixture?.clean(); });
+
+// An application host such as Angular's app-dashboard is not a custom element.
+const waitForTemplate = (page: Page) => page.waitForFunction((fyrqo) =>
+  (!fyrqo || document.documentElement.hasAttribute('data-template-ready')) &&
+  !!document.querySelector('pm-theme-switch') && ![...document.querySelectorAll(':not(:defined)')].some((el) => el.localName.startsWith('pm-')),
+  templateTarget === 'fyrqo');
 
 async function open(id: string, width: number, query = '', height = 800): Promise<Page> {
   const touch = width < 1024;
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce', acceptDownloads: true });
-  contexts.push(ctx);
   const page = await ctx.newPage();
   page.setDefaultTimeout(5000);
   watch(page, id, width);
-  await page.goto(`http://localhost:${server.port}/examples/${id}/preview${query ? `?${query}` : ''}`, { waitUntil: 'networkidle' });
-  await page.waitForFunction(() => !document.querySelector(':not(:defined)'));
+  await page.goto(`http://localhost:${server.port}/examples/${id}/preview${query ? `?${query}` : ''}`, { waitUntil: templateTarget ? 'load' : 'networkidle' });
+  await waitForTemplate(page);
+  if (templateTarget && query) {
+    // Standalone apps do not have the gallery's preview toolbar. Place the same
+    // state and mobile inputs on the generated markup before using its controls.
+    await page.evaluate(() => {
+      const params = new URLSearchParams(location.search);
+      const state = params.get('state'), mobile = params.get('mobile');
+      if (params.get('mode') === 'dark') document.documentElement.dataset.mode = 'dark';
+      if (state) for (const el of document.querySelectorAll('[data-state]')) el.setAttribute('data-state', state);
+      if (mobile) for (const el of [document.documentElement, ...document.querySelectorAll('[mobile]')]) el.setAttribute('mobile', mobile === 'native' ? '' : 'false');
+    });
+  }
   // Defined is not drawn: each element has rendered, and what observers of its size changed is drawn too.
   await updated(page);
   return page;
@@ -78,13 +104,19 @@ const overflow = (page: Page) => page.evaluate(() => {
 });
 
 describe('every template', () => {
+  test('the controls workflow covers every generated project format', () => {
+    const workflow = readFileSync(join(import.meta.dir, '../.github/workflows/template-controls.yml'), 'utf8');
+    const jobs = workflow.match(/template: \[([^\]]+)\]/)?.[1]?.split(/,\s*/);
+    expect(jobs?.sort()).toEqual([...templateTargets].sort());
+  });
+
   test('has the colour mode and display settings in its header, as www.prismora.design has', async () => {
     const page = await open(PATTERNS[0]!.id, 1280);
     const missing: string[] = [];
     for (const p of PATTERNS) {
       await page.goto(`http://localhost:${server.port}/examples/${p.id}/preview`, { waitUntil: 'load' });
-      await page.waitForFunction(() => !document.querySelector(':not(:defined)'));
-      const has = await page.evaluate(() => [!!document.querySelector('pm-theme-switch'), !!document.querySelector('pm-button[label="Display settings"]'), !!document.querySelector('pm-drawer#display-settings pm-theme-settings')]);
+      await waitForTemplate(page);
+      const has = await page.evaluate(() => [!!document.querySelector('pm-theme-switch'), [...document.querySelectorAll('pm-button')].some((el) => Reflect.get(el, 'label') === 'Display settings'), !!document.querySelector('pm-drawer#display-settings pm-theme-settings')]);
       if (has.includes(false)) missing.push(`${p.id}: ${has}`);
     }
     await done(page);
@@ -97,7 +129,7 @@ describe('every template', () => {
       // Mode and surface as the root's attributes; density as the parameter the slider sets on the root.
       const root = () => page.evaluate(() => [document.documentElement.dataset.mode ?? null, document.documentElement.dataset.surface ?? null, document.documentElement.style.getPropertyValue('--pm-density') || null]);
       const settings = page.locator('pm-theme-settings');
-      await page.locator('pm-button[label="Display settings"]').click();
+      await page.getByRole('button', { name: 'Display settings', exact: true }).click();
       await page.waitForFunction(() => (document.querySelector('#display-settings') as HTMLElement & { dialog: HTMLDialogElement }).dialog.open);
       // Its selects are Prismora fields, not bare browser selects.
       expect(await settings.locator('select#ts-surface').evaluate((el) => { const c = getComputedStyle(el); return c.backgroundColor !== 'rgba(0, 0, 0, 0)' && c.fontSize !== '16px'; })).toBe(true);
@@ -108,7 +140,7 @@ describe('every template', () => {
       expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pm-theme')!))).toMatchObject({ mode: 'dark', surface: 'glass', tune: { '--pm-density': '0.8' } });
       await page.reload({ waitUntil: 'networkidle' });
       expect(await root()).toEqual(['dark', 'glass', '0.8']);
-      await page.locator('pm-button[label="Display settings"]').click();
+      await page.getByRole('button', { name: 'Display settings', exact: true }).click();
       expect(await settings.locator('select#ts-surface').inputValue()).toBe('glass');
       await settings.locator('[part="reset"]').click();
       expect(await root()).toEqual([null, null, null]);
@@ -122,7 +154,7 @@ describe('every template', () => {
       const wide: Record<string, string[]> = {};
       for (const p of PATTERNS) {
         await page.goto(`http://localhost:${server.port}/examples/${p.id}/preview`, { waitUntil: 'load' });
-        await page.waitForFunction(() => !document.querySelector(':not(:defined)'));
+        await waitForTemplate(page);
         await updated(page);
         const o = await overflow(page);
         if (o.length) wide[p.id] = o;
@@ -132,13 +164,12 @@ describe('every template', () => {
     }, 240_000);
   }
 
-  test('leaving a page as soon as it has loaded logs nothing', async () => {
+  if (!templateTarget) test('leaving a page as soon as it has loaded logs nothing', async () => {
     // Each page registers the site's service worker on load. Left before that settles, Firefox rejects the registration
     // with an InvalidStateError, which is logged as uncaught (no location, the page is gone) unless the page handles it,
     // as Fyrqo's registration script does from 0.7.1. The one test that needs the worker: every other context blocks
     // it (tests/serve.ts).
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce', serviceWorkers: 'allow' });
-    contexts.push(ctx);
     const page = await ctx.newPage();
     const before = errors.length;
     watch(page, 'leaving', 1280);
@@ -159,18 +190,25 @@ describe('every template', () => {
   });
 
   test('an application page highlights its own item in the navigation', async () => {
-    const route = (id: string) => Object.entries(PATTERN_ROUTES).find(([, v]) => v === id)?.[0];
     const page = await open(PATTERNS[0]!.id, 1280);
     const wrong: string[] = [];
     for (const p of PATTERNS.filter((x) => x.app)) {
       await page.goto(`http://localhost:${server.port}/examples/${p.id}/preview`, { waitUntil: 'load' });
-      await page.waitForFunction(() => !document.querySelector(':not(:defined)'));
-      const state = await page.evaluate(() => ({
-        // The preview rewrites links to other templates: the template id is the path segment after /examples/.
-        current: [...document.querySelectorAll('pm-nav-item[current]')].map((i) => i.getAttribute('href')?.match(/\/examples\/([^/]+)/)?.[1] ?? ''),
-        all: [...document.querySelectorAll('pm-nav-item')].map((i) => i.getAttribute('href')?.match(/\/examples\/([^/]+)/)?.[1] ?? ''),
-        back: document.querySelector('pm-app-bar')?.getAttribute('back') ?? '',
-      }));
+      await waitForTemplate(page);
+      const state = await page.evaluate((routes) => {
+        // Framework wrappers can set the property without an attribute. The
+        // gallery rewrites links, standalone projects keep the app routes.
+        const idOf = (el: Element) => {
+          const href = String(Reflect.get(el, 'href') ?? '');
+          return href.match(/\/examples\/([^/]+)/)?.[1] ?? routes[href] ?? '';
+        };
+        const bar = document.querySelector('pm-app-bar');
+        return {
+          current: [...document.querySelectorAll('pm-nav-item[current]')].map(idOf),
+          all: [...document.querySelectorAll('pm-nav-item')].map(idOf),
+          back: bar ? String(Reflect.get(bar, 'back') ?? '') : '',
+        };
+      }, PATTERN_ROUTES);
       if (state.current.length > 1) wrong.push(`${p.id}: ${state.current.length} current items`);
       // A page that is in the navigation is the current item. A page that is not highlights its parent, the page its
       // back button leads to (an order, its Orders), when that is in the navigation; otherwise (profile) nothing.
@@ -193,7 +231,7 @@ describe('every template', () => {
           return { state: region.dataset.state, on: parts.filter(visible).map((e) => e.getAttribute('data-show')), has: parts.some((e) => e.getAttribute('data-show')!.split(' ').includes(s)) };
         }, state);
         expect(shown.has, `${p.id} has a part for "${state}"`).toBe(true);
-        expect(shown.state).toBe(state);
+        expect(shown.state, `${p.id} after setup`).toBe(state);
         expect(shown.on.length, `${p.id} ${state}: something is shown`).toBeGreaterThan(0);
         for (const on of shown.on) expect(on!.split(' ')).toContain(state);
         await done(page);
@@ -297,10 +335,11 @@ describe('app shell: workspace switcher and command palette', () => {
     // Phone apps (feed, wallet, food, grouped settings) have their own frame, with a tab bar instead of the shell.
     for (const p of PATTERNS.filter((x) => x.app && x.category !== 'Phone')) {
       await page.goto(`http://localhost:${server.port}/examples/${p.id}/preview`, { waitUntil: 'load' });
-      await page.waitForFunction(() => !document.querySelector(':not(:defined)'));
+      await waitForTemplate(page);
       const has = await page.evaluate(() => [
         !!document.querySelector('.pm-app-side > pm-button.pm-workspace'), document.querySelectorAll('#workspace-menu [aria-checked="true"]').length === 1,
-        document.querySelectorAll('#command-palette pm-command-item[group="Pages"]').length >= 13, !!document.querySelector('pm-button.pm-app-search[commandfor="command-palette"]'),
+        [...document.querySelectorAll('#command-palette pm-command-item')].filter((el) => Reflect.get(el, 'group') === 'Pages').length >= 13,
+        [...document.querySelectorAll('pm-button.pm-app-search')].some((el) => Reflect.get(el, 'commandfor') === 'command-palette'),
       ]);
       if (has.includes(false)) missing.push(`${p.id}: ${has}`);
     }
@@ -323,7 +362,7 @@ describe('app shell: workspace switcher and command palette', () => {
     expect(await page.locator('pm-command-item[data-workspace]').evaluateAll((items) => items.filter((i) => i.hasAttribute('disabled')).map((i) => i.getAttribute('data-workspace')))).toEqual(['northwind']);
     await page.waitForSelector('text=Switched to Northwind Traders');
     // "Create workspace" leads to the onboarding template.
-    expect(await page.locator('#workspace-menu a[role="menuitem"]').getAttribute('href')).toBe('/examples/onboarding/preview');
+    expect(await page.locator('#workspace-menu a[role="menuitem"]').getAttribute('href')).toBe(link('onboarding'));
     await done(page);
   });
 
@@ -359,7 +398,9 @@ describe('app shell: workspace switcher and command palette', () => {
     await page.keyboard.press('Control+k');
     await page.waitForFunction(() => (document.getElementById('command-palette') as HTMLElement & { open: boolean }).open);
     await page.keyboard.type('billing');
-    await Promise.all([page.waitForURL(/\/examples\/billing\/preview/), page.keyboard.press('Enter')]);
+    const billing = link('billing');
+    await Promise.all([page.waitForURL((url) => url.pathname === billing), page.keyboard.press('Enter')]);
+    await waitForTemplate(page);
     await done(page);
   });
 
@@ -459,16 +500,20 @@ describe('native phone layouts without the shell: "Step 2 of 4", a pinned action
 
   test('pricing: the plans are a lane that snaps card by card and opens on the most popular plan', async () => {
     const page = await open('pricing', 390, PHONE, 844);
-    const lane = () => page.evaluate(() => {
+    const lane = (view: Page) => view.evaluate(() => {
       const l = document.querySelector<HTMLElement>('[data-ref="plans"]')!;
       const r = l.getBoundingClientRect();
       const pro = document.querySelector('[data-plan="pro"]')!.getBoundingClientRect();
       return { snap: getComputedStyle(l).scrollSnapType, scrolls: l.scrollWidth > l.clientWidth, left: Math.round(r.left), width: Math.round(r.width), centred: Math.abs(pro.left + pro.width / 2 - 195) <= 2 };
     });
-    expect(await lane()).toEqual({ snap: 'x mandatory', scrolls: true, left: 0, width: 390, centred: true });
+    const centred = { snap: 'x mandatory', scrolls: true, left: 0, width: 390, centred: true };
+    await eventually(async () => expect(await lane(page)).toEqual(centred));
     await done(page);
     const web = await open('pricing', 390, 'mobile=web', 844);
-    expect(await web.evaluate(() => { const l = document.querySelector<HTMLElement>('[data-ref="plans"]')!; return l.scrollWidth > l.clientWidth; })).toBe(false);
+    expect((await lane(web)).scrolls).toBe(false);
+    // Switching layout while the page is open should also initialise the lane.
+    await web.evaluate(() => document.documentElement.setAttribute('mobile', ''));
+    await eventually(async () => expect(await lane(web)).toEqual(centred));
     await done(web);
   });
 });
@@ -2139,7 +2184,7 @@ describe('feed and wallet: every control works', () => {
     for (const id of ['feed', 'wallet']) {
       const page = await open(id, 390, 'mobile=native', 844);
       expect(await page.evaluate(() => document.querySelector<HTMLElement>('pm-app')!.dataset.nav)).toBe('bar');
-      expect(await page.locator('pm-nav-item[current]').getAttribute('href')).toContain(`/examples/${id}`);
+      expect(await page.locator('pm-nav-item[current]').evaluate((el) => Reflect.get(el, 'href'))).toBe(link(id));
       expect(await overflow(page)).toEqual([]);
       const [action, sheet] = id === 'feed' ? ['compose', 'compose'] : ['send', 'send'];
       await page.locator(`[data-action="${action}"]`).click();
@@ -2173,7 +2218,7 @@ describe('blog index, docs and status: every control works', () => {
     expect(await state(page)).toBe('ready');
     expect(await cards()).toBe(6);
     expect(await prop(page, 'category', 'value')).toBe('all');
-    expect(await page.locator('a[href*="/examples/article"]').count()).toBeGreaterThan(0);
+    expect(await page.locator(`a[href*="${link('article')}"]`).count()).toBeGreaterThan(0);
 
     await page.locator('[data-ref="form"] pm-button[type="submit"]').click();
     expect(await prop(page, 'email', 'error')).toBe('Enter your email.');
@@ -2221,7 +2266,14 @@ describe('blog index, docs and status: every control works', () => {
     await phone.waitForFunction(() => (document.querySelector('[data-ref="menu"]') as HTMLElement & { open: boolean }).open);
     await phone.locator('[data-ref="menu-filter"] input').fill('forms');
     expect(await phone.locator('[data-ref="menu-nav"] pm-nav-item:not([hidden])').count()).toBe(1);
-    await phone.locator('[data-ref="menu-nav"] pm-nav-item:not([hidden]) a').click();
+    const forms = phone.locator('[data-ref="menu-nav"] pm-nav-item:not([hidden]) a');
+    // The gallery handles placeholder links. A standalone app has a real link,
+    // so observe its destination and stay here long enough to check dismissal.
+    if (templateTarget) {
+      expect(await forms.getAttribute('href')).toBe('/docs/forms');
+      await forms.evaluate((el) => el.addEventListener('click', (event) => event.preventDefault(), { once: true }));
+    }
+    await forms.click();
     await phone.waitForFunction(() => !(document.querySelector('[data-ref="menu"]') as HTMLElement & { open: boolean }).open);
     await done(phone);
   });
@@ -2340,7 +2392,7 @@ describe('food order, grouped settings and usage: every control works', () => {
     for (const id of ['food', 'grouped-settings']) {
       const page = await open(id, 390, 'mobile=native', 844);
       expect(await page.evaluate(() => document.querySelector<HTMLElement>('pm-app')!.dataset.nav)).toBe('bar');
-      expect(await page.locator('pm-nav-item[current]').getAttribute('href')).toContain(`/examples/${id}`);
+      expect(await page.locator('pm-nav-item[current]').evaluate((el) => Reflect.get(el, 'href'))).toBe(link(id));
       expect(await overflow(page)).toEqual([]);
       if (id === 'food') {
         await add(page, 'margherita');

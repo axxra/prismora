@@ -310,7 +310,7 @@
       /* Filters: a grid of labelled fields (a box reading "All" or "…" says nothing without its column). */
       & :where(.pm-dt-filters) {
         flex-basis: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
-        gap: var(--pm-space-2) var(--pm-space-3); padding: var(--pm-space-1) 0 var(--pm-space-1); overflow: visible;
+        gap: var(--pm-space-2) var(--pm-space-3); padding: var(--pm-space-1) 0; overflow: visible;
       }
       & :where(.pm-dt-filters td) { display: grid; gap: var(--pm-space-1); padding: 0; background: none; inline-size: auto !important; }
       & :where(.pm-dt-filters td:empty) { display: none; }
@@ -329,15 +329,14 @@
     /* Sort and filter open from the toolbar button. */
     :where(.pm-data-table[data-tools-open]) :where(.pm-table) :where(thead) { display: flex; }
     :where(.pm-data-table) {
-      & :where(.pm-data-table-bar), & :where(.pm-dt-bar-start, .pm-dt-bar-end) { flex-wrap: wrap; }
+      & :where(.pm-data-table-bar) { flex-wrap: wrap; }
       & :where(.pm-dt-bar-start, .pm-dt-bar-end) { display: contents; }
       & :where(.pm-dt-search) { flex: 1 1 0; min-inline-size: 0; max-inline-size: none; }
       & :where(.pm-dt-tools) { display: inline-flex; }
-      & :where(.pm-dt-bar-end > .pm-dt-btn:not([data-variant="link"])) { flex: none; justify-content: center; min-inline-size: var(--pm-control-height-sm); padding-inline: var(--pm-space-2); }
+      & :where(.pm-dt-bar-end > .pm-dt-btn:not([data-variant="link"])) { order: 1; flex: none; justify-content: center; min-inline-size: var(--pm-control-height-sm); padding-inline: var(--pm-space-2); }
       & :where(.pm-dt-btn-label) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
       & :where(.pm-dt-tools[aria-expanded="true"]) { background: var(--pm-sf-active); box-shadow: var(--pm-sf-press); color: var(--pm-color-accent-text); }
       /* Your own toolbar content and the selection line go under the search line, at full width. */
-      & :where(.pm-dt-bar-end > .pm-dt-btn:not([data-variant="link"])) { order: 1; }
       & :where(.pm-data-table-bar[data-actions])::after { content: ""; flex-basis: 100%; order: 2; }
       & :where(.pm-dt-bar-end > .count, .pm-dt-bar-end > [data-variant="link"]) { order: 3; }
       & ::slotted(*) { order: 3; }

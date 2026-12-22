@@ -19,13 +19,13 @@ import type { PmDataTable } from '../../components/data-table';
 import type { PmDialog } from '../../components/dialog';
 import type { PmFileUpload } from '../../components/file-upload';
 import type { PmFilterBar } from '../../components/filter-bar';
-import type { PmTree } from '../../components/tree';
+import type { PmTree, PmTreeItem } from '../../components/tree';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
 import { downloadFile } from '../../utils/download';
 import { type Entry, type FilesData, type Folder, type StoredFile, bytes, entries } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
-import { closestTarget, part, refs } from '../../utils/dom';
+import { closestTarget, refs } from '../../utils/dom';
 
 
 /** Make an element: properties, then attributes (slot, class, data-*), then children. */
@@ -50,6 +50,8 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
   const grid = ref<HTMLElement>('grid');
   const region = ref<HTMLElement>('region');
   const tree = ref<PmTree>('tree');
+  // Value is a property in framework wrappers and IDs may contain selector punctuation.
+  const treeItem = (id: string | null) => [...tree.querySelectorAll<PmTreeItem>('pm-tree-item')].find((item) => item.value === id);
   const bar = ref<PmFilterBar>('filters');
   const bulk = ref<PmBulkBar>('bulk');
   let folders: Folder[] = data.folders.map((f) => ({ ...f }));
@@ -107,7 +109,7 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
       ? make('pm-breadcrumb-item', { current: true, textContent: f.name })
       : make('pm-breadcrumb-item', { href: `/files?folder=${f.id}`, textContent: f.name }, { 'data-folder': f.id })));
     tree.value = id;
-    for (const f of trail) { const item = tree.querySelector<HTMLElement & { expanded: boolean }>(`pm-tree-item[value="${f.id}"]`); if (item && f.id !== id) item.expanded = true; }
+    for (const f of trail) { const item = treeItem(f.id); if (item && f.id !== id) item.expanded = true; }
     render();
   };
   tree.addEventListener('pm-select', (e) => go(e.detail.value), on);
@@ -118,7 +120,7 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
     go(crumb.dataset['folder'] ?? '');
   }, on);
   const addToTree = (f: Folder) => {
-    const parent = tree.querySelector<HTMLElement & { expanded: boolean }>(`pm-tree-item[value="${f.parent}"]`);
+    const parent = treeItem(f.parent);
     parent?.append(make('pm-tree-item', { label: f.name }, { value: f.id }, [make('pm-icon', { name: 'folder' }, { slot: 'icon' })]));
     if (parent) parent.expanded = true;
   };
@@ -205,7 +207,8 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
     if (field.error) return;
     if (folderOf(id)) {
       folders = folders.map((f) => (f.id === id ? { ...f, name } : f));
-      part<HTMLElement & { label: string }>(tree, `pm-tree-item[value="${id}"]`).label = name;
+      const item = treeItem(id);
+      if (item) item.label = name;
     } else files = files.map((f) => (f.id === id ? { ...f, name } : f));
     void renameDialog.close();
     render();
@@ -217,7 +220,7 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
     const ids = [...selected];
     folders = folders.map((f) => (ids.includes(f.id) ? { ...f, parent: to } : f));
     files = files.map((f) => (ids.includes(f.id) ? { ...f, folder: to } : f));
-    for (const id of ids) { const item = tree.querySelector(`pm-tree-item[value="${id}"]`); if (item) tree.querySelector(`pm-tree-item[value="${to}"]`)?.append(item); }
+    for (const id of ids) { const item = treeItem(id); if (item) treeItem(to)?.append(item); }
     selected.clear();
     void moveDialog.close();
     render();
@@ -270,7 +273,7 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
       const gone = new Set(ids.filter((id) => folderOf(id)).flatMap(under));
       folders = folders.filter((f) => !gone.has(f.id));
       files = files.filter((f) => !selected.has(f.id) && !gone.has(f.folder));
-      for (const id of gone) tree.querySelector(`pm-tree-item[value="${id}"]`)?.remove();
+      for (const id of gone) treeItem(id)?.remove();
       selected.clear();
       used();
       render();

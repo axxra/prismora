@@ -15,6 +15,17 @@
   <pm-time-picker id="tp" label="Time" value="09:30"></pm-time-picker>
   <pm-date-picker id="dp-web" label="Web-style date" mobile="false" value="2026-12-02"></pm-date-picker>
   <pm-color-picker id="cp" label="Color" value="#7c5cff"></pm-color-picker>
+  <pm-combobox id="city" label="City"><option value="oslo">Oslo</option><option value="rome">Rome</option></pm-combobox>
+  <pm-tree-select id="folder" label="Folder" options='[{"value":"docs","label":"Documents"},{"value":"pictures","label":"Pictures"}]'></pm-tree-select>
+  <pm-cascader id="place" label="Place" options='[{"value":"no","label":"Norway","children":[{"value":"oslo","label":"Oslo"}]}]'></pm-cascader>
+  <pm-notification-center id="notifications" notifications='[{"id":"one","title":"Build complete"}]'></pm-notification-center>
+  <pm-context-menu menu="actions"><button id="file">Document</button></pm-context-menu>
+  <pm-menu id="actions"><button role="menuitem">Rename</button><button role="menuitem">Move</button></pm-menu>
+  <button id="info">Help</button><pm-tooltip id="help" for="info">Opens documentation</pm-tooltip>
+  <pm-button id="start" commandfor="tour" command="--start">Tour</pm-button>
+  <pm-tour id="tour" steps='[{"target":"#start","title":"Welcome","text":"Start here"},{"title":"Finish"}]'></pm-tour>
+  <pm-button id="find" commandfor="commands" command="--open">Commands</pm-button>
+  <pm-command id="commands" shortcut=""><pm-command-item value="new">New file</pm-command-item></pm-command>
   <pm-button id="open-dlg">Open dialog</pm-button>
   <pm-dialog id="dlg" heading="Delete project?" description="This cannot be undone.">
     <p>All files in this project will be removed.</p>

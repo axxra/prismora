@@ -51,6 +51,12 @@ describe('mergeSpans', () => {
 
 describe('aggregateValue', () => {
   const col = (aggregate: DataTableColumn<R>['aggregate']): DataTableColumn<R> => ({ key: 'seats', label: 'Seats', aggregate });
+  test('large columns do not spread every value onto the call stack', () => {
+    const many = Array<R>(250_000).fill(rows[0]!);
+    many.push(rows[3]!);
+    expect(aggregateValue(col('max'), many)).toBe(120);
+    expect(aggregateValue(col('min'), many)).toBe(3);
+  });
   test('built-ins skip empty values', () => {
     expect(aggregateValue(col('sum'), rows)).toBe(148);
     expect(aggregateValue(col('avg'), rows)).toBeCloseTo(148 / 3);

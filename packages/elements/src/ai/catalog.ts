@@ -32,6 +32,8 @@ export interface UiComponent {
   props: UiFields;
   /** It contains other components (and strings) in `children`. */
   children?: boolean | undefined;
+  /** Only this type of component can be a direct child. */
+  only?: string | undefined;
   /** Only valid inside this component. */
   within?: string | undefined;
   /** While its JSON is still arriving it can already be shown (containers and running text). A chart or a table waits until it is whole. */
@@ -60,9 +62,9 @@ export const UI_CATALOG = {
   row: { about: 'Children side by side, wrapping when there is no room. For buttons, badges and short items.', props: { gap: one(['xs', 'sm', 'md', 'lg']), align: one(['start', 'center', 'end', 'between']) }, children: true, stream: true },
   grid: { about: 'Children in equal columns that fold to fewer on narrow screens. For stats and cards to compare.', props: { min: one(['sm', 'md', 'lg'], 'Smallest column width') }, children: true, stream: true },
   card: { about: 'A bordered container with an optional heading. Groups one result, option or summary.', props: { heading: str(), description: str() }, children: true, stream: true },
-  tabs: { about: 'Alternative views of the same thing, one visible at a time. Children are `tab`.', props: { label: str('What the tabs switch between') }, children: true, stream: true },
+  tabs: { about: 'Alternative views of the same thing, one visible at a time. Children are `tab`.', props: { label: str('What the tabs switch between') }, children: true, only: 'tab', stream: true },
   tab: { about: 'One view of `tabs`.', props: { label: req(str()) }, children: true, within: 'tabs', stream: true },
-  accordion: { about: 'Sections that open and close, for details most readers skip. Children are `section`.', props: { single: bool('Only one section open at a time') }, children: true, stream: true },
+  accordion: { about: 'Sections that open and close, for details most readers skip. Children are `section`.', props: { single: bool('Only one section open at a time') }, children: true, only: 'section', stream: true },
   section: { about: 'One section of `accordion`.', props: { heading: req(str()), open: bool() }, children: true, within: 'accordion', stream: true },
   divider: { about: 'A line between two parts.', props: {} },
 
@@ -143,3 +145,11 @@ export interface UiNode { type: UiType; children?: (UiNode | string)[]; [prop: s
 export interface UiAction { name: string; about: string; params?: string | undefined }
 
 export const component = (type: string): UiComponent | undefined => (Object.hasOwn(UI_CATALOG, type) ? (UI_CATALOG as Record<string, UiComponent>)[type] : undefined);
+
+/** Explicit lists restrict model instructions and the answers an app accepts. */
+export interface UiPolicy {
+  /** Component names, including any required container and child. An empty list disables components. */
+  types?: readonly UiType[] | undefined;
+  /** Named actions handled by the app. An empty list disables forms and action props. */
+  actions?: readonly UiAction[] | undefined;
+}

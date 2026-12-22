@@ -67,11 +67,11 @@ export default function IdPage(props: { data: PageData }) {
       .filter((u, i, all) => all.findIndex((x) => x.page === u.page) === i)
       .sort((a, b) => a.page.localeCompare(b.page)));
   return (
-    <><div class="pm-container pm-stack page s-id-page" style="--pm-gap: var(--pm-space-6)"><nav aria-label="Breadcrumb"><ol class="pm-breadcrumb pm-text-sm"><li><a href="/examples">Templates</a></li><li><span aria-current="page">{p.value.category}</span></li></ol></nav>
-<header class="pm-stack" style="--pm-gap: var(--pm-space-2)"><span class="pm-eyebrow">{p.value.category}{' '}template</span>
+    <><div class="pm-container pm-stack page s-id-page pm-gap-6"><nav aria-label="Breadcrumb"><ol class="pm-breadcrumb pm-text-sm"><li><a href="/examples">Templates</a></li><li><span aria-current="page">{p.value.category}</span></li></ol></nav>
+<header class="pm-stack pm-gap-2"><span class="pm-eyebrow">{p.value.category}{' '}template</span>
 <h1>{p.value.title}</h1>
 <p class="pm-lead">{p.value.description}</p></header>
-<section class="pm-stack" aria-labelledby="preview-title" style="--pm-gap: max(var(--pm-space-3), var(--pm-sf-reach))"><h2 class="pm-visually-hidden" id="preview-title">Live preview</h2>
+<section class="pm-stack preview-section" aria-labelledby="preview-title"><h2 class="pm-visually-hidden" id="preview-title">Live preview</h2>
 <PreviewToolbar device={bindTo(device)} options={bindTo(options)} defaults={DEFAULTS} title={p.value.title} fullScreen={`/examples/${p.value.id}/preview?${query.value}`} extras={() => (<>{(p.value.states?.length) ? (<>{(!fit.sidebar) ? (<><span class="pm-label" aria-hidden="true">State</span></>) : null}
 <Segmented name="state" label="State" value={options.value.state ?? 'ready'} onchange={(value: string) => (options.value.state = value as PreviewOptions['state'])} options={[{ value: 'ready', label: 'Ready' }, ...p.value.states.map((s) => ({ value: s, label: s[0]!.toUpperCase() + s.slice(1) }))]} /></>) : null}</>)} />
 <div class="stage" data-peek-target data-device={device.value}>{(device.value === 'desktop') ? (<><div class="browser"><PreviewFrame src={`/examples/${p.value.id}/preview`} title={`${p.value.title} preview`} options={options.value} /></div></>) : (<><DeviceFrame device={device.value} mode={options.value.mode} theme={options.value.theme}><PreviewFrame src={`/examples/${p.value.id}/preview`} title={`${p.value.title} preview`} options={options.value} /></DeviceFrame></>)}</div>
@@ -90,12 +90,12 @@ Native app: a tab bar, a back button and bottom sheets. Responsive web: a menu d
 <Segmented value={bindTo(fw)} options={FRAMEWORKS.map((f) => ({ value: f, label: FW_LABEL[f] }))} name="fw" label="Code framework" />
 {(files.value.length > 1) ? (<><Segmented value={shown.value} onchange={(v: string) => (file.value = v as typeof file.value)} options={files.value.map((f) => ({ value: f.id, label: f.name }))} name="file" label="File" /></>) : null}
 <Code code={code.value} label={`${p.value.title} template, ${shown.value === 'page' ? FW_LABEL[fw.value] : files.value.find((f) => f.id === shown.value)?.name}`} />
-<div class="pm-grid tips"><div class="pm-stack tip" style="--pm-gap: var(--pm-space-2)"><h3 class="pm-section-title">With the CLI</h3>
+<div class="pm-grid tips"><div class="pm-stack tip pm-gap-2"><h3 class="pm-section-title">With the CLI</h3>
 {(files.value.length > 1) ? (<><Code code={`npx @prismora/cli add ${p.value.id} --write`} label="CLI command" />
 <p class="pm-text-sm pm-muted">Writes the page into your routes folder and both files into{' '}<code>prismora/{p.value.id}/</code>{p.value.app ? <>, and the app shell's into <code>prismora/app-shell/</code> (kept if you have them)</> : null}.</p></>) : (<><Code code={`npx @prismora/cli add ${p.value.id} --framework ${fw.value} -o src/pages/${p.value.id}.${fw.value === 'html' ? 'html' : fw.value === 'react' || fw.value === 'solid' ? 'tsx' : fw.value === 'angular' ? 'component.ts' : fw.value}`} label="CLI command" /></>)}</div>
-<div class="pm-stack tip" style="--pm-gap: var(--pm-space-2)"><h3 class="pm-section-title">With an AI agent (MCP)</h3>
+<div class="pm-stack tip pm-gap-2"><h3 class="pm-section-title">With an AI agent (MCP)</h3>
 <Code code={`scaffold_page({ pattern: "${p.value.id}", framework: "${fw.value}" })`} label="MCP tool call" /></div></div></section>
-<section class="pm-stack" aria-labelledby="used-title" style="--pm-gap: var(--pm-space-3)"><h2 id="used-title">Components in this template</h2>
+<section class="pm-stack pm-gap-3" aria-labelledby="used-title"><h2 id="used-title">Components in this template</h2>
 <ul class="pm-cluster chips" role="list">{each(used.value, (u) => (<><li><a class="pm-tag" data-size="sm" href={`/components/${u.page.replace(/^pm-/, '')}`}>{pascalName(u.page)}</a></li></>))}</ul></section>
 <Pager label="More templates" prev={props.data.prev && { href: `/examples/${props.data.prev.id}`, label: props.data.prev.title }} next={props.data.next && { href: `/examples/${props.data.next.id}`, label: props.data.next.title }} /></div></>
   )

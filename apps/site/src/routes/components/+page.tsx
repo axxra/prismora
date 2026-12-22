@@ -72,13 +72,13 @@ export default function ComponentsPage(props: { data: PageData }) {
      title's, stretched over the card. */}
 
 <PrismField band intensity={0.8} />
-<div class="pm-container pm-stack s-components-page" style="--pm-gap: var(--pm-space-8); padding-block: var(--pm-space-10)"><div class="pm-stack" style="--pm-gap: var(--pm-space-2)"><span class="pm-eyebrow">Components</span>
+<div class="pm-container pm-stack s-components-page pm-gap-8"><div class="pm-stack pm-gap-2"><span class="pm-eyebrow">Components</span>
 <h1>{props.data.components.length}{' '}components, one API</h1>
 <p class="pm-muted pm-measure">Every component supports every surface, tone, radius, density and motion level. Each page has a live playground and code for HTML, React, Vue, Svelte and Solid, all generated from{' '}<code>components.json</code>.</p></div>
 <GalleryFilter query={bindTo(query)} category={bindTo(category)} categories={props.data.categories} count={count} shown={total.value} noun={['component', 'components']} placeholder="Search: button, date, table, upload…" />
-{(foundations.value.length) ? (<><section class="pm-stack" style="--pm-gap: var(--pm-space-3)"><h2 class="pm-section-title">Foundations{' '}<span class="pm-text-sm pm-muted">CSS classes</span></h2>
+{(foundations.value.length) ? (<><section class="pm-stack pm-gap-3"><h2 class="pm-section-title">Foundations{' '}<span class="pm-text-sm pm-muted">CSS classes</span></h2>
 <ul class="pm-grid grid foundations" role="list">{each(foundations.value, (f) => (<>{card(f.name, f.title, f.code, f.about, props.data.foundations[f.name] ?? '', FOUNDATION_STAGE, false)}</>))}</ul></section></>) : null}
-{each(shown.value, (g) => (<><section class="pm-stack" style="--pm-gap: var(--pm-space-3)"><h2 class="pm-section-title">{g.c}{' '}<span class="pm-text-sm pm-muted">{g.items.length}</span></h2>
+{each(shown.value, (g) => (<><section class="pm-stack pm-gap-3"><h2 class="pm-section-title">{g.c}{' '}<span class="pm-text-sm pm-muted">{g.items.length}</span></h2>
 <ul class="pm-grid grid" role="list">{each(g.items, (e) => (<>{card(e.tag.replace(/^pm-/, ''), e.title, `<${e.tag}>`, e.about, e.demo, e.stage)}</>))}</ul></section></>))}
 {(!total.value && !foundations.value.length) ? (<><GalleryEmpty query={query.value} category={category.value} noun={['component', 'components']} reset={reset}>Try one word, such as “date”, “table” or “menu”. The search in the header (Ctrl K) also finds docs and templates.</GalleryEmpty></>) : null}</div>
 <PreviewDialog /></>

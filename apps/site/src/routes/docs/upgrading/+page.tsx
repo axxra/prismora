@@ -5,6 +5,7 @@ export default function UpgradingPage() {
   return (
     <><h1>Upgrade guide</h1>
 <p class="pm-lead">How to move to a new version, and the few things each version asks you to check.</p>
+<p>For automated migrations, read <code>MANIFEST.moved</code> from <code>@prismora/elements/manifest</code>. Each former package maps its subpaths to current imports. The root uses <code>.</code> and patterns use <code>*</code>. Older manifests may omit this field.</p>
 <h2 id="how">How to upgrade</h2>
 <Code code={`npx @prismora/cli update    # every @prismora/* package to the latest version, then your theme CSS is rebuilt
 npx @prismora/cli doctor    # one version everywhere, no duplicate copies, styles and elements wired in`} />

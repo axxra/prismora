@@ -4,12 +4,12 @@
  * No DOM: a server can run the same check and ask the model to correct itself.
  */
 import { isRecord as isObject } from '../utils/validate';
-import { type UiComponent, type UiField, type UiFields, type UiKind, type UiNode, type UiType, component } from './catalog';
+import { type UiComponent, type UiField, type UiFields, type UiKind, type UiNode, type UiType, type UiPolicy, component } from './catalog';
 
 /** The limits `checkUi` keeps to when it is given none: nesting depth and components in one answer block. */
 export const UI_LIMITS = { depth: 12, nodes: 400 } as const;
 
-export interface UiLimits {
+export interface UiLimits extends UiPolicy {
   /** Deepest nesting of components (default `UI_LIMITS.depth`, 12). */
   depth?: number | undefined;
   /** Most components in one answer block (default `UI_LIMITS.nodes`, 400). */
@@ -37,7 +37,7 @@ export function safeUrl(value: unknown, kind: 'link' | 'image' = 'link'): string
   const url = value.replace(/[\u0000-\u001f\u007f-\u009f]+/g, '').trim();
   if (!url) return undefined;
   const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(url)?.[1]?.toLowerCase();
-  if (!scheme) return url.startsWith('//') ? undefined : url;
+  if (!scheme) return /^[\\/]{2}/.test(url) ? undefined : url;
   if (scheme === 'https' || scheme === 'http') return url;
   if (kind === 'link') return scheme === 'mailto' || scheme === 'tel' ? url : undefined;
   return /^data:image\/(png|jpeg|gif|webp);base64,[a-z0-9+/=]+$/i.test(url) ? url : undefined;
@@ -46,11 +46,13 @@ export function safeUrl(value: unknown, kind: 'link' | 'image' = 'link'): string
 const describe = (kind: UiKind): string => (typeof kind === 'string' ? kind : Array.isArray(kind) ? `one of ${kind.join(', ')}` : 'a list');
 
 /** What `checkUi` reads from a model's answer: the input of the `show_ui` tool is `{ ui: [...] }`, a ```ui block the components themselves. */
-export const uiOf = (value: unknown): unknown => (isObject(value) && !('type' in value) && 'ui' in value ? value['ui'] : value);
+export const uiOf = (value: unknown): unknown => (isObject(value) && !Object.hasOwn(value, 'type') && Object.hasOwn(value, 'ui') ? value['ui'] : value);
 
 /** Clean and check one answer block: a component, or a list of them. */
 export function checkUi(value: unknown, limits: UiLimits = {}): UiCheck {
   const problems: string[] = [];
+  const types = limits.types && new Set<string>(limits.types);
+  const actions = limits.actions && new Set(limits.actions.map((a) => a.name));
   const maxDepth = limits.depth ?? UI_LIMITS.depth;
   let left = limits.nodes ?? UI_LIMITS.nodes;
   const url = (v: unknown, kind: 'link' | 'image') => {
@@ -83,8 +85,11 @@ export function checkUi(value: unknown, limits: UiLimits = {}): UiCheck {
       return undefined;
     }
     switch (kind) {
-      case 'string': case 'text': case 'icon':
-        if (typeof v === 'string') return kind === 'icon' ? (/^[a-z0-9-]{1,40}$/.test(v) ? v : undefined) : v;
+      case 'icon':
+        if (typeof v === 'string' && /^[a-z0-9-]{1,40}$/.test(v)) return v;
+        break;
+      case 'string': case 'text':
+        if (typeof v === 'string') return v;
         if (typeof v === 'number' || typeof v === 'boolean') return String(v);
         break;
       case 'number': {
@@ -118,7 +123,11 @@ export function checkUi(value: unknown, limits: UiLimits = {}): UiCheck {
       const field: UiField | undefined = Object.hasOwn(fields, key) ? fields[key] : undefined;
       if (!field) { problems.push(`${at}.${key}: not a prop of this component`); continue; }
       const value = coerce(source[key], field.kind, `${at}.${key}`);
-      if (value !== undefined) out[key] = value;
+      if (key === 'action' && actions && (typeof value !== 'string' || !actions.has(value))) {
+        problems.push(`${at}.action: undeclared action`);
+        continue;
+      }
+      if (value !== undefined && !(key === 'params' && actions?.size === 0)) out[key] = value;
     }
     for (const [key, field] of Object.entries(fields)) {
       if (field.required && out[key] === undefined) { problems.push(`${at}.${key}: required`); return undefined; }
@@ -126,14 +135,20 @@ export function checkUi(value: unknown, limits: UiLimits = {}): UiCheck {
     return out;
   };
 
-  const node = (source: unknown, at: string, depth: number, parent?: string): UiNode | undefined => {
+  const node = (source: unknown, at: string, depth: number, parent?: string, inForm = false, only?: string): UiNode | undefined => {
+    if (--left < 0) { if (left === -1) problems.push(`${at}: too many components`); return undefined; }
+    if (only && (!isObject(source) || source['type'] !== only)) {
+      if (!isOpen(source)) problems.push(`${at}: ${parent} takes only ${only} children`);
+      return undefined;
+    }
     if (!isObject(source)) { problems.push(`${at}: expected a component`); return undefined; }
-    const type = source['type'];
+    const type = Object.hasOwn(source, 'type') ? source['type'] : undefined;
     const spec: UiComponent | undefined = typeof type === 'string' ? component(type) : undefined;
     if (!spec) { if (!isOpen(source) || type !== undefined) problems.push(`${at}: unknown component ${JSON.stringify(type)}`); return undefined; }
+    if (types && (!types.has(String(type)) || (spec.only && !types.has(spec.only)))) { problems.push(`${at}: component ${String(type)} not allowed`); return undefined; }
+    if (inForm && type === 'form') { problems.push(`${at}: forms cannot be nested`); return undefined; }
     if (spec.within && parent !== spec.within) { problems.push(`${at}: ${String(type)} belongs inside ${spec.within}`); return undefined; }
     if (depth > maxDepth) { problems.push(`${at}: nested too deep`); return undefined; }
-    if (--left < 0) { if (left === -1) problems.push(`${at}: too many components`); return undefined; }
     const partial = isOpen(source);
     // Still arriving: containers and running text show what there is; a chart or a table waits until it is whole.
     if (partial && !spec.stream) return undefined;
@@ -145,14 +160,25 @@ export function checkUi(value: unknown, limits: UiLimits = {}): UiCheck {
     if (spec.children) {
       const kids = source['children'];
       const items = kids === undefined || kids === null ? [] : Array.isArray(kids) ? kids : [kids];
-      out.children = items.map((kid, i) => (typeof kid === 'string' ? kid : node(kid, `${at}.children[${i}]`, depth + 1, type as string)))
-        .filter((kid): kid is UiNode | string => kid !== undefined && kid !== '');
+      out.children = [];
+      for (const [i, kid] of items.entries()) {
+        if (left < 0) break;
+        const path = `${at}.children[${i}]`;
+        const child = typeof kid === 'string' && !spec.only ? kid : node(kid, path, depth + 1, String(type), inForm || type === 'form', spec.only);
+        if (child !== undefined && child !== '') out.children.push(child);
+      }
     } else if (source['children'] !== undefined) problems.push(`${at}(${String(type)}): takes no children`);
     if (partial) markOpen(out);
     return out;
   };
 
-  const items = Array.isArray(value) ? value : [value];
-  const nodes = items.map((item, i) => node(item, Array.isArray(value) ? `[${i}]` : 'ui', 1)).filter((n): n is UiNode => n !== undefined);
+  const input = uiOf(value);
+  const items = Array.isArray(input) ? input : [input];
+  const nodes: UiNode[] = [];
+  for (const [i, item] of items.entries()) {
+    const result = node(item, Array.isArray(input) ? `[${i}]` : 'ui', 1);
+    if (result) nodes.push(result);
+    if (left < 0) break;
+  }
   return { nodes, problems };
 }

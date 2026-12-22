@@ -1,0 +1,38 @@
+[
+  {
+    "model": "Codex GPT-6 (manual, same context)",
+    "mode": "compact",
+    "id": "numbers",
+    "answer": "```ui\n{\"type\":\"grid\",\"children\":[{\"type\":\"stat\",\"label\":\"Active\",\"value\":\"84\"},{\"type\":\"stat\",\"label\":\"Pending\",\"value\":\"7\"}]}\n```"
+  },
+  {
+    "model": "Codex GPT-6 (manual, same context)",
+    "mode": "compact",
+    "id": "series",
+    "answer": "```ui\n{\"type\":\"chart\",\"label\":\"Visits\",\"kind\":\"bar\",\"labels\":[\"Mon\",\"Tue\",\"Wed\"],\"values\":[15,28,20]}\n```"
+  },
+  {
+    "model": "Codex GPT-6 (manual, same context)",
+    "mode": "compact",
+    "id": "panels",
+    "answer": "```ui\n{\"type\":\"tabs\",\"label\":\"Opening status\",\"children\":[{\"type\":\"tab\",\"label\":\"North\",\"children\":[\"Open\"]},{\"type\":\"tab\",\"label\":\"South\",\"children\":[\"Closed\"]}]}\n```"
+  },
+  {
+    "model": "Codex GPT-6 (manual, same context)",
+    "mode": "compact",
+    "id": "contact",
+    "answer": "```ui\n{\"type\":\"form\",\"action\":\"subscribe\",\"submit\":\"Subscribe\",\"children\":[{\"type\":\"input\",\"kind\":\"email\",\"name\":\"email\",\"label\":\"Email\",\"required\":true}]}\n```"
+  },
+  {
+    "model": "Codex GPT-6 (manual, same context)",
+    "mode": "compact",
+    "id": "stock",
+    "answer": "```ui\n{\"type\":\"table\",\"label\":\"Stock\",\"columns\":[{\"key\":\"item\",\"label\":\"Item\"},{\"key\":\"count\",\"label\":\"Count\",\"type\":\"number\",\"align\":\"end\"}],\"rows\":[{\"item\":\"Pen\",\"count\":4},{\"item\":\"Pad\",\"count\":2}]}\n```"
+  },
+  {
+    "model": "Codex GPT-6 (manual, same context)",
+    "mode": "compact",
+    "id": "links",
+    "answer": "```ui\n{\"type\":\"button\",\"href\":\"/help\",\"label\":\"Help\"}\n```"
+  }
+]
