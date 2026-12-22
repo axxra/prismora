@@ -72,14 +72,15 @@ jobs:
           retention-days: 7
 
   publish:
+    if: github.event_name == 'push'
     needs: assemble
     runs-on: ubuntu-latest
     environment: npm
     timeout-minutes: 15
-    permissions:
+    permissions: &npm_permissions
       contents: read
       id-token: write
-    steps:
+    steps: &npm_steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -101,21 +102,35 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
             release="$newest"
             npm view "@prismora/cli@${release#v}" version | grep -Fx "${release#v}"
-            jq -er '.[] | select(.name == "create-prismora") | .name' order.json > names
-          else
-            jq -er '.[].name' order.json > names
           fi
+          case "$GITHUB_JOB" in
+            publish) jq -er '.[].name | select(. != "create-prismora")' order.json > names ;;
+            launcher) echo create-prismora > names ;;
+            *) exit 1 ;;
+          esac
           version=${release#v}
           tag=latest
           if [ "$release" != "$newest" ]; then tag="line-${version%.*}"; fi
           while read -r name; do
-            [[ "$name" =~ ^@prismora/[a-z-]+$ || "$name" == create-prismora ]] || exit 1
+            if [[ "$GITHUB_JOB" == publish ]]; then [[ "$name" =~ ^@prismora/[a-z-]+$ ]] || exit 1; fi
             archive=${name#@}
             archive="${archive/\//-}-$version.tgz"
             tar -xOf "$archive" package/package.json | jq -e --arg name "$name" --arg version "$version" '.name == $name and .version == $version'
             if npm view "$name@$version" version >/dev/null 2>&1; then echo "$name@$version already published"; continue; fi
             npm publish "./$archive" --ignore-scripts --provenance --access public --tag "$tag"
           done < names
+
+  # The launcher has its own npm publisher. A failure here must not block the site or GitHub release.
+  launcher:
+    needs: [assemble, publish]
+    if: >-
+      !cancelled() && needs.assemble.result == 'success' &&
+      (needs.publish.result == 'success' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    environment: npm
+    timeout-minutes: 10
+    permissions: *npm_permissions
+    steps: *npm_steps
 
   announce:
     if: github.event_name == 'push'
