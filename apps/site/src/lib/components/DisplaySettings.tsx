@@ -57,13 +57,13 @@ export function DisplaySettings({ prefs, controller, dir, setDir }: {
 <div class="pm-field"><span class="pm-label" id="ts-mode-label">Colour mode</span>
 <Segmented name="ts-mode" label="Colour mode" value={prefs.value.mode ?? 'system'} full options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'system', label: 'System' }]} onchange={(v) => void controller.value?.set({ mode: v === 'light' || v === 'dark' ? v : 'system' })} /></div>
 <div class="pm-field"><label class="pm-label" for="ts-theme">Theme</label>
-<select class="pm-select" id="ts-theme" data-size="sm" value={prefs.value.theme ?? ''} onChange={(e) => void controller.value?.set({ theme: (e.currentTarget as HTMLSelectElement).value || null })}><option value="">Default</option>
+<select class="pm-select" id="ts-theme" data-size="sm" value={prefs.value.theme ?? ''} onChange={(e) => void controller.value?.set({ theme: e.currentTarget.value || null })}><option value="">Default</option>
 {each(THEME_NAMES.filter((t) => t !== 'default'), (t) => (<><option value={t}>{t[0]!.toUpperCase() + t.slice(1)}</option></>))}</select></div>
 {each(OPTIONS.filter((o) => PICKS.includes(o.key)), (o) => (<><div class="pm-field"><label class="pm-label" for={PICK_ID[o.key]}>{o.label}</label>
-<select class="pm-select" id={PICK_ID[o.key]} data-size="sm" value={prefs.value[o.key] ?? ''} onChange={(e) => setOpt(o.key, (e.currentTarget as HTMLSelectElement).value)}><option value="">{DEFAULT_LABEL[o.key] ?? 'Theme default'}</option>
+<select class="pm-select" id={PICK_ID[o.key]} data-size="sm" value={prefs.value[o.key] ?? ''} onChange={(e) => setOpt(o.key, e.currentTarget.value)}><option value="">{DEFAULT_LABEL[o.key] ?? 'Theme default'}</option>
 {each(o.values, (v) => (<><option value={v}>{'names' in o ? (o.names as Record<string, string>)[v] : v[0]!.toUpperCase() + v.slice(1)}</option></>))}</select></div></>))}
 <div class="pm-field"><label class="pm-label" for="set-dir">Direction</label>
-<select class="pm-select" id="set-dir" data-size="sm" value={dir.value} onChange={(e) => setDir((e.currentTarget as HTMLSelectElement).value)}><option value="">Left to right</option>
+<select class="pm-select" id="set-dir" data-size="sm" value={dir.value} onChange={(e) => setDir(e.currentTarget.value)}><option value="">Left to right</option>
 <option value="rtl">Right to left (Arabic, Hebrew…)</option></select></div>
 <div class="pm-field"><span class="pm-label">Phone layout</span>
 <Segmented name="set-mobile" label="Phone layout" value={prefs.value.mobile ?? 'auto'} full options={[{ value: 'auto', label: 'Page default' }, { value: 'native', label: 'Native', title: 'Native style: bottom sheets, swipe, tab bar' }, { value: 'web', label: 'Web', title: 'Web: responsive only' }]} onchange={(v) => setOpt('mobile', v === 'auto' ? '' : v)} /></div>

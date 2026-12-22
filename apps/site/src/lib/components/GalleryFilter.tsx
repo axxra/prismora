@@ -33,7 +33,7 @@ export function GalleryFilter(props: {
     const query = bindable(() => props.query);
   const category = bindable(() => props.category);
   const field = () => (<><label class="find s-gallery-filter"><span class="pm-visually-hidden">Search{' '}{props.noun[1]}</span>{' '}
-<input class="pm-input" type="search" placeholder={props.placeholder} value={query.value} onInput={(e: Event) => (query.value = (e.currentTarget as HTMLInputElement).value)} autocomplete="off" spellcheck="false" /></label></>)
+<input class="pm-input" type="search" placeholder={props.placeholder} value={query.value} onInput={(e) => (query.value = e.currentTarget.value)} autocomplete="off" spellcheck="false" /></label></>)
   return (
     <>
 

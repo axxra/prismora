@@ -58,7 +58,7 @@ export function ComponentNav(props: { current: string }) {
     <>
 <SideMenu id="doc-menu" label="Components" heading="Components" button="Components" navEl={bindTo(navEl)} head={() => (<><a class="pm-nav-link" href="/components"><span class="pm-nav-label">All components</span><span class="pm-nav-end"><span class="pm-nav-count">{total}</span></span></a>{' '}
 <label class="pm-visually-hidden" for="comp-filter">Filter components</label>{' '}
-<input class="pm-input site-doc-search" id="comp-filter" data-size="sm" type="search" placeholder="Filter…" autocomplete="off" value={filter.value} onInput={(e: Event) => (filter.value = (e.currentTarget as HTMLInputElement).value)} /></>)} foot={() => (<><a class="pm-button" href="/examples" data-variant="soft" data-tone="neutral" data-size="sm">Templates</a>{' '}
+<input class="pm-input site-doc-search" id="comp-filter" data-size="sm" type="search" placeholder="Filter…" autocomplete="off" value={filter.value} onInput={(e) => (filter.value = e.currentTarget.value)} /></>)} foot={() => (<><a class="pm-button" href="/examples" data-variant="soft" data-tone="neutral" data-size="sm">Templates</a>{' '}
 <a class="pm-button" href="/generator" data-variant="soft" data-size="sm">Theme generator{' '}<Raw html={icon(arrowRight)} /></a></>)}>
 <div class="pm-nav-list" role="list"><For each={GROUPS}>{(g) => group(g)}</For></div>
 {(none.value) ? (<><p class="pm-text-sm pm-muted site-doc-none">No matches.</p></>) : null}

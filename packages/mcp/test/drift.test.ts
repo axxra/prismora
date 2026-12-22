@@ -85,6 +85,8 @@ describe('continuous integration', () => {
     expect(suites('engines').filter((s) => !chrome.includes(s)), 'Edit the suite matrix of the "engines" job in .github/workflows/ci.yml: a suite there must also be in the "browser" job.').toEqual([]);
   });
 
+  const elsewhere = (line: string) => Object.keys(NOT_HERE).some((start) => line.startsWith(start));
+
   test('`bun run check` runs what the CI check job runs', () => {
     const scripts = (JSON.parse(read('package.json')) as { scripts: Record<string, string> }).scripts;
     // The check script with each `bun run <name>` followed by what that script runs, to any depth. A script that
@@ -94,8 +96,8 @@ describe('continuous integration', () => {
       return name && scripts[name] ? [c, scripts[name]!, ...expand(scripts[name]!)] : [c];
     }));
     const local = expand(scripts.check!);
-    // git fetch: a pull request's own check, against its base. echo "version=: it hands the installed playwright-core to the engines job.
-    const steps = [...job('check').matchAll(/^\s+(?:- )?run: (.+)$/gm)].map((m) => m[1]!).filter((s) => !/^bun install|^git diff|^git fetch|^echo "version=/.test(s));
+    // The preflight handles installation and generated files. Pull requests also fetch their base.
+    const steps = runs(job('check')).filter((line) => !/^(bun install|git diff|git fetch)/.test(line) && !elsewhere(line));
     expect(steps.filter((s) => !local.includes(s)), 'Edit the "check" script in package.json: it must run every step of the "check" job in .github/workflows/ci.yml.').toEqual([]);
   });
 
@@ -117,7 +119,6 @@ describe('continuous integration', () => {
     for (const [name, steps] of Object.entries(plans)) {
       // A step stands for a line of ci.yml by its command, or by the text it names where the two cannot be the same.
       const here = (line: string) => steps.some((s) => (s.ci ? line.includes(s.ci) : line === (s.cmd ?? []).join(' ')));
-      const elsewhere = (line: string) => Object.keys(NOT_HERE).some((start) => line.startsWith(start));
       expect(runs(job(name)).filter((line) => !here(line) && !elsewhere(line)), `Edit plan() in tools/preflight.ts: it must run these steps of the "${name}" job of .github/workflows/ci.yml (or name them in NOT_HERE there, with the reason).`).toEqual([]);
     }
     const every = Object.keys(JOBS).flatMap((name) => runs(job(name)));

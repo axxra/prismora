@@ -80,7 +80,7 @@ export function PreviewToolbar(props: {
   ) : null
   const appearance = (withLayout = false, ids = 'tp') => (<><div class="pm-stack s-preview-toolbar pm-gap-3">{(withLayout && device.value !== 'desktop') ? (<><div class="pm-field"><span class="pm-label" aria-hidden="true">Layout</span>{layout()}</div></>) : null}
 {each(CONTROLS, (c) => (<><div class="pm-field"><label class="pm-label" for={`${ids}-${c.key}`}>{c.label}</label>
-<select class="pm-select" id={`${ids}-${c.key}`} data-size="sm" value={options.value[c.key]} onChange={(e) => (options.value[c.key] = (e.currentTarget as HTMLSelectElement).value)}>{each(c.opts, (o) => (<><option value={o}>{optionLabel(o, c.key)}</option></>))}</select></div></>))}
+<select class="pm-select" id={`${ids}-${c.key}`} data-size="sm" value={options.value[c.key]} onChange={(e) => (options.value[c.key] = e.currentTarget.value)}>{each(c.opts, (o) => (<><option value={o}>{optionLabel(o, c.key)}</option></>))}</select></div></>))}
   {each(TUNES, ({ key, label }) => {
     const control = PREVIEW_TUNES[key];
     if (!control) return null;
@@ -96,7 +96,7 @@ export function PreviewToolbar(props: {
         </div>
         <input class="pm-slider" type="range" id={id} min={control.min} max={control.max} step={control.step}
           value={value()} style={`--pm-value: ${((value() - control.min) / (control.max - control.min)) * 100}%`}
-          onInput={(e) => (options.value[key] = (e.currentTarget as HTMLInputElement).value)} />
+          onInput={(e) => (options.value[key] = e.currentTarget.value)} />
       </div>
     );
   })}

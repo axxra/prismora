@@ -57,11 +57,11 @@ export function TuningPanel(props: {
         {reset('Page scale', !props.textSize || props.textSize === 'md', () => props.setTextSize(null))}</div>
         <input class="pm-slider" id="ts-textSize" type="range" min="0" max={TEXT_STEPS.length - 1} step="1" value={step.value} aria-valuetext={textShown.value}
           style={`--pm-value: ${(step.value / (TEXT_STEPS.length - 1)) * 100}%`}
-          onInput={(e) => { const s = TEXT_STEPS[+(e.currentTarget as HTMLInputElement).value]; props.setTextSize(!s || s.value === 'md' ? null : s.value) }} /></div>
+          onInput={(e) => { const s = TEXT_STEPS[+e.currentTarget.value]; props.setTextSize(!s || s.value === 'md' ? null : s.value) }} /></div>
     ),
     motion: () => (
       <label class="tune-toggle"><input class="pm-switch" id="ts-motion-follow" type="checkbox" checked={follows.value}
-        onChange={(e) => props.setMotion((e.currentTarget as HTMLInputElement).checked ? null : 'full')} />{' '}
+        onChange={(e) => props.setMotion(e.currentTarget.checked ? null : 'full')} />{' '}
         <span>Follow the device<small class="pm-muted">Still where the system asks for reduced motion</small></span></label>
     ),
   }
@@ -76,9 +76,9 @@ export function TuningPanel(props: {
         <div class="pm-field tune"><div class="tune-head"><label for="tune-chroma">Grey tint</label>{' '}<output class="pm-muted pm-tabular" for="tune-chroma">{chroma.value.toFixed(3)}</output>{' '}
           {reset('Grey tint', colour.value.neutralChroma === undefined, () => setColour({ neutralChroma: undefined }))}</div>
           <input class="pm-slider" id="tune-chroma" type="range" min="0" max="0.05" step="0.001" value={chroma.value} style={`--pm-value: ${(chroma.value / 0.05) * 100}%`}
-            onInput={(e) => setColour({ neutralChroma: +(e.currentTarget as HTMLInputElement).value })} /></div>
+            onInput={(e) => setColour({ neutralChroma: +e.currentTarget.value })} /></div>
         <label class="tune-toggle"><input class="pm-switch" id="tune-contrast" type="checkbox" checked={colour.value.contrast === 'more'}
-          onChange={(e) => setColour({ contrast: (e.currentTarget as HTMLInputElement).checked ? 'more' : undefined })} />{' '}<span>More contrast</span></label>
+          onChange={(e) => setColour({ contrast: e.currentTarget.checked ? 'more' : undefined })} />{' '}<span>More contrast</span></label>
       </fieldset>
       <StyleControls id="tune-system" surface={props.surface} groups={SYSTEM} get={props.get} set={props.set} lead={lead} />
       <StyleControls id="tune" surface={props.surface} groups={SURFACE} get={props.get} set={props.set}

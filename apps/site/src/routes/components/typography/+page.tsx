@@ -69,9 +69,9 @@ export default function TypographyPage(props: { url: URL }) {
 <p class="pm-lead">Text styles as plain CSS classes: display and heading looks, lead, eyebrow and caption text, a fluid size scale, weights, wrapping and number utilities, and{' '}<code>pm-prose</code>{' '}for long-form content. Everything reads the theme's font tokens, so one{' '}<code>data-font</code>{' '}attribute restyles it all.</p>
 <section class="specimen" aria-label="Type specimen"><div class="site-demo-box spec-stage" data-font={font.value || undefined}><p class="pm-heading spec-text" id="spec-text" style={`font-size: var(--pm-font-size-${size.value})`}>{sample.value || 'Type something'}</p>
 <p class="pm-caption"><code>--pm-font-size-{size.value}</code>{(font.value) ? (<>·{' '}<code>data-font="{font.value}"</code></>) : null}</p></div>
-<form class="spec-controls" onSubmit={(e) => e.preventDefault()}><div class="pm-field"><label class="pm-label" for="spec-sample">Sample text</label><input class="pm-input" id="spec-sample" data-size="sm" value={sample.value} onInput={(e: Event) => (sample.value = (e.currentTarget as HTMLInputElement).value)} /></div>
+<form class="spec-controls" onSubmit={(e) => e.preventDefault()}><div class="pm-field"><label class="pm-label" for="spec-sample">Sample text</label><input class="pm-input" id="spec-sample" data-size="sm" value={sample.value} onInput={(e) => (sample.value = e.currentTarget.value)} /></div>
 <div class="pm-field"><label class="pm-label" for="spec-font">Font pairing</label>
-<select class="pm-select" id="spec-font" data-size="sm" value={font.value} onChange={(e: Event) => (font.value = (e.currentTarget as HTMLInputElement).value)}><option value="">Theme default</option>
+<select class="pm-select" id="spec-font" data-size="sm" value={font.value} onChange={(e) => (font.value = e.currentTarget.value)}><option value="">Theme default</option>
 {each(Object.entries(FONT_PAIRINGS), ([k, p]) => (<><option value={k}>{p.label}</option></>))}</select></div>
 <div class="pm-field"><span class="pm-label" id="spec-size-l">Size</span><Segmented value={bindTo(size)} options={SIZES.map((v) => ({ value: v, label: v }))} name="spec-size" label="Size" size="sm" /></div></form></section>
 <h2 id="styles">Text styles</h2>
