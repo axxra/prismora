@@ -25,6 +25,7 @@ jobs:
       # The playwright-core that bun.lock installs. The engines job runs in Playwright's image of exactly that version,
       # so a pull request that moves the package moves the image with it.
       playwright: ${{ steps.playwright.outputs.version }}
+      bun-sha: ${{ steps.runtime.outputs.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,6 +34,19 @@ jobs:
         with:
           # The version in "packageManager" of package.json: one place for CI, releases and contributors.
           bun-version-file: package.json
+      # Use the same executable in the browser containers, which lack unzip. Stage it before project scripts run.
+      - name: Stage the browser test runtime
+        id: runtime
+        run: |
+          cp "$(command -v bun)" "$RUNNER_TEMP/bun"
+          echo "sha=$(sha256sum "$RUNNER_TEMP/bun" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-bun
+          path: ${{ runner.temp }}/bun
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 7
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
@@ -141,9 +155,19 @@ jobs:
       # ("dubious ownership") and `bun run build`'s registry step, which lists files with git, cannot run.
       - name: Let git read the checkout
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
-      # Bun from npm: setup-bun unpacks a zip, and the image has no unzip. The version is "packageManager" in package.json.
-      - name: Install Bun
-        run: npm install --global "bun@$(node -p "require('./package.json').packageManager.split('@')[1]")"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: browser-bun
+          path: ${{ runner.temp }}/browser-runtime
+      - name: Verify the runtime from the build job
+        env:
+          BUN_SHA: ${{ needs.check.outputs.bun-sha }}
+        run: |
+          cd "$RUNNER_TEMP/browser-runtime"
+          echo "$BUN_SHA  bun" | sha256sum --check --strict
+          chmod +x bun
+          ln -s bun bunx
+          echo "$PWD" >> "$GITHUB_PATH"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
