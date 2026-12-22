@@ -91,7 +91,9 @@ if (failed.length) { console.error(failed.join('\\n')); process.exit(1); }
   const dir = join(OUT, '.check-types');
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'consumer.ts'), `import '@prismora/elements/css/components/button.css';
+  writeFileSync(join(dir, 'consumer.ts'), `import '@prismora/elements/css/base.css';
+import '@prismora/elements/css/layout.css';
+import '@prismora/elements/css/components/button.css';
 import '@prismora/elements/css/src/base.css';
 ${typed.map((name, i) => `import * as p${i} from '${name}';`).join('\n')}\nexport const all = [${typed.map((_, i) => `p${i}`).join(', ')}];\n`);
   writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify({

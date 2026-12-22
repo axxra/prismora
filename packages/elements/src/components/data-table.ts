@@ -687,7 +687,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
       if (td && !td.hasAttribute('data-merged')) return td;
       if (!td) {
         // Covered by a colspan to the left.
-        const cell = this.#cellsOf(rows[j]!).findLast((x) => Number(x.dataset['c']) <= c);
+        const cell = this.#cellsOf(rows[j]!).reverse().find((x) => Number(x.dataset['c']) <= c);
         if (cell) return cell;
       }
     }

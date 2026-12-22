@@ -4969,13 +4969,18 @@ test('minimal base and a generated theme give controls the same tokens and geome
   const probe = await browser.newPage();
   try {
     const theme = buildThemeCss({ seed: '#00685f' });
+    const bundle = await Bun.build({ entrypoints: [join(import.meta.dir, 'fixtures/minimal-theme.ts')], target: 'browser' });
+    if (!bundle.success || !bundle.outputs[0]) throw new Error(bundle.logs.map(String).join('\n'));
+    const script = await bundle.outputs[0].text();
+    await probe.route('**/minimal.js', (route) => route.fulfill({ contentType: 'application/javascript', body: script }));
     await probe.route('**/custom-theme/*', (route) => {
       const file = new URL(route.request().url()).pathname.split('/').pop();
       return route.fulfill({ contentType: 'text/html', body: `<!doctype html><html lang="en">
         <link rel="stylesheet" href="/packages/elements/css/dist/${file}.css">
         <style>${theme}</style>
-        <script type="module" src="/packages/elements/dist/prismora.standalone.js"></script>
-        <pm-button>Continue</pm-button><span class="pm-visually-hidden">Instructions</span>
+        <script type="module" src="/minimal.js"></script>
+        <pm-button>Continue</pm-button><pm-icon name="mark" label="Saved"></pm-icon>
+        <pm-drawer heading="Options">Contents</pm-drawer><span class="pm-visually-hidden">Instructions</span>
         <section class="pm-stack"></section></html>` });
     });
     async function sample(file: string) {
@@ -4988,7 +4993,15 @@ test('minimal base and a generated theme give controls the same tokens and geome
           style.borderRadius, style.fontSize, style.height, style.width];
       });
       expect(result[0]).toBeTruthy();
-      expect(await probe.locator('span').evaluate((el) => el.getBoundingClientRect().width)).toBe(1);
+      await probe.locator('pm-icon svg path').first().waitFor({ state: 'attached' });
+      expect(await probe.evaluate(() => !!customElements.get('pm-command'))).toBe(false);
+      await probe.locator('pm-drawer').evaluate((el) => el.setAttribute('open', ''));
+      const dialog = probe.locator('pm-drawer dialog');
+      await dialog.waitFor({ state: 'visible' });
+      result.push(...await dialog.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).borderRadius]));
+      await probe.keyboard.press('Escape');
+      await dialog.waitFor({ state: 'hidden' });
+      expect(await probe.locator('.pm-visually-hidden').evaluate((el) => el.getBoundingClientRect().width)).toBe(1);
       expect(await probe.locator('section').evaluate((el) => getComputedStyle(el).display)).toBe(file === 'base' ? 'block' : 'flex');
       return result;
     }
