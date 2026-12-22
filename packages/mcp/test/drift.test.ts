@@ -524,7 +524,7 @@ describe('one helper for each job', () => {
 
   test('"an object with keys" is isRecord of utils/validate, and an answer\'s components are uiOf of the AI module', () => {
     expect(filesWith("=== 'object' && [a-z]+ !== null && !Array\\.isArray"), 'Import isRecord from @prismora/elements/utils/validate instead of a guard of your own.').toEqual(['packages/elements/src/utils/validate.ts']);
-    expect(filesWith("'ui' in value"), 'Read an answer with uiOf from @prismora/elements/ai.').toEqual(['packages/elements/src/ai/check.ts']);
+    expect(filesWith("'ui' in value|Object\\.hasOwn\\(value, 'ui'\\)"), 'Read an answer with uiOf from @prismora/elements/ai.').toEqual(['packages/elements/src/ai/check.ts']);
   });
 
   test('names are spelled by utils/names (camelCase, kebabCase, pascalCase, componentName, eventProp)', () => {

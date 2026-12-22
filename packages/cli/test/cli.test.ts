@@ -341,6 +341,7 @@ describe('prismora init', () => {
     for (const [args, msg] of [
       [['--surface', 'shiny'], '--surface must be one of'],
       [['--framework', 'ember'], '--framework must be one of'],
+      [['--framework', 'constructor', '--no-install'], '--framework must be one of'],
       [['--seed', 'nope'], '--seed: Enter a colour'],
     ] as const) {
       const r = cli(dir, ['init', '--yes', ...args]);
@@ -356,6 +357,8 @@ describe('prismora init', () => {
       [['--radius', 'huge'], '--radius must be a number of pixels'],
       [['--density', 'tiny'], '--density must be a number'],
       [['--motion', 'wild'], '--motion must be a duration scale'],
+      [['--motion', '__proto__'], '--motion must be a duration scale'],
+      [['--density', 'constructor'], '--density must be a number'],
       [['--harmony', 'jazz'], '--harmony must be one of'],
       [['--contrast', 'most'], '--contrast must be one of normal, more'],
       [['--secondary', 'nope'], '--secondary: Enter a colour'],
@@ -528,6 +531,8 @@ describe('prismora command line', () => {
     expect(cli(dir, ['init', '--help']).out).toContain('--no-install');
     expect(cli(dir, ['help', 'doctor']).out).toContain('prismora doctor');
     expect(cli(dir, ['--help']).out).toContain('prismora update');
+    expect(cli(dir, ['help', 'constructor']).out).toContain('prismora update');
+    expect(cli(dir, ['__proto__', '--help']).out).toContain('prismora update');
     const r = cli(dir, ['init', '--sede', '#fff']);
     expect(r.code).toBe(1);
     expect(r.err).toContain("Unknown option '--sede'");

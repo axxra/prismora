@@ -29,8 +29,8 @@ export default function AiPage() {
 <tr><td><code>validate_markup</code></td><td>Flags unknown tags, invalid attribute values and missing labels.</td></tr>
 <tr><td><code>scaffold_page</code></td><td>A whole page from any template (see{' '}<a href="/examples">Templates</a>), in your framework. Templates with working controls also return their data and behaviour files.</td></tr>
 <tr><td><code>scaffold_app_shell</code></td><td>The app shell as a layout component: sidebar, app bar and the place for your pages.</td></tr>
-<tr><td><code>ai_ui_kit</code></td><td>For an app with its own AI chat: the prompt and tool that let its model{' '}<a href="/docs/ai-responses">answer with components</a>.</td></tr>
-<tr><td><code>validate_ai_ui</code></td><td>Checks the components of such an answer against the catalogue.</td></tr></tbody></table>
+<tr><td><code>ai_ui_kit</code></td><td>Get a prompt and tool for <a href="/docs/ai-responses">component responses</a>. Pass <code>compact</code> for shorter instructions and <code>types</code> and <code>actions</code> to limit the catalogue.</td></tr>
+<tr><td><code>validate_ai_ui</code></td><td>Check the answer with the same <code>types</code> and <code>actions</code>. An empty list permits none.</td></tr></tbody></table>
 <h2 id="cli">CLI</h2>
 <p>See the <a href="/docs/cli">CLI reference</a> for setup, flags, template generation and troubleshooting.</p>
 <h2 id="drop-in-agent-instructions">Drop-in agent instructions</h2>

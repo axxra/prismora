@@ -12,10 +12,10 @@ import * as nodeModule from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
 import { parseColor } from '@prismora/elements/color';
 import { SITE_URL } from '@prismora/elements/version';
-import { isRecord } from '@prismora/elements/utils/validate';
-import { DEFAULT_THEME, MODES, STYLE_CONTROLS, SURFACES, buildThemeCss, noFlashScript, type ModePreference, type Surface, type ThemeConfig } from '@prismora/elements/theme';
+import { isKey, isRecord } from '@prismora/elements/utils/validate';
+import { DEFAULT_THEME, MODES, MOTION_SCALE, STYLE_CONTROLS, SURFACES, buildThemeCss, noFlashScript, type ModePreference, type ParamId, type Surface, type ThemeConfig } from '@prismora/elements/theme';
 import type { Framework } from '@prismora/elements/catalog';
-import { FONT_PAIRINGS, RADIUS_ALIASES, DENSITY_PRESETS, type Density, type RadiusPreset } from '@prismora/elements/tokens';
+import { FONT_PAIRINGS, RADIUS_ALIASES, DENSITY_PRESETS } from '@prismora/elements/tokens';
 import { type Choice, Prompter } from './prompt';
 
 export type Kind = 'fyrqo' | 'next' | 'react-router' | 'tanstack-start' | 'react' | 'preact' | 'nuxt' | 'vue' | 'sveltekit' | 'svelte' | 'solid-start' | 'solid' | 'qwik' | 'astro' | 'angular' | 'lit' | 'html';
@@ -46,7 +46,7 @@ export const KINDS: Record<Kind, { label: string; dep?: string; also?: string[];
 };
 /** Meta-frameworks first: a Next app also depends on react. */
 export const DETECT_ORDER: Kind[] = ['fyrqo', 'sveltekit', 'next', 'react-router', 'tanstack-start', 'nuxt', 'astro', 'angular', 'qwik', 'solid-start', 'solid', 'svelte', 'vue', 'preact', 'react', 'lit'];
-export const isKind = (v: string): v is Kind => v in KINDS;
+export const isKind = (v: string): v is Kind => isKey(KINDS, v);
 
 /** prismora.json, written by init: what later commands (add, theme build, doctor, update) need to know. */
 export interface Settings {
@@ -263,11 +263,13 @@ export function defaultCssPath(p: Project, kind: Kind) {
 /** The theme a new project starts from is the system's own default (it sets all four). */
 const THEME = DEFAULT_THEME as ThemeConfig & { seed: string; surface: Surface };
 /** A tunable parameter's own default and range (the style controls), by its id: `radius.base`. */
-const param = (id: string) => {
+const param = (id: ParamId) => {
   const c = STYLE_CONTROLS.find((x) => x.id === id);
   if (!c) throw new Error(`No style control ${id}`);
   return c;
 };
+/** The CLI's numeric flags and help use the same ranges as the theme controls. */
+export const FLAG_CONTROLS = { radius: param('radius.base'), density: param('space.density'), motion: param('motion.speed') };
 
 /** Defaults for init. A project that was set up before keeps what prismora.json recorded (framework, CSS path, …). */
 export function defaultOptions(p: Project, given: Partial<InitOptions> = {}): InitOptions {
@@ -275,7 +277,7 @@ export function defaultOptions(p: Project, given: Partial<InitOptions> = {}): In
   const kind = given.kind ?? (s.framework && isKind(s.framework) ? s.framework : p.kind);
   return {
     kind,
-    seed: THEME.seed, surface: THEME.surface, radius: param('radius.base').default, density: param('space.density').default,
+    seed: THEME.seed, surface: THEME.surface, radius: FLAG_CONTROLS.radius.default, density: FLAG_CONTROLS.density.default,
     font: s.font ?? (kind === 'html' ? 'system' : 'inter'),
     mode: s.mode ?? 'system',
     mobile: s.mobile ?? 'native',
@@ -301,21 +303,18 @@ const SURFACE_HINTS: Record<Surface, { label: string; hint: string }> = {
 const SURFACE_CHOICES: Choice<Surface>[] = SURFACES.map((value) => ({ value, ...SURFACE_HINTS[value] }));
 
 /** A number inside a parameter's range, or why not. */
-export const validParam = (id: string, v: string) => {
-  const c = param(id);
+const validParam = (kind: keyof typeof FLAG_CONTROLS, v: string) => {
+  const c = FLAG_CONTROLS[kind];
   const n = Number(v);
   return v.trim() !== '' && Number.isFinite(n) && n >= c.min && n <= c.max ? undefined : `Enter a number from ${c.min} to ${c.max}.`;
 };
 
-/**
- * A corner or density flag: a number, or one of the older names (deprecated), read as the number it stands for.
- * Undefined when it is neither.
- */
-export function tunableFlag(kind: 'radius' | 'density', v: string): number | undefined {
-  const id = kind === 'radius' ? 'radius.base' : 'space.density';
-  if (validParam(id, v) === undefined) return Number(v);
-  if (kind === 'radius' && v in RADIUS_ALIASES) return RADIUS_ALIASES[v as RadiusPreset].base;
-  if (kind === 'density' && v in DENSITY_PRESETS) return DENSITY_PRESETS[v as Density];
+/** A numeric flag, including the old preset names. */
+export function tunableFlag(kind: keyof typeof FLAG_CONTROLS, v: string): number | undefined {
+  if (validParam(kind, v) === undefined) return Number(v);
+  if (kind === 'radius' && isKey(RADIUS_ALIASES, v)) return RADIUS_ALIASES[v].base;
+  if (kind === 'density' && isKey(DENSITY_PRESETS, v)) return DENSITY_PRESETS[v];
+  if (kind === 'motion' && isKey(MOTION_SCALE, v)) return MOTION_SCALE[v];
   return undefined;
 }
 
@@ -332,8 +331,8 @@ export async function ask(p: Project, given: Partial<InitOptions>, prompt: Promp
   const keep = !!p.themeFile;
   const seed = given.seed ?? (keep ? d.seed : await prompt.text('Brand colour (any CSS colour)', { default: d.seed, validate: validSeed }));
   const surface = given.surface ?? (keep ? d.surface : await prompt.select('Surface style', SURFACE_CHOICES, d.surface));
-  const radius = given.radius ?? (keep ? d.radius : Number(await prompt.text(`Corner radius in pixels (${param('radius.base').min} square to ${param('radius.base').max} very round)`, { default: String(d.radius), validate: (v) => validParam('radius.base', v) })));
-  const density = given.density ?? (keep ? d.density : Number(await prompt.text(`Density (1 as designed, ${param('space.density').min} tight to ${param('space.density').max} airy)`, { default: String(d.density), validate: (v) => validParam('space.density', v) })));
+  const radius = given.radius ?? (keep ? d.radius : Number(await prompt.text(`Corner radius in pixels (${FLAG_CONTROLS.radius.min} square to ${FLAG_CONTROLS.radius.max} very round)`, { default: String(d.radius), validate: (v) => validParam('radius', v) })));
+  const density = given.density ?? (keep ? d.density : Number(await prompt.text(`Density (${FLAG_CONTROLS.density.default} as designed, ${FLAG_CONTROLS.density.min} tight to ${FLAG_CONTROLS.density.max} airy)`, { default: String(d.density), validate: (v) => validParam('density', v) })));
   const font = given.font ?? await prompt.select('Fonts', Object.entries(FONT_PAIRINGS).map(([id, f]) => ({ value: id, label: f.label, hint: f.description })), d.font);
   const mode = given.mode ?? await prompt.select('Default colour mode', [
     { value: 'system', label: 'Follow the system', hint: 'light or dark from the OS' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' },

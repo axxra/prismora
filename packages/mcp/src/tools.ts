@@ -6,9 +6,10 @@ import { COMPONENTS, type ApiComponent } from '@prismora/elements/manifest';
 import { CATALOG, CHILDREN, FRAMEWORKS, catalogEntry, layoutSnippet, pascalName, snippet, type Framework } from '@prismora/elements/catalog';
 import { PATTERNS, shellLayout } from '@prismora/elements/patterns';
 import { PATTERN_SOURCES } from '@prismora/elements/patterns/sources';
-import { UI_TYPES, type UiAction, type UiType, checkUi, uiOf, uiPrompt, uiTool } from '@prismora/elements/ai';
+import { UI_TYPES, type UiAction, checkUi, uiPrompt, uiTool } from '@prismora/elements/ai';
 import { ROLES } from '@prismora/elements/color';
 import { eventProp, kebabCase, pascalCase } from '@prismora/elements/utils/names';
+import { isOneOf } from '@prismora/elements/utils/validate';
 import { SITE_URL } from '@prismora/elements/version';
 import {
   DEFAULT_THEME, STYLE_COLORS, STYLE_CONTROLS, TONE_KEYS, auditTheme, buildThemeCss, decodeTheme, encodeTheme, themeParamFromUrl, type ThemeConfig,
@@ -18,6 +19,7 @@ export const SITE = SITE_URL;
 
 export type { ApiAttribute, ApiComponent } from '@prismora/elements/manifest';
 export { COMPONENTS };
+const byTag = new Map(COMPONENTS.map((c) => [c.tag, c]));
 
 /** Whether markup has text outside its tags (one linear pass, no regex). */
 function hasText(markup: string): boolean {
@@ -35,13 +37,13 @@ export function findComponent(name: string): ApiComponent | undefined {
   const n = name.trim().replace(/^<|>$/g, '');
   const kebab = kebabCase(n);
   const tag = kebab.startsWith('pm-') ? kebab : `pm-${kebab}`;
-  return COMPONENTS.find((c) => c.tag === tag);
+  return byTag.get(tag);
 }
 
 /* ------------------------------------------------------------------ */
 export function listComponents() {
   return CATALOG.map((e) => {
-    const c = COMPONENTS.find((x) => x.tag === e.tag)!;
+    const c = byTag.get(e.tag)!;
     return {
       tag: e.tag,
       name: pascalName(e.tag),
@@ -126,16 +128,16 @@ export function tokenIndex(): TokenInfo[] {
   return tokenCache;
 }
 
-const SYNONYMS: Record<string, string[]> = {
-  background: ['bg'], text: ['fg', 'text'], foreground: ['fg'], primary: ['accent'], brand: ['accent'], error: ['danger'],
+const SYNONYMS = new Map(Object.entries({
+  background: ['bg'], text: ['fg'], foreground: ['fg'], primary: ['accent'], brand: ['accent'], error: ['danger'],
   gap: ['space'], spacing: ['space'], padding: ['space'], margin: ['space'], corner: ['radius'], rounded: ['radius'],
-  shadow: ['elevation', 'shadow'], animation: ['duration', 'ease'], transition: ['duration', 'ease'], font: ['font'],
-  outline: ['border', 'ring'], focus: ['ring'], hover: ['hover'], muted: ['muted'], card: ['surface', 'sf'],
-};
+  shadow: ['elevation'], animation: ['duration', 'ease'], transition: ['duration', 'ease'],
+  outline: ['border', 'ring'], focus: ['ring'], card: ['surface', 'sf'],
+}));
 
 export function searchTokens(query: string, limit = 25) {
   const words = query.toLowerCase().split(/[\s,]+/).filter(Boolean);
-  const terms = words.flatMap((w) => [w, ...(SYNONYMS[w] ?? [])]);
+  const terms = new Set(words.flatMap((w) => [w, ...(SYNONYMS.get(w) ?? [])]));
   const scored = tokenIndex().map((t) => {
     const hay = `${t.name} ${t.category}`.toLowerCase();
     let score = 0;
@@ -192,6 +194,12 @@ const HARD_COLOUR = /#[0-9a-f]{3,8}\b|\b(rgb|rgba|hsl|hsla|oklch|oklab|lab|lch)\
 function* openTags(markup: string): Generator<{ raw: string; index: number; end: number; selfClosing: boolean; attrs: Map<string, string | true> }> {
   const n = markup.length;
   for (let i = markup.indexOf('<'); i !== -1; i = markup.indexOf('<', i + 1)) {
+    if (markup.startsWith('<!--', i)) {
+      const end = markup.indexOf('-->', i + 4);
+      if (end < 0) break;
+      i = end + 2;
+      continue;
+    }
     const name = /^<([A-Za-z][\w.-]*)/.exec(markup.slice(i, i + 200));
     if (!name) continue;
     const attrs = new Map<string, string | true>();
@@ -233,14 +241,19 @@ function* openTags(markup: string): Generator<{ raw: string; index: number; end:
 /** Static checks for agent-generated markup (HTML or JSX-ish): unknown tags, bad enum values, missing labels, hard-coded colours. */
 export function validateMarkup(markup: string) {
   const issues: Issue[] = [];
-  const lineAt = (i: number) => markup.slice(0, i).split('\n').length;
-  const ids = new Set([...markup.matchAll(/\bid=["']([^"']+)["']/g)].map((m) => m[1]!));
+  const ids = new Set<string>();
+  const refs: { target: string; issue: Issue }[] = [];
+  let offset = 0;
+  let line = 1;
 
   for (const { raw, index, end, selfClosing, attrs } of openTags(markup)) {
-    const line = lineAt(index);
+    // Tags arrive in source order. Scan each line once, even on long pages.
+    while (offset < index) if (markup[offset++] === '\n') line++;
+    const id = attrs.get('id');
+    if (typeof id === 'string' && id) ids.add(id);
     // Map JSX wrapper names (Button) to tags (pm-button).
-    const isWrapper = /^[A-Z]/.test(raw) && findComponent(raw);
-    const tag = isWrapper ? findComponent(raw)!.tag : raw.toLowerCase();
+    const wrapper = /^[A-Z]/.test(raw) ? findComponent(raw) : undefined;
+    const tag = wrapper?.tag ?? raw.toLowerCase();
     const style = attrs.get('style');
     if (typeof style === 'string' && HARD_COLOUR.test(style)) {
       issues.push({ level: 'warning', line, tag, message: `Hard-coded colour in style on <${raw}>. Use --pm-* tokens (search_tokens) so themes and dark mode work.` });
@@ -249,12 +262,12 @@ export function validateMarkup(markup: string) {
     for (const ref of ['popovertarget', 'commandfor', 'for']) {
       const v = attrs.get(ref);
       if (typeof v === 'string' && !v.startsWith('{') && (tag.startsWith('pm-') || ref !== 'for') && !ids.has(v)) {
-        issues.push({ level: 'warning', line, tag, message: `${ref}="${v}" on <${raw}> refers to an id not found in this markup.` });
+        refs.push({ target: v, issue: { level: 'warning', line, tag, message: `${ref}="${v}" on <${raw}> refers to an id not found in this markup.` } });
       }
     }
     if (!tag.startsWith('pm-')) continue;
 
-    const c = COMPONENTS.find((x) => x.tag === tag);
+    const c = wrapper ?? byTag.get(tag);
     if (!c) {
       const near = COMPONENTS.filter((x) => x.tag.split('-')[1]?.[0] === tag.split('-')[1]?.[0]).map((x) => x.tag).slice(0, 4);
       issues.push({ level: 'error', line, tag, message: `Unknown element <${tag}>.${near.length ? ` Did you mean ${near.join(', ')}?` : ''}` });
@@ -299,6 +312,10 @@ export function validateMarkup(markup: string) {
     }
     if (tag === 'pm-button' && attrs.has('icon') && !hasName) issues.push({ level: 'error', line, tag, message: 'Icon-only <pm-button icon> needs label="…" for its accessible name.' });
     if (tag === 'pm-tooltip' && !attrs.has('for')) issues.push({ level: 'error', line, tag, message: '<pm-tooltip> needs for="trigger-id".' });
+  }
+  if (refs.length) {
+    for (const { target, issue } of refs) if (!ids.has(target)) issues.push(issue);
+    issues.sort((a, b) => a.line - b.line);
   }
   const errors = issues.filter((i) => i.level === 'error').length;
   return { valid: errors === 0, errors, warnings: issues.length - errors, issues };
@@ -389,13 +406,19 @@ function scaffoldShellCode(framework: Framework = 'html', opts: ScaffoldOptions 
 
 /* ---- AI answers drawn as components (<pm-ai-response>) ---- */
 
-export interface AiUiOptions { actions?: UiAction[] | undefined; types?: string[]; tool?: boolean | undefined }
+export interface AiUiOptions { actions?: UiAction[] | undefined; types?: string[] | undefined; tool?: boolean | undefined; compact?: boolean | undefined }
+
+function uiPolicy({ types, actions }: AiUiOptions) {
+  const names = types?.map((name) => {
+    if (!isOneOf(UI_TYPES, name)) throw new Error(`Unknown component type: ${name}. Known: ${UI_TYPES.join(', ')}.`);
+    return name;
+  });
+  return { types: names, actions };
+}
 
 /** What an app gives its model so the model answers with Prismora components, and how the app shows the answer. */
 export function aiUiKit(opts: AiUiOptions = {}) {
-  const unknown = (opts.types ?? []).filter((t) => !UI_TYPES.includes(t as UiType));
-  if (unknown.length) throw new Error(`Unknown component type: ${unknown.join(', ')}. Known: ${UI_TYPES.join(', ')}.`);
-  const options = { ...(opts.types?.length ? { types: opts.types as UiType[] } : {}), ...(opts.actions?.length ? { actions: opts.actions } : {}) };
+  const options = { ...uiPolicy(opts), actions: opts.actions ?? [], compact: opts.compact };
   return {
     prompt: uiPrompt(options),
     ...(opts.tool ? { tool: uiTool(options) } : {}),
@@ -403,19 +426,20 @@ export function aiUiKit(opts: AiUiOptions = {}) {
       "// Server: add the prompt to your system prompt (import { uiPrompt } from '@prismora/elements/ai').",
       "// Browser: import '@prismora/elements/ai-response'; then, for each chunk of the model's text:",
       "//   answer.streaming = true; answer.write(chunk);   and answer.streaming = false at the end",
-      "// A button, suggestion or form of the answer fires `pm-action`; send event.detail.text as the next user message.",
+      "// For restricted answers, pass the same types and actions to checkUi before setting answer.ui.",
+      "// Authorize pm-action events in the app before using their data.",
       '<pm-ai-response></pm-ai-response>',
     ].join('\n'),
-    types: UI_TYPES,
+    types: options.types ?? UI_TYPES,
     docs: `${SITE}/docs/ai-responses`,
   };
 }
 
 /** Check components a model wrote (a ```ui block or the input of the show_ui tool) against the catalogue. */
-export function validateAiUi(ui: unknown) {
+export function validateAiUi(ui: unknown, options: Pick<AiUiOptions, 'types' | 'actions'> = {}) {
   let value = ui;
   if (typeof ui === 'string') { try { value = JSON.parse(ui); } catch (e) { return { valid: false, components: 0, problems: [`Not valid JSON: ${(e as Error).message}`] }; } }
-  const { nodes, problems } = checkUi(uiOf(value));
+  const { nodes, problems } = checkUi(value, uiPolicy(options));
   return { valid: problems.length === 0, components: nodes.length, problems };
 }
 

@@ -1,5 +1,5 @@
 /** The helpers that need no browser: formatters, list helpers, rate limiters and CSV. */
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, spyOn, test } from 'bun:test';
 import { CODE_VARIANTS_KEY, CODE_VARIANTS_STYLE, codeVariantCss, codeVariantScript } from '../src/utils/code-variants';
 import { chunk, fuzzyFilter, fuzzyScore, groupBy, optionOf, sortBy, sumBy, uniqueBy } from '../src/utils/collection';
 import { toCsv } from '../src/utils/download';
@@ -73,6 +73,17 @@ describe('collection', () => {
     expect(sumBy(rows, 'n')).toBe(9);
     expect(chunk([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
   });
+  test('arbitrary group labels, zero and empty keys, and invalid page sizes preserve the input', () => {
+    const labels = ['constructor', '__proto__', 'toString', '__proto__'];
+    const groups = groupBy(labels, (s) => s);
+    expect(Object.keys(groups)).toEqual(['constructor', '__proto__', 'toString']);
+    expect(groups['__proto__']).toEqual(['__proto__', '__proto__']);
+    expect(Object.getPrototypeOf(groups)).toBe(Object.prototype);
+    expect(uniqueBy([[1, 2], [1, 3], [4]], 0)).toEqual([[1, 2], [4]]);
+    expect(uniqueBy([{ '': 1 }, { '': 1 }], '')).toHaveLength(1);
+    expect(chunk([1, 2, 3], Number.NaN)).toEqual([[1], [2], [3]]);
+    expect(chunk([1, 2, 3, 4, 5], 2.5)).toEqual([[1, 2], [3, 4], [5]]);
+  });
   test('fuzzy search: letters in order, best first, accents and case ignored', () => {
     expect(fuzzyScore('Order table', 'ordt')).toBeGreaterThan(0);
     expect(fuzzyScore('Order table', 'xyz')).toBe(0);
@@ -115,6 +126,15 @@ describe('timing', () => {
     const p = sleep(1000, ac.signal);
     ac.abort(new Error('stop'));
     await expect(p).rejects.toThrow('stop');
+    await expect(sleep(1000, ac.signal)).rejects.toThrow('stop');
+  });
+  test('sleep releases its listener when a long-lived signal outlasts the timer', async () => {
+    const { signal } = new AbortController();
+    const remove = spyOn(signal, 'removeEventListener');
+    try {
+      await sleep(0, signal);
+      expect(remove).toHaveBeenCalledWith('abort', expect.any(Function));
+    } finally { remove.mockRestore(); }
   });
 });
 

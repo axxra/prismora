@@ -5,8 +5,9 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { buildThemeCss } from '@prismora/elements/theme';
 import manifest from '@prismora/elements/components.json' with { type: 'json' };
 import { CATALOG } from '@prismora/elements/catalog';
+import { uiPrompt, uiTool } from '@prismora/elements/ai';
 import {
-  FRAMEWORKS, PATTERN_IDS, generateTheme, getComponent, importThemeUrl, listComponents, scaffoldPage, searchTokens, validateMarkup,
+  FRAMEWORKS, PATTERN_IDS, VERSION, aiUiKit, generateTheme, getComponent, importThemeUrl, listComponents, scaffoldPage, searchTokens, validateAiUi, validateMarkup,
 } from '../src/tools';
 
 describe('tools', () => {
@@ -32,6 +33,19 @@ describe('tools', () => {
     expect(searchTokens('muted text').map((t) => t.name)).toContain('--pm-color-fg-muted');
     expect(searchTokens('focus ring').slice(0, 2).map((t) => t.name)).toEqual(expect.arrayContaining(['--pm-ring']));
     expect(searchTokens('spacing').some((t) => t.name === '--pm-space-4')).toBe(true);
+    expect(searchTokens('constructor __proto__')).toEqual([]);
+  });
+
+  test('the kit and validator preserve empty restrictions and unwrap tool input once', () => {
+    const empty = aiUiKit({ types: [], actions: [], tool: true });
+    expect(empty.prompt).toBe(uiPrompt({ types: [] }));
+    expect(empty.tool).toEqual(uiTool({ types: [], actions: [] }));
+    expect(empty.types).toEqual([]);
+    expect(aiUiKit({ tool: true }).tool).toEqual(uiTool({ actions: [] }));
+    const ui = [{ type: 'divider' }];
+    expect(validateAiUi({ ui: { ui } }).valid).toBe(false);
+    expect(validateAiUi({ ui }, { types: [] }).valid).toBe(false);
+    expect(validateAiUi({ ui }, { types: ['divider'] }).valid).toBe(true);
   });
 
   test('generate_theme matches the theme compiler and round-trips its share URL', async () => {
@@ -72,6 +86,19 @@ describe('tools', () => {
     expect(validateMarkup('<Button variant="huge">x</Button>').valid).toBe(false);
   });
 
+  test('references use real IDs including forward declarations, keeping diagnostic lines stable', () => {
+    const result = validateMarkup([
+      '<!-- <pm-input id="hidden" /> -->',
+      '<pm-tooltip for="hidden">Help</pm-tooltip>',
+      '<Button data-id="fake">Save</Button>',
+      '<pm-tooltip for="fake">Help</pm-tooltip>',
+      '<pm-tooltip for="real">Help</pm-tooltip>',
+      '<button id="real">Save</button>',
+      '<img src="/picture" />',
+    ].join('\n'));
+    expect(result.issues.map((i) => [i.level, i.line])).toEqual([['warning', 2], ['warning', 4], ['error', 7]]);
+  });
+
   test('every scaffolded pattern validates in every framework', () => {
     for (const p of PATTERN_IDS) {
       for (const fw of FRAMEWORKS) {
@@ -95,6 +122,7 @@ describe('stdio server', () => {
     const client = new Client({ name: 'test', version: '0.0.0' });
     await client.connect(new StdioClientTransport({ command: 'bun', args: [join(import.meta.dir, '../src/server.ts')] }));
     try {
+      expect(client.getServerVersion()?.version).toBe(VERSION);
       const { tools } = await client.listTools();
       expect(tools.map((t) => t.name).sort()).toEqual(
         ['ai_ui_kit', 'generate_theme', 'get_component', 'import_theme_url', 'list_components', 'scaffold_app_shell', 'scaffold_page', 'search_tokens', 'validate_ai_ui', 'validate_markup'],
@@ -107,6 +135,12 @@ describe('stdio server', () => {
       expect(bad.isError).toBe(true);
       const theme = await client.callTool({ name: 'generate_theme', arguments: { seed: 'oklch(0.6 0.2 30)', includeCss: false } });
       expect(JSON.parse((theme.content as { text: string }[])[0]!.text).audit.failures).toEqual([]);
+      for (const flag of ['motion', 'density', 'radius']) {
+        const invalid = await client.callTool({ name: 'generate_theme', arguments: { seed: '#3366ff', [flag]: -1 } });
+        expect(invalid.isError).toBe(true);
+      }
+      const preset = await client.callTool({ name: 'generate_theme', arguments: { seed: '#3366ff', motion: 'reduced', density: 'compact', radius: 'rounded', includeCss: false } });
+      expect(preset.isError).not.toBe(true);
       // AI answers: the prompt for the app's model, and the check of what that model wrote.
       const kit = JSON.parse(((await client.callTool({ name: 'ai_ui_kit', arguments: { actions: [{ name: 'book', about: 'Book the flight' }], tool: true } })).content as { text: string }[])[0]!.text);
       expect(kit.prompt).toContain('- book: Book the flight');
@@ -114,6 +148,10 @@ describe('stdio server', () => {
       expect(kit.tool.name).toBe('show_ui');
       expect(kit.usage).toContain('<pm-ai-response>');
       expect((await client.callTool({ name: 'ai_ui_kit', arguments: { types: ['nope'] } })).isError).toBe(true);
+      const compact = await client.callTool({ name: 'ai_ui_kit', arguments: { types: ['button'], compact: true } });
+      const restricted = await client.callTool({ name: 'validate_ai_ui', arguments: { ui: '{"type":"button","label":"Book","action":"book"}', actions: [] } });
+      expect(compact.content).toEqual([{ type: 'text', text: JSON.stringify(aiUiKit({ types: ['button'], compact: true }), null, 2) }]);
+      expect(restricted.content).toEqual([{ type: 'text', text: expect.stringContaining('undeclared action') }]);
       const check = async (ui: string) => JSON.parse(((await client.callTool({ name: 'validate_ai_ui', arguments: { ui } })).content as { text: string }[])[0]!.text);
       expect(await check('{"ui":[{"type":"stat","label":"Users","value":"12"}]}')).toEqual({ valid: true, components: 1, problems: [] });
       expect(await check('[{"type":"iframe","src":"https://example.com"},{"type":"button","label":"Go","href":"javascript:alert(1)"}]')).toMatchObject({ valid: false, components: 1 });

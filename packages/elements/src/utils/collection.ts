@@ -39,14 +39,19 @@ export function sortBy<T>(items: readonly T[], keys: Key<T> | Key<T>[], directio
 /** Group into `{ key: items[] }`, in the order the keys first appear. */
 export function groupBy<T>(items: readonly T[], key: Key<T>): Record<string, T[]> {
   const out: Record<string, T[]> = {};
-  for (const item of items) (out[String(read(item, key))] ??= []).push(item);
+  for (const item of items) {
+    const name = String(read(item, key));
+    const group = Object.hasOwn(out, name) && out[name];
+    if (group) group.push(item);
+    else Object.defineProperty(out, name, { value: [item], enumerable: true, configurable: true, writable: true });
+  }
   return out;
 }
 
 /** One of each, by a key (or by the value itself); the first one wins. */
 export function uniqueBy<T>(items: readonly T[], key?: Key<T>): T[] {
   const seen = new Set<unknown>();
-  return items.filter((item) => { const k = key ? read(item, key) : item; if (seen.has(k)) return false; seen.add(k); return true; });
+  return items.filter((item) => { const k = key === undefined ? item : read(item, key); if (seen.has(k)) return false; seen.add(k); return true; });
 }
 
 /** Total of a numeric key. */
@@ -57,7 +62,8 @@ export function sumBy<T>(items: readonly T[], key: Key<T>): number {
 /** Pieces of `size` items: pages, rows of a grid. */
 export function chunk<T>(items: readonly T[], size: number): T[][] {
   const out: T[][] = [];
-  for (let i = 0; i < items.length; i += Math.max(1, size)) out.push(items.slice(i, i + Math.max(1, size)));
+  const width = Math.max(1, Math.trunc(size) || 1);
+  for (let i = 0; i < items.length; i += width) out.push(items.slice(i, i + width));
   return out;
 }
 

@@ -9,7 +9,7 @@ import { type UiNode, type UiType } from './catalog';
 // Its tag's type (the HTMLElementTagNameMap entry), for an app that type-checks this module alone; nothing at run time.
 import type {} from '../components/code-block';
 import { isRecord } from '../utils/validate';
-import { type UiLimits, checkUi, isOpen, safeUrl, uiOf } from './check';
+import { type UiLimits, checkUi, isOpen, safeUrl } from './check';
 import { type MdBlock, type MdInline, inlineText, parseInline, parseMarkdown } from './markdown';
 import { parsePartial } from './partial';
 
@@ -32,7 +32,7 @@ export interface UiRenderOptions extends UiLimits {
   need?: ((tag: string) => void) | undefined;
   /** Heading level of a `#` heading in Markdown (default 3: an answer sits under the page's own headings). */
   headingLevel?: number | undefined;
-  /** Elements drawn before, by the JSON of their component: one that is unchanged is used again instead of rebuilt. */
+  /** Elements drawn before, by position and the JSON of their component: one that is unchanged is used again instead of rebuilt. */
   reuse?: Map<string, HTMLElement> | undefined;
   /** Filled with what this drawing built, to pass as `reuse` next time. */
   built?: Map<string, HTMLElement> | undefined;
@@ -67,8 +67,17 @@ const LANGS: Record<string, string> = {
   json: 'json', jsonc: 'json', json5: 'json', text: 'text', txt: 'text', plaintext: 'text',
 };
 
+// Inline Markdown is checked while drawing, so a change to its policy must invalidate cached nodes.
+const policies = new WeakMap<Map<string, HTMLElement>, Pick<UiRenderOptions, 'images' | 'allowUrl' | 'headingLevel'>>();
 class Renderer {
-  constructor(readonly o: UiRenderOptions) {}
+  private blockIndex = 0;
+  private readonly reuse?: Map<string, HTMLElement> | undefined;
+  constructor(readonly o: UiRenderOptions, readonly insideUi = false) {
+    const { images, allowUrl, headingLevel, built, reuse } = o;
+    const previous = reuse && policies.get(reuse);
+    if (previous && previous.images === images && previous.allowUrl === allowUrl && previous.headingLevel === headingLevel) this.reuse = reuse;
+    if (built) policies.set(built, { images, allowUrl, headingLevel });
+  }
 
   h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs?: Attrs, ...kids: Kid[]): HTMLElementTagNameMap[K];
   h(tag: string, attrs?: Attrs, ...kids: Kid[]): HTMLElement;
@@ -116,7 +125,7 @@ class Renderer {
   /** A code block. Models name any language; the highlighter knows six, and the others are shown as text under their own name. */
   code(text: string, lang = '', label?: string): HTMLElement {
     const name = lang.toLowerCase();
-    const known = LANGS[name];
+    const known = Object.hasOwn(LANGS, name) ? LANGS[name] : undefined;
     const el = this.h('pm-code-block', { language: known ?? (name ? 'text' : undefined), label: label ?? (known || !name ? undefined : lang) });
     el.code = text;
     return el;
@@ -125,10 +134,11 @@ class Renderer {
   block(b: MdBlock): Node {
     switch (b.t) {
       case 'p': return this.h('p', {}, ...this.inline(b.c));
-      case 'h': return this.h(`h${Math.min(6, b.level + (this.o.headingLevel ?? 3) - 1)}`, {}, ...this.inline(b.c));
+      case 'h': return this.h(`h${Math.max(1, Math.min(6, b.level + Math.trunc(this.o.headingLevel || 3) - 1))}`, {}, ...this.inline(b.c));
       case 'hr': return this.h('hr');
       case 'code': return this.code(b.text, b.lang);
-      case 'ui': return this.uiBlock(b.text, b.open);
+      // Nested fences inside a component stay text. They cannot start a second tree outside the block's limits.
+      case 'ui': return this.insideUi ? this.code(b.text, 'json') : this.uiBlock(b.text, b.open);
       case 'list': {
         const list = this.h(b.ordered ? 'ol' : 'ul', { start: b.ordered && b.start !== 1 ? b.start : undefined, class: b.items.some((i) => i.task !== undefined) ? 'pm-ai-tasks' : undefined });
         for (const item of b.items) {
@@ -162,8 +172,9 @@ class Renderer {
   uiBlock(json: string, open = false): HTMLElement {
     const box = this.h('div', { class: 'pm-ai-ui' });
     const parsed = parsePartial(json);
-    const check = checkUi(uiOf(parsed.value) ?? [], this.o);
-    box.append(...check.nodes.map((n) => this.node(n)));
+    const check = checkUi(parsed.value ?? [], this.o);
+    const block = this.blockIndex++;
+    box.append(...check.nodes.map((n, i) => this.node(n, `${block}.${i}`)));
     if (open) box.append(this.h('div', { class: 'pm-ai-pending', role: 'status' }, this.h('span', { class: 'pm-visually-hidden' }, 'Preparing')));
     else {
       if (!parsed.done) check.problems.unshift('The JSON of this block is not complete.');
@@ -175,14 +186,27 @@ class Renderer {
     return box;
   }
 
-  kids(n: UiNode): Node[] { return (n.children ?? []).flatMap((kid) => (typeof kid === 'string' ? [this.h('p', {}, ...this.text(kid))] : [this.node(kid)])); }
+  kids(n: UiNode, path: string): Node[] { return (n.children ?? []).flatMap((kid, i) => (typeof kid === 'string' ? [this.h('p', {}, ...this.text(kid))] : [this.node(kid, `${path}.${i}`)])); }
 
   /** A checked component as an element; an unchanged one from the last drawing is used again. */
-  node(n: UiNode): HTMLElement {
-    const key = isOpen(n) ? undefined : JSON.stringify(n);
-    const kept = key ? this.o.reuse?.get(key) : undefined;
-    if (key && kept) { this.o.reuse?.delete(key); this.o.built?.set(key, kept); for (const el of [kept, ...kept.querySelectorAll('*')]) if (el.localName.startsWith('pm-')) this.o.need?.(el.localName); return kept; }
-    const el = this.build(n);
+  node(n: UiNode, path: string): HTMLElement {
+    // Identical inputs in separate forms must keep their own user-edited state.
+    const { reuse } = this;
+    const { built } = this.o;
+    const key = isOpen(n) || (!reuse && !built) ? undefined : `${path}:${JSON.stringify(n)}`;
+    const kept = key ? reuse?.get(key) : undefined;
+    if (key && kept && reuse) {
+      reuse.delete(key);
+      built?.set(key, kept);
+      // If the parent changes in a later drawing, its unchanged children can still be reused.
+      if (built && n.children?.length) {
+        const prefix = `${path}.`;
+        for (const [k, child] of reuse) if (k.startsWith(prefix)) built.set(k, child);
+      }
+      for (const el of [kept, ...kept.querySelectorAll('*')]) if (el.localName.startsWith('pm-')) this.o.need?.(el.localName);
+      return kept;
+    }
+    const el = this.build(n, path);
     el.dataset['ui'] = n.type;
     if (key) this.o.built?.set(key, el);
     return el;
@@ -193,34 +217,34 @@ class Renderer {
     return el;
   }
 
-  build(n: UiNode): HTMLElement {
+  build(n: UiNode, path: string): HTMLElement {
     // The props were checked against the catalogue (`checkUi`): each has the kind its component declares.
     const p = (key: string) => attr(n[key]);
     const gap = { xs: 'pm-gap-1', sm: 'pm-gap-2', md: 'pm-gap-4', lg: 'pm-gap-6' }[str(n['gap']) ?? ''] ?? '';
     const type: UiType = n.type;
     switch (type) {
-      case 'stack': return this.h('div', { class: `pm-stack ${gap}`.trim() }, ...this.kids(n));
-      case 'row': return this.h('div', { class: `pm-cluster ${gap} ${{ center: 'pm-justify-center', end: 'pm-justify-end', between: 'pm-justify-between' }[str(n['align']) ?? ''] ?? ''}`.replace(/\s+/g, ' ').trim() }, ...this.kids(n));
-      case 'grid': return this.h('div', { class: 'pm-grid', 'data-fit': true, 'data-min': p('min') === 'md' ? undefined : p('min') }, ...this.kids(n));
-      case 'card': return this.h('pm-card', { heading: p('heading'), description: p('description') }, this.h('div', { class: 'pm-stack' }, ...this.kids(n)));
+      case 'stack': return this.h('div', { class: `pm-stack ${gap}`.trim() }, ...this.kids(n, path));
+      case 'row': return this.h('div', { class: `pm-cluster ${gap} ${{ center: 'pm-justify-center', end: 'pm-justify-end', between: 'pm-justify-between' }[str(n['align']) ?? ''] ?? ''}`.replace(/\s+/g, ' ').trim() }, ...this.kids(n, path));
+      case 'grid': return this.h('div', { class: 'pm-grid', 'data-fit': true, 'data-min': p('min') === 'md' ? undefined : p('min') }, ...this.kids(n, path));
+      case 'card': return this.h('pm-card', { heading: p('heading'), description: p('description') }, this.h('div', { class: 'pm-stack' }, ...this.kids(n, path)));
       case 'tabs': {
         const tabs = (n.children ?? []).filter((k): k is UiNode => typeof k !== 'string' && k.type === 'tab');
-        return this.h('pm-tabs', { label: p('label') }, ...tabs.map((t) => this.h('pm-tab', {}, String(t['label']))), ...tabs.map((t) => this.h('pm-tab-panel', { 'data-ui': 'tab' }, this.h('div', { class: 'pm-stack' }, ...this.kids(t)))));
+        return this.h('pm-tabs', { label: p('label') }, ...tabs.map((t) => this.h('pm-tab', {}, String(t['label']))), ...tabs.map((t, i) => this.h('pm-tab-panel', { 'data-ui': 'tab' }, this.h('div', { class: 'pm-stack' }, ...this.kids(t, `${path}.${i}`)))));
       }
-      case 'tab': return this.h('div', { class: 'pm-stack' }, ...this.kids(n));
-      case 'accordion': return this.h('pm-accordion', { single: p('single') }, ...this.kids(n));
-      case 'section': return this.h('pm-accordion-item', { heading: p('heading'), open: p('open') }, this.h('div', { class: 'pm-stack' }, ...this.kids(n)));
+      case 'tab': return this.h('div', { class: 'pm-stack' }, ...this.kids(n, path));
+      case 'accordion': return this.h('pm-accordion', { single: p('single') }, ...this.kids(n, path));
+      case 'section': return this.h('pm-accordion-item', { heading: p('heading'), open: p('open') }, this.h('div', { class: 'pm-stack' }, ...this.kids(n, path)));
       case 'divider': return this.h('pm-divider');
 
       case 'heading': {
-        const level = Math.min(4, Math.max(2, Number(p('level')) || 2));
+        const level = Math.min(4, Math.max(2, Math.trunc(Number(p('level'))) || 2));
         return this.h(`h${level + 1}`, { class: `pm-heading ${level === 2 ? 'pm-text-lg' : level === 3 ? 'pm-text-md' : 'pm-text-sm'}` }, String(p('text')));
       }
       case 'text': return this.h('p', { class: `${{ sm: 'pm-text-sm', lg: 'pm-text-lg' }[str(n['size']) ?? ''] ?? ''} ${p('muted') ? 'pm-muted' : ''}`.trim() || undefined }, ...this.text(String(p('text'))));
-      case 'markdown': return this.h('div', { class: 'pm-prose', 'data-size': 'sm' }, ...this.markdown(String(p('text'))));
+      case 'markdown': return this.h('div', { class: 'pm-prose', 'data-size': 'sm' }, ...new Renderer(this.o, true).markdown(String(p('text'))));
       case 'badge': return this.h('pm-badge', { tone: p('tone'), variant: p('variant') }, String(p('text')));
       case 'status': return this.h('pm-status', { tone: p('tone'), pulse: p('pulse') }, String(p('text')));
-      case 'alert': return this.h('pm-alert', { tone: p('tone'), heading: p('heading') }, this.h('div', { class: 'pm-stack pm-gap-2' }, p('text') ? this.h('p', {}, ...this.text(String(p('text')))) : undefined, ...this.kids(n)));
+      case 'alert': return this.h('pm-alert', { tone: p('tone'), heading: p('heading') }, this.h('div', { class: 'pm-stack pm-gap-2' }, p('text') ? this.h('p', {}, ...this.text(String(p('text')))) : undefined, ...this.kids(n, path)));
       case 'code': return this.code(String(p('code')), str(n['language']), str(n['label']));
 
       case 'stat': return this.h('pm-stat', { label: p('label'), value: p('value'), delta: p('delta'), trend: p('trend'), description: p('description'), icon: p('icon') });
@@ -233,7 +257,7 @@ class Renderer {
         ...records(n['items']).map((i) => this.h('pm-description-item', { label: str(i['label']) }, ...this.text(str(i['value']) ?? ''))));
       case 'list': return this.h('pm-list', { label: p('label'), divided: p('divided') }, ...records(n['items']).map((r) => {
         const i = texts(r);
-        const href = this.url(i['href']);
+        const href = i['href'];
         const item = this.h('pm-list-item', { heading: i['heading'], description: i['description'], 'icon-start': i['icon'], href, interactive: !href && !!i['action'] },
           i['end'] && this.h('span', { slot: 'end', class: 'pm-text-sm pm-muted' }, i['end']));
         return this.act(item, href ? undefined : r['action'], r['params'], i['heading'] ?? '');
@@ -246,10 +270,10 @@ class Renderer {
         this.h('pm-timeline-item', { heading: i['heading'], time: i['time'], icon: i['icon'] }, ...(i['text'] ? this.text(i['text']) : []))));
       case 'image': return this.h('figure', { class: 'pm-ai-figure' }, this.h('pm-image', { src: p('src'), alt: p('alt'), ratio: p('ratio') }), p('caption') ? this.h('figcaption', {}, String(p('caption'))) : undefined);
       case 'avatar': return this.h('pm-avatar', { name: p('name'), src: p('src'), size: p('size') });
-      case 'result': return this.h('pm-result', { status: p('status'), heading: p('heading'), description: p('description'), 'heading-level': 3 }, ...this.kids(n));
+      case 'result': return this.h('pm-result', { status: p('status'), heading: p('heading'), description: p('description'), 'heading-level': 3 }, ...this.kids(n, path));
 
       case 'button': {
-        const href = this.url(p('href'));
+        const href = str(n['href']);
         const button = this.h('pm-button', { variant: p('variant'), tone: p('tone'), size: p('size'), 'icon-start': p('icon'), href, target: href && isExternal(href) ? '_blank' : undefined }, String(p('label')));
         return this.act(button, href ? undefined : n['action'], n['params'], String(p('label')));
       }
@@ -258,7 +282,7 @@ class Renderer {
 
       case 'form': {
         const label = String(p('submit') ?? 'Send');
-        const form = this.h('form', { class: 'pm-stack' }, ...this.kids(n), this.h('div', { class: 'pm-cluster' }, this.h('pm-button', { type: 'submit' }, label)));
+        const form = this.h('form', { class: 'pm-stack' }, ...this.kids(n, path), this.h('div', { class: 'pm-cluster' }, this.h('pm-button', { type: 'submit' }, label)));
         return this.act(form, n['action'], n['params'], label);
       }
       case 'input': return this.h('pm-input', { ...this.field(n), type: p('kind'), placeholder: p('placeholder'), value: p('value') });
@@ -289,11 +313,11 @@ export const renderBlock = (block: MdBlock, options: UiRenderOptions = {}): Node
  * The input is checked first; what is not in the catalogue is left out and listed in `options.problems`.
  */
 export function renderUi(ui: unknown, options: UiRenderOptions = {}): DocumentFragment {
-  const check = checkUi(uiOf(ui) ?? [], options);
+  const check = checkUi(ui ?? [], options);
   options.problems?.push(...check.problems);
   const renderer = new Renderer(options);
   const out = document.createDocumentFragment();
-  out.append(...check.nodes.map((n) => renderer.node(n)));
+  out.append(...check.nodes.map((n, i) => renderer.node(n, String(i))));
   return out;
 }
 
@@ -318,7 +342,7 @@ export function watchActions(root: HTMLElement, report: (detail: UiActionDetail,
     const stored = form instanceof HTMLFormElement ? ACTIONS.get(form) : undefined;
     if (!stored || !(form instanceof HTMLFormElement)) return;
     e.preventDefault();
-    const values: Record<string, unknown> = {};
+    const values: Record<string, unknown> = Object.create(null);
     for (const [name, value] of new FormData(form)) {
       if (typeof value !== 'string') continue;
       values[name] = Object.hasOwn(values, name) ? [values[name], value].flat() : value;

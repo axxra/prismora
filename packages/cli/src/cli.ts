@@ -11,15 +11,16 @@ import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import {
   type Change, type InitOptions, type Settings, CLI_PACKAGE, CONFIG_FILES, KINDS, apply, ask, defaultOptions, detectProject, devInstallCommand, install, installCommand, isKind,
-  packagesFor, plan, runCommand, settingsOf, themeSource, tunableFlag, validSeed, usesDefaultTokens, wiringGaps,
+  FLAG_CONTROLS, packagesFor, plan, runCommand, settingsOf, themeSource, tunableFlag, validSeed, usesDefaultTokens, wiringGaps,
 } from './init';
 import { VERSION } from './version';
 import { PromptCancelled, Prompter } from './prompt';
 import { MOVED, MOVED_PACKAGES } from './moved';
-import { DEFAULT_THEME, EXPORT_FORMATS, MODES, MOTION_LEVELS, MOTION_SCALE, STYLE_CONTROLS, SURFACES, buildThemeCss, exportTheme, type ExportFormat, type ThemeConfig } from '@prismora/elements/theme';
+import { DEFAULT_THEME, EXPORT_FORMATS, MODES, MOTION_LEVELS, SURFACES, buildThemeCss, exportTheme, type ExportFormat, type ThemeConfig } from '@prismora/elements/theme';
 import { HARMONIES } from '@prismora/elements/color';
 import { SITE_URL, compareVersions } from '@prismora/elements/version';
 import { pascalCase } from '@prismora/elements/utils/names';
+import { isKey } from '@prismora/elements/utils/validate';
 import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/elements/tokens';
 import {
   FRAMEWORKS, PATTERN_IDS, SITE, auditSummary, generateTheme, getComponent, importThemeUrl, listComponents, scaffoldPage, scaffoldShell,
@@ -44,14 +45,14 @@ const THEME_ENUMS = {
 
 /** Corners, density and motion are numbers (the older names still read, deprecated): what the help says of each. */
 const NUMBERS = {
-  radius: `a number of pixels, ${STYLE_CONTROLS.find((c) => c.id === 'radius.base')?.min}–${STYLE_CONTROLS.find((c) => c.id === 'radius.base')?.max} (deprecated names: ${Object.keys(RADIUS_PRESETS).join(', ')})`,
-  density: `a number, 1 as designed (deprecated names: ${Object.keys(DENSITY_PRESETS).join(', ')})`,
-  motion: `a duration scale, 0 to 3 (deprecated names: ${MOTION_LEVELS.join(', ')})`,
+  radius: `a number of pixels, ${FLAG_CONTROLS.radius.min}–${FLAG_CONTROLS.radius.max} (deprecated names: ${Object.keys(RADIUS_PRESETS).join(', ')})`,
+  density: `a number, ${FLAG_CONTROLS.density.min}–${FLAG_CONTROLS.density.max}, ${FLAG_CONTROLS.density.default} as designed (deprecated names: ${Object.keys(DENSITY_PRESETS).join(', ')})`,
+  motion: `a duration scale, ${FLAG_CONTROLS.motion.min} to ${FLAG_CONTROLS.motion.max} (deprecated names: ${MOTION_LEVELS.join(', ')})`,
 } as const;
 
 /** A number flag (corners, density, motion), or one of the older names as the number it stands for. */
 function numberFlag(k: keyof typeof NUMBERS, v: string): number {
-  const n = k === 'motion' ? (v in MOTION_SCALE ? MOTION_SCALE[v as keyof typeof MOTION_SCALE] : v.trim() !== '' && Number.isFinite(Number(v)) && Number(v) >= 0 && Number(v) <= 3 ? Number(v) : undefined) : tunableFlag(k, v);
+  const n = tunableFlag(k, v);
   if (n === undefined) throw new CliError(`--${k} must be ${NUMBERS[k]}`);
   return n;
 }
@@ -75,7 +76,7 @@ Usage
 Global: --json machine-readable output · --cwd <dir> run in another folder · --version · <command> --help
 Docs: ${SITE}/docs`;
 
-const COMMAND_HELP: Record<string, string> = {
+const COMMAND_HELP = {
   init: `prismora init — set Prismora up in this project
 
   Detects the framework and package manager, shows every file it would change, then writes the theme config and CSS,
@@ -828,9 +829,10 @@ export async function main(argv: string[] = process.argv.slice(2)) {
     try { process.chdir(flags.cwd); } catch { throw new CliError(`--cwd: no such folder: ${flags.cwd}`); }
   }
   const [cmd, sub, ...rest] = positionals;
-  if (cmd === 'help' && sub && COMMAND_HELP[sub]) return out(COMMAND_HELP[sub]);
-  if (flags.help && cmd && COMMAND_HELP[cmd]) return out(COMMAND_HELP[cmd]);
-  if (flags.help || !cmd || cmd === 'help') return out(HELP);
+  if (flags.help || !cmd || cmd === 'help') {
+    const name = cmd === 'help' ? sub : cmd;
+    return out(isKey(COMMAND_HELP, name) ? COMMAND_HELP[name] : HELP);
+  }
   switch (cmd) {
     case 'init': return init();
     case 'theme': return theme(sub, rest);
