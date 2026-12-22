@@ -1,11 +1,12 @@
 import { msg as translate } from '../messages';
 import { enterSubmits } from '../enter-submit';
-import { html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { html, isServer, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { defineElement } from '../base';
 import { PmFormControl, type PmFormControlEvents } from './form-control';
 import inputCss from '../styles/input';
 import { namedIcon } from '../named-icon';
+import { showFilled, slotHidden } from '../slot';
 
 export interface PmInputEvents extends PmFormControlEvents { 'pm-clear': void }
 
@@ -127,19 +128,23 @@ export class PmInput extends PmFormControl<PmInputEvents> {
   }
 
   override render() {
-    const hasStart = !!this.iconStart || !!this.querySelector('[slot="start"]');
-    const hasEnd = !!this.iconEnd || !!this.querySelector('[slot="end"]');
+    const adornment = (name: 'start' | 'end', icon?: string) => {
+      const hidden = slotHidden(this, name, !!icon);
+      if (hidden && !this.hasAttribute('data-pm-ssr')) return nothing;
+      return html`<span data-slot=${name} .hidden=${isServer && !icon ? true : hidden}><slot name=${name} @slotchange=${showFilled}>${namedIcon(icon)}</slot></span>`;
+    };
     const editable = !this.off && !this.readonly;
     const showClear = this.clearable && editable && this.value.length > 0;
     const showToggle = this.passwordToggle && this.type === 'password' && !this.off;
     return this.field(html`<div class="pm-input-group">
-      ${hasStart ? html`<span data-slot="start"><slot name="start">${namedIcon(this.iconStart)}</slot></span>` : nothing}
+      ${adornment('start', this.iconStart)}
       <input
         data-control
         part="control"
         class="pm-input"
         id=${this.controlId}
         type=${this.type === 'password' && this._revealed ? 'text' : this.type}
+        value=${isServer && this.type !== 'password' ? this.value : nothing}
         name=${ifDefined(this.name)}
 
         placeholder=${ifDefined(this.placeholder)}
@@ -172,7 +177,7 @@ export class PmInput extends PmFormControl<PmInputEvents> {
             : html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>`}
         </button>` : nothing}
       </span>` : nothing}
-      ${hasEnd ? html`<span data-slot="end"><slot name="end">${namedIcon(this.iconEnd)}</slot></span>` : nothing}
+      ${adornment('end', this.iconEnd)}
     </div>
     ${this.strength && this.type === 'password' ? this.#strength() : nothing}
     ${this.showCount ? html`<span class="pm-input-counter" part="counter" id=${`${this.controlId}-count`} ?data-over=${!!this.maxlength && this.value.length > this.maxlength}

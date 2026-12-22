@@ -98,7 +98,7 @@ export class PmPhoneInput extends PmFormControl<PmPhoneInputEvents> {
     label: () => this.countryLabel ?? translate(this, 'Country'),
     searchable: () => this.#list().length > 8,
     empty: () => translate(this, 'No country matches'),
-  });
+  }, 'pick');
 
   constructor() {
     super();

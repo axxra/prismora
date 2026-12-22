@@ -1,6 +1,6 @@
 import { msg as translate } from '../messages';
 import { enterSubmits } from '../enter-submit';
-import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { css, html, isServer, nothing, type PropertyDeclarations } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { defineElement } from '../base';
 import inputCss from '../styles/input';
@@ -64,6 +64,7 @@ export class PmNumberInput extends PmFormControl {
       ${this.hideButtons ? nothing : html`<button type="button" class="pm-number-step" data-dir="down" tabindex="-1" aria-label=${this.decreaseLabel ?? translate(this, 'Decrease')}
         ?disabled=${off || atMin} @click=${() => this.stepBy(-1)}>−</button>`}
       <input data-control part="control" class="pm-input" data-custom-controls id=${this.controlId} type="number"
+        value=${isServer ? this.value : nothing}
         name=${ifDefined(this.name)} min=${ifDefined(this.min)} max=${ifDefined(this.max)} step=${this.step}
         placeholder=${ifDefined(this.placeholder)} inputmode="decimal" data-size=${ifDefined(this.size)}
         style=${this.hideButtons ? 'padding-inline: var(--_px); text-align: start' : ''}

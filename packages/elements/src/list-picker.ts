@@ -53,7 +53,7 @@ export class ListPicker implements ReactiveController {
   query = '';
   /** Index of the active row among {@link rows}. */
   active = -1;
-  readonly id = nextId('pick');
+  readonly id: string;
   #host: Host;
   #cfg: ListPickerConfig;
   #anchor?: HTMLElement | undefined;
@@ -64,7 +64,10 @@ export class ListPicker implements ReactiveController {
   /** The popup's transition and its events, on the control. */
   #panel: PanelPresence;
 
-  constructor(host: Host, cfg: ListPickerConfig) {
+  // A table can have several pickers in one shadow root. Single-picker controls pass
+  // a fixed local ID so their SSR popup and the hydrated controller always agree.
+  constructor(host: Host, cfg: ListPickerConfig, id = nextId('pick')) {
+    this.id = id;
     this.#host = host;
     this.#cfg = cfg;
     this.#panel = new PanelPresence(host, () => 'scale');

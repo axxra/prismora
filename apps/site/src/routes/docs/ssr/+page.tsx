@@ -1,3 +1,4 @@
+import { SSR } from '@prismora/elements/ssr'
 import { REPO_URL } from '@prismora/elements/version'
 import { Code } from '#lib/components/Code.tsx'
 
@@ -62,29 +63,62 @@ document.querySelector('pm-dialog').show();`} />
 <tr><td>Astro</td><td>Import elements in a{' '}<code>&lt;script&gt;</code>{' '}of the layout; the no-flash script needs{' '}<code>is:inline</code>.</td></tr>
 <tr><td>Angular</td><td>Add{' '}<code>CUSTOM_ELEMENTS_SCHEMA</code>{' '}to components that use{' '}<code>pm-</code>{' '}tags.</td></tr></tbody></table>
 <h2 id="declarative-shadow-dom">Optional declarative shadow DOM</h2>
-<p>For a Lit template, the server can send the styled contents of <code>pm-alert</code>, <code>pm-button</code> and <code>pm-progress</code> in the initial HTML. The browser parses each shadow root before JavaScript arrives. Hydration connects the existing controls to their listeners. This option adds HTML and inline shadow styles per instance. Use it where early visibility matters and your style policy permits those styles.</p>
-<p>Install the optional <a href="https://lit.dev/docs/ssr/server-usage/">Lit Labs server renderer</a> and its <a href="https://lit.dev/docs/ssr/client-usage/">hydration support</a> in the app using them. These experimental packages are separate from the default Prismora install.</p>
+<p>For a Lit template, select the controls whose styled interiors should arrive in the original response. The browser parses each shadow root before JavaScript arrives. Hydration connects listeners to those same controls. Each instance adds HTML and inline shadow styles, so check response size and your site’s style policy.</p>
+<p>Install the optional <a href="https://lit.dev/docs/ssr/server-usage/">Lit Labs server renderer</a> and <a href="https://lit.dev/docs/ssr/client-usage/">hydration support</a> in the app using them. The default Prismora installation has no dependency on those experimental packages.</p>
 <Code code={`bun add lit@3 @lit-labs/ssr@4 @lit-labs/ssr-client@1`} />
-<p>Copy the <a href={`${REPO_URL}/blob/main/tests/ssr/server.mts`}>server helper</a> to your server entry directory. It limits shadow rendering to those three classes, even when another route imports more elements. It marks their hosts with <code>data-pm-ssr</code> so the button’s pre-upgrade sizing rules do not add a second box. Keep that marker off ordinary light DOM tags.</p>
-<Code code={`// Server only
-import { renderFragment } from './server.mts';
-import { html } from 'lit';
+<h3>1. Share a template</h3>
+<Code file="status.ts" code={`import { html } from 'lit';
 
-export function status(label: string, value: number) {
-  return renderFragment(html\`
-    <pm-progress label=\${label} value=\${value} show-value></pm-progress>
-    <pm-button variant="soft" href="/files">Files</pm-button>
-  \`);
-}`} />
-<p>Await the fragment and include it in the original HTML response. Use a trusted template with escaped bindings for text. Validate link destinations separately. Keep Lit’s comments and template attributes intact through HTML minification and caching. Insert the document through the browser’s HTML parser. Assigning the string to <code>innerHTML</code> does not attach declarative roots.</p>
-<Code code={`// Browser module, loaded after parsing
-import '@lit-labs/ssr-client/lit-element-hydrate-support.js';
+export const status = (value: number) => html\`
+  <pm-card heading="Upload">
+    <pm-progress label="Progress" value=\${value} show-value></pm-progress>
+    <pm-button slot="footer" href="/files">Files</pm-button>
+  </pm-card>
+\`;`} />
+<h3>2. Choose the server-rendered controls</h3>
+<Code file="server.ts" code={`import { LitElementRenderer, render } from '@lit-labs/ssr';
+import { collectResult } from '@lit-labs/ssr/lib/render-result.js';
+import { shadowRenderer } from '@prismora/elements/ssr';
 import '@prismora/elements/button';
-import '@prismora/elements/progress';`} />
-<p>Load hydration support before any module imports Lit or registers the elements. Deduplicate Lit in the browser bundle, use matching builds and give both sides the same initial attributes, icons and translated labels. Pass any theme defaults that affect markup explicitly. If Lit will update the outer template too, call its <code>hydrate()</code> with the original template and data before the first client render.</p>
-<p>The <a href={`${REPO_URL}/tree/main/tests/ssr`}>browser check</a> compares the original shadow nodes and their dimensions before and after upgrade, then tests clicks and progress updates. Keep browser-only actions as native links or form controls when they must work without scripts.</p>
-<h2 id="limits">Other components</h2>
-<p>Components that query children, measure layout or need browser APIs still use the default upgrade path. For example, <code>pm-card</code> checks which slots are populated in the browser. Keep essential text in its children. For a data table that must be readable before scripts load, render the rows as ordinary HTML with <code>&lt;table class="pm-table"&gt;</code>.</p>
-<p>Problems with hydration warnings or{' '}<code>window is not defined</code>? See{' '}<a href="/docs/troubleshooting#ssr">troubleshooting</a>.</p></>
+import '@prismora/elements/card';
+import '@prismora/elements/progress';
+import { status } from './status';
+
+const renderer = shadowRenderer(LitElementRenderer, [
+  'pm-card', 'pm-progress', 'pm-button',
+]);
+const body = await collectResult(render(status(40), {
+  elementRenderers: [renderer],
+}));`} />
+<p>Send the resulting HTML as the contents of a dedicated container such as <code>&lt;main id="upload"&gt;</code>. The renderer selects only the listed tags, even when another route registers more elements. Use the static attribute <code>data-pm-client</code> on an individual instance to leave its interior for the browser. The renderer marks declarative hosts with <code>data-pm-ssr</code> to skip placeholder sizing rules.</p>
+<p>Use trusted templates and escaped bindings for text. Validate link destinations and keep secrets out of the HTML. Preserve Lit’s comments, attributes and shadow templates through minification and caching. Assigning the fragment to <code>innerHTML</code> does not attach declarative roots.</p>
+<h3>3. Hydrate after parsing</h3>
+<Code file="client.ts" code={`import '@lit-labs/ssr-client/lit-element-hydrate-support.js';
+import { hydrate } from '@lit-labs/ssr-client';
+import { status } from './status';
+
+const root = document.getElementById('upload');
+if (root) {
+  hydrate(status(40), root);
+  await Promise.all([
+    import('@prismora/elements/button'),
+    import('@prismora/elements/card'),
+    import('@prismora/elements/progress'),
+  ]);
+}`} />
+<p>Load hydration support before any module imports Lit or registers an element. Hydrating the outer template supplies property bindings and releases nested elements waiting for their parent. For a single standalone element with plain attributes and no client updates to its container, the <a href={`${REPO_URL}/blob/main/tests/ssr/client.mts`}>short client entry</a> suffices.</p>
+<p>Deduplicate Lit in the browser bundle. Use matching builds and the same initial data, icons, locale and labels on both sides. Pass theme defaults that affect markup explicitly. The server cannot measure the viewport or know which children will arrive later in a stream. Optional slot spacing, scroll controls and media can adjust after hydration. Use <code>data-pm-client</code> for tables with light DOM cell templates or when browser-only data changes the initial template.</p>
+<h2 id="limits">Which controls can render on the server?</h2>
+<p>The lists below come from <code>@prismora/elements/ssr</code>. Use <code>ShadowTag</code> to type your selection. The <a href={`${REPO_URL}/tree/main/tests/ssr`}>browser tests</a> compare the original elements with the hydrated ones and check representative controls before and after interaction.</p>
+<h3>Declarative shadow DOM ({SSR.shadow.length})</h3>
+<p>Choose any of these tags from <code>SSR.shadow</code>. The default remains a browser upgrade.</p>
+<p>{SSR.shadow.join(', ')}</p>
+<h3>Light DOM ({SSR.light.length})</h3>
+<p>Render these tags and their children directly. They use no declarative shadow root. Their behavior still needs browser registration.</p>
+<p>{SSR.light.join(', ')}</p>
+<h3>Browser-rendered interiors ({SSR.client.length})</h3>
+<p>These elements depend on client state, live children, layout, clocks or browser APIs. Send a useful fallback such as a summary for a chart or ordinary HTML for a table that must be readable without scripts. Keep actions that must work immediately in native links or form controls.</p>
+<p>{SSR.client.join(', ')}</p>
+<p>Problems with hydration warnings or <code>window is not defined</code>? See <a href="/docs/troubleshooting#ssr">troubleshooting</a>.</p></>
   )
 }

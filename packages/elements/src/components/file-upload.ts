@@ -2,7 +2,7 @@ import toneCss from '../styles/tone';
 import utilityCss from '../styles/utilities';
 import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
-import { defineElement, nextId } from '../base';
+import { defineElement } from '../base';
 import { byteSize } from '../byte-size';
 import { FieldValidity } from '../field-validity';
 import { PmFieldElement } from './field-element';
@@ -147,7 +147,7 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
     hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.files.length && !this.off && !this.readonly,
     missingMessage: () => translate(this, 'Please choose a file.'), anchor: () => this.renderRoot.querySelector<HTMLElement>('.pm-dropzone'),
   });
-  #id = nextId('file');
+  #id = 'file';
   /** A size as text, in the language around the element. */
   #size(n: number) { return byteSize(n, elementLocale(this)); }
   #urls = new Map<File, string>();
@@ -393,7 +393,6 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
   }
 
   override render() {
-    const hasCustom = this.childElementCount > 0 || !!this.textContent?.trim();
     // One error line: validation (custom error / required) first, else the last rejected-file message.
     const error = this.field.message || this._rejections.map(({ name, reason, limit }) => reason === 'type'
       ? translate(this, '{name}: file type not allowed', { name })
@@ -406,7 +405,7 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
         @click=${this.#browse} @paste=${this.#onPaste} @keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.#browse(); } }}
         @dragenter=${(e: DragEvent) => this.#onDrag(e, true)} @dragover=${(e: DragEvent) => this.#onDrag(e, true)} @dragleave=${(e: DragEvent) => this.#onDrag(e, false)} @drop=${this.#onDrop}>
         <span class="pm-dropzone-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg></span>
-        <span id=${`${this.#id}-z`}>${hasCustom ? html`<slot></slot>` : translate(this, this.multiple ? 'Choose files or drag them here' : 'Choose a file or drag it here')}</span>
+        <span id=${`${this.#id}-z`}><slot>${translate(this, this.multiple ? 'Choose files or drag them here' : 'Choose a file or drag it here')}</slot></span>
         ${this.accept || this.maxSize ? html`<span class="pm-text-xs" id=${`${this.#id}-a`}>${[this.accept?.replace(/,/g, ', '), this.maxSize ? translate(this, 'up to {size}', { size: this.#size(this.maxSize) }) : ''].filter(Boolean).join(' · ')}</span>` : nothing}
       </div>
       <input type="file" accept=${this.accept ?? nothing} capture=${this.capture ?? nothing} ?multiple=${this.multiple} ?disabled=${this.off} tabindex="-1" aria-hidden="true" @change=${this.#onPick} />

@@ -1,5 +1,5 @@
 import { defaultMessage, msg as translate } from '../messages';
-import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { css, html, isServer, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { defineElement } from '../base';
 import { deprecated } from '../deprecate';
@@ -252,8 +252,10 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
   }
 
   override render() {
+    const displayed = this._text ?? this.#display;
     return this.field(html`<div class="pm-input-group">
         <input data-control part="control" class="pm-input" id=${this.controlId} type="text" autocomplete="off"
+          value=${isServer ? displayed : nothing}
           placeholder=${ifDefined(this.placeholder)}
           data-size=${ifDefined(this.size)} ?required=${this.required} ?disabled=${this.off} ?readonly=${this.readonly} style=${this.range ? 'cursor: pointer' : ''}
           @beforeinput=${(e: InputEvent) => { if (this.range) e.preventDefault(); }}
@@ -270,7 +272,7 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
         @keydown=${(e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.hide(true); } }}
         @focusout=${(e: FocusEvent) => this.#panel.focusOut(this, e)}>
         ${this.open ? this.#popup() : nothing}
-      </div>`, this._text ?? this.#display);
+      </div>`, displayed);
   }
 }
 

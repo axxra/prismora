@@ -1,4 +1,4 @@
-import { html, nothing, type PropertyDeclarations } from 'lit';
+import { html, isServer, nothing, type PropertyDeclarations } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { defineElement } from '../base';
@@ -61,7 +61,7 @@ export class PmCheckbox extends PmFormControl<PmCheckboxEvents> {
           role=${isSwitch ? 'switch' : nothing}
           ?switch=${isSwitch}
           id=${this.controlId}
-          .checked=${live(this.checked)}
+          .checked=${isServer && !this.checked ? nothing : live(this.checked)}
           .indeterminate=${this.indeterminate}
           ?required=${this.required}
           ?disabled=${this.off}

@@ -1,7 +1,7 @@
 import { msg as translate } from '../messages';
 import toneCss from '../styles/tone';
 import { css, html, type PropertyDeclarations } from 'lit';
-import { PmElement, defineElement, nextId } from '../base';
+import { PmElement, defineElement } from '../base';
 import { elementLocale } from '../locale';
 import buttonCss from '../styles/button';
 import bulkBarCss from '../styles/bulk-bar';
@@ -45,7 +45,7 @@ export class PmBulkBar extends PmElement<PmBulkBarEvents> {
   /** Stay at the bottom of the scrolling list while rows scroll under it. */
   declare sticky: boolean;
   declare _said: string;
-  #id = nextId('bulk');
+  #id = 'bulk';
 
   constructor() { super(); this.count = 0; this.sticky = false; this._said = ''; }
 

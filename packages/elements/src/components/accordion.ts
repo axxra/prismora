@@ -65,7 +65,7 @@ export class PmAccordionItem extends PmElement<PmAccordionItemEvents> {
   declare transition?: TransitionName | undefined;
   #drawnOpen: boolean | undefined;
   protected override firstUpdated() { this.#drawnOpen = this.open; }
-  get #chosen(): TransitionName | undefined { return this.transition ?? this.closest('pm-accordion')?.transition; }
+  get #chosen(): TransitionName | undefined { return this.transition ?? this.closest?.('pm-accordion')?.transition; }
   #presence = new Presence(this, {
     surface: () => this.renderRoot?.querySelector('details'),
     name: () => this.#chosen ?? 'expand',

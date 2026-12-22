@@ -1,10 +1,9 @@
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { PmElement, defineElement } from '../base';
+import { showFilled, slotHidden } from '../slot';
 import surfaceCss from '../styles/surface';
 import cardCss from '../styles/card';
-
-const bodyContent = (node: Node) => node.nodeType === 1 ? !('slot' in node && node.slot) : node.nodeType === 3 && !!node.textContent?.trim();
 
 /**
  * Card container that renders the active surface style.
@@ -50,27 +49,29 @@ export class PmCard extends PmElement {
   #regions = (event: Event) => {
     const slot = event.currentTarget;
     if (!(slot instanceof HTMLSlotElement)) return;
-    const visible = slot.name ? !slot.hidden : !slot.parentElement?.hidden;
-    const populated = slot.name ? !!slot.assignedElements().length : slot.assignedNodes().some(bodyContent);
-    if (visible !== populated) this.requestUpdate();
+    if (slot.hidden === !!slot.assignedElements().length) this.requestUpdate();
   };
 
   override render() {
-    const has = (name: string) => !!this.querySelector(`:scope > [slot="${name}"]`);
+    // Streaming SSR sees the host before its children. Keep the same slot nodes when
+    // hydrating, including a native fallback for a title overridden by a header slot.
+    const shadow = this.hasAttribute('data-pm-ssr');
+    const has = (name: string) => shadow || !!this.querySelector(`:scope > [slot="${name}"]`);
+    const changed = shadow ? showFilled : this.#regions;
+    const title = this.heading || this.description;
+    const fallback = title ? html`
+      ${this.heading ? html`<div class="pm-card-title" part="title">${this.heading}</div>` : nothing}
+      ${this.description ? html`<p class="pm-card-description" part="description">${this.description}</p>` : nothing}
+    ` : nothing;
     // A region that is not used leaves only its slot, hidden: something put in it later draws the region.
     const unused = (name: string) => html`<slot name=${name} hidden @slotchange=${this.#regions}></slot>`;
     return html`<article part="base" class="pm-card" data-size=${ifDefined(this.size)} ?data-interactive=${this.interactive}>
-      ${has('media') ? html`<div class="pm-card-media" part="media"><slot name="media" @slotchange=${this.#regions}></slot></div>` : unused('media')}
+      ${has('media') ? html`<div class="pm-card-media" part="media" .hidden=${shadow && slotHidden(this, 'media')}><slot name="media" @slotchange=${changed}></slot></div>` : unused('media')}
       ${has('header')
-        ? html`<header part="header"><slot name="header" @slotchange=${this.#regions}></slot></header>`
-        : html`${this.heading || this.description
-          ? html`<header part="header">
-              ${this.heading ? html`<div class="pm-card-title" part="title">${this.heading}</div>` : nothing}
-              ${this.description ? html`<p class="pm-card-description" part="description">${this.description}</p>` : nothing}
-            </header>`
-          : nothing}${unused('header')}`}
-      <div class="pm-card-body" part="body" ?hidden=${![...this.childNodes].some(bodyContent)}><slot @slotchange=${this.#regions}></slot></div>
-      ${has('footer') ? html`<footer part="footer"><slot name="footer" @slotchange=${this.#regions}></slot></footer>` : unused('footer')}
+        ? html`<header part="header" .hidden=${shadow && slotHidden(this, 'header', !!title)}><slot name="header" @slotchange=${changed}>${shadow ? fallback : nothing}</slot></header>`
+        : html`${title ? html`<header part="header">${fallback}</header>` : nothing}${unused('header')}`}
+      <div class="pm-card-body" part="body" .hidden=${slotHidden(this)}><slot @slotchange=${showFilled}></slot></div>
+      ${has('footer') ? html`<footer part="footer" .hidden=${shadow && slotHidden(this, 'footer')}><slot name="footer" @slotchange=${changed}></slot></footer>` : unused('footer')}
     </article>`;
   }
 }

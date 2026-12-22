@@ -1,7 +1,7 @@
 import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { live } from 'lit/directives/live.js';
-import { defineElement, nextId } from '../base';
+import { defineElement } from '../base';
 import { FieldValidity } from '../field-validity';
 import { PmFieldElement } from './field-element';
 import fieldCss from '../styles/field';
@@ -63,7 +63,7 @@ export class PmRangeSlider extends PmFieldElement<PmRangeSliderEvents> {
     hint: () => this.hint, error: () => this.error, missing: () => false, missingMessage: '',
     anchor: () => this.renderRoot.querySelector<HTMLElement>('input'),
   });
-  #id = nextId('rs');
+  #id = 'rs';
   /** The value when first connected: `value` is reflected, so on a move the attribute is the current one. */
   #default?: string | undefined;
   constructor() { super(); this.value = ''; this.min = 0; this.max = 100; this.step = 1; this.minGap = 0; this.showValue = false; this.disabled = false; this.hideLabel = false; }

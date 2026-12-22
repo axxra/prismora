@@ -83,6 +83,10 @@ export class PmFab extends PmElement<PmFabEvents> {
   }
   #outside = (e: Event) => { if (this.open && !e.composedPath().includes(this)) this.#set(false); };
 
+  protected override firstUpdated() {
+    if (this.hasAttribute('data-pm-ssr')) this._dial = this.#actions().length > 0;
+  }
+
   protected override updated(changed: PropertyValues<this>) {
     if (changed.has('open') && changed.get('open') !== undefined) {
       if (this.open) requestAnimationFrame(() => this.#actions().at(-1)?.focus());

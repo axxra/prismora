@@ -81,7 +81,7 @@ export class PmZoom extends PmElement<PmZoomEvents> {
     this._x = 0; this._y = 0; this._gesture = false; this._dragging = false;
   }
 
-  get #view() { return this.renderRoot.querySelector<HTMLElement>('.pm-zoom'); }
+  get #view() { return this.renderRoot?.querySelector<HTMLElement>('.pm-zoom'); }
   get #content() { return this.renderRoot.querySelector<HTMLElement>('.pm-zoom-content'); }
 
   /** Zooms in one step, around the centre of the view. */

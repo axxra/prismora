@@ -1,6 +1,6 @@
 import { language } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
-import { PmElement, nextId, type Size } from '../base';
+import { PmElement, type Size } from '../base';
 import fieldCss from '../styles/field';
 import { drawFormDisabled } from '../form-disabled';
 
@@ -62,7 +62,9 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
   declare hideLabel: boolean;
 
   protected internals = this.attachInternals();
-  protected controlId = nextId('ctl');
+  // One control per shadow root. A process counter would disconnect the hydrated label
+  // from its field on the second server request, or whenever rendering order changed.
+  protected controlId = 'ctl';
   #touched = false;
   /** Connected before: a control that is moved (a panel rebuilt, a field put in another column) keeps what it holds. */
   #connected = false;

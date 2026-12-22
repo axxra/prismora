@@ -3,6 +3,16 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## 0.16.0 (2026-12-22)
+
+### Added
+- Select Lit server-rendered elements per route with `shadowRenderer` from `@prismora/elements/ssr`. The [SSR guide](https://www.prismora.design/docs/ssr#declarative-shadow-dom) lists all 85 shadow, 18 light DOM and 27 browser-rendered controls. Importing the entry alone registers no elements.
+- Cross-check the rendering groups against the published manifest. Browser tests now verify node identity across the supported shadow catalogue.
+
+### Fixed
+- Preserve initial form state and identifiers across server rendering and hydration. Keep hidden input adornments out of layout before upgrade.
+- Refresh the build, test, example and workflow dependencies together. Treat an interrupted type check as an error.
+
 ## 0.15.0 (2026-12-22)
 
 ### Added

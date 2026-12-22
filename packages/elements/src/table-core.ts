@@ -155,7 +155,7 @@ function fillTemplate(tpl: HTMLTemplateElement, data: Record<string, unknown>): 
   return frag;
 }
 const tplOf = (host: Element | undefined, kind: 'cell' | 'header', key: string) =>
-  host?.querySelector<HTMLTemplateElement>(`:scope > template[data-${kind}="${CSS.escape(key)}"]`) ?? null;
+  host?.querySelector?.<HTMLTemplateElement>(`:scope > template[data-${kind}="${CSS.escape(key)}"]`) ?? null;
 
 /** Cell content, first match wins: `render(row)` → `<template data-cell="key">` → formatted value. */
 export function cellContent<R extends Row>(col: TableColumn<R>, row: R, locale?: string, host?: Element): unknown {

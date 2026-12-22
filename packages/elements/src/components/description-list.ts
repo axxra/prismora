@@ -47,9 +47,20 @@ export class PmDescriptionItem extends PmElement {
 
   override connectedCallback() { super.connectedCallback(); if (!this.hasAttribute('role')) this.setAttribute('role', 'listitem'); }
 
+  protected override updated() {
+    // A streaming renderer has no parent tree. Read inherited options when attached.
+    const list = this.closest('pm-description-list');
+    const item = this.renderRoot.querySelector<HTMLElement>('.pm-dl-item');
+    if (!item) return;
+    if (list?.layout !== item.dataset['layout']) {
+      if (list?.layout) item.dataset['layout'] = list.layout;
+      else item.removeAttribute('data-layout');
+    }
+    item.toggleAttribute('data-divided', !!list?.divided && this.previousElementSibling !== null);
+  }
+
   override render() {
-    const list = this.closest('pm-description-list') as PmDescriptionList | null;
-    return html`<div class="pm-dl-item" part="base" data-layout=${list?.layout ?? nothing} ?data-divided=${!!list?.divided && this.previousElementSibling !== null}>
+    return html`<div class="pm-dl-item" part="base">
       <span class="pm-dl-label" part="label"><slot name="label">${this.label}</slot></span>
       <span class="pm-dl-value" part="value"><slot></slot></span>
     </div>`;

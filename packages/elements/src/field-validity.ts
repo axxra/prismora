@@ -5,7 +5,6 @@
  * message that appears only after the user has tried to submit (the form's `invalid` event) or interacted.
  */
 import { html, nothing, type ReactiveController, type ReactiveControllerHost } from 'lit';
-import { nextId } from './id';
 
 export interface FieldValidityOptions {
   hint: () => string | undefined;
@@ -20,7 +19,7 @@ export interface FieldValidityOptions {
 }
 
 export class FieldValidity implements ReactiveController {
-  readonly id = nextId('fld');
+  readonly id = 'fld';
   readonly hintId = `${this.id}-hint`;
   readonly errorId = `${this.id}-err`;
   #touched = false;

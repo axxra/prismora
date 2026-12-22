@@ -19,8 +19,14 @@ export class PmDivider extends PmElement {
   declare orientation: 'horizontal' | 'vertical';
   constructor() { super(); this.orientation = 'horizontal'; }
   override render() {
-    const empty = slotState(this, () => !this.textContent?.trim() && !this.children.length);
+    const empty = slotState(this, () => !this.textContent?.trim() && !this.children?.length);
     return html`<div class="pm-separator" part="base" role="separator" aria-orientation=${this.orientation} ?data-empty=${empty.value}><slot @slotchange=${empty.changed}></slot></div>`;
+  }
+
+  protected override firstUpdated() {
+    if (this.hasAttribute('data-pm-ssr') && (this.textContent?.trim() || this.children.length)) {
+      this.renderRoot.querySelector('[data-empty]')?.removeAttribute('data-empty');
+    }
   }
 }
 

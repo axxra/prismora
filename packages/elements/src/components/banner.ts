@@ -7,7 +7,7 @@ import { transitionSheet } from '../transition-sheet';
 import buttonCss from '../styles/button';
 import bannerCss from '../styles/banner';
 import { namedIcon } from '../named-icon';
-import { showFilled, slotState } from '../slot';
+import { showFilled, slotHidden } from '../slot';
 import { Presence, type TransitionEvents, type TransitionName } from '../transition';
 import { persisted } from '../utils/storage';
 
@@ -86,11 +86,10 @@ export class PmBanner extends PmElement<PmBannerEvents> {
   }
 
   override render() {
-    const icon = slotState(this, () => !!this.icon || !!this.querySelector(':scope > [slot="icon"]'));
     return html`<div part="base" class="pm-banner" data-variant=${ifDefined(this.variant)} data-transition=${ifDefined(this.transition)} role=${this.live ? 'status' : nothing}>
-      <span class="pm-banner-icon" aria-hidden="true" ?hidden=${!icon.value}><slot name="icon" @slotchange=${icon.changed}>${this.icon ? namedIcon(this.icon) : nothing}</slot></span>
+      <span class="pm-banner-icon" aria-hidden="true" .hidden=${slotHidden(this, 'icon', !!this.icon)}><slot name="icon" @slotchange=${showFilled}>${this.icon ? namedIcon(this.icon) : nothing}</slot></span>
       <div class="pm-banner-body" part="body"><slot></slot></div>
-      <div class="pm-banner-actions" hidden><slot name="actions" @slotchange=${showFilled}></slot></div>
+      <div class="pm-banner-actions" .hidden=${slotHidden(this, 'actions')}><slot name="actions" @slotchange=${showFilled}></slot></div>
       ${this.dismissible ? html`<button type="button" class="pm-button pm-banner-close" data-variant="ghost" data-tone="neutral" data-size="xs" data-icon aria-label=${translate(this, 'Dismiss')} @click=${this.#dismiss}>✕</button>` : nothing}
     </div>`;
   }

@@ -1,6 +1,6 @@
 {
   "name": "@prismora/elements",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "license": "MIT",
   "description": "Prismora: web components (Lit), the layered CSS, tokens, the theme engine, colour and motion, and the React, Vue, Svelte, Solid and Angular wrappers. Work in any framework or plain HTML.",
   "type": "module",
@@ -19,6 +19,7 @@
     "./custom-elements.json": "./custom-elements.json",
     "./catalog": "./src/catalog.ts",
     "./manifest": "./src/manifest.ts",
+    "./ssr": "./src/ssr.ts",
     "./components.json": "./components.json",
     "./patterns": "./src/patterns/index.ts",
     "./patterns/sources": "./src/patterns/sources.ts",
@@ -114,17 +115,17 @@
     "@angular/core": "^22",
     "@angular/forms": "^22",
     "@angular/platform-browser": "^22",
-    "@solidjs/web": "^2.0.5",
+    "@solidjs/web": "^2.0.6",
     "@sveltejs/package": "^3",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "rxjs": "^7.8.0",
-    "solid-js": "^1.9.0",
+    "solid-js": "^1.9.21",
     "svelte": "^5",
     "svelte-check": "^4",
     "typescript": "^6.0",
-    "vue": "^3.5.0"
+    "vue": "^3.5.48"
   }
 }

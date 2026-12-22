@@ -46,7 +46,7 @@ export class PmTimelineItem extends PmElement {
   declare datetime?: string | undefined;
   override connectedCallback() { super.connectedCallback(); this.setAttribute('role', 'listitem'); }
   override render() {
-    const icon = slotState(this, () => !!this.icon || !!this.querySelector(':scope > [slot="icon"]'));
+    const icon = slotState(this, () => !!this.icon || !!this.querySelector?.(':scope > [slot="icon"]'));
     return html`<div class="pm-timeline-item" part="base">
       <span class="pm-timeline-dot" part="dot" ?data-empty=${!icon.value}><slot name="icon" @slotchange=${icon.changed}>${namedIcon(this.icon)}</slot></span>
       <div class="pm-timeline-body">
@@ -57,6 +57,12 @@ export class PmTimelineItem extends PmElement {
         <div class="pm-timeline-content" part="content"><slot></slot></div>
       </div>
     </div>`;
+  }
+
+  protected override firstUpdated() {
+    if (this.hasAttribute('data-pm-ssr') && this.querySelector(':scope > [slot="icon"]')) {
+      this.renderRoot.querySelector('[data-empty]')?.removeAttribute('data-empty');
+    }
   }
 }
 

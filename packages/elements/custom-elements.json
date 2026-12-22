@@ -8591,7 +8591,11 @@
             {
               "kind": "field",
               "name": "#id",
-              "privacy": "private"
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "'bulk'"
             },
             {
               "kind": "method",
@@ -9022,15 +9026,7 @@
             {
               "kind": "method",
               "name": "#mark",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "e",
-                  "type": {
-                    "text": "Event"
-                  }
-                }
-              ]
+              "privacy": "private"
             },
             {
               "kind": "field",
@@ -15591,7 +15587,11 @@
             {
               "kind": "field",
               "name": "#listId",
-              "privacy": "private"
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "'mention'"
             },
             {
               "kind": "field",
@@ -16518,7 +16518,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -17643,7 +17647,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -18659,7 +18667,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -21421,7 +21433,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -23051,7 +23067,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -30860,7 +30880,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -32861,12 +32885,20 @@
             {
               "kind": "field",
               "name": "#titleId",
-              "privacy": "private"
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "'dlg-title'"
             },
             {
               "kind": "field",
               "name": "#descId",
-              "privacy": "private"
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "'dlg-desc'"
             },
             {
               "kind": "field",
@@ -34177,6 +34209,10 @@
               "kind": "field",
               "name": "#titleId",
               "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "'dlg-title'",
               "inheritedFrom": {
                 "name": "PmDialog",
                 "module": "src/components/dialog.ts"
@@ -34186,6 +34222,10 @@
               "kind": "field",
               "name": "#descId",
               "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "'dlg-desc'",
               "inheritedFrom": {
                 "name": "PmDialog",
                 "module": "src/components/dialog.ts"
@@ -37482,7 +37522,11 @@
             {
               "kind": "field",
               "name": "#id",
-              "privacy": "private"
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "'file'"
             },
             {
               "kind": "method",
@@ -39214,7 +39258,11 @@
             {
               "kind": "field",
               "name": "controlId",
-              "privacy": "protected"
+              "type": {
+                "text": "string"
+              },
+              "privacy": "protected",
+              "default": "'ctl'"
             },
             {
               "kind": "field",
@@ -43560,7 +43608,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -51023,7 +51075,11 @@
             {
               "kind": "field",
               "name": "#id",
-              "privacy": "private"
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "'notify'"
             },
             {
               "kind": "field",
@@ -51896,7 +51952,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -53603,7 +53663,7 @@
               "kind": "field",
               "name": "#picker",
               "privacy": "private",
-              "default": "new ListPicker(this, { options: () => this.#options().map(([c, name]) => ({ value: c, label: name, lead: flag(c), hint: `+${DIAL[c]}`, keywords: `${c} +${DIAL[c]} ${DIAL[c]}` })), value: () => this.#iso(), choose: (c) => this.#setCountry(c), label: () => this.countryLabel ?? translate(this, 'Country'), searchable: () => this.#list().length > 8, empty: () => translate(this, 'No country matches'), })"
+              "default": "new ListPicker(this, { options: () => this.#options().map(([c, name]) => ({ value: c, label: name, lead: flag(c), hint: `+${DIAL[c]}`, keywords: `${c} +${DIAL[c]} ${DIAL[c]}` })), value: () => this.#iso(), choose: (c) => this.#setCountry(c), label: () => this.countryLabel ?? translate(this, 'Country'), searchable: () => this.#list().length > 8, empty: () => translate(this, 'No country matches'), }, 'pick')"
             },
             {
               "kind": "method",
@@ -53922,7 +53982,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -55173,7 +55237,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -58000,7 +58068,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -59046,7 +59118,11 @@
             {
               "kind": "field",
               "name": "#id",
-              "privacy": "private"
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "'rs'"
             },
             {
               "kind": "field",
@@ -65134,7 +65210,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -68301,7 +68381,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -73101,7 +73185,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -76168,7 +76256,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"
@@ -78613,7 +78705,11 @@
             {
               "kind": "field",
               "name": "controlId",
+              "type": {
+                "text": "string"
+              },
               "privacy": "protected",
+              "default": "'ctl'",
               "inheritedFrom": {
                 "name": "PmFormControl",
                 "module": "src/components/form-control.ts"

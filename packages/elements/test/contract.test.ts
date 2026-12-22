@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import type { ApiManifest } from '../src/manifest';
 import { MOVED } from '../../cli/src/moved';
 import { MANIFEST } from '../src/manifest';
+import { SSR } from '../src/ssr';
 import { CONTEXT_ATTRS, sharedStyles } from '../src/base';
 import { buildThemeCss } from '../src/theme/index';
 
@@ -106,4 +107,8 @@ describe('public API contract', () => {
       expect(source, pkg).toContain(`VERSION = '${version}'`);
     }
   });
+});
+
+test('every published element has exactly one rendering group', () => {
+  expect([...SSR.shadow, ...SSR.light, ...SSR.client].sort()).toEqual(MANIFEST.components.map((c) => c.tag).sort());
 });

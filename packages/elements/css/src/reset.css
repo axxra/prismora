@@ -10,7 +10,7 @@
   :where([hidden]:not([hidden="until-found"])) { display: none !important; }
   /* Overlays keep their content as children. Until the element is defined (its script has not run yet, or the page
      was rendered on a server) that content would sit in the page and move it. */
-  :where(pm-dialog, pm-drawer, pm-menu, pm-popover, pm-tooltip, pm-command, pm-fab):not(:defined) { display: none; }
+  :where(pm-dialog, pm-drawer, pm-menu, pm-popover, pm-tooltip, pm-command, pm-fab):not(:defined, [data-pm-ssr]) { display: none; }
   /* A code block holds its code as text: until the element is defined it keeps the lines, in the well it will be
      drawn in, instead of running them together. */
   /* Code reads from the start of the line, in a centred section too (a hero, a pm-site-intro's neighbours). */
@@ -27,10 +27,10 @@
   :where(pm-code-block[compact][prompt]):not(:defined)::before { content: attr(prompt) " "; color: var(--pm-color-accent-text); }
   /* A copy button draws its button in its shadow root: until it is defined it holds the box of that button (an icon
      button of its size, sm by default), so the command or code beside it does not move when it starts. */
-  :where(pm-copy-button):not(:defined) { --_h: var(--pm-control-height-sm); display: inline-block; vertical-align: middle; inline-size: var(--_h); block-size: var(--_h); }
-  :where(pm-copy-button[size="xs"]):not(:defined) { --_h: var(--pm-control-height-xs); }
-  :where(pm-copy-button[size="md"]):not(:defined) { --_h: var(--pm-control-height-md); }
-  :where(pm-copy-button[show-label]):not(:defined) { inline-size: auto; min-inline-size: 5em; }
+  :where(pm-copy-button):not(:defined, [data-pm-ssr]) { --_h: var(--pm-control-height-sm); display: inline-block; vertical-align: middle; inline-size: var(--_h); block-size: var(--_h); }
+  :where(pm-copy-button[size="xs"]):not(:defined, [data-pm-ssr]) { --_h: var(--pm-control-height-xs); }
+  :where(pm-copy-button[size="md"]):not(:defined, [data-pm-ssr]) { --_h: var(--pm-control-height-md); }
+  :where(pm-copy-button[show-label]):not(:defined, [data-pm-ssr]) { inline-size: auto; min-inline-size: 5em; }
   /* A theme switch draws everything in its shadow root, so until it is defined it has no size, and a header around it
      moves when it gets one. It holds its box instead: the segmented default (three icon segments of the small size with
      space-3 each side, 2px gaps, 3px padding) or the toggle (one square icon button), at the height of its size (the
@@ -54,7 +54,7 @@
   }
   /* A segmented control keeps its segments as children: laid out as the defined control lays them out (the .pm-segmented
      well's padding and gaps, each segment's padding and height), so it is the same size before and after. */
-  :where(pm-segmented:not([full])):not(:defined) {
+  :where(pm-segmented:not([full])):not(:defined, [data-pm-ssr]) {
     --_h: var(--pm-control-height-md); --_inset: calc(var(--pm-space-1) * 0.75); display: inline-flex; gap: var(--pm-space-0-5); padding: var(--_inset); vertical-align: middle;
     /* The well it sits in, as the defined control draws it: otherwise the track appears when the element starts. */
     border-radius: var(--pm-radius-control);
@@ -64,9 +64,9 @@
        when it did. Its well is painted where the defined one is, above the shadow of what stands before it. */
     position: relative; box-sizing: border-box; max-inline-size: 100%; overflow: hidden;
   }
-  :where(pm-theme-switch[size="sm"], pm-segmented[size="sm"]):not(:defined) { --_h: var(--pm-control-height-sm); font-size: var(--pm-font-size-sm); }
-  :where(pm-theme-switch[size="lg"], pm-segmented[size="lg"], pm-copy-button[size="lg"]):not(:defined) { --_h: var(--pm-control-height-lg); }
-  :where(pm-segmented:not([full])):not(:defined) > :where(pm-segment) {
+  :where(pm-theme-switch[size="sm"], pm-segmented[size="sm"]):not(:defined, [data-pm-ssr]) { --_h: var(--pm-control-height-sm); font-size: var(--pm-font-size-sm); }
+  :where(pm-theme-switch[size="lg"], pm-segmented[size="lg"], pm-copy-button[size="lg"]):not(:defined, [data-pm-ssr]) { --_h: var(--pm-control-height-lg); }
+  :where(pm-segmented:not([full])):not(:defined, [data-pm-ssr]) > :where(pm-segment) {
     display: inline-flex; align-items: center; justify-content: center; gap: 0.4em;
     /* Inset in the well, as .pm-segment: the well is a control's height (a finger's on a touch screen, where control
        heights grow), each segment at least a finger wide (--pm-touch-min is set for a coarse pointer only). */
@@ -98,7 +98,7 @@
   /* A form field draws its label and control in its shadow root, so until it is defined it has no height, and what is
      below it moves when it gets one. It holds the field's box instead: the label (its text, from the label attribute,
      at the label's size) above the control's height. A hint, an error message or an inline panel are not held. */
-  :where(pm-input, pm-select, pm-combobox, pm-color-picker:not([inline]), pm-date-picker, pm-time-picker, pm-number-input, pm-phone-input):not(:defined) {
+  :where(pm-input, pm-select, pm-combobox, pm-color-picker:not([inline]), pm-date-picker, pm-time-picker, pm-number-input, pm-phone-input):not(:defined, [data-pm-ssr]) {
     --_h: var(--pm-control-height-md);
     display: grid; gap: var(--pm-space-1-5); align-content: start;
     &::after { content: ""; block-size: var(--_h); }

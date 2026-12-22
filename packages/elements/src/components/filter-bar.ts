@@ -2,7 +2,7 @@ import { msg as translate } from '../messages';
 import toneCss from '../styles/tone';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
-import { showFilled } from '../slot';
+import { showFilled, slotHidden } from '../slot';
 import buttonCss from '../styles/button';
 import filterBarCss from '../styles/filter-bar';
 import inputCss from '../styles/input';
@@ -95,7 +95,7 @@ export class PmFilterBar extends PmElement<PmFilterBarEvents> {
       <slot></slot>
       ${filtered ? html`<button type="button" class="pm-button pm-filter-clear" part="clear" data-variant="ghost" data-tone="neutral"
         ?disabled=${this.disabled} @click=${() => this.clear()}>${this.clearLabel || translate(this, 'Clear all')}</button>` : nothing}
-      <div class="pm-filter-end" hidden><slot name="end" @slotchange=${showFilled}></slot></div>
+      <div class="pm-filter-end" .hidden=${slotHidden(this, 'end')}><slot name="end" @slotchange=${showFilled}></slot></div>
     </div>`;
   }
 }
