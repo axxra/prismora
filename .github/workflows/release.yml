@@ -9,12 +9,15 @@ name: Release
 on:
   push:
     tags: ['v*.*.*']
+  # Repair a missing create-prismora for the current release without touching its tag or site.
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   assemble:
+    if: github.event_name == 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -25,8 +28,14 @@ jobs:
       # A release is a commit of main (a patch of an earlier line is tagged on that line's branch, v0.3, …).
       - name: The tag is on main, or on the branch of its release line
         run: |
-          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
-          line=$(echo "$GITHUB_REF_NAME" | sed -E 's/^v([0-9]+\.[0-9]+)\..*/v\1/')
+          tag="$GITHUB_REF_NAME"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            tag=$(git tag -l 'v*.*.*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+            git merge-base --is-ancestor "refs/tags/$tag" HEAD
+          fi
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
+          line=$(echo "$tag" | sed -E 's/^v([0-9]+\.[0-9]+)\..*/v\1/')
           for branch in main "$line"; do
             git fetch -q origin "$branch" 2>/dev/null && git merge-base --is-ancestor HEAD FETCH_HEAD && exit 0
           done
@@ -40,7 +49,7 @@ jobs:
           registry-url: https://registry.npmjs.org
       - run: bun install --frozen-lockfile
       - name: Every package has the version of the tag, and the changelog has its section
-        run: bun tools/release-check.ts "$GITHUB_REF_NAME"
+        run: bun tools/release-check.ts "$RELEASE_TAG"
       - run: bun run build
       - run: bun run build:figma
       - run: bun run typecheck
@@ -54,7 +63,7 @@ jobs:
         run: |
           mkdir -p release
           cp .publish/tarballs/*.tgz .publish/order.json dist/figma/*.tokens.json release/
-          bun tools/release-check.ts "$GITHUB_REF_NAME" --notes > release/release-notes.md
+          bun tools/release-check.ts "$RELEASE_TAG" --notes > release/release-notes.md
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release
@@ -88,19 +97,28 @@ jobs:
         working-directory: release
         run: |
           newest=$(git tag -l 'v*.*.*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
-          version=${GITHUB_REF_NAME#v}
+          release="$GITHUB_REF_NAME"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            release="$newest"
+            npm view "@prismora/cli@${release#v}" version | grep -Fx "${release#v}"
+            jq -er '.[] | select(.name == "create-prismora") | .name' order.json > names
+          else
+            jq -er '.[].name' order.json > names
+          fi
+          version=${release#v}
           tag=latest
-          if [ "$GITHUB_REF_NAME" != "$newest" ]; then tag="line-${version%.*}"; fi
-          jq -er '.[].name' order.json > names
+          if [ "$release" != "$newest" ]; then tag="line-${version%.*}"; fi
           while read -r name; do
-            [[ "$name" =~ ^@prismora/[a-z-]+$ ]] || exit 1
-            archive="prismora-${name#*/}-$version.tgz"
+            [[ "$name" =~ ^@prismora/[a-z-]+$ || "$name" == create-prismora ]] || exit 1
+            archive=${name#@}
+            archive="${archive/\//-}-$version.tgz"
             tar -xOf "$archive" package/package.json | jq -e --arg name "$name" --arg version "$version" '.name == $name and .version == $version'
             if npm view "$name@$version" version >/dev/null 2>&1; then echo "$name@$version already published"; continue; fi
             npm publish "./$archive" --ignore-scripts --provenance --access public --tag "$tag"
           done < names
 
   announce:
+    if: github.event_name == 'push'
     needs: publish
     runs-on: ubuntu-latest
     timeout-minutes: 10

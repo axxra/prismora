@@ -207,6 +207,16 @@
         "jsonc-parser": "3.3.1",
       },
     },
+    "packages/create-prismora": {
+      "name": "create-prismora",
+      "version": "0.16.0",
+      "bin": {
+        "create-prismora": "./bin.js",
+      },
+      "dependencies": {
+        "@prismora/cli": "workspace:*",
+      },
+    },
     "packages/elements": {
       "name": "@prismora/elements",
       "version": "0.16.0",
@@ -1510,6 +1520,8 @@
     "crc-32": ["crc-32@1.2.2", "", { "bin": { "crc32": "bin/crc32.njs" } }, "sha512-ROmzCKrTnOwybPcJApAA6WBWij23HVfGVNKqqrZpuyZOHqK2CwHSvpGuyt/UNNvaIjEd8X5IFGp4Mh+Ie1IHJQ=="],
 
     "crc32-stream": ["crc32-stream@7.0.1", "", { "dependencies": { "crc-32": "^1.2.0", "readable-stream": "^4.0.0" } }, "sha512-IBWsY8xznyQrcHn8h4bC8/4ErNke5elzgG8GcqF4RFPw6aHkWWRc7Tgw6upjaTX/CT/yQgqYENkxYsTYN+hW2g=="],
+
+    "create-prismora": ["create-prismora@workspace:packages/create-prismora"],
 
     "croner": ["croner@11.0.1", "", {}, "sha512-/fmHcoczPy5cMcmJ6ex7J7LAwb545V1dNmRrdDGP3hwStg/06IYP56YgBySCSdWGDz2PJYQyDukaR8b8R5o2HA=="],
 

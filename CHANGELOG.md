@@ -6,6 +6,7 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 ## Unreleased
 
 ### Fixed
+- Restore `create-prismora` to the release workflow so npm and Bun use the matching CLI for project setup.
 - Keep the homepage cards and their badges readable at every scroll position in both colour modes.
 
 ## 0.16.0 (2026-12-22)

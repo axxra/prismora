@@ -19,6 +19,18 @@ The build and tests run with read access. The npm job publishes the checked arch
 using trusted publishing (OIDC) and adds provenance. A separate job creates the GitHub Release and moves the site. It waits for approval if the `npm`
 environment requires a reviewer, and skips packages whose version is already on npm, so a failed run can be re-run.
 
+## The create launcher
+
+`create-prismora` is a small launcher for `@prismora/cli init`. Its published dependency points
+at the exact CLI version, and the packing check compares the two dry runs on Node and Bun.
+Give the unscoped package the same npm trusted publisher as the scoped packages, including
+the `npm` environment. A normal release publishes them together.
+
+If the launcher is missing for the latest published CLI, run the Release workflow manually
+on `main`. This path accepts the newest stable tag on main, checks its version against the
+workspace and npm, and publishes only a missing `create-prismora`. It leaves the existing
+release, scoped packages, Figma files and site untouched.
+
 ## The packages that moved into @prismora/elements (0.7.0)
 
 Since 0.7 the CSS, tokens, theme, colour, motion and the framework wrappers are subpaths of `@prismora/elements`
