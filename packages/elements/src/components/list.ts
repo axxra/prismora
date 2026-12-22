@@ -100,37 +100,62 @@ export class PmListItem extends PmElement<PmListItemEvents> {
     this.setAttribute('role', 'listitem');
     this.addEventListener('focusin', this.#onFocus);
   }
-  override disconnectedCallback() { super.disconnectedCallback(); document.removeEventListener('pointerdown', this.#outside, true); }
+  override disconnectedCallback() {
+    this.#start = undefined;
+    this._drag = undefined;
+    this.#stopWatching();
+    super.disconnectedCallback();
+  }
+
+  #resize?: ResizeObserver | undefined;
+  #stopWatching() {
+    this.#resize?.disconnect();
+    this.#resize = undefined;
+    this.ownerDocument.removeEventListener('pointerdown', this.#outside, true);
+  }
+
+  // The strip exists only after the first render. Resize the reveal without replacing the row or firing pm-swipe.
+  #position = () => {
+    const strip = this.renderRoot.querySelector<HTMLElement>('.pm-list-swipe');
+    if (!strip) return;
+    const offset = this._drag ?? (this.open === 'start' ? this.#width('start') : this.open === 'end' ? -this.#width('end') : 0);
+    const x = `${offset}px`;
+    if (strip.style.getPropertyValue('--_x') !== x) strip.style.setProperty('--_x', x);
+  };
 
   /** Hide the swipe actions. */
   close() { this.open = null; }
   get #hasSwipe() { return !!this.querySelector(':scope > [slot="swipe-start"], :scope > [slot="swipe-end"]'); }
   /** +1 in left-to-right text, -1 in right-to-left (swipe offsets are logical). */
   get #dir() { return getComputedStyle(this).direction === 'rtl' ? -1 : 1; }
-  #width(side: 'start' | 'end') { return this.renderRoot.querySelector<HTMLElement>(`.pm-list-actions[data-side="${side}"]`)?.offsetWidth ?? 0; }
+  #width(side: 'start' | 'end') {
+    if (!this.querySelector(`:scope > [slot="swipe-${side}"]`)) return 0;
+    return this.renderRoot.querySelector<HTMLElement>(`.pm-list-actions[data-side="${side}"]`)?.offsetWidth ?? 0;
+  }
   #onFocus = (e: FocusEvent) => {
     const slot = (e.target as Element).closest?.('[slot^="swipe-"]')?.getAttribute('slot');
     if (slot === 'swipe-start' || slot === 'swipe-end') this.open = slot === 'swipe-start' ? 'start' : 'end';
   };
   #outside = (e: Event) => { if (!e.composedPath().includes(this)) this.close(); };
-  #start?: { x: number; y: number; base: number; id: number; swiping: boolean } | undefined;
+  #start?: { x: number; y: number; base: number; id: number; dir: number; max: number; min: number; swiping: boolean } | undefined;
   #onDown = (e: PointerEvent) => {
     this.#swiped = false;
     if (e.pointerType === 'mouse' || this.disabled || !e.isPrimary) return;
-    const base = this.open === 'start' ? this.#width('start') : this.open === 'end' ? -this.#width('end') : 0;
-    this.#start = { x: e.clientX, y: e.clientY, base, id: e.pointerId, swiping: false };
+    const max = this.#width('start'), min = -this.#width('end');
+    const base = this.open === 'start' ? max : this.open === 'end' ? min : 0;
+    this.#start = { x: e.clientX, y: e.clientY, base, id: e.pointerId, dir: this.#dir, max, min, swiping: false };
   };
   #onMove = (e: PointerEvent) => {
     const s = this.#start;
     if (!s || e.pointerId !== s.id) return;
-    const dx = (e.clientX - s.x) * this.#dir, dy = e.clientY - s.y;
+    const dx = (e.clientX - s.x) * s.dir, dy = e.clientY - s.y;
     if (!s.swiping) {
       if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { this.#start = undefined; return; } // scrolling the page
       if (Math.abs(dx) < 8) return;
       s.swiping = true;
       try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* pointer already released */ }
     }
-    const max = this.#width('start'), min = -this.#width('end');
+    const { max, min } = s;
     let x = s.base + dx;
     // Rubber band past the actions.
     if (x > max) x = max + (x - max) / 4; else if (x < min) x = min + (x - min) / 4;
@@ -138,12 +163,13 @@ export class PmListItem extends PmElement<PmListItemEvents> {
   };
   #onUp = (e: PointerEvent) => {
     const s = this.#start;
+    if (!s || e.pointerId !== s.id) return;
     this.#start = undefined;
-    if (!s?.swiping || this._drag === undefined) return;
+    if (!s.swiping || this._drag === undefined) return;
     const x = this._drag;
     this._drag = undefined;
-    const next = x > this.#width('start') / 2 && this.#width('start') ? 'start' : -x > this.#width('end') / 2 && this.#width('end') ? 'end' : null;
-    this.open = next;
+    if (e.type === 'pointercancel') return;
+    this.open = s.max && x > s.max / 2 ? 'start' : s.min && x < s.min / 2 ? 'end' : null;
     // A swipe is not a tap: keep the row's link or button from activating (cleared by the next press).
     this.#swiped = e.type === 'pointerup';
   };
@@ -159,12 +185,20 @@ export class PmListItem extends PmElement<PmListItemEvents> {
   };
   protected override updated(changed: PropertyValues<this>) {
     super.updated(changed);
+    if (!this.isConnected) return;
+    if (this.open || changed.has('open') || changed.has('_drag')) this.#position();
+    if (this.open && this.#hasSwipe) {
+      if (!this.#resize) {
+        this.#resize = new ResizeObserver(this.#position);
+        for (const actions of this.renderRoot.querySelectorAll('.pm-list-actions')) this.#resize.observe(actions);
+        this.ownerDocument.addEventListener('pointerdown', this.#outside, true);
+      }
+    } else if (this.#resize) this.#stopWatching();
     if (!changed.has('open')) return;
     if (this.open) {
       // One open row per list.
       for (const other of this.parentElement?.querySelectorAll<PmListItem>(':scope > pm-list-item[open]') ?? []) if (other !== this) other.close();
-      document.addEventListener('pointerdown', this.#outside, true);
-    } else document.removeEventListener('pointerdown', this.#outside, true);
+    }
     if (changed.get('open') !== undefined || this.open) this.emit('pm-swipe', { side: this.open ?? null });
   }
   #activate() { if (!this.disabled) this.emit('pm-select', { value: this.value ?? this.heading }); }
@@ -187,9 +221,8 @@ export class PmListItem extends PmElement<PmListItemEvents> {
       ?data-interactive=${!!this.href || this.interactive}>${main}${end}</div>`;
     const swipe = slotState(this, () => this.#hasSwipe);
     if (!swipe.value) return html`${row}<slot name="swipe-start" hidden @slotchange=${swipe.changed}></slot><slot name="swipe-end" hidden @slotchange=${swipe.changed}></slot>`;
-    const offset = this._drag ?? (this.open === 'start' ? this.#width('start') : this.open === 'end' ? -this.#width('end') : 0);
     return html`<div class="pm-list-swipe" part="swipe" ?data-dragging=${this._drag !== undefined}
-        style="--_x: ${offset}px" @pointerdown=${this.#onDown} @pointermove=${this.#onMove} @pointerup=${this.#onUp} @pointercancel=${this.#onUp} @click=${this.#onClick}>
+        style="--_x: 0px" @pointerdown=${this.#onDown} @pointermove=${this.#onMove} @pointerup=${this.#onUp} @pointercancel=${this.#onUp} @click=${this.#onClick}>
       <div class="pm-list-actions" part="actions-start" data-side="start"><slot name="swipe-start" @slotchange=${swipe.changed}></slot></div>
       <div class="pm-list-actions" part="actions-end" data-side="end"><slot name="swipe-end" @slotchange=${swipe.changed}></slot></div>
       ${row}

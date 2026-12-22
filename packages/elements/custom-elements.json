@@ -46409,6 +46409,24 @@
               "reflects": true
             },
             {
+              "kind": "field",
+              "name": "#resize",
+              "privacy": "private",
+              "type": {
+                "text": "ResizeObserver | undefined | undefined"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#stopWatching",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#position",
+              "privacy": "private"
+            },
+            {
               "kind": "method",
               "name": "close",
               "description": "Hide the swipe actions."
@@ -46454,7 +46472,7 @@
               "name": "#start",
               "privacy": "private",
               "type": {
-                "text": "{ x: number; y: number; base: number; id: number; swiping: boolean } | undefined | undefined"
+                "text": "{ x: number; y: number; base: number; id: number; dir: number; max: number; min: number; swiping: boolean } | undefined | undefined"
               }
             },
             {
