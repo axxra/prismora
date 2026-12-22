@@ -23,6 +23,7 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - Keep international phone digits, input composition, read-only PINs, selected options, step values and submitted forms consistent through edits, data replacement and disabled states.
 - Preserve local calendar days, localized date and time input, table edits, selection and server paging. Fit out-of-hours appointments into the scheduler.
 - Keep editor selection and rich text during paste or controlled updates. Retain relative links, filter unsafe link and swatch values, and validate shared theme data before it becomes CSS.
+- Preserve relative indentation and tabs in code snippets. Copy excludes action buttons.
 - Keep controls keyboard reachable after a list update. Nested overlays, action toasts, touch panning and app-managed refresh now respect the current interaction. Account for bottom bars and right-to-left controls.
 - Bound malformed chart and AI inputs, preserve mixed-sign stacks and zero totals, and keep password fields out of the AI catalogue.
 - Audit rounded text and UI colours, including solid labels in high contrast. Restore authored mode and theme preferences. Keep named palettes independent and follow the nearest surface.

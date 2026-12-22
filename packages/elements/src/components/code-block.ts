@@ -30,6 +30,8 @@ const VARIANT_EVENT = 'pm-code-variant';
  *
  * Put the code in the `code` property, or as text inside the element (escape `<` as `&lt;` in HTML). The language
  * is detected when not given. Long snippets can start collapsed with `max-lines`.
+ * Only indentation shared by every nonblank line is removed. Start the first line right after the opening tag
+ * to preserve all indentation in the following lines, including tabs. Copy skips the buttons in `slot="actions"`.
  *
  * Code highlighted before it reaches the page (at build time or on the server, by Shiki or any highlighter) goes in
  * as its `<pre>`: `<pm-code-block label="app.ts"><pre>…highlighted markup…</pre></pm-code-block>`. That `<pre>` is

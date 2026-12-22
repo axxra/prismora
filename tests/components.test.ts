@@ -3207,6 +3207,29 @@ describe('components', () => {
     expect(await got('pm-copy')).toBeTruthy();
   });
 
+  test('code block: preserves indented bodies, including Makefile tabs, and excludes actions from Copy', async () => {
+    const snippets = ['def f():\n    return 1', 'services:\n  web:\n    image: app', 'all:\n\tbuild\n\ttest'];
+    const values = await page.evaluate((texts) => {
+      const box = document.createElement('section');
+      box.id = 'indented-code';
+      for (const text of texts) {
+        const block = document.createElement('pm-code-block');
+        block.append(text, Object.assign(document.createElement('button'), { slot: 'actions', textContent: 'Run' }));
+        box.append(block);
+      }
+      document.body.append(box);
+      return [...box.querySelectorAll('pm-code-block')].map(block => block.value);
+    }, snippets);
+    const box = page.locator('#indented-code');
+    try {
+      expect(values).toEqual(snippets);
+      await box.locator('pm-code-block').last().locator('[part="copy"]').click();
+      await eventually(async () => expect(await clipboardText(page)).toBe(snippets[2]!));
+    } finally {
+      await box.evaluate(el => el.remove());
+    }
+  });
+
   test('code block: a command (prompt, compact) draws its prompt, which is not copied, and puts Copy at the end of the line with no bar', async () => {
     await page.evaluate(() => {
       const box = document.createElement('div');
@@ -4103,7 +4126,15 @@ describe('components', () => {
   });
 
   test('marquee: fills the box with hidden copies, moves, pauses, and stays still without motion', async () => {
-    await page.locator('#mq').scrollIntoViewIfNeeded();
+    // Scrolling can leave the pointer over the moving row. Check that pause explicitly, then move away.
+    const marquee = page.locator('#mq');
+    const state = () => marquee.locator('.pm-marquee-inner').evaluate(el => getComputedStyle(el).animationPlayState);
+    await marquee.hover();
+    await marquee.locator('[data-run]:not([data-paused])').waitFor({ state: 'attached' });
+    expect(await until(state, s => s === 'paused')).toBe('paused');
+    expect(await prop('mq', 'paused')).toBe(false);
+    await page.mouse.move(2, 2);
+    expect(await until(state, s => s === 'running')).toBe('running');
     const m = await page.evaluate(() => {
       const el = document.getElementById('mq')!;
       const inner = el.shadowRoot!.querySelector('.pm-marquee-inner') as HTMLElement;
