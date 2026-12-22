@@ -32,7 +32,7 @@ const WAITS: Record<string, number> = {
   'a11y.test.ts': 2,
   'ai.test.ts': 5,
   'basics.test.ts': 3,
-  'props-behaviour.test.ts': 34,
+  'props-behaviour.test.ts': 33,
   'props.test.ts': 3,
   'react-wrapper.test.ts': 1,
   'rtl.test.ts': 1,
