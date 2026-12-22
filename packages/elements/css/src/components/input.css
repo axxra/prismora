@@ -68,19 +68,16 @@
     }
   }
   :where(.pm-input-action) {
-    transition: var(--pm-transition-state), var(--pm-transition-press);
-    &:where(:active:not(:disabled, [aria-disabled="true"])) { scale: var(--pm-press-scale); }
     display: inline-grid;
     place-items: center;
     inline-size: max(1.75rem, var(--pm-touch-min-sm, 0px));
     block-size: calc((var(--pm-control-height-xs) + var(--pm-control-height-sm)) / 2);
     padding: 0;
     border: 0;
-    border-radius: var(--pm-radius-control);
     background: transparent;
     color: var(--pm-color-fg-muted);
     font: inherit;
-    cursor: pointer;
+    &:where(:active:not(:disabled, [aria-disabled="true"])) { scale: var(--pm-press-scale); }
     @media (hover: hover) { &:hover { background: var(--pm-sf-hover); color: var(--pm-color-fg); } }
   }
   :where(.pm-input-counter) {
