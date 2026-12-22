@@ -27,7 +27,7 @@ export const COMPONENT_WRAPPERS = ['react', 'vue', 'svelte'] as const satisfies 
 export const RULES = `## Rules for agents
 - Use Prismora components (<pm-*> or @prismora/elements/<framework> wrappers) and tokens (--pm-*). Never hard-code colours, radii, shadows or durations.
 - Attribute support and values vary by element. Read its entry or call get_component first. Common values include variant (${VARIANTS.join('|')}), ${context('tone')}, size (${SIZES.join('|')}),
-  ${context('surface')}, ${context('radius')}, ${context('density')}, ${context('motion')}.
+  ${context('surface')}, ${context('radius')}, ${context('density')}, ${context('motion')}, ${context('elevation')}.
 - Mobile: one markup for desktop, tablet and phone. Responsive by default; add mobile to <html> (or an area/component) for native app patterns on touch devices: tab bar and bottom sheets on phones, labelled rail on tablets, back button and collapsing title in <pm-app-bar>. Desktops are the same in both modes. mobile="false" opts out; autoNative() turns it on only when installed.
 - ${Object.keys(MANIFEST.contextAttributes).join('/')} are contextual: set data-tone, data-surface… on a container and descendants inherit them.
 - Style controls: shadows, borders and each surface's make-up are custom properties, not fixed values. Set them in the theme config
@@ -42,6 +42,9 @@ export const RULES = `## Rules for agents
 - For your own complete theme, load @prismora/elements/css/foundation-core.css once, then the CSS from prismora theme build, including surfaces. Use @prismora/elements/css/core.css instead for all component classes. Keep foundation.css for partial overrides. Register the needed elements separately.
   Wrappers (@prismora/elements/${COMPONENT_WRAPPERS.join('|')}) register their element automatically. '@prismora/elements/define' registers everything (prototypes only).
 - Run \`npx @prismora/cli doctor --imports --offline --json\` to trace registrations by page, including package imports, local TS paths and imported project folders. Check reasons and blockedBy in imports.findings. The audit skips symbolic links. Verify conditional registrations before changing imports.
+- For Lit SSR, opt into shadow hydration only for pm-alert, pm-button and pm-progress. Load hydration support before registering elements. See ${SITE}/docs/ssr#declarative-shadow-dom.
+- For migration tooling, MANIFEST.moved from @prismora/elements/manifest maps old package names and subpaths to current imports.
+- For Figma, import both release token files into one variables collection or build from your theme. See ${SITE}/docs/tokens#figma.
 - Keep essential actions native until upgrade. For a chart, render the summary from its data as text inside the tag. See ${SITE}/docs/ssr#fallback.
 - Icons: import { check, trash } from '@prismora/icons' and icon(check), or registerIcons([check]) from '@prismora/elements/icon' then <pm-icon name="check">.
 - Pick the specific component instead of building one: combobox (searchable select, multi tags), date-picker/calendar, number-input, pin-input (OTP),
@@ -84,7 +87,7 @@ ${PATTERNS.map((p) => `- [${p.title}](${SITE}/examples/${p.id}) (\`${p.id}\`, ${
 - [Full API for every component](${SITE}/llms-full.txt)
 - [Reference app per framework](${REPO_URL}/tree/main/examples)
 - MCP server: \`npx -y @prismora/mcp\` (tools: list_components, get_component, search_tokens, generate_theme, import_theme_url, validate_markup, scaffold_page, scaffold_app_shell, ai_ui_kit, validate_ai_ui)
-- AI answers as components: \`<pm-ai-response>\` draws a model's Markdown and typed components (cards, tables, charts, forms); \`uiPrompt()\` from \`@prismora/elements/ai\` is the system prompt for the model. Guide: ${SITE}/docs/ai-responses
+- AI answers as components: \`<pm-ai-response>\` draws a model's Markdown and typed components (cards, tables, charts, forms); \`uiPrompt()\` from \`@prismora/elements/ai\` is the system prompt for the model. Set compact: true to shorten it and pass the same types and actions to validation. Guide: ${SITE}/docs/ai-responses
 `;
 }
 

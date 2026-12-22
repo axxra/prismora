@@ -30,7 +30,7 @@
         },
         {
           "kind": "class",
-          "description": "Base class for every Prismora element.\n- `tone`, `surface`, `radius`, `density`, `motion`, `elevation` are mirrored to `data-*` on the host,\n  so the page's theme CSS supplies the right inherited tokens to the shadow tree and to descendants.\n- Unset props fall back to theme-level defaults: `--pm-default-<component>-<prop>` custom properties.",
+          "description": "Base class for Prismora’s shadow elements.\n- `tone`, `surface`, `radius`, `density`, `motion`, `elevation` are mirrored to `data-*` on the host,\n  so the page's theme CSS supplies the right inherited tokens to the shadow tree and to descendants.\n- Unset props fall back to theme-level defaults: `--pm-default-<component>-<prop>` custom properties.",
           "name": "PmElement",
           "members": [
             {
@@ -28485,6 +28485,19 @@
                   "name": "row",
                   "type": {
                     "text": "R"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#findRow",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "key",
+                  "type": {
+                    "text": "string"
                   }
                 }
               ]

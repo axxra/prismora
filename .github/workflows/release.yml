@@ -44,6 +44,7 @@ jobs:
       - name: Every package has the version of the tag, and the changelog has its section
         run: bun tools/release-check.ts "$GITHUB_REF_NAME"
       - run: bun run build
+      - run: bun run build:figma
       - run: bun run typecheck
       - name: Type-check the site (also writes the site's generated modules, which its tests import)
         run: bun run typecheck:site
@@ -65,6 +66,11 @@ jobs:
         run: |
           bun tools/release-check.ts "$GITHUB_REF_NAME" --notes > release-notes.md
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file release-notes.md
+          for file in dist/figma/*.tokens.json; do
+            if ! gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name' | grep -Fxq "${file##*/}"; then
+              gh release upload "$GITHUB_REF_NAME" "$file"
+            fi
+          done
       # Last, once the packages are on npm: www.prismora.design is built from `site`. Only the newest release moves it (a
       # patch of an earlier line does not), and only forward: a push that is not a fast-forward fails.
       - name: The site follows the release

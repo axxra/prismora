@@ -3,7 +3,7 @@
 From the Prismora repository with dependencies installed, run the following offline.
 
 ```sh
-bun tools/figma/build.ts
+bun run build:figma
 ```
 
 The default theme produces `dist/figma/default-light.tokens.json` and

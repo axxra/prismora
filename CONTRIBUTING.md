@@ -73,10 +73,10 @@ hooks: run the command yourself before `git push`. `bun run check` still runs ev
 browser suites, and needs a few gigabytes of memory; one or two suites are enough locally, and CI runs all of them
 on every pull request.
 
-When **Browser (site)** builds the site, its **Mobile Lighthouse** step reuses the same production build
-and preview server. A cached test run skips this step. The workflow artifacts hold three reports per page
-for the homepage, docs and theme generator. Review the median scores and the individual reports together. The [score targets](apps/site/lighthouserc.json) are advisory because
-machine load varies. The separate bundle and stylesheet budgets still fail on a regression.
+**Browser (site)** runs Mobile Lighthouse on the production build for that commit. A cached browser
+pass still builds the site for Lighthouse. The [assertions](apps/site/lighthouserc.json) gate the
+median of three runs on each of the homepage, docs and theme generator. Download the workflow
+artifact to inspect individual reports. Bundle and stylesheet budgets are checked separately.
 
 A pull request is ready when:
 

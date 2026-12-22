@@ -3,6 +3,22 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## 0.15.0 (2026-12-22)
+
+### Added
+- [Opt-in Lit SSR](https://www.prismora.design/docs/ssr#declarative-shadow-dom) for buttons, alerts and progress indicators, with a browser fixture that checks hydration, dimensions and event delivery.
+- [Figma variable files](https://www.prismora.design/docs/tokens#figma) for light and dark modes and a repository command to export custom themes.
+- [Compact AI prompts](https://www.prismora.design/docs/ai-responses), restricted component and action lists, and an offline evaluation tool. The MCP tools accept the same restrictions.
+- The [element manifest](https://www.prismora.design/docs/upgrading) lists replacement imports for former packages and includes elevation in the design context.
+
+### Changed
+- Native controls such as menus, popovers and app shells no longer import the shadow template renderer. Large data tables skip duplicate first-page processing and calculate column aggregates in a single pass.
+
+### Fixed
+- Initial slot assignment and repeated locale writes no longer redraw unchanged controls. Cards, navigation and list rows still react to content changes. Server-rendered buttons avoid duplicate padding and progress labels are stable across requests.
+- Generated templates preserve Solid bindings and Svelte slots. Navigation, billing, settings, checkout, onboarding and file controls respond to property updates. Preview frames keep their controls across appearance changes and accept late startup.
+- AI validation enforces nested properties and explicit empty allowlists. Streamed updates retain matching nodes. CLI and MCP theme inputs share the control ranges. Storage synchronization, cancellation cleanup and grouped collection keys handle edge cases.
+
 ## 0.14.3 (2026-12-21)
 
 ### Added

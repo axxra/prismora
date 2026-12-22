@@ -14,6 +14,7 @@ git push && git push --tags            # .github/workflows/release.yml builds, t
 
 The workflow first checks that every package has the tag's version and that `CHANGELOG.md` has a section for it
 (`tools/release-check.ts`), and after publishing creates the GitHub Release from that section.
+The release includes the default [Figma variables](figma.md) as a JSON file per mode. Re-running publication preserves existing files.
 The workflow uses npm trusted publishing (OIDC) and adds provenance. It waits for approval if the `npm`
 environment requires a reviewer, and skips packages whose version is already on npm, so a failed run can be re-run.
 

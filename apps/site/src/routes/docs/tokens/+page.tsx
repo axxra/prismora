@@ -1,4 +1,5 @@
 import './TokensPage.css'
+import { REPO_URL } from '@prismora/elements/version'
 import { each } from '#lib/reactive.ts'
 import { space, radiusBase, controlHeight, elevation, typeScale, width, fluidSpace, VIEWPORT, ROOT_GROWTH } from '@prismora/elements/tokens'
 
@@ -30,6 +31,8 @@ export default function TokensPage() {
 <p class="s-tokens-page">One column for a whole site or app: <code>--pm-width-page</code>{' '}lines up the header, sections, page content and footer. Set it once (or a theme's own value) and every edge follows. <code>--pm-container</code>{' '}on an element narrows or widens just that block.</p>
 <table class="pm-table s-tokens-page"><tbody>{each(Object.entries(width), ([k, v]) => (<><tr><td><code>--pm-width-{k}</code></td><td>{v}</td></tr></>))}{each(Object.entries(fluidSpace), ([k, v]) => (<><tr><td><code>--pm-{k}</code></td><td><span class="pm-text-xs"><code>{v}</code></span></td></tr></>))}</tbody></table>
 <p class="s-tokens-page">The system is designed between a {VIEWPORT.min}px phone and a {VIEWPORT.max}px monitor. Up to {VIEWPORT.base}px, headings, gutters and section spacing grow step by step. From {VIEWPORT.base}px to {VIEWPORT.max}px everything grows evenly, as if zoomed: the root size (<code>--pm-root-size</code>) goes from the user's own size to {ROOT_GROWTH} times it, and every token in <code>rem</code>{' '}follows, widths included. <code>typography.growth</code>{' '}in the theme sets how much (1 keeps the size fixed); the user's text size setting still applies on top.</p>
+<h2 class="s-tokens-page" id="figma">Figma variables</h2>
+<p>Import the light and dark <code>.tokens.json</code> files from the <a href={`${REPO_URL}/releases/latest`}>release</a> together into one Figma variables collection. To use your own theme, run <code>bun run build:figma --theme prismora.theme.json</code> in a Prismora checkout. The <a href={`${REPO_URL}/blob/main/docs/figma.md`}>export guide</a> explains how aliases, units and responsive values are represented.</p>
 <h2 class="s-tokens-page" id="elevation">Elevation</h2>
 <div class="pm-cluster elevations s-tokens-page">{each(Object.keys(elevation), (k) => (<><div class="pm-card" data-size="sm" data-elevation={k}>{k}</div></>))}</div></>
   )

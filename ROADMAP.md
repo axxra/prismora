@@ -3,40 +3,18 @@
 What Prismora is working towards, in order. Dates are not promised; scope per release is. What already shipped is in
 [CHANGELOG.md](CHANGELOG.md). Suggest or vote on items in [Discussions](https://github.com/axxra/prismora/discussions).
 
-## Platform
+## Production coverage
 
-- Server rendering of element markup (declarative shadow DOM) for the frameworks that can use it.
-- **Site**: replace the remaining inline style attributes used for positioning and sizing where practical.
-  The stylesheet policy already restricts style blocks to the framework layout hash.
-- **Tests**: run the template controls checks in CI on every framework and cover every overlay in the phone suite.
-- Evaluate the built-in [AI responses](https://www.prismora.design/docs/ai-responses) with real models. Measure
-  how reliably each model uses the typed catalogue and how short the prompt can be. Consider maps, calendars
-  and file lists when applications need them.
+- Native controls have a separate import path internally. Size checks cover a native menu and a single shadow element as well as complete applications.
+- The [SSR guide](https://www.prismora.design/docs/ssr#declarative-shadow-dom) describes which controls can reuse server-rendered shadow nodes. Other elements use the standard light DOM fallback.
+- The template controls workflow exercises every generated framework format. Phone checks cover the overlay families. The preview preserves its controls across appearance changes.
+- [Figma variables](docs/figma.md) come from the same tokens as CSS. A release includes light and dark files.
+- The element manifest includes the former package names and replacement imports used by the CLI.
+- The [AI response guide](https://www.prismora.design/docs/ai-responses) covers scoped and compact prompts. Run `bun tools/ai-eval.ts --prompts` to collect prompts and `bun tools/ai-eval.ts --input answers.json` to score model answers using the format in `tools/ai-manual.json`. The checked-in examples are a single-session smoke test. Compare independent runs before choosing a model.
 
-## Design tools
+## Future decisions
 
-- A Figma library generated from the same tokens.
-
-## Proposals
-
-Not yet planned for a release; a new entry point or a change to what is published is decided in
-[docs/rfcs](docs/rfcs) first.
-
-- **The cost of the first element on a page.** Measured with `Bun.build`, minified, brotli, Prismora 0.9.0: Lit alone
-  is 4.96 KB; one element costs `pm-kbd` 7.61 KB, `pm-badge` 7.75, `pm-alert` 8.88, `pm-copy-button` 8.93,
-  `pm-button` 9.50, `pm-theme-switch` 9.71, `pm-code-block` 11.08, `pm-tabs` 11.51, `pm-command` 12.63 and `pm-nav`
-  12.92; theme switch and command together 14.65; theme switch, command, code block, tabs, copy button and toast
-  together 21.65. For a content site with a JavaScript budget of about 20 KB, the 7.5 KB paid on any page with one
-  element (Lit, `PmElement` and the foundation sheet as a JavaScript string) is a third of it. Ways down, to measure:
-  the foundation sheet adopted once from the document's own CSS (`foundation.css` is on the page already) instead of
-  shipped as a string in every bundle; a tier without Lit (`SafeHTMLElement`, as `pm-app` and `pm-menu` are built)
-  for elements that only draw their children, such as `pm-kbd`, `pm-badge` and `pm-alert`; and the budget tests
-  measuring one element alone, so the floor is watched like the bundles are.
-- **The names that moved in 0.7, shipped in the package.** `@prismora/cli`'s `moved.ts` lists every old import and
-  its new path, but an app that installs only `@prismora/elements` cannot check its own imports against that list in
-  a test; the most it can check is that every `@prismora/*` import names an installed dependency. Ship the list with
-  the elements: as a field of `components.json` (already exported, no new entry point) or as a small data entry point
-  (`@prismora/elements/moved`), which needs an RFC.
+Additional SSR controls require a stable first paint and interaction checks. New AI components depend on demonstrated use cases. Changes to package entry points are recorded in [docs/rfcs](docs/rfcs).
 
 ## 1.0
 
