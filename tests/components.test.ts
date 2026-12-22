@@ -333,6 +333,57 @@ test('selection and keyboard stops recover when tabs, breadcrumb and toolbar chi
   expect(actual).toEqual({ toolbar: 0, reached: [-1, 0], restored: 0, selected: 'true', crumbs: [false, false, true], stars: 4, focusable: 1, code: 'if enabled:\n\twork()' });
 });
 
+test('a script address from data never runs, in every presentation of a nav item and in command and combobox options', async () => {
+  const script = "javascript:void(document.documentElement.dataset.ran='yes')";
+  const ran = async (follow: () => Promise<unknown>) => {
+    await follow();
+    // Chrome runs a `javascript:` link in a task of its own, after the click.
+    return page.evaluate(() => new Promise<string>((done) => setTimeout(() => {
+      const state = document.documentElement.dataset.ran ?? 'no';
+      delete document.documentElement.dataset.ran;
+      done(state);
+    }, 50)));
+  };
+  const actual: Record<string, unknown> = {};
+  try {
+    for (const presentation of ['list', 'icons', 'rail', 'top', 'bar'] as const) {
+      await page.evaluate(async ([href, mode]) => {
+        const nav = Object.assign(document.createElement('pm-nav'), { id: 'script-links', label: 'Links', presentation: mode });
+        nav.append(...[href, 'mailto:help@example.com'].map((to, i) => Object.assign(document.createElement('pm-nav-item'), { href: to, label: `Item ${i}`, icon: 'user' })));
+        document.body.prepend(nav);
+        await nav.updateComplete;
+      }, [script, presentation] as const);
+      await updated(page);
+      const links = page.locator('#script-links a.pm-nav-link');
+      actual[presentation] = [await ran(() => links.first().click()), await links.evaluateAll((all) => all.map((a) => a.getAttribute('href')))];
+      await page.evaluate(() => document.getElementById('script-links')!.remove());
+    }
+    for (const tag of ['pm-command', 'pm-combobox'] as const) {
+      await page.evaluate(async ([name, href]) => {
+        const list = [{ value: 'a', label: 'Entry', href }];
+        const el = Object.assign(document.createElement(name), { id: 'script-links', label: 'Pick', [name === 'pm-command' ? 'items' : 'options']: list });
+        for (const event of ['pm-select', 'pm-change']) el.addEventListener(event, () => { document.documentElement.dataset.chosen = 'yes'; });
+        document.body.prepend(el);
+        if (name === 'pm-command') document.querySelector<HTMLElementTagNameMap['pm-command']>('pm-command#script-links')!.show();
+        await el.updateComplete;
+      }, [tag, script] as const);
+      const field = page.locator('#script-links input').first();
+      const followed = await ran(async () => { await field.click(); await field.pressSequentially('Ent'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); });
+      actual[tag] = [followed, await page.evaluate(() => document.documentElement.dataset.chosen)];
+      await page.evaluate(() => { document.getElementById('script-links')!.remove(); delete document.documentElement.dataset.chosen; });
+    }
+  } finally {
+    await page.evaluate(() => {
+      document.getElementById('script-links')?.remove();
+      delete document.documentElement.dataset.ran;
+      delete document.documentElement.dataset.chosen;
+    });
+  }
+  const nav = ['no', [null, 'mailto:help@example.com']];
+  const option = ['no', 'yes'];
+  expect(actual).toEqual({ list: nav, icons: nav, rail: nav, top: nav, bar: nav, 'pm-command': option, 'pm-combobox': option });
+});
+
 test('untrusted notification links, colour values and streamed UI obey their input policies', async () => {
   const actual = await page.evaluate(async () => {
     const notices = document.createElement('pm-notification-center');

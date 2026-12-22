@@ -283,7 +283,7 @@ export class PmNavItem extends PmElement<PmNavItemEvents> {
     const link = parent
       ? html`<button type="button" class="pm-nav-link" part="link" ?data-bar=${bar} ?data-rail=${mode === 'rail'} ?data-top=${mode === 'top'} popovertarget=${sheetId} aria-haspopup="true" ?data-has-current=${cur}
           aria-current=${cur ? 'true' : nothing} title=${name ?? nothing} aria-label=${name ?? nothing} ?disabled=${this.disabled}>${inner}</button>`
-      : html`<a class="pm-nav-link" part="link" ?data-bar=${bar} ?data-rail=${mode === 'rail'} ?data-top=${mode === 'top'} href=${this.disabled ? nothing : (this.href ?? nothing)} aria-current=${this.current ? 'page' : nothing}
+      : html`<a class="pm-nav-link" part="link" ?data-bar=${bar} ?data-rail=${mode === 'rail'} ?data-top=${mode === 'top'} href=${this.disabled ? nothing : (safeUrl(this.href) ?? nothing)} aria-current=${this.current ? 'page' : nothing}
           aria-disabled=${this.disabled ? 'true' : nothing} title=${name ?? nothing} aria-label=${name ?? nothing}>${inner}</a>`;
     const closeOnPick = (e: Event) => { if ((e.target as Element).closest?.('pm-nav-item')) (e.currentTarget as HTMLElement).hidePopover(); };
     return html`<div class="pm-nav-item" part="base" ?data-collapsed=${mode === 'icons'}>${link}
