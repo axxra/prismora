@@ -24,7 +24,9 @@ environment requires a reviewer, and skips packages whose version is already on 
 `create-prismora` is a small launcher for `@prismora/cli init`. Its published dependency points
 at the exact CLI version, and the packing check compares the two dry runs on Node and Bun.
 Give the unscoped package the same npm trusted publisher as the scoped packages, including
-the `npm` environment. A normal release publishes them together.
+the `npm` environment. On a normal release the scoped packages publish first. The launcher
+and the site then run independently. A launcher error fails its job and leaves the other
+packages, GitHub release and site deployment intact.
 
 If the launcher is missing for the latest published CLI, run the Release workflow manually
 on `main`. This path accepts the newest stable tag on main, checks its version against the

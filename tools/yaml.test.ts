@@ -20,3 +20,15 @@ for (const file of tracked) {
     expect(() => Bun.YAML.parse(readFileSync(join(root, file), 'utf8'))).not.toThrow();
   });
 }
+
+test('a launcher failure cannot interrupt a framework release or move the site on a retry', () => {
+  const release = Bun.YAML.parse(readFileSync(join(root, '.github/workflows/release.yml'), 'utf8'));
+  const normal = "github.event_name == 'push'";
+  expect(release).toMatchObject({
+    jobs: {
+      publish: { if: normal, needs: 'assemble' },
+      launcher: { needs: ['assemble', 'publish'], if: expect.stringContaining('workflow_dispatch') },
+      announce: { if: normal, needs: 'publish' },
+    },
+  });
+});
