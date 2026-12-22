@@ -1,5 +1,6 @@
 /* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
 @scope (.s-id-page) to (:is([class^="s-"], [class*=" s-"]):not(.s-id-page)) {
+  .preview-section { --pm-gap: max(var(--pm-space-3), var(--pm-sf-reach)); }
   :is(:scope, :scope *):is(.tips) { --pm-grid-min: calc(var(--pm-space-24) * 3); }
   :is(:scope, :scope *):is(.page) { padding-block: var(--pm-space-8) var(--pm-space-12); }
   /* The stage: a quiet backdrop that fills the viewport height, so the page (not the preview) scrolls. */

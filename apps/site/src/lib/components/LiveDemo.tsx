@@ -1,6 +1,6 @@
 import './LiveDemo.css'
 import { computed } from 'fyrqo'
-import { attach, boxSize, state, tick, watch, refTo } from '#lib/reactive.ts'
+import { state, tick, watch, refTo } from '#lib/reactive.ts'
 import { GallerySkeleton } from '#lib/components/GallerySkeleton.tsx'
 import { inView } from '#lib/in-view.ts'
 
@@ -12,11 +12,6 @@ export function LiveDemo(props: { html: string; stage: { width: number; height: 
      * skeleton until then and while its elements load), on a stage the size of a page column, then zoomed so the demo
      * fills the card. Only to look at: nothing in it takes focus or clicks (the card's link does).
      */
-    
-    
-    
-
-    
 
     const box = state<HTMLElement>();
     const width = state(0);
@@ -57,21 +52,38 @@ export function LiveDemo(props: { html: string; stage: { width: number; height: 
       return () => seen.disconnect();
     });
 
-    watch(() => { if (box.value) return inView(box.value, (v) => { if (v) near.value = true; }); });
+    watch(() => {
+      const card = box.value;
+      if (!card) return;
+      if (!near.value) return inView(card, (v) => { if (v) near.value = true; });
+      // Cards that have never been seen need no resize observer.
+      const size = () => { width.value = card.clientWidth; height.value = card.clientHeight; };
+      const ro = new ResizeObserver(size);
+      ro.observe(card);
+      size();
+      return () => ro.disconnect();
+    });
     // Shown once its elements are registered and have drawn (at most a few seconds: a slow one shows as it is).
     watch(() => {
       if (!near.value || !content.value) return;
+      const demo = content.value;
       let gone = false;
+      let timeout: ReturnType<typeof setTimeout> | undefined;
       void tick().then(async () => {
-        const tags = [...new Set([...content.value!.querySelectorAll(':not(:defined)')].map((e) => e.localName))];
-        await Promise.race([Promise.all(tags.map((t) => customElements.whenDefined(t))), new Promise((r) => setTimeout(r, 4000))]);
+        if (gone) return;
+        const tags = [...new Set([...demo.querySelectorAll(':not(:defined)')].map((e) => e.localName))];
+        if (tags.length) {
+          await Promise.race([Promise.all(tags.map((t) => customElements.whenDefined(t))), new Promise((r) => { timeout = setTimeout(r, 4000); })]);
+          clearTimeout(timeout);
+          if (gone) return;
+        }
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
         if (!gone) ready.value = true;
       });
-      return () => { gone = true; };
+      return () => { gone = true; clearTimeout(timeout); };
     });
   return (
-    <><div class="live s-live-demo" data-ready={ready.value ? '' : undefined} aria-busy={ready.value ? undefined : 'true'} aria-hidden="true" ref={(node$: Element) => { refTo(box)(node$); attach(boxSize('clientWidth', (v) => (width.value = v)))(node$); attach(boxSize('clientHeight', (v) => (height.value = v)))(node$) }}><GallerySkeleton kind="demo" done={ready.value} />
-{(near.value) ? (<><div class="stage" inert style={{ "inline-size": `${props.stage.width}px`, "block-size": `${props.stage.height}px`, "transform": transform.value }} ref={refTo(stageEl)}><div class={`pm-cluster site-demo-content${props.stage.firstOnly ? ' first-only' : ''}`.trim()} style={{ "max-inline-size": props.stage.column }} ref={refTo(content)} innerHTML={props.html} /></div></>) : null}</div></>
+    <><div class="live s-live-demo" data-ready={ready.value ? '' : undefined} aria-busy={ready.value ? undefined : 'true'} aria-hidden="true" ref={refTo(box)}><GallerySkeleton kind="demo" done={ready.value} />
+{(near.value) ? (<><div class="stage" inert style={{ "--stage-width": `${props.stage.width}px`, "--stage-height": `${props.stage.height}px`, "--stage-transform": transform.value }} ref={refTo(stageEl)}><div class={`pm-cluster site-demo-content${props.stage.firstOnly ? ' first-only' : ''}`.trim()} style={{ "--stage-column": props.stage.column }} ref={refTo(content)} innerHTML={props.html} /></div></>) : null}</div></>
   )
 }

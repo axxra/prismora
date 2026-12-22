@@ -8,7 +8,7 @@
  * Replace `pay` (in data.ts) with your payment provider.
  */
 import type { PmIndicator } from '../../components/indicator';
-import type { PmSteps } from '../../components/steps';
+import type { PmStep, PmSteps } from '../../components/steps';
 import type { PmResult } from '../../components/result';
 import type { PmRadioGroup } from '../../components/radio-group';
 import type { PmProgress } from '../../components/progress';
@@ -30,10 +30,11 @@ export function setup(root: HTMLElement, data: CheckoutData): () => void {
   let step = 0;
 
   /* ---- "Step 2 of 4": the phone's header in native mode, in place of the step indicator ---- */
-  const names = [...steps.querySelectorAll('pm-step')].map((s) => s.getAttribute('label') ?? '');
   const header = (to: number) => {
-    ref('step-count').textContent = `Step ${to + 1} of ${names.length}`;
-    ref('step-next').textContent = names[to + 1] ? `Next: ${names[to + 1]}` : 'Last step';
+    const items = steps.querySelectorAll<PmStep>('pm-step');
+    const next = items[to + 1]?.label;
+    ref('step-count').textContent = `Step ${to + 1} of ${items.length}`;
+    ref('step-next').textContent = next ? `Next: ${next}` : 'Last step';
     ref<PmProgress>('step-progress').value = to + 1;
   };
 

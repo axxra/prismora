@@ -1,6 +1,6 @@
 import './LiveTemplate.css'
 import { computed } from 'fyrqo'
-import { attach, boxSize, state, watch, refTo, bindTo } from '#lib/reactive.ts'
+import { boxSize, state, watch, refTo, bindTo } from '#lib/reactive.ts'
 import { GallerySkeleton } from '#lib/components/GallerySkeleton.tsx'
 import { PreviewFrame } from '#lib/components/PreviewFrame.tsx'
 import { inView } from '#lib/in-view.ts'
@@ -16,15 +16,9 @@ export function LiveTemplate(props: { id: string; title: string }) {
      * of Display settings, never draws it again; a skeleton shaped like a page shows until it has drawn once. Only to look at: the card's
      * link opens the template.
      */
-    
-    
-    
-    
-    
 
-    
     /** The desktop the template is drawn on before it is scaled to the card (16:10, as the card). */
-    const VIEW = { width: 1280, height: 800 };
+    const viewWidth = 1280;
 
     const box = state<HTMLElement>();
     const width = state(0);
@@ -32,11 +26,15 @@ export function LiveTemplate(props: { id: string; title: string }) {
     const loaded = state(false);
     const look = useSiteLook();
 
-    watch(() => { if (box.value) return inView(box.value, (v) => { if (v) near.value = true; }, '50%'); });
+    watch(() => {
+      if (!box.value) return;
+      if (near.value) return boxSize('clientWidth', (v) => (width.value = v))(box.value);
+      return inView(box.value, (v) => { if (v) near.value = true; }, '50%');
+    });
     // The site's own Display settings, as <html> carries them.
     const options = computed<PreviewOptions>(() => lookOptions(look.current));
   return (
-    <><div class="live s-live-template" aria-busy={near.value && loaded.value ? undefined : 'true'} aria-hidden="true" ref={(node$: Element) => { refTo(box)(node$); attach(boxSize('clientWidth', (v) => (width.value = v)))(node$) }}>{(near.value && (width.value || loaded.value)) ? (<><div class="view" inert style={{ "inline-size": `${VIEW.width}px`, "block-size": `${VIEW.height}px`, "scale": width.value / VIEW.width }}><PreviewFrame src={`/examples/${props.id}/preview`} title={`${props.title} preview`} options={options.value} placeholder={false} loaded={bindTo(loaded)} /></div></>) : null}
+    <><div class="live s-live-template" aria-busy={near.value && loaded.value ? undefined : 'true'} aria-hidden="true" ref={refTo(box)}>{(near.value) ? (<><div class="view" inert style={{ "--view-width": `${viewWidth}px`, "--view-scale": width.value / viewWidth }}><PreviewFrame src={`/examples/${props.id}/preview`} title={`${props.title} preview`} options={options.value} placeholder={false} loaded={bindTo(loaded)} /></div></>) : null}
 <GallerySkeleton kind="page" done={near.value && loaded.value} /></div></>
   )
 }

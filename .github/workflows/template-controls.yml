@@ -1,0 +1,55 @@
+# Run the gallery's controls against the actual pages and behavior files emitted by
+# prismora add. Local equivalent after bun run build:
+# PRISMORA_TEMPLATE=vue bun test tests/templates.test.ts
+name: Template controls
+
+on:
+  pull_request:
+    paths: &inputs
+      - .github/workflows/template-controls.yml
+      - .node-version
+      - package.json
+      - bun.lock
+      - examples/*/package.json
+      - packages/elements/**
+      - packages/icons/**
+      - packages/mcp/src/**
+      - tests/template-app.ts
+      - tests/templates.test.ts
+      - tests/serve.ts
+      - tools/browser.ts
+      - tools/build*.ts
+      - tools/codegen*.ts
+  push:
+    branches: [main]
+    paths: *inputs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: template-controls-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  controls:
+    name: Template controls (${{ matrix.template }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        template: [html, react, vue, svelte, solid, angular, fyrqo]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: bun test tests/templates.test.ts
+        env:
+          PRISMORA_TEMPLATE: ${{ matrix.template }}

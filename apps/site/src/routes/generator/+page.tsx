@@ -522,10 +522,10 @@ Apply to{' '}
 <div class={`gen-scope panes${pristine.value ? ' gen-default' : ''}${view.value === 'split' ? ' split' : ''}`.trim()} style={vision.value === 'none' ? '' : `filter: url(#cvd-${vision.value})`}>
 <For each={view.value === 'split' ? (split.value ? ['light', 'dark'] : ['light']) : [view.value]}>{(mode) => (<div class="pane" data-mode={mode} data-theme={previewTheme.value === 'default' ? undefined : previewTheme.value}><span class="pm-eyebrow pane-label">{mode}{previewTheme.value !== 'default' ? ` · ${previewTheme.value}` : ''}</span>{' '}
 {() => { const Screen = current.value.component; return <div ref={attach(prepareDemos)}><Screen uid={`g${mode}`} /></div> }}</div>)}</For></div>
-<div class="below" ref={attach(observeAnalysis)}>{analysis.value ? (<><section class="pm-stack" style="--pm-gap: var(--pm-space-3)"><h2 class="pm-section-title">Palette</h2>
+<div class="below" ref={attach(observeAnalysis)}>{analysis.value ? (<><section class="pm-stack pm-gap-3"><h2 class="pm-section-title">Palette</h2>
 <div class="pals"><PaletteView palettes={palettes.value} mode="light" theme={previewTheme.value} onpin={(k, hex) => addPin(k, hex)} />
 <PaletteView palettes={palettes.value} mode="dark" theme={previewTheme.value} onpin={(k, hex) => addPin(k, hex)} /></div></section>
-<section class="pm-stack" style="--pm-gap: var(--pm-space-3)"><h2 class="pm-section-title">Contrast report</h2>
+<section class="pm-stack pm-gap-3"><h2 class="pm-section-title">Contrast report</h2>
 <ContrastReport report={report.value} palettes={palettes.value} onfix={doFix} /></section></>) : null}</div></section></div></div>
 <pm-dialog class="s-generator-page" id="export-dlg" heading="Export theme" description="Every format is generated from the same config." size="lg" onPm-open={openExport} onPm-close={() => (exportOpen.value = false)}>{exportOpen.value ? exportContent() : null}</pm-dialog>
 <p class="pm-visually-hidden s-generator-page" aria-live="polite">{status.value}</p></>

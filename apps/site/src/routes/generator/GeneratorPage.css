@@ -1,3 +1,4 @@
+.s-cvd-filters { position: absolute; }
 /* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
 @scope (.s-generator-page) to (:is([class^="s-"], [class*=" s-"]):not(.s-generator-page)) {
   /* One column that never grows past the screen: what is too wide wraps or shrinks inside it. */

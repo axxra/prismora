@@ -78,7 +78,7 @@ export function PreviewToolbar(props: {
   const count = () => changed.value ? (
     <span class="pm-indicator-badge" data-size="sm" aria-hidden="true">{changed.value}</span>
   ) : null
-  const appearance = (withLayout = false, ids = 'tp') => (<><div class="pm-stack s-preview-toolbar" style="--pm-gap: var(--pm-space-3)">{(withLayout && device.value !== 'desktop') ? (<><div class="pm-field"><span class="pm-label" aria-hidden="true">Layout</span>{layout()}</div></>) : null}
+  const appearance = (withLayout = false, ids = 'tp') => (<><div class="pm-stack s-preview-toolbar pm-gap-3">{(withLayout && device.value !== 'desktop') ? (<><div class="pm-field"><span class="pm-label" aria-hidden="true">Layout</span>{layout()}</div></>) : null}
 {each(CONTROLS, (c) => (<><div class="pm-field"><label class="pm-label" for={`${ids}-${c.key}`}>{c.label}</label>
 <select class="pm-select" id={`${ids}-${c.key}`} data-size="sm" value={options.value[c.key]} onChange={(e) => (options.value[c.key] = (e.currentTarget as HTMLSelectElement).value)}>{each(c.opts, (o) => (<><option value={o}>{optionLabel(o, c.key)}</option></>))}</select></div></>))}
   {each(TUNES, ({ key, label }) => {

@@ -98,6 +98,16 @@ Node without a DOM, as a server-rendered app does at start-up, and the declarati
 `skipLibCheck` off. `tools/version.ts` also writes the `VERSION` constant each package exports
 (`packages/*/src/version.ts`).
 
+The **Template controls** workflow compiles the pages emitted by `prismora add` and runs the gallery's browser
+suite against each generated project. It uses the compilers installed with the examples, so no app needs to be
+created or installed by hand. After `bun install --frozen-lockfile` and `bun run build`, run a single target locally
+with Chrome on PATH or `CHROME_PATH` set. The targets are `html`, `react`, `vue`, `svelte`, `solid`, `angular` and
+`fyrqo`. Leaving out `PRISMORA_TEMPLATE` exercises the built site's previews.
+
+```sh
+PRISMORA_TEMPLATE=svelte bun test tests/templates.test.ts
+```
+
 Then test them the way users meet them: `tools/test-apps.ts` creates a fresh app with each framework's own starter
 (Vite React/Vue/Svelte/Solid/Preact/Lit/vanilla, Next.js App and Pages Router, React Router 7, TanStack Start, Nuxt,
 SvelteKit, SolidStart, Astro, Qwik, Angular) in `testing/` (git-ignored), runs `prismora init`, `prismora add

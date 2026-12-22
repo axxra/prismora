@@ -8,6 +8,7 @@ import pixelmatch from 'pixelmatch';
 import { type Browser, type Page } from 'playwright-core';
 import { PNG } from 'pngjs';
 import { importThemeUrl } from '../packages/mcp/src/tools';
+import type { PmDialog } from '../packages/elements/src/components/dialog';
 import { VERSION } from '../packages/elements/src/version';
 import { DOC_NAV } from '../apps/site/src/lib/docs';
 import { versionList } from '../apps/site/src/lib/versions';
@@ -869,6 +870,17 @@ describe('site', () => {
       await page.locator('pm-segmented[name=device] pm-segment[value=phone]').click();
       const frame = page.frameLocator('.device-stage iframe');
       await frame.locator('pm-dialog[size="lg"]').waitFor({ state: 'attached', timeout: 8000 });
+      // A mode change keeps the dialog and its props. Observe same-value writes
+      // too, since those still invoke custom element attribute callbacks.
+      const updates = await frame.locator('pm-dialog').evaluateHandle((dialog) => {
+        const redundant: string[] = [];
+        const observer = new MutationObserver((changes) => {
+          for (const change of changes) if (change.attributeName) redundant.push(change.attributeName);
+        });
+        observer.observe(document.documentElement, { attributeFilter: ['mobile', 'data-theme'] });
+        addEventListener('message', (e) => { if (e.source === parent && e.data?.type === 'pm-preview-props') redundant.push('props'); });
+        return { dialog, redundant, observer };
+      });
       // A Tablet or Phone preview: its layout is a choice in Appearance.
       await page.click('#appearance-btn');
       expect(await page.locator('#appearance .layout-mode').isVisible()).toBe(true);
@@ -878,20 +890,24 @@ describe('site', () => {
       await eventually(async () => expect(await frame.locator('html').evaluate((html) => ({ width: innerWidth, mobile: html.getAttribute('mobile'), mode: html.dataset.mode }))).toEqual({ width: 390, mobile: '', mode: 'dark' }));
       // Open the dialog inside the frame and measure it there.
       const sheet = () => frame.locator('pm-dialog').evaluate(async (el) => {
-        (el as HTMLElement & { show(): void }).show();
-        // Until it has slid in and stays (up to 15 s: a busy machine's WebKit starts the slide late and runs it longer).
-        const dialog = el.shadowRoot!.querySelector('dialog')!;
-        const measure = () => { const box = dialog.getBoundingClientRect(); return { full: Math.round(box.width) === innerWidth, atBottom: Math.round(box.bottom) === innerHeight }; };
-        let out = measure();
-        for (let t = 0; t < 150 && (!out.atBottom || dialog.getAnimations({ subtree: true }).some((a) => a.playState === 'running')); t++) {
-          await new Promise((done) => setTimeout(done, 100));
-          out = measure();
-        }
-        (el as HTMLElement & { close(): void }).close();
-        await new Promise((done) => setTimeout(done, 500));
+        const host = el as PmDialog;
+        // The responsive dialog intentionally never reaches the bottom. Both
+        // layouts report when their actual entry and exit are complete.
+        const opened = new Promise<void>((resolve) => host.addEventListener('pm-open-end', () => resolve(), { once: true }));
+        host.show();
+        await opened;
+        if (!host.dialog?.open) throw new Error('The dialog closed before measurement');
+        const box = host.dialog.getBoundingClientRect();
+        const out = { full: Math.round(box.width) === innerWidth, atBottom: Math.round(box.bottom) === innerHeight };
+        await host.close();
         return out;
       });
       expect(await sheet()).toEqual({ full: true, atBottom: true });
+      expect(await updates.evaluate(({ dialog, redundant, observer }) => {
+        observer.disconnect();
+        return { kept: dialog === document.querySelector('pm-dialog'), redundant };
+      })).toEqual({ kept: true, redundant: [] });
+      await updates.dispose();
       // Responsive web: the same dialog is a centred box.
       await page.click('#appearance-btn');
       await page.locator('pm-segmented[name=mobile] pm-segment[value=web]').click();
@@ -1097,7 +1113,7 @@ describe('site', () => {
     } finally { await close(); }
   });
 
-  test('a template\'s preview that loaded early and never says it is ready is still shown, as the server drew it', async () => {
+  test('a template\'s preview that loaded early shows the server markup and accepts a late ready message', async () => {
     const { page, close } = await open('/');
     try {
       // The preview's own script fails, so no "ready" ever comes; the frame's load event came before the page's script.
@@ -1110,6 +1126,18 @@ describe('site', () => {
       await previewShown(page);
       const text = await page.evaluate(() => document.querySelector<HTMLIFrameElement>('.s-preview-frame iframe')?.contentDocument?.body.innerText.length ?? 0);
       expect(text).toBeGreaterThan(100);
+      // The fallback must not consume the handshake of a slow preview.
+      const html = page.frameLocator('.s-preview-frame iframe').locator('html');
+      const mode = await html.getAttribute('data-mode');
+      expect(mode === 'dark' || mode === 'light').toBe(true);
+      await html.evaluate((root) => {
+        addEventListener('message', (e) => {
+          if (e.source === parent && e.data?.type === 'pm-preview-options') root.setAttribute('data-ack', e.data.options.mode);
+        });
+        root.setAttribute('data-pm-preview-ready', '');
+        parent.postMessage({ type: 'pm-preview-ready' }, location.origin);
+      });
+      await eventually(async () => expect(await html.getAttribute('data-ack')).toBe(mode));
     } finally { await close(); }
   });
 

@@ -1,5 +1,6 @@
 /* Styles of this component's own elements: @scope stops at another component's root, so nothing here reaches into the components it renders. */
 @scope (.s-components-page) to (:is([class^="s-"], [class*=" s-"]):not(.s-components-page)) {
+  :scope { padding-block: var(--pm-space-10); }
   /* Prismora's grid (class="pm-grid"), with wider rows than columns between the cards. */
   :is(:scope, :scope *):is(.grid) { --pm-grid-min: 15rem; --pm-gap: var(--pm-space-6) var(--pm-space-5); }
   /* Prismora's interactive card: the live demo on top (its media), the name and the summary under it. */
