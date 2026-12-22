@@ -25,81 +25,8 @@
           "description": "The looks of a button and of every element drawn like one (`variant`)."
         },
         {
-          "kind": "class",
-          "description": "",
-          "name": "SafeHTMLElement",
-          "superclass": {
-            "name": "NativeElement",
-            "module": "src/base.ts"
-          }
-        },
-        {
           "kind": "variable",
           "name": "sharedStyles"
-        },
-        {
-          "kind": "variable",
-          "name": "CONTEXT_ATTRS",
-          "type": {
-            "text": "['tone', 'surface', 'radius', 'density', 'motion', 'elevation']"
-          },
-          "default": "['tone', 'surface', 'radius', 'density', 'motion', 'elevation']",
-          "description": "Attributes that establish inherited token context; mirrored to `data-*` on the host."
-        },
-        {
-          "kind": "function",
-          "name": "mirrorContext",
-          "return": {
-            "type": {
-              "text": "void"
-            }
-          },
-          "parameters": [
-            {
-              "name": "host",
-              "type": {
-                "text": "Element"
-              }
-            },
-            {
-              "name": "key",
-              "type": {
-                "text": "ContextAttr"
-              }
-            },
-            {
-              "name": "value",
-              "type": {
-                "text": "unknown"
-              }
-            }
-          ],
-          "description": "Write a context value to its `data-*` twin on the host, which the theme CSS keys on; no value removes it."
-        },
-        {
-          "kind": "function",
-          "name": "contextAttributes",
-          "return": {
-            "type": {
-              "text": "void"
-            }
-          },
-          "parameters": [
-            {
-              "name": "ctor",
-              "type": {
-                "text": "typeof SafeHTMLElement"
-              }
-            },
-            {
-              "name": "keys",
-              "default": "CONTEXT_ATTRS",
-              "type": {
-                "text": "readonly ContextAttr[]"
-              }
-            }
-          ],
-          "description": "Give an element that is not built on `PmElement` (the light-DOM ones: `pm-popover`, `pm-menu`, `pm-app`…) the same\nper-instance theme attributes: `tone`, `surface`, `radius`, `density`, `motion` and `elevation`, as attributes and\nproperties, each mirrored to `data-*` on the element. Call it before the element is defined, and declare the types\nwith `export interface PmX extends ContextProps {}`."
         },
         {
           "kind": "class",
@@ -370,6 +297,46 @@
       "exports": [
         {
           "kind": "js",
+          "name": "SafeHTMLElement",
+          "declaration": {
+            "name": "SafeHTMLElement",
+            "module": "./light-element"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "CONTEXT_ATTRS",
+          "declaration": {
+            "name": "CONTEXT_ATTRS",
+            "module": "./light-element"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "ContextAttr",
+          "declaration": {
+            "name": "ContextAttr",
+            "module": "./light-element"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "mirrorContext",
+          "declaration": {
+            "name": "mirrorContext",
+            "module": "./light-element"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "contextAttributes",
+          "declaration": {
+            "name": "contextAttributes",
+            "module": "./light-element"
+          }
+        },
+        {
+          "kind": "js",
           "name": "SIZES",
           "declaration": {
             "name": "SIZES",
@@ -381,14 +348,6 @@
           "name": "VARIANTS",
           "declaration": {
             "name": "VARIANTS",
-            "module": "src/base.ts"
-          }
-        },
-        {
-          "kind": "js",
-          "name": "SafeHTMLElement",
-          "declaration": {
-            "name": "SafeHTMLElement",
             "module": "src/base.ts"
           }
         },
@@ -414,30 +373,6 @@
           "declaration": {
             "name": "defineElement",
             "module": "./register"
-          }
-        },
-        {
-          "kind": "js",
-          "name": "CONTEXT_ATTRS",
-          "declaration": {
-            "name": "CONTEXT_ATTRS",
-            "module": "src/base.ts"
-          }
-        },
-        {
-          "kind": "js",
-          "name": "mirrorContext",
-          "declaration": {
-            "name": "mirrorContext",
-            "module": "src/base.ts"
-          }
-        },
-        {
-          "kind": "js",
-          "name": "contextAttributes",
-          "declaration": {
-            "name": "contextAttributes",
-            "module": "src/base.ts"
           }
         },
         {
@@ -3513,7 +3448,7 @@
           ],
           "superclass": {
             "name": "SafeHTMLElement",
-            "module": "/src/base"
+            "module": "/src/light-element"
           },
           "tagName": "pm-app",
           "customElement": true
@@ -7624,7 +7559,7 @@
           ],
           "superclass": {
             "name": "SafeHTMLElement",
-            "module": "/src/base"
+            "module": "/src/light-element"
           },
           "tagName": "pm-block-editor",
           "customElement": true
@@ -17409,7 +17344,7 @@
           ],
           "superclass": {
             "name": "SafeHTMLElement",
-            "module": "/src/base"
+            "module": "/src/light-element"
           },
           "tagName": "pm-choice",
           "customElement": true
@@ -26022,7 +25957,7 @@
           ],
           "superclass": {
             "name": "SafeHTMLElement",
-            "module": "/src/base"
+            "module": "/src/light-element"
           },
           "tagName": "pm-context-menu",
           "customElement": true
@@ -35499,7 +35434,7 @@
           ],
           "superclass": {
             "name": "SafeHTMLElement",
-            "module": "/src/base"
+            "module": "/src/light-element"
           },
           "tagName": "pm-editor",
           "customElement": true
@@ -40231,7 +40166,7 @@
           ],
           "superclass": {
             "name": "SafeHTMLElement",
-            "module": "/src/base"
+            "module": "/src/light-element"
           },
           "tagName": "pm-form",
           "customElement": true
@@ -47858,7 +47793,7 @@
           ],
           "superclass": {
             "name": "SafeHTMLElement",
-            "module": "/src/base"
+            "module": "/src/light-element"
           },
           "tagName": "pm-menu",
           "customElement": true
@@ -47988,7 +47923,7 @@
           ],
           "superclass": {
             "name": "SafeHTMLElement",
-            "module": "/src/base"
+            "module": "/src/light-element"
           },
           "tagName": "pm-menubar",
           "customElement": true
@@ -50502,9 +50437,9 @@
                   }
                 },
                 {
-                  "name": "parent",
+                  "name": "children",
                   "type": {
-                    "text": "boolean"
+                    "text": "{ value: boolean; changed: VoidFunction }"
                   }
                 },
                 {
@@ -56241,7 +56176,7 @@
           ],
           "superclass": {
             "name": "SafeHTMLElement",
-            "module": "/src/base"
+            "module": "/src/light-element"
           },
           "tagName": "pm-popover",
           "customElement": true
@@ -56352,11 +56287,6 @@
               "description": "Show the percentage next to the label.",
               "default": "false",
               "attribute": "show-value"
-            },
-            {
-              "kind": "field",
-              "name": "#id",
-              "privacy": "private"
             },
             {
               "kind": "field",
@@ -58884,7 +58814,7 @@
           ],
           "superclass": {
             "name": "SafeHTMLElement",
-            "module": "/src/base"
+            "module": "/src/light-element"
           },
           "tagName": "pm-radio",
           "customElement": true
@@ -69436,7 +69366,7 @@
           ],
           "superclass": {
             "name": "SafeHTMLElement",
-            "module": "/src/base"
+            "module": "/src/light-element"
           },
           "tagName": "pm-sortable",
           "customElement": true
@@ -80485,7 +80415,7 @@
           ],
           "superclass": {
             "name": "SafeHTMLElement",
-            "module": "/src/base"
+            "module": "/src/light-element"
           },
           "tagName": "pm-toaster",
           "customElement": true
@@ -82613,7 +82543,7 @@
           ],
           "superclass": {
             "name": "SafeHTMLElement",
-            "module": "/src/base"
+            "module": "/src/light-element"
           },
           "tagName": "pm-toolbar",
           "customElement": true
@@ -82752,7 +82682,7 @@
           ],
           "superclass": {
             "name": "SafeHTMLElement",
-            "module": "/src/base"
+            "module": "/src/light-element"
           },
           "tagName": "pm-tooltip",
           "customElement": true
@@ -83005,7 +82935,7 @@
           ],
           "superclass": {
             "name": "SafeHTMLElement",
-            "module": "/src/base"
+            "module": "/src/light-element"
           },
           "tagName": "pm-tour",
           "customElement": true
@@ -90028,6 +89958,143 @@
           "declaration": {
             "name": "PmZoom",
             "module": "src/components/zoom.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/light-element.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "",
+          "name": "SafeHTMLElement",
+          "superclass": {
+            "name": "NativeElement",
+            "module": "src/light-element.ts"
+          }
+        },
+        {
+          "kind": "variable",
+          "name": "CONTEXT_ATTRS",
+          "type": {
+            "text": "['tone', 'surface', 'radius', 'density', 'motion', 'elevation']"
+          },
+          "default": "['tone', 'surface', 'radius', 'density', 'motion', 'elevation']",
+          "description": "Attributes that establish inherited token context; mirrored to `data-*` on the host."
+        },
+        {
+          "kind": "function",
+          "name": "mirrorContext",
+          "return": {
+            "type": {
+              "text": "void"
+            }
+          },
+          "parameters": [
+            {
+              "name": "host",
+              "type": {
+                "text": "Element"
+              }
+            },
+            {
+              "name": "key",
+              "type": {
+                "text": "ContextAttr"
+              }
+            },
+            {
+              "name": "value",
+              "type": {
+                "text": "unknown"
+              }
+            }
+          ],
+          "description": "Write a context value to its `data-*` twin on the host, which the theme CSS keys on; no value removes it."
+        },
+        {
+          "kind": "function",
+          "name": "contextAttributes",
+          "return": {
+            "type": {
+              "text": "void"
+            }
+          },
+          "parameters": [
+            {
+              "name": "ctor",
+              "type": {
+                "text": "typeof SafeHTMLElement"
+              }
+            },
+            {
+              "name": "keys",
+              "default": "CONTEXT_ATTRS",
+              "type": {
+                "text": "readonly ContextAttr[]"
+              }
+            }
+          ],
+          "description": "Give an element that is not built on `PmElement` (the light-DOM ones: `pm-popover`, `pm-menu`, `pm-app`…) the same\nper-instance theme attributes: `tone`, `surface`, `radius`, `density`, `motion` and `elevation`, as attributes and\nproperties, each mirrored to `data-*` on the element. Call it before the element is defined, and declare the types\nwith `export interface PmX extends ContextProps {}`."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "ContextProps",
+          "declaration": {
+            "name": "ContextProps",
+            "module": "./base"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "defineElement",
+          "declaration": {
+            "name": "defineElement",
+            "module": "./register"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "nextId",
+          "declaration": {
+            "name": "nextId",
+            "module": "./id"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "SafeHTMLElement",
+          "declaration": {
+            "name": "SafeHTMLElement",
+            "module": "src/light-element.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "CONTEXT_ATTRS",
+          "declaration": {
+            "name": "CONTEXT_ATTRS",
+            "module": "src/light-element.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "mirrorContext",
+          "declaration": {
+            "name": "mirrorContext",
+            "module": "src/light-element.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "contextAttributes",
+          "declaration": {
+            "name": "contextAttributes",
+            "module": "src/light-element.ts"
           }
         }
       ]

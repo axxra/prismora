@@ -5,7 +5,7 @@ export default function SsrPage() {
   return (
     <><h1>Server rendering</h1>
 <p class="pm-lead">What happens to Prismora in Next.js, Nuxt, SvelteKit, SolidStart, Astro and other frameworks that render on a server.</p>
-<h2 id="how">How it works</h2>
+<h2 id="how">How it works by default</h2>
 <ol><li><strong>On the server</strong>{' '}your framework writes the element as a tag with its attributes and children:{' '}<code>&lt;pm-button variant="soft"&gt;Save&lt;/pm-button&gt;</code>. Importing a Prismora package on the server is safe: nothing touches{' '}<code>window</code>{' '}or{' '}<code>document</code>{' '}at import, and elements are registered only where{' '}<code>customElements</code>{' '}exists.</li>
 <li><strong>In the browser</strong>{' '}the stylesheet arrives with the page, so tokens, theme, layout classes and the text are right at first paint.</li>
 <li><strong>When the script runs</strong>{' '}each element is upgraded: it builds its inner structure and becomes interactive. Your framework hydrates around it without touching that structure.</li></ol>
@@ -61,14 +61,30 @@ document.querySelector('pm-dialog').show();`} />
 <tr><td>SolidStart</td><td>Import the elements in{' '}<code>entry-client.tsx</code>.</td></tr>
 <tr><td>Astro</td><td>Import elements in a{' '}<code>&lt;script&gt;</code>{' '}of the layout; the no-flash script needs{' '}<code>is:inline</code>.</td></tr>
 <tr><td>Angular</td><td>Add{' '}<code>CUSTOM_ELEMENTS_SCHEMA</code>{' '}to components that use{' '}<code>pm-</code>{' '}tags.</td></tr></tbody></table>
-<h2 id="limits">What is not rendered on the server</h2>
-<p>
-The inside of an element (its shadow DOM) is built in the browser. Text you pass as children or attributes is in the
-  HTML and readable by search engines; what an element draws from data (the rows of{' '}<code>pm-data-table</code>, a
-  chart) appears after its script runs. For content that must be in the HTML, render it as children or as plain HTML
-  with the CSS classes (<code>&lt;table class="pm-table"&gt;</code>). Rendering shadow DOM on the server (declarative
-  shadow DOM) is planned: see the{' '}<a href={`${REPO_URL}/blob/main/ROADMAP.md`}>roadmap</a>.
-</p>
+<h2 id="declarative-shadow-dom">Optional declarative shadow DOM</h2>
+<p>For a Lit template, the server can send the styled contents of <code>pm-alert</code>, <code>pm-button</code> and <code>pm-progress</code> in the initial HTML. The browser parses each shadow root before JavaScript arrives. Hydration connects the existing controls to their listeners. This option adds HTML and inline shadow styles per instance. Use it where early visibility matters and your style policy permits those styles.</p>
+<p>Install the optional <a href="https://lit.dev/docs/ssr/server-usage/">Lit Labs server renderer</a> and its <a href="https://lit.dev/docs/ssr/client-usage/">hydration support</a> in the app using them. These experimental packages are separate from the default Prismora install.</p>
+<Code code={`bun add lit@3 @lit-labs/ssr@4 @lit-labs/ssr-client@1`} />
+<p>Copy the <a href={`${REPO_URL}/blob/main/tests/ssr/server.mts`}>server helper</a> to your server entry directory. It limits shadow rendering to those three classes, even when another route imports more elements. It marks their hosts with <code>data-pm-ssr</code> so the button’s pre-upgrade sizing rules do not add a second box. Keep that marker off ordinary light DOM tags.</p>
+<Code code={`// Server only
+import { renderFragment } from './server.mts';
+import { html } from 'lit';
+
+export function status(label: string, value: number) {
+  return renderFragment(html\`
+    <pm-progress label=\${label} value=\${value} show-value></pm-progress>
+    <pm-button variant="soft" href="/files">Files</pm-button>
+  \`);
+}`} />
+<p>Await the fragment and include it in the original HTML response. Use a trusted template with escaped bindings for text. Validate link destinations separately. Keep Lit’s comments and template attributes intact through HTML minification and caching. Insert the document through the browser’s HTML parser. Assigning the string to <code>innerHTML</code> does not attach declarative roots.</p>
+<Code code={`// Browser module, loaded after parsing
+import '@lit-labs/ssr-client/lit-element-hydrate-support.js';
+import '@prismora/elements/button';
+import '@prismora/elements/progress';`} />
+<p>Load hydration support before any module imports Lit or registers the elements. Deduplicate Lit in the browser bundle, use matching builds and give both sides the same initial attributes, icons and translated labels. Pass any theme defaults that affect markup explicitly. If Lit will update the outer template too, call its <code>hydrate()</code> with the original template and data before the first client render.</p>
+<p>The <a href={`${REPO_URL}/tree/main/tests/ssr`}>browser check</a> compares the original shadow nodes and their dimensions before and after upgrade, then tests clicks and progress updates. Keep browser-only actions as native links or form controls when they must work without scripts.</p>
+<h2 id="limits">Other components</h2>
+<p>Components that query children, measure layout or need browser APIs still use the default upgrade path. For example, <code>pm-card</code> checks which slots are populated in the browser. Keep essential text in its children. For a data table that must be readable before scripts load, render the rows as ordinary HTML with <code>&lt;table class="pm-table"&gt;</code>.</p>
 <p>Problems with hydration warnings or{' '}<code>window is not defined</code>? See{' '}<a href="/docs/troubleshooting#ssr">troubleshooting</a>.</p></>
   )
 }

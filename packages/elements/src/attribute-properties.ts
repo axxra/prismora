@@ -57,6 +57,7 @@ export function attributeProperties(ctor: { prototype: object }, attributes: Rea
       },
       set(this: HTMLElement, value: unknown) {
         const text = type === INHERITED ? inheritedBoolean.toAttribute(value) : value === null || value === undefined || value === false ? null : value === true ? '' : String(value);
+        if (this.getAttribute(name) === text) return;
         if (text === null) this.removeAttribute(name); else this.setAttribute(name, text);
       },
     });

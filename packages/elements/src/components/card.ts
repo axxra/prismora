@@ -4,6 +4,8 @@ import { PmElement, defineElement } from '../base';
 import surfaceCss from '../styles/surface';
 import cardCss from '../styles/card';
 
+const bodyContent = (node: Node) => node.nodeType === 1 ? !('slot' in node && node.slot) : node.nodeType === 3 && !!node.textContent?.trim();
+
 /**
  * Card container that renders the active surface style.
  * @tag pm-card
@@ -43,13 +45,20 @@ export class PmCard extends PmElement {
   /** Hover and press feedback for cards that act as one big link or button. */
   declare interactive?: boolean | undefined;
 
-  #regions = () => this.requestUpdate();
+  // Slot assignment also fires after the first draw. Only a region appearing or disappearing
+  // changes this template. Replacing contents of an existing slot is the browser's job.
+  #regions = (event: Event) => {
+    const slot = event.currentTarget;
+    if (!(slot instanceof HTMLSlotElement)) return;
+    const visible = slot.name ? !slot.hidden : !slot.parentElement?.hidden;
+    const populated = slot.name ? !!slot.assignedElements().length : slot.assignedNodes().some(bodyContent);
+    if (visible !== populated) this.requestUpdate();
+  };
 
   override render() {
     const has = (name: string) => !!this.querySelector(`:scope > [slot="${name}"]`);
     // A region that is not used leaves only its slot, hidden: something put in it later draws the region.
     const unused = (name: string) => html`<slot name=${name} hidden @slotchange=${this.#regions}></slot>`;
-    const hasBody = [...this.childNodes].some((n) => (n.nodeType === 1 ? !(n as Element).slot : n.nodeType === 3 && !!n.textContent?.trim()));
     return html`<article part="base" class="pm-card" data-size=${ifDefined(this.size)} ?data-interactive=${this.interactive}>
       ${has('media') ? html`<div class="pm-card-media" part="media"><slot name="media" @slotchange=${this.#regions}></slot></div>` : unused('media')}
       ${has('header')
@@ -60,7 +69,7 @@ export class PmCard extends PmElement {
               ${this.description ? html`<p class="pm-card-description" part="description">${this.description}</p>` : nothing}
             </header>`
           : nothing}${unused('header')}`}
-      <div class="pm-card-body" part="body" ?hidden=${!hasBody}><slot @slotchange=${this.#regions}></slot></div>
+      <div class="pm-card-body" part="body" ?hidden=${![...this.childNodes].some(bodyContent)}><slot @slotchange=${this.#regions}></slot></div>
       ${has('footer') ? html`<footer part="footer"><slot name="footer" @slotchange=${this.#regions}></slot></footer>` : unused('footer')}
     </article>`;
   }

@@ -6,6 +6,8 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import ts from 'typescript';
+import { MOVED } from '../packages/cli/src/moved';
+import { CONTEXT_ATTRS } from '../packages/elements/src/light-element';
 import { camelCase } from '../packages/elements/src/utils/names';
 import type { ApiAttribute, ApiComponent, ApiEvent, ApiManifest, ApiMember } from '../packages/elements/src/manifest';
 export type { ApiAttribute, ApiComponent };
@@ -20,7 +22,7 @@ const COPY = new Set(['label', 'alt', 'heading', 'description', 'placeholder', '
 
 /** Types every component shares (`Tone`, `Size`, …) are declared here. */
 const BASE = 'src/base.ts';
-const CONTEXT = new Set(['tone', 'surface', 'radius', 'density', 'motion', 'elevation']);
+const CONTEXT = new Set<string>(CONTEXT_ATTRS);
 
 const sources = new Map<string, string>();
 /** A source file of the package, by its path in custom-elements.json (`src/components/tour.ts`); read once. */
@@ -344,7 +346,7 @@ for (const mod of cem.modules) {
           ...(new RegExp(`(?:\\b${a.fieldName ?? camelCase(a.name)}|['"]${a.name}['"]): (?:INHERITED\\b|\\{[^}]*converter: inheritedBoolean)`).test(source(home(a))) ? { inherited: true } : {}),
         };
       });
-    // A light-DOM element given the theme attributes by `contextAttributes(PmX)` (base.ts) lists them as PmElement does.
+    // A light-DOM element given the theme attributes by `contextAttributes(PmX)` (light-element.ts) lists them as PmElement does.
     if (new RegExp(`^contextAttributes\\(${d.name}\\b`, 'm').test(source(file))) {
       for (const a of contextOfBase) if (!attributes.some((b) => b.name === a.name)) attributes.push(a);
     }
@@ -411,11 +413,13 @@ writeFileSync(join(pkg, 'custom-elements.json'), `${JSON.stringify(cem, null, 2)
 
 const out: ApiManifest = {
   name: '@prismora/elements',
+  moved: MOVED,
   contextAttributes: Object.fromEntries(
-    (['Tone', 'Surface', 'Radius', 'Density', 'Motion'] as const).map((t) => {
+    CONTEXT_ATTRS.map((key) => {
+      const t = key.charAt(0).toUpperCase() + key.slice(1);
       const values = declared(t, BASE)?.values;
       if (!values) throw new Error(`${BASE} no longer declares type ${t} as a string-literal union`);
-      return [t.toLowerCase(), values];
+      return [key, values];
     }),
   ),
   components,

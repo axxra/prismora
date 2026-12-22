@@ -1,4 +1,4 @@
-import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
+import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../light-element';
 import { isCompact, isMobile } from '../sheet';
 import type { PmMenu } from './menu';
 import './menu';

@@ -49,8 +49,10 @@ export function watchTheme(el: Element, refresh: Refresh) {
       const pending = new Set<Refresh>();
       let all = false;
       for (const r of records) {
-        if (r.attributeName === 'lang' || r.attributeName === 'dir') refreshLanguage(r.target);
-        else if (r.type === 'attributes') scopes.get(r.target)?.forEach((fn) => pending.add(fn));
+        // Reapplying the current locale must not redraw every descendant.
+        if (r.attributeName === 'lang' || r.attributeName === 'dir') {
+          if (r.target instanceof Element && r.target.getAttribute(r.attributeName) !== r.oldValue) refreshLanguage(r.target);
+        } else if (r.type === 'attributes') scopes.get(r.target)?.forEach((fn) => pending.add(fn));
         // A script preload in the head must not read every mounted component's computed style.
         else if ([r.target, r.target.parentNode, ...r.addedNodes, ...r.removedNodes].some(isSheet)) all = true;
       }
@@ -67,7 +69,7 @@ export function watchTheme(el: Element, refresh: Refresh) {
     let group = scopes.get(node);
     if (!group) {
       scopes.set(node, group = new Set());
-      observer.observe(node, { attributeFilter: ['class', 'style', 'data-theme', 'data-mode', 'lang', 'dir'] });
+      observer.observe(node, { attributeOldValue: true, attributeFilter: ['class', 'style', 'data-theme', 'data-mode', 'lang', 'dir'] });
     }
     groups.push(group.add(refresh));
   }, () => {

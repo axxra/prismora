@@ -1,6 +1,7 @@
 import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement, nextId } from '../base';
+import { slotState } from '../slot';
 import { transitionSheet } from '../transition-sheet';
 import navCss from '../styles/nav';
 import sheetCss from '../styles/sheet';
@@ -149,8 +150,12 @@ export class PmNav extends PmElement {
   override render() {
     const mode = this.mode;
     // Items placed directly in the nav (no pm-nav-group) are role="listitem": give them their list.
-    const flat = this.children.length > 0 && [...this.children].every((c) => c.localName === 'pm-nav-item');
-    const slot = html`<slot @slotchange=${() => this.requestUpdate()}></slot>`;
+    const items = [...this.children];
+    const flat = items.length > 0 && items.every((c) => c.localName === 'pm-nav-item');
+    const sync = () => {
+      if (items.length !== this.children.length || items.some((item, i) => item !== this.children[i])) this.requestUpdate();
+    };
+    const slot = html`<slot @slotchange=${sync}></slot>`;
     const overflow = this.#overflow;
     const cur = overflow.some((i) => i.current || !!i.querySelector('pm-nav-item[current]'));
     const more = overflow.length ? html`<div class="pm-nav-more-item" role="listitem">
@@ -265,7 +270,8 @@ export class PmNavItem extends PmElement<PmNavItemEvents> {
    * Compact cell: a tab (bar), a rail cell (icon over label), a top-row link or an icon-only link. Parents open
    * their children in a bottom sheet (bar) or a flyout next to the cell.
    */
-  #compactRender(inner: unknown, parent: boolean, mode: 'bar' | 'rail' | 'top' | 'icons', name?: string) {
+  #compactRender(inner: unknown, children: { value: boolean; changed: VoidFunction }, mode: 'bar' | 'rail' | 'top' | 'icons', name?: string) {
+    const parent = children.value;
     const sheetId = 'children';
     const cur = this.current || !!this.querySelector('pm-nav-item[current]');
     const bar = mode === 'bar';
@@ -278,10 +284,10 @@ export class PmNavItem extends PmElement<PmNavItemEvents> {
     const closeOnPick = (e: Event) => { if ((e.target as Element).closest?.('pm-nav-item')) (e.currentTarget as HTMLElement).hidePopover(); };
     return html`<div class="pm-nav-item" part="base" ?data-collapsed=${mode === 'icons'}>${link}
       ${parent ? bar
-        ? html`<div id=${sheetId} class="pm-nav-children" role="list" popover="auto" data-sheet aria-label=${this.label ?? nothing} @click=${closeOnPick}><slot></slot></div>`
+        ? html`<div id=${sheetId} class="pm-nav-children" role="list" popover="auto" data-sheet aria-label=${this.label ?? nothing} @click=${closeOnPick}><slot @slotchange=${children.changed}></slot></div>`
         : html`<div id=${sheetId} class="pm-nav-children pm-nav-flyout" role="list" popover="auto" data-placement=${place} aria-label=${this.label ?? nothing} @click=${closeOnPick}
-            @toggle=${(e: ToggleEvent) => { if (e.newState === 'open') fallbackPosition(e.currentTarget as HTMLElement, this.shadowRoot!.querySelector('.pm-nav-link')!, place); }}><slot></slot></div>`
-        : html`<slot hidden></slot>`}
+            @toggle=${(e: ToggleEvent) => { if (e.newState === 'open') fallbackPosition(e.currentTarget as HTMLElement, this.shadowRoot!.querySelector('.pm-nav-link')!, place); }}><slot @slotchange=${children.changed}></slot></div>`
+        : html`<slot hidden @slotchange=${children.changed}></slot>`}
     </div>`;
   }
 
@@ -293,10 +299,11 @@ export class PmNavItem extends PmElement<PmNavItemEvents> {
   override render() {
     const compact = COMPACT.find((m) => this.hasAttribute(`data-${m}`));
     const collapsed = !compact && (this.closest('pm-nav') as PmNav | null)?.mode === 'icons' && !this.parentElement?.closest('pm-nav-item');
-    const parent = this.#children.length > 0;
-    const hasIcon = !!this.icon || !!this.querySelector(':scope > [slot="icon"]');
+    const children = slotState(this, () => this.#children.length > 0);
+    const parent = children.value;
+    const icon = slotState(this, () => !!this.icon || !!this.querySelector(':scope > [slot="icon"]'));
     const { badge, spoken } = this.#count();
-    const inner = html`<span class="pm-nav-icon" part="icon" ?hidden=${!hasIcon}><slot name="icon" @slotchange=${() => this.requestUpdate()}>${namedIcon(this.icon)}</slot>${collapsed ? badge : nothing}</span>
+    const inner = html`<span class="pm-nav-icon" part="icon" ?hidden=${!icon.value}><slot name="icon" @slotchange=${icon.changed}>${namedIcon(this.icon)}</slot>${collapsed ? badge : nothing}</span>
       <span class="pm-nav-label" part="label">${this.label}</span>${spoken ? html`<span class="pm-visually-hidden">, ${spoken}</span>` : nothing}
       <span class="pm-nav-end" part="end">${collapsed ? nothing : badge}<slot name="end"></slot></span>
       ${parent ? html`<svg class="pm-nav-chevron" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>` : nothing}`;
@@ -305,8 +312,8 @@ export class PmNavItem extends PmElement<PmNavItemEvents> {
     const lifted = !!up && (COMPACT.some((m) => up.hasAttribute(`data-${m}`)) || (up.closest('pm-nav') as PmNav | null)?.mode === 'icons');
     const style = `--_depth: ${lifted ? Math.max(0, this.#depth - 1) : this.#depth}`;
     const name = collapsed ? (spoken ? `${this.label}, ${spoken}` : this.label) : undefined;
-    if (compact) return this.#compactRender(inner, parent, compact);
-    if (collapsed && parent) return this.#compactRender(inner, parent, 'icons', name);
+    if (compact) return this.#compactRender(inner, children, compact);
+    if (collapsed && parent) return this.#compactRender(inner, children, 'icons', name);
     const link = parent
       ? html`<button type="button" class="pm-nav-link" part="link" style=${style} aria-expanded=${this.expanded ? 'true' : 'false'} ?disabled=${this.disabled}
           title=${name ?? nothing} aria-label=${name ?? nothing} ?data-has-current=${!!this.querySelector('pm-nav-item[current]')} @click=${this.#toggle}>${inner}</button>`
@@ -315,7 +322,7 @@ export class PmNavItem extends PmElement<PmNavItemEvents> {
         : html`<a class="pm-nav-link" part="link" style=${style} href=${this.href ?? nothing} aria-current=${this.current ? 'page' : nothing}
             title=${name ?? nothing} aria-label=${name ?? nothing} @click=${this.#closeDrawer}>${inner}</a>`;
     return html`<div class="pm-nav-item" part="base" ?data-collapsed=${collapsed}>${link}
-      ${parent ? html`<div role="list" class="pm-nav-children" ?hidden=${!this.expanded || collapsed}><slot @slotchange=${() => this.requestUpdate()}></slot></div>` : html`<slot hidden></slot>`}
+      ${parent ? html`<div role="list" class="pm-nav-children" ?hidden=${!this.expanded || collapsed}><slot @slotchange=${children.changed}></slot></div>` : html`<slot hidden @slotchange=${children.changed}></slot>`}
     </div>`;
   }
 }

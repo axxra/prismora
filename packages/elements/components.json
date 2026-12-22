@@ -1,5 +1,45 @@
 {
   "name": "@prismora/elements",
+  "moved": {
+    "@prismora/css": {
+      ".": "@prismora/elements/css",
+      "./core.css": "@prismora/elements/css/core.css",
+      "./foundation.css": "@prismora/elements/css/foundation.css",
+      "./theme.css": "@prismora/elements/css/theme.css",
+      "./typography.css": "@prismora/elements/css/typography.css",
+      "./utilities.css": "@prismora/elements/css/utilities.css",
+      "./components/*": "@prismora/elements/css/components/*",
+      "./src/*": "@prismora/elements/css/src/*"
+    },
+    "@prismora/tokens": {
+      ".": "@prismora/elements/tokens"
+    },
+    "@prismora/color": {
+      ".": "@prismora/elements/color"
+    },
+    "@prismora/motion": {
+      ".": "@prismora/elements/motion"
+    },
+    "@prismora/theme": {
+      ".": "@prismora/elements/theme",
+      "./browser": "@prismora/elements/theme/browser"
+    },
+    "@prismora/react": {
+      ".": "@prismora/elements/react"
+    },
+    "@prismora/vue": {
+      ".": "@prismora/elements/vue"
+    },
+    "@prismora/svelte": {
+      ".": "@prismora/elements/svelte"
+    },
+    "@prismora/solid": {
+      ".": "@prismora/elements/solid"
+    },
+    "@prismora/angular": {
+      ".": "@prismora/elements/angular"
+    }
+  },
   "contextAttributes": {
     "tone": [
       "accent",
@@ -33,6 +73,14 @@
       "none",
       "reduced",
       "full"
+    ],
+    "elevation": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5"
     ]
   },
   "components": [

@@ -1,7 +1,7 @@
 import { type MessageKey, msg as translate } from '../messages';
 import { watchLanguage } from '../watch-ancestors';
 import { svg } from '../block-editor/icons';
-import { nextId, SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
+import { nextId, SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../light-element';
 import editorCss from '../styles/editor';
 import fieldCss from '../styles/field';
 import inputCss from '../styles/input';

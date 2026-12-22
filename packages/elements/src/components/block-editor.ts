@@ -1,7 +1,7 @@
 import { elementLocale } from '../locale';
 import { type MessageKey, msg as translate } from '../messages';
 import { watchLanguage } from '../watch-ancestors';
-import { nextId, SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
+import { nextId, SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../light-element';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
 import { transitionSheet } from '../transition-sheet';
 import blockEditorCss from '../styles/block-editor';

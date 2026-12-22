@@ -17,6 +17,8 @@
   }
   :where(.pm-skeleton[data-shape="circle"]) { aspect-ratio: 1; }
   :where(.pm-skeleton[data-shape="text"]) { block-size: 0.8em; margin-block: 0.25em; }
+  /* Only the class-based recipe takes article presets and width names. */
+  /* document only */
   /* The lines of an article or a card, each the height of the text it stands for, so the page keeps its shape when
      the content arrives: a heading at the title size, an eyebrow at the label size, a lead at the large size. */
   :where(.pm-skeleton:is([data-shape="heading"], [data-shape="eyebrow"], [data-shape="lead"])) { block-size: 0.8em; margin-block: 0.25em; }
@@ -29,6 +31,7 @@
   :where(.pm-skeleton[data-width="short"]) { inline-size: 35%; }
   :where(.pm-skeleton[data-width="half"]) { inline-size: 50%; }
   :where(.pm-skeleton[data-width="long"]) { inline-size: 85%; }
+  /* end document only */
   @keyframes pm-skeleton-sweep {
     from { background-position: -50% 0; }
     to { background-position: 150% 0; }

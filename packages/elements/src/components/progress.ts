@@ -1,6 +1,6 @@
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { PmElement, nextId, defineElement } from '../base';
+import { PmElement, defineElement } from '../base';
 import progressCss from '../styles/progress';
 
 /**
@@ -48,7 +48,6 @@ export class PmProgress extends PmElement {
   declare hideLabel: boolean;
   /** Show the percentage next to the label. */
   declare showValue: boolean;
-  #id = nextId('progress');
   constructor() {
     super();
     this.max = 100;
@@ -70,10 +69,11 @@ export class PmProgress extends PmElement {
         ${this.showValue && pct != null ? html`<span class="pct" aria-hidden="true">${pct}%</span>` : nothing}
       </span>`;
     }
+    // The label and progress share one private shadow root. Keep their ID stable across server requests.
     return html`${head || (this.showValue && pct != null)
-        ? html`<div class="head"><label for=${this.#id}>${head ? this.label : ''}</label>${this.showValue && pct != null ? html`<span class="value" aria-hidden="true">${pct}%</span>` : nothing}</div>`
+        ? html`<div class="head"><label for="progress">${head ? this.label : ''}</label>${this.showValue && pct != null ? html`<span class="value" aria-hidden="true">${pct}%</span>` : nothing}</div>`
         : nothing}
-      <progress part="base" id=${this.#id} class="pm-progress" data-size=${ifDefined(this.size)} max=${this.max}
+      <progress part="base" id="progress" class="pm-progress" data-size=${ifDefined(this.size)} max=${this.max}
       value=${ifDefined(this.value ?? undefined)} aria-label=${ifDefined(head ? undefined : this.label)}></progress>`;
   }
 }

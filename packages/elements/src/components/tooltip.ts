@@ -1,4 +1,4 @@
-import { nextId, SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
+import { nextId, SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../light-element';
 import { byId } from '../id-ref';
 import { fallbackPosition } from '../position';
 import { transitionSheet } from '../transition-sheet';

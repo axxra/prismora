@@ -104,6 +104,14 @@ const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[]
 ];
 
 describe('tree-shaking (Vite production builds)', () => {
+  test('a native menu excludes the template renderer and the first shadow element stays small', () => {
+    expect(has('elements-menu', MARK.menu)).toBe(true);
+    expect(has('elements-menu', 'lit-html')).toBe(false);
+    expect(out['elements-menu']!.gzip).toBeLessThan(9500);
+    expect(has('elements-kbd', 'pm-kbd')).toBe(true);
+    expect(out['elements-kbd']!.gzip).toBeLessThan(9900);
+  });
+
   for (const c of CASES) {
     test(`${c.entry}: only ${c.keep.join(', ')} (≤ ${c.maxGzipKB} KB gzip)`, () => {
       for (const k of c.keep) expect({ k, present: has(c.entry, MARK[k]) }).toEqual({ k, present: true });

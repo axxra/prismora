@@ -290,8 +290,9 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
 
   #key(row: R): string {
     const k = row[this.rowKey];
-    return k == null ? String(this.#index.get(row) ?? this.rows.indexOf(row)) : String(k);
+    return String(k ?? this.#index.get(row) ?? this.rows.indexOf(row));
   }
+  #findRow(key: string) { return this.rows.find((row) => this.#key(row) === key); }
   #column(key: string | undefined) { return this.columns.find((c) => c.key === key); }
   #pinOf(c: DataTableColumn<R>) { const p = this.#pins.get(c.key); return p === undefined ? c.pin : p ?? undefined; }
   #visible(c: DataTableColumn<R>) { return this.#vis.get(c.key) ?? !c.hidden; }
@@ -335,7 +336,8 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     }
     for (const [k, v] of Object.entries(this.filters)) {
       const c = this.#column(k);
-      if (c && v?.trim()) out = out.filter((r) => this.#match(c, r, v.trim()));
+      const value = v?.trim();
+      if (c && value) out = out.filter((r) => this.#match(c, r, value));
     }
     const g = this.groupBy;
     return sortRows(out, this.sorts, this.columns, g ? (a, b) => compare(a[g], b[g], locale) : undefined, locale);
@@ -344,8 +346,9 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   #items(rows: R[]): Item<R>[] { return groupItems(rows, this.groupBy, this.#collapsed); }
 
   get #pageCount() {
+    if (!this.pageSize) return 1;
     const n = this.manual ? (this.total ?? this.rows.length) : this.#items(this.#mainRows(this.processedRows)).length;
-    return this.pageSize ? Math.max(1, Math.ceil(n / this.pageSize)) : 1;
+    return Math.max(1, Math.ceil(n / this.pageSize));
   }
   #mainRows(rows: R[]) {
     if (!this.pinnedRows.length || this.manual) return rows;
@@ -419,18 +422,26 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     if (!Array.isArray(this.rows)) this.rows = parseArray(this.rows);
     if (!Array.isArray(this.pinnedRows)) this.pinnedRows = parseArray(this.pinnedRows);
     if (changed.has('rows')) {
-      this.#index = new WeakMap(); this.rows.forEach((r, i) => this.#index.set(r, i));
-      // A selection by position was of the rows that were here: the same position is another row now.
-      const stale = [...this.selected].filter((k) => this.#byPosition.has(k));
-      this.#byPosition = new Set(this.rows.flatMap((r, i) => (r[this.rowKey] == null ? [String(i)] : [])));
-      for (const k of stale) this.#kept.delete(k);
-      if (stale.length) this.#setSelected(new Set([...this.selected].filter((k) => !stale.includes(k))));
+      // Drop positional selections before indexing the replacement rows.
+      let kept: Set<string> | undefined;
+      for (const k of this.selected) if (this.#byPosition.has(k)) {
+        this.#kept.delete(k);
+        (kept ??= new Set(this.selected)).delete(k);
+      }
+      this.#index = new WeakMap();
+      this.#byPosition.clear();
+      this.rows.forEach((row, i) => {
+        this.#index.set(row, i);
+        if (row[this.rowKey] == null) this.#byPosition.add(String(i));
+      });
+      if (kept) this.#setSelected(kept);
       else if (this.manual) this.#keep();
     }
     if ((changed.has('filter') && changed.get('filter') !== undefined) || changed.has('filters') || changed.has('groupBy')) {
       if (this.hasUpdated) this.page = 1;
     }
-    if (this.page > this.#pageCount) this.page = this.#pageCount;
+    // Counting groups sorts and filters the entire data set. The first page is always valid.
+    if (this.page > 1) this.page = Math.min(this.page, this.#pageCount);
     if (this.page < 1) this.page = 1;
   }
 
@@ -544,7 +555,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   /** Expand or collapse a row's detail. */
   toggleRow(key: string, open = !this.#expanded.has(key)) {
     open ? this.#expanded.add(key) : this.#expanded.delete(key);
-    const row = this.rows.find((r) => this.#key(r) === key);
+    const row = this.#findRow(key);
     this.emit('pm-expand', { row, key, expanded: open });
     this.requestUpdate();
   }
@@ -730,7 +741,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
 
   #canEdit(col: string, key: string) {
     const c = this.#column(col);
-    const r = this.rows.find((x) => this.#key(x) === key);
+    const r = this.#findRow(key);
     if (!c || !r || !c.editable) return false;
     return typeof c.editable === 'function' ? c.editable(r) : true;
   }
@@ -741,7 +752,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   #editValue() {
     const ed = this.#editing;
     const c = this.#column(ed?.col);
-    const r = ed && this.rows.find((x) => this.#key(x) === ed.key);
+    const r = ed && this.#findRow(ed.key);
     return c && r ? String(r[c.key] ?? '') : '';
   }
   async #startEdit(key: string, col: string) {
@@ -760,7 +771,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     if (!ed) return;
     this.#editing = undefined;
     const c = this.#column(ed.col);
-    const row = this.rows.find((x) => this.#key(x) === ed.key);
+    const row = this.#findRow(ed.key);
     if (raw !== null && c && row) {
       const previous = row[c.key];
       const value: unknown = isNumeric(c) ? (raw === '' ? null : Number(raw)) : c.type === 'boolean' ? raw === 'true' : raw;
@@ -1127,7 +1138,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     const span = util.length + cols.length;
 
     const processed = this.processedRows;
-    const pinned = this.manual ? [] : this.pinnedRows.map((k) => this.rows.find((r) => this.#key(r) === String(k))).filter((r): r is R => !!r);
+    const pinned = this.manual ? [] : this.pinnedRows.map((k) => this.#findRow(String(k))).filter((r): r is R => !!r);
     const main = this.#mainRows(processed);
     const items = this.#items(main);
     const paged = !this.manual && this.pageSize > 0;
@@ -1255,7 +1266,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
             choose: (x) => { this.pageSize = Number(x); this.page = 1; this.emit('pm-page', { page: 1, pageSize: this.pageSize }); this.#changed(); },
             label: () => translate(this, 'Rows per page'),
           }), 'pm-dt-pagesize', translate(this, 'Rows per page'), translate(this, '{n} / page', { n: this.pageSize })) : nothing}
-          ${totalItems > this.pageSize ? html`<pm-pagination .page=${this.page} .pages=${this.#pageCount} label=${this.#t('pages', { label: this.label ?? translate(this, 'Table') })}
+          ${totalItems > this.pageSize ? html`<pm-pagination .page=${this.page} .pages=${Math.ceil(totalItems / this.pageSize)} label=${this.#t('pages', { label: this.label ?? translate(this, 'Table') })}
             @pm-change=${(e: CustomEvent<{ page: number }>) => { e.stopPropagation(); this.#goTo(e.detail.page); }}></pm-pagination>` : nothing}
         </div>
       </div>` : nothing}

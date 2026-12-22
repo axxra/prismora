@@ -1,6 +1,6 @@
 import { watchLanguage } from '../watch-ancestors';
 import { msg as translate } from '../messages';
-import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
+import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../light-element';
 import { toast, type ToastOptions } from '../toast';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
 import { TRANSITIONS } from '../transition';

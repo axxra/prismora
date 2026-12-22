@@ -1,4 +1,4 @@
-import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../base';
+import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../light-element';
 import { type AppSize, appSize, onAppSize } from '../app/layout';
 import { isMobile, onMobileChange } from '../sheet';
 import appCss from '../styles/app';

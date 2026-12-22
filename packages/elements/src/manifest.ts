@@ -78,6 +78,8 @@ export interface ApiComponent {
 
 export interface ApiManifest {
   name: string;
+  /** Former packages mapped by subpath to the current import. Absent in older manifests. */
+  moved?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   /** Values of the shared design-context attributes. */
   contextAttributes: Record<string, string[]>;
   components: ApiComponent[];

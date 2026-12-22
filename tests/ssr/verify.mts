@@ -1,0 +1,129 @@
+import assert from 'node:assert/strict';
+import { html } from 'lit';
+import { launch, rendering } from '../serve';
+import { renderFragment } from './server.mts';
+// This class reads the light DOM during render. Registering it elsewhere in the process
+// must not force it through the server renderer.
+import '@prismora/elements/card';
+
+const heading = 'Ready <now> & "available"';
+const message = '</template><script>throw new Error("unsafe")</script>';
+const panel = () => renderFragment(html`
+  <pm-alert tone="success" heading=${heading} dismissible>${message}</pm-alert>
+  <pm-progress label="Upload" value="40" show-value></pm-progress>
+  <pm-progress label="Download" value="90" show-value></pm-progress>
+  <pm-button commandfor="target" command="--save" variant="soft" size="lg">Save</pm-button>
+  <div id="target"></div>
+  <pm-card>Light DOM</pm-card>
+`);
+const markup = await panel();
+assert.equal(await panel(), markup, 'a new request must not inherit previous render state');
+assert.equal(markup.match(/shadowrootmode="open"/g)?.length, 4);
+assert.match(markup, /<pm-card[^>]*>Light DOM<\/pm-card>/);
+assert.ok(!markup.includes('<script>'));
+assert.ok(!markup.includes(heading));
+
+const result = await Bun.build({
+  entrypoints: [`${import.meta.dir}/client.mts`], target: 'browser', minify: true,
+  // This fixture and the checkout intentionally have separate installs. Hydration and
+  // the elements need the same browser copy of lit-html, as in a deduplicated app.
+  plugins: [{
+    name: 'deduplicate-lit',
+    setup(build) {
+      const prefix = process.env.NODE_ENV === 'production' ? '' : 'development/';
+      build.onResolve({ filter: /^lit-html(?:\/|$)/ }, ({ path }) => ({
+        path: `${import.meta.dir}/node_modules/lit-html/${prefix}${path === 'lit-html' ? 'lit-html.js' : path.slice('lit-html/'.length)}`,
+      }));
+    },
+  }],
+});
+if (!result.success) throw new AggregateError(result.logs);
+const [client] = result.outputs;
+assert.ok(client);
+const css = Bun.file(new URL(import.meta.resolve('@prismora/elements/css/foundation.css')));
+const server = Bun.serve({
+  hostname: '127.0.0.1', port: 0,
+  fetch(request) {
+    switch (new URL(request.url).pathname) {
+      case '/': return new Response(`<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/foundation.css"><main>${markup}</main>`, { headers: { 'content-type': 'text/html' } });
+      case '/foundation.css': return new Response(css);
+      case '/client.js': return new Response(client);
+      default: return new Response(null, { status: 404 });
+    }
+  },
+});
+
+try {
+  const browser = await launch();
+  try {
+    const page = await browser.newPage();
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto(server.url.href);
+    await rendering(page, 2);
+    // No client code has been downloaded. The browser parser alone created the roots.
+    assert.equal(await page.evaluate(() => customElements.get('pm-alert') === undefined), true);
+    assert.equal(await page.locator('pm-alert [part="title"]').textContent(), heading);
+    assert.equal(await page.locator('pm-alert').textContent(), message);
+    assert.equal(await page.getByRole('button', { name: 'Save' }).isVisible(), true);
+    assert.equal(await page.getByRole('progressbar', { name: 'Upload' }).isVisible(), true);
+    assert.equal(await page.getByRole('progressbar', { name: 'Download' }).isVisible(), true);
+    const before = await page.evaluateHandle(() => {
+      const roots = [...document.querySelectorAll('main > *')].flatMap((el) => el.shadowRoot ?? []);
+      const nodes = roots.flatMap((root) => [...root.querySelectorAll('*')]);
+      const changes: string[] = [];
+      const watch = new MutationObserver((records) => {
+        for (const record of records) changes.push(record.target.nodeName);
+      });
+      for (const root of roots) watch.observe(root, { childList: true, subtree: true });
+      const layout = () => roots.map((root) => {
+        const { width, height } = root.host.getBoundingClientRect();
+        const base = root.querySelector('[part="base"]');
+        if (!base || !width || !height || !root.querySelector('style')) throw Error('Missing first-paint markup');
+        return [width, height, getComputedStyle(base).backgroundColor];
+      });
+      return { roots, nodes, changes, watch, layout, initial: layout() };
+    });
+
+    await page.addScriptTag({ type: 'module', url: '/client.js' });
+    await page.waitForFunction(() => ['pm-alert', 'pm-progress', 'pm-button'].every((tag) => customElements.get(tag)));
+    await rendering(page, 2);
+    const result = await before.evaluate(({ roots, nodes, changes, watch, layout, initial }) => {
+      watch.disconnect();
+      const current = roots.flatMap((root) => [...root.querySelectorAll('*')]);
+      return {
+        roots: roots.length,
+        same: roots.every((root) => root.host.isConnected && root === root.host.shadowRoot)
+          && nodes.length === current.length && nodes.every((node, i) => node === current[i]),
+        changes, initial, hydrated: layout(),
+        copies: Reflect.get(globalThis, 'litHtmlVersions')?.length,
+      };
+    });
+    assert.equal(result.roots, 4);
+    assert.equal(result.same, true, 'hydration must reuse all original nodes');
+    assert.deepEqual(result.changes, [], 'hydration must not recreate shadow content');
+    assert.deepEqual(result.hydrated, result.initial);
+    assert.equal(result.copies, 1, 'the client must load one Lit runtime');
+    assert.deepEqual(errors, []);
+    const events = await page.evaluateHandle(() => {
+      const events: string[] = [];
+      document.getElementById('target')?.addEventListener('command', () => events.push('command'));
+      document.addEventListener('pm-dismiss', () => events.push('dismiss'));
+      return events;
+    });
+    await page.getByRole('button', { name: 'Save' }).click();
+    await page.getByRole('button', { name: 'Dismiss' }).click();
+    assert.deepEqual(await events.jsonValue(), ['command', 'dismiss']);
+    assert.equal(await page.locator('pm-alert').isVisible(), false);
+    const progress = page.getByRole('progressbar', { name: 'Upload' });
+    await page.locator('pm-progress').first().evaluate((el) => el.setAttribute('value', '72'));
+    assert.equal(await progress.getAttribute('value'), '72');
+    assert.equal(await before.evaluate(({ nodes }) => nodes.every((node) => node.isConnected)), true);
+    assert.deepEqual(errors, []);
+    console.log('Verified first paint, shadow node identity, layout, listeners and reactive updates.');
+  } finally {
+    await browser.close();
+  }
+} finally {
+  server.stop(true);
+}

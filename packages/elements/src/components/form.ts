@@ -1,6 +1,6 @@
 import { watchLanguage } from '../watch-ancestors';
 import { msg as translate } from '../messages';
-import { SafeHTMLElement, defineElement } from '../base';
+import { SafeHTMLElement, defineElement } from '../light-element';
 import helpersCss from '../styles/helpers';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
 

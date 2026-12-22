@@ -1,5 +1,6 @@
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
+import { slotState } from '../slot';
 import timelineCss from '../styles/timeline';
 import { namedIcon } from '../named-icon';
 
@@ -45,8 +46,9 @@ export class PmTimelineItem extends PmElement {
   declare datetime?: string | undefined;
   override connectedCallback() { super.connectedCallback(); this.setAttribute('role', 'listitem'); }
   override render() {
+    const icon = slotState(this, () => !!this.icon || !!this.querySelector(':scope > [slot="icon"]'));
     return html`<div class="pm-timeline-item" part="base">
-      <span class="pm-timeline-dot" part="dot" ?data-empty=${!this.icon && !this.querySelector(':scope > [slot="icon"]')}><slot name="icon" @slotchange=${() => this.requestUpdate()}>${namedIcon(this.icon)}</slot></span>
+      <span class="pm-timeline-dot" part="dot" ?data-empty=${!icon.value}><slot name="icon" @slotchange=${icon.changed}>${namedIcon(this.icon)}</slot></span>
       <div class="pm-timeline-body">
         <div class="pm-timeline-head">
           <span part="heading">${this.heading}</span>

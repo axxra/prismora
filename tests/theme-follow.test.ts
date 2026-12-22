@@ -770,3 +770,50 @@ test('a projected control follows a changed slot and its new theme scope', async
   });
   expect(values).toEqual(['link', 'ghost', 'soft']);
 });
+
+test('initial slot assignment and unchanged language or theme do not repaint controls', async () => {
+  const result = await page.evaluate(async () => {
+    const root = document.createElement('section');
+    root.lang = 'en';
+    root.dir = 'ltr';
+    root.innerHTML = `<pm-divider>or</pm-divider><pm-banner><b slot="icon">!</b></pm-banner>
+      <pm-indicator><button>Mailbox</button></pm-indicator><pm-timeline-item><i slot="icon">A</i></pm-timeline-item>
+      <pm-list-item><b slot="start">A</b><button slot="swipe-end">Save</button></pm-list-item>
+      <pm-nav><pm-nav-item label="Home"><span slot="icon">+</span></pm-nav-item></pm-nav>
+      <pm-button>Send</pm-button><pm-toolbar tone="accent"></pm-toolbar>`;
+    const renders: Record<string, number> = {};
+    for (const el of root.querySelectorAll('*')) {
+      if (!('render' in el) || typeof el.render !== 'function') continue;
+      const render = el.render.bind(el);
+      renders[el.localName] = 0;
+      el.render = () => { renders[el.localName] = (renders[el.localName] ?? 0) + 1; return render(); };
+    }
+    const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    document.body.append(root);
+    await frame();
+    const first = { ...renders };
+    const toolbar = root.querySelector('pm-toolbar')!;
+    const changes = new MutationObserver(() => {});
+    changes.observe(toolbar, { attributes: true });
+    Reflect.set(toolbar, 'tone', 'accent');
+    const writes = changes.takeRecords().length;
+    changes.disconnect();
+    root.lang = 'en';
+    root.dir = 'ltr';
+    await frame();
+    const unchanged = { ...renders };
+    root.querySelector('pm-divider')!.replaceChildren();
+    root.querySelector('pm-nav-item')!.append(document.createElement('pm-nav-item'));
+    root.querySelector('pm-list-item [slot=start]')!.remove();
+    await frame();
+    const reacts = root.querySelector('pm-divider')?.shadowRoot?.querySelector('[data-empty]') !== null
+      && !!root.querySelector('pm-nav-item')?.shadowRoot?.querySelector('button')
+      && root.querySelector('pm-list-item')?.shadowRoot?.querySelector('[part=start]')?.hasAttribute('hidden');
+    root.remove();
+    return { first, unchanged, writes, reacts };
+  });
+  expect(result.first).toEqual(Object.fromEntries(['divider', 'banner', 'indicator', 'timeline-item', 'list-item', 'nav', 'nav-item', 'button'].map((name) => ['pm-' + name, 1])));
+  expect(result.unchanged).toEqual(result.first);
+  expect(result.writes).toBe(0);
+  expect(result.reacts).toBe(true);
+});

@@ -2,6 +2,7 @@ import { msg as translate } from '../messages';
 import toneCss from '../styles/tone';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
+import { slotState } from '../slot';
 import { countLabel, formatCount } from '../count';
 import indicatorCss from '../styles/indicator';
 
@@ -77,7 +78,8 @@ export class PmIndicator extends PmElement {
   override disconnectedCallback() { super.disconnectedCallback(); this.#describe(); }
 
   override render() {
-    const el = this.firstElementChild;
+    const child = slotState(this, () => this.firstElementChild);
+    const el = child.value;
     const corner = this.overlap ?? (el?.matches('pm-button[icon], .pm-button[data-icon], .pm-app-bar-btn') ? 'icon' : el?.matches('pm-avatar:not([shape="square"]), .pm-avatar:not([data-shape="square"])') ? 'circle' : 'box');
     const text = this.dot ? '' : formatCount(this.count, this.max);
     const visible = this.count === undefined ? this.dot : this.count > 0 || this.showZero;
@@ -85,7 +87,7 @@ export class PmIndicator extends PmElement {
     const announce = this.live && this.hasUpdated && desc !== this.#description ? desc : '';
     this.#description = desc;
     return html`<span class="pm-indicator" data-placement=${this.placement ?? nothing} data-overlap=${corner}>
-      <slot @slotchange=${() => this.requestUpdate()}></slot>
+      <slot @slotchange=${child.changed}></slot>
       <span class="pm-indicator-badge" part="badge" aria-hidden="true" data-tone=${this.themedValue('tone') ?? 'danger'} data-size=${this.size ?? nothing}
         ?data-dot=${this.dot} ?data-pulse=${this.pulse} ?hidden=${!visible}>${text}</span>
     </span>${this.live ? html`<span class="pm-visually-hidden" role="status">${announce}</span>` : nothing}`;

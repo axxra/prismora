@@ -2,7 +2,8 @@ import { css, LitElement, type PropertyDeclarations, type PropertyValues } from 
 import foundationCss from './styles/foundation';
 import toneCss from './styles/tone';
 import utilities from './styles/utilities';
-import { attributeProperties } from './attribute-properties';
+import { CONTEXT_ATTRS } from './light-element';
+export { SafeHTMLElement, CONTEXT_ATTRS, type ContextAttr, mirrorContext, contextAttributes } from './light-element';
 import type { Refresh } from './messages';
 import { flushTheme, watchTheme } from './watch-ancestors';
 import { watchInputModality } from './input-modality';
@@ -21,12 +22,6 @@ export type Motion = 'none' | 'reduced' | 'full';
 export type Elevation = '0' | '1' | '2' | '3' | '4' | '5';
 
 /**
- * `HTMLElement` that is safe to extend during SSR (Node/Bun have no DOM). Classes are only
- * *declared* on the server; `define()` registers them in the browser.
- */
-const NativeElement = (globalThis.HTMLElement ?? class {}) as typeof HTMLElement;
-
-/**
  * `addEventListener` / `removeEventListener` of an element `T` that fires the events of map `E`: a listener for one
  * of them gets a `CustomEvent` with its detail (`el.addEventListener('pm-change', (e) => e.detail.value)`), and the
  * DOM's own overloads (`'click'`, any other name) work as before.
@@ -40,34 +35,6 @@ export interface EventListeners<T, E> {
   remove(type: string, listener: EventListenerOrEventListenerObject | null, options?: boolean | EventListenerOptions): void;
 }
 
-/**
- * A light-DOM element that fires the events of map `E` (`class PmMenu extends SafeHTMLElement<PmMenuEvents>`): its
- * listeners are typed by the map. Type only: the class is the same for every `E`.
- */
-export interface SafeHTMLElement<E extends object = Record<never, never>> {
-  addEventListener: EventListeners<this, E>['add'];
-  removeEventListener: EventListeners<this, E>['remove'];
-}
-// biome-ignore lint/correctness/noUnusedVariables: E types the listeners, in the interface of the same name above.
-export class SafeHTMLElement<E extends object = Record<never, never>> extends NativeElement {
-  constructor() {
-    super();
-    watchInputModality();
-    // A framework may have set properties before the element was defined (elements loaded in a later chunk, or
-    // hydration). Those sit on the instance and hide the accessors: hand them to the accessors once the class is
-    // ready. (Elements built on Lit get the same from Lit.)
-    const early = Object.keys(this);
-    if (early.length) queueMicrotask(() => {
-      const self = this as unknown as Record<string, unknown>;
-      for (const key of early) {
-        const value = self[key];
-        delete self[key];
-        try { self[key] = value; } catch { /* the class only reads this one */ }
-      }
-    });
-  }
-}
-
 /** All shadow rules for custom components. Built-ins include only the parts their templates use. */
 const allStyles = () => css`${foundationCss}${utilities}${toneCss}`;
 export const sharedStyles = /* @__PURE__ */ allStyles();
@@ -77,10 +44,6 @@ export { adoptDocumentStyles, defineElement } from './register';
 // CSS custom properties cascade automatically. A component default mirrored into
 // data-* must also follow its own ancestors, including a shadow host or a slot.
 const connecting = new Set<Refresh>();
-
-/** Attributes that establish inherited token context; mirrored to `data-*` on the host. */
-export const CONTEXT_ATTRS = ['tone', 'surface', 'radius', 'density', 'motion', 'elevation'] as const;
-export type ContextAttr = (typeof CONTEXT_ATTRS)[number];
 
 /** The per-instance theme properties: on every `PmElement`, and on a light-DOM element through `contextAttributes`. */
 export interface ContextProps {
@@ -96,31 +59,6 @@ export interface ContextProps {
   motion?: Motion | undefined;
   /** Shadow depth override for this component (and its descendants). */
   elevation?: Elevation | undefined;
-}
-
-/** Write a context value to its `data-*` twin on the host, which the theme CSS keys on; no value removes it. */
-export function mirrorContext(host: Element, key: ContextAttr, value: unknown): void {
-  if (value !== undefined && value !== null && value !== '') host.setAttribute(`data-${key}`, String(value));
-  else host.removeAttribute(`data-${key}`);
-}
-
-/**
- * Give an element that is not built on `PmElement` (the light-DOM ones: `pm-popover`, `pm-menu`, `pm-app`…) the same
- * per-instance theme attributes: `tone`, `surface`, `radius`, `density`, `motion` and `elevation`, as attributes and
- * properties, each mirrored to `data-*` on the element. Call it before the element is defined, and declare the types
- * with `export interface PmX extends ContextProps {}`.
- */
-export function contextAttributes(ctor: typeof SafeHTMLElement, keys: readonly ContextAttr[] = CONTEXT_ATTRS): void {
-  attributeProperties(ctor, Object.fromEntries(keys.map((k) => [k, String])));
-  const statics = ctor as unknown as { observedAttributes?: readonly string[] | undefined };
-  const observed = [...(statics.observedAttributes ?? []), ...keys];
-  Object.defineProperty(ctor, 'observedAttributes', { configurable: true, get: () => observed });
-  const proto = ctor.prototype as HTMLElement & { attributeChangedCallback?(name: string, old: string | null, value: string | null): void };
-  const own = proto.attributeChangedCallback;
-  proto.attributeChangedCallback = function (this: HTMLElement, name: string, old: string | null, value: string | null) {
-    if ((keys as readonly string[]).includes(name)) mirrorContext(this, name as ContextAttr, value);
-    else own?.call(this, name, old, value);
-  };
 }
 
 /** What each property of a component is before anything sets it, read once from an instance that is never used. */
@@ -148,7 +86,7 @@ export interface PmElement<E extends object = Record<never, never>> {
 }
 
 /**
- * Base class for every Prismora element.
+ * Base class for Prismora’s shadow elements.
  * - `tone`, `surface`, `radius`, `density`, `motion`, `elevation` are mirrored to `data-*` on the host,
  *   so the page's theme CSS supplies the right inherited tokens to the shadow tree and to descendants.
  * - Unset props fall back to theme-level defaults: `--pm-default-<component>-<prop>` custom properties.
@@ -232,12 +170,14 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
   #unwatch: (() => void) | undefined;
   override connectedCallback() {
     super.connectedCallback();
-    if (!this.ownerDocument?.head || !(this.constructor as typeof PmElement).componentName) return;
+    if (!this.ownerDocument?.head || typeof MutationObserver === 'undefined' || !(this.constructor as typeof PmElement).componentName) return;
     this.#defaults = this.ownerDocument.defaultView?.getComputedStyle(this);
-    if (typeof MutationObserver === 'undefined') return;
-    this.#unwatch = watchTheme(this, this.#refresh);
-    if (this.hasUpdated) { this.#refresh()?.(); this.requestUpdate(); }
-    else connecting.add(this.#refresh);
+    if (!this.hasUpdated) connecting.add(this.#refresh);
+    else {
+      this.#unwatch = watchTheme(this, this.#refresh);
+      this.#refresh()?.();
+      this.requestUpdate();
+    }
   }
 
   override disconnectedCallback() {
@@ -251,6 +191,10 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed);
     if (!this.hasUpdated) {
+      // A parent creates its slots on first render. Watch the assigned path, not the temporary light DOM.
+      if (this.#defaults) {
+        this.#unwatch = watchTheme(this, this.#refresh);
+      }
       watchInputModality();
       flushTheme(connecting);
       connecting.clear();
@@ -266,7 +210,7 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
     if (changed === true) { this.requestUpdate(); return; }
     const ctor = this.constructor as typeof PmElement;
     let patch: [string, string | undefined][] | undefined;
-    for (const key of [...CONTEXT_ATTRS, ...ctor.themed]) {
+    for (const key of ctor.themed.length ? [...CONTEXT_ATTRS, ...ctor.themed] : CONTEXT_ATTRS) {
       if (changed && !changed.has(key)) continue;
       const own: unknown = Reflect.get(this, key);
       const attr = 'data-' + key;

@@ -87,14 +87,18 @@ export function aggregateValue<R extends Row>(c: DataTableColumn<R>, rows: R[]):
   if (typeof a === 'function') return a(rows);
   if (a === 'count') return rows.length;
   // Blank cells are skipped (Number(null) and Number('') would otherwise count as 0).
-  const nums = rows
-    .map((r) => (c.sortValue ? c.sortValue(r) : r[c.key]))
-    .filter((v) => v != null && v !== '')
-    .map(Number)
-    .filter(Number.isFinite);
-  if (!nums.length) return undefined;
-  const sum = () => nums.reduce((s, x) => s + x, 0);
-  return a === 'sum' ? sum() : a === 'avg' ? sum() / nums.length : a === 'min' ? Math.min(...nums) : Math.max(...nums);
+  // A column can have more entries than the engine's argument limit for Math.min(...values).
+  let n = 0;
+  let total = a === 'min' ? Infinity : a === 'max' ? -Infinity : 0;
+  for (const row of rows) {
+    const raw = c.sortValue ? c.sortValue(row) : row[c.key];
+    if (raw == null || raw === '') continue;
+    const value = Number(raw);
+    if (!Number.isFinite(value)) continue;
+    n++;
+    total = a === 'min' ? Math.min(total, value) : a === 'max' ? Math.max(total, value) : total + value;
+  }
+  return n ? a === 'avg' ? total / n : total : undefined;
 }
 
 // The field rule is shared with `toCsv` in `utils/download`; the name stays exported from here.

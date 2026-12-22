@@ -1,6 +1,7 @@
 import toneCss from '../styles/tone';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
+import { slotState } from '../slot';
 import listCss from '../styles/list';
 import { namedIcon } from '../named-icon';
 
@@ -168,8 +169,8 @@ export class PmListItem extends PmElement<PmListItemEvents> {
   }
   #activate() { if (!this.disabled) this.emit('pm-select', { value: this.value ?? this.heading }); }
   override render() {
-    const hasStart = !!this.iconStart || !!this.querySelector(':scope > [slot="start"]');
-    const body = html`<span class="pm-list-start" part="start" ?hidden=${!hasStart}><slot name="start" @slotchange=${() => this.requestUpdate()}>${namedIcon(this.iconStart)}</slot></span>
+    const start = slotState(this, () => !!this.iconStart || !!this.querySelector(':scope > [slot="start"]'));
+    const body = html`<span class="pm-list-start" part="start" ?hidden=${!start.value}><slot name="start" @slotchange=${start.changed}>${namedIcon(this.iconStart)}</slot></span>
       <span class="pm-list-body">
         ${this.heading ? html`<span class="pm-list-heading" part="heading">${this.heading}</span>` : nothing}
         ${this.description ? html`<span class="pm-list-desc" part="description">${this.description}</span>` : nothing}
@@ -184,12 +185,13 @@ export class PmListItem extends PmElement<PmListItemEvents> {
         : html`<div class=${cls}>${body}</div>`;
     const row = html`<div class="pm-list-item" part="base" data-tone=${this.themedValue('tone') ?? nothing} ?data-selected=${this.selected} ?data-disabled=${this.disabled}
       ?data-interactive=${!!this.href || this.interactive}>${main}${end}</div>`;
-    if (!this.#hasSwipe) return html`${row}<slot name="swipe-start" hidden @slotchange=${() => this.requestUpdate()}></slot><slot name="swipe-end" hidden @slotchange=${() => this.requestUpdate()}></slot>`;
+    const swipe = slotState(this, () => this.#hasSwipe);
+    if (!swipe.value) return html`${row}<slot name="swipe-start" hidden @slotchange=${swipe.changed}></slot><slot name="swipe-end" hidden @slotchange=${swipe.changed}></slot>`;
     const offset = this._drag ?? (this.open === 'start' ? this.#width('start') : this.open === 'end' ? -this.#width('end') : 0);
     return html`<div class="pm-list-swipe" part="swipe" ?data-dragging=${this._drag !== undefined}
         style="--_x: ${offset}px" @pointerdown=${this.#onDown} @pointermove=${this.#onMove} @pointerup=${this.#onUp} @pointercancel=${this.#onUp} @click=${this.#onClick}>
-      <div class="pm-list-actions" part="actions-start" data-side="start"><slot name="swipe-start" @slotchange=${() => this.requestUpdate()}></slot></div>
-      <div class="pm-list-actions" part="actions-end" data-side="end"><slot name="swipe-end" @slotchange=${() => this.requestUpdate()}></slot></div>
+      <div class="pm-list-actions" part="actions-start" data-side="start"><slot name="swipe-start" @slotchange=${swipe.changed}></slot></div>
+      <div class="pm-list-actions" part="actions-end" data-side="end"><slot name="swipe-end" @slotchange=${swipe.changed}></slot></div>
       ${row}
     </div>`;
   }
