@@ -3,7 +3,11 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
-## Unreleased
+## 0.16.1 (2026-12-22)
+
+### Security
+- A `pm-nav-item` in the tab bar, the rail, the icon sidebar and the top row leaves out an address with a script scheme (`javascript:`), as the sidebar does since 0.16.0. Upgrade if your navigation comes from data that other people can edit. <!-- docs: none, a fix with no new option -->
+- Versions before 0.16.0 also followed such addresses in buttons, list items, notifications, commands and combobox options. They get no fix of their own: use 0.16.1 or later. <!-- docs: none, a fix with no new option -->
 
 ### Fixed
 - Restore `create-prismora` to the release workflow so npm and Bun use the matching CLI for project setup.
