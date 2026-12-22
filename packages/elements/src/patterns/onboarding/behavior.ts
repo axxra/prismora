@@ -8,6 +8,7 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, `data-step` and `data-action`.
  * Replace `available` and `create` (in data.ts) with requests to your server.
  */
+import { isEmailAddress } from '../../utils/validate';
 import type { PmSwitch } from '../../components/switch';
 import type { PmStep, PmSteps } from '../../components/steps';
 import type { PmSelect } from '../../components/select';
@@ -66,7 +67,7 @@ export function setup(root: HTMLElement, data: OnboardingData): () => void {
   const add = () => {
     const email = invite.value.trim().toLowerCase();
     invite.error = !email ? 'Enter an email.'
-      : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? 'Enter a full email address, like colleague@company.com.'
+      : !isEmailAddress(email) ? 'Enter a full email address, like colleague@company.com.'
       : invites.some((i) => i.email === email) ? `${email} is already on the list.`
       : invites.length >= data.maxInvites ? `You can invite ${data.maxInvites} people now, and more later.` : '';
     if (invite.error) { invite.focus(); return; }

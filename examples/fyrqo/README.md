@@ -14,3 +14,17 @@ bun run build
 bunx fyrqo build --report files
 bunx prismora doctor --imports --offline --json
 ```
+
+For the optional tag registry, see [typed HTML and JSX](https://www.prismora.design/docs/frameworks#fyrqo-typed-elements). Check `imports.byRoute` for the registration owner before moving a shared import. A tag registered by an earlier page can hide a problem on a direct visit.
+
+## Optional static shadow controls
+
+The [static rendering example](https://www.prismora.design/docs/ssr#fyrqo) builds a standalone page with Lit shadow content. It leaves this app’s client navigation and bundle unchanged. The [fixture](../../tests/ssr/fyrqo.mts) uses this workspace’s installed Fyrqo and strict TypeScript config in a temporary directory. The [browser test](../../tests/ssr/verify.mts) delays the hydration module until the controls are visible and checks that the same nodes receive events and updates.
+
+From the repository root with the workspace installed and Chrome available, run
+
+```sh
+(cd tests/ssr && bun install --frozen-lockfile --ignore-scripts)
+bun run build:css
+NODE_ENV=production BROWSER=chromium bun tests/ssr/verify.mts
+```

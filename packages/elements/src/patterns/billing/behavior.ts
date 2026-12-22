@@ -17,7 +17,7 @@ import type { PmButton } from '../../components/button';
 import type { PmBadge } from '../../components/badge';
 import type { PmAlert } from '../../components/alert';
 import type { PmDataTable } from '../../components/data-table';
-import { isCardNumber, isOneOf } from '../../utils/validate';
+import { isCardNumber, isEmailAddress, isOneOf } from '../../utils/validate';
 import type { PmDialog } from '../../components/dialog';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
@@ -99,7 +99,7 @@ export function setup(root: HTMLElement, data: BillingData): () => void {
   const saveDetails = () => {
     const email = ref<PmInput>('edit-email');
     const company = ref<PmInput>('edit-company');
-    email.error = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim()) ? '' : 'Enter a full email address.';
+    email.error = isEmailAddress(email.value.trim()) ? '' : 'Enter a full email address.';
     company.error = company.value.trim() ? '' : 'Enter the company name.';
     const wrong = [email, company].find((field) => field.error);
     if (wrong) { wrong.focus(); return; }

@@ -14,7 +14,7 @@ import type { PmRadioGroup } from '../../components/radio-group';
 import type { PmProgress } from '../../components/progress';
 import type { PmButton } from '../../components/button';
 import { type CheckoutData, pay, totals } from './data';
-import { isCardNumber } from '../../utils/validate';
+import { isCardNumber, isEmailAddress } from '../../utils/validate';
 import { closestTarget, part, refs } from '../../utils/dom';
 
 type Field = HTMLElement & { value: string; error?: string; focus(): void };
@@ -57,7 +57,7 @@ export function setup(root: HTMLElement, data: CheckoutData): () => void {
   const checks: (() => Field | undefined)[] = [
     () => {
       const email = field('email');
-      email.error = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim()) ? '' : 'Enter a full email address.';
+      email.error = isEmailAddress(email.value.trim()) ? '' : 'Enter a full email address.';
       const all = [email, required('name', 'Enter your name.'), required('address', 'Enter the street and number.'), required('city', 'Enter the city.'), required('postcode', 'Enter the postcode.')];
       return all.find((f) => f.error);
     },

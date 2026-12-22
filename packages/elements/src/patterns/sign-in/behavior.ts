@@ -8,6 +8,7 @@
  * Replace `check` and `startSso` (in data.ts) with requests to your server. Only `check` ends in "signed in":
  * single sign-on ends by sending the visitor away, and your server signs them in when they come back.
  */
+import { isEmailAddress } from '../../utils/validate';
 import type { PmResult } from '../../components/result';
 import type { PmInput } from '../../components/input';
 import type { PmButton } from '../../components/button';
@@ -38,7 +39,7 @@ export function setup(root: HTMLElement, data: SignInData): () => void {
   };
   const validEmail = () => {
     const address = email.value.trim();
-    email.error = !address ? 'Enter your email.' : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) ? '' : 'Enter a full email address, like you@company.com.';
+    email.error = !address ? 'Enter your email.' : isEmailAddress(address) ? '' : 'Enter a full email address, like you@company.com.';
     return !email.error;
   };
   const signedIn = (how: string) => {

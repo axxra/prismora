@@ -124,7 +124,7 @@ Options
 
   Packages installed and on one version, no duplicate copies, styles and elements wired into the app, the no-flash
   script in place, theme contrast (WCAG 2.2 AA), and the theme CSS up to date with its config. Exit code 1 on failures.
-      --imports   trace registrations by page through local, package and TS paths (read-only)
+      --imports   trace tag creators and registration owners by page through local, package and TS paths (read-only)
       --allow-imports <modules>   intentional registrations, comma-separated package paths
       --offline   skip the check for a newer release`,
   update: `prismora update — move every @prismora package in this project to one version, then rebuild the theme CSS

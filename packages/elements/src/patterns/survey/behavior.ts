@@ -7,6 +7,7 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * Replace `send` (in data.ts) with a request to your server.
  */
+import { isEmailAddress } from '../../utils/validate';
 import type { PmToggleGroup } from '../../components/toggle-group';
 import type { PmTextarea } from '../../components/textarea';
 import type { PmSwitch } from '../../components/switch';
@@ -55,7 +56,7 @@ export function setup(root: HTMLElement, data: SurveyData): () => void {
     frequency.error = frequency.value ? '' : 'Choose one.';
     parts.error = parts.value ? '' : 'Choose at least one.';
     ref('ratings-error').hidden = rated();
-    email.error = contact.checked && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) ? 'Enter the email we may write to.' : '';
+    email.error = contact.checked && !isEmailAddress(address) ? 'Enter the email we may write to.' : '';
     const wrong = [score, reason, frequency, parts].find((field) => field.error) ?? (rated() ? undefined : ratings().find((rating) => !Number(rating.value))) ?? (email.error ? email : undefined);
     if (wrong) { wrong.scrollIntoView({ block: 'center' }); wrong.focus(); return; }
     const button = ref<PmButton>('submit');

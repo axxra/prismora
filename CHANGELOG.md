@@ -8,9 +8,13 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 ### Added
 - Select Lit server-rendered elements per route with `shadowRenderer` from `@prismora/elements/ssr`. The [SSR guide](https://www.prismora.design/docs/ssr#declarative-shadow-dom) lists all 85 shadow, 18 light DOM and 27 browser-rendered controls. Importing the entry alone registers no elements.
 - Cross-check the rendering groups against the published manifest. Browser tests now verify node identity across the supported shadow catalogue.
+- Inspect `imports.byRoute` with `prismora doctor --imports --json` for tag creators, source lines, registration owners and confidence. A literal Fyrqo registry entry that overlaps an eager import is flagged on affected pages.
+- The [Fyrqo guide](https://www.prismora.design/docs/frameworks#fyrqo-typed-elements) shows HTML and typed JSX side by side, application text props alongside manifest attributes and an optional static rendering example tested with delayed JavaScript.
+- Use `isEmailAddress` from `@prismora/elements/utils/validate` for the shared single-address check in form templates.
 
 ### Fixed
 - Preserve initial form state and identifiers across server rendering and hydration. Keep hidden input adornments out of layout before upgrade.
+- Keep missing registrations with the callback or component that creates the tag. Trace chained aliases, local `baseUrl` imports and shared dependencies inside deferred features before recommending an import.
 - Refresh the build, test, example and workflow dependencies together. Treat an interrupted type check as an error.
 
 ## 0.15.0 (2026-12-22)

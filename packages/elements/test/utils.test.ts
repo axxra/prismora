@@ -3,7 +3,7 @@ import { describe, expect, spyOn, test } from 'bun:test';
 import { CODE_VARIANTS_KEY, CODE_VARIANTS_STYLE, codeVariantCss, codeVariantScript } from '../src/utils/code-variants';
 import { chunk, fuzzyFilter, fuzzyScore, groupBy, optionOf, sortBy, sumBy, uniqueBy } from '../src/utils/collection';
 import { toCsv } from '../src/utils/download';
-import { isCardNumber, isKey, isOneOf, isRecord } from '../src/utils/validate';
+import { isCardNumber, isEmailAddress, isKey, isOneOf, isRecord } from '../src/utils/validate';
 import { formatRelative as elementRelative } from '../src/components/relative-time';
 import { camelCase, componentName, eventProp, kebabCase, pascalCase } from '../src/utils/names';
 import { formatBytes, formatCompact, formatCurrency, formatDate, formatDuration, formatList, formatNumber, formatPercent, formatRelative, initials, pluralize } from '../src/utils/format';
@@ -198,6 +198,13 @@ describe('code variants', () => {
     expect(run(JSON.stringify({ 'a"b': 'x', lang: 'J"]{}*{color:red' }))).toEqual([]);
     expect(codeVariantCss({ 'a"b': 'x', lang: 'J"]{}' })).toBe('');
   });
+});
+
+test('isEmailAddress checks a single trimmed address with a dotted domain', () => {
+  expect(isEmailAddress('person+test@example.org')).toBe(true);
+  for (const text of ['', 'a@@b.io', '@b.io', 'a@b', 'a@.io', 'a@b.', 'a@b.io ', 'x@y' + '.'.repeat(5000)]) {
+    expect(isEmailAddress(text)).toBe(false);
+  }
 });
 
 test('isCardNumber: the Luhn check digit, 13 to 19 digits, spaces and dashes allowed between them', () => {

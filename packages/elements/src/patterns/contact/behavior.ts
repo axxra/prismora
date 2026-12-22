@@ -6,6 +6,7 @@
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
  * Replace `send` (in data.ts) with a request to your server.
  */
+import { isEmailAddress } from '../../utils/validate';
 import type { PmTextarea } from '../../components/textarea';
 import type { PmSelect } from '../../components/select';
 import type { PmResult } from '../../components/result';
@@ -41,7 +42,7 @@ export function setup(root: HTMLElement, data: ContactData): () => void {
     const address = email.value.trim();
     const text = message.value.trim();
     name.error = name.value.trim() ? '' : 'Enter your name.';
-    email.error = !address ? 'Enter your email.' : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) ? '' : 'Enter a full email address, like you@company.com.';
+    email.error = !address ? 'Enter your email.' : isEmailAddress(address) ? '' : 'Enter a full email address, like you@company.com.';
     invoice.error = current().order && !/^INV-\d{4}-\d+$/i.test(invoice.value.trim()) ? 'Enter the number as it is on the invoice, like INV-2026-11.' : '';
     message.error = text.length >= 20 ? '' : text ? `Add a little more detail (${text.length} of 20 characters).` : 'Write your message.';
     const wrong = [name, email, invoice, message].find((field) => field.error);

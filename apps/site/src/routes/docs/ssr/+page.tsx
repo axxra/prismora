@@ -108,6 +108,39 @@ if (root) {
 }`} />
 <p>Load hydration support before any module imports Lit or registers an element. Hydrating the outer template supplies property bindings and releases nested elements waiting for their parent. For a single standalone element with plain attributes and no client updates to its container, the <a href={`${REPO_URL}/blob/main/tests/ssr/client.mts`}>short client entry</a> suffices.</p>
 <p>Deduplicate Lit in the browser bundle. Use matching builds and the same initial data, icons, locale and labels on both sides. Pass theme defaults that affect markup explicitly. The server cannot measure the viewport or know which children will arrive later in a stream. Optional slot spacing, scroll controls and media can adjust after hydration. Use <code>data-pm-client</code> for tables with light DOM cell templates or when browser-only data changes the initial template.</p>
+<h2 id="fyrqo">Fyrqo static rendering and hydration</h2>
+<p>Use this optional setup for document navigation when the first response needs a styled shadow control. The example generates one trusted fragment before the static build and serves one browser entry. Keep Prismora’s foundation and theme CSS in the layout. Let this entry own the control and avoid a second import through an island or the <code>elements</code> registry.</p>
+<Code file="render.ts" code={`import { LitElementRenderer, render } from '@lit-labs/ssr'
+import { collectResult } from '@lit-labs/ssr/lib/render-result.js'
+import { html } from 'lit'
+import { shadowRenderer } from '@prismora/elements/ssr'
+import '@prismora/elements/progress'
+
+const view = html\`<pm-progress label="Upload" value=\${40}></pm-progress>\`
+const fragment = await collectResult(render(view, {
+  elementRenderers: [shadowRenderer(LitElementRenderer, ['pm-progress'])],
+}))
+await Bun.write('src/fragment.ts', 'export const fragment = ' + JSON.stringify(fragment))`} />
+<Code file="src/routes/+page.tsx" code={`import { fragment } from '../fragment'
+
+export default function Page() {
+  return <main innerHTML={fragment} />
+}`} />
+<p>Fyrqo writes the fragment directly into the response on the server. The document parser attaches its shadow root. Never assign untrusted text to <code>innerHTML</code> or insert the fragment in a browser effect. For request-time rendering, generate the same escaped fragment in a server loader and keep it out of island props.</p>
+<Code file="client.ts" code={`import '@lit-labs/ssr-client/lit-element-hydrate-support.js'
+import '@prismora/elements/progress'`} />
+<Code file="fyrqo.config.ts" code={`import { staticAdapter } from 'fyrqo/adapters/static'
+import { defineConfig } from 'fyrqo/config'
+
+export default defineConfig({
+  adapter: staticAdapter(),
+  app: { head: '<script type="module" src="/hydrate.js"><\/script>' },
+})`} />
+<Code code={`bun render.ts
+bun build client.ts --target=browser --outfile=public/hydrate.js
+bunx fyrqo build
+bunx fyrqo preview`} />
+<p>Append the module to any existing head content. Module scripts defer until parsing finishes. The <a href={`${REPO_URL}/blob/main/tests/ssr/fyrqo.mts`}>static fixture</a> builds a real page. Its <a href={`${REPO_URL}/blob/main/tests/ssr/verify.mts`}>browser check</a> holds the script request until the original controls are visible. It then releases the script and checks node identity, layout, events and value updates. To repeat manually, block the module, reload and check the progress value before testing normal navigation with the module enabled.</p>
 <h2 id="limits">Which controls can render on the server?</h2>
 <p>The lists below come from <code>@prismora/elements/ssr</code>. Use <code>ShadowTag</code> to type your selection. The <a href={`${REPO_URL}/tree/main/tests/ssr`}>browser tests</a> compare the original elements with the hydrated ones and check representative controls before and after interaction.</p>
 <h3>Declarative shadow DOM ({SSR.shadow.length})</h3>

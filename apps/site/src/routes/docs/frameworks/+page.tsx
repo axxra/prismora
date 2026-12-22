@@ -66,7 +66,28 @@ import { toast } from '@prismora/elements/toast';
 export function Save() {
   return <pm-button onClick={() => toast({ title: 'Saved', tone: 'success' })}>Save</pm-button>;
 }`} />
-<p>Static parts need no island:{' '}<code>&lt;a class="pm-button" data-variant="solid" href="/docs"&gt;</code>{' '}and{' '}<code>&lt;article class="pm-card"&gt;</code>{' '}are plain HTML with Prismora's classes. Elements are typed in TSX like any custom element.</p>
+<p>Static parts need no island. Use <code>&lt;a class="pm-button" data-variant="solid" href="/docs"&gt;</code> or <code>&lt;article class="pm-card"&gt;</code> for plain HTML with Prismora’s classes. For styled shadow controls before JavaScript, see <a href="/docs/ssr#fyrqo">Fyrqo static rendering and hydration</a>.</p>
+<h3 id="fyrqo-typed-elements">Typed custom elements</h3>
+<p>To let Fyrqo register individual tags, add <code>elements</code> to the app config. Remove any eager import of the same control after checking its other uses. Run <code>bunx fyrqo sync</code> and include <code>.fyrqo/types</code> in the project’s TypeScript configuration. Fyrqo reads the package’s Custom Elements Manifest and generates JSX types for the configured tags.</p>
+<Code file="fyrqo.config.ts" code={`import { defineConfig } from 'fyrqo/config'
+
+export default defineConfig({
+  elements: {
+    'pm-progress': '@prismora/elements/progress',
+    'pm-command': { load: '@prismora/elements/command', when: 'idle' },
+  },
+})`} />
+<p>In HTML, the browser parses quoted attributes and the element converts their values.</p>
+<Code lang="markup" code={`<pm-progress label="Upload" value="40" max="100"></pm-progress>
+<pm-command min-chars="2" debounce="150"></pm-command>`} />
+<p>In typed JSX, pass numbers in braces. Keep the attribute name <code>min-chars</code> on the custom element. The DOM property is <code>minChars</code>.</p>
+<Code file="src/routes/+page.tsx" code={`export default function Page() {
+  return <>
+    <pm-progress label="Upload" value={40} max={100} />
+    <pm-command min-chars={2} debounce={150} />
+  </>
+}`} />
+<p>Use <a href="/docs/cli#import-audit">the import audit</a> to check ownership on direct page loads. For localizable attributes and application props, see <a href="/docs/localization#extraction">extract application text</a>.</p>
 <h2 id="react-next-js">React / Next.js</h2>
 <Code code={`import '@prismora/elements/css/foundation.css';
 import { Button, Input, Switch, toast } from '@prismora/elements/react';

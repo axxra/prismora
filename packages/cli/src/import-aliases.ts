@@ -71,22 +71,31 @@ export function importAliases(root: string, aliases: Aliases, lookup: (file: str
   const typescript = matcher(paths?.entries ?? {});
   return (id: string): string | null => {
     if (id.startsWith('.') || id.startsWith('/')) return id;
-    const entry = id.startsWith('#') && packages(id);
-    if (entry) {
+    const seen = new Set<string>();
+    while (id.startsWith('#')) {
+      const entry = packages(id);
+      if (!entry) break;
+      if (seen.has(entry.key)) return null;
+      seen.add(entry.key);
       if (typeof entry.value !== 'string') return null;
       const target = entry.value.replaceAll('*', () => entry.star);
       if (target.startsWith('./') && !target.split('/').includes('..')) return target.slice(1);
-      return target === '@prismora/elements' || target.startsWith('@prismora/elements/') ? target : null;
+      if (!target.startsWith('#')) return target === '@prismora/elements' || target.startsWith('@prismora/elements/') ? target : null;
+      id = target;
     }
     const match = typescript(id);
-    if (!match) return id;
-    if (Array.isArray(match.value)) for (const path of match.value) {
+    if (Array.isArray(match?.value)) for (const path of match.value) {
       if (typeof path !== 'string' || posix.isAbsolute(path) || path.indexOf('*') !== path.lastIndexOf('*')) continue;
       const file = posix.join(baseUrl ?? paths?.dir ?? '.', path.replaceAll('*', () => match.star));
       const target = local(file) && lookup('/' + file);
       if (target) return '/' + target;
     }
+    if (baseUrl && local(id)) {
+      const file = posix.join(baseUrl, id);
+      const target = local(file) && lookup('/' + file);
+      if (target) return '/' + target;
+    }
     // A catch-all often tries local files before falling back to packages.
-    return match.key === '*' ? id : null;
+    return !match || match.key === '*' ? id : null;
   };
 }
