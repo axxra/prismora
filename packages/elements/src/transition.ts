@@ -100,6 +100,9 @@ export class Presence {
   async #settle(waits: PromiseLike<unknown>[]): Promise<void> {
     await frame();
     const surface = this.o.surface();
+    // WebKit may still have the starting style in a newly opened iframe. Resolve it
+    // before asking for animations so the end event waits for the sheet to land.
+    if (surface) void getComputedStyle(surface).opacity;
     const moving = [...waits];
     for (const a of surface?.getAnimations?.({ subtree: true }) ?? []) {
       if (a.effect?.getComputedTiming().iterations !== Infinity && !HOLDS.has(propertyOf(a))) moving.push(ended(a));

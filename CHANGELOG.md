@@ -15,6 +15,7 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 - Native controls such as menus, popovers and app shells no longer import the shadow template renderer. Large data tables skip duplicate first-page processing and calculate column aggregates in a single pass.
 
 ### Fixed
+- The generator keeps the served preview on phones and remembers the selected view across resizes. Dialog transitions in framed previews wait for the sheet to reach its destination before reporting completion.
 - Initially open swipe rows measure their actions after mounting and follow label and font changes without a second render. Cancelling a gesture preserves the previous side.
 - Open date and time pickers follow their field again when moved between containers. They release their drag and positioning listeners on disconnect.
 - Initial slot assignment and repeated locale writes no longer redraw unchanged controls. Cards, navigation and list rows still react to content changes. Server-rendered buttons avoid duplicate padding and progress labels are stable across requests.

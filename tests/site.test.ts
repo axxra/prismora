@@ -1385,7 +1385,18 @@ describe('site', () => {
   });
 
   test('generator: the preview follows its page heading and ships only the component choices', async () => {
-    const { page, errors, close } = await open('/generator', true);
+    const { page, errors, close } = await open('/generator', {
+      phone: true,
+      before: (p) => p.addInitScript(() => {
+        // Any class rewrite on the scope forces every example to read its theme again.
+        new MutationObserver((records, observer) => {
+          if (records.some((r) => r.target instanceof Element && r.target.matches('.gen-scope'))) {
+            document.documentElement.dataset.previewRestyled = 'true';
+            observer.disconnect();
+          }
+        }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] });
+      }),
+    });
     try {
       const headings = await page.locator('.gen h1, .gen .ex-show :is(h2,h3,h4)').evaluateAll((items) =>
         items.filter((el) => el.getBoundingClientRect().height).map((el) => el.localName));
@@ -1393,6 +1404,8 @@ describe('site', () => {
       expect(await page.locator('#cd-button-variant option').count()).toBe(0);
       expect(await page.locator('.below .report').count()).toBe(0);
       expect(await page.locator('.gen-scope.gen-default > .pane').count()).toBe(1);
+      expect(await page.locator('html').getAttribute('data-preview-restyled')).toBeNull();
+      expect(await page.locator('.gen-head pm-button > svg[slot="start"]').count()).toBe(4);
       expect(await page.evaluate(() => performance.getEntriesByType('resource')
         .some((e) => /\/ExportPanel-[^/]+\.js/.test(e.name)))).toBe(false);
       // The manifest alone was over 400 KiB decoded. The initial scripts also include all preview examples.
@@ -1405,6 +1418,8 @@ describe('site', () => {
       await page.setViewportSize({ width: 1280, height: 800 });
       await seedField(page).waitFor({ state: 'visible' });
       expect(await page.locator('#cd-button-variant option').count()).toBeGreaterThan(1);
+      await page.locator('.gen-scope > .pane[data-mode="dark"]').waitFor({ state: 'attached' });
+      expect(await page.locator('.gen-scope > .pane').count()).toBe(2);
       expect(errors).toEqual([]);
     } finally { await close(); }
   });

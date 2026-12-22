@@ -14,11 +14,11 @@ import { ContrastReport } from '#lib/generator/ContrastReport.tsx'
 import '#lib/generator/ExportPanel.css'
 import { PanelSheet, closeSheet, openSheet } from '#lib/components/PanelSheet.tsx'
 import { StyleControls } from '#lib/components/StyleControls.tsx'
-import { icon } from '@prismora/icons'
+import { icon, type IconData } from '@prismora/icons'
 import { press, registerElements } from '#lib/elements.ts'
 import { inView } from '#lib/in-view.ts'
 import { COMPONENT_DEFAULTS } from '#lib/generator/defaults.ts'
-import { bookmarkPlus, link as linkIcon, palette, sparkles, undo2, x } from '#lib/site-icons.ts'
+import { bookmarkPlus, chevronDown, history as historyIcon, link as linkIcon, palette, share2, shuffle, sparkles, undo2, x } from '#lib/site-icons.ts'
 import type { StyleColor, StyleControl, StyleGroup } from '@prismora/elements/theme'
 import {
     DEFAULT_CONFIG, FONT_STACKS, HARMONIES, PIN_ROLES, PRESETS, STATUS, SURFACES, radiusLabel,
@@ -49,6 +49,10 @@ function prepareDemos(root: Element): (() => void) | undefined {
   }
   return stop;
 }
+
+// The generator knows these icons at build time. Ship their SVG in the controls
+// so the first paint needs neither a custom icon element nor a lazy icon group.
+const slotted = (data: IconData, slot = 'start') => icon(data).replace('<svg', '<svg slot="' + slot + '"')
 
 const defaultPreview = JSON.stringify(clean(DEFAULT_CONFIG))
 const sheetBelow = 62
@@ -118,13 +122,11 @@ export function Generator(props: { data: ReturnType<typeof loader> }) {
     function drivePreviewMode(el: HTMLElement) {
       void customElements.whenDefined('pm-theme-switch').then(() => { (el as HTMLElement & { controller?: unknown }).controller = previewMode; });
     }
-    // A phone shows one mode at a time (its toggle in the actions row): the side-by-side view becomes light.
-    watch(() => {
+    // The server's single light pane already fits a phone. Keep the selected mode when resizing.
+    // Rewriting the scope class here would invalidate every preview control's inherited defaults.
+    onMount(() => {
       const narrow = matchMedia('(width < 40rem)');
-      const fit = () => {
-        if (narrow.matches && view.value === 'split') view.value = 'light';
-        split.value = !narrow.matches;
-      };
+      const fit = () => { split.value = !narrow.matches; };
       fit();
       narrow.addEventListener('change', fit);
       return () => narrow.removeEventListener('change', fit);
@@ -415,21 +417,21 @@ export function Generator(props: { data: ReturnType<typeof loader> }) {
 <div class="gen s-generator-page"><header class="gen-head"><div><h1>Theme generator</h1>
 <p class="pm-text-sm pm-muted">Runs entirely in your browser. The URL is the theme: share it or import it with the CLI.</p></div>
 <span class="pm-spacer"></span>
-<div class="pm-cluster"><pm-button-group class="rand" label="Randomize"><pm-button class="rand-main" variant="soft" icon-start="shuffle" label="Randomize" title="Randomize" ref={attach(press(() => doRandom()))}><span class="wide-label">Randomize</span></pm-button>{' '}
-<pm-button variant="soft" icon icon-start="chevron-down" popovertarget="rand-menu" label="Randomize only part of the theme"></pm-button></pm-button-group>{' '}
+<div class="pm-cluster"><pm-button-group class="rand" label="Randomize"><pm-button class="rand-main" variant="soft" label="Randomize" title="Randomize" ref={attach(press(() => doRandom()))}><Raw html={slotted(shuffle)} /><span class="wide-label">Randomize</span></pm-button>{' '}
+<pm-button variant="soft" icon popovertarget="rand-menu" label="Randomize only part of the theme"><Raw html={slotted(chevronDown)} /></pm-button></pm-button-group>{' '}
 <pm-menu id="rand-menu" label="Randomize"><span class="pm-menu-label">Randomize</span>
 {each(Object.entries(RANDOM), ([k, r]) => (<><button type="button" role="menuitem" onClick={() => doRandom(k as keyof typeof RANDOM)}>{r.label}</button></>))}</pm-menu>{' '}
-<pm-button class="hist-btn" variant="soft" tone="neutral" icon-start="history" popovertarget="gen-history" label={past.value.length ? `History: ${past.value.length} earlier themes` : 'History: no earlier themes yet'}><span class="wide-label">History</span>{(past.value.length) ? (<><span class="pm-badge" data-size="sm">{past.value.length}</span></>) : null}</pm-button>{' '}
+<pm-button class="hist-btn" variant="soft" tone="neutral" popovertarget="gen-history" label={past.value.length ? `History: ${past.value.length} earlier themes` : 'History: no earlier themes yet'}><Raw html={slotted(historyIcon)} /><span class="wide-label">History</span>{(past.value.length) ? (<><span class="pm-badge" data-size="sm">{past.value.length}</span></>) : null}</pm-button>{' '}
 <pm-popover class="history" id="gen-history" placement="bottom"><header><strong>Earlier themes</strong></header>
 {(past.value.length) ? (<><div class="pm-popover-body pm-list" role="list" aria-label="Earlier themes">{each(past.value, (h) => (<><div class="pm-list-item" role="listitem"><span class="pm-list-start" aria-hidden="true"><span class="pm-color-swatch" style={{ "--_c": toHexSafe(h.config.seed) }}></span><span class="pm-color-swatch" style={{ "--_c": toHexSafe(h.config.secondary as string | undefined, toHexSafe(h.config.seed)) }}></span></span>{' '}
 <span class="pm-list-body"><span class="pm-list-heading">{String(h.config.seed)}</span><span class="pm-list-desc">{h.config.surface ?? 'flat'}{' '}·{' '}{radiusLabel(h.config.radius)}{' '}·{' '}<pm-relative-time datetime={new Date(h.at).toISOString()}></pm-relative-time></span></span>{' '}
 <span class="pm-list-end"><button class="pm-button hist-restore" type="button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon aria-label={`Restore ${h.config.seed}, ${h.config.surface ?? 'flat'}`} title="Restore" onClick={() => restore(h)} innerHTML={icon(undo2)} />{' '}
 <button class="pm-button" type="button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon aria-label={`Save ${h.config.seed}`} title="Save in this browser" onClick={() => saveFromHistory(h)} innerHTML={icon(bookmarkPlus)} /></span></div></>))}</div></>) : (<><p class="pm-text-sm pm-muted">The last{' '}{HISTORY_MAX}{' '}themes you change away from (Randomize, a preset) show here, so you can go back to any of them.</p></>)}
 {(past.value.length) ? (<><footer><button class="pm-button" type="button" data-variant="ghost" data-tone="neutral" data-size="sm" onClick={() => (past.value = [])}>Clear history</button></footer></>) : null}</pm-popover>{' '}
-<pm-button class="wide-only" variant="soft" tone="neutral" ref={attach(press(copyLink))}>Copy link</pm-button>{' '}
-<pm-button class="wide-only" variant="soft" tone="neutral" ref={attach(press(copyPrompt))}>Copy AI prompt</pm-button>
+<button type="button" class="pm-button wide-only" data-variant="soft" data-tone="neutral" onClick={copyLink}>Copy link</button>{' '}
+<button type="button" class="pm-button wide-only" data-variant="soft" data-tone="neutral" onClick={copyPrompt}>Copy AI prompt</button>
 {/* On phones both copy actions share one menu. */}
-<pm-button class="narrow-only" variant="soft" tone="neutral" icon icon-start="share-2" popovertarget="share-menu" label="Share: copy the link or an AI prompt"></pm-button>{' '}
+<pm-button class="narrow-only" variant="soft" tone="neutral" icon popovertarget="share-menu" label="Share: copy the link or an AI prompt"><Raw html={slotted(share2)} /></pm-button>{' '}
 <pm-menu id="share-menu" label="Share"><button type="button" role="menuitem" onClick={copyLink}><Raw html={icon(linkIcon)} />{' '}Copy link</button>{' '}
 <button type="button" role="menuitem" onClick={copyPrompt}><Raw html={icon(sparkles)} />{' '}Copy AI prompt</button></pm-menu>
 {/* A phone: the preview's colour mode is this one button (the preview row keeps only its two choices). */}
@@ -437,7 +439,7 @@ export function Generator(props: { data: ReturnType<typeof loader> }) {
 <pm-button class="gen-export" commandfor="export-dlg" command="--open">Export</pm-button></div></header>
 <div class="gen-body">{/* ======================= CONTROLS ======================= */}
 {/* Phones: the preview comes first and the settings open as a bottom sheet from this button. */}
-<pm-fab class="gen-open" label="Customise theme" extended ref={attach(press(() => { prepareControls(); openSheet('gen-controls'); }))} innerHTML={icon(palette).replace('<svg', '<svg slot="icon"')} />
+<pm-fab class="gen-open" label="Customise theme" extended ref={attach(press(() => { prepareControls(); openSheet('gen-controls'); }))} innerHTML={slotted(palette, 'icon')} />
 {/* Prismora's accordion (class="pm-accordion"); on phones in Prismora's bottom sheet. */}
 <PanelSheet id="gen-controls" title="Theme settings" sheet={{ below: sheetBelow }} actions={() => (<><button class="pm-button" type="button" data-variant="soft" onClick={() => closeSheet('gen-controls')}>Done</button></>)}><aside class="controls pm-accordion" id="gen-settings" aria-label="Theme settings">{controls.value ? (<><details class="pm-accordion-item" open><summary>Colour</summary>
 <div class="sec"><div class="pm-field"><label for="g-name">Theme name</label><input class="pm-input" id="g-name" data-size="sm" value={config.value.name} onInput={(e: Event) => (config.value.name = (e.currentTarget as HTMLInputElement).value)} /></div>
