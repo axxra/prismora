@@ -5,6 +5,7 @@
 import { afterAll, beforeAll, describe, expect, test, setDefaultTimeout } from 'bun:test';
 import { join } from 'node:path';
 import { type Browser } from 'playwright-core';
+import { contrastRatio, parseColor } from '../packages/elements/src/color';
 import { BROWSER, collectGarbage, hydrated, launch, serve } from './serve';
 import { SITE_BUILD, sitePages } from '../tools/browser';
 
@@ -45,6 +46,33 @@ describe('axe', () => {
     await ctx.close();
   });
   for (const mode of ['light', 'dark'] as const) {
+    test(`home badges keep their contrast during scroll (${mode})`, async () => {
+      const page = await browser.newPage({ colorScheme: mode, reducedMotion: 'no-preference' });
+      try {
+        await page.goto(`http://localhost:${server.port}/`);
+        await hydrated(page);
+        const cards = page.locator('.surfaces .pm-card');
+        // Pause partway through entry. In reduced motion and after entry, fades have no effect.
+        await cards.first().evaluate(async (card) => {
+          await document.fonts.ready;
+          const box = card.getBoundingClientRect();
+          scrollBy({ top: box.top - innerHeight + box.height / 5, behavior: 'instant' });
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        });
+        const badges = await cards.locator('.pm-badge').evaluateAll((nodes) => nodes.map((badge) => {
+          const { color, backgroundColor } = getComputedStyle(badge);
+          let opacity = 1;
+          for (let el: Element | null = badge; el; el = el.parentElement) opacity *= Number(getComputedStyle(el).opacity);
+          return { color, backgroundColor, opacity };
+        }));
+        expect(badges.length).toBeGreaterThan(0);
+        for (const { color, backgroundColor, opacity } of badges) {
+          // A translucent ancestor can blend even a passing token pair into the page background.
+          expect(opacity).toBe(1);
+          expect(contrastRatio(parseColor(color), parseColor(backgroundColor))).toBeGreaterThanOrEqual(4.5);
+        }
+      } finally { await page.close(); }
+    });
     test(`all pages pass (${mode})`, async () => {
       const ctx = await browser.newContext({ colorScheme: mode, reducedMotion: 'reduce' });
       let page = await ctx.newPage();

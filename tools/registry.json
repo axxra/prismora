@@ -2409,7 +2409,7 @@
     "tests/__screenshots__/kitchen-dark.png": {"module":"tests/__screenshots__"},
     "tests/__screenshots__/kitchen-forced-colors.png": {"module":"tests/__screenshots__"},
     "tests/__screenshots__/kitchen-light.png": {"module":"tests/__screenshots__"},
-    "tests/a11y.test.ts": {"module":"tests","imports":["tests/serve.ts","tools/browser.ts"],"reads":["artifact:site","playgrounds/html/"],"names":["pm-avatar"]},
+    "tests/a11y.test.ts": {"module":"tests","imports":["packages/elements/src/color/index.ts","tests/serve.ts","tools/browser.ts"],"reads":["artifact:site","playgrounds/html/"],"names":["pm-avatar"]},
     "tests/ai.test.ts": {"module":"tests","imports":["tests/serve.ts"],"reads":["tests/fixtures/ai.html"],"names":["pm-ai-response","pm-alert","pm-avatar","pm-badge","pm-button","pm-card","pm-chart","pm-code-block","pm-description-list","pm-divider","pm-input","pm-stat","pm-status","pm-steps","pm-table","pm-tabs"]},
     "tests/app.test.ts": {"module":"tests","imports":["tests/serve.ts"],"reads":["tests/fixtures/app.html"],"names":["pm-breadcrumb","pm-nav"]},
     "tests/basics.test.ts": {"module":"tests","imports":["packages/elements/src/utils/code-variants.ts","tests/serve.ts"],"types":["packages/elements/src/components/card.ts"],"reads":["packages/elements/src/registry.ts","tests/fixtures/basics.html","tests/fixtures/docs-toc-early.html","tests/fixtures/docs.html","tests/fixtures/heights.html","tests/fixtures/site.html"],"names":["pm-button","pm-card","pm-combobox","pm-copy-button","pm-input","pm-segmented","pm-tabs","pm-theme-switch","pm-toc"]},

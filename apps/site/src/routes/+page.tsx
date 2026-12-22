@@ -78,7 +78,7 @@ Prismora turns a single brand colour into accessible light, dark and custom them
 <section class="pm-container pm-stack home-section s-root-page" data-first><div class="pm-stack section-head"><span class="pm-eyebrow">Surfaces</span>
 <h2>Same component, five materials</h2>
 <p class="pm-muted">Every card below is the same markup with a different{' '}<code>data-surface</code>.</p></div>
-<div class="site-demo-box surfaces">{each(surfaces, (s) => (<><div class="pm-card" data-surface={s} data-reveal><span class="pm-eyebrow">{s}</span>
+<div class="site-demo-box surfaces">{each(surfaces, (s) => (<><div class="pm-card" data-surface={s}><span class="pm-eyebrow">{s}</span>
 <div class="pm-card-title">Monthly revenue</div>
 <div class="metric">$48.2k{' '}<span class="pm-badge" data-tone="success">+12%</span></div>
 <progress class="pm-progress" value="72" max="100" aria-label="Goal progress"></progress>
@@ -97,7 +97,7 @@ Prismora turns a single brand colour into accessible light, dark and custom them
 <a class="pm-card-link strip-title" href={`/examples/${p.id}`}>{p.title}</a></li></>))}</ul></section>
 <section class="pm-container pm-stack home-section s-root-page"><div class="pm-stack section-head"><span class="pm-eyebrow">Why Prismora</span>
 <h2>Modern platform features, not workarounds</h2></div>
-<div class="pm-grid features" data-stagger>{each(features, (f) => (<><div class="pm-card" data-size="sm" data-reveal><div class="pm-card-title">{f.t}</div>
+<div class="pm-grid features">{each(features, (f) => (<><div class="pm-card" data-size="sm"><div class="pm-card-title">{f.t}</div>
 <p class="pm-muted pm-text-sm">{f.d}</p></div></>))}</div></section>
 <section class="pm-container pm-stack home-section s-root-page"><div class="pm-stack section-head"><span class="pm-eyebrow">{props.data.components}{' '}components</span>
 <h2>Everything a real app needs</h2>

@@ -84,8 +84,9 @@ export function observeDecoration(el: HTMLElement) {
 const { easing, duration } = spring({ stiffness: 260, damping: 22 });
 el.style.transition = \`scale \${duration}ms \${easing}\`;`} />
 <h2 class="s-motion-page" id="scroll-driven-and-view-transitions">Scroll-driven and view transitions</h2>
-<Code code={`<section data-reveal>…</section>          <!-- reveals as it enters the viewport -->
-<img data-parallax style="--pm-parallax: 30px">
+<p class="s-motion-page">Use <code>data-reveal</code> on decorative artwork. A scroll can stop partway through a fade, leaving text hard to read. Keep labels, badges and controls outside the fading element so their contrast and position stay stable.</p>
+<Code code={`<img src="/illustration.svg" alt="" data-reveal>
+<img src="/texture.svg" alt="" data-parallax style="--pm-parallax: 30px">
 
 import { withViewTransition, animate, stagger } from '@prismora/elements/motion';
 await withViewTransition(() => list.sort());   // same-document VT when allowed
