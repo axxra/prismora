@@ -2,6 +2,8 @@
 
 Prismora CLI: set up any framework, build and export themes, add components and templates, check and update your setup.
 
+The `create-prismora` launcher forwards options to `@prismora/cli/bin/prismora.js` with `init` selected. This file executes the command immediately. In scripts, use `npx @prismora/cli init --dry-run --json` to preview changes without writing files.
+
 New bundled starters load `@prismora/elements/css/foundation-core.css`, the optional font pairing and the complete CSS from `prismora theme build`. Plain HTML loads `core.css` for all component classes. Running `init` again preserves existing stylesheet imports.
 
 ```sh

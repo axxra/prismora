@@ -200,7 +200,7 @@ function manifest(p: Pkg, version: string, names: Set<string>): Json {
     if (!deps) continue;
     for (const [n, v] of Object.entries(deps)) if (v.startsWith('workspace:')) {
       if (!names.has(n)) throw new Error(`${p.name} depends on private ${n}`);
-      deps[n] = `^${version}`;
+      deps[n] = p.name === 'create-prismora' ? version : `^${version}`;
     }
   }
   delete j.devDependencies;
@@ -219,7 +219,7 @@ function manifest(p: Pkg, version: string, names: Set<string>): Json {
   if (Array.isArray(j.sideEffects)) j.sideEffects = [...new Set((j.sideEffects as string[]).map((s) => s.startsWith('./src/') ? toDist(s, '.js') : s))];
   const keep = (j.files as string[] | undefined)?.filter((f) => f !== 'src' && f !== 'dist') ?? [];
   if (p.dir === 'cli' || p.dir === 'elements') keep.push('THIRD-PARTY-LICENSES');
-  j.files = [...new Set(['dist', ...keep])];
+  j.files = p.name === 'create-prismora' ? keep : [...new Set(['dist', ...keep])];
   j.author = 'Aravind Kumar';
   j.homepage = SITE_URL;
   j.repository = { type: 'git', url: `git+${REPO}.git`, directory: `packages/${p.dir}` };
@@ -257,7 +257,7 @@ export function stage(p: Pkg, version: string, names: Set<string>): string {
       else if (w === 'svelte') compileSvelte(p, dist);
       else compileTs(p, dist, w);
     }
-  } else compileTs(p, dist);
+  } else if (p.name !== 'create-prismora') compileTs(p, dist);
   if (existsSync(dist) && p.dir !== 'cli') fixSpecifiers(dist);
   // Extra files the package lists besides src/dist (the fonts' css, the elements' manifests and css: sources and build).
   for (const f of (p.json.files as string[] | undefined) ?? []) {

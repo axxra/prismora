@@ -40,7 +40,7 @@ export const AREAS: Record<string, { about: string; paths: string[] }> = {
   fonts: { about: '@prismora/fonts', paths: ['packages/fonts/'] },
   brand: { about: '@prismora/brand, the logo geometry', paths: ['packages/brand/'] },
   mcp: { about: '@prismora/mcp, the MCP server', paths: ['packages/mcp/'] },
-  cli: { about: '@prismora/cli', paths: ['packages/cli/'] },
+  cli: { about: '@prismora/cli and its create-prismora launcher', paths: ['packages/cli/', 'packages/create-prismora/'] },
   site: { about: 'www.prismora.design (apps/site)', paths: ['apps/site/'] },
   examples: { about: 'the reference apps, one per framework', paths: ['examples/'] },
   playgrounds: { about: 'test fixtures: the kitchen sinks and the tree-shaking builds', paths: ['playgrounds/'] },

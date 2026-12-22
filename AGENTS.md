@@ -29,6 +29,7 @@ needs no docs says why, inside it: `<!-- docs: none, <reason> -->` (hidden on th
 | `packages/fonts` | `@prismora/fonts` | Self-hosted OFL variable fonts (`./<font>`, `./pairing-<id>`, `./all.css`); pairings live in `@prismora/elements/tokens` `FONT_PAIRINGS` (applied with `data-font`) |
 | `packages/brand` | `@prismora/brand` | Single source of the logo geometry; `tools/build-brand.ts` writes every SVG/favicon copy |
 | `packages/mcp` | `@prismora/mcp` | MCP server (stdio); pure tool logic in `src/tools.ts` |
+| `packages/create-prismora` | `npm create prismora` and `bun create prismora` forward to the matching CLI’s `init` command |
 | `packages/cli` | `@prismora/cli` (bin `prismora`) | CLI: interactive `init` (`src/init.ts`: detect, ask, plan, apply; `src/prompt.ts`: dependency-free prompts), theme generate/build/import/export, add, list, tokens, validate, doctor, update. Ships as one Node 20+ bundle (`dist/prismora.js`); source uses `node:` APIs only, never `Bun.*` |
 | `apps/site` | — | Fyrqo (adapter-static) docs, showcase, templates, online theme generator. All titles, descriptions, preview images and JSON-LD come from `src/lib/seo.ts` (add new pages there; `tests/seo.test.ts` checks the build) |
 | `examples/*` | — | Reference apps, one per framework (fyrqo, react-vite, nextjs, vue-vite, nuxt, sveltekit, solid-vite, angular, astro, html). Each matches what `prismora init` writes and is browser-tested by `tests/frameworks.test.ts` |

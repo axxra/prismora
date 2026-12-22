@@ -18,7 +18,7 @@ const OUT = join(ROOT, '.publish');
 const NM = join(OUT, 'node_modules');
 
 /** Not importable in plain Node: fonts (styles only), the CLI bin. */
-const NO_IMPORT = new Set(['fonts', 'cli']);
+const NO_IMPORT = new Set(['fonts', 'cli', 'create-prismora']);
 /** Entries that start something when imported, or that plain Node cannot import: .svelte files, Angular's partial output. */
 const SKIP_ENTRY = new Set(['@prismora/mcp', '@prismora/elements/svelte', '@prismora/elements/angular']);
 /** Subpaths with code of their own, type-checked as a consumer imports them (besides each package's main entry). */
@@ -86,8 +86,22 @@ if (failed.length) { console.error(failed.join('\\n')); process.exit(1); }
   if (imp.exitCode !== 0) throw new Error(`Staged packages failed to import without a DOM (${node}):\n${imp.stderr.toString()}${imp.stdout.toString()}`);
   console.log(`✓ ${specs.length} entries import without a DOM (${node.includes('bun') ? 'bun' : 'node'})`);
 
+  // The npm and Bun create commands must run the same init implementation as the packaged CLI.
+  for (const runtime of new Set([node, process.execPath])) {
+    const args = ['--framework', 'html', '--dry-run', '--json'];
+    const preview = (bin: string, command: string[]) => {
+      const r = Bun.spawnSync([runtime, join(OUT, bin), ...command, ...args], { cwd: OUT, stdout: 'pipe', stderr: 'pipe' });
+      if (r.exitCode !== 0) throw new Error(`${bin} failed in ${runtime}: ${r.stderr.toString()}`);
+      return r.stdout.toString();
+    };
+    const output = preview('create-prismora/bin.js', []);
+    if (output !== preview('cli/bin/prismora.js', ['init']) || JSON.parse(output).dryRun !== true) {
+      throw new Error(`create-prismora and prismora init disagree in ${runtime}`);
+    }
+  }
+
   // 2. Strict type check of a consumer.
-  const typed = [...pkgs.filter((p) => !['fonts', 'cli', 'mcp'].includes(p.dir)).map((p) => p.name), ...TYPED_SUBPATHS];
+  const typed = [...pkgs.filter((p) => !NO_IMPORT.has(p.dir) && p.dir !== 'mcp').map((p) => p.name), ...TYPED_SUBPATHS];
   const dir = join(OUT, '.check-types');
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
