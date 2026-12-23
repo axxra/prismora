@@ -118,7 +118,7 @@
     "@angular/forms": "^22",
     "@angular/platform-browser": "^22",
     "@solidjs/web": "^2.0.6",
-    "@sveltejs/package": "^3",
+    "@sveltejs/package": "^4",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "react": "^19.2.0",
