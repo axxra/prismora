@@ -1,7 +1,7 @@
 /**
- * Sample catalogue of the Bags listing. Replace `products` with what your store returns (or have `behavior.ts` ask
- * your API with the filters), and `types`, `colours` and `sorts` with your own facets. The first page is worked out
- * here by `query`, the same function the behaviour runs on every change; the page reads nothing else.
+ * Sample catalogue of the Bags listing. Replace `products` with what your store returns, `loadProducts` with the request
+ * that brings them again, and `types`, `colours` and `sorts` with your own facets. The first page is worked out here by
+ * `query`, the same function the behaviour runs on every change; the page reads nothing else.
  * Replace the `.pm-art` placeholders in the cards with your photos.
  */
 import { formatCurrency } from '../../utils/format';
@@ -51,11 +51,11 @@ const p = (id: string, name: string, type: string, colour: string, price: number
   ({ id, name, type, colour, price, rating, stock, rank, added, icon: types.find((t) => t.value === type)!.icon });
 
 export const products: Product[] = [
-  p('field-backpack-violet', 'Field backpack', 'backpack', 'violet', 129, 4.6, 25, 1, '2026-09-02'),
+  p('field-backpack-violet', 'Field backpack', 'backpack', 'violet', 129, 4, 25, 1, '2026-09-02'),
   p('market-tote-sand', 'Market tote', 'tote', 'sand', 59, 4.7, 40, 2, '2026-06-14'),
   p('weekender-olive', 'Weekender duffel', 'duffel', 'olive', 179, 4.8, 6, 3, '2026-11-20'),
   p('commuter-brief-teal', 'Commuter brief', 'brief', 'teal', 149, 4.4, 12, 4, '2026-08-08'),
-  p('field-backpack-teal', 'Field backpack', 'backpack', 'teal', 129, 4.5, 2, 5, '2026-09-02'),
+  p('field-backpack-teal', 'Field backpack', 'backpack', 'teal', 129, 4, 2, 5, '2026-09-02'),
   p('roll-top-charcoal', 'Roll-top backpack', 'backpack', 'charcoal', 159, 4.6, 18, 6, '2026-10-30'),
   p('city-tote-violet', 'City tote', 'tote', 'violet', 79, 4.2, 30, 7, '2026-11-05'),
   p('cabin-duffel-sand', 'Cabin duffel', 'duffel', 'sand', 139, 4.5, 0, 8, '2026-07-19'),
@@ -70,6 +70,11 @@ export const products: Product[] = [
   p('mini-backpack-violet', 'Mini backpack', 'backpack', 'violet', 75, 4.4, 28, 17, '2026-08-25'),
   p('laptop-brief-sand', 'Laptop brief', 'brief', 'sand', 139, 4.3, 11, 18, '2026-06-30'),
 ];
+
+/** The products again, after a moment. In your app ask your store's API, and throw when no answer comes: the page says so and offers another try. */
+export function loadProducts(): Promise<Product[]> {
+  return new Promise((resolve) => setTimeout(() => resolve(products), 700));
+}
 
 /** What the shopper has chosen. */
 export interface Query { search: string; types: string[]; colours: string[]; price: [number, number]; inStock: boolean; sort: string; page: number }
@@ -124,6 +129,6 @@ export const data = {
   total: first.total,
   countText: `${first.total} bags`,
   items: first.items,
-  cart: 2,
+  cart: 4,
 };
 export type CatalogueData = typeof data;

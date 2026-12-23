@@ -1,5 +1,6 @@
+import { localDigits } from '../local-date';
 import { msg as translate } from '../messages';
-import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { defineElement } from '../base';
 import inputCss from '../styles/input';
@@ -10,6 +11,10 @@ export interface PmPinInputEvents extends PmFormControlEvents { 'pm-complete': {
 
 /**
  * PIN / one-time code input: one box per character, paste-aware, autofills SMS codes (`autocomplete="one-time-code"`).
+ *
+ * The boxes are one stop for the Tab key: it reaches the first empty box (the first box of a whole code), the arrow
+ * keys, Home and End move between them, and the next Tab leaves the field. A whole code that is pasted fills every
+ * box, wherever the focus is.
  * @tag pm-pin-input
  * @fires pm-complete - Every box is filled.
  * @example <pm-pin-input label="Verification code" length="6"></pm-pin-input>
@@ -19,6 +24,7 @@ export class PmPinInput extends PmFormControl<PmPinInputEvents> {
   static override styles = [...PmFormControl.styles, inputCss, pinCss, css``];
   static override properties: PropertyDeclarations = {
     length: { type: Number }, type: {}, mask: { type: Boolean }, separator: { type: Number }, separatorText: { attribute: 'separator-text' },
+    _at: { state: true },
   };
   /** Number of characters. */
   declare length: number;
@@ -31,16 +37,27 @@ export class PmPinInput extends PmFormControl<PmPinInputEvents> {
   declare separator?: number | undefined;
   /** What is drawn between the groups `separator` makes: `–` unless set (`/`, `·`, a space…). Empty: a gap and no mark. */
   declare separatorText: string;
+  /** The box that has the focus. */
+  declare _at?: number | undefined;
   constructor() { super(); this.length = 6; this.type = 'numeric'; this.mask = false; this.separatorText = '–'; }
 
+  protected override get secret(): boolean { return true; }
+
   #cells(): HTMLInputElement[] { return [...this.renderRoot.querySelectorAll<HTMLInputElement>('.pm-pin-cell')]; }
-  #allowed(ch: string) { return this.type === 'numeric' ? /^\d$/.test(ch) : /^[a-z0-9]$/i.test(ch); }
+  /** What a text puts into the boxes: digits of any script as 0 to 9, letters as capitals. */
+  #read(text: string) { return (localDigits(text).match(this.type === 'numeric' ? /\d/g : /[a-z\d]/gi) ?? []).map((c) => c.toUpperCase()); }
+  /** The first empty box, or the last one. Codes fill from the start, so no box behind it takes the focus. */
+  get #next() { return Math.min(this.value.length, this.length - 1); }
+  /** Where Tab and `focus()` come in: the first empty box, or the first of a whole code (typing goes over it). */
+  get #start() { return this.value.length < this.length ? this.value.length : 0; }
+  /** The box the focus came in by. It carries the hint and the error, which are read once and not at every box. */
+  #entry = 0;
+  override focus(options?: FocusOptions) { this.#cells()[this.#start]?.focus(options); }
 
   protected override syncValidity() {
     const first = this.#cells()[0];
     if (!first) return;
-    if (this.error) this.internals.setValidity({ customError: true }, this.error, first);
-    else if (this.required && this.value.length < this.length) this.internals.setValidity({ valueMissing: true }, translate(this, 'Enter all {n} characters.', { n: this.length }), first);
+    if (this.required && this.value.length < this.length) this.internals.setValidity({ valueMissing: true }, translate(this, 'Enter all {n} characters.', { n: this.length }), first);
     else this.internals.setValidity({});
   }
 
@@ -49,22 +66,27 @@ export class PmPinInput extends PmFormControl<PmPinInputEvents> {
     const changed = value !== this.value;
     this.value = value;
     if (changed) this.emit('pm-input', { value });
-    if (focusIndex !== undefined) this.updateComplete.then(() => this.#cells()[Math.min(focusIndex, this.length - 1)]?.focus());
+    // Not when the visitor has gone on to another field (a code typed before the script came).
+    if (focusIndex !== undefined && this.matches(':focus-within')) this.updateComplete.then(() => this.#cells()[Math.min(focusIndex, this.length - 1)]?.focus());
     if (changed && value.length === this.length) {
       this.emit('pm-change', { value });
       this.emit('pm-complete', { value });
     }
   }
 
-  #onInput(i: number, e: InputEvent) {
-    const input = e.target as HTMLInputElement;
-    const typed = [...input.value].filter((c) => this.#allowed(c));
+  /** Put characters in from a box on (typing, autofill and a paste can bring several). A whole code starts at the first. */
+  #fill(i: number, typed: string[]) {
+    const from = typed.length < this.length ? i : 0;
     const chars = [...this.value];
-    if (!typed.length) { input.value = chars[i] ?? ''; return; }
-    // Typing (or autofill) can deliver several characters at once: spread them forward.
-    typed.forEach((c, k) => { chars[i + k] = this.type === 'alphanumeric' ? c.toUpperCase() : c; });
-    const compact = chars.slice(0, this.length).map((c) => c ?? '');
-    this.#setFrom(compact, i + typed.length);
+    typed.forEach((c, k) => { chars[from + k] = c; });
+    this.#setFrom(chars, from + typed.length);
+  }
+
+  #onInput(i: number, e: InputEvent) {
+    const typed = this.#read((e.target as HTMLInputElement).value);
+    if (typed.length) this.#fill(i, typed);
+    // Also when the code is still the same: the box can hold a letter that is not one of its characters, or two digits.
+    this.requestUpdate();
   }
 
   #onKey(i: number, e: KeyboardEvent) {
@@ -81,39 +103,53 @@ export class PmPinInput extends PmFormControl<PmPinInputEvents> {
     else if (e.key === back && i > 0) { e.preventDefault(); this.#cells()[i - 1]!.focus(); }
     else if (e.key === fwd && i < this.length - 1) { e.preventDefault(); this.#cells()[i + 1]!.focus(); }
     else if (e.key === 'Home') { e.preventDefault(); this.#cells()[0]!.focus(); }
-    else if (e.key === 'End') { e.preventDefault(); this.#cells()[Math.min(this.value.length, this.length - 1)]!.focus(); }
+    else if (e.key === 'End') { e.preventDefault(); this.#cells()[this.#next]!.focus(); }
   }
 
   #onPaste(i: number, e: ClipboardEvent) {
     if (this.readonly || this.off) return;
     e.preventDefault();
-    const text = [...(e.clipboardData?.getData('text') ?? '')].filter((c) => this.#allowed(c));
-    if (!text.length) return;
-    const chars = [...this.value];
-    text.forEach((c, k) => { chars[i + k] = this.type === 'alphanumeric' ? c.toUpperCase() : c; });
-    this.#setFrom(chars.slice(0, this.length), i + text.length);
+    const typed = this.#read(e.clipboardData?.getData('text') ?? '');
+    if (typed.length) this.#fill(i, typed);
   }
 
-  /** Clicking an empty box focuses the first empty one (codes fill left to right). */
+  /** A box behind the first empty one hands the focus to it. */
   #onFocus(i: number, e: FocusEvent) {
-    const firstEmpty = Math.min(this.value.length, this.length - 1);
-    if (i > firstEmpty) this.#cells()[firstEmpty]!.focus();
-    else (e.target as HTMLInputElement).select();
+    if (i > this.#next) { this.#cells()[this.#next]?.focus(); return; }
+    this._at = i;
+    (e.target as HTMLInputElement).select();
+  }
+  /** The field is left when the focus goes out of it, not when it moves to another box. */
+  #onLeave = (e: FocusEvent) => {
+    if (e.relatedTarget instanceof Node && this.renderRoot.contains(e.relatedTarget)) return;
+    this._at = undefined;
+    this.onBlur();
+  };
+
+  protected override updated(changed: PropertyValues<this>) {
+    super.updated(changed);
+    const cells = this.#cells();
+    // The boxes show `value`, whatever a key has put into them.
+    cells.forEach((cell, i) => { const char = this.value[i] ?? ''; if (cell.value !== char) cell.value = char; });
+    // The app cleared the code (a wrong one) while a later box has the focus: the next code goes in where it is empty.
+    if (cells.slice(this.#next + 1).some((cell) => cell === this.shadowRoot?.activeElement)) cells[this.#next]?.focus();
   }
 
   override render() {
     const chars = [...this.value];
+    if (this._at === undefined) this.#entry = this.#start;
+    const stop = Math.min(this._at ?? this.#entry, this.length - 1);
     const group = this.separator && this.separator > 0 && this.separator < this.length && this.length % this.separator === 0 ? this.separator : 0;
     const cells = Array.from({ length: this.length }, (_, i) => html`
       ${group && i > 0 && i % group === 0 ? html`<span class="pm-pin-sep" part="separator" aria-hidden="true">${this.separatorText}</span>` : nothing}
       <input class="pm-input pm-pin-cell" part="cell" id=${i === 0 ? this.controlId : `${this.controlId}-${i}`}
         ?data-control=${i === 0} type=${this.mask ? 'password' : 'text'} inputmode=${this.type === 'numeric' ? 'numeric' : 'text'}
-        autocomplete=${i === 0 ? 'one-time-code' : 'off'} maxlength=${i === 0 ? this.length : 1} .value=${chars[i] ?? ''}
+        autocomplete=${i === 0 ? 'one-time-code' : 'off'} maxlength=${i === 0 ? this.length : 1} tabindex=${i === stop ? 0 : -1} .value=${chars[i] ?? ''}
         aria-label=${translate(this, 'Character {n} of {total}', { n: i + 1, total: this.length })} ?disabled=${this.off} ?readonly=${this.readonly}
-        aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(i === 0 ? this.describedBy() : undefined)}
+        aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(i === 0 || i === this.#entry ? this.describedBy() : undefined)}
         @input=${(e: InputEvent) => this.#onInput(i, e)} @keydown=${(e: KeyboardEvent) => this.#onKey(i, e)}
-        @paste=${(e: ClipboardEvent) => this.#onPaste(i, e)} @focus=${(e: FocusEvent) => this.#onFocus(i, e)} @blur=${this.onBlur} />`);
-    return this.field(html`<div class="pm-pin" part="group" role="group" aria-label=${ifDefined(this.label)} data-size=${this.size ?? nothing}>${cells}</div>`);
+        @paste=${(e: ClipboardEvent) => this.#onPaste(i, e)} @focus=${(e: FocusEvent) => this.#onFocus(i, e)} />`);
+    return this.field(html`<div class="pm-pin" part="group" role="group" aria-label=${ifDefined(this.label)} data-size=${this.size ?? nothing} @focusout=${this.#onLeave}>${cells}</div>`);
   }
 }
 

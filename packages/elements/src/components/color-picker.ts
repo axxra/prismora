@@ -75,10 +75,12 @@ type EyeDropperCtor = new () => { open(): Promise<{ sRGBHex: string }> };
  */
 export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
   static override componentName = 'color-picker';
-  // The swatch in the field stays small; its target grows to the touch size on touch screens, above the field.
+  // The swatch in the field stays small, and what is pressed around it is never smaller than 24 px. On touch screens it
+  // grows to the touch size, above the field.
   static override styles = [...PmFormControl.styles, transitionSheet, inputCss, listboxCss, sheetCss, colorPickerCss, css`
-    .pm-input-group > .pm-input { padding-inline-start: calc(var(--pm-space-10) + var(--pm-space-1)); font-family: var(--pm-font-mono); text-transform: lowercase; }
-    .swatch-btn { position: absolute; z-index: 1; inset-inline-start: .375rem; inline-size: calc(var(--pm-space-6) + var(--pm-space-1)); block-size: calc(var(--pm-space-6) + var(--pm-space-1)); }
+    .pm-input-group > .pm-input { padding-inline-start: calc(var(--_h) + var(--pm-space-1)); font-family: var(--pm-font-mono); text-transform: lowercase; }
+    .swatch-btn { position: absolute; z-index: 1; inset-inline-start: calc(-1 * var(--_reach)); display: grid; place-items: center; inline-size: var(--_target); block-size: var(--_target); background: none; box-shadow: none; }
+    .swatch-btn > .pm-color-preview { inline-size: calc(var(--_h) * .7); block-size: calc(var(--_h) * .7); border-radius: inherit; }
     .swatch-btn::after { content: ""; position: absolute; inset: min(0px, (100% - var(--pm-touch-min-sm, 0px)) / 2); }
     .popup { padding: var(--pm-space-3); }
     .popup[data-sheet] { padding: calc(var(--pm-space-6) + var(--pm-space-1)) var(--pm-space-4) max(var(--pm-space-4), var(--pm-safe-bottom, 0px)); }
@@ -86,7 +88,7 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
   `];
   static override properties: PropertyDeclarations = { transition: { reflect: true },
     mobile: { reflect: true, converter: inheritedBoolean },
-    alpha: { type: Boolean }, inline: { type: Boolean, reflect: true }, swatches: {}, placeholder: {},
+    alpha: { type: Boolean }, inline: { type: Boolean, reflect: true }, swatches: { type: Object, converter: (text: string | null) => text }, placeholder: {},
     open: { type: Boolean, reflect: true }, _hsva: { state: true }, _text: { state: true },
   };
   /** How its popup opens and closes: the `transition` attribute. */
@@ -128,11 +130,12 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
     }
   }
 
-  protected override syncValidity() {
+  protected override syncValidity(set?: PropertyKey) {
     const c = this.control;
     if (!c) return;
-    if (this.error) this.internals.setValidity({ customError: true }, this.error, c);
-    else if (this._text !== undefined && this._text.trim() && !parseColor(this._text)) this.internals.setValidity({ customError: true }, translate(this, 'Enter a colour like #7c5cff.'), c);
+    // Typed text belongs to the value it was typed over: one that a script has just set replaces it.
+    if (set === 'value') this._text = undefined;
+    if (this._text !== undefined && this._text.trim() && !parseColor(this._text)) this.internals.setValidity({ customError: true }, translate(this, 'Enter a colour like #7c5cff.'), c);
     else if (this.required && !this.value) this.internals.setValidity({ valueMissing: true }, translate(this, 'Please choose a colour.'), c);
     else this.internals.setValidity({});
   }
@@ -184,7 +187,7 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
       showPopup(popup);
       if (!this.#detach) {
         const off = attachBelow(popup, anchor, { matchWidth: false, sheet: true });
-        const drag = enableSheetDrag(popup, () => this.hide(true));
+        const drag = enableSheetDrag(popup, () => this.hide(true), { beside: () => { this.hide(); anchor.querySelector('button')?.focus(); } });
         this.#detach = () => { off(); drag(); };
       }
       if (changed.has('open')) this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>('.pm-color-area-thumb')?.focus());
@@ -272,9 +275,9 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
 
   override render() {
     const field = html`<div class="pm-input-group">
-        <button type="button" class="pm-color-swatch swatch-btn" part="trigger" style=${`--_c: ${swatch(this.value)}`}
+        <button type="button" class="pm-color-swatch swatch-btn" part="trigger"
           aria-label=${this.inline ? translate(this, 'Current colour') : translate(this, 'Open colour picker')} aria-haspopup=${this.inline ? nothing : 'dialog'} aria-expanded=${this.inline ? nothing : this.open ? 'true' : 'false'}
-          ?disabled=${this.off || this.readonly} tabindex=${this.inline ? -1 : 0} @click=${() => this.toggle()}></button>
+          ?disabled=${this.off || this.readonly} tabindex=${this.inline ? -1 : 0} @click=${() => this.toggle()}><span class="pm-color-preview" style=${`--_c: ${swatch(this.value)}`} aria-hidden="true"></span></button>
         <input data-control part="control" class="pm-input" id=${this.controlId} type="text" autocomplete="off" spellcheck="false"
           .value=${live(this._text ?? this.value)} placeholder=${ifDefined(this.placeholder ?? '#000000')} maxlength="32"
           data-size=${ifDefined(this.size)} ?required=${this.required} ?disabled=${this.off} ?readonly=${this.readonly}

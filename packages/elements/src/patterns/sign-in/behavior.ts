@@ -14,8 +14,10 @@ import type { PmInput } from '../../components/input';
 import type { PmButton } from '../../components/button';
 import type { PmAlert } from '../../components/alert';
 import { type SignInData, check, startSso } from './data';
-import { closestTarget, refs } from '../../utils/dom';
+import { closestTarget, keepFocus, refs } from '../../utils/dom';
+import { request } from '../../utils/request';
 
+const UNREACHABLE = 'We could not reach the server. Check your connection and try again.';
 
 export function setup(root: HTMLElement, data: SignInData): () => void {
   const off = new AbortController();
@@ -24,8 +26,9 @@ export function setup(root: HTMLElement, data: SignInData): () => void {
   const email = ref<PmInput>('email');
   const password = ref<PmInput>('password');
   const submit = ref<PmButton>('submit');
+  const form = ref<HTMLFormElement>('form');
   let sso = false;
-  /** Counts the single sign-on attempts: the answer to one that was left is dropped. */
+  /** Counts the attempts: the answer to one that was left (another way was chosen meanwhile) is dropped. */
   let attempt = 0;
   let handingOver = false;
 
@@ -43,10 +46,12 @@ export function setup(root: HTMLElement, data: SignInData): () => void {
     return !email.error;
   };
   const signedIn = (how: string) => {
-    for (const name of ['form', 'other', 'intro', 'error', 'notice']) ref(name).hidden = true;
     const done = ref<PmResult>('done');
     done.description = how;
-    done.hidden = false;
+    keepFocus(() => {
+      for (const name of ['form', 'other', 'intro', 'error', 'notice']) ref(name).hidden = true;
+      done.hidden = false;
+    }, () => done);
   };
 
   /* ---- Single sign-on: only the email is asked; the company's sign-in page takes over ---- */
@@ -56,7 +61,7 @@ export function setup(root: HTMLElement, data: SignInData): () => void {
     submit.loading = busy;
     email.readonly = busy;
     ref<PmButton>('passkey').disabled = busy;
-    ref('form').setAttribute('aria-busy', String(busy));
+    form.setAttribute('aria-busy', String(busy));
   };
   const setSso = (value: boolean) => {
     attempt++;
@@ -71,7 +76,7 @@ export function setup(root: HTMLElement, data: SignInData): () => void {
   };
 
   /* ---- The form ---- */
-  ref<HTMLFormElement>('form').addEventListener('submit', async (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (handingOver) return;
     fail();
@@ -80,25 +85,25 @@ export function setup(root: HTMLElement, data: SignInData): () => void {
     if (!okEmail) { email.focus(); return; }
     if (!sso && password.error) { password.focus(); return; }
     const address = email.value.trim();
+    const mine = ++attempt;
     if (sso) {
-      const mine = ++attempt;
       handOver(true);
-      const start = await startSso(address, data.ssoDomains);
+      const start = await request(() => startSso(address, data.ssoDomains));
       // Left the page, or went back to the password, while the answer was on its way.
       if (off.signal.aborted || mine !== attempt) return;
-      if (!start.ok) { handOver(false); fail(start.message); return; }
+      if (!start.ok) { handOver(false); fail(UNREACHABLE); return; }
+      if (!start.value.ok) { handOver(false); fail(start.value.message); return; }
       // The visitor is not signed in: they are sent to their company's sign-in page, and your server signs them in
-      // when the identity provider sends them back. In your app: location.assign(start.url). The demo stays here,
+      // when the identity provider sends them back. In your app: location.assign(start.value.url). The demo stays here,
       // busy; "Use a password instead" brings the form back.
-      notice(`Taking you to ${start.domain}’s sign-in page…`);
+      notice(`Taking you to ${start.value.domain}’s sign-in page…`);
       return;
     }
-    submit.loading = true;
-    const result = await check(address, password.value);
-    if (off.signal.aborted) return;
-    submit.loading = false;
-    if (result.ok) signedIn(`Signed in as ${address}.`);
-    else { fail(result.message); password.value = ''; password.focus(); }
+    const answer = await request(() => check(new FormData(form)), { button: submit, signal: off.signal });
+    if (off.signal.aborted || mine !== attempt) return;
+    if (!answer.ok) { fail(UNREACHABLE); return; }
+    if (answer.value.ok) signedIn(`Signed in as ${address}.`);
+    else { fail(answer.value.message); password.value = ''; password.focus(); }
   }, on);
   email.addEventListener('pm-input', () => { if (email.error) email.error = ''; }, on);
   password.addEventListener('pm-input', () => { if (password.error) password.error = ''; }, on);
@@ -121,7 +126,7 @@ export function setup(root: HTMLElement, data: SignInData): () => void {
   root.addEventListener('click', (e) => {
     const button = closestTarget<HTMLElement>(e, '[data-action]');
     const run = button && actions[button.dataset['action'] ?? ''];
-    if (run) void run();
+    if (run) keepFocus(() => run());
   }, on);
 
   return () => off.abort();

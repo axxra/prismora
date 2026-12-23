@@ -14,10 +14,24 @@
     background: color-mix(in oklab, var(--pm-tone-soft) var(--pm-sf-soft-mix), transparent);
     backdrop-filter: var(--pm-sf-backdrop);
     color: var(--pm-color-fg);
-    & > :where(.pm-alert-icon) { color: var(--pm-tone-text); grid-row: span 2; display: grid; place-items: center; block-size: 1.5em; }
+    /* One icon wide whatever is in it, so the titles of alerts under each other start at one place. */
+    & > :where(.pm-alert-icon) { color: var(--pm-tone-text); grid-row: span 2; display: grid; place-items: center; min-inline-size: var(--pm-icon-sm); block-size: 1lh; }
     & > :where(.pm-alert-title) { font-weight: var(--pm-font-weight-semibold); color: var(--pm-tone-text-strong); }
     & > :where(.pm-alert-body) { grid-column: 2; color: var(--pm-color-fg); }
-    & > :where(.pm-alert-actions) { grid-column: 3; grid-row: 1 / span 2; }
+    /* A row as in a banner, whose small buttons stand in the middle of the first line. */
+    & > :where(.pm-alert-actions) {
+      grid-column: 3; grid-row: 1 / span 2;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--pm-space-2);
+      margin-block: calc((1lh - var(--pm-control-height-xs)) / 2);
+    }
+  }
+  /* A finger needs them larger than a line. A button with a box keeps the room of the message then; the cross has none, so
+     it counts for no height, and is in the middle of the first line or of the buttons beside it. */
+  @media (pointer: coarse) {
+    :where(.pm-alert-actions) {
+      min-block-size: 1lh; margin-block: 0; align-content: center;
+      & > :where(.pm-button[data-icon]) { margin-block: calc(var(--pm-control-height-xs) / -2); }
+    }
   }
   /* No icon: title and body share the first column, actions keep the end. */
   :where(.pm-alert):not(:has(> .pm-alert-icon)) {
@@ -26,9 +40,7 @@
     & > :where(.pm-alert-actions) { grid-column: 2; }
   }
   :where(.pm-alert[data-variant="solid"]) {
-    background: var(--pm-tone-solid);
     border-color: transparent;
-    color: var(--pm-tone-on-solid);
     & > :where(.pm-alert-icon, .pm-alert-title, .pm-alert-body) { color: inherit; }
   }
   :where(.pm-alert[data-variant="outline"]) { background: transparent; border-color: var(--pm-tone-border-strong); }

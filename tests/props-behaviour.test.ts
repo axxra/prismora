@@ -532,7 +532,7 @@ const CHECKS: Record<string, Check> = {
     await mount(page, `<pm-tree label="Files" filter="zzz" empty-text="No such file">${items}</pm-tree>`);
     expect(await texts(page, '#probe pm-tree .pm-tree-empty')).toEqual(['No such file']);
     await mount(page, `<pm-tree label="Files" filter="zzz">${items}</pm-tree>`);
-    expect(await texts(page, '#probe pm-tree .pm-tree-empty')).toEqual(['No matches']);
+    expect(await texts(page, '#probe pm-tree .pm-tree-empty')).toEqual(['No results']);
   },
   'pm-nav-filter.count-label': async (page) => {
     const nav = '<nav class="pm-nav" aria-label="Guides"><a class="pm-nav-link" href="#a">Theming</a><a class="pm-nav-link" href="#b">Themes</a><a class="pm-nav-link" href="#c">Motion</a></nav>';

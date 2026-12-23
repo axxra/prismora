@@ -4,6 +4,8 @@ import toneCss from '../styles/tone';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { showFilled, slotHidden } from '../slot';
+import { lineIcon } from '../named-icon';
+import { SEARCH } from '../shapes';
 import buttonCss from '../styles/button';
 import filterBarCss from '../styles/filter-bar';
 import inputCss from '../styles/input';
@@ -89,7 +91,7 @@ export class PmFilterBar extends PmElement<PmFilterBarEvents> {
     const filtered = !!this.value || this.active > 0;
     return html`<div class="pm-filter-bar" part="base" role="search" aria-label=${label}>
       <span class="pm-filter-field">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+        ${lineIcon(SEARCH)}
         <input class="pm-input" part="search" type="search" aria-label=${label} placeholder=${this.placeholder ?? label} .value=${this.value}
           ?disabled=${this.disabled} autocomplete="off" enterkeyhint="search" @input=${this.#onInput} @keydown=${this.#onKey} />
       </span>

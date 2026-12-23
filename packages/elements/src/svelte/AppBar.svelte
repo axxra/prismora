@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmAppBar } from '@prismora/elements/app-bar';
   import '@prismora/elements/app-bar';
-  import { split } from './props';
+  import { give, split } from './props';
 
   interface Props {
     heading?: string;
@@ -36,11 +36,12 @@
   let {  children, onPmBack, onPmNavToggle, start, search, end, ...rest }: Props = $props();
   const handlePmBack = (e: Event) => { onPmBack?.(e as CustomEvent); };
   const handlePmNavToggle = (e: Event) => { onPmNavToggle?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { showBack: 'show-back', navToggle: 'nav-toggle', titleMode: 'title-mode', menuLabel: 'menu-label', backLabel: 'back-label' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
 </script>
 
 <pm-app-bar bind:this={element} {...out.attrs}

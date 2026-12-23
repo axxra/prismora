@@ -3,7 +3,7 @@ import { definePattern } from '../types';
 import { setup } from './behavior';
 import { data } from './data';
 
-const page = `<div class="pm-stack pm-gap-0">
+const page = `<div class="pm-shell">
 ${siteHeader()}
 <main>
   <section class="pm-hero">
@@ -61,7 +61,7 @@ ${siteHeader()}
   <section class="pm-site-section" aria-labelledby="team-title">
     <div class="pm-site-intro">
       <span class="pm-eyebrow">The team</span>
-      <h2 id="team-title">The people behind Lumen</h2>
+      <h2 id="team-title">Some of the people behind Lumen</h2>
       <p class="pm-muted" role="status" data-ref="team-count">{{teamCount}}</p>
       <pm-segmented label="Department" value="all" data-ref="department">
         <template each="departments" as="d">

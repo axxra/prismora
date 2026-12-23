@@ -40,4 +40,4 @@ export interface MarqueeProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
 
   children?: React.ReactNode;
 }
-export const Marquee = /* @__PURE__ */ createComponent<PmMarquee, MarqueeProps>('pm-marquee', { }, () => import('@prismora/elements/marquee'), 'pauseLabel playLabel');
+export const Marquee = /* @__PURE__ */ createComponent<PmMarquee, MarqueeProps>('pm-marquee', { }, () => import('@prismora/elements/marquee'), 'pauseLabel playLabel', '', '', true);

@@ -3,7 +3,7 @@ import { definePattern } from '../types';
 import { setup } from './behavior';
 import { data } from './data';
 
-const page = `<div class="pm-stack pm-gap-0">
+const page = `<div class="pm-shell">
 ${storeHeader('{{cart}}')}
 <main>
   <section class="pm-hero" aria-labelledby="shop-title">
@@ -90,8 +90,8 @@ ${storeHeader('{{cart}}')}
       <div class="pm-stack pm-gap-6">
         <div class="pm-cluster pm-justify-between">
           <div class="pm-stack pm-gap-1">
-            <h2 class="pm-section-title">Winter sale: 20% off travel</h2>
-            <p class="pm-muted">Until Sunday, on duffels and cabin cases. Enter the code at checkout.</p>
+            <h2 class="pm-section-title">Winter sale: 20% off everything</h2>
+            <p class="pm-muted">Until Sunday. Enter the code in your cart.</p>
           </div>
           <div class="pm-cluster pm-gap-2">
             <code class="pm-text-lg pm-weight-semibold">{{promoCode}}</code>
@@ -114,10 +114,11 @@ ${storeHeader('{{cart}}')}
     <div class="pm-cta">
       <h2 id="news-title">10% off your first order</h2>
       <p class="pm-lead">New colours, repairs and stories from the workshop, once a month.</p>
-      <form class="pm-cluster pm-justify-center pm-items-start" data-ref="signup" novalidate>
+      <form class="pm-cluster pm-justify-center pm-items-start" method="post" data-ref="signup" novalidate>
         <pm-input type="email" name="email" label="Email" hide-label placeholder="you@example.com" autocomplete="email" required data-ref="email"></pm-input>
-        <pm-button type="submit">Subscribe</pm-button>
+        <pm-button type="submit" data-ref="submit">Subscribe</pm-button>
       </form>
+      <pm-alert live tone="danger" heading="You are not subscribed yet" data-ref="failed" hidden>Check your connection and try again.</pm-alert>
       <pm-result status="success" heading="Check your inbox" heading-level="3" data-ref="done" hidden>
         <pm-button variant="link" data-action="again">Use another address</pm-button>
       </pm-result>

@@ -6,15 +6,17 @@ import { PrismField } from '#lib/hero/PrismField.tsx'
 import { GalleryEmpty } from '#lib/components/GalleryEmpty.tsx'
 import { LiveTemplate } from '#lib/components/LiveTemplate.tsx'
 import { GalleryFilter, hasWords, wordsOf } from '#lib/components/GalleryFilter.tsx'
+import { keepInAddress } from '#lib/gallery-address.ts'
 import { PreviewDialog, openPreview, plainPress } from '#lib/components/PreviewDialog.tsx'
 import { icon } from '@prismora/icons'
 import { maximize2 } from '#lib/site-icons.ts'
 
 import { PATTERNS, PATTERN_CATEGORIES } from '@prismora/elements/patterns';
+import { TEMPLATE_NAMES } from '#lib/names.ts';
 export const loader = () => ({
   categories: [...PATTERN_CATEGORIES],
   tags: [...new Set(PATTERNS.flatMap((p) => p.tags ?? []))].sort(),
-  patterns: PATTERNS.map((p) => ({ id: p.id, title: p.title, description: p.description, category: p.category, tags: [...(p.tags ?? [])], app: !!p.app })),
+  patterns: PATTERNS.map((p) => ({ id: p.id, title: p.title, description: p.description, category: p.category, tags: [...(p.tags ?? [])], aka: TEMPLATE_NAMES[p.id]?.join(' ') ?? '', app: !!p.app })),
 });
 
 type PageData = ReturnType<typeof loader>
@@ -30,8 +32,9 @@ export default function ExamplesPage(props: { data: PageData }) {
     const query = state('');
     const tag = state('');
     const category = state('All');
+    keepInAddress('/examples', { q: { state: query, none: '' }, tag: { state: tag, none: '', known: props.data.tags }, cat: { state: category, none: 'All', known: props.data.categories } });
     const words = computed(() => wordsOf(query.value));
-    const text = (p: Item) => `${p.title} ${p.description} ${p.category} ${p.tags.join(' ')}`;
+    const text = (p: Item) => `${p.title} ${p.aka} ${p.description} ${p.category} ${p.tags.join(' ')}`;
     const found = computed(() => props.data.patterns.filter((p) => (!tag.value || p.tags.some((t) => t === tag.value)) && hasWords(text(p), words.value)));
     const shown = computed(() => found.value.filter((p) => category.value === 'All' || p.category === category.value));
     const count = (cat: string) => (cat === 'All' ? found.value : found.value.filter((p) => p.category === cat)).length;
@@ -63,7 +66,7 @@ export default function ExamplesPage(props: { data: PageData }) {
 <section class="pm-stack help" aria-labelledby="use-title"><h2 id="use-title">Using a template</h2>
 <ol class="pm-stack pm-gap-2"><li>Set up Prismora once:{' '}<code>npx @prismora/cli init</code>{' '}(or follow{' '}<a href="/docs/frameworks">framework setup</a>).</li>
 <li>Add a template:{' '}<code>npx @prismora/cli add orders --write</code>{' '}writes the page, its{' '}<code>data.ts</code>{' '}and its{' '}<code>behavior.ts</code>{' '}into your project (or copy the three from the template's page).</li>
-<li>Replace the sample data in{' '}<code>data.ts</code>{' '}with rows from your API. The page and the behaviour read nothing else, and every component follows your theme.</li></ol></section></div>
+<li>Replace the sample data in{' '}<code>data.ts</code>{' '}with rows from your API, and the functions there that give a promise with your requests. The page and the behaviour read nothing else, and every component follows your theme. A request that throws leaves the page working: the button is ready for another try, and the page says that nothing was sent.</li></ol></section></div>
 <PreviewDialog /></>
   )
 }

@@ -1,12 +1,13 @@
-import { css, LitElement, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { adoptStyles, css, defaultConverter, isServer, LitElement, type PropertyDeclarations, type PropertyValues } from 'lit';
 import foundationCss from './styles/foundation';
 import toneCss from './styles/tone';
 import utilities from './styles/utilities';
 import { CONTEXT_ATTRS } from './light-element';
 export { SafeHTMLElement, CONTEXT_ATTRS, type ContextAttr, mirrorContext, contextAttributes } from './light-element';
-import type { Refresh } from './messages';
-import { flushTheme, watchTheme } from './watch-ancestors';
+import { afterTask, lookFirst } from './look';
+import { watchTheme } from './watch-ancestors';
 import { watchInputModality } from './input-modality';
+import { tuneOf } from './tuned';
 
 export type Tone = 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
 /** The sizes every element that has a `size` takes, smallest first. */
@@ -41,10 +42,6 @@ export const sharedStyles = /* @__PURE__ */ allStyles();
 
 export { adoptDocumentStyles, defineElement } from './register';
 
-// CSS custom properties cascade automatically. A component default mirrored into
-// data-* must also follow its own ancestors, including a shadow host or a slot.
-const connecting = new Set<Refresh>();
-
 /** The per-instance theme properties: on every `PmElement`, and on a light-DOM element through `contextAttributes`. */
 export interface ContextProps {
   /** Colour role. Inherited by descendants unless they set their own. */
@@ -62,22 +59,48 @@ export interface ContextProps {
 }
 
 /** What each property of a component is before anything sets it, read once from an instance that is never used. */
-const INITIAL = new WeakMap<typeof PmElement, Record<string, unknown>>();
-function initialOf(ctor: typeof PmElement): Record<string, unknown> {
+const INITIAL = new WeakMap<typeof PmElement, Map<PropertyKey, unknown>>();
+function initialOf(ctor: typeof PmElement, name: PropertyKey, given: unknown): unknown {
   let initial = INITIAL.get(ctor);
   if (!initial) {
-    initial = {};
+    // Kept before it is filled: a constructor that writes `null` comes back here, and means it.
+    INITIAL.set(ctor, initial = new Map());
     try {
       const fresh = new ctor();
-      for (const key of ctor.elementProperties.keys()) if (typeof key === 'string') initial[key] = Reflect.get(fresh, key) ?? undefined;
-    } catch { /* cannot be constructed here (not registered): properties go back to undefined */ }
-    INITIAL.set(ctor, initial);
+      for (const key of ctor.elementProperties.keys()) initial.set(key, Reflect.get(fresh, key));
+    } catch {
+      // Not registered, or this is the constructor of one that the browser upgrades: ask again next time.
+      INITIAL.delete(ctor);
+    }
   }
-  return initial;
+  const value = initial.has(name) ? initial.get(name) : given;
+  // A list or record a component starts with is its own: two elements never share one.
+  return Array.isArray(value) ? [...value] : value && Object.getPrototypeOf(value) === Object.prototype ? { ...value } : value;
 }
 
-/** A list or record a component starts with is its own: two elements never share one. */
-const fresh = (value: unknown): unknown => (Array.isArray(value) ? [...value] : value && Object.getPrototypeOf(value) === Object.prototype ? { ...(value as object) } : value);
+/** The classes whose properties take what their attributes take already, and Lit's own, where ours end. */
+const adapted = new WeakSet<object>([LitElement]);
+
+/** Let one property take what its attribute takes: see `PmElement.takeAttributes`. */
+function takeAttribute(ctor: typeof PmElement, name: string): void {
+  const { attribute, converter, noAccessor, state, type: declared } = ctor.getPropertyOptions(name);
+  const own = Object.getOwnPropertyDescriptor(ctor.prototype, name);
+  const set = own?.set;
+  const read = typeof converter === 'function' ? converter : converter?.fromAttribute ?? defaultConverter.fromAttribute;
+  if (!set || !read || noAccessor || state) return;
+  const type = declared ?? (converter ? undefined : String);
+  const asAttribute = (value: unknown) => {
+    if (attribute === false) return value === false && type !== Boolean ? undefined : value;
+    if (value == null || (type === Number && typeof value === 'number')) return value;
+    if (typeof value === 'boolean') return !type || type === Boolean ? value : value ? read('', type) : undefined;
+    const written = typeof value === 'number' ? type && type !== Boolean : typeof value === 'string' || type === String || type === Number;
+    return written ? read(String(value), type) : value;
+  };
+  Object.defineProperty(ctor.prototype, name, { ...own, set(this: PmElement, value: unknown) {
+    const taken = asAttribute(value);
+    set.call(this, taken == null || (type === Array && !Array.isArray(taken)) ? initialOf(this.constructor as typeof PmElement, name, value) : taken);
+  } });
+}
 
 /** Listeners typed by the element's event map: `el.addEventListener('pm-change', (e) => e.detail.value)`. */
 export interface PmElement<E extends object = Record<never, never>> {
@@ -93,11 +116,12 @@ export interface PmElement<E extends object = Record<never, never>> {
  */
 export class PmElement<E extends object = Record<never, never>> extends LitElement {
   // `hidden` must win over each element's own :host display (the browser's [hidden] rule loses to :host styles).
-  // An element's own icons are on the icon scale (16 and 20 px at the default, following --pm-icon-base); a
-  // component's CSS that sizes them wins (no specificity here).
+  // An element's own icons are on the icon scale (16 and 20 px at the default, following --pm-icon-base): the size of
+  // the control they stand in, which says it for its icons (--pm-icon-size). Their lines are as wide as a named icon's.
   static override styles = [foundationCss, css`:host([hidden]) { display: none !important; }
-    :where(svg[viewBox="0 0 24 24"][width="16"]) { inline-size: var(--pm-icon-sm); block-size: var(--pm-icon-sm); }
-    :where(svg[viewBox="0 0 24 24"][width="20"]) { inline-size: var(--pm-icon-md); block-size: var(--pm-icon-md); }`];
+    :where(svg[viewBox="0 0 24 24"][width="16"]) { inline-size: var(--pm-icon-size, var(--pm-icon-sm)); block-size: var(--pm-icon-size, var(--pm-icon-sm)); }
+    :where(svg[viewBox="0 0 24 24"][width="20"]) { inline-size: var(--pm-icon-md); block-size: var(--pm-icon-md); }
+    :where(svg[viewBox="0 0 24 24"][stroke-width="2"]) { stroke-width: var(--pm-icon-stroke, 2); }`];
   /** Component name used for `--pm-default-<name>-<prop>` lookups. */
   static componentName = '';
   /**
@@ -117,6 +141,33 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
     elevation: { reflect: true },
   };
 
+  /**
+   * A property takes what its attribute takes. A framework decides by itself which of the two it sets, and it writes
+   * `null` or `undefined` for a prop that is gone:
+   * - Text is read as in the attribute: `words="fast|easy"` in a template of Vue, Svelte or React is a property. The
+   *   empty text is on for a boolean: that is what Vue makes of `inverse` alone.
+   * - Where a text or a number belongs, whatever else is given is written out first, as the browser does for an
+   *   attribute: a number in `label`, a list of messages in `error`. A number is, where a list belongs, too.
+   * - Where no yes or no belongs, `true` is the attribute without a value (`collapse` alone in JSX) and `false` is none
+   *   (`max={limited && 5}`).
+   * - A property with a converter and no type reads its text only, and takes the rest as it is: a yes or no in `mobile`,
+   *   a list in the `value` of a transfer list.
+   * - Nothing, and what is no list where a list belongs, is what the component starts with. Lit alone leaves `null`
+   *   there, and no component expects that of a text or a number.
+   * Without an attribute only the start value is left of this: for nothing, and for a `false` that does not belong there.
+   *
+   * `defineShadow` calls this for Prismora's own elements. What an application declares in a class of its own keeps
+   * Lit's rules: there a property without a type holds anything.
+   * @ignore
+   */
+  static takeAttributes(): void {
+    this.finalize();
+    for (let ctor: typeof PmElement = this; !adapted.has(ctor); ctor = Object.getPrototypeOf(ctor)) {
+      adapted.add(ctor);
+      if (Object.hasOwn(ctor, 'properties')) for (const name of Object.keys(ctor.properties)) takeAttribute(ctor, name);
+    }
+  }
+
   /** Colour role. Inherited by descendants unless they set their own. */
   declare tone?: Tone | undefined;
   /** Surface style override for this component (and its descendants). */
@@ -135,35 +186,21 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
    */
   declare readonly $events: E;
 
-  /** True while Lit reflects properties to attributes (the first half of `update`). */
-  #reflecting = false;
-  protected override update(changed: PropertyValues): void {
-    this.#reflecting = true;
-    try { super.update(changed); } finally { this.#reflecting = false; }
-  }
-
   /**
-   * A removed attribute puts its property back to what the component starts with. Lit alone leaves `null` there,
-   * which no component expects of a string or a number: frameworks remove an attribute to say "not set".
-   * The same for a list attribute whose text is not a list (`{}`, a word): the component keeps a list.
+   * The children cannot be looked at: on a server, and in the first browser render of its markup. Draw the box of
+   * every slot then, so that what is in it shows before the script; the next render leaves the empty ones out.
+   * @ignore
    */
-  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
-    super.attributeChangedCallback(name, old, value);
-    const ctor = this.constructor as typeof PmElement;
-    for (const [key, options] of ctor.elementProperties) {
-      if (typeof key !== 'string' || options.attribute === false || (typeof options.attribute === 'string' ? options.attribute : key.toLowerCase()) !== name) continue;
-      const self = this as unknown as Record<string, unknown>;
-      if (value !== null && (options.type !== Array || Array.isArray(self[key]))) return;
-      const initial = initialOf(ctor)[key];
-      const reset = () => { if (self[key] === null || value !== null) self[key] = fresh(initial); };
-      // While the element is writing its properties to its attributes, the removal is a `null` property being
-      // reflected: a change made now would be dropped, so the property goes back once the update is over. Only
-      // where there is something to go back to: an element that starts with nothing and sets `null` itself (a
-      // list row that closed) means it, and a second change would fire its event twice.
-      // Any other time it goes back at once: no render ever sees the `null`.
-      if (!this.#reflecting) reset(); else if (initial != null || value !== null) void this.updateComplete.then(reset);
-      return;
-    }
+  protected get blind(): boolean { return isServer; }
+
+  protected override createRenderRoot(): HTMLElement | DocumentFragment {
+    const root = this.shadowRoot;
+    if (!root) return super.createRenderRoot();
+    // A server drew this. Without `@prismora/elements/hydrate` nothing takes it over, and it would stay next to what
+    // the element draws.
+    root.replaceChildren();
+    adoptStyles(root, (this.constructor as typeof PmElement).elementStyles);
+    return root;
   }
 
   /** @ignore */
@@ -172,16 +209,12 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
     super.connectedCallback();
     if (!this.ownerDocument?.head || typeof MutationObserver === 'undefined' || !(this.constructor as typeof PmElement).componentName) return;
     this.#defaults = this.ownerDocument.defaultView?.getComputedStyle(this);
-    if (!this.hasUpdated) connecting.add(this.#refresh);
-    else {
-      this.#unwatch = watchTheme(this, this.#refresh);
-      this.#refresh()?.();
-      this.requestUpdate();
-    }
+    // Not now, where each element would have the browser style everything that was put in before it.
+    afterTask(this.#refresh);
+    if (this.hasUpdated) this.requestUpdate();
   }
 
   override disconnectedCallback() {
-    connecting.delete(this.#refresh);
     this.#unwatch?.();
     this.#unwatch = undefined;
     this.#defaults = undefined;
@@ -190,15 +223,10 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed);
-    if (!this.hasUpdated) {
-      // A parent creates its slots on first render. Watch the assigned path, not the temporary light DOM.
-      if (this.#defaults) {
-        this.#unwatch = watchTheme(this, this.#refresh);
-      }
-      watchInputModality();
-      flushTheme(connecting);
-      connecting.clear();
-    }
+    if (!this.hasUpdated) watchInputModality();
+    // A parent creates its slots on first render. Watch the assigned path, not the temporary light DOM.
+    if (this.#defaults) this.#unwatch ??= watchTheme(this, this.#refresh);
+    lookFirst(this.#refresh);
     // The parent may have assigned a property after the batch read.
     this.#refresh(changed)?.();
   }
@@ -208,8 +236,12 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
   /** @ignore */
   #refresh = (changed?: ReadonlyMap<PropertyKey, unknown> | true): VoidFunction | undefined => {
     if (changed === true) { this.requestUpdate(); return; }
+    // The element left the page after it was asked to look.
+    if (!changed && !this.#defaults) return;
     const ctor = this.constructor as typeof PmElement;
-    let patch: [string, string | undefined][] | undefined;
+    // A parameter in the element's own `style` (`--pm-radius`) reaches the tokens built from it.
+    const tune = changed && this.hasUpdated ? undefined : tuneOf(this);
+    let patch: [string, string | undefined][] | undefined = tune && [tune];
     for (const key of ctor.themed.length ? [...CONTEXT_ATTRS, ...ctor.themed] : CONTEXT_ATTRS) {
       if (changed && !changed.has(key)) continue;
       const own: unknown = Reflect.get(this, key);

@@ -24,7 +24,6 @@
   :where(.pm-avatar[data-size="sm"]) { --_size: 2rem; }
   :where(.pm-avatar[data-size="lg"]) { --_size: 3rem; }
   :where(.pm-avatar[data-size="xl"]) { --_size: 4rem; }
-  /* radius: a picture of a person, rounded in proportion to its own size, not as a control or a card */
   :where(.pm-avatar[data-shape="square"]) { border-radius: var(--pm-radius-control); }
   :where(.pm-avatar-group) {
     display: inline-flex;

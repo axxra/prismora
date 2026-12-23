@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmDrawer } from '@prismora/elements/drawer';
   import '@prismora/elements/drawer';
-  import { split } from './props';
+  import { give, split } from './props';
 
   interface Props {
     side?: 'start' | 'end' | 'top' | 'bottom';
@@ -44,11 +44,12 @@
   const handlePmOpenEnd = (e: Event) => { onPmOpenEnd?.(e as CustomEvent); };
   const handlePmCloseStart = (e: Event) => { onPmCloseStart?.(e as CustomEvent); };
   const handlePmCloseEnd = (e: Event) => { onPmCloseEnd?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { mobileVariant: 'mobile-variant', closeLabel: 'close-label' };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { open: 'open', mobileVariant: 'mobile-variant', closeLabel: 'close-label' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
 </script>
 
 <pm-drawer bind:this={element} {...out.attrs}

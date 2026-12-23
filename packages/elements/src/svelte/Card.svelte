@@ -2,6 +2,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import '@prismora/elements/card';
+  import { split } from './props';
 
   interface Props {
     heading?: string;
@@ -26,8 +27,10 @@
   }
 
   let {  children, media, header, footer, ...rest }: Props = $props();
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { interactive: 'interactive' };
 </script>
 
-<pm-card {...rest}
+<pm-card {...split(rest, ATTR).attrs}
   
 >{@render children?.()}{#if media}<div slot="media" style="display: contents">{@render media()}</div>{/if}{#if header}<div slot="header" style="display: contents">{@render header()}</div>{/if}{#if footer}<div slot="footer" style="display: contents">{@render footer()}</div>{/if}</pm-card>

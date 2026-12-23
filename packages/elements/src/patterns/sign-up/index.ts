@@ -12,11 +12,11 @@ const page = `<div class="pm-stack pm-gap-2" data-ref="intro">
     </template>
   </ul>
 </div>
-<pm-alert tone="danger" heading="This address has an account" data-ref="taken" hidden>
+<pm-alert live tone="danger" heading="This address has an account" data-ref="taken" hidden>
   Sign in instead, or ask for a new password.
   <pm-button slot="actions" size="sm" variant="outline" tone="neutral" href="/sign-in">Sign in</pm-button>
 </pm-alert>
-<form class="pm-stack" novalidate data-ref="form">
+<form class="pm-stack" method="post" novalidate data-ref="form">
   <pm-input label="Full name" name="name" autocomplete="name" required data-ref="name"></pm-input>
   <pm-input label="Work email" type="email" name="email" autocomplete="email" icon-start="mail" required data-ref="email"></pm-input>
   <pm-input label="Password" type="password" name="password" autocomplete="new-password" password-toggle strength required hint="At least 12 characters. A sentence is easiest to remember." data-ref="password"></pm-input>
@@ -30,9 +30,10 @@ const page = `<div class="pm-stack pm-gap-2" data-ref="intro">
   </div>
   <pm-checkbox name="terms" required data-ref="terms">I agree to the <a href="/terms">terms</a> and the <a href="/privacy">privacy policy</a></pm-checkbox>
   <pm-checkbox name="news" label="Send me product news, about once a month"></pm-checkbox>
+  <pm-alert live tone="danger" heading="The account was not created" data-ref="failed" hidden>Nothing you typed is lost. Check your connection and try again.</pm-alert>
   <pm-button type="submit" size="lg" icon-end="arrow-right" data-ref="submit">Create account</pm-button>
 </form>
-<pm-result status="success" heading="Check your inbox" heading-level="2" data-ref="done" hidden>
+<pm-result status="success" heading="Check your inbox" heading-level="1" data-ref="done" hidden>
   <pm-button href="/verify" icon-end="arrow-right">Enter the code</pm-button>
   <pm-button variant="ghost" tone="neutral" data-action="again">Use another address</pm-button>
 </pm-result>`;

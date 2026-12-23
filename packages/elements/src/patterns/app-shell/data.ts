@@ -22,16 +22,16 @@ export interface PaletteItem {
 }
 
 export const workspaces: Workspace[] = [
-  { id: 'analytical', name: 'Analytical Engines', plan: 'Business', members: 24 },
+  { id: 'analytical', name: 'Analytical Engines', plan: 'Business', members: 17 },
   { id: 'northwind', name: 'Northwind Traders', plan: 'Pro', members: 8 },
-  { id: 'sandbox', name: 'Ada’s sandbox', plan: 'Free', members: 1 },
+  { id: 'sandbox', name: 'Ada’s sandbox', plan: 'Starter', members: 1 },
 ];
 
 /** Things opened lately, newest first. */
 export const recent: PaletteItem[] = [
-  { value: 'recent-order', label: 'Order #1042, Grace Hopper', keywords: 'order 1042', href: '/orders' },
-  { value: 'recent-customer', label: 'Margaret Hamilton, customer', keywords: 'customer', href: '/customer' },
-  { value: 'recent-board', label: 'Spring launch board', keywords: 'project sprint', href: '/projects' },
+  { value: 'recent-order', label: 'Order #4862, Grace Hopper', keywords: 'order 4862', href: '/orders/4862' },
+  { value: 'recent-customer', label: 'Grace Hopper, customer', keywords: 'customer', href: '/customer' },
+  { value: 'recent-board', label: 'Website relaunch', keywords: 'project board', href: '/projects' },
 ];
 
 /** What the palette can do besides opening pages. */

@@ -11,24 +11,19 @@ import type { PmSelect } from '../../components/select';
 import type { PmInput } from '../../components/input';
 import type { PmCopyButton } from '../../components/copy-button';
 import type { PmCheckboxGroup } from '../../components/checkbox-group';
+import type { PmButton } from '../../components/button';
 import type { PmBadge } from '../../components/badge';
 import type { PmAlert } from '../../components/alert';
 import type { PmDataTable } from '../../components/data-table';
 import type { PmDialog } from '../../components/dialog';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
-import { type ApiKey, type ApiKeysData, SCOPES, day, keyRow } from './data';
+import { type ApiKey, type ApiKeysData, SCOPES, createKey, day } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
-import { closestTarget, refs } from '../../utils/dom';
+import { closestTarget, keepFocus, part, refs } from '../../utils/dom';
+import { request } from '../../utils/request';
 
 const TONES: Record<ApiKey['status'], string> = { Active: 'success', 'Expires soon': 'warning', Expired: 'danger' };
-const isoDay = (d: Date) => d.toISOString().slice(0, 10);
-
-/** A new secret: a readable prefix and 32 random hex characters. */
-function secret(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  return `lm_live_${[...bytes].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
-}
 
 export function setup(root: HTMLElement, data: ApiKeysData): () => void {
   // The shell around the page: workspace switcher and command palette.
@@ -55,26 +50,30 @@ export function setup(root: HTMLElement, data: ApiKeysData): () => void {
   const scopes = ref<PmCheckboxGroup>('new-scopes');
   const expiry = ref<PmSelect>('new-expiry');
   const startNew = () => {
-    name.value = ''; name.error = ''; scopes.value = 'read'; scopes.error = ''; expiry.value = '90';
+    // A key that is on its way or that was not created is still there, as it was asked for.
+    if (!ref<PmButton>('create').loading && ref('failed').hidden) { name.value = ''; name.error = ''; scopes.value = 'read'; scopes.error = ''; expiry.value = '90'; }
     void newDialog.show();
   };
-  const create = () => {
+  const create = async () => {
     const label = name.value.trim();
     const picked = scopes.value.split(',').flatMap((v) => SCOPES.find((s) => s.value === v)?.value ?? []);
     name.error = !label ? 'Give the key a name.' : keys.some((k) => k.name.toLowerCase() === label.toLowerCase()) ? 'A key with this name exists. Choose another.' : '';
     scopes.error = picked.length ? '' : 'Choose at least one permission.';
     if (name.error || scopes.error) { (name.error ? name : scopes).focus(); return; }
-    const now = new Date();
-    const days = Number(expiry.value);
-    const value = secret();
-    const today = isoDay(now);
-    const row = keyRow({ id: `k${Date.now()}`, name: label, prefix: value.slice(0, 12), scopes: picked, created: today, lastUsed: today, ...(days ? { expires: isoDay(new Date(now.getTime() + days * 86_400_000)) } : {}) }, today);
-    keys = [row, ...keys];
+    const made = await request(() => createKey({ name: label, scopes: picked, days: Number(expiry.value) }), { button: ref<PmButton>('create'), failed: ref('failed'), signal: off.signal });
+    // The dialog can be closed before the answer comes: the page says then that it failed, and leads back to what was typed.
+    if ('error' in made && !newDialog.open) {
+      const onClick = () => { part(root, '[data-action="new"]').focus(); void newDialog.show(); };
+      toast({ title: 'The key was not created', tone: 'danger', action: { label: 'Open', onClick } });
+    }
+    if (!made.ok) return;
+    keys = [made.value.key, ...keys];
     paint();
-    void newDialog.close();
+    // First the dialog gives the focus back, then the new key takes it.
+    await newDialog.close();
     // The whole key is in the page only until "I have stored it": after that, only its prefix is anywhere.
-    ref<PmInput>('secret').value = value;
-    ref<PmCopyButton>('copy').value = value;
+    ref<PmInput>('secret').value = made.value.secret;
+    ref<PmCopyButton>('copy').value = made.value.secret;
     ref<PmAlert>('reveal').hidden = false;
     ref<PmInput>('secret').focus();
   };
@@ -83,7 +82,7 @@ export function setup(root: HTMLElement, data: ApiKeysData): () => void {
     ref<PmCopyButton>('copy').value = '';
     ref<PmAlert>('reveal').hidden = true;
   };
-  ref('new-form').addEventListener('submit', (e) => { e.preventDefault(); create(); }, on);
+  ref('new-form').addEventListener('submit', (e) => { e.preventDefault(); void create(); }, on);
 
   /* ---- Details and revoking ---- */
   const keyDialog = ref<PmDialog>('key-dialog');
@@ -107,15 +106,16 @@ export function setup(root: HTMLElement, data: ApiKeysData): () => void {
     if (!ok) return;
     keys = keys.filter((x) => x.id !== k.id);
     open = undefined;
-    void keyDialog.close();
-    paint();
+    // The dialog gives the focus back to the key's row, which goes only then.
+    await keyDialog.close();
+    keepFocus(paint);
     toast({ title: 'Key revoked', description: `${k.name} (${k.prefix}…) no longer works.` });
   };
 
   /* ---- Buttons ---- */
   const actions: Record<string, () => void | Promise<void>> = {
     new: startNew,
-    'cancel-new': () => void newDialog.close(),
+    'cancel-new': () => { ref('failed').hidden = true; void newDialog.close(); },
     create,
     saved: forget,
     'close-key': () => void keyDialog.close(),
@@ -124,7 +124,7 @@ export function setup(root: HTMLElement, data: ApiKeysData): () => void {
   root.addEventListener('click', (e) => {
     const button = closestTarget<HTMLElement>(e, '[data-action]');
     const run = button && actions[button.dataset['action'] ?? ''];
-    if (run) void run();
+    if (run) keepFocus(() => run());
   }, on);
 
   return () => { off.abort(); forget(); stopShell(); };

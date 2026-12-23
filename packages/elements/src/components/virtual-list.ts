@@ -9,6 +9,9 @@ export interface PmVirtualListEvents {
   'pm-select': { item: unknown; index: number };
 }
 
+/** The height it is drawn for until its own is known, and where that is lower: to take rows away would only be another draw. */
+const VIEW = 320;
+
 /**
  * List for thousands of rows: only the rows in view exist in the page, so scrolling stays fast.
  *
@@ -46,7 +49,7 @@ export class PmVirtualList extends PmElement<PmVirtualListEvents> {
   #resize?: ResizeObserver | undefined;
   #endAt = -1;
 
-  constructor() { super(); this.items = []; this.itemHeight = 40; this.overscan = 4; this.emptyText = 'Nothing to show'; this._top = 0; this._view = 320; }
+  constructor() { super(); this.items = []; this.itemHeight = 40; this.overscan = 4; this.emptyText = 'Nothing here'; this._top = 0; this._view = VIEW; }
 
   override connectedCallback() {
     super.connectedCallback();
@@ -55,9 +58,8 @@ export class PmVirtualList extends PmElement<PmVirtualListEvents> {
 
   override firstUpdated() {
     const box = this.renderRoot.querySelector<HTMLElement>('.pm-vlist')!;
-    this._view = box.clientHeight;
     if (typeof ResizeObserver === 'undefined') return;
-    this.#resize = new ResizeObserver(() => { this._view = box.clientHeight; });
+    this.#resize = new ResizeObserver(() => { this._view = Math.max(VIEW, box.clientHeight); });
     this.#resize.observe(box);
   }
   override disconnectedCallback() { super.disconnectedCallback(); this.#resize?.disconnect(); }
@@ -120,7 +122,7 @@ export class PmVirtualList extends PmElement<PmVirtualListEvents> {
     }
     return html`<div class="pm-vlist" part="base" role=${n ? 'list' : 'status'} tabindex=${n ? '0' : nothing} aria-label=${this.label ?? nothing} style=${this.height ? `--_height: ${this.height}` : nothing}
       @scroll=${this.#onScroll} @keydown=${this.#onKey}>
-      ${n ? html`<div class="pm-vlist-space" style="block-size: ${n * h}px">${rows}</div>` : html`<div class="pm-vlist-empty">${defaultMessage(this, 'empty-text', this.emptyText, 'Nothing to show')}</div>`}
+      ${n ? html`<div class="pm-vlist-space" style="block-size: ${n * h}px">${rows}</div>` : html`<div class="pm-vlist-empty">${defaultMessage(this, 'empty-text', this.emptyText, 'Nothing here')}</div>`}
     </div>`;
   }
 }

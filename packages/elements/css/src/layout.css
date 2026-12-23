@@ -32,6 +32,8 @@
   .pm-grid[data-fit] { grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--pm-grid-min, 16rem)), 1fr)); }
   /* A list laid out as a grid, a stack or a cluster (cards, swatches, tags) is a list for assistive tech, not bullets. */
   :where(ul, ol):where(.pm-grid, .pm-stack, .pm-cluster) { list-style: none; margin-block: 0; padding-inline-start: 0; }
+  /* A placeholder takes the room that is left in a row. In a column it is as high as its lines. */
+  :where(.pm-stack, .pm-card, pm-card) > :where(pm-skeleton) { flex-grow: 0; }
   /* Form fields side by side while each has room (--pm-field-min, 11rem), one under the other when not. */
   .pm-field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--pm-field-min, 11rem)), 1fr)); gap: var(--pm-gap, var(--pm-space-4)); align-items: start; }
   /* Horizontal lane of fixed-width columns or cards (boards, carousels of cards); give it tabindex="0" and a label. */
@@ -66,10 +68,17 @@
   .pm-items-end { align-items: flex-end; }
   .pm-items-baseline { align-items: baseline; }
   .pm-items-stretch { align-items: stretch; }
-  .pm-justify-center { justify-content: center; }
+  .pm-justify-center { justify-content: safe center; }
   .pm-justify-end { justify-content: flex-end; }
   .pm-justify-between { justify-content: space-between; }
+  /* The value beside its name stays at the end of the row, on a line of its own too. */
+  .pm-justify-between > dd { margin-inline-start: auto; }
   .pm-grow { flex: 1 1 0; min-inline-size: 0; }
+  /* In a row that wraps, what stands beside a text or a field goes to the next line before that is squeezed to a word
+     per line. A button is as wide as its label anyway. */
+  .pm-cluster > .pm-grow:not(pm-button, .pm-button) { flex-basis: min(8rem, 100%); }
+  /* Buttons keep the room for their labels. */
+  .pm-cluster > .pm-action-bar.pm-grow { flex-basis: auto; }
   .pm-shrink-0 { flex: none; }
   .pm-full { inline-size: 100%; }
   .pm-contents { display: contents; }
@@ -80,7 +89,7 @@
   /* ---------- Page blocks ---------- */
   /* Page column outside the app shell: centred, padded, with the page rhythm. data-width: narrow | prose | wide | full. */
   /* Not a page button written with the old, deprecated name (.pm-pagination > .pm-page, now .pm-page-btn). */
-  .pm-page:where(:not(.pm-pagination > *)) { display: flex; flex-direction: column; gap: var(--pm-gap, var(--pm-space-8)); box-sizing: border-box; inline-size: min(100%, var(--pm-container, var(--pm-width-page))); margin-inline: auto; padding: var(--pm-space-8) var(--pm-gutter); }
+  .pm-page:where(:not(.pm-pagination > *)) { display: flex; flex-direction: column; gap: var(--pm-gap, var(--pm-space-8)); box-sizing: border-box; inline-size: min(100%, var(--pm-container, var(--pm-width-page))); margin-inline: auto; padding: var(--pm-space-8) max(var(--pm-gutter), var(--pm-safe-x, 0px)); }
   .pm-page > * { min-inline-size: 0; }
   .pm-page[data-width="narrow"] { --pm-container: var(--pm-width-narrow); }
   .pm-page[data-width="prose"] { --pm-container: var(--pm-width-prose); }
@@ -97,21 +106,26 @@
   .pm-section-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pm-space-2) var(--pm-space-3); }
   .pm-section-title { margin: 0; font-family: var(--pm-font-display); font-size: var(--pm-font-size-h3); font-weight: var(--pm-font-weight-heading); line-height: var(--pm-line-height-snug); letter-spacing: var(--pm-tracking-tight); }
   /* Bento: twelve columns measured against the grid's own width. Children take data-span="3 | 4 | 6 | 8 | 9 | 12";
-     below 64rem thirds and quarters pair up, below 40rem everything is one column (quarters stay in pairs: KPI tiles). */
+     below 56rem quarters, thirds and halves pair up, below 40rem everything is one column (quarters stay in pairs: KPI
+     tiles). Where they pair up, the last of one or three side by side takes the whole row: none is left half empty. */
   .pm-bento { container-type: inline-size; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--pm-gap, var(--pm-space-4)); }
   /* A grid of cards is never closer than the cards' shadows reach (neumorphic), so neighbours' shadows do not run
      together. Only cards: a grid of swatches or rows keeps its own gap. */
   :is(.pm-grid, .pm-bento):has(> :is(.pm-card, pm-card)) { gap: max(var(--pm-gap, var(--pm-space-4)), var(--pm-sf-reach, 0px)); }
   .pm-bento > * { grid-column: span 12; min-inline-size: 0; }
   @container (inline-size >= 20rem) {
-    .pm-bento > [data-span="3"] { grid-column: span 6; }
+    .pm-bento > :where([data-span="3"]) { grid-column: span 6; }
   }
   @container (inline-size >= 40rem) {
-    .pm-bento > :where([data-span="3"], [data-span="4"], [data-span="6"]) { grid-column: span 6; }
+    .pm-bento > :where([data-span="3"], [data-span="4"], [data-span="6"]) {
+      grid-column: span 6;
+      &:where(:not(:has(+ &)):is(:not(& + *), & + & + :not(& + & + & + *))) { grid-column: span 12; }
+    }
   }
-  @container (inline-size >= 64rem) {
+  @container (inline-size >= 56rem) {
     .pm-bento > [data-span="3"] { grid-column: span 3; }
     .pm-bento > [data-span="4"] { grid-column: span 4; }
+    .pm-bento > [data-span="6"] { grid-column: span 6; }
     .pm-bento > [data-span="8"] { grid-column: span 8; }
     .pm-bento > [data-span="9"] { grid-column: span 9; }
     .pm-bento > [data-rows="2"] { grid-row: span 2; }
@@ -127,7 +141,7 @@
   /* A column as tall as the screen allows; its .pm-pane-body takes what is left and scrolls (chat thread, log, map).
      --pm-pane-offset: the height of what is above and below it. data-width="prose": a centred reading column. */
   .pm-pane { display: flex; flex-direction: column; gap: var(--pm-gap, var(--pm-space-3)); block-size: clamp(22rem, 100dvh - var(--pm-pane-offset, var(--_pane, 11rem)), 64rem); min-block-size: 0; }
-  .pm-pane > .pm-pane-body { flex: 1 1 0; min-block-size: 0; }
+  .pm-pane > .pm-pane-body { flex: 1 1 0; min-block-size: 0; overflow: auto; }
   .pm-pane[data-width="prose"] { inline-size: min(100%, 46rem); margin-inline: auto; }
   /* data-fill: as tall as the box it is in rather than the screen (a pane inside a split view, a grid cell, another
      pane's body), so panes nest: a toolbar over a body that fills what is left, at any depth. */
@@ -135,12 +149,14 @@
   /* data-screen: exactly the screen's height, with no floor or cap: a full-screen workspace (an editor, a map) whose
      regions each scroll on their own while the page never does. */
   .pm-pane[data-screen] { block-size: 100dvh; }
+  /* It stands at the sides of the screen, so its rows keep clear of the insets there. */
+  :where(.pm-pane[data-screen]) { --_at-start: calc(var(--pm-safe-x, 0px) - var(--_took-start, 0px)); --_at-end: calc(var(--pm-safe-x, 0px) - var(--_took-end, 0px)); padding-inline: var(--_at-start) var(--_at-end); }
   /* data-inset: room inside its edges (--pm-pane-inset, default the small space), for a region of a workspace whose
      rows (a toolbar, a list, a status line) should not touch its frame. */
-  .pm-pane[data-inset] { box-sizing: border-box; padding: var(--pm-pane-inset, var(--pm-space-2)); }
+  .pm-pane[data-inset] { box-sizing: border-box; padding-block: var(--pm-pane-inset, var(--pm-space-2)); padding-inline: max(var(--pm-pane-inset, var(--pm-space-2)), var(--_at-start, 0px)) max(var(--pm-pane-inset, var(--pm-space-2)), var(--_at-end, 0px)); }
   @media (width < 40rem) { .pm-pane { --_pane: 15rem; } }
   /* One centred column on a full screen: sign-in, errors, coming soon. */
-  .pm-centered-page { display: grid; grid-template-columns: minmax(0, var(--pm-container, var(--pm-width-dialog))); place-content: center; gap: var(--pm-space-6); box-sizing: border-box; min-block-size: 100dvh; padding: var(--pm-space-6) var(--pm-space-4); }
+  .pm-centered-page { display: grid; grid-template-columns: minmax(0, var(--pm-container, var(--pm-width-dialog))); place-content: center; gap: var(--pm-space-6); box-sizing: border-box; min-block-size: 100dvh; padding: var(--pm-space-6) max(var(--pm-space-4), var(--pm-safe-x, 0px)); }
   /* Loading, empty and error states: set data-state on a region; inside it, data-show="ready | loading | empty | error"
      (one or more) marks what each state shows. */
   :where([data-state="ready"]) [data-show]:not([data-show~="ready"]),
@@ -153,6 +169,8 @@
   .pm-brand > :where(pm-icon, svg, img):first-child { flex: none; color: var(--pm-color-accent-text); }
   /* A logo as an <svg> or <img> without a size of its own: the mark's height, its width from its aspect ratio. */
   .pm-brand > :where(svg:not([height]), img:not([height])):first-child { block-size: var(--pm-brand-mark, 1.65em); inline-size: auto; }
+  /* What a header or a bar shows only while it is wide: hidden where the site header folds its links into a menu. */
+  @media (width < 60rem) { :where(.pm-site-wide) { display: none; } }
   /* The page's main actions. In the flow on wide screens; in native mode on phones it is pinned to the bottom edge,
      above the tab bar, so the primary action is always in reach of a thumb. data-pinned pins it in web mode too. */
   .pm-action-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-2); }
@@ -262,7 +280,7 @@
       & > * { scroll-snap-align: start; min-inline-size: 0; }
     }
   }
-  .pm-container { inline-size: min(100% - 2 * var(--pm-gutter), var(--pm-container, var(--pm-width-page))); margin-inline: auto; }
+  .pm-container { inline-size: min(100% - 2 * max(var(--pm-gutter), var(--pm-safe-x, 0px)), var(--pm-container, var(--pm-width-page))); margin-inline: auto; }
   .pm-center { display: grid; place-items: center; }
   .pm-spacer { flex: 1; }
   .pm-gradient-text {
@@ -270,6 +288,8 @@
     background-clip: text;
     color: transparent;
     @media (forced-colors: active) { background: none; color: CanvasText; }
+    /* A printed page has no backgrounds, so words drawn by one would be missing. */
+    @media print { background: none; color: var(--pm-color-accent-text); }
   }
   /* data-motion="sweep": the colours move slowly through the text (a headline's few words), once every
      --pm-gradient-sweep-duration (8s); still with reduced motion. */

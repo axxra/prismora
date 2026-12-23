@@ -2,7 +2,7 @@
  * The browser helpers of `@prismora/elements/utils` in a real page: shortcuts, clipboard, stored state shared
  * between tabs, media queries, visibility, scroll lock, focus trap, gestures and file downloads.
  */
-import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test';
+import { afterAll, beforeAll, beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -181,6 +181,276 @@ test('trapFocus keeps Tab inside, skips disabled controls, and returns focus whe
   expect(await active()).toBe('outside');
 });
 
+describe('keepFocus', () => {
+  /** What the call before looks after in the next frame is over. */
+  const frame = () => page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => r())));
+  beforeEach(frame);
+  /** A form with its result, a list of two rows and a part of the page outside, with the focus on `from`. */
+  const stage = async (from: string) => {
+    await frame();
+    await page.evaluate((from) => {
+      document.getElementById('stage')?.remove();
+      const stage = Object.assign(document.createElement('div'), { id: 'stage' });
+      stage.innerHTML = '<form id="form"><button id="send" type="button">Send</button></form><section id="done" hidden>Sent</section><ul id="rows"><li id="r1"><button id="b1">Delete</button></li><li id="r2"><button id="b2">Delete</button></li></ul><button id="away">Away</button>';
+      document.body.prepend(stage);
+      document.getElementById(from)?.focus();
+    }, from);
+  };
+  const active = () => page.evaluate(() => document.activeElement?.id || document.activeElement?.localName);
+
+  test('what had the focus is hidden, removed or disabled: it goes on, also to something that takes none by itself', async () => {
+    await stage('send');
+    await page.evaluate(() => { const [form, done] = [u.part(document, '#form'), u.part(document, '#done')]; u.keepFocus(() => { form.hidden = true; done.hidden = false; }, () => done); });
+    expect(await active()).toBe('done');
+    // The result is a stop for the script only, and only as long as it has the focus.
+    expect(await page.evaluate(() => u.part(document, '#done').getAttribute('tabindex'))).toBe('-1');
+    await page.locator('#away').focus();
+    expect(await page.evaluate(() => u.part(document, '#done').hasAttribute('tabindex'))).toBe(false);
+    await stage('b1');
+    await page.evaluate(() => u.keepFocus(() => u.part(document, '#r1').remove(), () => document.querySelector<HTMLElement>('#rows button')));
+    expect(await active()).toBe('b2');
+    await page.evaluate(() => u.keepFocus(() => u.part<HTMLButtonElement>(document, '#b2').toggleAttribute('disabled', true), () => u.part(document, '#away')));
+    expect(await active()).toBe('away');
+  });
+
+  test('a control inside an element counts as that element: disabled with it, gone with it', async () => {
+    await stage('away');
+    const from = (what: string) => page.evaluate((what) => {
+      class Box extends HTMLElement { disabled = false; constructor() { super(); this.attachShadow({ mode: 'open', delegatesFocus: true }).innerHTML = '<button>In a box</button>'; } }
+      if (!customElements.get('t-box')) customElements.define('t-box', Box);
+      const box = Object.assign(document.createElement('t-box'), { id: 'box' });
+      u.part(document, '#stage').append(box);
+      box.focus();
+      const was = document.activeElement?.id;
+      u.keepFocus(() => { if (what === 'disabled') Object.assign(box, { disabled: true }); else box.remove(); }, () => u.part(document, '#b1'));
+      box.remove();
+      return was;
+    }, what);
+    for (const what of ['disabled', 'removed']) {
+      expect(await from(what)).toBe('box');
+      expect(await active()).toBe('b1');
+    }
+  });
+
+  test('a part that the change makes inert: the focus goes on from there', async () => {
+    await stage('send');
+    await page.evaluate(() => u.keepFocus(() => { u.part(document, '#form').inert = true; }, () => u.part(document, '#away')));
+    expect(await active()).toBe('away');
+  });
+
+  test('a row that moves keeps the focus, whatever place is named, and also when it moves a moment later', async () => {
+    const up = (later: boolean, named: boolean) => page.evaluate(async ({ later, named }) => {
+      const move = () => { u.part(document, '#r1').before(u.part(document, '#r2')); };
+      u.keepFocus(later ? async () => { await new Promise((r) => setTimeout(r)); move(); } : move, named ? () => u.part(document, '#away') : undefined);
+      await new Promise((r) => setTimeout(r, 10));
+      return document.activeElement?.id;
+    }, { later, named });
+    for (const later of [false, true]) {
+      for (const named of [false, true]) {
+        await stage('b2');
+        expect(await up(later, named), `later: ${later}, a place named: ${named}`).toBe('b2');
+      }
+    }
+    // Focus that the change itself gives up does not come back.
+    await stage('b2');
+    await page.evaluate(() => u.keepFocus(() => { u.part(document, '#b2').blur(); }, () => u.part(document, '#away')));
+    expect(await active()).toBe('away');
+  });
+
+  test('without a place to go to: the same button of the next row, then of the row before, then the part around it', async () => {
+    await page.evaluate(() => {
+      document.getElementById('stage')?.remove();
+      const rows = [1, 2, 3].map((n) => `<p id="p${n}"><button id="edit${n}" data-action="edit">Edit</button><button id="drop${n}" data-action="drop">Delete</button></p>`).join('');
+      document.body.prepend(Object.assign(document.createElement('div'), { id: 'stage', innerHTML: `<section id="list">${rows}</section>` }));
+    });
+    const drop = (n: number) => page.evaluate((n) => { u.part(document, `#drop${n}`).focus(); u.keepFocus(() => u.part(document, `#p${n}`).remove()); }, n);
+    await drop(2);
+    expect(await active()).toBe('drop3');
+    await drop(3);
+    expect(await active()).toBe('drop1');
+    await drop(1);
+    expect(await active()).toBe('list');
+    await page.locator('#outside').focus();
+    expect(await page.evaluate(() => u.part(document, '#list').hasAttribute('tabindex'))).toBe(false);
+  });
+
+  test('in a component of the app the rows are those in there', async () => {
+    await page.evaluate(() => {
+      document.getElementById('stage')?.remove();
+      const row = (name: string) => `<li><button data-action="drop">${name}</button></li>`;
+      class Rows extends HTMLElement { constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = `<button data-action="new">New</button><ul>${['A', 'B', 'C'].map(row).join('')}</ul>`; } }
+      if (!customElements.get('t-rows')) customElements.define('t-rows', Rows);
+      document.body.prepend(Object.assign(document.createElement('div'), { id: 'stage', innerHTML: '<t-rows id="component"></t-rows>' }));
+    });
+    const drop = (name: string) => page.evaluate((name) => {
+      const root = u.part(document, '#component').shadowRoot;
+      const button = [...root?.querySelectorAll<HTMLElement>('li button') ?? []].find((b) => b.textContent === name);
+      button?.focus();
+      u.keepFocus(() => button?.closest('li')?.remove());
+      return root?.activeElement?.localName === 'button' ? root.activeElement.textContent : root?.activeElement?.localName;
+    }, name);
+    expect([await drop('B'), await drop('C'), await drop('A')]).toEqual(['C', 'A', 'ul']);
+  });
+
+  test('in an open dialog the place is the dialog: nothing outside it takes the focus', async () => {
+    await page.evaluate(() => {
+      document.getElementById('stage')?.remove();
+      class Layer extends HTMLElement { constructor() { super(); this.style.display = 'contents'; this.attachShadow({ mode: 'open' }).innerHTML = '<dialog><slot></slot></dialog>'; } }
+      if (!customElements.get('t-layer')) customElements.define('t-layer', Layer);
+      document.body.prepend(Object.assign(document.createElement('div'), { id: 'stage', innerHTML: '<section id="around"><t-layer id="layer"><button id="clear" data-action="clear">Clear</button></t-layer><button data-action="clear">Clear</button></section>' }));
+      const [layer, clear] = [u.part(document, '#layer'), u.part<HTMLButtonElement>(document, '#clear')];
+      layer.shadowRoot?.querySelector('dialog')?.showModal();
+      clear.focus();
+      u.keepFocus(() => { clear.disabled = true; });
+    });
+    await frame();
+    expect([await active(), await page.evaluate(() => document.activeElement?.shadowRoot?.activeElement?.localName)]).toEqual(['layer', 'dialog']);
+    await page.evaluate(() => u.part(document, '#stage').remove());
+  });
+
+  test('a button that nothing else is like goes on to the part around it, a field to another one', async () => {
+    await page.evaluate(() => {
+      document.getElementById('stage')?.remove();
+      document.body.prepend(Object.assign(document.createElement('div'), { id: 'stage', innerHTML: '<section id="part"><button id="one">Turn off</button><button id="two">Help</button></section><fieldset id="fields"><input id="first"><input id="second"></fieldset>' }));
+    });
+    const hide = (id: string) => page.evaluate((id) => { const el = u.part(document, `#${id}`); el.focus(); u.keepFocus(() => { el.hidden = true; }); }, id);
+    await hide('one');
+    expect(await active()).toBe('part');
+    await hide('first');
+    expect(await active()).toBe('second');
+  });
+
+  test('focus that is still on the page stays; without any, the press was the last thing done and it goes on', async () => {
+    await stage('away');
+    await page.evaluate(() => u.keepFocus(() => { u.part(document, '#form').hidden = true; }, () => u.part(document, '#done')));
+    expect(await active()).toBe('away');
+    // Safari gives a button no focus when it is clicked, and neither does a finger.
+    await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); });
+    expect(await active()).toBe('body');
+    await page.evaluate(() => u.keepFocus(() => { u.part(document, '#done').hidden = false; }, () => u.part(document, '#done')));
+    expect(await active()).toBe('done');
+    // Each is looked after once more in the next frame, where its place has to be there still.
+    await frame();
+    await page.evaluate(() => u.keepFocus(() => u.part(document, '#stage').remove(), () => null));
+    expect(await active()).toBe('body');
+  });
+
+  test('a change that is made later is looked after once more, unless the person went somewhere else', async () => {
+    /** Presses the first "Delete", whose row goes a moment later; `away` is what happens in between. */
+    const later = async (away: 'nothing' | 'a tap beside it' | 'another field', goes: boolean) => {
+      await stage('b1');
+      return page.evaluate(async ({ away, goes }) => {
+        const step = Promise.withResolvers<void>();
+        u.keepFocus(async () => { await step.promise; if (goes) u.part(document, '#r1').remove(); }, () => u.part(document, '#b2'));
+        const during = document.activeElement?.id;
+        if (away === 'another field') u.part(document, '#away').focus();
+        if (away === 'a tap beside it') u.part(document, '#b1').blur();
+        step.resolve();
+        await new Promise((r) => setTimeout(r));
+        return [during, document.activeElement?.id || document.activeElement?.localName];
+      }, { away, goes });
+    };
+    expect(await later('nothing', true)).toEqual(['b1', 'b2']);
+    expect(await later('another field', true)).toEqual(['b1', 'away']);
+    expect(await later('a tap beside it', false)).toEqual(['b1', 'body']);
+  });
+
+  test('a change that fails half way is looked after like any other, and its error is not swallowed', async () => {
+    await stage('b1');
+    expect(await page.evaluate(async () => {
+      const error = new Promise<string>((done) => { window.addEventListener('unhandledrejection', (e) => { e.preventDefault(); done(String(e.reason)); }, { once: true }); });
+      u.keepFocus(async () => { await new Promise((r) => setTimeout(r)); u.part(document, '#r1').remove(); throw new Error('No answer'); }, () => u.part(document, '#b2'));
+      return [await error, document.activeElement?.id];
+    })).toEqual(['Error: No answer', 'b2']);
+  });
+
+  test('an element that draws the change a moment later may take the focus away then, too', async () => {
+    const after = (wait: boolean) => page.evaluate(async (wait) => {
+      const draw = async () => { await Promise.resolve(); u.part(document, '#r1').remove(); };
+      u.keepFocus(wait ? async () => { await new Promise((r) => setTimeout(r)); void draw(); } : () => { void draw(); }, () => u.part(document, '#b2'));
+      await new Promise((r) => setTimeout(r, 10));
+      for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+      return document.activeElement?.id;
+    }, wait);
+    for (const wait of [false, true]) {
+      await stage('b1');
+      expect(await after(wait)).toBe('b2');
+    }
+  });
+});
+
+describe('request', () => {
+  const stage = () => page.evaluate(() => {
+    document.getElementById('stage')?.remove();
+    const stage = Object.assign(document.createElement('div'), { id: 'stage' });
+    stage.innerHTML = '<p id="failed" hidden>Not sent</p><section id="region" data-state="error"><div data-show="error"><button id="retry">Try again</button></div><div data-show="ready">Rows</div></section><style>#region:not([data-state="error"]) [data-show="error"], #region:not([data-state="ready"]) [data-show="ready"] { display: none; }</style>';
+    document.body.prepend(stage);
+  });
+
+  test('the message shows after a failure and goes with the next try', async () => {
+    await stage();
+    expect(await page.evaluate(async () => {
+      const failed = u.part(document, '#failed');
+      const seen: unknown[] = [];
+      await u.request(() => Promise.reject(new Error('down')), { failed });
+      seen.push(failed.hidden);
+      const next = u.request(async () => 1, { failed });
+      seen.push(failed.hidden);
+      await next;
+      return [...seen, failed.hidden];
+    })).toEqual([false, true, true]);
+  });
+
+  test('a message that comes back was away before, so it is seen and read out again, also when the next try fails at once', async () => {
+    await stage();
+    expect(await page.evaluate(async () => {
+      const [failed, region] = [u.part(document, '#failed'), u.part(document, '#region')];
+      const down = () => Promise.reject(new Error('down'));
+      /** Whether the page was drawn without the message while it was tried again. */
+      const seen = async (gone: () => unknown, options: Parameters<typeof u.request>[1]) => {
+        let frames = 0;
+        let running = true;
+        const count = () => { if (gone()) frames++; if (running) requestAnimationFrame(count); };
+        requestAnimationFrame(count);
+        await u.request(down, options);
+        running = false;
+        return frames > 1;
+      };
+      await u.request(down, { failed });
+      return [failed.hidden, await seen(() => failed.hidden, { failed }), failed.hidden, await seen(() => region.dataset['state'] === 'loading', { region }), region.dataset['state']];
+    })).toEqual([false, true, false, true, 'error']);
+  });
+
+  test('the region shows that it loads, then its answer or its error, and keeps the focus of the button that went', async () => {
+    await stage();
+    await page.locator('#retry').focus();
+    expect(await page.evaluate(async () => {
+      const region = u.part(document, '#region');
+      const seen: unknown[] = [];
+      const state = () => seen.push(`${region.dataset.state} ${document.activeElement?.id}`);
+      const again = u.request(() => Promise.reject(new Error('down')), { region });
+      state();
+      await again;
+      state();
+      const more = u.request(async () => 1, { region });
+      state();
+      await more;
+      state();
+      return seen;
+    })).toEqual(['loading region', 'error region', 'loading region', 'ready region']);
+  });
+
+  test('a newer request for the region takes over, whichever answer comes first', async () => {
+    await stage();
+    expect(await page.evaluate(async () => {
+      const region = u.part(document, '#region');
+      const after = (ms: number, value: string) => new Promise<string>((done) => { setTimeout(() => done(value), ms); });
+      const both = await Promise.all([u.request(() => after(60, 'October'), { region }), u.request(() => after(10, 'November'), { region })]);
+      return [both, region.dataset.state];
+    })).toEqual([[{ ok: false }, { ok: true, value: 'November' }], 'ready']);
+  });
+});
+
 test('longPress fires after a hold, not after a move or a quick tap', async () => {
   await page.evaluate(() => { const w = window as unknown as { presses: number }; w.presses = 0; u.longPress(document.getElementById('pad')!, () => { w.presses++; }, 150); });
   const box = (await page.locator('#pad').boundingBox())!;
@@ -264,8 +534,11 @@ test('followHeadings: the link of the section being read is aria-current, by whe
   const current = () => page.evaluate(() => [...document.querySelectorAll('#toc [aria-current]')].map((a) => `${a.textContent}:${a.getAttribute('aria-current')}`));
   const at = async (y: number) => { await page.evaluate((top) => scrollTo(0, top), y); await page.evaluate(() => new Promise(requestAnimationFrame)); await page.evaluate(() => new Promise(requestAnimationFrame)); };
   await at(0);
-  await page.evaluate(() => { (window as unknown as { offToc: () => void }).offToc = u.followHeadings(document.getElementById('toc')!); });
-  // Before any heading reaches the top, the first.
+  await page.evaluate(() => {
+    (window as unknown as { offToc: () => void }).offToc = u.followHeadings(document.getElementById('toc')!);
+    return new Promise<unknown>(requestAnimationFrame);
+  });
+  // Before any heading reaches the top, the first: marked as the next frame begins, so it is painted with its mark.
   expect(await current()).toEqual(['One:location']);
   // A link to a heading lands it at its scroll-margin-top: that link is the one marked (and an encoded id is found).
   await page.evaluate(() => document.getElementById('s2')!.scrollIntoView());
@@ -305,6 +578,7 @@ test('followHeadings: inside a scrolling container, and onChange instead of mark
     const ids: string[] = [];
     const offMark = u.followHeadings(toc);
     const offTell = u.followHeadings(toc, { onChange: (id) => ids.push(id) });
+    await new Promise(requestAnimationFrame);
     const before = toc.querySelector('[aria-current]')?.textContent;
     document.getElementById('b2')!.scrollIntoView();
     await frames();

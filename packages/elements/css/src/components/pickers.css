@@ -5,20 +5,16 @@
     display: flex; align-items: center; gap: var(--pm-space-2); text-align: start;
     & > :where(.pm-picker-value) { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     & > :where(.pm-picker-value[data-placeholder]) { color: var(--pm-color-fg-muted); }
-    &::after { content: ""; flex: none; inline-size: 0.45em; block-size: 0.45em; margin-block-start: -0.25em; border-block-end: var(--pm-border-width-strong) solid currentColor; border-inline-end: var(--pm-border-width-strong) solid currentColor; rotate: 45deg; opacity: 0.7; }
-    &:where([aria-invalid="true"]) { --_border: var(--pm-color-danger-border-strong); }
   }
   :where(.pm-picker-count) { flex: none; padding: 0 var(--pm-space-1-5); background: var(--pm-color-accent-soft); outline: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-color-accent-border) var(--pm-sf-soft-line), transparent); outline-offset: calc(-1 * var(--pm-border-width, 1px)); color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-semibold); }
 
   /* ---------- Cascader: one column per level ---------- */
   :where(.pm-cascader-panel) {
-    display: flex; max-inline-size: min(40rem, 100vw - 1rem); overflow-x: auto; overscroll-behavior: contain;
-    & > :where(.pm-listbox) { flex: none; inline-size: 11rem; --_lb-max: var(--pm-listbox-max, 16rem); }
+    /* A swipe along the levels moves the panel: a column would keep it for itself, and a sheet allows only up and down. */
+    display: flex; max-inline-size: min(40rem, 100vw - 1rem); overflow-x: auto; touch-action: auto; overscroll-behavior: contain;
+    & > :where(.pm-listbox) { flex: none; inline-size: 11rem; --_lb-max: var(--pm-listbox-max, 16rem); overscroll-behavior-x: auto; }
     & > :where(.pm-listbox + .pm-listbox) { border-inline-start: var(--pm-border-width, 1px) solid var(--pm-color-border); }
-    & :where(.pm-option[data-branch])::after { content: ""; flex: none; inline-size: 0.4em; block-size: 0.4em; border-block-start: var(--pm-border-width-strong) solid currentColor; border-inline-end: var(--pm-border-width-strong) solid currentColor; rotate: 45deg; opacity: 0.6; }
-    & :where(.pm-option[data-branch]):dir(rtl)::after { rotate: -135deg; }
     & :where(.pm-option[data-open]) { background: var(--pm-sf-active); }
-    & :where(.pm-option[aria-selected="true"]) { color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-semibold); }
   }
 
   /* ---------- Tree select ---------- */
@@ -30,19 +26,17 @@
     & :where(.pm-option) { padding-inline-start: calc(var(--pm-space-2) + var(--_depth, 0) * var(--pm-space-5)); }
     & :where(.pm-tree-twist) {
       flex: none; display: grid; place-items: center; inline-size: 1.25rem; block-size: 1.25rem; border: 0; padding: 0; background: none; color: var(--pm-color-fg-muted);
-      &::before { content: ""; inline-size: 0.4em; block-size: 0.4em; border-block-end: var(--pm-border-width-strong) solid currentColor; border-inline-end: var(--pm-border-width-strong) solid currentColor; rotate: -45deg; transition: rotate var(--pm-duration-move-fast) var(--pm-ease-standard); }
-      &:where([data-open])::before { rotate: 45deg; }
       &:where([data-leaf]) { visibility: hidden; }
     }
-    & :where(.pm-tree-twist):dir(rtl)::before { rotate: 135deg; }
-    & :where(.pm-tree-twist[data-open]):dir(rtl)::before { rotate: 45deg; }
     & :where(.pm-tree-box) {
-      flex: none; display: grid; place-items: center; inline-size: 1rem; block-size: 1rem; border: var(--pm-border-width-strong) solid var(--pm-color-border-strong); 
+      flex: none; display: grid; place-items: center; inline-size: 1rem; block-size: 1rem; border: var(--pm-border-width-strong) solid var(--pm-sf-control-border); 
       &::before { content: ""; inline-size: 0.7rem; block-size: 0.7rem; background: var(--pm-color-accent-on-solid); mask: var(--pm-check-mask, var(--_check-mask)) center / contain no-repeat; opacity: 0; }
     }
-    & :where(.pm-option[aria-checked="true"], .pm-option[aria-checked="mixed"]) :where(.pm-tree-box) { background: var(--pm-color-accent-solid); border-color: var(--pm-color-accent-solid); &::before { opacity: 1; } }
+    & :where(.pm-option[aria-checked="true"], .pm-option[aria-checked="mixed"]) :where(.pm-tree-box) {
+      border-color: var(--pm-color-accent-mark, var(--pm-color-accent-solid)); &::before { opacity: 1; }
+      @media (forced-colors: active) { background: Highlight; &::before { background: HighlightText; } }
+    }
     & :where(.pm-option[aria-checked="mixed"]) :where(.pm-tree-box)::before { mask-image: var(--pm-dash-mask, var(--_dash-mask)); }
-    & :where(.pm-option[aria-selected="true"]) { color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-semibold); }
   }
 
   /* ---------- Transfer list ---------- */
@@ -54,16 +48,17 @@
     & :where(.pm-transfer-count) { margin-inline-start: auto; color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-regular, 400); font-variant-numeric: tabular-nums; }
     & :where(.pm-transfer-search) { padding: var(--pm-space-2); border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-groove); box-shadow: 0 1px 0 var(--pm-sf-groove-lit); }
     /* Rows sit in from the pane's edge, so one that rises (neumorphic) does not run into the pane's own edge. */
-    & :where(.pm-listbox) { --_lb-max: var(--_height, 14rem); block-size: min(var(--_height, 14rem), 60vh); padding: var(--pm-space-1); box-sizing: border-box; }
+    & :where(.pm-listbox) { --_lb-max: var(--_height, 14rem); overscroll-behavior: auto; block-size: min(var(--_height, 14rem), 60vh); padding: var(--pm-space-1); box-sizing: border-box; }
+    /* Of its two lists the one with the keyboard or the mouse shows its active row. */
+    & :where(.pm-listbox:not(:focus)) { --_hover: transparent; --_rise: none; }
+    @media (hover: hover) { & :where(.pm-listbox:hover:not([aria-readonly="true"], [tabindex="-1"])) { --_hover: initial; --_rise: initial; } }
     & :where(.pm-transfer-actions) { display: grid; align-content: center; gap: var(--pm-space-2); }
     @container (width < 30rem) {
       grid-template-columns: minmax(0, 1fr);
       /* A row under the first list, on two lines if four buttons do not fit (large text on a phone). */
       & :where(.pm-transfer-actions) { display: flex; flex-wrap: wrap; justify-content: center; }
-      & :where(.pm-transfer-actions .pm-button) { rotate: 90deg; }
+      & :where(.pm-transfer-actions .pm-button svg) { rotate: 90deg; &:dir(rtl) { rotate: -90deg; } }
     }
   }
   :where(.pm-transfer-wrap) { container-type: inline-size; }
-  /* Read-only: the value shows and can be focused, but nothing invites a change. */
-  :where(.pm-transfer[data-readonly]) :where(*) { cursor: default; }
 }

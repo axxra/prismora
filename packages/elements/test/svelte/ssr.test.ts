@@ -8,6 +8,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { compile } from 'svelte/compiler';
 import { render } from 'svelte/server';
+import { split } from '../../src/svelte/props';
 
 // Compiled next to this file, so `svelte` and `@prismora/elements` resolve as they do for the package.
 const out = join(import.meta.dir, '.compiled');
@@ -40,6 +41,17 @@ test('a boolean with a name of two words goes out as the attribute the element r
   expect(on).not.toMatch(/hidelabel|hideLabel|show-count|showcount/i);
   // On unless switched off: `false` is written out.
   expect(await html('DataTable', { columnMenu: false })).toContain('column-menu="false"');
+});
+
+test('a list is not in the HTML: the element gets it in the browser', async () => {
+  const table = await html('DataTable', { label: 'People', rows: [{ name: 'Ada' }], columns: [{ key: 'name', label: 'Name' }], pageSizes: [5, 10], class: ['wide', { odd: true }] });
+  expect(table).toContain('<pm-data-table label="People" class="wide odd">');
+});
+
+test('an attachment goes to the element, beside props with a name of two words', () => {
+  const attachment = Symbol('@attach');
+  const attach = () => {};
+  expect(split({ label: 'Search', hideLabel: true, [attachment]: attach }, { hideLabel: 'hide-label' })).toEqual({ attrs: { label: 'Search', 'hide-label': '', [attachment]: attach }, props: {} });
 });
 
 test('an inherited boolean says "off" in the HTML', async () => {

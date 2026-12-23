@@ -40,10 +40,11 @@ export const RULES = `## Rules for agents
 - For the default theme, import '@prismora/elements/css/foundation.css' (tokens, theme, base). Then import only the elements you use:
   import '@prismora/elements/button'; import '@prismora/elements/combobox' (each registers its tag and brings its own CSS).
 - For your own complete theme, load @prismora/elements/css/foundation-core.css once, then the CSS from prismora theme build, including surfaces. Use @prismora/elements/css/core.css instead for all component classes. Keep foundation.css for partial overrides. Register the needed elements separately.
+- Elements bring their own styles. The foundation has the layout and text classes (pm-stack, pm-grid, pm-lead). A component's class (pm-card, pm-site-header) needs its sheet: import '@prismora/elements/css/components/<name>.css'. Code from prismora add, get_component and scaffold_page imports the sheets of its classes (\`styles\` lists them; in Angular add them to src/styles.css). \`npx @prismora/cli doctor\` names a class without a sheet and the import to add.
   Wrappers (@prismora/elements/${COMPONENT_WRAPPERS.join('|')}) register their element automatically. '@prismora/elements/define' registers everything (prototypes only).
 - Run \`npx @prismora/cli doctor --imports --offline --json\`. In imports.byRoute inspect each route’s uses for the creating file and line, registration owners and confidence. Check reasons and blockedBy in imports.findings and test a cold load before adding an import. The audit follows local imports, package and TS aliases and skips symbolic links.
 - In Fyrqo, use one registration owner per tag. With elements configured, run fyrqo sync and pass numeric JSX values such as max={100}, min-chars={2} and debounce={150}. For extraction use i18n.manifests with @prismora/elements/custom-elements.json and list application text props in i18n.attributes. See ${SITE}/docs/frameworks#fyrqo-typed-elements and ${SITE}/docs/ssr#fyrqo.
-- For Lit SSR import { SSR, shadowRenderer } from @prismora/elements/ssr. Pass shadowRenderer(LitElementRenderer, tags) in elementRenderers. Pick route tags from SSR.shadow and register only those modules. Keep SSR.light as HTML and provide initial text or a native fallback for SSR.client. Load hydration support before Lit. See ${SITE}/docs/ssr#declarative-shadow-dom.
+- For Lit SSR import { SSR, shadowRenderer } from @prismora/elements/ssr. Pass shadowRenderer(LitElementRenderer, tags) in elementRenderers. Pick route tags from SSR.shadow and register only those modules. Keep SSR.light as HTML and provide initial text or a native fallback for SSR.client. In the browser import '@prismora/elements/hydrate' before Lit and before any element: without it the elements drop the server's markup and draw their own. See ${SITE}/docs/ssr#declarative-shadow-dom.
 - For migration tooling, MANIFEST.moved from @prismora/elements/manifest maps old package names and subpaths to current imports.
 - For Figma, import both release token files into one variables collection or build from your theme. See ${SITE}/docs/tokens#figma.
 - Keep essential actions native until upgrade. For a chart, render the summary from its data as text inside the tag. See ${SITE}/docs/ssr#fallback.
@@ -52,7 +53,7 @@ export const RULES = `## Rules for agents
   rating, segmented, file-upload, data-table, tree, command (⌘K palette), pagination, breadcrumb, steps, carousel, tag, stat, timeline, empty-state.
 - Typography: data-font="${Object.keys(FONT_PAIRINGS).join('|')}" on any element switches font pairings; load fonts with import '@prismora/fonts/pairing-<id>'.
   Long-form text: class="pm-prose". Text utilities: pm-text-xs…5xl, pm-heading, pm-lead, pm-eyebrow, pm-font-mono, pm-truncate, pm-line-clamp, pm-tabular.
-- Theme: data-mode="light|dark" and data-theme="<name>" on any element. Generate themes with @prismora/elements/theme defineTheme({ seed }).
+- Theme: data-mode="light|dark" and data-theme="<name>" on any element (class="pm-surface-page" paints its background). Generate themes with @prismora/elements/theme defineTheme({ seed }).
 - For a default pm-theme-switch in a server-rendered header, render themeSwitchFallback() from @prismora/elements/theme as the element's inner HTML. Load the segmented stylesheet with the foundation. noFlashScript restores the saved mode before first paint.
 - CSS-only alternative (zero JS): class="pm-button" data-variant="soft" data-tone="danger", class="pm-input", class="pm-card"…
 - Setup: \`npx @prismora/cli init --yes --framework <fyrqo|next|react-router|tanstack-start|react|preact|nuxt|vue|sveltekit|svelte|solid-start|solid|qwik|astro|angular|lit|html> --json\` wires CSS, theme and the no-flash script.
@@ -64,7 +65,7 @@ export function llmsIndex(): string {
   const docs = DOC_NAV.flatMap((g) => g.items.map((i) => `- [${i.label}](${SITE}${i.href})`)).join('\n');
   const comps = TOP_LEVEL.map((e) => {
     const c = COMPONENTS.find((x) => x.tag === e.tag)!;
-    return `- [${pascalName(e.tag)} <${e.tag}>](${SITE}/components/${e.tag.slice(3)}): ${c.description.split('\n')[0]}`;
+    return `- [${pascalName(e.tag)} <${e.tag}>](${SITE}/components/${e.tag.slice(3)}): ${c.description.split('\n')[0]}${e.aka ? ` Also called: ${e.aka.join(', ')}.` : ''}`;
   }).join('\n');
   return `# Prismora
 

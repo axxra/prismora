@@ -36,7 +36,7 @@ export const NavItem = /* @__PURE__ */ defineComponent({
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs, onVnodeUpdated: restoreDefaults };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = (v as unknown) === false ? undefined : v;
+      for (const [k, v] of Object.entries(props)) if (v != null && k !== 'modelValue' && ((v as unknown) !== false)) p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = (v as unknown) === true ? '' : v;
       p['onPm-toggle'] = (ev: CustomEvent<EventDetail<PmNavItem, 'pm-toggle'>>) => { emit('pm-toggle', ev); };
       return h('pm-nav-item', p, slots.default?.());
     };

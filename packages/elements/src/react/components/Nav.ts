@@ -13,7 +13,7 @@ export interface NavProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCha
   label?: string;
   /** Show icons only (labels become tooltips and accessible names). */
   collapsed?: boolean;
-  /** Mark the item matching `location.pathname` as current. */
+  /** Mark the item matching `location.pathname` as current, and follow the address when it changes. */
   autoCurrent?: boolean;
   /** Phone layout when native mobile is on: bottom tab `bar` (default), `sidebar`, or `none`. */
   mobileVariant?: 'bar' | 'sidebar' | 'none';

@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmCarousel } from '@prismora/elements/carousel';
   import '@prismora/elements/carousel';
-  import { split } from './props';
+  import { give, split } from './props';
 
   interface Props {
     prevLabel?: string;
@@ -35,11 +35,12 @@
   let {  children, onPmChange, onPmToggle, ...rest }: Props = $props();
   const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
   const handlePmToggle = (e: Event) => { onPmToggle?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { prevLabel: 'prev-label', nextLabel: 'next-label', perView: 'per-view', hideControls: 'hide-controls', hideDots: 'hide-dots', pauseLabel: 'pause-label', playLabel: 'play-label' };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { prevLabel: 'prev-label', nextLabel: 'next-label', perView: 'per-view', loop: 'loop', hideControls: 'hide-controls', hideDots: 'hide-dots', paused: 'paused', pauseLabel: 'pause-label', playLabel: 'play-label' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
 </script>
 
 <pm-carousel bind:this={element} {...out.attrs}

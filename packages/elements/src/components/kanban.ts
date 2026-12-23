@@ -6,6 +6,9 @@ import { repeat } from 'lit/directives/repeat.js';
 import { PmElement, defineElement, type Tone } from '../base';
 import badgeCss from '../styles/badge';
 import kanbanCss from '../styles/kanban';
+import { lineIcon } from '../named-icon';
+import { PLUS } from '../shapes';
+import { PickUp } from '../pick-up';
 import { initials } from '../utils/format';
 
 export interface KanbanColumn {
@@ -71,7 +74,7 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
   static override componentName = 'kanban';
   static override styles = [...PmElement.styles, toneCss, badgeCss, kanbanCss, css`:host { display: block; min-inline-size: 0; inline-size: 100%; contain: inline-size; } .sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }`];
   static override properties: PropertyDeclarations = {
-    columns: { converter: list<KanbanColumn>([]) }, items: { converter: list<KanbanItem>([]) }, label: {},
+    columns: { type: Array, converter: list<KanbanColumn>([]) }, items: { type: Array, converter: list<KanbanItem>([]) }, label: {},
     addable: { type: Boolean }, disabled: { type: Boolean, reflect: true }, emptyText: { attribute: 'empty-text' }, headingLevel: { type: Number, attribute: 'heading-level' },
     _drop: { state: true }, _grabbed: { state: true }, _say: { state: true },
   };
@@ -85,7 +88,7 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
   declare addable: boolean;
   /** Cards cannot be moved (they can still be opened). */
   declare disabled: boolean;
-  /** Text of a column without cards (default "No cards"). */
+  /** Text of a column without cards (default "Nothing here"). */
   declare emptyText?: string | undefined;
   /** Heading level of the column titles, 1 to 6 (default 3). */
   declare headingLevel?: number | undefined;
@@ -93,11 +96,10 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
   declare _grabbed: string | null;
   declare _say: string;
 
-  #press?: { id: string; x: number; y: number; dx: number; dy: number; el: HTMLElement; timer?: ReturnType<typeof setTimeout>; touch: boolean } | undefined;
+  #press?: { id: string; dx: number; dy: number; el: HTMLElement } | undefined;
   #ghost?: HTMLElement | undefined;
   #before?: KanbanItem[] | undefined;
   #preview?: KanbanItem[] | undefined;
-  #skipClick = false;
 
   constructor() {
     super();
@@ -107,7 +109,7 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
 
   override disconnectedCallback() {
     super.disconnectedCallback();
-    this.#end();
+    this.#drag.cancel();
   }
 
   #of(column: string, items = this.items) { return items.filter((i) => i.column === column); }
@@ -151,23 +153,31 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
 
   // ---- Pointer ----
   #down = (e: PointerEvent, item: KanbanItem) => {
-    if (this.disabled || e.button !== 0 || this._grabbed) return;
+    if (this.disabled || this._grabbed) return;
     const el = e.currentTarget as HTMLElement;
     const r = el.getBoundingClientRect();
-    const touch = e.pointerType === 'touch';
-    this.#press = { id: item.id, x: e.clientX, y: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, el, touch };
-    // A finger scrolls the board; holding still for a moment picks the card up instead.
-    if (touch) this.#press.timer = setTimeout(() => this.#lift(this.#press!.x, this.#press!.y), 280);
-    window.addEventListener('pointermove', this.#moveTo);
-    window.addEventListener('pointerup', this.#up);
-    window.addEventListener('pointercancel', this.#cancel);
-    this.addEventListener('touchmove', this.#noScroll, { passive: false });
+    this.#press = { id: item.id, dx: e.clientX - r.left, dy: e.clientY - r.top, el };
+    this.#drag.down(e);
   };
-  #noScroll = (e: TouchEvent) => { if (this._drop) e.preventDefault(); };
+  #drag = new PickUp({
+    lift: () => this.#lift(),
+    move: (x, y) => this.#follow(x, y),
+    end: (dropped) => {
+      const drop = this._drop;
+      this.#ghost?.remove();
+      this.#ghost = undefined;
+      this._drop = null;
+      if (!drop) return;
+      const label = this.#where(drop.id)?.item.title ?? translate(this, 'Card');
+      if (!dropped) this._say = translate(this, '{label} put back.', { label });
+      else if (this.#commit(drop.id, drop.column, drop.index, this.items)) this._say = translate(this, '{label} moved to {column}.', { label, column: this.#title(drop.column) });
+    },
+  });
 
-  #lift(x: number, y: number) {
+  #lift() {
     const p = this.#press;
-    if (!p || this._drop || !this.#where(p.id)) return;
+    const at = p && this.#where(p.id);
+    if (!at) return false;
     const r = p.el.getBoundingClientRect();
     const ghost = document.createElement('div');
     ghost.className = 'pm-kanban-ghost';
@@ -177,9 +187,8 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
     this.renderRoot.append(ghost);
     try { ghost.popover = 'manual'; ghost.showPopover(); } catch { /* no top layer: it stays a fixed box */ }
     this.#ghost = ghost;
-    const at = this.#where(p.id)!;
     this._drop = { id: p.id, column: at.column, index: at.index, size: r.height };
-    this.#follow(x, y);
+    return true;
   }
 
   #follow(x: number, y: number) {
@@ -207,40 +216,6 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
       const r = board.getBoundingClientRect();
       if (x < r.left + 48) board.scrollLeft -= 14; else if (x > r.right - 48) board.scrollLeft += 14;
     }
-  }
-
-  #moveTo = (e: PointerEvent) => {
-    const p = this.#press;
-    if (!p) return;
-    const far = Math.hypot(e.clientX - p.x, e.clientY - p.y);
-    if (!this._drop) {
-      if (p.touch) { if (far > 10) this.#end(); return; }   // the finger moved first: it is a scroll
-      if (far < 5) return;
-      this.#lift(e.clientX, e.clientY);
-    }
-    this.#follow(e.clientX, e.clientY);
-  };
-  #up = () => {
-    const drop = this._drop;
-    this.#end();
-    if (drop) {
-      this.#skipClick = true;
-      setTimeout(() => { this.#skipClick = false; }, 0);
-      if (this.#commit(drop.id, drop.column, drop.index, this.items)) this._say = translate(this, '{label} moved to {column}.', { label: this.#where(drop.id)?.item.title ?? translate(this, 'Card'), column: this.#title(drop.column) });
-    }
-  };
-  #cancel = () => this.#end();
-  #end() {
-    clearTimeout(this.#press?.timer);
-    this.#press = undefined;
-    this.#ghost?.remove();
-    this.#ghost = undefined;
-    this.#before = undefined;
-    this._drop = null;
-    window.removeEventListener('pointermove', this.#moveTo);
-    window.removeEventListener('pointerup', this.#up);
-    window.removeEventListener('pointercancel', this.#cancel);
-    this.removeEventListener('touchmove', this.#noScroll);
   }
 
   // ---- Keyboard ----
@@ -308,7 +283,7 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
       if (this._grabbed && active?.dataset['id'] !== this._grabbed) this.#dropKey();
     }, 0);
   };
-  #click = (item: KanbanItem) => { if (!this.#skipClick && !this._grabbed) this.emit('pm-select', { id: item.id, item }); };
+  #click = (item: KanbanItem) => { if (!this._grabbed) this.emit('pm-select', { id: item.id, item }); };
 
   #card(item: KanbanItem) {
     const tags = (item.tags ?? []).map((t) => (typeof t === 'string' ? { label: t, tone: 'neutral' as Tone } : t));
@@ -328,7 +303,7 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
 
   override render() {
     const drop = this._drop;
-    return html`<div class="pm-kanban" part="base" role="group" aria-label=${this.label ?? translate(this, 'Board')} @focusout=${this.#focusOut}>
+    return html`<div class="pm-kanban" part="base" role="group" aria-label=${this.label ?? translate(this, 'Board')} @focusout=${this.#focusOut} @touchmove=${this.#drag.touchmove}>
       ${this.columns.map((col) => {
         const cards = this.#of(col.id);
         // While a card is dragged, a gap of its size shows where it will land.
@@ -345,14 +320,13 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
             <div class="pm-kanban-heading" role="heading" aria-level=${Math.min(6, Math.max(1, Number(this.headingLevel) || 3))} id=${`h-${col.id}`}>${col.title}</div>
             <span class="pm-kanban-count" ?data-over=${col.limit !== undefined && shown > col.limit}
               aria-label=${col.limit !== undefined ? translate(this, '{n} of at most {max} cards', { n: shown, max: col.limit }) : translate(this, '{n} cards', { n: shown })}>${shown}${col.limit !== undefined ? ` / ${col.limit}` : ''}</span>
-            ${this.addable ? html`<button type="button" class="pm-kanban-add" aria-label=${translate(this, 'Add a card to {label}', { label: col.title })} @click=${() => this.emit('pm-add', { column: col.id })}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>` : nothing}
+            ${this.addable ? html`<button type="button" class="pm-kanban-add" aria-label=${translate(this, 'Add a card to {label}', { label: col.title })} @click=${() => this.emit('pm-add', { column: col.id })}>${lineIcon(PLUS)}</button>` : nothing}
           </header>
           <ul class="pm-kanban-list" role="list">
             ${repeat(rows, (r) => (r === 'drop' ? '\u0000drop' : r.id), (r) => (r === 'drop'
               ? html`<li class="pm-kanban-drop" aria-hidden="true" style=${`block-size:${drop!.size}px`}></li>`
               : this.#card(r)))}
-            ${rows.length === 0 ? html`<li class="pm-kanban-empty">${this.emptyText ?? translate(this, 'No cards')}</li>` : nothing}
+            ${rows.length === 0 ? html`<li class="pm-kanban-empty">${this.emptyText ?? translate(this, 'Nothing here')}</li>` : nothing}
           </ul>
         </section>`;
       })}

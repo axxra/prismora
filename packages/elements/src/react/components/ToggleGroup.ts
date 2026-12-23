@@ -10,7 +10,7 @@ import { createComponent } from '../create-component';
 export interface ToggleGroupProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** Help text under the field, linked to it for screen readers. */
   hint?: string;
-  /** Custom error message. Setting it marks the field invalid. */
+  /** Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back. */
   error?: string;
   /** Pressed value(s); comma-separated with `multiple`. */
   value?: string;
@@ -46,7 +46,7 @@ toggle also cannot be clicked off (another one can still be chosen). */
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
   /** The pressed values as a list, each exactly as its toggle has it. Setting it sets `value` (joined with commas);
-read `values` when a toggle's value can hold a comma. */
+read `values` when a toggle's value can hold a comma. The list also holds a value that no toggle has now. */
   values?: PmToggleGroup['values'];
   onPmChange?: (event: CustomEvent<EventDetail<PmToggleGroup, 'pm-change'>>) => void;
   children?: React.ReactNode;

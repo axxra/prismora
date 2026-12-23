@@ -17,10 +17,10 @@ import type { PmAlert } from '../../components/alert';
 import type { PmDialog } from '../../components/dialog';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
-import { type OrderDetailData, money } from './data';
+import { type OrderDetailData, money, reload } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
-import { closestTarget, refs } from '../../utils/dom';
-
+import { closestTarget, keepFocus, refs } from '../../utils/dom';
+import { request } from '../../utils/request';
 
 export function setup(root: HTMLElement, data: OrderDetailData): () => void {
   // The shell around the page: workspace switcher and command palette.
@@ -30,7 +30,6 @@ export function setup(root: HTMLElement, data: OrderDetailData): () => void {
   const ref = refs(root);
   const region = ref('region');
   const dialog = ref<PmDialog>('ship-dialog');
-  let timer: ReturnType<typeof setTimeout> | undefined;
 
   /* ---- History: actions and notes go to the top ---- */
   const record = (heading: string, text: string, icon: string, tone: string) => {
@@ -51,35 +50,29 @@ export function setup(root: HTMLElement, data: OrderDetailData): () => void {
 
   /* ---- Shipping: a carrier and a tracking number ---- */
   const tracking = ref<PmInput>('tracking-number');
-  const ship = () => {
+  const ship = async () => {
     const number = tracking.value.trim();
     if (number.length < 6) { tracking.error = number ? 'A tracking number has at least 6 characters.' : 'Enter the tracking number.'; tracking.focus(); return; }
     const carrier = ref<PmSelect>('carrier').value;
     ref<PmBadge>('fulfilment').textContent = 'Shipped';
     ref<PmBadge>('fulfilment').setAttribute('tone', 'info');
     ref('tracking').textContent = `${carrier} ${number}`;
-    ref<PmButton>('ship').hidden = true;
     record(`Shipped with ${carrier}`, `Tracking number ${number}.`, 'truck', 'info');
     const told = ref<PmCheckbox>('notify').checked;
-    void dialog.close();
+    // The button that opened the dialog gets the focus back, then it goes.
+    await dialog.close();
+    keepFocus(() => { ref<PmButton>('ship').hidden = true; });
     toast({ title: `Order ${data.order.id} shipped`, description: told ? `${data.customer.name} gets the tracking link by email.` : 'The customer was not emailed.', tone: 'success' });
   };
   tracking.addEventListener('pm-input', () => { tracking.error = ''; }, on);
-  ref<HTMLFormElement>('ship-form').addEventListener('submit', (e) => { e.preventDefault(); e.stopPropagation(); ship(); }, on);
-
-  /* ---- Loading and error states: "Try again" shows the skeleton, then the order ---- */
-  const retry = () => {
-    region.dataset['state'] = 'loading';
-    clearTimeout(timer);
-    timer = setTimeout(() => { region.dataset['state'] = 'ready'; }, 700);
-  };
+  ref<HTMLFormElement>('ship-form').addEventListener('submit', (e) => { e.preventDefault(); e.stopPropagation(); void ship(); }, on);
 
   /* ---- Buttons ---- */
   const actions: Record<string, () => void | Promise<void>> = {
     ship: () => { Object.assign(tracking, { value: '', error: '' }); dialog.show(); },
     'close-ship': () => void dialog.close(),
     'save-ship': ship,
-    retry,
+    retry: async () => { await request(reload, { region, signal: off.signal }); },
     refund: async () => {
       const amount = money(data.refundable);
       const ok = await confirm({ title: `Refund order ${data.order.id}?`, description: `${amount} goes back to ${data.card}. This cannot be undone.`, confirmLabel: 'Refund', tone: 'danger' });
@@ -98,8 +91,8 @@ export function setup(root: HTMLElement, data: OrderDetailData): () => void {
   root.addEventListener('click', (e) => {
     const button = closestTarget<HTMLElement>(e, '[data-action]');
     const run = button && actions[button.dataset['action'] ?? ''];
-    if (run) void run();
+    if (run) keepFocus(() => run());
   }, on);
 
-  return () => { off.abort(); clearTimeout(timer); stopShell(); };
+  return () => { off.abort(); stopShell(); };
 }

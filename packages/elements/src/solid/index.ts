@@ -3667,18 +3667,18 @@ declare module 'solid-js' {
         'on:pm-change'?: (event: CustomEvent<EventDetail<PmSwitch, 'pm-change'>>) => void;
       };
       'pm-tab': HTMLAttributes<PmTab> & {
-        'closable'?: boolean;
-        'disabled'?: boolean;
         'count'?: number | string;
         'max'?: number | string;
         'show-zero'?: boolean;
         'count-label'?: string;
-        'prop:closable'?: boolean;
-        'prop:disabled'?: boolean;
+        'closable'?: boolean;
+        'disabled'?: boolean;
         'prop:count'?: number;
         'prop:max'?: number;
         'prop:showZero'?: boolean;
         'prop:countLabel'?: string;
+        'prop:closable'?: boolean;
+        'prop:disabled'?: boolean;
 
       };
       'pm-tab-panel': HTMLAttributes<PmTabPanel> & {
@@ -8053,18 +8053,18 @@ declare module '@solidjs/web/jsx-runtime' {
         'on:pm-change'?: (event: CustomEvent<EventDetail<PmSwitch, 'pm-change'>>) => void;
       };
       'pm-tab': HTMLAttributes<PmTab> & {
-        'closable'?: boolean;
-        'disabled'?: boolean;
         'count'?: number | string;
         'max'?: number | string;
         'show-zero'?: boolean;
         'count-label'?: string;
-        'prop:closable'?: boolean;
-        'prop:disabled'?: boolean;
+        'closable'?: boolean;
+        'disabled'?: boolean;
         'prop:count'?: number;
         'prop:max'?: number;
         'prop:showZero'?: boolean;
         'prop:countLabel'?: string;
+        'prop:closable'?: boolean;
+        'prop:disabled'?: boolean;
 
       };
       'pm-tab-panel': HTMLAttributes<PmTabPanel> & {

@@ -29,9 +29,9 @@ export const Wizard = /* @__PURE__ */ defineComponent({
     return () => {
       const p: Record<string, unknown> = { ...attrs, onVnodeUpdated: restoreDefaults };
       for (const [k, v] of Object.entries(props)) {
-        if (v === undefined || k === 'modelValue') continue;
+        if (!(v != null && k !== 'modelValue' && ((v as unknown) !== false))) continue;
         if (/^(?:strings)$/.test(k)) p[`.${k}`] = v;
-        else p[k] = (v as unknown) === false ? undefined : v;
+        else p[k] = (v as unknown) === true ? '' : v;
       }
       p['onPm-change'] = (ev: CustomEvent<EventDetail<PmWizard, 'pm-change'>>) => { emit('pm-change', ev); };
       p['onPm-invalid'] = (ev: CustomEvent<EventDetail<PmWizard, 'pm-invalid'>>) => { emit('pm-invalid', ev); };

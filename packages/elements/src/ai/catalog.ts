@@ -16,12 +16,12 @@ export type UiTone = (typeof TONES)[number];
  * - `string`, `number`, `boolean`;
  * - `text`: a string that may use inline Markdown (bold, code, links);
  * - `url`: a link (https, http, mailto, tel or a path of this site), `image`: an image address;
- * - `icon`: the name of a registered icon;
+ * - `icon`: the name of a registered icon, `currency`: an ISO code ("EUR"), `ratio`: width by height ("16/9");
  * - `params`: a small JSON object handed back with an action;
  * - a list of strings: one of these values;
- * - `{ list }`: an array of that kind, or of objects with these fields.
+ * - `{ list }`: an array of that kind, or of objects with these fields. In a list of numbers `null` is a missing value: the ones after it keep their places.
  */
-export type UiKind = 'string' | 'text' | 'number' | 'boolean' | 'url' | 'image' | 'icon' | 'params' | readonly string[] | { list: UiKind | UiFields };
+export type UiKind = 'string' | 'text' | 'number' | 'boolean' | 'url' | 'image' | 'icon' | 'currency' | 'ratio' | 'params' | readonly string[] | { list: UiKind | UiFields };
 export interface UiField { kind: UiKind; about?: string | undefined; required?: boolean; bounds?: readonly [number, number] | undefined }
 export type UiFields = Record<string, UiField>;
 
@@ -86,7 +86,7 @@ export const UI_CATALOG = {
       columns: req(list({
         key: req(str('Field of a row')), label: req(str()), align: one(['start', 'center', 'end']),
         type: one(['text', 'number', 'currency', 'percent', 'date', 'datetime', 'time', 'boolean', 'bytes', 'badge'], 'How values are formatted'),
-        currency: str('ISO code for type "currency"'), tones: { kind: 'params', about: 'For type "badge": tone per value, {"Paid":"success"}' }, sortable: bool(),
+        currency: { kind: 'currency', about: 'ISO code for type "currency"' }, tones: { kind: 'params', about: 'For type "badge": tone per value, {"Paid":"success"}' }, sortable: bool(),
       })),
       rows: req(list('params', 'One object per row, keyed by column key')),
       striped: bool(),
@@ -115,7 +115,7 @@ export const UI_CATALOG = {
   },
   steps: { about: 'Numbered steps of a process, with the current one marked.', props: { label: str('What the steps lead to'), items: req(list({ label: req(str()), description: str(), status: one(['complete', 'current', 'upcoming', 'error']) })), current: num('Index of the current step, from 0'), orientation: one(['horizontal', 'vertical']) } },
   timeline: { about: 'Events in time order.', props: { label: str(), items: req(list({ heading: req(str()), time: str(), text: text(), icon })) } },
-  image: { about: 'A picture with a caption.', props: { src: req({ kind: 'image' }), alt: req(str('What it shows')), caption: str(), ratio: str('"16/9"') } },
+  image: { about: 'A picture with a caption.', props: { src: req({ kind: 'image' }), alt: req(str('What it shows')), caption: str(), ratio: { kind: 'ratio', about: '"16/9"' } } },
   avatar: { about: 'A person: picture or initials.', props: { name: req(str()), src: { kind: 'image' }, size: one(['sm', 'md', 'lg']) } },
   result: { about: 'The outcome of something that was done: success, failure.', props: { status: req(one(['success', 'error', 'warning', 'info'])), heading: req(str()), description: str() }, children: true },
 

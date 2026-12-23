@@ -4,6 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmScrollArea } from '@prismora/elements/scroll-area';
   import '@prismora/elements/scroll-area';
+  import { split } from './props';
 
   interface Props {
     label?: string;
@@ -25,8 +26,10 @@
 
   let {  children, onPmScrollEnd, ...rest }: Props = $props();
   const handlePmScrollEnd = (e: Event) => { onPmScrollEnd?.(e as CustomEvent); };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { arrows: 'arrows' };
 </script>
 
-<pm-scroll-area {...rest}
+<pm-scroll-area {...split(rest, ATTR).attrs}
   onpm-scroll-end={handlePmScrollEnd}
 >{@render children?.()}</pm-scroll-area>

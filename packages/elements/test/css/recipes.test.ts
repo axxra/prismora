@@ -8,6 +8,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { joinedBlock } from '../../../../tools/css-joined';
 import { type StyleRule, isCompound, splitList, styleRules, withoutComments } from '../../../../tools/css-rules';
 import { OPT_IN } from '../../../../tools/css-sheets';
 import recorded from './recipe-allowlist.json' with { type: 'json' };
@@ -28,10 +29,28 @@ export const REASONS = {
 } as const;
 type Reason = keyof typeof REASONS | 'joinable';
 
-const PROPS = new Set(['border-radius', 'box-shadow', 'transition', 'cursor', 'font-size', 'min-block-size', 'block-size']);
+const PROPS = new Set(['border-radius', 'corner-shape', 'box-shadow', 'transition', 'cursor', 'font-size', 'min-block-size', 'block-size']);
+/** A part that is the same in every element (what is empty, what is filled with a colour) takes its whole look from a recipe, so these too. */
+const WHOLE = new Set(['padding', 'color', 'text-align', 'background', 'print-color-adjust']);
+/** A title takes its whole type from a recipe (its weight is in its sheet), so these too. */
+const TYPE = new Set(['font-family', 'line-height', 'letter-spacing']);
+/** Dots and lines in a solid colour: a few pixels, too small for a sheen. This list may only get shorter. */
+const MARKS = [
+  ':where(.pm-be-drop)', ':where(.pm-dt-progress)::after', ':where(.pm-dt-resizer):hover::after, :where(.pm-dt-resizer):focus-visible::after',
+  ':where(.pm-indicator-badge)[data-dot]', ':where(.pm-indicator-badge)[data-pulse]::after', ':where(.pm-kanban) :where(.pm-kanban-dot)', ':where(.pm-notify-dot)',
+  ':where(.pm-scheduler) :where(.pm-scheduler-now)::before', ':where(.pm-splitter-bar):where(:not([aria-disabled="true"])):is(:hover, :focus-visible)::before',
+  ':where(.pm-status) :where(.pm-status-dot)', ':where(.pm-step[data-status="complete"])::after',
+  ':where(.pm-timeline-item) :where(.pm-timeline-dot:empty, .pm-timeline-dot[data-empty])::after',
+];
+/** Grounds that are full of text, which a sheen would lie under (tests/contrast.test.ts measures them). */
+const READ = [
+  ':where(:where(.pm-alert[data-variant="solid"]), :where(.pm-banner[data-variant="solid"]), .pm-indicator-badge, :where(.pm-message[data-from="me"]) :where(.pm-message-bubble))',
+  ':where(.pm-dt-count)', ':where(.pm-nav-count)',
+];
 const tracked = (p: string, v: string) => PROPS.has(p) && (!p.endsWith('block-size') || v.includes('--pm-control-height'));
 const FAMILY: Record<string, RegExp> = {
-  'border-radius': /^border(?:-(?:start|end)-(?:start|end))?-radius$|^corner-shape$/,
+  'border-radius': /^border(?:-(?:start|end)-(?:start|end))?-radius$/,
+  'corner-shape': /^corner-shape$/,
   'box-shadow': /^box-shadow$/,
   transition: /^transition(?:-[a-z]+)?$/,
   cursor: /^cursor$/,
@@ -42,8 +61,7 @@ const FAMILY: Record<string, RegExp> = {
 
 // What the joined recipes give: each property with the values its recipes set.
 const recipes = readFileSync(join(src, 'recipes.css'), 'utf8');
-const joinedAt = recipes.search(/@layer pm\.components\s*\{/);
-const given = new Set(styleRules(joinedAt < 0 ? '' : recipes.slice(joinedAt)).flatMap((r) => r.declarations.map((d) => `${d.property}: ${d.value}`)));
+const given = new Set(styleRules(recipes.slice(...(joinedBlock(recipes) ?? [0, 0]))).flatMap((r) => r.declarations.map((d) => `${d.property}: ${d.value}`)));
 
 const BASE = /^:where\(((?:\.pm-[a-z0-9-]+\s*,\s*)*\.pm-[a-z0-9-]+)\)(.*)$/;
 const sheets = readdirSync(dir).filter((f) => f.endsWith('.css')).sort().map((f) => ({ f, rules: styleRules(readFileSync(join(dir, f), 'utf8')) }));
@@ -105,7 +123,13 @@ if (process.env['PM_RECORD']) writeFileSync(join(import.meta.dir, 'recipe-allowl
 describe('recipes decide corners, shadows, transitions, cursors, control heights and font sizes', () => {
   test('there are joined recipes, and every value they give is one of these properties', () => {
     expect(given.size).toBeGreaterThan(20);
-    for (const pv of given) expect(PROPS.has(pv.split(':')[0] ?? '')).toBe(true);
+    for (const pv of given) expect([...PROPS, ...WHOLE, ...TYPE], pv).toContain(pv.split(':')[0] ?? '');
+  });
+
+  test('what is filled with a solid colour has the sheen of its surface over it, but for dots, lines and what is full of text', () => {
+    const solid = /^var\(--pm-(?:tone|color-[a-z]+)-(?:solid|mark)\b/;
+    const flat = [...all, ...styleRules(recipes)].filter(({ declarations }) => declarations.some((d) => /^background(-color)?$/.test(d.property) && solid.test(d.value)) && !declarations.some((d) => d.value.includes('--pm-sf-solid-image')));
+    expect(flat.map((r) => r.selector.replace(/\s+/g, ' ')).sort()).toEqual([...MARKS, ...READ].sort());
   });
 
   test('no element sheet writes a declaration a recipe could take', () => {

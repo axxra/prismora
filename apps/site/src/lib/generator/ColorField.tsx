@@ -1,6 +1,7 @@
+import type { ColorInput } from '@prismora/elements/color'
 import { toHexSafe } from './model'
 
-export function ColorField(props: { label: string; value: string | undefined; onchange: (v: string | undefined) => void; clearable?: boolean; placeholder?: string }) {
+export function ColorField(props: { label: string; value: ColorInput | undefined; onchange: (v: string | undefined) => void; clearable?: boolean; placeholder?: string }) {
   'use island';
   /**
      * A colour of the theme: Prismora's colour picker (<pm-color-picker>), with its swatch, hex field and popup.

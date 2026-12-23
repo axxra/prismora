@@ -2,6 +2,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import '@prismora/elements/description-list';
+  import { split } from './props';
 
   interface Props {
     layout?: 'horizontal' | 'vertical';
@@ -21,8 +22,10 @@
   }
 
   let {  children, ...rest }: Props = $props();
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { divided: 'divided' };
 </script>
 
-<pm-description-list {...rest}
+<pm-description-list {...split(rest, ATTR).attrs}
   
 >{@render children?.()}</pm-description-list>

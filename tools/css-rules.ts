@@ -30,6 +30,8 @@ export function withoutComments(css: string, keepPlace = false): string {
 export interface StyleRule {
   selector: string;
   at: string[];
+  /** The cascade layer it is in ('' for none). */
+  layer: string;
   /** Offset just after the rule's `{` in the source. */
   bodyStart: number;
   /** The properties declared directly in the rule, in order. */
@@ -97,6 +99,7 @@ export function styleRules(css: string): StyleRule[] {
     return [];
   };
   const ats = () => stack.flatMap((f) => (f.kind === 'at' && !f.head.startsWith('@layer') ? [space(f.head)] : []));
+  const layer = () => { const f = stack.findLast((f) => f.kind === 'at' && f.head.startsWith('@layer')); return f?.kind === 'at' ? space(f.head.slice(6)) : ''; };
   const current = () => { const f = stack.at(-1); return f?.kind === 'rule' ? f.rule : undefined; };
   for (let i = 0; i < css.length; i++) {
     const ch = css[i];
@@ -116,7 +119,7 @@ export function styleRules(css: string): StyleRule[] {
         const selectors = resolve(parents(), head);
         const parent = current();
         if (parent) parent.nested++;
-        const rule: StyleRule = { selector: selectors.join(', '), at: ats(), bodyStart: i + 1, properties: [], declarations: [], selectors: selectors.length, nested: 0 };
+        const rule: StyleRule = { selector: selectors.join(', '), at: ats(), layer: layer(), bodyStart: i + 1, properties: [], declarations: [], selectors: selectors.length, nested: 0 };
         out.push(rule);
         stack.push({ kind: 'rule', selectors, rule });
       }

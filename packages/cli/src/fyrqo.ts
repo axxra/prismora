@@ -80,7 +80,7 @@ export function fyrqoSetup(source: string, script: string): { layout?: string; a
     if (src && routes) plan.layout = src + '/' + routes + '/+layout.tsx';
     const app = field(config, 'app');
     const preset = strictPreset(program, config);
-    const policy = ", csp: { 'trusted-types': ['fyrqo', 'lit-html'] }";
+    const policy = ", csp: { 'trusted-types': ['fyrqo', 'lit-html', 'prismora'] }";
     const insert = (at: number, text: string) => source.slice(0, at) + text + source.slice(at);
     if (app === undefined) {
       plan.next = insert(config.start + 1, `\n  app: { head: \`${script}\` },`);

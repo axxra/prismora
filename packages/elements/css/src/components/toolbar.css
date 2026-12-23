@@ -15,10 +15,6 @@
     }
     padding: var(--pm-space-1);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
-    /* The box takes the control radius; what is inside it takes that less the space between them (concentric corners). */
-    --_box: var(--pm-radius-control);
-    border-radius: var(--_box);
-    & > * { --pm-radius-control: max(min(var(--pm-radius-chip), var(--_box)), calc(var(--_box) - var(--pm-space-1) - var(--pm-border-width, 1px))); }
     background: var(--pm-sf-bg);
     box-shadow: var(--pm-sf-shadow);
     & > :where(*) { flex: none; }
@@ -31,7 +27,7 @@
   :where(.pm-toolbar[data-plain]) {
     padding: var(--pm-sf-raise-reach, 0px); margin: calc(-1 * var(--pm-sf-raise-reach, 0px)); border: 0; background: none; box-shadow: none;
     pointer-events: none;
-    & > :where(*) { pointer-events: auto; --pm-radius-control: var(--_box); }
+    & > :where(*) { pointer-events: auto; }
   }
   :where(.pm-toolbar > .pm-toolbar-spacer) { flex: 1 1 0; }
 

@@ -1,8 +1,10 @@
 import { defaultMessage, msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
+import { beforePaint } from '../look';
 import stepsCss from '../styles/steps';
-import { namedIcon } from '../named-icon';
+import { lineIcon, namedIcon } from '../named-icon';
+import { CHECK } from '../shapes';
 
 type Status = 'complete' | 'current' | 'upcoming' | 'error';
 
@@ -51,21 +53,19 @@ export class PmSteps extends PmElement<PmStepsEvents> {
     // of <html>), is a "ResizeObserver loop" error, which error monitors record.
     this.#resize = new ResizeObserver(() => {
       cancelAnimationFrame(this.#frame);
-      this.#frame = requestAnimationFrame(() => this.#fit());
+      this.#frame = requestAnimationFrame(() => this.#fit()?.());
     });
     this.#resize.observe(this);
   }
   /** Narrow or not before the first paint, so no frame is drawn the other way. */
   protected override firstUpdated(changed: PropertyValues<this>): void {
     super.firstUpdated(changed);
-    this.#fit();
+    beforePaint(this, this.#fit);
   }
-  #fit() {
+  #fit = () => {
     const narrow = this.clientWidth < this.#steps().length * 88;
-    if (narrow === this.#narrow) return;
-    this.#narrow = narrow;
-    this.#sync();
-  }
+    return narrow === this.#narrow ? undefined : () => { this.#narrow = narrow; this.#sync(); };
+  };
   override disconnectedCallback() { super.disconnectedCallback(); this.#resize?.disconnect(); cancelAnimationFrame(this.#frame); }
 
   #steps() { return [...this.children].filter((e): e is PmStep => e instanceof PmStep); }
@@ -110,7 +110,7 @@ export class PmStep extends PmElement<StepSignals> {
   `];
   static override properties: PropertyDeclarations = { icon: { reflect: true },
     label: {}, description: {}, status: { reflect: true }, disabled: { type: Boolean, reflect: true },
-    index: { attribute: false }, computedStatus: { attribute: false }, interactive: { attribute: false }, last: { attribute: false }, vertical: { attribute: false }, compact: { attribute: false },
+    index: { attribute: false }, computedStatus: { attribute: false }, interactive: { type: Boolean, attribute: false }, last: { type: Boolean, attribute: false }, vertical: { type: Boolean, attribute: false }, compact: { type: Boolean, attribute: false },
   };
   /** Registered icon name (see `registerIcons`); an `icon` slot overrides it. */
   declare icon?: string | undefined;
@@ -129,9 +129,12 @@ export class PmStep extends PmElement<StepSignals> {
   constructor() { super(); this.disabled = false; this.index = 0; this.computedStatus = 'upcoming'; this.interactive = false; this.last = false; this.vertical = false; this.compact = false; }
   override connectedCallback() { super.connectedCallback(); this.setAttribute('role', 'listitem'); }
 
-  protected override updated(changed: PropertyValues<this>) {
+  protected override willUpdate(changed: PropertyValues<this>) {
+    super.willUpdate(changed);
     // The list works out what every step shows: it does so again when a step says something new about itself.
-    if (changed.has('status') || changed.has('disabled')) (this.parentElement as PmSteps | null)?.requestUpdate?.();
+    if (this.hasUpdated && (changed.has('status') || changed.has('disabled')) && this.parentElement instanceof PmSteps) this.parentElement.requestUpdate();
+  }
+  protected override updated() {
     this.toggleAttribute('data-last', this.last);
     if (this.computedStatus === 'current') this.setAttribute('aria-current', 'step');
     else this.removeAttribute('aria-current');
@@ -141,7 +144,7 @@ export class PmStep extends PmElement<StepSignals> {
     const s = this.computedStatus;
     const words = { complete: 'completed', current: 'current', upcoming: 'not started', error: 'has an error' } as const;
     const hasIcon = !!this.icon || !!this.querySelector('[slot="icon"]');
-    const marker = hasIcon ? html`<slot name="icon">${namedIcon(this.icon)}</slot>` : s === 'complete' ? '✓' : s === 'error' ? '!' : String(this.index + 1);
+    const marker = hasIcon ? html`<slot name="icon">${namedIcon(this.icon)}</slot>` : s === 'complete' ? lineIcon(CHECK) : s === 'error' ? '!' : String(this.index + 1);
     return html`<div class="pm-step" part="base" data-status=${s} ?data-vertical=${this.vertical}>
       ${this.interactive ? html`<button type="button" class="pm-step-hit" aria-label=${translate(this, 'Go to step {n}: {label}', { n: this.index + 1, label: this.label ?? '' })}
         @click=${() => this.emit('pm-step-click', { index: this.index })}></button>` : nothing}

@@ -19,7 +19,8 @@ export type ParamUnit = '' | 'deg' | 'px' | '%' | 'rem' | 'em';
 
 const p = <G extends ParamGroup, K extends string, T extends `--pm-${string}`, U extends ParamUnit>(
   group: G, key: K, token: T, range: readonly [min: number, max: number, step: number, unit: U], def: number,
-  more: { defaults?: Partial<Record<Surface, number>>; surfaces?: readonly Surface[] } = {},
+  /** `byPlace`: what applies without it depends on the place, so it is never registered (typedProperties). */
+  more: { defaults?: Partial<Record<Surface, number>>; surfaces?: readonly Surface[]; byPlace?: true } = {},
 ) => ({ id: `${group}.${key}` as `${G}.${K}`, group, key, token, min: range[0], max: range[1], step: range[2], unit: range[3], default: def, ...more });
 const k = <G extends ParamGroup, K extends string, T extends `--pm-${string}`>(group: G, key: K, token: T, surfaces?: readonly Surface[]) =>
   ({ id: `${group}.${key}` as `${G}.${K}`, group, key, token, ...(surfaces && { surfaces }) });
@@ -55,7 +56,8 @@ export const PARAMS = [
   p('typography', 'scale', '--pm-type-ratio', [1.05, 1.6, 0.005, ''], 1.2),
   p('typography', 'headingWeight', '--pm-heading-weight', [300, 900, 50, ''], 600),
   p('typography', 'bodyLeading', '--pm-body-leading', [1.2, 2, 0.05, ''], 1.5),
-  p('typography', 'headingLeading', '--pm-heading-leading', [0.9, 1.6, 0.05, ''], 1.15),
+  // A title in an element stands as the text around it until a theme sets this.
+  p('typography', 'headingLeading', '--pm-heading-leading', [0.9, 1.6, 0.05, ''], 1.15, { byPlace: true }),
   p('typography', 'tracking', '--pm-body-tracking', [-0.05, 0.1, 0.005, 'em'], 0),
   p('typography', 'headingTracking', '--pm-heading-tracking', [-0.08, 0.05, 0.005, 'em'], -0.015),
   p('typography', 'code', '--pm-code-size', [0.7, 1.1, 0.01, 'em'], 0.9),

@@ -1,6 +1,6 @@
 /**
- * Sample data for the Orders page. Replace `orders` with rows from your API: the statistics, tabs and filters are
- * worked out from it, and the page and `behavior.ts` read nothing else.
+ * Sample data for the Orders page. Replace `orders` with rows from your API and `loadOrders` with the request that brings
+ * them again: the statistics, tabs and filters are worked out from them, and the page and `behavior.ts` read nothing else.
  */
 import type { DataTableColumn } from '../../data-table/types';
 import { formatCurrency, formatDate } from '../../utils/format';
@@ -22,10 +22,21 @@ export type Order = {
   total: number;
 };
 
-export interface Stat { label: string; value: string; delta: string; trend: 'up' | 'down' | 'neutral'; icon: string; note: string; /** A fall is good news (costs, refunds). */ inverse: boolean }
+export interface Stat { id: 'orders' | 'revenue' | 'fulfil' | 'refunds'; label: string; value: string; delta: string; trend: 'up' | 'down' | 'neutral'; icon: string; note: string; /** A fall is good news (costs, refunds). */ inverse: boolean }
 
+/** The newest orders. */
+const NEWEST: [customer: string, city: string, date: string, channel: Channel, status: OrderStatus, items: number, total: number][] = [
+  ['Grace Hopper', 'New York', '2026-12-02', 'Web', 'Paid', 3, 240],
+  ['Alan Turing', 'London', '2026-12-02', 'Web', 'Pending', 26, 1980],
+  ['Katherine Johnson', 'Houston', '2026-12-02', 'App', 'Shipped', 4, 1200],
+  ['Margaret Hamilton', 'Boston', '2026-12-02', 'Store', 'Paid', 2, 356],
+  ['Tim Berners-Lee', 'Geneva', '2026-12-01', 'Web', 'Refunded', 1, 49],
+  ['Hedy Lamarr', 'Vienna', '2026-12-01', 'App', 'Paid', 4, 612],
+  ['Dennis Ritchie', 'Berkeley', '2026-11-30', 'Web', 'Shipped', 2, 178],
+];
+/** The customers of the older ones, in turn. */
 const PEOPLE: [name: string, city: string][] = [
-  ['Grace Hopper', 'New York'], ['Alan Turing', 'London'], ['Katherine Johnson', 'Houston'], ['Linus Torvalds', 'Helsinki'],
+  ['Alan Turing', 'London'], ['Katherine Johnson', 'Houston'], ['Linus Torvalds', 'Helsinki'],
   ['Margaret Hamilton', 'Boston'], ['Tim Berners-Lee', 'Geneva'], ['Hedy Lamarr', 'Vienna'], ['Dennis Ritchie', 'Berkeley'],
   ['Barbara Liskov', 'Los Angeles'], ['Donald Knuth', 'Milwaukee'], ['Radia Perlman', 'Seattle'], ['Ken Thompson', 'New Orleans'],
   ['Frances Allen', 'Albany'], ['Edsger Dijkstra', 'Rotterdam'], ['Annie Easley', 'Cleveland'], ['John Backus', 'Philadelphia'],
@@ -38,29 +49,45 @@ const SAMPLE_CHANNELS: readonly Channel[] = ['Web', 'App', 'Web', 'Store', 'Web'
 
 /** The same rows every time, newest first. */
 function sampleOrders(count: number): Order[] {
-  const first = Date.UTC(2026, 11, 2);
+  const first = Date.UTC(2026, 10, 30);
   return Array.from({ length: count }, (_, i) => {
-    const [customer, city] = PEOPLE[(i * 7) % PEOPLE.length]!;
-    return {
-      id: `#${4821 - i}`,
-      customer,
-      email: `${customer.toLowerCase().replace(/[^a-z]+/g, '.')}@example.com`,
-      city,
-      date: new Date(first - Math.floor(i * 1.3) * 86_400_000).toISOString().slice(0, 10),
-      channel: SAMPLE_CHANNELS[(i * 5) % SAMPLE_CHANNELS.length] ?? 'Web',
-      status: STATUSES[(i * 5 + 3) % STATUSES.length]!,
-      items: 1 + ((i * 3) % 5),
-      total: 24 + ((i * 137) % 61) * 9,
-    };
+    const [name, home] = PEOPLE[(i * 7) % PEOPLE.length]!;
+    const [customer, city, date, channel, status, items, total] = NEWEST[i] ?? [
+      name, home, new Date(first - Math.floor((i - NEWEST.length) / 4) * 86_400_000).toISOString().slice(0, 10),
+      SAMPLE_CHANNELS[(i * 5) % SAMPLE_CHANNELS.length] ?? 'Web', STATUSES[(i * 5 + 3) % STATUSES.length]!, 1 + ((i * 3) % 5), 24 + ((i * 137) % 61) * 9,
+    ];
+    return { id: `#${4862 - i}`, customer, email: `${customer.toLowerCase().replace(/[^a-z]+/g, '.')}@example.com`, city, date, channel, status, items, total };
   });
 }
 
 export const orders: Order[] = sampleOrders(48);
 
+/** The orders again, after a moment. In your app ask your API, and throw when no answer comes: the page says so and offers another try. */
+export function loadOrders(): Promise<Order[]> {
+  return new Promise((resolve) => setTimeout(() => resolve(orders), 700));
+}
+
 export const money = (n: number, digits = 2) => formatCurrency(n, 'USD', 'en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 export const day = (iso: string) => formatDate(iso, 'medium', 'en-US', false, { timeZone: 'UTC' });
-const count = (status: OrderStatus) => orders.filter((o) => o.status === status).length;
-const revenue = orders.filter((o) => o.status === 'Paid' || o.status === 'Shipped').reduce((sum, o) => sum + o.total, 0);
+const among = (list: Order[], ...status: OrderStatus[]) => list.filter((o) => status.includes(o.status));
+
+/** The numbers above the list, worked out from it. The change on the weeks before is a sample: it comes from your API. */
+export function stats(list: Order[]): Stat[] {
+  const pending = among(list, 'Pending').length;
+  const revenue = among(list, 'Paid', 'Shipped').reduce((sum, o) => sum + o.total, 0);
+  return [
+    { id: 'orders', label: 'Orders', value: `${list.length}`, delta: '+8.1%', trend: 'up', icon: 'box', note: 'in this list', inverse: false },
+    { id: 'revenue', label: 'Revenue', value: money(revenue, 0), delta: '+12.4%', trend: 'up', icon: 'wallet', note: 'paid and shipped', inverse: false },
+    { id: 'fulfil', label: 'To fulfil', value: `${pending + among(list, 'Paid').length}`, delta: `${pending} unpaid`, trend: 'neutral', icon: 'clock', note: 'waiting for you', inverse: false },
+    { id: 'refunds', label: 'Refund rate', value: `${((among(list, 'Refunded').length / Math.max(1, list.length)) * 100).toFixed(1)}%`, delta: '+0.3 pt', trend: 'up', icon: 'rotate-ccw', note: 'of this list', inverse: true },
+  ];
+}
+
+/** The tabs above the table: `all` and one per status, with how many orders each has. */
+export const statuses = (list: Order[]) => [
+  { value: 'all', label: 'All', count: `${list.length}` },
+  ...(['Pending', 'Paid', 'Shipped', 'Refunded', 'Cancelled'] as const).map((s) => ({ value: s, label: s, count: `${among(list, s).length}` })),
+];
 
 const columns: DataTableColumn<Order>[] = [
   { key: 'id', label: 'Order', sortable: true },
@@ -72,24 +99,13 @@ const columns: DataTableColumn<Order>[] = [
   { key: 'total', label: 'Total', type: 'currency', align: 'end', sortable: true, aggregate: 'sum' },
 ];
 
-const stats: Stat[] = [
-  { label: 'Orders', value: String(orders.length), delta: '+8.1%', trend: 'up', icon: 'box', note: 'last 60 days', inverse: false },
-  { label: 'Revenue', value: money(revenue, 0), delta: '+12.4%', trend: 'up', icon: 'wallet', note: 'paid and shipped', inverse: false },
-  { label: 'To fulfil', value: String(count('Pending') + count('Paid')), delta: `${count('Pending')} unpaid`, trend: 'neutral', icon: 'clock', note: 'waiting for you', inverse: false },
-  { label: 'Refund rate', value: `${((count('Refunded') / orders.length) * 100).toFixed(1)}%`, delta: '-0.3 pt', trend: 'down', icon: 'rotate-ccw', note: 'of all orders', inverse: true },
-];
-
 export const data = {
   orders,
   /** Line above the table; the page updates it as filters change. */
   summary: `${orders.length} orders`,
   columns,
-  stats,
-  /** Status filter: `all` and one entry per status, with how many orders each has. */
-  statuses: [
-    { value: 'all', label: 'All', count: orders.length },
-    ...(['Pending', 'Paid', 'Shipped', 'Refunded', 'Cancelled'] as const).map((s) => ({ value: s as string, label: s as string, count: count(s) })),
-  ],
+  stats: stats(orders),
+  statuses: statuses(orders),
   channels: [{ value: 'all', label: 'All channels' }, ...CHANNELS.map((c) => ({ value: c, label: c }))],
 };
 

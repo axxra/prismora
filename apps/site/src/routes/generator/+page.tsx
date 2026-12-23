@@ -2,8 +2,8 @@ import './GeneratorPage.css'
 import { computed, For, onCleanup as onDestroy } from 'fyrqo'
 import { attach, each, lazyPanel, snapshot, state, watch, onMount, bindTo } from '#lib/reactive.ts'
 import { Segmented } from '#lib/components/Segmented.tsx'
-import { extractColors, toHex, type Harmony } from '@prismora/elements/color'
-import { decodeTheme, encodeTheme, resolveThemes, tuningOptions, type ModePreference, type ThemeConfig } from '@prismora/elements/theme'
+import { NEUTRAL_CHROMA, extractColors, toHex, type Harmony } from '@prismora/elements/color'
+import { DEFAULT_THEME, SCALE_STEPS, decodeTheme, encodeTheme, resolveThemes, tuningOptions, type ModePreference, type ThemeConfig } from '@prismora/elements/theme'
 import { FONT_PAIRINGS } from '@prismora/elements/tokens'
 import { EXAMPLES, type ExampleId } from '#lib/examples/index.ts'
 import { ColorField } from '#lib/generator/ColorField.tsx'
@@ -22,10 +22,10 @@ import { bookmarkPlus, chevronDown, history as historyIcon, link as linkIcon, pa
 import type { StyleColor, StyleControl, StyleGroup } from '@prismora/elements/theme'
 import {
     DEFAULT_CONFIG, FONT_STACKS, HARMONIES, PIN_ROLES, PRESETS, STATUS, SURFACES, radiusLabel,
-    aiPrompt, audit, autoFix, clean, previewCss, randomize, toHexSafe, type Locks,
-    type PastTheme, type SavedTheme, isPastTheme, isSavedTheme, isThemeConfig, saveJson, storedJson,
+    aiPrompt, audit, autoFix, clean, freeName, previewCss, previewTheme as previewName, randomize, toHexSafe, type Locks,
+    type PastTheme, type SavedTheme, type UnreadTheme, readThemes, saveJson, storedJson,
   } from '#lib/generator/model.ts'
-import { isRecord } from '@prismora/elements/utils/validate'
+import { isKey, isRecord } from '@prismora/elements/utils/validate'
 import { Raw } from '#lib/components/Raw.tsx'
 
 export const loader = () => ({ defaults: COMPONENT_DEFAULTS })
@@ -69,7 +69,7 @@ export function Generator(props: { data: ReturnType<typeof loader> }) {
   'use island';
   const STORE_KEY = 'pm-gen-config';
     const SAVED_KEY = 'pm-gen-saved';
-    /** The themes a change replaced (Randomize, a preset, a restore), newest first, so any of them can come back. */
+    /** The themes that another one replaced (Randomize, a preset, a link, a picture…), newest first, so any of them can come back. */
     const HISTORY_KEY = 'pm-gen-history';
     const HISTORY_MAX = 10;
 
@@ -106,6 +106,7 @@ export function Generator(props: { data: ReturnType<typeof loader> }) {
     // when a wide screen adds the second preview after hydration.
     const split = state(false);
     const example = state<ExampleId>('components');
+    /** The named theme that was picked for the preview. */
     const previewTheme = state('default');
     // The swatches in both modes and the report use the same resolved colours.
     const palettes = computed(() => resolveThemes(snap.value));
@@ -157,6 +158,8 @@ export function Generator(props: { data: ReturnType<typeof loader> }) {
       return () => wide.removeEventListener('change', prepareControls);
     });
     const themeNames = computed(() => ['default', ...Object.keys(snap.value.themes ?? {})]);
+    /** The one on show: another theme (from the History, of a link) need not have a named theme of that name. */
+    const shownTheme = computed(() => themeNames.value.includes(previewTheme.value) ? previewTheme.value : 'default');
     const current = computed(() => EXAMPLES.find((e) => e.id === example.value)!);
 
     const past = state<PastTheme[]>([]);
@@ -168,6 +171,10 @@ export function Generator(props: { data: ReturnType<typeof loader> }) {
       type: { label: 'Only typography', keep: { seed: true, secondary: true, style: true, type: false } },
     } satisfies Record<string, { label: string; keep: Locks }>;
     const saved = state<SavedTheme[]>([]);
+    // Entries of the stored lists that this version cannot read. They are shown, and go back with every save.
+    const unreadSaved = state<UnreadTheme[]>([]);
+    const unreadPast = state<UnreadTheme[]>([]);
+    const entries = (list: UnreadTheme[]) => list.map((u) => u.entry);
     const status = state('');
     const exportOpen = state(false);
     const { panel: exporter, open: loadExport } = lazyPanel(() =>
@@ -185,39 +192,85 @@ export function Generator(props: { data: ReturnType<typeof loader> }) {
     let sheet: CSSStyleSheet | undefined;
     let pending: ThemeConfig | undefined;
     let disposed = false;
+    /** The next theme is the one the page started with: it is stored already. */
+    let initial = true;
     function flush() {
       if (pending) saveJson(STORE_KEY, pending);
       pending = undefined;
     }
+    const saveHistory = () => saveJson(HISTORY_KEY, [...past.value, ...entries(unreadPast.value)]);
+    function readLists() {
+      const kept = readThemes(storedJson(SAVED_KEY), ({ name }) => (typeof name === 'string' ? { name } : undefined));
+      const earlier = readThemes(storedJson(HISTORY_KEY), ({ at }) => (typeof at === 'number' ? { at } : undefined));
+      saved.value = kept.themes;
+      unreadSaved.value = kept.unread;
+      past.value = earlier.themes.slice(0, HISTORY_MAX);
+      unreadPast.value = earlier.unread;
+    }
+    /** Another tab changed the lists. This one writes them whole, so it has to know what is in them. */
+    const otherTab = ({ key }: StorageEvent) => { if (!key || key === SAVED_KEY || key === HISTORY_KEY) readLists(); };
+    /** The theme that the address holds (`#t=…`), if it is a link to one. */
+    const linkHere = () => new URLSearchParams(location.hash.slice(1)).get('t');
+    /** A link was pasted into the address of the open page. */
+    const pasted = () => { const t = linkHere(); if (t) void openLink(t, !pristine.value); };
+    /**
+     * Opens the theme of a link. What it replaces goes to the History when it is the visitor's `own`. True when they
+     * changed something while the link was read.
+     */
+    async function openLink(t: string, own: boolean): Promise<boolean> {
+      const before = JSON.stringify(snap.value);
+      // The theme of the link, unchanged: exported from here it is what the CLI builds from the same link.
+      const linked = await decodeTheme(t).catch(() => undefined);
+      if (disposed) return false;
+      // Reading a link takes a moment on a slow device: a theme the visitor made in it stays.
+      const made = JSON.stringify(snap.value) !== before;
+      if (!linked) {
+        announce('Could not read that theme link. Keeping your last theme.');
+        if (made) saveHistory();
+        return made;
+      }
+      const theme = clean(linked);
+      if (made) {
+        remember(theme);
+        announce('The theme of the link is in the History.');
+      } else {
+        // The visitor's own theme makes room for the one of the link: it goes to the History.
+        if (own && before !== JSON.stringify(theme)) {
+          remember();
+          announce('This is the theme of the link. Your last theme is in the History.');
+        }
+        config.value = theme;
+        saveJson(STORE_KEY, theme);
+      }
+      saveHistory();
+      return made;
+    }
     onMount(async () => {
       window.addEventListener('pagehide', flush);
-      const t = new URLSearchParams(location.hash.slice(1)).get('t');
-      let linked = false;
-      if (t) {
-        try {
-          const theme = await decodeTheme(t);
-          if (disposed) return;
-          if (!isThemeConfig(theme)) throw new Error('Invalid theme seed');
-          config.value = { ...structuredClone(DEFAULT_CONFIG), ...theme };
-          linked = true;
-          saveJson(STORE_KEY, snap.value);
-        } catch {
-          if (disposed) return;
-          announce('Could not read that theme link. Keeping your last theme.');
-        }
-      }
-      if (!linked) {
-        const stored = storedJson(STORE_KEY);
-        if (isThemeConfig(stored)) config.value = stored;
-      }
-      const list = (key: string) => { const v = storedJson(key); return Array.isArray(v) ? v : []; };
-      saved.value = list(SAVED_KEY).filter(isSavedTheme);
-      past.value = list(HISTORY_KEY).filter(isPastTheme).slice(0, HISTORY_MAX);
-      ready.value = true;
+      window.addEventListener('storage', otherTab);
+      window.addEventListener('hashchange', pasted);
+      // The stored lists come first: whatever a visitor does from now on writes them again.
+      readLists();
+      const stored = storedJson(STORE_KEY);
+      // The next edit is stored here, so a theme that cannot be read moves to the saved ones first.
+      const last = readThemes(stored === undefined ? [] : [{ name: 'Your last theme', config: stored }], () => ({}));
+      const [own] = last.themes;
+      if (own) config.value = own.config;
+      const known = new Set(entries(unreadSaved.value).map((entry) => JSON.stringify(entry)));
+      const unread = last.unread.filter((u) => !known.has(JSON.stringify(u.entry)));
+      if (unread.length && updatePresets(saved.value, [...unread, ...unreadSaved.value]))
+        announce('Your last theme cannot be read by this version. It is kept under Presets.');
+      const t = linkHere();
+      // What was changed meanwhile is stored and written into the address like any other edit. Without a link there is
+      // nothing to wait for: a tap that came before the page had started follows at once, and is such an edit, too.
+      if (t) initial = !await openLink(t, !!own);
+      if (!disposed) ready.value = true;
     });
     onDestroy(() => {
       disposed = true;
       window.removeEventListener('pagehide', flush);
+      window.removeEventListener('storage', otherTab);
+      window.removeEventListener('hashchange', pasted);
       flush();
       if (!sheet) return;
       document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== sheet);
@@ -236,13 +289,12 @@ export function Generator(props: { data: ReturnType<typeof loader> }) {
     let initialHistory = true;
     watch(() => {
       if (!ready.value) return;
-      const list = past.value;
-      if (!initialHistory) saveJson(HISTORY_KEY, list);
+      void [past.value, unreadPast.value];
+      if (!initialHistory) saveHistory();
       initialHistory = false;
     });
 
     // Debounce edits, flush the latest theme on exit and discard obsolete link encodings.
-    let initial = true;
     watch(() => {
       if (!ready.value) return;
       const value = snap.value;
@@ -299,12 +351,15 @@ export function Generator(props: { data: ReturnType<typeof loader> }) {
 
     // Named themes
     const newTheme = state('');
-    const newThemeValid = computed(() => /^[a-z][a-z0-9-]{1,23}$/.test(newTheme.value) && newTheme.value !== 'default' && !(newTheme.value in (config.value.themes ?? {})));
+    /** Any text is a name; "default" is the theme itself. */
+    const newThemeName = computed(() => newTheme.value.trim());
+    const newThemeValid = computed(() => !['', 'default', ...Object.keys(config.value.themes ?? {})].includes(newThemeName.value));
     function addTheme() {
       if (!newThemeValid.value) return;
+      const name = newThemeName.value;
       config.value.themes ??= {};
-      config.value.themes[newTheme.value] = { seed: toHexSafe(config.value.seed), scheme: 'dark' };
-      previewTheme.value = newTheme.value;
+      config.value.themes[name] = { seed: toHexSafe(config.value.seed), scheme: 'dark' };
+      previewTheme.value = name;
       newTheme.value = '';
     }
     function removeTheme(name: string) {
@@ -317,29 +372,44 @@ export function Generator(props: { data: ReturnType<typeof loader> }) {
     const pinRole = state<(typeof PIN_ROLES)[number]>('accent');
     const pinStep = state(9);
     const pinColor = state('#7c5cff');
-    function addPin(key = `${pinRole.value}-${pinStep.value}`, color = pinColor.value) {
+    function addPin(name = `${pinRole.value}-${pinStep.value}`, color = pinColor.value) {
+      const step = SCALE_STEPS.find((s) => s === name);
+      if (!step) return;
       config.value.pins ??= {};
-      config.value.pins[key] = color;
+      config.value.pins[step] = color;
+    }
+    function removePin(key: string) {
+      config.value.pins = Object.fromEntries(Object.entries(config.value.pins ?? {}).filter(([name]) => name !== key));
     }
 
     // Image extraction
     const extracted = state<string[]>([]);
     const applyTo = state<'seed' | 'secondary'>('seed');
+    /** A picture to draw. A bitmap is made of every kind but SVG, which an <img> reads. */
+    async function picture(file: File): Promise<ImageBitmap | HTMLImageElement> {
+      if (!file.type.startsWith('image/svg')) return createImageBitmap(file);
+      const img = new Image(128, 128);
+      img.src = `data:image/svg+xml,${encodeURIComponent(await file.text())}`;
+      await img.decode();
+      return img;
+    }
     async function fromImage(file: File | undefined) {
       if (!file || !file.type.startsWith('image/')) return;
-      const bmp = await createImageBitmap(file);
-      const scale = Math.min(1, 128 / Math.max(bmp.width, bmp.height));
-      const w = Math.max(1, Math.round(bmp.width * scale));
-      const h = Math.max(1, Math.round(bmp.height * scale));
+      const image = await picture(file).catch(() => undefined);
+      if (!image) return announce('Could not read that picture. Try it as PNG, JPEG, WebP or SVG.');
+      const scale = Math.min(1, 128 / Math.max(image.width, image.height));
+      const w = Math.max(1, Math.round(image.width * scale));
+      const h = Math.max(1, Math.round(image.height * scale));
       const canvas = new OffscreenCanvas(w, h);
       const ctx = canvas.getContext('2d')!;
-      ctx.drawImage(bmp, 0, 0, w, h);
+      ctx.drawImage(image, 0, 0, w, h);
       const colors = extractColors(ctx.getImageData(0, 0, w, h).data, { count: 6 });
       extracted.value = colors.map((c) => toHex(c.color));
-      if (extracted.value[0]) {
-        config.value.seed = extracted.value[0];
-        announce(`Extracted ${extracted.value.length} colours — seed set to ${extracted.value[0]}`);
-      }
+      const [seed] = extracted.value;
+      if (!seed) return announce('That picture is empty: no colour to take.');
+      remember();
+      config.value.seed = seed;
+      announce(`Extracted ${extracted.value.length} colours — seed set to ${seed}`);
     }
 
     // Presets
@@ -349,23 +419,30 @@ export function Generator(props: { data: ReturnType<typeof loader> }) {
       previewTheme.value = 'default';
       announce(`Loaded ${c.name ?? 'preset'}`);
     }
-    function updatePresets(next: SavedTheme[]) {
-      if (!saveJson(SAVED_KEY, next)) {
+    function updatePresets(next: SavedTheme[], unread = unreadSaved.value) {
+      if (!saveJson(SAVED_KEY, [...next, ...entries(unread)])) {
         announce('Could not save changes in this browser. Copy a share link to keep the theme.');
         return false;
       }
       saved.value = next;
+      unreadSaved.value = unread;
       return true;
     }
-    function saveTheme(name: string, theme: ThemeConfig) {
-      const others = saved.value.filter((s) => s.name !== name);
-      if (updatePresets([{ name, config: theme }, ...others].slice(0, 20))) announce(`Saved “${name}”`);
+    /** Another theme with this name stays: the new one gets a number. */
+    function saveTheme(wanted: string, theme: ThemeConfig) {
+      const same = saved.value.find((s) => JSON.stringify(s.config) === JSON.stringify(theme));
+      if (same) return announce(`This theme is saved as “${same.name}”`);
+      const name = freeName(wanted, [...saved.value, ...unreadSaved.value].map((s) => s.name));
+      if (updatePresets([{ name, config: theme }, ...saved.value])) announce(`Saved “${name}”`);
     }
     function savePreset() {
-      saveTheme(snap.value.name || 'untitled', snap.value);
+      saveTheme(snap.value.name?.trim() || 'untitled', snap.value);
     }
-    function deletePreset(name: string) {
-      updatePresets(saved.value.filter((s) => s.name !== name));
+    /** A row goes, and would take the focus of its button along: it moves to the heading of the section. */
+    const leaveRow = (button: Element) => button.closest('details')?.querySelector('summary')?.focus({ preventScroll: true });
+    function deletePreset(theme: SavedTheme | UnreadTheme, button: Element) {
+      leaveRow(button);
+      updatePresets(saved.value.filter((s) => s !== theme), unreadSaved.value.filter((u) => u !== theme));
     }
 
     async function copy(prompt: boolean) {
@@ -380,10 +457,10 @@ export function Generator(props: { data: ReturnType<typeof loader> }) {
     }
     const copyLink = () => copy(false);
     const copyPrompt = () => copy(true);
-    /** Keep the theme on screen in the history before something replaces it (once: the same theme is not listed twice). */
-    function remember() {
-      const now = JSON.stringify(snap.value);
-      past.value = [{ at: Date.now(), config: snap.value }, ...past.value.filter((h) => JSON.stringify(h.config) !== now)].slice(0, HISTORY_MAX);
+    /** Keep a theme (the one on screen, before something replaces it) in the history, once: the same is not listed twice. */
+    function remember(theme = snap.value) {
+      const now = JSON.stringify(theme);
+      past.value = [{ at: Date.now(), config: theme }, ...past.value.filter((h) => JSON.stringify(h.config) !== now)].slice(0, HISTORY_MAX);
     }
     function doRandom(kind: keyof typeof RANDOM = 'all') {
       remember();
@@ -393,24 +470,29 @@ export function Generator(props: { data: ReturnType<typeof loader> }) {
     /** The entry itself, not its place: the list can change between drawing a row and its click. */
     function restore(item: Past) {
       if (!past.value.includes(item)) return;
+      // Closed once a theme is picked: the list reorders (the replaced theme goes on top), so it would shift under the
+      // pointer. First of all, while the pressed button is there: the focus then goes back to the History button.
+      document.getElementById('gen-history')?.hidePopover();
       remember();
       past.value = past.value.filter((h) => h !== item && JSON.stringify(h.config) !== JSON.stringify(item.config));
       config.value = snapshot(item.config) as ThemeConfig;
-      // Closed once a theme is picked: the list reorders (the replaced theme goes on top), so it would shift under the pointer.
-      document.getElementById('gen-history')?.hidePopover();
       announce('Earlier theme restored');
     }
     function saveFromHistory(item: Past) {
       const c = snapshot(item.config) as ThemeConfig;
       if (!c) return;
-      saveTheme(`${c.name || 'Theme'} ${c.seed}`, c);
+      saveTheme(`${c.name || 'Theme'} ${toHexSafe(c.seed)}`, c);
     }
     function doFix() {
       const { config: next, applied } = autoFix(snapshot(config.value) as ThemeConfig);
+      if (!applied.length) return announce('Nothing to fix');
+      remember();
       config.value = next;
-      announce(applied.length ? `Auto-fix: ${applied.join(', ')}` : 'Nothing to fix');
+      announce(`Auto-fix: ${applied.join(', ')}`);
     }
 
+    /** The greys' tint on the slider. Not set, light and dark have their own, and it stands between them. */
+    const tint = computed(() => config.value.neutralChroma ?? (NEUTRAL_CHROMA.light + NEUTRAL_CHROMA.dark) / 2);
     const sans = computed(() => FONT_STACKS.find((f) => f.stack === config.value.typography?.sans)?.id ?? 'system');
     const display = computed(() => FONT_STACKS.find((f) => f.stack === config.value.typography?.display)?.id ?? '');
 
@@ -425,11 +507,11 @@ export function Generator(props: { data: ReturnType<typeof loader> }) {
 {each(Object.entries(RANDOM), ([k, r]) => (<><button type="button" role="menuitem" onClick={() => doRandom(k as keyof typeof RANDOM)}>{r.label}</button></>))}</pm-menu>{' '}
 <pm-button class="hist-btn" variant="soft" tone="neutral" popovertarget="gen-history" label={past.value.length ? `History: ${past.value.length} earlier themes` : 'History: no earlier themes yet'}><Raw html={slotted(historyIcon)} /><span class="wide-label">History</span>{(past.value.length) ? (<><span class="pm-badge" data-size="sm">{past.value.length}</span></>) : null}</pm-button>{' '}
 <pm-popover class="history" id="gen-history" placement="bottom"><header><strong>Earlier themes</strong></header>
-{(past.value.length) ? (<><div class="pm-popover-body pm-list" role="list" aria-label="Earlier themes">{each(past.value, (h) => (<><div class="pm-list-item" role="listitem"><span class="pm-list-start" aria-hidden="true"><span class="pm-color-swatch" style={{ "--_c": toHexSafe(h.config.seed) }}></span><span class="pm-color-swatch" style={{ "--_c": toHexSafe(h.config.secondary as string | undefined, toHexSafe(h.config.seed)) }}></span></span>{' '}
-<span class="pm-list-body"><span class="pm-list-heading">{String(h.config.seed)}</span><span class="pm-list-desc">{h.config.surface ?? 'flat'}{' '}·{' '}{radiusLabel(h.config.radius)}{' '}·{' '}<pm-relative-time datetime={new Date(h.at).toISOString()}></pm-relative-time></span></span>{' '}
-<span class="pm-list-end"><button class="pm-button hist-restore" type="button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon aria-label={`Restore ${h.config.seed}, ${h.config.surface ?? 'flat'}`} title="Restore" onClick={() => restore(h)} innerHTML={icon(undo2)} />{' '}
-<button class="pm-button" type="button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon aria-label={`Save ${h.config.seed}`} title="Save in this browser" onClick={() => saveFromHistory(h)} innerHTML={icon(bookmarkPlus)} /></span></div></>))}</div></>) : (<><p class="pm-text-sm pm-muted">The last{' '}{HISTORY_MAX}{' '}themes you change away from (Randomize, a preset) show here, so you can go back to any of them.</p></>)}
-{(past.value.length) ? (<><footer><button class="pm-button" type="button" data-variant="ghost" data-tone="neutral" data-size="sm" onClick={() => (past.value = [])}>Clear history</button></footer></>) : null}</pm-popover>{' '}
+{(past.value.length) ? (<><div class="pm-popover-body pm-list" role="list" aria-label="Earlier themes">{each(past.value, (h) => (<><div class="pm-list-item" role="listitem"><span class="pm-list-start" aria-hidden="true"><span class="pm-color-swatch" style={{ "--_c": toHexSafe(h.config.seed) }}></span><span class="pm-color-swatch" style={{ "--_c": toHexSafe(h.config.secondary, toHexSafe(h.config.seed)) }}></span></span>{' '}
+<span class="pm-list-body"><span class="pm-list-heading">{toHexSafe(h.config.seed)}</span><span class="pm-list-desc">{h.config.surface ?? 'flat'}{' '}·{' '}{radiusLabel(h.config.radius)}{' '}·{' '}<pm-relative-time datetime={new Date(h.at).toISOString()}></pm-relative-time></span></span>{' '}
+<span class="pm-list-end"><button class="pm-button hist-restore" type="button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon aria-label={`Restore ${toHexSafe(h.config.seed)}, ${h.config.surface ?? 'flat'}`} title="Restore" onClick={() => restore(h)} innerHTML={icon(undo2)} />{' '}
+<button class="pm-button" type="button" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon aria-label={`Save ${toHexSafe(h.config.seed)}`} title="Save in this browser" onClick={() => saveFromHistory(h)} innerHTML={icon(bookmarkPlus)} /></span></div></>))}</div></>) : (<><p class="pm-text-sm pm-muted">The last{' '}{HISTORY_MAX}{' '}themes that another one replaced (Randomize, a preset, a link, a picture) show here, so you can go back to any of them.</p></>)}
+{(past.value.length + unreadPast.value.length) ? (<><footer>{unreadPast.value.length ? <p class="pm-text-xs pm-muted">Themes this version cannot read:{' '}{unreadPast.value.length}. They are kept.</p> : null}<button class="pm-button" type="button" data-variant="ghost" data-tone="neutral" data-size="sm" onClick={() => { document.getElementById('gen-history')?.hidePopover(); past.value = []; unreadPast.value = []; }}>Clear history</button></footer></>) : null}</pm-popover>{' '}
 <button type="button" class="pm-button wide-only" data-variant="soft" data-tone="neutral" onClick={copyLink}>Copy link</button>{' '}
 <button type="button" class="pm-button wide-only" data-variant="soft" data-tone="neutral" onClick={copyPrompt}>Copy AI prompt</button>
 {/* On phones both copy actions share one menu. */}
@@ -444,14 +526,14 @@ export function Generator(props: { data: ReturnType<typeof loader> }) {
 <pm-fab class="gen-open" label="Customise theme" extended ref={attach(press(() => { prepareControls(); openSheet('gen-controls'); }))} innerHTML={slotted(palette, 'icon')} />
 {/* Prismora's accordion (class="pm-accordion"); on phones in Prismora's bottom sheet. */}
 <PanelSheet id="gen-controls" title="Theme settings" sheet={{ below: sheetBelow }} actions={() => (<><button class="pm-button" type="button" data-variant="soft" onClick={() => closeSheet('gen-controls')}>Done</button></>)}><aside class="controls pm-accordion" id="gen-settings" aria-label="Theme settings">{controls.value ? (<><details class="pm-accordion-item" open><summary>Colour</summary>
-<div class="sec"><div class="pm-field"><label for="g-name">Theme name</label><input class="pm-input" id="g-name" data-size="sm" value={config.value.name} onInput={(e) => (config.value.name = e.currentTarget.value)} /></div>
+<div class="sec"><div class="pm-field"><label for="g-name">Theme name</label><input class="pm-input" id="g-name" data-size="sm" value={config.value.name ?? ''} onInput={(e) => (config.value.name = e.currentTarget.value)} /></div>
 <ColorField label="Seed (brand colour)" value={toHexSafe(config.value.seed)} onchange={(v) => v && (config.value.seed = v)} />
 <OklchSliders value={toHexSafe(config.value.seed)} onchange={(v) => (config.value.seed = v)} />
 <div class="pm-field"><label for="g-harmony">Harmony (secondary hue)</label>
-<select class="pm-select" id="g-harmony" data-size="sm" value={config.value.harmony ?? 'analogous'} onChange={(e) => (config.value.harmony = e.currentTarget.value as Harmony)}>{each(HARMONIES, (h) => (<><option value={h}>{h}</option></>))}</select></div>
-<ColorField label="Secondary override" value={config.value.secondary as string | undefined} clearable placeholder="from harmony" onchange={(v) => { if (v) config.value.secondary = v; else delete config.value.secondary; }} />
-<div class="pm-field"><label for="g-nc">Neutral tint{' '}<output class="pm-muted">{(config.value.neutralChroma ?? 0.012).toFixed(3)}</output></label>{' '}
-<input class="pm-slider" id="g-nc" type="range" min="0" max="0.04" step="0.001" value={config.value.neutralChroma ?? 0.012} onInput={(e) => (config.value.neutralChroma = +e.currentTarget.value)} style={`--pm-value: ${((config.value.neutralChroma ?? 0.012) / 0.04) * 100}%`} /></div>
+<select class="pm-select" id="g-harmony" data-size="sm" value={config.value.harmony ?? DEFAULT_THEME.harmony} onChange={(e) => (config.value.harmony = e.currentTarget.value as Harmony)}>{each(HARMONIES, (h) => (<><option value={h}>{h}</option></>))}</select></div>
+<ColorField label="Secondary override" value={config.value.secondary} clearable placeholder="from harmony" onchange={(v) => { if (v) config.value.secondary = v; else delete config.value.secondary; }} />
+<div class="pm-field"><label for="g-nc">Neutral tint{' '}<output class="pm-muted">{config.value.neutralChroma?.toFixed(3) ?? 'as designed'}</output></label>{' '}
+<input class="pm-slider" id="g-nc" type="range" min="0" max="0.04" step="0.001" value={tint.value} onInput={(e) => (config.value.neutralChroma = +e.currentTarget.value)} style={`--pm-value: ${(tint.value / 0.04) * 100}%`} /></div>
 <label class="pm-check-label pm-text-sm"><input class="pm-switch" type="checkbox" switch role="switch" checked={config.value.contrast === 'more'} onChange={(e) => (config.value.contrast = e.currentTarget.checked ? 'more' : 'normal')} />{' '}High contrast (AAA targets)</label></div></details>
 <details class="pm-accordion-item"><summary>From an image</summary>
 <div class="sec">{/* Prismora's file upload: drop or browse. The picture is read here and let go (no list of files). */}
@@ -463,38 +545,38 @@ Apply to{' '}
 <div class="pm-color-swatches">{each(extracted.value, (hex) => (<><button class="pm-color-swatch" type="button" aria-label={`Use ${hex} as ${applyTo.value}`} title={hex} onClick={() => (applyTo.value === 'seed' ? (config.value.seed = hex) : (config.value.secondary = hex))} style={{ "--_c": hex }}></button></>))}</div></>) : null}</div></details>
 <details class="pm-accordion-item"><summary>Light &amp; dark</summary>
 <div class="sec"><p class="pm-text-xs pm-muted">Optional: use a different seed per mode (e.g. a brighter brand colour in dark mode).</p>
-<ColorField label="Light-mode seed" value={config.value.light?.seed as string | undefined} clearable placeholder="same as seed" onchange={(v) => modeSeed('light', v)} />
-<ColorField label="Dark-mode seed" value={config.value.dark?.seed as string | undefined} clearable placeholder="same as seed" onchange={(v) => modeSeed('dark', v)} /></div></details>
+<ColorField label="Light-mode seed" value={config.value.light?.seed} clearable placeholder="same as seed" onchange={(v) => modeSeed('light', v)} />
+<ColorField label="Dark-mode seed" value={config.value.dark?.seed} clearable placeholder="same as seed" onchange={(v) => modeSeed('dark', v)} /></div></details>
 <details class="pm-accordion-item"><summary>Status colours</summary>
-<div class="sec">{each(STATUS, (role) => (<><ColorField label={role} value={config.value.status?.[role] as string | undefined} clearable placeholder="harmonized default" onchange={(v) => statusSeed(role, v)} /></>))}</div></details>
+<div class="sec">{each(STATUS, (role) => (<><ColorField label={role} value={config.value.status?.[role]} clearable placeholder="harmonized default" onchange={(v) => statusSeed(role, v)} /></>))}</div></details>
 <details class="pm-accordion-item"><summary>Named themes{' '}<span class="pm-badge" data-size="md" data-tone="neutral">{Object.keys(config.value.themes ?? {}).length}</span></summary>
 <div class="sec"><p class="pm-text-xs pm-muted">Extra themes switched with{' '}<code>data-theme="name"</code>. They inherit everything you don't override.</p>
-{each(Object.entries(config.value.themes ?? {}), ([name, t]) => (<><div class="pm-card named"><div class="pm-cluster"><b>{name}</b><span class="pm-spacer"></span>{' '}
+{each(Object.entries(config.value.themes ?? {}), ([name, t], i) => (<><div class="pm-card named"><div class="pm-cluster"><b>{name}</b><span class="pm-spacer"></span>{' '}
 <button class="pm-button" type="button" data-size="xs" data-variant="ghost" onClick={() => (previewTheme.value = name)}>Preview</button>{' '}
-<button class="pm-button" type="button" data-size="xs" data-variant="ghost" data-tone="danger" onClick={() => removeTheme(name)}>Remove</button></div>
+<button class="pm-button" type="button" data-size="xs" data-variant="ghost" data-tone="danger" onClick={(e) => { leaveRow(e.currentTarget); removeTheme(name); }}>Remove</button></div>
 <ColorField label="Seed" value={toHexSafe(t.seed ?? config.value.seed)} onchange={(v) => v && (t.seed = v)} />
-<div class="two"><div class="pm-field"><label for={`nt-s-${name}`}>Scheme</label>
-<select class="pm-select" id={`nt-s-${name}`} data-size="sm" value={t.scheme ?? 'both'} onChange={(e) => (t.scheme = e.currentTarget.value as 'both' | 'light' | 'dark')}><option value="both">follows mode</option><option value="light">always light</option><option value="dark">always dark</option></select></div>
-<div class="pm-field"><label for={`nt-f-${name}`}>Surface</label>
-<select class="pm-select" id={`nt-f-${name}`} data-size="sm" value={t.surface ?? ''} onChange={(e) => setPath(t as Record<string, unknown>, 'surface', e.currentTarget.value)}><option value="">inherit</option>{each(SURFACES, (s) => (<><option value={s}>{s}</option></>))}</select></div></div></div></>))}
+<div class="two"><div class="pm-field"><label for={`nt-s-${i}`}>Scheme</label>
+<select class="pm-select" id={`nt-s-${i}`} data-size="sm" value={t.scheme ?? 'both'} onChange={(e) => (t.scheme = e.currentTarget.value as 'both' | 'light' | 'dark')}><option value="both">follows mode</option><option value="light">always light</option><option value="dark">always dark</option></select></div>
+<div class="pm-field"><label for={`nt-f-${i}`}>Surface</label>
+<select class="pm-select" id={`nt-f-${i}`} data-size="sm" value={t.surface ?? ''} onChange={(e) => setPath(t as Record<string, unknown>, 'surface', e.currentTarget.value)}><option value="">inherit</option>{each(SURFACES, (s) => (<><option value={s}>{s}</option></>))}</select></div></div></div></>))}
 <form class="pm-cluster" data-nowrap onSubmit={(e) => { e.preventDefault(); addTheme(); }}><input class="pm-input" data-size="sm" placeholder="e.g. midnight" aria-label="New theme name" value={newTheme.value} onInput={(e) => (newTheme.value = e.currentTarget.value)} />{' '}
 <button class="pm-button" data-size="sm" disabled={!newThemeValid.value}>Add</button></form></div></details>
 <details class="pm-accordion-item"><summary>Pinned steps{' '}<span class="pm-badge" data-size="md" data-tone="neutral">{Object.keys(config.value.pins ?? {}).length}</span></summary>
 <div class="sec"><p class="pm-text-xs pm-muted">Force an exact colour for one scale step (Alt-click a swatch in the palette to pin it). The contrast report checks pins.</p>
 {each(Object.entries(config.value.pins ?? {}), ([key, c]) => (<><div class="pm-cluster" data-nowrap><span class="pm-color-swatch dot" style={{ "--_c": toHexSafe(c) }}></span><span class="pm-text-sm"><code>{key}</code></span><span class="pm-text-xs pm-muted">{toHexSafe(c)}</span>{' '}
 <span class="pm-spacer"></span>{' '}
-<button class="pm-button" type="button" data-size="xs" data-variant="ghost" data-tone="danger" onClick={() => config.value.pins && delete config.value.pins[key]}>Remove</button></div></>))}
+<button class="pm-button" type="button" data-size="xs" data-variant="ghost" data-tone="danger" onClick={() => removePin(key)}>Remove</button></div></>))}
 <div class="two"><div class="pm-field"><label for="pin-role">Role</label><select class="pm-select" id="pin-role" data-size="sm" value={pinRole.value} onChange={(e) => (pinRole.value = e.currentTarget.value as typeof pinRole.value)}>{each(PIN_ROLES, (r) => (<><option value={r}>{r}</option></>))}</select></div>
 <div class="pm-field"><label for="pin-step">Step</label><select class="pm-select" id="pin-step" data-size="sm" value={pinStep.value} onChange={(e) => (pinStep.value = Number(e.currentTarget.value))}>{each(Array.from({ length: 12 }, (_, i) => i + 1), (n) => (<><option value={n}>{n}</option></>))}</select></div></div>
 <ColorField label="Colour" value={pinColor.value} onchange={(v) => v && (pinColor.value = v)} />
 <button class="pm-button" type="button" data-size="sm" data-variant="soft" onClick={() => addPin()}>Pin{' '}{pinRole.value}-{pinStep.value}</button></div></details>
 <details class="pm-accordion-item" open><summary>Style</summary>
 <div class="sec"><div class="pm-field"><span class="pm-label" aria-hidden="true">Surface</span>
-<Segmented value={config.value.surface ?? ''} onchange={(v: string) => (config.value.surface = v as typeof config.value.surface)} options={SURFACES.map((v) => ({ value: v, label: v[0]!.toUpperCase() + v.slice(1) }))} name="g-surface" label="Surface" /></div>
+<Segmented value={config.value.surface ?? DEFAULT_THEME.surface ?? ''} onchange={(v: string) => (config.value.surface = v as typeof config.value.surface)} options={SURFACES.map((v) => ({ value: v, label: v[0]!.toUpperCase() + v.slice(1) }))} name="g-surface" label="Surface" /></div>
 <StyleControls id="g" surface={config.value.surface ?? 'flat'} groups={['radius', 'space', 'icon', 'motion', 'shadow', 'border', 'glass', 'gradient', 'neumorphic']} get={styleGet} set={styleSet} getColor={styleColor} setColor={styleSet} /></div></details>
 <details class="pm-accordion-item"><summary>Typography</summary>
 <div class="sec"><div class="pm-field"><label for="g-font">Font pairing</label>
-<select class="pm-select" id="g-font" data-size="sm" value={config.value.typography?.font ?? ''} onChange={(e) => { const v = e.currentTarget.value; const t = { ...config.value.typography }; if (v) { t.font = v; delete t.sans; delete t.display; } else delete t.font; config.value.typography = t; }}><option value="">Custom (system fonts below)</option>
+<select class="pm-select" id="g-font" data-size="sm" value={config.value.typography?.font ?? ''} onChange={(e) => { const v = e.currentTarget.value; const t = { ...config.value.typography }; if (isKey(FONT_PAIRINGS, v)) { t.font = v; delete t.sans; delete t.display; } else delete t.font; config.value.typography = t; }}><option value="">Custom (system fonts below)</option>
 {each(Object.entries(FONT_PAIRINGS), ([id, p]) => (<><option value={id}>{p.label}{' '}—{' '}{p.description}</option></>))}</select>
 {(config.value.typography?.font && config.value.typography.font !== 'system') ? (<><span class="pm-hint">Load it in your app:{' '}<code>import '@prismora/fonts/pairing-{config.value.typography.font}'</code></span></>) : null}</div>
 {(!config.value.typography?.font) ? (<><div class="pm-field"><label for="g-sans">Body font</label>
@@ -508,27 +590,30 @@ Apply to{' '}
 {each(props.data.defaults, (d) => (<><div class="pm-field"><label for={`cd-${d.component}-${d.prop}`}>{d.component}{' '}·{' '}{d.prop}</label>
 <select class="pm-select" id={`cd-${d.component}-${d.prop}`} data-size="sm" value={defaultValue(d.component, d.prop)} onChange={(e) => setDefault(d.component, d.prop, e.currentTarget.value)}><option value="">default</option>{each(d.values, (v) => (<><option value={v}>{v}</option></>))}</select></div></>))}</div></details>
 <details class="pm-accordion-item"><summary>Presets</summary>
-<div class="sec"><div class="presets">{each(PRESETS, (p) => (<><button class="pm-card preset" type="button" data-size="sm" data-interactive onClick={() => loadPreset(p.config)}><span class="dots"><i style={`background: ${toHexSafe(p.config.seed)}`}></i><i style={`background: ${toHexSafe(p.config.secondary as string | undefined, toHexSafe(p.config.seed))}`}></i></span>{' '}
+<div class="sec"><div class="presets">{each(PRESETS, (p) => (<><button class="pm-card preset" type="button" data-size="sm" data-interactive onClick={() => loadPreset(p.config)}><span class="dots" aria-hidden="true"><span class="pm-color-swatch dot" style={{ "--_c": toHexSafe(p.config.seed) }}></span><span class="pm-color-swatch dot" style={{ "--_c": toHexSafe(p.config.secondary, toHexSafe(p.config.seed)) }}></span></span>{' '}
 {p.name}<span class="pm-text-xs pm-muted">{p.config.surface}</span></button></>))}</div>
 <div class="pm-cluster"><b class="pm-text-sm">Saved in this browser</b><span class="pm-spacer"></span><button class="pm-button" type="button" data-size="xs" data-variant="soft" onClick={savePreset}>Save current</button></div>
 {each(saved.value, (x) => x).length ? each(saved.value, (s) => (<><div class="pm-cluster" data-nowrap><button class="pm-button" type="button" data-size="xs" data-variant="ghost" data-tone="neutral" onClick={() => loadPreset(s.config)}><span class="pm-color-swatch dot" style={{ "--_c": toHexSafe(s.config.seed) }}></span>{s.name}</button>{' '}
 <span class="pm-spacer"></span>{' '}
-<button class="pm-button" type="button" data-size="xs" data-variant="ghost" data-tone="danger" data-icon aria-label={`Delete ${s.name}`} onClick={() => deletePreset(s.name)} innerHTML={icon(x)} /></div></>)) : (<><p class="pm-text-xs pm-muted">Nothing saved yet.</p></>)}
+<button class="pm-button" type="button" data-size="xs" data-variant="ghost" data-tone="danger" data-icon aria-label={`Delete ${s.name}`} onClick={(e) => deletePreset(s, e.currentTarget)} innerHTML={icon(x)} /></div></>)) : unreadSaved.value.length ? null : (<><p class="pm-text-xs pm-muted">Nothing saved yet.</p></>)}
+{each(unreadSaved.value, (u) => (<><div class="pm-cluster unread" data-nowrap><p class="pm-text-xs"><b>{u.name}</b>{' '}cannot be read by this version. It is kept.{' '}<span class="pm-muted">{u.reason}</span></p>
+<span class="pm-spacer"></span>{' '}
+<button class="pm-button" type="button" data-size="xs" data-variant="ghost" data-tone="danger" data-icon aria-label={`Delete ${u.name}`} onClick={(e) => deletePreset(u, e.currentTarget)} innerHTML={icon(x)} /></div></>))}
 <button class="pm-button" type="button" data-size="xs" data-variant="ghost" data-tone="neutral" onClick={() => loadPreset(DEFAULT_CONFIG)}>Reset to default</button></div></details></>) : null}</aside>
 </PanelSheet>
 {/* ======================= PREVIEW ======================= */}
 <section class="main" aria-label="Preview"><div class="pm-toolbar gen-toolbar" role="toolbar" aria-label="Preview"><div class="wide-only"><Segmented value={bindTo(view)} options={[{ value: 'split', label: 'Light + dark' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} name="g-view" label="Preview mode" /></div>
 <pm-select class="pick" label="Preview screen" hide-label size="sm" value={example.value} onPm-change={(e: CustomEvent<{ value: string }>) => (example.value = e.detail.value as typeof example.value)}>{each(EXAMPLES, (e) => (<><option value={e.id}>{e.label}</option></>))}</pm-select>
-{(themeNames.value.length > 1) ? (<><pm-select class="pick" label="Preview theme" hide-label size="sm" value={previewTheme.value} onPm-change={(e: CustomEvent<{ value: string }>) => (previewTheme.value = e.detail.value)}>{each(themeNames.value, (t) => (<><option value={t}>{t}</option></>))}</pm-select></>) : null}
+{(themeNames.value.length > 1) ? (<><pm-select class="pick" label="Preview theme" hide-label size="sm" value={shownTheme.value} onPm-change={(e: CustomEvent<{ value: string }>) => (previewTheme.value = e.detail.value)}>{each(themeNames.value, (t) => (<><option value={t}>{t}</option></>))}</pm-select></>) : null}
 <span class="pm-spacer"></span>{' '}
 <pm-select class="pick" label="Vision" hide-label size="sm" title="Vision" value={vision.value} onPm-change={(e: CustomEvent<{ value: string }>) => (vision.value = e.detail.value as typeof vision.value)}><option value="none">Typical vision</option><option value="protanopia">Protanopia</option><option value="deuteranopia">Deuteranopia</option>
 <option value="tritanopia">Tritanopia</option><option value="achromatopsia">Achromatopsia</option></pm-select></div>
 <div class={`gen-scope panes${pristine.value ? ' gen-default' : ''}${view.value === 'split' ? ' split' : ''}`.trim()} style={vision.value === 'none' ? '' : `filter: url(#cvd-${vision.value})`}>
-<For each={view.value === 'split' ? (split.value ? ['light', 'dark'] : ['light']) : [view.value]}>{(mode) => (<div class="pane" data-mode={mode} data-theme={previewTheme.value === 'default' ? undefined : previewTheme.value}><span class="pm-eyebrow pane-label">{mode}{previewTheme.value !== 'default' ? ` · ${previewTheme.value}` : ''}</span>{' '}
+<For each={view.value === 'split' ? (split.value ? ['light', 'dark'] : ['light']) : [view.value]}>{(mode) => (<div class="pane" data-mode={mode} data-theme={shownTheme.value === 'default' ? undefined : previewName(shownTheme.value)}><span class="pm-eyebrow pane-label">{mode}{shownTheme.value !== 'default' ? ` · ${shownTheme.value}` : ''}</span>{' '}
 {() => { const Screen = current.value.component; return <div ref={attach(prepareDemos)}><Screen uid={`g${mode}`} /></div> }}</div>)}</For></div>
 <div class="below" ref={attach(observeAnalysis)}>{analysis.value ? (<><section class="pm-stack pm-gap-3"><h2 class="pm-section-title">Palette</h2>
-<div class="pals"><PaletteView palettes={palettes.value} mode="light" theme={previewTheme.value} onpin={(k, hex) => addPin(k, hex)} />
-<PaletteView palettes={palettes.value} mode="dark" theme={previewTheme.value} onpin={(k, hex) => addPin(k, hex)} /></div></section>
+<div class="pals"><PaletteView palettes={palettes.value} mode="light" theme={shownTheme.value} onpin={(k, hex) => addPin(k, hex)} />
+<PaletteView palettes={palettes.value} mode="dark" theme={shownTheme.value} onpin={(k, hex) => addPin(k, hex)} /></div></section>
 <section class="pm-stack pm-gap-3"><h2 class="pm-section-title">Contrast report</h2>
 <ContrastReport report={report.value} palettes={palettes.value} onfix={doFix} /></section></>) : null}</div></section></div></div>
 <pm-dialog class="s-generator-page" id="export-dlg" heading="Export theme" description="Every format is generated from the same config." size="lg" onPm-open={openExport} onPm-close={() => (exportOpen.value = false)}>{exportOpen.value ? exportContent() : null}</pm-dialog>

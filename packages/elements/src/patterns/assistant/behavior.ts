@@ -14,9 +14,9 @@ import type { PmChat, PmChatMessage, PmComposer } from '../../components/chat';
 import { toast } from '../../toast';
 import { type AssistantData, ask } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
-import { closestTarget, refs } from '../../utils/dom';
+import { closestTarget, keepFocus, refs } from '../../utils/dom';
+import { request } from '../../utils/request';
 import { isRecord } from '../../utils/validate';
-
 
 export function setup(root: HTMLElement, data: AssistantData): () => void {
   // The shell around the page: workspace switcher and command palette.
@@ -27,8 +27,10 @@ export function setup(root: HTMLElement, data: AssistantData): () => void {
   const region = ref('region');
   const thread = ref<PmChat>('thread');
   const composer = ref<PmComposer>('composer');
-  /** Stops the answer that is streaming, if one is. */
-  let stop: (() => void) | undefined;
+  /** The answer that is streaming, if one is: aborting it stops the words. */
+  let answering: AbortController | undefined;
+  /** The question that got no answer, for "Try again". */
+  let unanswered = '';
 
   const make = (tag: string, props: Record<string, unknown>, attrs: Record<string, string> = {}) => {
     const el = Object.assign(document.createElement(tag), props);
@@ -50,33 +52,39 @@ export function setup(root: HTMLElement, data: AssistantData): () => void {
     );
   };
 
-  const say = (prompt: string, again = false) => {
+  const say = async (prompt: string, again = false) => {
     const question = prompt.trim();
-    if (!question || stop) return;
-    region.dataset['state'] = 'ready';
+    if (!question || answering) return;
+    keepFocus(() => { region.dataset['state'] = 'ready'; ref('failed').hidden = true; }, () => thread);
     if (!again) thread.append(make('pm-chat-message', { from: 'me', name: 'You', textContent: question }));
     const bubble: PmChatMessage = Object.assign(document.createElement('pm-chat-message'), { from: 'them', name: 'Assistant', variant: 'plain', streaming: true });
     const body: PmAiResponse = Object.assign(document.createElement('pm-ai-response'), { streaming: true });
     bubble.append(body);
     thread.append(bubble);
     composer.busy = true;
-    stop = ask(question, (text) => { body.value = text; }, (text) => {
-      stop = undefined;
-      if (off.signal.aborted) return;
-      bubble.streaming = false;
-      body.streaming = false;
-      composer.busy = false;
-      if (!text) body.value = 'Stopped.';
-      addActions(bubble, question, text);
-    }, again);
+    const stop = new AbortController();
+    answering = stop;
+    const answer = await request(() => ask(question, (text) => { body.value = text; }, stop.signal, again), { signal: off.signal });
+    if (off.signal.aborted) return;
+    answering = undefined;
+    bubble.streaming = false;
+    body.streaming = false;
+    // "Stop" gives way to "Send", which waits for a text: the focus goes on to the field.
+    keepFocus(() => { composer.busy = false; });
+    const failed = !answer.ok && !stop.signal.aborted;
+    ref('failed').hidden = !failed;
+    if (failed) unanswered = question;
+    if (failed && !body.value) { bubble.remove(); return; }
+    if (!body.value) body.value = 'Stopped.';
+    addActions(bubble, question, body.value);
   };
 
-  composer.addEventListener('pm-send', (e) => say(e.detail.value), on);
-  composer.addEventListener('pm-stop', () => stop?.(), on);
+  composer.addEventListener('pm-send', (e) => void say(e.detail.value), on);
+  composer.addEventListener('pm-stop', () => answering?.abort(), on);
   // Rows and answers fire these, and they bubble through the list and the thread, which declare no events of their own.
-  ref<PmList>('ideas').addEventListener('pm-select', (e) => { const value = e instanceof CustomEvent && isRecord(e.detail) && typeof e.detail['value'] === 'string' ? e.detail['value'] : undefined; if (value) say(value); }, on);
+  ref<PmList>('ideas').addEventListener('pm-select', (e) => { const value = e instanceof CustomEvent && isRecord(e.detail) && typeof e.detail['value'] === 'string' ? e.detail['value'] : undefined; if (value) void say(value); }, on);
   // A follow-up question of an answer (or any other action in it) is the next message.
-  thread.addEventListener('pm-action', (e) => { const text = e instanceof CustomEvent && isRecord(e.detail) && typeof e.detail['text'] === 'string' ? e.detail['text'] : undefined; if (text) say(text); }, on);
+  thread.addEventListener('pm-action', (e) => { const text = e instanceof CustomEvent && isRecord(e.detail) && typeof e.detail['text'] === 'string' ? e.detail['text'] : undefined; if (text) void say(text); }, on);
 
   /* ---- Feedback: one of the two, or none ---- */
   thread.addEventListener('pm-change', (e) => {
@@ -90,24 +98,24 @@ export function setup(root: HTMLElement, data: AssistantData): () => void {
   root.addEventListener('click', (e) => {
     const button = closestTarget<HTMLElement>(e, '[data-action]');
     const action = button?.dataset['action'];
-    if (action === 'suggest') say(button?.dataset['prompt'] ?? '');
-    const bubble = button?.closest('pm-chat-message');
-    if (action === 'retry' && !stop && bubble) {
-      const prompt = bubble.dataset['prompt'] ?? '';
-      bubble.remove();
-      say(prompt, true);
+    if (action === 'suggest') void say(button?.dataset['prompt'] ?? '');
+    if (action === 'retry' && !answering) {
+      const bubble = button?.closest('pm-chat-message');
+      keepFocus(() => bubble?.remove(), () => thread);
+      void say(bubble?.dataset['prompt'] ?? unanswered, true);
     }
     if (action === 'new') {
-      stop?.();
+      answering?.abort();
+      ref('failed').hidden = true;
       thread.replaceChildren();
       region.dataset['state'] = 'empty';
       composer.focus();
     }
   }, on);
 
-  // The answer that is on the page at the start gets its actions too.
-  const first = thread.querySelector<HTMLElement>('pm-chat-message[variant="plain"]');
+  // The answer that is on the page at the start gets its actions too, once: a page can be started again.
+  const first = thread.querySelector<HTMLElement>('[data-ref="first"]:not([data-prompt])');
   if (first) addActions(first, data.first.question, data.first.answer);
 
-  return () => { off.abort(); stop?.(); stopShell(); };
+  return () => { off.abort(); answering?.abort(); stopShell(); };
 }

@@ -10,7 +10,7 @@ import { createComponent } from '../create-component';
 export interface CascaderProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** How its popup opens and closes: the `transition` attribute. */
   transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
-  /** Nested options: `{ value, label, children? }`. Values must be unique across all levels. */
+  /** Nested options: `{ value, label, children? }`. Values must be unique across all levels, and are compared as text: `1` is the same as `"1"`. */
   options?: NonNullable<PmCascader['options']>;
   /** Value of the chosen option. */
   value?: string;
@@ -22,7 +22,7 @@ export interface CascaderProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   placeholder?: string;
   /** Help text under the field. */
   hint?: string;
-  /** Custom error message. Setting it marks the field invalid. */
+  /** Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back. */
   error?: string;
   /** Field size. */
   size?: 'sm' | 'md' | 'lg';

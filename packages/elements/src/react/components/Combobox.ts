@@ -22,7 +22,7 @@ export interface ComboboxProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   filter?: 'contains' | 'starts-with' | 'none';
   /** Show a loading row (async search). */
   loading?: boolean;
-  /** Text shown when there is nothing to list. */
+  /** Shown instead of "No results" (after typing) and "Nothing here" (a list without options). */
   emptyText?: string;
   /** Search URL; `{query}` is replaced with the URL-encoded text (e.g. `/api/users?q={query}`). Response: JSON. */
   src?: string;
@@ -48,7 +48,7 @@ export interface ComboboxProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   label?: string;
   /** Help text under the field, linked to it for screen readers. */
   hint?: string;
-  /** Custom error message. Setting it marks the control invalid. */
+  /** Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back. */
   error?: string;
   /** Control size. */
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
@@ -72,10 +72,11 @@ export interface ComboboxProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  /** Options (alternative to child `<option>` elements). */
+  /** Options (alternative to child `<option>` elements). Values are compared as text: `1` is the same as `"1"`. */
   options?: PmCombobox['options'];
   /** The selected values as a list: the tags with `multiple`, otherwise the one choice (or none). Setting it sets
-`value` (joined with commas); read `values` when an option's value can hold a comma. */
+`value` (joined with commas); read `values` when an option's value can hold a comma. The list also holds a
+value that no option has now. */
   values?: PmCombobox['values'];
   /** Your own search function (takes precedence over `src`): `async (query, { signal }) => items`. */
   loader?: PmCombobox['loader'];

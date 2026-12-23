@@ -23,10 +23,11 @@ const page = `<div class="pm-pane" data-width="prose" data-state="ready" data-re
   </div>
   <pm-chat class="pm-pane-body" data-show="ready" label="Conversation with the assistant" data-ref="thread">
     <pm-chat-message from="me" name="You">{{first.question}}</pm-chat-message>
-    <pm-chat-message from="them" name="Assistant" variant="plain"><pm-ai-response value="{{first.answer}}"></pm-ai-response></pm-chat-message>
+    <pm-chat-message from="them" name="Assistant" variant="plain" data-ref="first"><pm-ai-response value="{{first.answer}}"></pm-ai-response></pm-chat-message>
   </pm-chat>
+  <pm-alert live tone="danger" heading="No answer came" data-ref="failed" hidden>Check your connection and try again.<pm-button slot="actions" size="sm" variant="outline" tone="neutral" data-action="retry">Try again</pm-button></pm-alert>
   <pm-composer label="Ask the assistant" placeholder="Ask about your data" maxlength="2000" data-ref="composer">
-    <div slot="top" class="pm-cluster pm-gap-2" data-ref="chips">
+    <div slot="top" class="pm-cluster pm-gap-2" data-show="ready" data-ref="chips">
       <template each="suggestions" as="s">
         <pm-button size="xs" variant="soft" tone="neutral" data-action="suggest" data-prompt="{{s.prompt}}">{{s.label}}</pm-button>
       </template>

@@ -35,6 +35,12 @@ describe('element documentation', () => {
   }
 });
 
+test('the manifest has the whole text of every element', () => {
+  const analyzed = JSON.parse(readFileSync(join(import.meta.dir, '../custom-elements.json'), 'utf8')) as { modules: { declarations?: { tagName?: string; description?: string }[] }[] };
+  const texts = new Map(analyzed.modules.flatMap((m) => m.declarations ?? []).map((d) => [d.tagName, d.description?.trim()]));
+  expect(components.filter((c) => c.description !== texts.get(c.tag)).map((c) => c.tag)).toEqual([]);
+});
+
 // `document.querySelector('pm-button')` and `createElement('pm-toast')` are typed because each module says which
 // class its tag is. A new element without the declaration gives `Element` back, which nobody notices.
 test('every element declares the type of its tag (HTMLElementTagNameMap)', () => {
@@ -77,7 +83,6 @@ const SLOTS_NOT_SHOWN: Record<string, string> = {
 
 /** Named slots in an element's template that are its own business: filled by the element, never by the page. */
 const SLOTS_INTERNAL: Record<string, string> = {
-  'marquee.copy': 'the second copy of the items, cloned by the element for the loop',
   'tabs.tab': 'the tab strip: the element moves each <pm-tab> there itself',
 };
 

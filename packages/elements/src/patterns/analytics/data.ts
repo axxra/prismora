@@ -1,11 +1,12 @@
 /**
- * Sample data for the Traffic page. Replace `periods` with numbers from your analytics API: one entry per choice of
- * the period switch. The page and `behavior.ts` read nothing else.
+ * Sample data for the Traffic page. Replace `loadPeriod` with a request to your analytics API, and `start` with the
+ * period the page opens on. The page and `behavior.ts` read nothing else.
  */
 import type { DataTableColumn } from '../../data-table/types';
 import { formatNumber } from '../../utils/format';
 
-export type PeriodId = '24h' | '7d' | '30d';
+export const PERIODS = ['24h', '7d', '30d'] as const;
+export type PeriodId = (typeof PERIODS)[number];
 export type Source = 'Search' | 'Direct' | 'Social' | 'Referral';
 export const SOURCES: Source[] = ['Search', 'Direct', 'Social', 'Referral'];
 
@@ -23,6 +24,7 @@ export interface Kpi {
 }
 /** A type alias, not an interface: table rows must be assignable to a plain record. */
 export type PageRow = { page: string; title: string; source: Source; views: number; visitors: number; time: string; bounce: number };
+/** `share`: percent of the step before, which is what the note says. */
 export interface FunnelStep { label: string; value: string; share: number; note: string }
 export interface Country { name: string; code: string; visitors: string; share: number }
 export interface Period {
@@ -80,7 +82,10 @@ function period(o: {
   });
   const trials = Math.round(o.signups * 0.46);
   const paid = Math.round(o.signups * 0.11);
-  const pct = (a: number, b: number) => `${((a / b) * 100).toFixed(1)}%`;
+  const step = (label: string, count: number, before: number, name: string): FunnelStep => {
+    const share = Math.round((count / before) * 1000) / 10;
+    return { label, value: number(count), share, note: `${share.toFixed(1)}% of ${name}` };
+  };
   return {
     label: o.label, summary: o.summary, labels: o.labels, fresh, returning,
     previous: series(n, per * 0.8, per * 1.0, per * 0.2, o.seed + 2.7),
@@ -94,9 +99,9 @@ function period(o: {
     pages: PAGES.map(([page, title, source, weight, time, bounce]) => ({ page, title, source, views: Math.round((o.visitors * weight) / 290), visitors: Math.round((o.visitors * weight) / 410), time, bounce })),
     funnel: [
       { label: 'Visited the site', value: number(o.visitors), share: 100, note: 'All visitors' },
-      { label: 'Signed up', value: number(o.signups), share: Math.max(4, Math.round((o.signups / o.visitors) * 100 * 6)), note: `${pct(o.signups, o.visitors)} of visitors` },
-      { label: 'Started a trial', value: number(trials), share: Math.max(3, Math.round((trials / o.visitors) * 100 * 6)), note: `${pct(trials, o.signups)} of sign-ups` },
-      { label: 'Became a customer', value: number(paid), share: Math.max(2, Math.round((paid / o.visitors) * 100 * 6)), note: `${pct(paid, trials)} of trials` },
+      step('Signed up', o.signups, o.visitors, 'visitors'),
+      step('Started a trial', trials, o.signups, 'sign-ups'),
+      step('Became a customer', paid, trials, 'trials'),
     ],
     countries: COUNTRIES.map(([name, code, share]) => ({ name, code, share, visitors: number((o.visitors * share) / 100) })),
   };
@@ -120,6 +125,11 @@ export const periods: Record<PeriodId, Period> = {
   }),
 };
 
+/** The numbers of one choice of the period switch, after a moment. In your app ask your API, and throw when no answer comes: the page says so and offers another try. */
+export function loadPeriod(id: PeriodId): Promise<Period> {
+  return new Promise((resolve) => setTimeout(() => resolve(periods[id]), 500));
+}
+
 export const pageColumns: DataTableColumn<PageRow>[] = [
   { key: 'title', label: 'Page', sortable: true, stack: 'title' },
   { key: 'page', label: 'Address' },
@@ -133,8 +143,8 @@ const start = periods['7d'];
 
 /** What the page renders first: the last 7 days. */
 export const data = {
-  periods,
   period: '7d' as PeriodId,
+  start,
   periodOptions: [{ value: '24h', label: '24 hours' }, { value: '7d', label: '7 days' }, { value: '30d', label: '30 days' }],
   summary: start.summary,
   kpis: start.kpis,
@@ -146,6 +156,8 @@ export const data = {
   deviceLabels: ['Phone', 'Desktop', 'Tablet'],
   devices: start.devices,
   pages: start.pages,
+  /** Line above the pages; the page updates it as filters change. */
+  pageCount: `${start.pages.length} pages`,
   pageColumns,
   funnel: start.funnel,
   countries: start.countries,

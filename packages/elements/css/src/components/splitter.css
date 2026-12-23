@@ -27,17 +27,19 @@
     place-items: center;
     touch-action: none;
     &::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 50%; inline-size: 1px; background: var(--pm-color-border); }
-    &::after { content: ""; position: relative; inline-size: var(--pm-space-1); block-size: var(--pm-space-8); border-radius: calc(var(--pm-space-1) / 2); background: var(--pm-color-border-strong); }
-    &:hover::before, &:focus-visible::before { inline-size: 2px; translate: -0.5px; background: var(--pm-color-accent-solid); }
-    &[aria-disabled="true"] { cursor: default; }
+    &::after { content: ""; position: relative; inline-size: var(--pm-space-1); block-size: var(--pm-space-8); border-radius: calc(var(--pm-space-1) / 2); background: var(--pm-sf-control-border); }
+    &:where(:not([aria-disabled="true"])):is(:hover, :focus-visible)::before { inline-size: 2px; translate: -0.5px; background: var(--pm-color-accent-solid); }
   }
   :where(.pm-splitter[data-orientation="vertical"] > .pm-splitter-bar) {
     margin-inline: 0;
     margin-block: calc((var(--_bar) - var(--_hit)) / 2);
     &::before { inset-inline: 0; inset-block-start: 50%; inset-block-end: auto; inline-size: auto; block-size: 1px; }
     &::after { inline-size: 2rem; block-size: 4px; }
-    &:hover::before, &:focus-visible::before { inline-size: auto; block-size: 2px; translate: 0 -0.5px; }
+    &:where(:not([aria-disabled="true"])):is(:hover, :focus-visible)::before { inline-size: auto; block-size: 2px; translate: 0 -0.5px; }
   }
   :where(.pm-splitter[data-dragging]) { user-select: none; }
-  @media (forced-colors: active) { :where(.pm-splitter-bar)::after { background: ButtonText; } }
+  @media (forced-colors: active) {
+    :where(.pm-splitter-bar)::after { background: ButtonText; }
+    :where(.pm-splitter-bar:not([aria-disabled="true"])):is(:hover, :focus-visible)::before { background: Highlight; }
+  }
 }

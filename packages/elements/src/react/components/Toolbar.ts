@@ -28,4 +28,4 @@ export interface ToolbarProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
 
   children?: React.ReactNode;
 }
-export const Toolbar = /* @__PURE__ */ createComponent<PmToolbar, ToolbarProps>('pm-toolbar', { }, () => import('@prismora/elements/toolbar'));
+export const Toolbar = /* @__PURE__ */ createComponent<PmToolbar, ToolbarProps>('pm-toolbar', { }, () => import('@prismora/elements/toolbar'), '', '', '', false, 'pm-toolbar');

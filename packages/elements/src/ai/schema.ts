@@ -41,11 +41,13 @@ function kindSchema(kind: UiKind, about?: string): Json {
     if (kind === 'number' || kind === 'boolean') return { type: kind, ...note };
     if (kind === 'params') return { type: 'object', ...note };
     if (kind === 'icon') return { type: 'string', pattern: '^[a-z0-9-]{1,40}$', ...note };
+    if (kind === 'currency') return { type: 'string', pattern: '^[A-Za-z]{3}$', ...note };
+    if (kind === 'ratio') return { type: 'string', pattern: '^[0-9.]+([/:][0-9.]+)?$', ...note };
     return { type: 'string', ...note };
   }
   if (!('list' in kind)) return { type: 'string', enum: [...kind], ...note };
   const of = kind.list;
-  return { type: 'array', items: isFields(of) ? fieldsSchema(of) : kindSchema(of), ...note };
+  return { type: 'array', items: isFields(of) ? fieldsSchema(of) : of === 'number' ? { type: ['number', 'null'] } : kindSchema(of), ...note };
 }
 function fieldsSchema(fields: UiFields, extra: Json = {}, required: string[] = []): Json {
   const properties: Json = { ...extra };
@@ -99,7 +101,7 @@ function kindText(kind: UiKind): string {
   if (typeof kind === 'string') return kind === 'number' || kind === 'boolean' ? kind : kind === 'params' ? 'object' : 'string';
   if (!('list' in kind)) return kind.map((v) => JSON.stringify(v)).join(' | ');
   const of = kind.list;
-  return `${isFields(of) ? `{ ${fieldsText(of).join('; ')} }` : kindText(of)}[]`;
+  return `${isFields(of) ? `{ ${fieldsText(of).join('; ')} }` : of === 'number' ? '(number | null)' : kindText(of)}[]`;
 }
 const fieldsText = (fields: UiFields) => Object.entries(fields).map(([name, field]) => `${name}${field.required ? '' : '?'}: ${kindText(field.kind)}`);
 

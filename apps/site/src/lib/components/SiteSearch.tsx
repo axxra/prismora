@@ -10,24 +10,33 @@ import { Raw } from '#lib/components/Raw.tsx'
 
 type Palette = HTMLElement & { items?: unknown[]; show(): void; hide(): void };
 
+/** What an empty list says: it may be on its way, or not have come. */
+const EMPTY = {
+  loading: 'Loading…',
+  failed: "The search didn't load. Check your connection and type again.",
+  ready: 'Nothing found. Try a component or topic name.',
+};
+
 export function SiteSearch() {
   'use island';
   /**
      * Site search: the header button and ⌘K / Ctrl+K open Prismora's own command palette over a prerendered index
-     * (components, templates, docs pages and sections, icons), fetched the first time it is needed.
+     * (components, templates, docs pages and sections, icons), fetched the first time it is needed and again after a
+     * failure, when the palette is opened or typed in.
      */
-    
-    
-    
-    
-
-    
     const palette = state<Palette | undefined>();
-    let loading: Promise<void> | undefined;
+    const index = state<keyof typeof EMPTY>();
 
-    function load() {
-      loading ??= fetch('/search.json').then((r) => r.json()).then((items) => { if (palette.value) palette.value.items = items; }).catch(() => { loading = undefined; });
-      return loading;
+    async function load() {
+      if (index.value === 'loading' || index.value === 'ready') return;
+      index.value = 'loading';
+      try {
+        const answer = await fetch('/search.json');
+        if (!answer.ok) throw new Error(answer.statusText);
+        const items: unknown[] = await answer.json();
+        if (palette.value) palette.value.items = items;
+        index.value = 'ready';
+      } catch { index.value = 'failed'; }
     }
     function open() {
       void load();
@@ -58,6 +67,6 @@ export function SiteSearch() {
     }
   return (
     <><button class="pm-button search-btn s-site-search" type="button" data-variant="soft" data-tone="neutral" onClick={open} aria-keyshortcuts={shortcut.value ? mac.value ? 'Meta+K' : 'Control+K' : undefined}><Raw html={icon(search)} /><span class="pm-visually-hidden">Search</span><span class="search-text" aria-hidden="true">Search</span>{/* Both keys are in the page and SiteSearch.css shows one, from `data-apple` on <html> (written before the first paint): the server does not know the keyboard. */}<kbd class="pm-kbd" data-size="sm" aria-hidden="true"><span class="pm-key-apple">⌘</span><span class="pm-key-other">Ctrl</span>{' '}K</kbd></button>{' '}
-<pm-command data-defer-elements class="s-site-search" id="site-search" group-display="inline" label="Search Prismora" placeholder="Search components, templates, docs, icons…" empty-text="Nothing found. Try a component or topic name." shortcut="" onPm-select={onSelect} ref={refTo(palette)}></pm-command></>
+<pm-command data-defer-elements class="s-site-search" id="site-search" group-display="inline" label="Search Prismora" placeholder="Search components, templates, docs, icons…" empty-text={EMPTY[index.value ?? 'loading']} shortcut="" onInput={load} onPm-select={onSelect} ref={refTo(palette)}></pm-command></>
   )
 }

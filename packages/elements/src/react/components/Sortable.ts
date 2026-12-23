@@ -15,4 +15,4 @@ export interface SortableProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   onPmReorder?: (event: CustomEvent<EventDetail<PmSortable, 'pm-reorder'>>) => void;
   children?: React.ReactNode;
 }
-export const Sortable = /* @__PURE__ */ createComponent<PmSortable, SortableProps>('pm-sortable', { onPmReorder: 'pm-reorder' }, () => import('@prismora/elements/sortable'));
+export const Sortable = /* @__PURE__ */ createComponent<PmSortable, SortableProps>('pm-sortable', { onPmReorder: 'pm-reorder' }, () => import('@prismora/elements/sortable'), '', '', '', false, 'pm-sortable');

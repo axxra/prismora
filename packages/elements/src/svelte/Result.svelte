@@ -2,7 +2,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import '@prismora/elements/result';
-  import { split } from './props';
+  import { give, split } from './props';
 
   interface Props {
     status?: 'success' | 'error' | 'warning' | 'info';
@@ -27,11 +27,12 @@
   }
 
   let {  children, iconSlot, extra, ...rest }: Props = $props();
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { headingLevel: 'heading-level' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
 </script>
 
 <pm-result bind:this={element} {...out.attrs}

@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { html } from 'lit';
 import { launch, rendering } from '../serve';
 import { renderFragment } from './server.mts';
-import { catalogMarkup, verifyCatalog } from './catalog.mts';
+import { catalogMarkup, markupOf, verifyCatalog, verifyEarlyScript } from './catalog.mts';
+import { compareCatalog } from './compare.mts';
+import { verifyDays, verifyEarlyUse, verifyLateApp, verifyRedrawn, verifyReset } from './visitor.mts';
+import { view as visitorView } from './visitor-view.mts';
 import { staticPage } from './fyrqo.mts';
 
 const heading = 'Ready <now> & "available"';
@@ -23,8 +26,11 @@ assert.ok(!markup.includes('<script>'));
 assert.ok(!markup.includes(heading));
 
 const catalog = await catalogMarkup();
+const plain = await catalogMarkup(false);
+assert.ok(!plain.includes('shadowrootmode'));
+const visitor = await markupOf(visitorView());
 const result = await Bun.build({
-  entrypoints: ['client', 'catalog-client'].map((name) => `${import.meta.dir}/${name}.mts`), target: 'browser', minify: true,
+  entrypoints: ['client', 'catalog-client', 'early-client', 'visitor-client'].map((name) => `${import.meta.dir}/${name}.mts`), target: 'browser', minify: true,
   // This fixture and the checkout intentionally have separate installs. Hydration and
   // the elements need the same browser copy of lit-html, as in a deduplicated app.
   plugins: [{
@@ -39,19 +45,24 @@ const result = await Bun.build({
 });
 if (!result.success) throw new AggregateError(result.logs);
 const scripts = new Map(result.outputs.map((file) => [file.path.slice(file.path.lastIndexOf('/')), file]));
-assert.equal(scripts.size, 2);
+assert.equal(scripts.size, 4);
 const css = Bun.file(new URL(import.meta.resolve('@prismora/elements/css/foundation.css')));
 const client = scripts.get('/client.js');
 assert.ok(client);
 const home = await staticPage(markup, client, css);
 const documentFor = (content: string) => new Response(content, { headers: { 'content-type': 'text/html' } });
+const demos = (content: string, url: URL, script = '') => documentFor(`<!doctype html><html lang="${url.searchParams.get('lang') ?? 'en'}"><meta charset="utf-8"><link rel="stylesheet" href="/foundation.css"><main>${content}</main>${script}</html>`);
 const server = Bun.serve({
   hostname: '127.0.0.1', port: 0,
   fetch(request) {
-    const { pathname } = new URL(request.url);
+    const url = new URL(request.url);
+    const { pathname } = url;
     switch (pathname) {
       case '/': return documentFor(home);
-      case '/catalog': return documentFor(`<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/foundation.css"><main>${catalog}</main>`);
+      case '/catalog': return demos(catalog, url);
+      case '/plain': return demos(plain, url);
+      case '/early': return demos(`<script src="/early-client.js"></script>${catalog}`, url, '<script type="module" src="/catalog-client.js"></script>');
+      case '/visitor': return demos(visitor, url, '<script type="module" src="/visitor-client.js"></script>');
       case '/foundation.css': return new Response(css);
       default: return scripts.has(pathname) ? new Response(scripts.get(pathname)) : new Response(null, { status: 404 });
     }
@@ -140,7 +151,15 @@ try {
     assert.deepEqual(errors, []);
     console.log('Verified Fyrqo static HTML, delayed JavaScript, shadow node identity, layout, listeners and reactive updates.');
     await verifyCatalog(page);
+    await verifyEarlyScript(page);
     assert.deepEqual(errors, []);
+    const month = 35 * 24 * 60 * 60 * 1000;
+    await compareCatalog(browser, server.url.href, { lang: 'en' });
+    await compareCatalog(browser, server.url.href, { lang: 'en', alone: true });
+    await compareCatalog(browser, server.url.href, { lang: 'fr', timezoneId: 'Pacific/Kiritimati', now: new Date(Date.now() + month) });
+    console.log('Verified that every hydrated demo ends as the browser alone draws it, also in another language, time zone and month.');
+    for (const check of [verifyEarlyUse, verifyLateApp, verifyReset, verifyRedrawn, verifyDays]) await check(browser, server.url.href);
+    console.log('Verified that what a visitor did before the script stays, is sent with the form and is told once, and that a day is the day its label says.');
   } finally {
     release();
     await browser.close();

@@ -6,7 +6,7 @@
 export const data = {
   quote: {
     text: 'We replaced three tools, and the planning meeting got thirty minutes shorter.',
-    name: 'Grace Hopper',
+    name: 'Edith Clarke',
     role: 'VP Product, Northwind',
   },
   points: [
@@ -20,10 +20,12 @@ export const data = {
 export type SignInData = typeof data;
 
 /**
- * The demo's answer to a sign-in attempt, after a short wait. Any password of eight or more characters is accepted,
- * except the word "password". Your server decides this in a real app.
+ * The demo's answer to a sign-in attempt, after a short wait. It gets every field of the form. Any password of eight
+ * or more characters is accepted, except the word "password". Your server decides this in a real app; throw when it
+ * gives no answer, and the page says that it could not be reached.
  */
-export function check(email: string, password: string): Promise<{ ok: boolean; message?: string }> {
+export function check(attempt: FormData): Promise<{ ok: boolean; message?: string }> {
+  const [email, password] = [String(attempt.get('email')).trim(), String(attempt.get('password'))];
   return new Promise((resolve) => {
     setTimeout(() => {
       const ok = password.length >= 8 && password.toLowerCase() !== 'password';

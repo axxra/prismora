@@ -5,6 +5,7 @@
  */
 import type { InputEntry, InputSyntax } from './inputs';
 import type { ColorParam, Param, ParamUnit } from './params';
+import { tuneFromStyle } from '../tuned';
 
 /** A value worked out by the browser: another property, arithmetic, or the environment. */
 type Computed = `${'var' | 'calc' | 'min' | 'max' | 'clamp' | 'env' | 'attr'}(${string})`;
@@ -44,22 +45,30 @@ export type ValueOf<S extends InputSyntax> =
 type ParamValue<U extends ParamUnit> =
   U extends '' ? CssNumber : U extends 'deg' ? CssAngle : U extends '%' ? CssPercentage : CssLength;
 
-/** Every setting an app may write in a `style`, each with the kind of value it takes. */
+/** Every setting an app may write in a `style`, each with the kind of value it takes. One that is `undefined` is not set. */
 export type PmStyle =
-  & { [I in InputEntry as I['token']]?: ValueOf<I['syntax']> }
-  & { [P in Param as P['token']]?: ParamValue<P['unit']> }
-  & { [C in ColorParam as C['token']]?: CssColor };
+  & { [I in InputEntry as I['token']]?: ValueOf<I['syntax']> | undefined }
+  & { [P in Param as P['token']]?: ParamValue<P['unit']> | undefined }
+  & { [C in ColorParam as C['token']]?: CssColor | undefined };
 
 /**
  * The settings as a `style` attribute's text, in the order given: `--pm-dialog-width: 40rem; --pm-density: 0.9`.
  * A value that could end the declaration or the attribute (`;`, braces, angle brackets) is left out: a colour is any
  * string to the type system, and one may come from a visitor.
+ *
+ * With an `element` the settings are written on it (one that is `undefined` is taken off), and `data-tune` with
+ * them where a parameter is set, so that everything below follows it. In a template a section needs that attribute
+ * beside the text: `<section data-tune style={pmStyle({ '--pm-radius': '16px' })}>`. An element of Prismora sets it by itself.
  */
-export function pmStyle(values: PmStyle): string {
-  return Object.entries(values)
-    .filter((entry): entry is [string, string | number] => entry[1] !== undefined && !/[;{}<>]/.test(String(entry[1])))
-    .map(([token, value]) => `${token}: ${value}`)
-    .join('; ');
+export function pmStyle(values: PmStyle, element?: Element & ElementCSSInlineStyle): string {
+  const all = Object.entries(values);
+  const given = all.filter((entry): entry is [string, string | number] => entry[1] !== undefined && !/[;{}<>]/.test(String(entry[1])));
+  if (element) {
+    for (const [token] of all) element.style.removeProperty(token);
+    for (const [token, value] of given) element.style.setProperty(token, String(value));
+    tuneFromStyle(element);
+  }
+  return given.map(([token, value]) => `${token}: ${value}`).join('; ');
 }
 
 /** Values a browser can hold as a registered property's initial value: no unit that depends on the page (rem, em). */
@@ -72,12 +81,12 @@ const INDEPENDENT = /^(?:-?(?:\d+(?:\.\d+)?|\.\d+)(?:px|s|ms|deg|%)?|#[0-9a-f]{3
  * is left out when its default differs by context or depends on the page's font size.
  */
 export function typedProperties(
-  params: readonly { token: string; unit: ParamUnit; default: number; defaults?: unknown }[],
+  params: readonly { token: string; unit: ParamUnit; default: number; defaults?: unknown; byPlace?: true }[],
   inputs: readonly InputEntry[],
 ): string {
   const rule = (token: string, syntax: string, initial: string) => `@property ${token} { syntax: "${syntax}"; inherits: true; initial-value: ${initial}; }`;
   const fromParams = params
-    .filter((p) => !p.defaults && p.unit !== 'rem' && p.unit !== 'em')
+    .filter((p) => !p.defaults && !p.byPlace && p.unit !== 'rem' && p.unit !== 'em')
     .map((p) => rule(p.token, p.unit === '' ? '<number>' : p.unit === 'deg' ? '<angle>' : p.unit === '%' ? '<percentage>' : '<length>', `${p.default}${p.unit}`));
   const fromInputs = inputs
     // Not `<string>`: Bun's CSS parser rejects it in a registration yet, and an app's bundler must take the sheet.

@@ -10,8 +10,11 @@
 @layer pm.components {
   :where(pm-app, .pm-app) {
     --_side: var(--pm-app-side, 16rem);
+    /* A column at a side of the screen takes up the inset there (a phone held sideways); what stands beside it starts
+       at its usual space. Nothing is taken where there is no column (its width is 0). */
+    --_took-start: min(var(--pm-safe-x, 0px), 99 * var(--_side));
     display: grid;
-    grid-template-columns: var(--_side) minmax(0, 1fr) auto;
+    grid-template-columns: calc(var(--_side) + var(--_took-start)) minmax(0, 1fr) auto;
     min-block-size: 100dvh;
     color: var(--pm-color-fg);
     /* The shell paints the page; the sidebar and the bars are regions of the surface in use. */
@@ -19,6 +22,7 @@
     background-image: var(--pm-sf-page-image);
     background-attachment: fixed;
     &:where(:not(:has(> .pm-app-side))) { --_side: 0px; }
+    &:where([detail-open]:has(> .pm-app-detail):not([data-size="phone"], [data-size="tablet"]:not([data-native]))) { --_took-end: var(--pm-safe-x, 0px); }
   }
   :where(.pm-app-side) {
     grid-column: 1;
@@ -30,11 +34,11 @@
     flex-direction: column;
     gap: var(--pm-space-4);
     box-sizing: border-box;
-    inline-size: var(--_side);
+    inline-size: calc(var(--_side) + var(--_took-start));
     block-size: 100dvh;
     padding: var(--pm-space-4) var(--pm-space-3);
+    padding-inline-start: calc(var(--pm-space-3) + var(--_took-start));
     overflow-y: auto;
-    overscroll-behavior: contain;
     border-inline-end: var(--pm-border-width, 1px) solid var(--pm-sf-border);
     background: var(--pm-sf-image), var(--pm-app-side-bg, var(--pm-sf-region-bg));
     -webkit-backdrop-filter: var(--pm-sf-region-backdrop);
@@ -72,14 +76,19 @@
     inline-size: 100%;
     &::part(base) { inline-size: 100%; justify-content: flex-start; color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-regular, 400); }
   }
+  /* A phone or a tablet has no keyboard to press it on. */
+  @media (hover: none) and (pointer: coarse) { :where(.pm-app-search) > :where(pm-kbd, .pm-kbd) { display: none; } }
   :where(.pm-app-search-text) { flex: 1 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; }
   :where(.pm-app-main) { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; min-inline-size: 0; }
   /* The bar, the sidebar and the detail pane are all raised: the bar's shadow stops at its sides, where it meets
      them, so they join cleanly instead of shading each other (the bar is above, and covers their shadows under it).
-     Below, it still falls on the page. */
-  :where(.pm-app-main) > :where(pm-app-bar, .pm-app-bar) { clip-path: inset(0 0 -100vmax 0); }
-  :where(.pm-app-content) { flex: 1; display: flex; flex-direction: column; gap: var(--pm-gap, var(--pm-space-6)); box-sizing: border-box; padding: var(--pm-space-6) var(--pm-gutter); inline-size: min(100%, var(--pm-container, var(--pm-width-page))); margin-inline: auto; }
+     Below, it still falls on the page. The bar itself is clipped, not the element around it: a part blurs only what is
+     drawn inside its nearest clipped, masked or faded parent. */
+  :where(.pm-app-main) > :where(.pm-app-bar), :where(.pm-app-main) > :where(pm-app-bar)::part(base) { clip-path: inset(0 0 -100vmax 0); }
+  :where(.pm-app-content) { flex: 1; display: flex; flex-direction: column; gap: var(--pm-gap, var(--pm-space-6)); box-sizing: border-box; padding-block: var(--pm-space-6); padding-inline: max(var(--pm-gutter), var(--pm-safe-x, 0px) - var(--_took-start, 0px)) max(var(--pm-gutter), var(--pm-safe-x, 0px) - var(--_took-end, 0px)); inline-size: min(100%, var(--pm-container, var(--pm-width-page))); margin-inline: auto; }
   :where(.pm-app-content) > * { min-inline-size: 0; }
+  /* A section that a link or a script scrolls to stops below the sticky bar. */
+  :where(.pm-app-content) :where(.pm-section) { scroll-margin-block-start: var(--pm-space-20); }
   /* Menu button for the drawer in class-only markup: <pm-button class="pm-app-menu" popovertarget="app-side">. */
   :where(.pm-app-menu) { display: none; }
 
@@ -89,7 +98,7 @@
   :where(pm-app, .pm-app):where([data-nav="rail"]) { --_side: var(--pm-app-rail, 5rem); }
   :where(pm-app, .pm-app):where([data-nav="icons"], [data-nav="rail"]) > :where(.pm-app-side:not(:popover-open)) {
     align-items: center;
-    padding-inline: 0;
+    padding-inline: var(--_took-start) 0;
     scrollbar-width: none;
     & > :where(:not(pm-nav, .pm-brand, .pm-workspace, .pm-app-side-footer, .pm-spacer)), & :where(.pm-app-full) { display: none; }
     & > :where(.pm-brand) { padding-inline: 0; justify-content: center; }
@@ -112,9 +121,10 @@
     z-index: var(--pm-z-overlay);
     /* Positioned boxes follow align-self too: stretch from the top edge to the bottom edge. */
     align-self: stretch;
-    inline-size: min(100% - 3rem, 20rem);
+    inline-size: min(100% - 3rem, 20rem + var(--pm-safe-x, 0px));
     block-size: auto;
     max-block-size: none;
+    padding-inline-start: calc(var(--pm-space-3) + var(--pm-safe-x, 0px));
     padding-block: max(var(--pm-space-4), var(--pm-safe-top, 0px)) max(var(--pm-space-4), var(--pm-safe-bottom, 0px));
     border-inline-end: 0;
     background: var(--pm-sf-image), var(--pm-sf-float-bg);
@@ -147,7 +157,7 @@
       inline-size: auto;
       block-size: auto;
       min-block-size: var(--pm-control-height-xl);
-      padding: 0 var(--pm-space-4);
+      padding: 0 max(var(--pm-space-4), var(--pm-safe-x, 0px));
       overflow: visible;
       border-inline-end: 0;
       border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border);
@@ -173,8 +183,8 @@
     inline-size: min(var(--pm-app-detail, 24rem), 45vw);
     block-size: 100dvh;
     overflow-y: auto;
-    overscroll-behavior: contain;
     padding: var(--pm-space-5) var(--pm-space-4);
+    padding-inline-end: max(var(--pm-space-4), var(--pm-safe-x, 0px));
     border-inline-start: var(--pm-border-width, 1px) solid var(--pm-sf-border);
     background: var(--pm-sf-image), var(--pm-sf-region-bg);
     -webkit-backdrop-filter: var(--pm-sf-region-backdrop);
@@ -187,6 +197,7 @@
     inset-inline: auto 0;
     z-index: var(--pm-z-overlay);
     align-self: stretch;
+    overscroll-behavior: contain;
     inline-size: min(28rem, 100% - 3rem);
     block-size: auto;
     background: var(--pm-sf-image), var(--pm-sf-float-bg);
@@ -251,7 +262,7 @@
       &:not(:has(pm-nav[data-bar])) :where(.pm-app-menu) { display: inline-flex; }
       &:not(:has(pm-nav[data-bar])) > :where(.pm-app-side:not(:popover-open)) { display: none; }
     }
-    :where(pm-app, .pm-app):where(:not([data-size])) > :where(.pm-app-detail) { position: fixed; inset: 0; z-index: var(--pm-z-overlay); align-self: stretch; inline-size: auto; block-size: auto; border: 0; }
+    :where(pm-app, .pm-app):where(:not([data-size])) > :where(.pm-app-detail) { position: fixed; inset: 0; z-index: var(--pm-z-overlay); align-self: stretch; overscroll-behavior: contain; inline-size: auto; block-size: auto; border: 0; }
     :where(pm-app, .pm-app) :where(.pm-app-content) { padding-block: var(--pm-space-4); }
   }
 }

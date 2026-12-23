@@ -1,6 +1,9 @@
 /**
  * Compile the pages people get from prismora add. Use each reference app's installed
  * compiler and dependencies, without modifying the app or pulling packages from npm.
+ *
+ * An app loads the foundation and the default theme once, as the setup of every page says. The sheets for the
+ * classes of a page come with the page.
  */
 import { existsSync, linkSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -15,6 +18,7 @@ const examples: Record<Target, string> = {
 };
 export const templateTargets: readonly Target[] = [...FRAMEWORKS, 'fyrqo'];
 const root = join(import.meta.dir, '..');
+const foundation = '@prismora/elements/css/foundation.css';
 const head = `<script data-prismora>${noFlashScript}</script><link rel="icon" href="data:,">`;
 
 export const templateTarget = templateTargets.find((name) => name === process.env.PRISMORA_TEMPLATE);
@@ -54,6 +58,32 @@ await build({
   resolve: { dedupe: ['react', 'react-dom', 'vue', 'svelte', 'solid-js'] },
   build: { target: 'esnext', minify: false, rolldownOptions: { input: ${JSON.stringify(input)} } },
 });`;
+}
+
+/**
+ * The framework's own check of the pages, as strict as this repository: it knows the props of the wrappers, and what it
+ * warns of would stand in the log of every app that has the page. React and Solid pages: tools/check-templates.ts.
+ * Vue's checker is not among the packages here. Svelte warns of " />" on an empty element and reads it as it is meant,
+ * and of `use:` in the wrappers, which are the package's own files and not the app's.
+ */
+const CHECKS: Partial<Record<Target, string[]>> = {
+  svelte: ['svelte-check/bin/svelte-check', '--tsconfig', 'tsconfig.json', '--fail-on-warnings', '--compiler-warnings', 'element_invalid_self_closing_tag:ignore,action_deprecated:ignore'],
+  angular: ['@angular/compiler-cli/bundles/src/bin/ngc.js', '-p', 'tsconfig.json'],
+};
+
+function check(target: Target, dir: string) {
+  const [checker, ...args] = CHECKS[target] ?? [];
+  if (!checker) return;
+  writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify({
+    extends: '../../tsconfig.base.json',
+    compilerOptions: { target: 'esnext', noEmit: true, types: [], experimentalDecorators: true, noPropertyAccessFromIndexSignature: true, noImplicitReturns: true },
+    angularCompilerOptions: { strictTemplates: true },
+    include: ['examples', 'stylesheets.d.ts'],
+  }));
+  // The published package has types for its stylesheets (tools/pack.ts), the workspace has none.
+  writeFileSync(join(dir, 'stylesheets.d.ts'), "declare module '@prismora/elements/css/*';\n");
+  const run = Bun.spawnSync(['node', join(root, 'packages/elements/node_modules', checker), ...args], { cwd: dir, stdout: 'pipe', stderr: 'pipe' });
+  if (run.exitCode !== 0) throw new Error(`${target} templates do not type-check\n${run.stdout}\n${run.stderr}`);
 }
 
 export function buildTemplates(target: Target) {
@@ -97,7 +127,9 @@ export const setup: typeof start = (...args) => {
       if (target !== 'html') {
         const { ext, tag = 'div', script } = mount(target, page.code);
         write(`${folder}/page.${ext}`, page.code);
-        body = `<${tag} id="root" class="pm-contents"></${tag}><script type="module">import '@prismora/elements/css'; ${script}</script>`;
+        // The Angular CLI reads the page's sheets from src/styles.css, where its first lines say to add them.
+        const styles = [foundation, ...(target === 'angular' ? [...page.code.matchAll(/^\/\/   @import '([^']+)';$/gm)].flatMap(([, sheet]) => sheet ?? []) : [])];
+        body = `<${tag} id="root" class="pm-contents"></${tag}><script type="module">${styles.map((sheet) => `import '${sheet}'; `).join('')}${script}</script>`;
       }
       const file = `${folder}/preview.html`;
       input.push(file);
@@ -107,10 +139,11 @@ export const setup: typeof start = (...args) => {
       // One fixture contains every template. Site and reference app budgets are checked separately.
       write('fyrqo.config.ts', `import { staticAdapter } from 'fyrqo/adapters/static'
 export default { adapter: staticAdapter(), app: { head: ${JSON.stringify(head)} }, budgets: { clientJs: 1024, css: 128 }, portable: false }`);
-      write('src/routes/+layout.tsx', `import '@prismora/elements/css'
+      write('src/routes/+layout.tsx', `import '${foundation}'
 export const prerender = true
 export default function Layout(props: import('fyrqo').ParentProps) { return <div data-pm-preview="" class="pm-contents">{props.children}</div> }`);
     } else write('build.mjs', viteConfig(target, input));
+    check(target, dir);
     const command = target === 'fyrqo' ? ['bun', 'node_modules/fyrqo/bin/fyrqo.ts', 'build'] : ['node', 'build.mjs'];
     const build = Bun.spawnSync(command, { cwd: dir, stdout: 'pipe', stderr: 'pipe' });
     if (build.exitCode !== 0) throw new Error(`${target} templates failed to build\n${build.stdout}\n${build.stderr}`);

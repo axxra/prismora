@@ -21,6 +21,8 @@ import overlayCss from '../styles/overlay';
 import { takeTransition } from '../floating';
 import sliderCss from '../styles/slider';
 import type { TransitionName } from '../transition';
+import { lineIcon } from '../named-icon';
+import { CLOSE } from '../shapes';
 
 /** Text of the crop step; override any of it with the `strings` property (e.g. for translations). `{name}` is filled in. */
 export const CROP_STRINGS = {
@@ -135,7 +137,7 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
   declare disabled: boolean;
   /** Hide the label visually; it stays the accessible name. */
   declare hideLabel: boolean;
-  /** Custom error message (e.g. a server-side rejection). Setting it marks the field invalid. */
+  /** Custom error message (such as the server's refusal). It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back. */
   declare error?: string | undefined;
   /** The form cannot be submitted until a file is chosen. */
   declare required: boolean;
@@ -325,10 +327,10 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
     </dialog>`;
   }
 
-  protected override updated() {
+  protected override syncFormValue() {
     const data = new FormData();
     if (this.name) for (const f of this.files) data.append(this.name, f);
-    this.internals.setFormValue(this.name && this.files.length ? data : null);
+    this.internals.setFormValue(this.name && this.files.length ? data : null, null);
   }
 
   /** Add files (validated); returns the accepted ones. Works while `readonly` (code may add files). */
@@ -418,8 +420,8 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
             ${st?.status === 'uploading' && st.progress !== undefined ? html`<span class="pm-file-progress" role="progressbar" aria-label=${translate(this, 'Uploading {name}', { name: f.name })} aria-valuenow=${Math.round(st.progress)} aria-valuemin="0" aria-valuemax="100"><span style=${`inline-size:${st.progress}%`}></span></span>` : nothing}</span>
           ${this.readonly ? nothing : html`${this.#cropping && croppable(f) ? html`<button type="button" class="pm-button pm-file-crop" ?disabled=${this.off} data-variant="ghost" data-tone="neutral" data-size="sm"
             aria-label=${this.#t('edit', f.name)} title=${this.#t('edit', f.name)} @click=${() => void this.#cropNext(f, this.#originals.get(f) ?? f)}>
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"></path><path d="M18 22V8a2 2 0 0 0-2-2H2"></path></svg></button>` : nothing}<button type="button" class="pm-input-action pm-tag-remove" ?disabled=${this.off} style="position: static; margin: 0; inline-size: var(--pm-control-height-sm); block-size: var(--pm-control-height-sm); border: 0; background: none; color: inherit; cursor: pointer; border-radius: var(--pm-radius-control)"
-            aria-label=${translate(this, 'Remove {label}', { label: f.name })} @click=${() => this.removeFile(f)}>✕</button>`}</li>`; })}
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"></path><path d="M18 22V8a2 2 0 0 0-2-2H2"></path></svg></button>` : nothing}<button type="button" class="pm-input-action" ?disabled=${this.off} style="inline-size: var(--pm-control-height-sm); block-size: var(--pm-control-height-sm)"
+            aria-label=${translate(this, 'Remove {label}', { label: f.name })} @click=${() => this.removeFile(f)}>${lineIcon(CLOSE)}</button>`}</li>`; })}
       </ul>` : nothing}
       ${this.#cropping ? this.#renderCrop() : nothing}
     </div>`;

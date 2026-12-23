@@ -5,7 +5,7 @@ import { data } from './data';
 
 /** The product, in three views: real components, so it follows the theme, the mode and the surface. */
 const window = `<div class="pm-hero-media">
-      <div class="pm-window-bar">lumen.app / launch plan</div>
+      <div class="pm-window-bar">lumen.example / launch plan</div>
       <div class="pm-window-body">
         <pm-tabs label="Views of the launch plan" variant="pills">
           <pm-tab>Roadmap</pm-tab>
@@ -39,7 +39,7 @@ const window = `<div class="pm-hero-media">
       </div>
     </div>`;
 
-const page = `<div class="pm-stack pm-gap-0">
+const page = `<div class="pm-shell">
 ${siteHeader()}
 <main>
   <section class="pm-hero">
@@ -136,10 +136,11 @@ ${siteHeader()}
     <div class="pm-cta">
       <h2 id="cta-title">See it with your own plan</h2>
       <p class="pm-lead">Import a spreadsheet and have a roadmap in two minutes.</p>
-      <form class="pm-cluster pm-justify-center pm-items-start" data-ref="signup" novalidate>
+      <form class="pm-cluster pm-justify-center pm-items-start" method="post" data-ref="signup" novalidate>
         <pm-input type="email" name="email" label="Work email" hide-label placeholder="you@company.com" autocomplete="email" required data-ref="email"></pm-input>
-        <pm-button type="submit" icon-end="arrow-right">Start free</pm-button>
+        <pm-button type="submit" icon-end="arrow-right" data-ref="submit">Start free</pm-button>
       </form>
+      <pm-alert live tone="danger" heading="We could not sign you up" data-ref="failed" hidden>Check your connection and try again.</pm-alert>
       <pm-result status="success" heading="Check your inbox" heading-level="3" data-ref="done" hidden>
         <pm-button variant="link" data-action="again">Use another address</pm-button>
       </pm-result>

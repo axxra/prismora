@@ -2,11 +2,14 @@ import { html, nothing, type PropertyDeclarations } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { defineElement } from '../base';
 import { PmFormControl } from './form-control';
+import { pressDefaultButton } from '../submit-button';
 import inputCss from '../styles/input';
 
 /**
  * Multi-line text input that grows with content (between `rows` and `max-rows`). `show-count` adds a live
- * character counter (announced politely near the limit). Ctrl/⌘+Enter submits the form.
+ * character counter (announced politely near the limit).
+ *
+ * Ctrl/⌘+Enter submits the form by pressing its first submit button.
  * @tag pm-textarea
  * @example <pm-textarea label="Message" rows="4"></pm-textarea>
  */
@@ -25,12 +28,13 @@ export class PmTextarea extends PmFormControl {
   declare maxRows?: number | undefined;
   /** Show "n / max" under the field. */
   declare showCount: boolean;
+  /** Autofill hint (the HTML `autocomplete`). With `off` the browser does not keep the text for Back or a reload either. */
   declare autocomplete?: string | undefined;
 
   constructor() { super(); this.showCount = false; }
 
   #onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && this.internals.form) { e.preventDefault(); this.internals.form.requestSubmit(); }
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && this.internals.form) { e.preventDefault(); pressDefaultButton(this.internals.form); }
   };
 
   override render() {

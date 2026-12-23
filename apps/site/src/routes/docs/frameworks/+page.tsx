@@ -16,7 +16,7 @@ export default function FrameworksPage() {
   return (
     <><h1>Frameworks</h1>
 <p class="pm-lead">Prismora is plain CSS plus standard custom elements, so it runs anywhere HTML runs. Wrappers are generated from{' '}<code>components.json</code>{' '}and verified against real builds of every supported framework version in CI (see{' '}<a href="#supported-versions">Supported versions</a>).</p>
-<p>Every wrapper registers only its own element, so bundles contain only the components you import. Load <code>@prismora/elements/css/foundation.css</code> once for the default theme. With a complete generated theme, use <a href="/docs/theming#stylesheets">the theme-free foundation</a> and then your theme CSS. Each component carries its own styles.</p>
+<p>Every wrapper registers only its own element, so bundles contain only the components you import. Load <code>@prismora/elements/css/foundation.css</code> once for the default theme. With a complete generated theme, use <a href="/docs/theming#stylesheets">the theme-free foundation</a> and then your theme CSS. Each component carries its own styles. A class that you write yourself, such as <code>pm-card</code>, <a href="/docs/theming#stylesheets">needs its sheet</a>.</p>
 <h2 id="supported-versions">Supported versions</h2>
 <p>Every framework is tested on its oldest supported release and on the newest release of each supported major: CI builds the reference app against the published packages for each version and drives it in a browser. The newest releases are fetched from npm when the test runs, and the test runs every day, so a new framework release is checked the day it comes out.</p>
 <table class="pm-table"><thead><tr><th>Framework</th><th>With</th><th>Oldest supported</th><th>Tested on</th><th>Notes</th></tr></thead>
@@ -48,13 +48,13 @@ export default function FrameworksPage() {
     ], ([name, what]) => (<><tr><td>{name}</td><td>{what}</td></tr></>))}</tbody></table>
 <h2 id="fyrqo">Fyrqo</h2>
 <p><a href="https://www.fyrqo.com" rel="noopener">Fyrqo</a>{' '}renders TSX on the server and ships JavaScript only for islands, so Prismora's CSS classes cost nothing and the elements load only where an island uses them.{' '}<code>prismora init</code>{' '}puts the styles in the root layout and the no-flash script in{' '}<code>app.head</code>.</p>
-<p>With the stock strict preset, <code>prismora init</code> adds Lit’s named Trusted Types policy. If you manage your own CSP, allow <code>lit-html</code> alongside your existing policy names. Check the controls in a production build with the headers applied.</p>
+<p>With the stock strict preset, <code>prismora init</code> adds two Trusted Types policies: <code>lit-html</code> draws the elements, and <code>prismora</code> is for the text editors. If you manage your own CSP, allow both alongside your existing policy names (<a href="/docs/troubleshooting#trusted-types">Trusted Types</a>). Check the controls in a production build with the headers applied.</p>
 <Code code={`// fyrqo.config.ts
 import { defineConfig } from 'fyrqo/config';
 import { securityHeaders } from 'fyrqo/plugins';
 import { noFlashScript } from '@prismora/elements/theme';
 export default defineConfig({
-  plugins: [securityHeaders({ preset: 'strict', csp: { 'trusted-types': ['fyrqo', 'lit-html'] } })],
+  plugins: [securityHeaders({ preset: 'strict', csp: { 'trusted-types': ['fyrqo', 'lit-html', 'prismora'] } })],
   app: { head: \`<script id="pm-no-flash" data-prismora>\${noFlashScript}<\/script>\` },
 });
 
@@ -103,6 +103,7 @@ export function Profile() {
   );
 }`} />
 <p>Wrappers are marked{' '}<code>'use client'</code>{' '}and register elements lazily on the client, so they are safe in Server Components trees. React 18.2 or later: the wrappers set arrays and objects on the element as properties and listen to its events themselves, so React 18 and 19 behave the same.</p>
+<p>A value that you give without a handler is where the element starts. What a person then opens, ticks or types stays until you give another value:{' '}<code>{'<Collapsible open={false}>'}</code>{' '}can be opened. When your state holds the value, listen to the element, as above. A text or a tick that your handler does not take stays on the screen: write the old value back to{' '}<code>e.target</code>.</p>
 <p>In Next.js, load the CSS and the no-flash script in the root layout.{' '}<code>suppressHydrationWarning</code>{' '}is needed because the script sets attributes on{' '}<code>&lt;html&gt;</code>{' '}before React hydrates:</p>
 <Code code={`// app/layout.tsx
 import '@prismora/elements/css/foundation-core.css';
@@ -210,8 +211,10 @@ import '@prismora/elements/input';      // register only what you use
 <pm-input label="Name" prop:value={name()} onPm-input={(e) => setName(e.target.value)} />`} />
 <p>Solid 1 and Solid 2 are both typed. In SolidStart, register the elements in{' '}<code>src/entry-client.tsx</code>{' '}(they need a browser) and put{' '}<code>&lt;script innerHTML={'{'}noFlashScript{'}'}{' '}/&gt;</code>{' '}in the document in{' '}<code>src/entry-server.tsx</code>.</p>
 <h2 id="angular">Angular</h2>
-<Code code={`import '@prismora/elements/css/foundation.css';
-import '@prismora/elements/input';   // register the elements you use
+<Code code={`/* src/styles.css */
+@import '@prismora/elements/css/foundation.css';`} />
+<p>Style sheets go into the global stylesheet. <code>prismora add landing --write</code> adds the ones its page needs there.</p>
+<Code code={`import '@prismora/elements/input';   // register the elements you use
 import { CUSTOM_ELEMENTS_SCHEMA, Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PRISMORA_FORMS } from '@prismora/elements/angular';
@@ -223,6 +226,7 @@ import { PRISMORA_FORMS } from '@prismora/elements/angular';
   template: \`<pm-input label="Name" [(ngModel)]="name"></pm-input>\`,
 })`} />
 <p>A new Angular project allows 1&nbsp;MB for its first bundle, and every element at once is larger than that. So{' '}<code>prismora init</code>{' '}ends{' '}<code>src/main.ts</code>{' '}with{' '}<code>void import('@prismora/elements/define')</code>, which loads the elements in a chunk of their own after the app starts. For the smallest app, replace that line with one import per element you use, as above.</p>
+<p><code>PRISMORA_FORMS</code>{' '}also makes{' '}<code>[readonly]="locked"</code>{' '}work. Angular renames that binding to the native{' '}<code>readOnly</code>, which the elements do not have. In a component without it, write{' '}<code>[attr.readonly]="locked ? '' : null"</code>.</p>
 <h2 id="astro-qwik-lit-plain-html-bun">Astro, Qwik, Lit, plain HTML, Bun</h2>
 <Code code={`---
 import '@prismora/elements/css/foundation.css';
@@ -231,6 +235,32 @@ import '@prismora/elements/css/foundation.css';
 <script>import '@prismora/elements/button';<\/script>`} />
 <p>In Qwik, import{' '}<code>@prismora/elements/define</code>{' '}(or single elements) inside a{' '}<code>useVisibleTask$</code>{' '}in{' '}<code>src/root.tsx</code>{' '}so they load in the browser. Inside Lit components, Prismora elements work in the shadow root as they are; they bring their own styles and read the theme tokens, which inherit through shadow roots.</p>
 <p>Without a bundler, use the standalone build, which registers everything:{' '}<code>&lt;script type="module" src="…/prismora.standalone.js"&gt;</code>{' '}with{' '}<code>prismora.css</code>.</p>
+<h2 id="form-reset">Form resets</h2>
+<p>A reset button and{' '}<code>form.reset()</code>{' '}put every field of a form back. React 19 and SvelteKit also reset a form by themselves when its action has run. With the wrappers, the field, what the form sends and your state agree afterwards:</p>
+<table class="pm-table"><thead><tr><th>Framework</th><th>After a reset</th></tr></thead>
+<tbody>{each([
+      ['React', 'A field with value or checked shows what you give it. Any other field goes back to its default.'],
+      ['Vue', 'A field with v-model goes back to its default, and your variable follows it. A field with :value shows what you give it.'],
+      ['Svelte', 'A field with bind:value or bind:checked is empty, and so is your variable. A field that is given a value without bind: shows it.'],
+      ['Angular', 'Angular resets the controls of the form, and each field shows the value of its control.'],
+      ['Solid', 'Solid does nothing on a reset, as with native fields. Cancel the reset and set your signals.'],
+    ], ([name, what]) => (<><tr><td>{name}</td><td>{what}</td></tr></>))}</tbody></table>
+<p>To show a saved record after an action, give the fields that record. The next save then sends what is on the screen.</p>
+<Code code={`// React 19: the form is reset after save, and the fields show the saved user
+<form action={save}>
+  <Input name="name" label="Name" value={user.name} />
+  <Checkbox name="news" checked={user.news}>Newsletter</Checkbox>
+  <Button type="submit">Save</Button>
+</form>
+
+// SvelteKit: keep what was entered after the action
+<form method="POST" use:enhance={() => ({ update }) => update({ reset: false })}>
+
+// Solid: cancel the reset and set the state
+<form onReset={(e) => { e.preventDefault(); setName(''); }}>
+  <pm-input name="name" label="Name" prop:value={name()} onPm-input={(e) => setName(e.target.value)} />
+  <pm-button type="reset">Start again</pm-button>
+</form>`} />
 <h2 id="controlled-removal">Removing tags and tabs in a wrapper</h2>
 <p>In React, Vue and Svelte, handle <code>pm-remove</code> on the tag or <code>pm-close</code> on the tabs by updating your list. When you supply a listener, the wrapper leaves removal to your renderer. With raw elements, call <code>event.preventDefault()</code> before updating a managed list. A nested field keeps its own model binding.</p>
 <Code code={`<Tag removable onPmRemove={() => setTags(tags.filter(t => t.id !== tag.id))}>
@@ -238,6 +268,8 @@ import '@prismora/elements/css/foundation.css';
 </Tag>`} />
 <h2 id="page-progress">Page progress from your router</h2>
 <p><code>.pm-page-progress</code>{' '}is a bar across the top of the window while the next page loads. It reads two custom properties, set on it or on{' '}<code>&lt;html&gt;</code>:{' '}<code>--pm-progress</code>{' '}(0 to 1) and{' '}<code>--pm-progress-visible</code>{' '}(0 or 1). Any router that says when a navigation starts and ends can drive it:</p>
+<Code lang="markup" code={`<!-- Once per page. Its style is in components/site.css, which prismora.css and core.css have. -->
+<div class="pm-page-progress" aria-hidden="true"></div>`} />
 <Code code={`const root = document.documentElement.style;
 export const progressStart = () => { root.setProperty('--pm-progress-visible', '1'); root.setProperty('--pm-progress', '0.3'); };
 export const progressDone = () => { root.setProperty('--pm-progress', '1'); root.setProperty('--pm-progress-visible', '0'); };`} />
@@ -250,12 +282,14 @@ export const progressDone = () => { root.setProperty('--pm-progress', '1'); root
       ['Fyrqo', 'CSS only: :root { --pm-progress: var(--fyrqo-nav-progress, 0); --pm-progress-visible: 0 } :root[data-nav] { --pm-progress-visible: 1 }'],
     ], ([name, how]) => (<><tr><td>{name}</td><td>{how}</td></tr></>))}</tbody></table>
 <h2 id="tailwind-css-v4">Tailwind CSS v4</h2>
-<p>Reserve the order in the first stylesheet the page loads. This keeps Preflight below Prismora and lets Tailwind utilities override component styles. On a fresh project with Tailwind, <code>prismora init</code> loads this layer declaration from <code>prismora.layers.css</code>.</p>
+<p>Reserve the order in the first stylesheet the page loads. This keeps Preflight below Prismora and lets Tailwind utilities override component styles. In a project with Tailwind, <code>prismora init</code> loads this layer declaration from <code>prismora.layers.css</code>. <code>prismora doctor</code> tells you when the order is missing or comes after a sheet of either.</p>
 <Code code={`@layer theme, base, pm, components, utilities;
 @import 'tailwindcss';
 @import '@prismora/elements/css';
 @import './prismora.tailwind.css'; /* exported from the generator */
 
-<div class="bg-accent-soft text-accent-text rounded-lg shadow-2">…</div>`} /></>
+<div class="bg-accent-soft text-accent-text rounded-lg shadow-2">…</div>`} />
+<p>Prismora's elements look the same with Preflight and without. Your own text keeps what Preflight gives it: a link has no underline, and a list no marks. They have both in <code>pm-prose</code>, and a link has its line on a ground with a colour, such as an alert. Elsewhere, add <code>underline</code> to a link that stands in a sentence, so nobody needs the colour to find it.</p>
+<p>Write a rule for an element itself, such as <code>pm-divider</code>, in no layer or in one after <code>pm</code>. In <code>base</code> it comes before Prismora's.</p></>
   )
 }

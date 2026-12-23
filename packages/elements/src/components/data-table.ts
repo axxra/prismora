@@ -1,9 +1,13 @@
 import { composing } from '../composing';
+import { controlOf } from '../control-of';
 import { placeBelow } from '../floating';
+import { focusGoesBack } from '../focused';
 import { localDay } from '../local-date';
 import { msg as translate } from '../messages';
-import { css, html, nothing, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit';
-import { OuterScrollController, fitShortOverflow, markScrolling } from '../scrolling';
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { repeat } from 'lit/directives/repeat.js';
+import { beforePaint } from '../look';
+import { OuterScrollController, markScrolling } from '../scrolling';
 import { PmElement } from '../base';
 import { defineShadow as defineElement } from '../register';
 import { transitionSheet } from '../transition-sheet';
@@ -12,14 +16,14 @@ import dataTableCss from '../styles/data-table';
 import skeletonCss from '../styles/skeleton';
 import tableCss from '../styles/table';
 import badgeCss from '../styles/badge';
-// --pm-chevron, which the filter and page-size selects draw (select.css owns it).
-import chevronCss from '../styles/chevron';
+import toneCss from '../styles/tone';
 import {
-  SORT_ICON, alignOf, cellClassOf, cellContent, compare, nameCustomHeaders, watchTemplates, formatValue, headerContent, isNumeric, noWrap, parseArray, sortRows,
+  SORT_ICON, alignOf, cellClassOf, cellContent, compare, nameCustomHeaders, watchTemplates, formatValue, headerContent, isNumeric, noWrap, sortRows,
   type Row, type SortDirection, type SortState,
 } from '../table-core';
 import { ICON } from '../data-table/icons';
 import { aggregateValue, groupItems, matchNumber, numberQuery, mergeSpans, queryParams, toCsv } from '../data-table/logic';
+import { readSizes } from '../data-table/sizes';
 import { RemoteRequest, buildUrl, fetchJson, pick, type Loader } from '../remote';
 import { DATA_TABLE_STRINGS, fillString, type DataTableStrings } from '../data-table/strings';
 import type { DataTableColumn, DataTableItem as Item, DataTableQuery, DataTableResult, DataTableState } from '../data-table/types';
@@ -28,11 +32,14 @@ import { ListPicker, type ListPickerConfig } from '../list-picker';
 import listboxCss from '../styles/listbox';
 import sheetCss from '../styles/sheet';
 import { elementLocale } from '../locale';
+import { escapeTaken } from '../top-layer';
 import type { TransitionName } from '../transition';
+import { arrowIcon } from '../named-icon';
+import { AFTER } from '../shapes';
 
 export type { Row, SortState, SortDirection } from '../table-core';
 export type { DataTableColumn, DataTableQuery, DataTableResult, DataTableState, DataTableStrings };
-/** Server loader: `async (query, { signal }) => rows | { rows, total }` (or any shape, with `rows-path` / `total-path`). */
+/** Server loader: `async (query, { signal }) => rows | { rows, total, aggregates }` (or any shape, with `rows-path` / `total-path`). */
 export type DataTableLoader = Loader<DataTableQuery, unknown>;
 export { DATA_TABLE_STRINGS };
 
@@ -70,8 +77,9 @@ export interface PmDataTableEvents<R extends Row = Row> {
  * - **Data**: client-side paging or `manual` for server-side (events carry the full query), footer aggregates
  *   (sum/avg/min/max/count), Intl formatting by `type`, CSV export (`exportable` / `toCsv()`), infinite loading
  *   (`pm-end-reached`), saved views (`state`, `persist`).
- * - **Use**: spreadsheet-style keyboard grid (arrows, Home/End, PageUp/Down, Enter/F2 to edit, Space to select),
- *   sticky header and footer, loading bar, labelled cards in narrow containers, every UI string replaceable.
+ * - **Use**: spreadsheet-style keyboard grid (arrows, Home/End, PageUp/Down, Enter/F2 to edit, Space to select, Enter
+ *   on a cell that is not edited to open the row with `row-clickable`), sticky header and footer, loading bar,
+ *   labelled cards in narrow containers, every UI string replaceable.
  * - **Content**: per column `render(row)` (text, DOM node or Lit template), light-DOM `<template data-cell="key">`
  *   with escaped `{{field}}` placeholders, `format(value, row)`, or Intl formatting by `type` (number, currency,
  *   percent, bytes, date, datetime, time, boolean) with `formatOptions` and `prefix`/`suffix`. Headers the same way:
@@ -82,13 +90,27 @@ export interface PmDataTableEvents<R extends Row = Row> {
  * total are in the JSON (`rows-path="data"`, `total-path="meta.total"`), or set the `loader` property to your own
  * `async (query, { signal }) => ({ rows, total })`. `mapRow` formats each server row. Searching, sorting, filtering
  * and paging then reload from the server (search debounced by `debounce`), superseded requests are cancelled, and
- * loading and error (with Retry) states show. `reload()` fetches the current page again.
+ * loading and error (with Retry) states show. `reload()` fetches the current page again. The total row can only add up
+ * the page it has, and says "Total of this page": answer with `aggregates` next to `rows` and `total`
+ * (`{ amount: 1200 }`, by column key) and it shows the totals of all rows. Groups are made of the rows on the page, and
+ * the sums in their headers say so too.
  *
- * Selection and export with `manual` (server pages): the table remembers the selected rows of each page it shows, so a
- * selection made over several pages is exported whole. It cannot export a selected key whose row it was never given
- * (a selection set from code): `pm-export` lists those keys, and the toolbar says how many the file leaves out. A row
- * without its `row-key` field is known by its position, which another page or new data gives to another row: such a
- * selection is dropped when `rows` is replaced. Give rows a key field to select across pages.
+ * Selection: `selected` is yours, and may name rows that are not there (yet). Such a key stays while the rows load, while
+ * the list is empty and on another server page. The table counts and exports the selected rows it has, and says how many
+ * of them are not shown (another page, a search). It drops a key, with `pm-selection-change`, when a whole list arrives
+ * without a row that the list before it had. A row without its `row-key` field is known by its position, which another
+ * page or new data gives to another row: such a selection is dropped when `rows` is replaced. Give rows a key field to
+ * select across pages.
+ *
+ * Editing: a double click, Enter or F2 opens a cell of an `editable` column. The edit belongs to its row (`row-key`). Rows
+ * may arrive, leave and move meanwhile: the row being edited stays in sight, and what is typed stays as it is. Enter or
+ * leaving the field saves. An edit ends unsaved with Escape, when its row is gone from the whole list, and when you take
+ * the table out of the page. While the table is hidden or `inert`, the edit waits. A saved value is written into the row
+ * object after `pm-cell-edit`; a frozen object shows it when you give `rows` with the new value.
+ *
+ * With `manual` (server pages) the table remembers the selected rows of each page it shows, so a selection made over
+ * several pages is counted and exported whole. It cannot export a selected key whose row it was never given (a selection
+ * set from code): `pm-export` lists those keys, and the toolbar says how many the file leaves out.
  *
  * Columns and rows can be properties or JSON attributes (`columns='[{"key":"name","label":"Name","sortable":true}]'`).
  * For a light table without these features use `<pm-table>`.
@@ -100,7 +122,7 @@ export interface PmDataTableEvents<R extends Row = Row> {
  * @fires pm-selection-change - The selected rows changed. `detail.keys` is the whole selection; `detail.rows` the selected rows the table has (with `manual`, from every page it has shown).
  * @fires pm-export - A CSV export is about to be made (`exportCsv()`, the toolbar's Export button). `detail.rows` is what the file will hold, and `detail.missing` the selected keys the table has no row for (with `manual`, rows of pages it never showed). Cancelable: call preventDefault to make the export yourself, from the server with every selected key.
  * @fires pm-page - The page or the page size changed.
- * @fires pm-row-click - A row was clicked (with `row-clickable`).
+ * @fires pm-row-click - A row was clicked, or Enter was pressed in it, on a cell that is not edited (with `row-clickable`).
  * @fires pm-expand - A row's detail was opened or closed.
  * @fires pm-cell-edit - A cell was edited. Cancelable (call preventDefault to reject).
  * @fires pm-state-change - Column layout, sort or filters changed.
@@ -114,11 +136,11 @@ export interface PmDataTableEvents<R extends Row = Row> {
 export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvents<R>> {
   static override componentName = 'data-table';
   // Tables fill their container: the card layout uses a size container, which has no natural width of its own.
-  static override styles = [...PmElement.styles, transitionSheet, tableCss, badgeCss, checkboxCss, skeletonCss, chevronCss, listboxCss, sheetCss, dataTableCss, css`    :host { display: block; inline-size: 100%; min-inline-size: 0; }
+  static override styles = [...PmElement.styles, transitionSheet, toneCss, tableCss, badgeCss, checkboxCss, skeletonCss, listboxCss, sheetCss, dataTableCss, css`    :host { display: block; inline-size: 100%; min-inline-size: 0; }
     tr[data-clickable] { cursor: pointer; } .count { font-variant-numeric: tabular-nums; }`];
   static override properties: PropertyDeclarations = { transition: { reflect: true },
     columns: { type: Array }, rows: { type: Array }, label: {}, rowKey: { attribute: 'row-key' }, stack: {},
-    selectable: { type: Boolean }, selection: {}, selected: { attribute: false, noAccessor: true }, sorts: { attribute: false }, filter: {}, filters: { attribute: false },
+    selectable: { type: Boolean }, selection: {}, selected: { attribute: false, noAccessor: true }, sorts: { type: Array, attribute: false }, sort: { attribute: false, noAccessor: true, state: true }, state: { attribute: false, noAccessor: true, state: true }, filter: {}, filters: { attribute: false },
     pageSize: { type: Number, attribute: 'page-size' }, page: { type: Number, reflect: true }, total: { type: Number },
     manual: { type: Boolean }, loading: { type: Boolean, reflect: true }, striped: { type: Boolean }, emptyText: { attribute: 'empty-text' },
     rowClickable: { type: Boolean, attribute: 'row-clickable' }, searchable: { type: Boolean }, columnPicker: { type: Boolean, attribute: 'column-picker' },
@@ -137,8 +159,9 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   /** Accessible name (caption). */
   declare label?: string | undefined;
   /**
-   * Field that identifies a row (default "id"). A row without it is known by its position, and a selection made that
-   * way is dropped when `rows` is replaced. With a row type, a field of it; `Row` (or `YourRow & Row`) takes any name.
+   * Field that identifies a row (default "id"), so the focus, an edit and a selection stay with their row when `rows` is
+   * replaced. A row without it is known by its position, and a selection made that way is dropped then. With a row type,
+   * a field of it; `Row` (or `YourRow & Row`) takes any name.
    */
   declare rowKey: keyof R & string;
   /** Show row checkboxes (see `selection` for single or multiple). */
@@ -146,13 +169,13 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   /** `multiple` (default, checkboxes) or `single` (radio buttons). */
   declare selection?: 'single' | 'multiple' | undefined;
   #selected = new Set<string>();
-  /** Selected row keys. */
+  /** Selected row keys. A key without a row is kept, and not counted until its row is there. */
   get selected(): Set<string> { return this.#selected; }
   // A selection that is taken away is an empty one, never a missing one: every reader here finds a Set. (A
   // framework that stops passing the prop may write undefined; the React wrapper did.)
   set selected(next: Set<string> | null | undefined) {
     const old = this.#selected;
-    this.#selected = next instanceof Set ? next : new Set(next);
+    this.#selected = next instanceof Set ? next : new Set(next || []);
     this.requestUpdate('selected', old);
   }
   /** Sort levels, first wins. */
@@ -161,7 +184,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   declare filter?: string | undefined;
   /** Column filters by key. */
   declare filters: Record<string, string>;
-  /** Rows per page (0 = no paging). */
+  /** Rows per page (0 = no paging: every row is drawn, so give a list of more than some hundred rows pages). */
   declare pageSize: number;
   /** Current page, starting at 1. */
   declare page: number;
@@ -173,8 +196,9 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   declare striped: boolean;
   /** Narrow containers (< 36rem): `auto` shows rows as labelled cards; `never` keeps a horizontally scrolling table. */
   declare stack?: 'auto' | 'never' | undefined;
+  /** Shown when there are no rows, instead of "No results" (after a search or a filter) and "Nothing here". */
   declare emptyText?: string | undefined;
-  /** Emit pm-row-click and show a pointer on rows. */
+  /** A click or Enter on a row fires `pm-row-click`; rows show a pointer. */
   declare rowClickable: boolean;
   /** Show a search box in the toolbar. */
   declare searchable: boolean;
@@ -221,11 +245,15 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   #index = new WeakMap<object, number>();
   /** Keys of the rows that have no `rowKey` field, which are their positions: another page's rows have the same ones. */
   #byPosition = new Set<string>();
+  /** The last whole list that had rows: a row of it that the next one lacks was removed. */
+  #whole: R[] = [];
   /** The selected rows of pages shown before (with `manual`), by key: the selection and its export hold them. */
   #kept = new Map<string, R>();
   /** What the last export left out, said in the toolbar until the selection changes. */
   #exportNote = '';
-  #remote = new RemoteRequest<DataTableQuery, { rows: R[]; total?: number | undefined }>(this, {
+  /** The totals the server sent with the rows, by column key. */
+  #totals: ReadonlyMap<string, unknown> | undefined;
+  #remote = new RemoteRequest<DataTableQuery, { rows: R[]; total?: number | undefined; totals: ReadonlyMap<string, unknown> | undefined }>(this, {
     debounce: () => this.debounce,
     run: async (query, ctx) => {
       const data = this.loader ? await this.loader(query, ctx) : await fetchJson(buildUrl(this.src!, queryParams(query), true), ctx.signal);
@@ -233,11 +261,16 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
       const list = this.rowsPath ? pick(data, this.rowsPath) : array ? data : pick(data, 'rows') ?? pick(data, 'data') ?? pick(data, 'items');
       if (!Array.isArray(list)) throw new Error(`Expected rows${this.rowsPath ? ` at "${this.rowsPath}"` : ''} in the server response`);
       const total = Number(this.totalPath ? pick(data, this.totalPath) : array ? undefined : pick(data, 'total') ?? pick(data, 'count'));
-      return { rows: list.map((item) => (this.mapRow ? this.mapRow(item) : item as R)), total: Number.isFinite(total) ? total : undefined };
+      const sent = array ? undefined : pick(data, 'aggregates');
+      return {
+        rows: list.map((item) => (this.mapRow ? this.mapRow(item) : item as R)), total: Number.isFinite(total) ? total : undefined,
+        totals: sent && typeof sent === 'object' ? new Map(Object.entries(sent)) : undefined,
+      };
     },
-    done: ({ rows, total }, query) => {
+    done: ({ rows, total, totals }, query) => {
       this.rows = rows;
       this.total = total;
+      this.#totals = totals;
       this.emit('pm-load', { query, rows, total });
     },
     failed: (error, query) => this.emit('pm-load-error', { query, error }),
@@ -245,7 +278,6 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   /** Rows (or "no results") have been shown once: later loads keep them in place instead of skeleton rows, so the
    * table does not change height with each keystroke of a search. */
   #settled = false;
-  #wholeFrame = 0;
   /** Rows come from a server now, and what `manual` was before they did. */
   #ownManual?: boolean | undefined;
   get #isRemote() { return !!(this.loader || this.src); }
@@ -263,7 +295,8 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   #collapsed = new Set<string>();
   #expanded = new Set<string>();
   #anchor?: string | undefined;
-  #editing?: { key: string; col: string; initial?: string } | undefined;
+  /** The cell being edited: its row, the value it had, the row's place on the page, the editor and its first text. */
+  #editing?: { key: string; col: string; row: R; value: unknown; at: number; el?: HTMLElement; initial?: string } | undefined;
   #menuCol?: string | undefined;
   #dragCol?: string | undefined;
   #resizing = false;
@@ -288,7 +321,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   set sort(v: SortState | undefined) { this.sorts = v ? [v] : []; }
 
   #t(k: keyof DataTableStrings, v: Record<string, unknown> = {}) {
-    const base = (k === 'empty' ? this.emptyText : undefined) ?? this.strings[k] ?? translate(this, DATA_TABLE_STRINGS[k]);
+    const base = this.strings[k] ?? translate(this, DATA_TABLE_STRINGS[k]);
     return fillString(base, v);
   }
 
@@ -356,8 +389,11 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
       const value = v?.trim();
       if (c && value) out = out.filter(this.#matches(c, value, locale));
     }
+    return this.#sorted(out, locale);
+  }
+  #sorted(rows: R[], locale = elementLocale(this, this.locale)) {
     const g = this.groupBy;
-    return sortRows(out, this.sorts, this.columns, g ? (a, b) => compare(a[g], b[g], locale) : undefined, locale);
+    return sortRows(rows, this.sorts, this.columns, g ? (a, b) => compare(a[g], b[g], locale) : undefined, locale);
   }
 
   #items(rows: R[]): Item<R>[] { return groupItems(rows, this.groupBy, this.#collapsed); }
@@ -385,6 +421,8 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     };
   }
   set state(s: Partial<DataTableState>) {
+    // Nothing was saved yet.
+    if (!s) return;
     if (s.sorts) this.sorts = s.sorts;
     if (s.filters) this.filters = s.filters;
     if (s.filter !== undefined) this.filter = s.filter;
@@ -419,18 +457,20 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     this.#tplObserver ??= watchTemplates(this);
     // Moved in the page (into a dialog, a tab…): Lit does not render again on reconnect, so watch the table's size
     // again (a request the move cut off is asked again by the remote controller).
-    if (this.hasUpdated) { this.#observe(); requestAnimationFrame(this.#measure); }
+    if (this.hasUpdated) { this.#observe(); beforePaint(this, this.#look); }
     if (this.persist) {
       try { const raw = localStorage.getItem(this.#storageKey); if (raw) this.state = JSON.parse(raw); } catch { /* ignore */ }
     }
   }
   override disconnectedCallback() {
     super.disconnectedCallback();
-    if (this.#wholeFrame) cancelAnimationFrame(this.#wholeFrame);
+    cancelAnimationFrame(this.#wholeFrame);
+    this.#wholeFrame = 0;
     this.#ro?.disconnect();
     this.#ro = undefined;
     this.#tplObserver?.disconnect();
     this.#tplObserver = undefined;
+    this.#commit(null, false);
   }
 
   protected override willUpdate(changed: PropertyValues<this>) {
@@ -440,32 +480,40 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     // what the last request left (an error, a spinner) goes with it.
     else if (this.#ownManual !== undefined) {
       this.manual = this.#ownManual;
-      this.#ownManual = undefined;
+      this.#ownManual = this.#totals = undefined;
       this.#remote.cancel();
       this.#remote.error = undefined;
     }
-    this.columns = parseArray(this.columns);
-    this.rows = parseArray(this.rows);
-    this.pinnedRows = parseArray(this.pinnedRows);
+    let kept: Set<string> | undefined;
+    const drop = (k: string) => { (kept ??= new Set(this.selected)).delete(k); };
     if (changed.has('rows')) {
       // Drop positional selections before indexing the replacement rows.
-      let kept: Set<string> | undefined;
-      for (const k of this.selected) if (this.#byPosition.has(k)) {
-        this.#kept.delete(k);
-        (kept ??= new Set(this.selected)).delete(k);
-      }
+      for (const k of this.selected) if (this.#byPosition.has(k)) { this.#kept.delete(k); drop(k); }
       this.#index = new WeakMap();
       this.#byPosition.clear();
       this.rows.forEach((row, i) => {
         this.#index.set(row, i);
         if (row[this.rowKey] == null) this.#byPosition.add(String(i));
       });
-      if (!this.manual && this.selected.size) {
-        const available = new Set(this.rows.map(row => this.#key(row)));
-        for (const k of this.selected) if (!available.has(k)) (kept ??= new Set(this.selected)).delete(k);
+    }
+    // The selection is the app's: a key without a row stays. It goes when its row does, and only a whole list can say
+    // that: not a page of a server's, not one that still loads, and not an empty one, which is how a refresh starts.
+    if (!this.manual && !this.loading && this.rows.length && this.rows !== this.#whole) {
+      if (this.selected.size) {
+        const keys = (rows: R[]) => new Set(rows.map((row) => String(row[this.rowKey])));
+        const [had, has] = [keys(this.#whole), keys(this.rows)];
+        for (const k of this.selected) if (had.has(k) && !has.has(k)) drop(k);
       }
-      if (kept) this.#setSelected(kept);
-      else if (this.manual) this.#keep();
+      this.#whole = this.rows;
+    }
+    if (kept) this.#setSelected(kept);
+    else if (this.manual && (changed.has('rows') || changed.has('selected'))) this.#keep();
+    // An edit stays with its row. It ends, unsaved, when that row is gone.
+    const ed = this.#editing;
+    if (ed && (changed.has('rows') || changed.has('loading'))) {
+      const row = this.#edited();
+      if (row) { ed.row = row; ed.key = this.#key(row); }
+      else if (this.rows.length && (ed.row[this.rowKey] == null || !(this.manual || this.loading))) this.#editing = undefined;
     }
     if (this.hasUpdated && (changed.get('filter') !== undefined || changed.has('filters') || changed.has('groupBy'))) this.page = 1;
     // Counting groups sorts and filters the entire data set. The first page is always valid.
@@ -535,8 +583,8 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     for (const key of keys) on ? n.add(key) : n.delete(key);
     this.#setSelected(n);
   }
-  /** Select every row that matches the current search and filters (all pages). */
-  selectAllMatching() { this.#setSelected(new Set(this.processedRows.map((r) => this.#key(r)))); }
+  /** Select every row that matches the current search and filters (all pages), next to what is selected already. */
+  selectAllMatching() { this.#select(this.processedRows.map((r) => this.#key(r)), true); }
   clearSelection() { this.#setSelected(new Set()); }
 
   /* ---------------- Columns ---------------- */
@@ -679,6 +727,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
 
   /* ---------------- Keyboard grid ---------------- */
 
+  #navRows() { return [...this.renderRoot.querySelectorAll<HTMLTableRowElement>('tr[data-nav]')]; }
   #cellsOf(tr: Element) { return [...tr.querySelectorAll<HTMLElement>(':scope > td[data-c]:not([data-merged])')]; }
   #cellAt(rows: HTMLTableRowElement[], ri: number, c: number): HTMLElement | null {
     if (ri < 0 || ri >= rows.length) return null;
@@ -693,25 +742,39 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     }
     return null;
   }
+  /** The cell in the tab order is the one that had the focus last, by key or by mouse (roving tabindex). */
+  #onFocusIn(e: FocusEvent) {
+    const td = (e.target as Element).closest<HTMLElement>('tbody td[data-c]');
+    if (!td) return;
+    // An edit that waited while the table was hidden or inert has no focus to lose: going to another cell leaves its field.
+    const field = this.#editing?.el;
+    if (field instanceof HTMLInputElement && !td.contains(field)) this.#commit(field.value, false);
+    if (td.tabIndex === 0) return;
+    for (const x of this.renderRoot.querySelectorAll<HTMLElement>('td[data-c][tabindex="0"]')) x.tabIndex = -1;
+    td.tabIndex = 0;
+  }
   #focusCell(td: HTMLElement | null | undefined) {
     if (!td) return;
-    for (const x of this.renderRoot.querySelectorAll<HTMLElement>('td[data-c][tabindex="0"]')) if (x !== td) x.tabIndex = -1;
-    td.tabIndex = 0;
     // Focus without the browser's own scroll (it scrolls every ancestor, the page too), then bring the cell into view
     // once; the scroll area's scroll-padding keeps it clear of the sticky header, pinned rows and frozen columns.
     td.focus({ preventScroll: true });
     td.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   }
+  /** The first control in a cell: a native one, or an element with one in its shadow tree (`pm-button`). */
+  #controlIn(td: Element) {
+    return [...td.querySelectorAll<HTMLElement>('*')].find((el) => el.matches(FOCUSABLE) || el.shadowRoot?.querySelector(FOCUSABLE));
+  }
   #onGridKey(e: KeyboardEvent) {
-    const origin = e.composedPath()[0] as HTMLElement;
-    const td = origin.closest?.('td[data-c]') as HTMLElement | null;
-    if (!td || !td.closest('tbody') || this.#editing) return;
-    if (origin !== td) {
-      if (e.key === 'Escape' || e.key === 'F2') { e.preventDefault(); td.focus(); }
+    const path = e.composedPath();
+    const td = path.find((n): n is HTMLElement => n instanceof HTMLElement && n.matches('tbody td[data-c]'));
+    if (!td || this.#editing) return;
+    if (path[0] !== td) {
+      // Out of the control to its cell, but first Escape closes what is open there (a row's menu).
+      if (!e.defaultPrevented && (e.key === 'F2' || (e.key === 'Escape' && !escapeTaken(e, td)))) { e.preventDefault(); td.focus(); }
       return;
     }
     const tr = td.parentElement as HTMLTableRowElement;
-    const rows = [...this.renderRoot.querySelectorAll<HTMLTableRowElement>('tr[data-nav]')];
+    const rows = this.#navRows();
     const ri = rows.indexOf(tr);
     const c = Number(td.dataset['c']);
     const cells = this.#cellsOf(tr);
@@ -731,8 +794,12 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
         e.preventDefault();
         const col = td.dataset['col'];
         const key = tr.dataset['key'];
-        if (col && key && td.hasAttribute('data-editable')) { void this.#startEdit(key, col); return; }
-        td.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+        if (col && key && td.hasAttribute('data-editable')) { void this.#startEdit(this.#findRow(key), col); return; }
+        const opens = e.key === 'Enter' && this.rowClickable;
+        // Into the cell's own control first, if it has one. The checkbox has Space: Enter in its cell opens the row.
+        const control = opens && td.matches('.pm-select-cell') ? undefined : this.#controlIn(td);
+        if (control) control.focus();
+        else if (opens) tr.click();
         return;
       }
       case ' ': {
@@ -750,32 +817,43 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
 
   /* ---------------- Editing ---------------- */
 
-  async #startEdit(key: string, col: string) {
-    this.#editing = { key, col };
+  /** The row being edited as the app has it now: the same object, or the one with its key. */
+  #edited() {
+    const ed = this.#editing;
+    if (!ed || this.rows.includes(ed.row)) return ed?.row;
+    return ed.row[this.rowKey] == null ? undefined : this.#findRow(ed.key);
+  }
+  async #startEdit(row: R | undefined, col: string) {
+    // A double click in the field selects a word there.
+    if (!row || (this.#editing?.row === row && this.#editing.col === col)) return;
+    this.#editing = { key: this.#key(row), col, row, value: row[col], at: 0 };
     this.requestUpdate();
     await this.updateComplete;
-    const ed = this.renderRoot.querySelector<HTMLInputElement | HTMLButtonElement>('.pm-dt-editor');
-    ed?.focus();
-    if (ed instanceof HTMLInputElement) {
-      if (this.#editing) this.#editing.initial = ed.value;
-      if (ed.type !== 'date') ed.select();
+    const el = this.renderRoot.querySelector<HTMLInputElement | HTMLButtonElement>('.pm-dt-editor');
+    if (!el || !this.#editing) { this.#editing = undefined; return; }
+    this.#editing.el = el;
+    el.focus();
+    if (el instanceof HTMLInputElement) {
+      this.#editing.initial = el.value;
+      if (el.type !== 'date') el.select();
     }
-    else if (ed) this.#pickers.get('edit')?.show(ed);
+    else this.#pickers.get('edit')?.show(el);
   }
   /** Saves (or with `null` cancels) the cell being edited. `refocus`: Enter and Escape put focus back on the cell; a
    * blur does not (the person went somewhere else, and pulling focus and scroll back would undo that). */
   #commit(raw: string | null, refocus = true) {
     const ed = this.#editing;
     if (!ed) return;
+    const row = this.#edited() ?? ed.row;
     this.#editing = undefined;
     const c = this.#column(ed.col);
-    const row = this.#findRow(ed.key);
-    if (raw !== null && raw !== ed.initial && c && row) {
+    if (raw !== null && raw !== ed.initial && c) {
       const previous = row[c.key];
       const value: unknown = isNumeric(c) ? (raw === '' ? null : Number(raw)) : c.type === 'boolean' ? raw === 'true' : raw;
       if (value !== previous && !(typeof value === 'number' && Number.isNaN(value))) {
         const ok = this.emit('pm-cell-edit', { row, key: c.key, value, previous }, { cancelable: true });
-        if (ok) (row as Row)[c.key] = value;
+        // A row of a store that freezes its state takes no value: the app's next rows bring it.
+        if (ok) Reflect.set(row, c.key, value);
       }
     }
     if (refocus) this.#focusAfter = ed;
@@ -787,8 +865,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   /** The rows an export holds: the filtered ones, or the selected ones the table has (see `pm-export`). */
   #exported(selectedOnly: boolean): R[] {
     if (!selectedOnly) return this.processedRows;
-    if (this.manual) return this.#selectedRows();
-    return this.processedRows.filter((r) => this.selected.has(this.#key(r)));
+    return this.manual ? this.#selectedRows() : this.#sorted(this.#selectedRows());
   }
 
   /**
@@ -829,50 +906,68 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     if (table) (this.#ro = new ResizeObserver(this.#measure)).observe(table);
   }
 
-  #measure = () => {
+  #sizes() {
     const table = this.renderRoot.querySelector<HTMLTableElement>('table.pm-table');
-    if (!table) return;
-    // Batch width reads before changing sticky offsets, so each group needs one layout.
-    const pin = (name: string, keys: string[]) => {
-      const widths = keys.map((k) => table.querySelector<HTMLElement>(`thead th[data-col="${CSS.escape(k)}"]`)?.getBoundingClientRect().width ?? 0);
-      let width = 0;
-      widths.forEach((w, i) => { table.style.setProperty(name + i, `${Math.floor(width)}px`); width += w; });
-      for (let i = keys.length; table.style.getPropertyValue(name + i); i++) table.style.removeProperty(name + i);
-      return width;
-    };
-    const startW = pin('--ps', this.#startKeys);
-    const endW = pin('--pe', this.#endKeys);
-    for (const h of table.querySelectorAll<HTMLElement>('thead th[data-col] > .pm-dt-resizer')) h.setAttribute('aria-valuenow', String(Math.round(h.parentElement!.getBoundingClientRect().width)));
-    // Whole pixels, rounded down: while a scroll runs the compositor places each sticky part on its own, and a
-    // fractional offset (121.33px) rounds away from the header, opening a 1px line the rows show through. Rounded
-    // down, neighbours overlap by under a pixel instead.
-    // Header and pinned rows get whole-pixel heights. Text makes them fractional (76.33px), and while a scroll runs
-    // the GPU draws the sticky header at a fractional offset: two opaque cells then each cover part of the pixel row
-    // they share, and the rows beneath show through that seam as a 1px line.
-    // Done in the next frame: changing the table's size inside the ResizeObserver callback is a resize loop (WebKit
-    // reports it). The next measure finds the heights whole and changes nothing, so it settles.
-    const stuck = [...table.querySelectorAll<HTMLElement>('thead > tr, tbody.pm-dt-pinned > tr')];
-    // Also when a row was rounded before: its content may have changed since (density, an added column).
-    if (stuck.some((tr) => tr.style.blockSize || tr.getBoundingClientRect().height % 1)) {
-      cancelAnimationFrame(this.#wholeFrame);
-      this.#wholeFrame = requestAnimationFrame(() => {
-        for (const tr of stuck) tr.style.removeProperty('block-size');
-        const natural = stuck.map((tr) => tr.getBoundingClientRect().height);
-        stuck.forEach((tr, i) => { const h = natural[i]!; if (h % 1) tr.style.blockSize = `${Math.ceil(h)}px`; else if (!tr.getAttribute('style')) tr.removeAttribute('style'); });
-      });
-    }
-    let top = table.tHead?.getBoundingClientRect().height ?? 0;
-    for (const tr of table.querySelectorAll<HTMLElement>('tbody.pm-dt-pinned > tr')) { tr.style.setProperty('--_pin-top', `${Math.floor(top)}px`); top += tr.getBoundingClientRect().height; }
-    // What stays in view over the rows (header, pinned rows, frozen columns): a cell brought into view by the keyboard
-    // stops clear of it instead of under it.
-    const area = table.parentElement as HTMLElement | null;
-    fitShortOverflow(area);
-    if (area) {
-      area.style.scrollPaddingBlockStart = `${Math.round(top)}px`;
-      area.style.scrollPaddingInlineStart = `${Math.round(startW)}px`;
-      area.style.scrollPaddingInlineEnd = `${Math.round(endW)}px`;
-    }
+    return table ? readSizes(table, this.#startKeys, this.#endKeys) : undefined;
+  }
+  #look = () => { const sizes = this.#sizes(); return () => { sizes?.place(); if (sizes?.even) this.#even(sizes.even); }; };
+  /** Set for the rest of the frame in which the rows were evened: the sizes reported then are from that. */
+  #wholeFrame = 0;
+  #even(change: VoidFunction) {
+    cancelAnimationFrame(this.#wholeFrame);
+    change();
+    this.#wholeFrame = requestAnimationFrame(() => { this.#wholeFrame = 0; });
+  }
+  #measure = () => {
+    const sizes = this.#sizes();
+    sizes?.place();
+    // With the next frame, by the sizes it begins with: a table that changes its own while sizes are being reported is a
+    // resize loop (WebKit reports it).
+    if (sizes?.even && !this.#wholeFrame) beforePaint(this, this.#look);
   };
+
+  /** The table draws: a field that loses the focus now was not left by the person. */
+  #drawing = false;
+  /**
+   * Before a draw: what in the rows has the focus, the cell in the tab order, the place of its row, and whether the
+   * rows are `idle`: they change places, and nothing in them has a state of its own (an edit, the app's content).
+   */
+  #before: { el: Element | null; cell: HTMLElement | null; control: boolean; at: number; idle: boolean } | undefined;
+  /** The rows that are drawn hold content of the app: `render`, a `<template>` or a `format` gave more than text. */
+  #hosts = false;
+  protected override update(changed: PropertyValues<this>) {
+    const at = this.shadowRoot?.activeElement;
+    const el = at?.closest('tbody') ? at : null;
+    const cell = this.renderRoot.querySelector<HTMLElement>('tbody td[data-c][tabindex="0"]');
+    this.#before = { el, cell, control: cell !== el && !!cell?.contains(el), at: this.#navRows().findIndex((tr) => tr === cell?.parentElement),
+      idle: (changed.has('sorts') || changed.has('page')) && !el && !this.#editing && !this.#expanded.size && !this.#hosts };
+    this.#drawing = true;
+    try { super.update(changed); } finally { this.#drawing = false; }
+  }
+  /**
+   * After a draw: the focus goes back to what had it. A row that moved lost it on the way, a control may be drawn anew,
+   * and a row that is gone leaves it to the cell that has its place now. That cell is in the tab order either way.
+   */
+  #refocus() {
+    const { el, cell, control, at = -1 } = this.#before ?? {};
+    const after = this.#focusAfter;
+    this.#before = this.#focusAfter = undefined;
+    const place = () => {
+      if (cell?.isConnected) return cell;
+      const rows = this.#navRows();
+      return this.#cellAt(rows, Math.min(at, rows.length - 1), Number(cell?.dataset['c']));
+    };
+    const next = after && this.renderRoot.querySelector<HTMLElement>(`tr[data-key="${CSS.escape(after.key)}"] > td[data-col="${CSS.escape(after.col)}"]`);
+    if (next || (el && !this.shadowRoot?.activeElement)) {
+      const same = next ? undefined : el?.isConnected ? el : control && cell?.isConnected ? this.#controlIn(cell) : undefined;
+      if (same instanceof HTMLElement) same.focus({ preventScroll: true });
+      else this.#focusCell(next || place());
+    }
+    // Exactly one body cell is in the tab order (roving tabindex).
+    if (this.renderRoot.querySelector('tbody td[data-c][tabindex="0"]:not([data-merged])')) return;
+    const stop = place() ?? this.renderRoot.querySelector<HTMLElement>('tbody td[data-c]:not([data-merged])');
+    if (stop) stop.tabIndex = 0;
+  }
 
   protected override updated(changed: PropertyValues<this>) {
     super.updated(changed);
@@ -883,17 +978,12 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
       if (now || typed) this.#remote.request(this.query, now);
     }
     if (!this.#busy) this.#settled = true;
-    this.#measure();
+    beforePaint(this, this.#look);
     nameCustomHeaders(this.renderRoot);
     this.#observe();
-    // Exactly one body cell is in the tab order (roving tabindex).
-    const body = this.renderRoot.querySelectorAll<HTMLElement>('tbody td[data-c]:not([data-merged])');
-    if (body.length && ![...body].some((x) => x.tabIndex === 0)) body[0]!.tabIndex = 0;
-    if (this.#focusAfter) {
-      const { key, col } = this.#focusAfter;
-      this.#focusAfter = undefined;
-      this.#focusCell(this.renderRoot.querySelector<HTMLElement>(`tr[data-key="${CSS.escape(key)}"] > td[data-col="${CSS.escape(col)}"]`));
-    }
+    // The app hid or moved the column, or pinned the row: what was typed is gone with the field, so the edit is over.
+    if (this.#editing?.el?.isConnected === false) this.#commit(null);
+    this.#refocus();
   }
 
   #onScroll(e: Event) {
@@ -927,7 +1017,8 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     const cfg: ListPickerConfig = {
       options: () => options, value: () => value, label: () => label, choose,
       searchable: () => !cls && options.length > 12,
-      closed: (chosen) => { if (!chosen && id === 'edit') this.#commit(null); },
+      // After a choice there is no edit left to end. The choice that the cell has already saves nothing and ends it here.
+      closed: () => { if (id === 'edit') this.#commit(null, !!this.shadowRoot?.activeElement); },
     };
     let p = this.#pickers.get(id);
     if (!p) { p = new ListPicker(this, cfg); this.#pickers.set(id, p); }
@@ -1011,7 +1102,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
       return item(step < 0 ? 'moveLeft' : 'moveRight', () => other && this.moveColumn(col.key, other.key, step > 0), !other || this.#pinOf(other) !== pin);
     };
     const dir = c && this.sorts.find((s) => s.key === c.key)?.direction;
-    return html`<div id="col-menu" popover="auto" role="menu" class="pm-dt-pop" aria-label=${c ? this.#t('columnActions', { label: c.label }) : translate(this, 'Column actions')} @keydown=${this.#menuKey}>
+    return html`<div id="col-menu" popover="auto" role="menu" class="pm-dt-pop" aria-label=${c ? this.#t('columnActions', { label: c.label }) : translate(this, 'Column actions')} @beforetoggle=${focusGoesBack} @keydown=${this.#menuKey}>
       ${c ? html`
         ${c.sortable ? html`
           ${item('sortAsc', () => this.#toggleSort(c, false, 'asc'), false, dir === 'asc')}
@@ -1034,7 +1125,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   }
 
   #picker(columns: DataTableColumn<R>[], visible: number) {
-    return html`<div id="col-picker" popover="auto" class="pm-dt-pop" role="dialog" aria-label=${this.#t('columns')}
+    return html`<div id="col-picker" popover="auto" class="pm-dt-pop" role="dialog" aria-label=${this.#t('columns')} @beforetoggle=${focusGoesBack}
       @toggle=${(e: ToggleEvent) => { if (e.newState === 'open') this.#place(e.currentTarget as HTMLElement, this.renderRoot.querySelector('[popovertarget="col-picker"]')!); }}>
       <fieldset class="pm-dt-picker"><legend class="pm-visually-hidden">${this.#t('columns')}</legend>
         ${columns.map((c) => html`<label class="pm-dt-check">
@@ -1050,7 +1141,6 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     const on = this.selected.has(k);
     const open = this.#expanded.has(k);
     const single = this.selection === 'single';
-    const out: TemplateResult[] = [];
     let skip = 0;
     let c0 = 0;
     const cells: unknown[] = [];
@@ -1064,59 +1154,123 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
       const p = this.#pinAttrs('__expand');
       cells.push(html`<td class="pm-dt-expand-cell" data-c=${c0++} data-pin=${p.pin ?? nothing} ?data-pin-edge=${p.edge} style=${p.style || nothing} tabindex="-1">
         <button type="button" class="pm-dt-icon pm-dt-expand" tabindex="-1" aria-expanded=${String(open)} aria-label=${this.#t('expand')}
-          @click=${(e: Event) => { e.stopPropagation(); this.toggleRow(k); }}>${ICON.chev}</button></td>`);
+          @click=${(e: Event) => { e.stopPropagation(); this.toggleRow(k); }}>${arrowIcon(AFTER)}</button></td>`);
     }
     cols.forEach((c, ci) => {
       const p = this.#pinAttrs(c.key);
       const rs = spans.get(c.key)?.[idx] ?? 1;
       const merged = skip > 0 || rs === 0;
-      const content = this.#editing?.key === k && this.#editing.col === c.key ? this.#editor(c, r) : cellContent(c, r, this.#displayLocale, this);
+      const content = this.#editing?.row === r && this.#editing.col === c.key ? this.#editor(c, r) : cellContent(c, r, this.#displayLocale, this, () => { this.#hosts = true; });
       let cs = 1;
       if (!merged && c.colSpan) cs = Math.max(1, Math.min(cols.length - ci, Math.floor(c.colSpan(r) || 1)));
       const editable = !!c.editable && (typeof c.editable !== 'function' || c.editable(r));
       cells.push(html`<td class=${cellClassOf(c, r) ?? nothing} data-c=${c0 + ci} data-col=${c.key} data-align=${alignOf(c) ?? nothing} ?data-nowrap=${noWrap(c)} data-label=${c.label} data-stack=${c.stack ?? nothing} data-pin=${p.pin ?? nothing}
         ?data-pin-edge=${p.edge} ?data-merged=${merged} ?data-editable=${editable} style=${p.style || nothing}
         rowspan=${rs > 1 ? rs : nothing} colspan=${cs > 1 ? cs : nothing} tabindex="-1"
-        @dblclick=${editable ? () => void this.#startEdit(k, c.key) : nothing}>${content}</td>`);
+        @dblclick=${editable ? () => void this.#startEdit(r, c.key) : nothing}>${content}</td>`);
       if (skip > 0) skip--;
       if (cs > 1) skip = cs - 1;
     });
-    out.push(html`<tr data-nav data-key=${k} aria-rowindex=${aria} aria-selected=${this.selectable ? String(on) : nothing}
+    return html`<tr data-nav data-key=${k} aria-rowindex=${aria} aria-selected=${this.selectable ? String(on) : nothing}
       ?data-pinned=${i < 0} ?data-clickable=${this.rowClickable}
-      @click=${(e: Event) => { if (this.rowClickable && !(e.target as Element).closest('input,button,a,select,textarea')) this.emit('pm-row-click', { row: r, key: k }); }}>${cells}</tr>`);
-    if (this.expandable && open) {
-      out.push(html`<tr class="pm-dt-detail"><td colspan=${cols.length + c0}><div class="pm-dt-detail-body">${this.renderDetail ? this.renderDetail(r) : nothing}</div></td></tr>`);
-    }
-    return out;
+      @click=${(e: Event) => { if (this.rowClickable && !controlOf(e, e.currentTarget)) this.emit('pm-row-click', { row: r, key: k }); }}>${cells}</tr>${this.expandable && open
+        ? html`<tr class="pm-dt-detail"><td colspan=${cols.length + c0}><div class="pm-dt-detail-body">${this.renderDetail ? this.renderDetail(r) : nothing}</div></td></tr>` : nothing}`;
   }
 
   #editor(c: DataTableColumn<R>, r: R) {
-    const v = r[c.key];
     const keydown = (e: KeyboardEvent) => {
       if (composing(e)) return;
       e.stopPropagation();
       if (e.key === 'Enter') { e.preventDefault(); this.#commit((e.target as HTMLInputElement).value); }
       else if (e.key === 'Escape') { e.preventDefault(); this.#commit(null); }
     };
-    const blur = (e: FocusEvent) => this.#commit((e.target as HTMLInputElement).value, false);
+    const blur = (e: FocusEvent) => {
+      if (this.#drawing) return;
+      const ed = this.#editing;
+      const field = e.target as HTMLInputElement;
+      // A field that the app hides, makes inert or takes out of the page loses the focus too, and nobody left it. Whether
+      // it can still be used, and is still being edited, shows when the app's code has run.
+      queueMicrotask(() => {
+        const usable = !this.closest('[inert]') && field.checkVisibility?.({ visibilityProperty: true }) !== false;
+        if (usable && this.#editing === ed) this.#commit(field.value, false);
+      });
+    };
     if (c.options || c.type === 'boolean') {
       // A list that opens with the editor: a choice saves it, Escape or leaving cancels.
-      return this.#choice('edit', 'pm-dt-editor', c.label, String(v ?? ''), c.options ?? ['true', 'false'], (x) => this.#commit(x));
+      return this.#choice('edit', 'pm-dt-editor', c.label, String(r[c.key] ?? ''), c.options ?? ['true', 'false'], (x) => this.#commit(x));
     }
+    // The value the edit began with: one that somebody else saves meanwhile does not replace what is typed.
+    const v = this.#editing?.value;
     const type = isNumeric(c) ? 'number' : c.type === 'date' ? 'date' : 'text';
     const val = c.type === 'date' && v ? localDay(v as string | number | Date) : String(v ?? '');
     return html`<input class="pm-dt-input pm-dt-editor" type=${type} step=${type === 'number' ? 'any' : nothing} aria-label=${c.label} .value=${val} @keydown=${keydown} @blur=${blur} />`;
   }
 
-  #aggregate(c: DataTableColumn<R>, rows: R[]) {
-    const v = aggregateValue(c, rows);
-    if (v === undefined) return '';
-    if (typeof c.aggregate === 'function') return v;
-    if (c.aggregate === 'count') return new Intl.NumberFormat(this.#displayLocale).format(v as number);
-    return formatValue(v, isNumeric(c) ? c : { ...c, type: 'number' }, rows[0]!, this.#displayLocale);
+  /** A column's summary of `rows` as text, or of `sent`: the totals of a server, which knows every row. */
+  #aggregate(c: DataTableColumn<R>, rows: R[], sent?: ReadonlyMap<string, unknown>) {
+    const own = typeof c.aggregate === 'function';
+    const v = sent && !own ? sent.get(c.key) : aggregateValue(c, rows);
+    if (own || v == null) return v ?? '';
+    if (c.aggregate === 'count') return new Intl.NumberFormat(this.#displayLocale).format(Number(v));
+    return formatValue(v, isNumeric(c) ? c : { ...c, type: 'number' }, rows[0], this.#displayLocale);
+  }
+
+  #groupHeader(it: Extract<Item<R>, { type: 'group' }>, span: number, aggregates: DataTableColumn<R>[], ofPage?: DataTableColumn<R>) {
+    const gc = this.#column(this.groupBy);
+    const shown = gc ? formatValue(it.first[gc.key], gc, it.first, this.#displayLocale) : it.value;
+    const open = !this.#collapsed.has(it.value);
+    return html`<tr class="pm-dt-group"><td colspan=${span}><div class="pm-dt-group-inner">
+      <button type="button" class="pm-dt-group-toggle" aria-expanded=${String(open)}
+        @click=${() => { open ? this.#collapsed.add(it.value) : this.#collapsed.delete(it.value); this.requestUpdate(); }}>${arrowIcon(AFTER)}
+        <span class="pm-dt-group-label">${gc?.label ?? this.groupBy}:</span> <strong>${shown === '' ? '—' : shown}</strong>
+        <span class="pm-dt-group-count">${it.count}</span></button>
+      ${aggregates.map((c) => html`<span class="pm-dt-group-agg">${c === ofPage ? `${this.#t('pageTotal')} · ` : ''}${c.label}: <strong>${this.#aggregate(c, it.rows)}</strong></span>`)}
+    </div></td></tr>`;
+  }
+
+  /** What a row is drawn by: its key. A row known by its position gets another one when rows arrive, so while it is edited the edit is its key. */
+  #drawKey(row: R): unknown {
+    const k = this.#key(row);
+    return row === this.#editing?.row && this.#byPosition.has(k) ? this.#editing : k;
+  }
+  /**
+   * Rows drawn by key, so a row that moves takes its elements along: the editor with what is typed in it, an open menu in
+   * a cell. Two rows with the same key are drawn as two.
+   */
+  #keyed(rows: [key: unknown, content: unknown][], elements = (keys: unknown[]) => keys) {
+    const seen = new Map<unknown, number>();
+    const drawnBy = elements(rows.map(([key]) => {
+      const before = seen.get(key) ?? 0;
+      seen.set(key, before + 1);
+      return before ? `${String(key)}\u0000${before}` : key;
+    }));
+    return repeat(rows, (_, i) => drawnBy[i], ([, content]) => content);
+  }
+  /** The elements of the rows, a number for each, by the key of the row and in the order they stand. */
+  #elements = new Map<unknown, number>();
+  #made = 0;
+  /** The element of each row: its own. After a sort, or on another page, the elements stay where they are and the rows change places in them when nobody uses one: to move or to make them all costs more. */
+  #elementsFor = (keys: unknown[]) => {
+    const had = this.#before?.idle ? [...this.#elements.values()] : keys.map((key) => this.#elements.get(key));
+    this.#elements = new Map(keys.map((key, i) => [key, had[i] ?? ++this.#made]));
+    return [...this.#elements.values()];
+  };
+
+  /** One page of the rows. The one being edited stays in it when it would go to another page, a search hides it, or the list is away for a moment. */
+  #drawn(items: Item<R>[], start: number, size: number, pinned: R[]): Item<R>[] {
+    const page = size ? items.slice(start, start + size) : items;
+    const ed = this.#editing;
+    if (!ed || pinned.includes(ed.row)) return page;
+    const place = (list: Item<R>[]) => list.findIndex((it) => it.type === 'row' && it.row === ed.row);
+    const here = place(page);
+    if (here >= 0) { ed.at = here; return page; }
+    const i = place(items);
+    const at = i < 0 ? ed.at : i < start ? 0 : page.length;
+    return [...page.slice(0, at), { type: 'row', row: ed.row }, ...page.slice(at)];
   }
 
   override render() {
+    this.#hosts = false;
     const columns = this.#orderedColumns();
     const util = [...(this.selectable ? ['__select'] : []), ...(this.expandable ? ['__expand'] : [])];
     const cols = this.#display(columns, util);
@@ -1128,11 +1282,14 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     const items = this.#items(main);
     const paged = !this.manual && this.pageSize > 0;
     const start = paged ? (this.page - 1) * this.pageSize : 0;
-    const pageItems = paged ? items.slice(start, start + this.pageSize) : items;
+    const pageItems = this.#drawn(items, start, paged ? this.pageSize : 0, pinned);
     const keys = this.#pageKeys = pageItems.flatMap((it) => it.type === 'row' ? [this.#key(it.row)] : []);
     const selCount = keys.filter((k) => this.selected.has(k)).length;
     const allOn = keys.length > 0 && selCount === keys.length;
     const someOn = selCount > 0 && !allOn;
+    // What is counted and exported: the selected rows the table has, on this page or not.
+    const chosen = this.selected.size ? this.#selectedRows().length : 0;
+    const away = chosen - selCount - pinned.filter((r) => this.selected.has(this.#key(r))).length;
     const totalItems = this.manual ? this.total ?? this.rows.length : items.length;
     const matching = this.manual ? totalItems : processed.length;
 
@@ -1140,7 +1297,13 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     const headRows = grouped ? 2 : 1;
     const hasFilters = cols.some((c) => c.filter);
     const aggregates = cols.filter((c) => c.aggregate);
-    const spans = mergeSpans(cols, pageItems, (row) => this.#expanded.has(this.#key(row)), this.#displayLocale);
+    // The first number that is added up from one page of a server's rows. It says so in a group header, and in the total
+    // row unless the server sent the totals.
+    const summed = !this.manual || totalItems <= this.rows.length ? undefined : aggregates.find((c) => typeof c.aggregate !== 'function');
+    const ofPage = this.#totals ? undefined : summed;
+    const total = this.#t(ofPage ? 'pageTotal' : 'total');
+    const edited = this.#editing?.row;
+    const spans = mergeSpans(cols, pageItems, (row, next) => this.#expanded.has(this.#key(row)) || row === edited || next === edited, this.#displayLocale);
     const widths = this.#widths.size ? [...util, ...cols.map((c) => c.key)].map((key, i) =>
       this.#widths.get(key) ?? (i < util.length ? 44 : 160)) : undefined;
     const tableStyle = widths ? `table-layout:fixed;inline-size:${widths.reduce((sum, w) => sum + w, 0)}px;min-inline-size:100%` : nothing;
@@ -1177,7 +1340,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
     const tools = hasFilters || cols.some((c) => c.sortable);
     const active = Object.values(this.filters).filter(Boolean).length + this.sorts.length;
     const actions = !!this.querySelector('[slot="toolbar"]');
-    const toolbar = this.searchable || this.columnPicker || this.exportable || tools || actions || this.selected.size > 0;
+    const toolbar = this.searchable || this.columnPicker || this.exportable || tools || actions || chosen > 0;
     let aria = headRows + (hasFilters ? 1 : 0) + 1 + start;
     let rowIdx = 0;
 
@@ -1189,14 +1352,14 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
           <slot name="toolbar"></slot>
         </div>
         <div class="pm-dt-bar-end">
-          ${this.selected.size ? html`<span class="count" aria-live="polite">${this.#t('selected', { n: this.selected.size })}</span>
-            ${this.selection !== 'single' && allOn && !this.manual && matching > this.selected.size ? html`<button type="button" class="pm-dt-btn" data-variant="link" @click=${() => this.selectAllMatching()}>${this.#t('selectAllMatching', { n: matching })}</button>` : nothing}
+          ${chosen ? html`<span class="count" aria-live="polite">${this.#t('selected', { n: chosen })}${away > 0 ? ` · ${this.#t('notShown', { n: away })}` : ''}</span>
+            ${this.selection !== 'single' && allOn && !this.manual && processed.some((r) => !this.selected.has(this.#key(r))) ? html`<button type="button" class="pm-dt-btn" data-variant="link" @click=${() => this.selectAllMatching()}>${this.#t('selectAllMatching', { n: matching })}</button>` : nothing}
             <button type="button" class="pm-dt-btn" data-variant="link" @click=${() => this.clearSelection()}>${this.#t('clearSelection')}</button>` : nothing}
           ${this.#exportNote ? html`<span class="count" role="status" data-export-note>${this.#exportNote}</span>` : nothing}
           ${tools ? html`<button type="button" class="pm-dt-btn pm-dt-tools" aria-expanded=${this.#toolsOpen ? 'true' : 'false'} aria-controls="pm-dt-head"
             title=${this.#t('sortFilter')} @click=${() => { this.#toolsOpen = !this.#toolsOpen; this.requestUpdate(); }}>${ICON.filter}<span class="pm-dt-btn-label">${this.#t('sortFilter')}</span>${active ? html`<span class="pm-dt-count">${active}</span>` : nothing}</button>` : nothing}
           ${this.columnPicker ? html`<button type="button" class="pm-dt-btn" popovertarget="col-picker" title=${this.#t('columns')}>${ICON.columns}<span class="pm-dt-btn-label">${this.#t('columns')}</span></button>` : nothing}
-          ${this.exportable ? html`<button type="button" class="pm-dt-btn" title=${this.#t('exportCsv')} @click=${() => this.exportCsv(undefined, { selectedOnly: this.selected.size > 0 })}>${ICON.download}<span class="pm-dt-btn-label">${this.#t('exportCsv')}</span></button>` : nothing}
+          ${this.exportable ? html`<button type="button" class="pm-dt-btn" title=${this.#t('exportCsv')} @click=${() => this.exportCsv(undefined, { selectedOnly: chosen > 0 })}>${ICON.download}<span class="pm-dt-btn-label">${this.#t('exportCsv')}</span></button>` : nothing}
         </div>
       </div>` : nothing}
       ${this.#busy && keys.length ? html`<div class="pm-dt-progress" role="progressbar" aria-label=${translate(this, 'Loading')}></div>` : nothing}
@@ -1207,7 +1370,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
         <table class="pm-table" role="grid" ?data-striped=${this.striped} data-hover ?data-fixed=${!!widths} aria-busy=${String(this.#busy)}
           aria-rowcount=${this.groupBy ? nothing : matching + headRows + (hasFilters ? 1 : 0)} aria-colcount=${span}
           aria-multiselectable=${this.selectable && this.selection !== 'single' ? 'true' : nothing}
-          style=${tableStyle} @keydown=${this.#onGridKey}>
+          style=${tableStyle} @keydown=${this.#onGridKey} @focusin=${this.#onFocusIn}>
           ${this.label ? html`<caption class="pm-visually-hidden">${this.label}</caption>` : nothing}
           ${widths ? html`<colgroup>${widths.map((w) => html`<col style=${`inline-size:${w}px`} />`)}</colgroup>` : nothing}
           <thead id="pm-dt-head">
@@ -1216,30 +1379,18 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
             ${hasFilters ? html`<tr class="pm-dt-filters">${util.map((k) => { const p = this.#pinAttrs(k); return html`<td data-pin=${p.pin ?? nothing} style=${p.style || nothing}></td>`; })}
               ${cols.map((c) => { const p = this.#pinAttrs(c.key); return html`<td data-pin=${p.pin ?? nothing} ?data-pin-edge=${p.edge} style=${p.style || nothing} data-label=${c.filter ? c.label : nothing}>${c.filter ? this.#filterControl(c) : nothing}</td>`; })}</tr>` : nothing}
           </thead>
-          ${pinned.length ? html`<tbody class="pm-dt-pinned">${pinned.map((r) => this.#row(r, -1, -1, cols, spans, aria++))}</tbody>` : nothing}
+          ${pinned.length ? html`<tbody class="pm-dt-pinned">${this.#keyed(pinned.map((r) => [this.#drawKey(r), this.#row(r, -1, -1, cols, spans, aria++)]))}</tbody>` : nothing}
           <tbody>
             ${this.#busy && !keys.length && !this.#settled
               ? Array.from({ length: Math.min(this.pageSize || 5, 8) }, () => html`<tr>${Array.from({ length: span }, () => html`<td><span class="pm-skeleton" style="display:block;block-size:0.9em;inline-size:70%"></span></td>`)}</tr>`)
               : pageItems.length
-                ? pageItems.map((it, idx) => {
-                    if (it.type === 'group') {
-                      const gc = this.#column(this.groupBy);
-                      const shown = gc ? formatValue(it.first[gc.key], gc, it.first, this.#displayLocale) : it.value;
-                      const open = !this.#collapsed.has(it.value);
-                      return html`<tr class="pm-dt-group"><td colspan=${span}><div class="pm-dt-group-inner">
-                        <button type="button" class="pm-dt-group-toggle" aria-expanded=${String(open)}
-                          @click=${() => { open ? this.#collapsed.add(it.value) : this.#collapsed.delete(it.value); this.requestUpdate(); }}>${ICON.chev}
-                          <span class="pm-dt-group-label">${gc?.label ?? this.groupBy}:</span> <strong>${shown === '' ? '—' : shown}</strong>
-                          <span class="pm-dt-group-count">${it.count}</span></button>
-                        ${aggregates.map((c) => html`<span class="pm-dt-group-agg">${c.label}: <strong>${this.#aggregate(c, it.rows)}</strong></span>`)}
-                      </div></td></tr>`;
-                    }
-                    return this.#row(it.row, rowIdx++, idx, cols, spans, aria++);
-                  })
-                : html`<tr><td colspan=${span} class="pm-table-empty"><slot name="empty">${this.#t('empty')}</slot></td></tr>`}
+                ? this.#keyed(pageItems.map((it, idx) => it.type === 'group'
+                    ? [`\u0000${it.value}`, this.#groupHeader(it, span, aggregates, summed)]
+                    : [this.#drawKey(it.row), this.#row(it.row, rowIdx++, idx, cols, spans, aria++)]), this.#elementsFor)
+                : html`<tr><td colspan=${span} class="pm-table-empty"><slot name="empty">${this.emptyText ?? this.strings.empty ?? translate(this, this.filter || Object.values(this.filters).some(Boolean) ? 'No results' : 'Nothing here')}</slot></td></tr>`}
           </tbody>
           ${aggregates.length ? html`<tfoot><tr>${util.map((k) => { const p = this.#pinAttrs(k); return html`<td data-pin=${p.pin ?? nothing} style=${p.style || nothing}></td>`; })}
-            ${cols.map((c, i) => { const p = this.#pinAttrs(c.key); return html`<td data-align=${alignOf(c) ?? (c.aggregate ? 'end' : nothing)} data-label=${c.aggregate ? c.label : nothing} data-pin=${p.pin ?? nothing} ?data-pin-edge=${p.edge} style=${p.style || nothing}>${c.aggregate ? this.#aggregate(c, processed) : i === 0 ? this.#t('total') : nothing}</td>`; })}</tr></tfoot>` : nothing}
+            ${cols.map((c, i) => { const p = this.#pinAttrs(c.key); return html`<td data-align=${alignOf(c) ?? (c.aggregate ? 'end' : nothing)} data-label=${c.aggregate ? c.label : nothing} data-pin=${p.pin ?? nothing} ?data-pin-edge=${p.edge} style=${p.style || nothing}>${c === ofPage && cols[0]?.aggregate ? `${total}: ` : nothing}${c.aggregate ? this.#aggregate(c, processed, this.#totals) : i === 0 ? total : nothing}</td>`; })}</tr></tfoot>` : nothing}
         </table>
       </div>
       ${this.pageSize && (totalItems > this.pageSize || this.pageSizes?.length) ? html`<div class="pm-data-table-bar" part="footer">

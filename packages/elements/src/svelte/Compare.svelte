@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmCompare } from '@prismora/elements/compare';
   import '@prismora/elements/compare';
-  import { split } from './props';
+  import { give, split } from './props';
 
   interface Props {
     value?: number;
@@ -31,11 +31,12 @@
   let {  children, onPmInput, onPmChange, before, after, ...rest }: Props = $props();
   const handlePmInput = (e: Event) => { onPmInput?.(e as CustomEvent); };
   const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { beforeLabel: 'before-label', afterLabel: 'after-label' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
 </script>
 
 <pm-compare bind:this={element} {...out.attrs}

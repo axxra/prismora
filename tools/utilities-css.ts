@@ -13,6 +13,16 @@ export interface UtilityGroup { id: string; title: string; note: string; rules: 
 const scale = (prefix: string, props: string, values = SPACE): [string, string][] =>
   values.map((v) => [`.pm-${prefix}-${v}`, props.split(',').map((p) => `${p.trim()}: var(--pm-space-${v})`).join('; ')]);
 
+/** A ground in a solid colour: its text, the ring in the colour of that text, what a button without a fill gets under the pointer, and selected text, in the two colours the other way round. */
+const onSolid = (ground: string, text: string, hover = 'initial') =>
+  `background-color: ${ground}; color: ${text}; --pm-ring: var(--pm-ring-width, 2px) solid ${text}; --_hover: ${hover}; --_selection: ${text}; --_selected: ${ground}`;
+/**
+ * What stands on such a ground takes the colour of its text: links, muted text and buttons without a fill
+ * (packages/elements/css/src/recipes.css, "On a ground with a colour").
+ */
+const SOLID_GROUNDS = `${['.pm-bg-inverse', ...TONES.map((t) => `.pm-bg-${t}-solid`)].join(', ')} { --_link: currentColor; --_link-line: underline; --_ink: currentColor; --_page: var(--pm-color-fg); --_flat: var(--pm-solid-raise, initial); `
+  + '--_ring: var(--pm-ring-width, 2px) solid var(--pm-sf-ring, var(--pm-color-ring)); --pm-sf-neutral: var(--pm-color-neutral-soft); --pm-sf-soft-mix: 100%; --pm-sf-well: var(--pm-color-bg-muted); --pm-sf-subtle: var(--pm-color-bg-subtle); }';
+
 export const UTILITY_GROUPS: UtilityGroup[] = [
   { id: 'padding', title: 'Padding', note: 'Steps of the spacing scale: `pm-p-4` all round, `pm-px-4` left and right, `pm-py-2` top and bottom, `pm-pt-`, `pm-pb-`, `pm-ps-` (start) and `pm-pe-` (end).',
     rules: [...scale('p', 'padding'), ...scale('px', 'padding-inline'), ...scale('py', 'padding-block'), ...scale('pt', 'padding-block-start'), ...scale('pb', 'padding-block-end'), ...scale('ps', 'padding-inline-start'), ...scale('pe', 'padding-inline-end')] },
@@ -35,15 +45,16 @@ export const UTILITY_GROUPS: UtilityGroup[] = [
       ['.pm-min-w-0', 'min-inline-size: 0'], ['.pm-max-w-xs', 'max-inline-size: 20rem'], ['.pm-max-w-sm', 'max-inline-size: 24rem'], ['.pm-max-w-md', 'max-inline-size: 32rem'], ['.pm-max-w-lg', 'max-inline-size: 48rem'], ['.pm-max-w-xl', 'max-inline-size: 64rem'],
       ['.pm-max-w-prose', 'max-inline-size: 68ch'], ['.pm-ratio-square', 'aspect-ratio: 1'], ['.pm-ratio-video', 'aspect-ratio: 16 / 9'], ['.pm-ratio-photo', 'aspect-ratio: 4 / 3'], ['.pm-ratio-portrait', 'aspect-ratio: 3 / 4'],
       ['.pm-object-cover', 'object-fit: cover'], ['.pm-object-contain', 'object-fit: contain']] },
-  { id: 'color', title: 'Background and border', note: 'Backgrounds of the theme (`pm-bg-canvas`, `-surface`, `-subtle`, `-muted`, `-inverse`), tinted ones (`pm-bg-accent`, `-success`, `-warning`, `-danger`, `-info`), and hairline borders.',
+  { id: 'color', title: 'Background and border', note: 'Backgrounds of the theme (`pm-bg-canvas`, `-surface`, `-subtle`, `-muted`, `-inverse`), tinted ones (`pm-bg-accent`, `-success`, `-warning`, `-danger`, `-info`), each also in its solid colour (`pm-bg-accent-solid`), and hairline borders. Links, muted text and quiet buttons on a coloured ground take the colour of its text.',
     rules: [['.pm-bg-canvas', 'background-color: var(--pm-color-bg-canvas)'], ['.pm-bg-surface', 'background-color: var(--pm-color-bg-surface)'], ['.pm-bg-subtle', 'background-color: var(--pm-color-bg-subtle)'], ['.pm-bg-muted', 'background-color: var(--pm-color-bg-muted)'],
-      ['.pm-bg-inverse', 'background-color: var(--pm-color-bg-inverse); color: var(--pm-color-fg-inverse)'],
-      ...TONES.map((t): [string, string] => [`.pm-bg-${t}`, `background-color: var(--pm-color-${t}-soft); color: var(--pm-color-${t}-text-strong)`]),
-      ...TONES.map((t): [string, string] => [`.pm-bg-${t}-solid`, `background-color: var(--pm-color-${t}-solid); color: var(--pm-color-${t}-on-solid)`]),
-      ['.pm-text-muted', 'color: var(--pm-color-fg-muted)'], ['.pm-text-info', 'color: var(--pm-color-info-text)'],
+      ['.pm-bg-inverse', onSolid('var(--pm-color-bg-inverse)', 'var(--pm-color-fg-inverse)')],
+      ...TONES.map((t): [string, string] => [`.pm-bg-${t}`, `background-color: var(--pm-color-${t}-soft); color: var(--pm-color-${t}-text-strong); --_link: currentColor; --_link-line: underline`]),
+      ...TONES.map((t): [string, string] => [`.pm-bg-${t}-solid`, onSolid(`var(--pm-color-${t}-solid)`, `var(--pm-color-${t}-on-solid)`, `var(--pm-color-${t}-solid-hover)`)]),
+      ['.pm-text-muted', 'color: var(--_ink, var(--pm-color-fg-muted))'], ['.pm-text-info', 'color: var(--pm-color-info-text)'],
       ['.pm-border', 'border: 1px solid var(--pm-color-border)'], ['.pm-border-strong', 'border: 1px solid var(--pm-color-border-strong)'], ['.pm-border-t', 'border-block-start: 1px solid var(--pm-color-border)'], ['.pm-border-b', 'border-block-end: 1px solid var(--pm-color-border)'],
       ['.pm-border-s', 'border-inline-start: 1px solid var(--pm-color-border)'], ['.pm-border-e', 'border-inline-end: 1px solid var(--pm-color-border)'], ['.pm-border-dashed', 'border-style: dashed'], ['.pm-border-0', 'border: 0'],
-      ...TONES.map((t): [string, string] => [`.pm-border-${t}`, `border-color: var(--pm-color-${t}-border-strong)`])] },
+      ...TONES.map((t): [string, string] => [`.pm-border-${t}`, `border-color: var(--pm-color-${t}-border-strong)`])],
+    extra: SOLID_GROUNDS },
   { id: 'shape', title: 'Corners and shadows', note: '`pm-rounded-sm` to `pm-rounded-2xl`, `pm-rounded-full`, `pm-rounded-none`, and the six elevations `pm-shadow-0` to `pm-shadow-5`. They follow the theme: a sharp theme stays sharp.',
     rules: [...['xs', 'sm', 'md', 'lg', 'xl', '2xl', 'full'].map((r): [string, string] => [`.pm-rounded-${r}`, `border-radius: var(--pm-radius-${r})`]), ['.pm-rounded-none', 'border-radius: 0'],
       ...['0', '1', '2', '3', '4', '5'].map((e): [string, string] => [`.pm-shadow-${e}`, `box-shadow: var(--pm-elevation-${e})`]), ['.pm-ring', 'outline: 2px solid var(--pm-color-ring); outline-offset: 2px'],

@@ -2,6 +2,7 @@
 import { attributeProperties } from './attribute-properties';
 import type { EventListeners } from './base';
 import { watchInputModality } from './input-modality';
+import { tunable } from './tuned';
 
 export type { ContextProps } from './base';
 export { defineElement } from './register';
@@ -56,8 +57,8 @@ export function mirrorContext(host: Element, key: ContextAttr, value: unknown): 
 /**
  * Give an element that is not built on `PmElement` (the light-DOM ones: `pm-popover`, `pm-menu`, `pm-app`…) the same
  * per-instance theme attributes: `tone`, `surface`, `radius`, `density`, `motion` and `elevation`, as attributes and
- * properties, each mirrored to `data-*` on the element. Call it before the element is defined, and declare the types
- * with `export interface PmX extends ContextProps {}`.
+ * properties, each mirrored to `data-*` on the element, and the same parameters in its `style`. Call it before the
+ * element is defined, and declare the types with `export interface PmX extends ContextProps {}`.
  */
 export function contextAttributes(ctor: typeof SafeHTMLElement, keys: readonly ContextAttr[] = CONTEXT_ATTRS): void {
   attributeProperties(ctor, Object.fromEntries(keys.map((k) => [k, String])));
@@ -70,4 +71,5 @@ export function contextAttributes(ctor: typeof SafeHTMLElement, keys: readonly C
     if ((keys as readonly string[]).includes(name)) mirrorContext(this, name as ContextAttr, value);
     else own?.call(this, name, old, value);
   };
+  tunable(ctor);
 }

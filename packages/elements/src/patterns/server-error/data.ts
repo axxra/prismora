@@ -12,7 +12,7 @@ export const services: { name: string; state: string; tone: Tone }[] = [
 ];
 
 let attempts = 0;
-/** The demo's "is it back?": it answers no twice, then yes. */
+/** The demo's "is it back?": it answers no twice, then yes. A request that fails counts as a no. */
 export function check(): Promise<boolean> {
   attempts += 1;
   const back = attempts >= 3;
@@ -26,7 +26,7 @@ export const data = {
   /** Seconds between automatic attempts. */
   wait: 15,
   details: [
-    { label: 'Time', value: '4 December 2026, 10:42 UTC' },
+    { label: 'Time', value: '27 November 2026, 10:42 UTC' },
     { label: 'Request', value: 'req_8c41f09b2e' },
     { label: 'Region', value: 'eu-west-2' },
   ],

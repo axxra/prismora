@@ -1,9 +1,8 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { DEFAULT_THEME, type ThemeConfig } from '@prismora/elements/theme';
+import { DEFAULT_THEME, type ThemeConfig, figmaLibrary } from '@prismora/elements/theme';
 import { isRecord } from '@prismora/elements/utils/validate';
-import { figmaLibrary } from './library';
 
 const usage = 'bun tools/figma/build.ts [--theme prismora.theme.json] [--out dist/figma] [--root-px 16]';
 

@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmFileUpload } from '@prismora/elements/file-upload';
   import '@prismora/elements/file-upload';
-  import { split } from './props';
+  import { followReset, give, split } from './props';
 
   interface Props {
     transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
@@ -44,11 +44,13 @@
   const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
   const handlePmReject = (e: Event) => { onPmReject?.(e as CustomEvent); };
   const handlePmCrop = (e: Event) => { onPmCrop?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { maxSize: 'max-size', maxFiles: 'max-files', hideLabel: 'hide-label' };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { multiple: 'multiple', maxSize: 'max-size', maxFiles: 'max-files', disabled: 'disabled', required: 'required', hideLabel: 'hide-label', readonly: 'readonly' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
+  $effect(() => followReset(element, rest));
 </script>
 
 <pm-file-upload bind:this={element} {...out.attrs}

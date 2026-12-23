@@ -4,28 +4,24 @@
     position: relative;
     display: flex;
     align-items: stretch;
-    & > :where(.pm-input) { flex: 1; text-align: center; font-variant-numeric: tabular-nums; padding-inline: calc(var(--_h, var(--pm-control-height-md)) + var(--pm-space-1)); }
+    & > :where(.pm-input) { flex: 1; text-align: center; font-variant-numeric: tabular-nums; padding-inline: calc(var(--_h) + var(--pm-space-1)); }
   }
   :where(.pm-number-step) {
     position: absolute;
-    inset-block: 1px;
+    inset-block: var(--pm-border-width, 1px);
     z-index: 1;
     display: grid;
     place-items: center;
-    inline-size: var(--pm-control-height-md);
+    aspect-ratio: 1; /* as wide as the field is high */
+    min-block-size: 0;
     padding: 0;
     border: 0;
     background: transparent;
     color: var(--pm-color-fg-muted);
     font: inherit;
-    font-size: 1.1em;
-    &[data-dir="down"] { inset-inline-start: 1px; border-start-start-radius: inherit; border-end-start-radius: inherit; border-inline-end: var(--pm-border-width, 1px) solid var(--pm-color-border); }
-    &[data-dir="up"] { inset-inline-end: 1px; border-inline-start: var(--pm-border-width, 1px) solid var(--pm-color-border); }
-    @media (hover: hover) { &:hover:not(:disabled) { background: var(--pm-sf-hover); box-shadow: none; color: var(--pm-color-fg); } }
-    /* The steps are part of a field, which is pressed in on neumorphic: hover only lights them (no rise), and a press
-       sinks them further (an inner shadow). Rising out of a sunken field on hover read the wrong way round. */
-    &:active:not(:disabled) { background: var(--pm-sf-active); box-shadow: var(--pm-sf-press); color: var(--pm-color-fg); }
+    /* Inside the field's line: at its end the fill has the field's corner, less that line. */
+    --_end: calc(var(--_corner, var(--pm-radius-control)) - var(--pm-border-width, 1px));
+    &[data-dir="down"] { inset-inline-start: var(--pm-border-width, 1px); border-start-start-radius: var(--_end); border-end-start-radius: var(--_end); border-inline-end: var(--pm-border-width, 1px) solid var(--pm-color-border); }
+    &[data-dir="up"] { inset-inline-end: var(--pm-border-width, 1px); border-start-end-radius: var(--_end); border-end-end-radius: var(--_end); border-inline-start: var(--pm-border-width, 1px) solid var(--pm-color-border); }
   }
-  :where(.pm-number[data-size="sm"]) :where(.pm-number-step) { inline-size: var(--pm-control-height-sm); }
-  :where(.pm-number[data-size="lg"]) :where(.pm-number-step) { inline-size: var(--pm-control-height-lg); }
 }

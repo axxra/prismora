@@ -20,7 +20,7 @@ export interface TableProps<R extends object = object> extends Omit<React.HTMLAt
   striped?: boolean;
   /** Show a loading state (and mark the region busy for assistive tech). */
   loading?: boolean;
-  /** Text shown when there is nothing to list. */
+  /** Shown when there are no rows. Say "No results" here when your own search or filter left none. */
   emptyText?: string;
   /** Narrow containers (< 36rem): `auto` shows rows as labelled cards; `never` keeps a scrolling table. */
   stack?: 'auto' | 'never';

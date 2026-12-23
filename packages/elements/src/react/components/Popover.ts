@@ -36,4 +36,4 @@ export interface PopoverProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
   onPmCloseEnd?: (event: CustomEvent<EventDetail<PmPopover, 'pm-close-end'>>) => void;
   children?: React.ReactNode;
 }
-export const Popover = /* @__PURE__ */ createComponent<PmPopover, PopoverProps>('pm-popover', { onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end' }, () => import('@prismora/elements/popover'));
+export const Popover = /* @__PURE__ */ createComponent<PmPopover, PopoverProps>('pm-popover', { onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end' }, () => import('@prismora/elements/popover'), '', '', '', false, 'pm-popover');

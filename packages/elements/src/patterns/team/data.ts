@@ -12,13 +12,13 @@ export interface Invitation { id: string; email: string; role: Role; sent: strin
 
 type Row = [name: string, role: Role, team: string, active: string, status?: Member['status']];
 const rows: Row[] = [
-  ['Ada Lovelace', 'Owner', 'Product', 'Now'],
-  ['Grace Hopper', 'Admin', 'Engineering', 'Now'],
+  ['Ada Lovelace', 'Owner', 'Engineering', 'Now'],
+  ['Grace Hopper', 'Admin', 'Design', 'Now'],
   ['Alan Turing', 'Admin', 'Engineering', '5 minutes ago'],
   ['Katherine Johnson', 'Editor', 'Data', '12 minutes ago'],
   ['Margaret Hamilton', 'Editor', 'Engineering', '1 hour ago'],
-  ['Tim Berners-Lee', 'Editor', 'Design', '2 hours ago'],
-  ['Hedy Lamarr', 'Editor', 'Operations', '3 hours ago', 'Away'],
+  ['Tim Berners-Lee', 'Editor', 'Engineering', '2 hours ago'],
+  ['Hedy Lamarr', 'Editor', 'Design', '3 hours ago', 'Away'],
   ['Linus Torvalds', 'Editor', 'Engineering', 'Yesterday'],
   ['Radia Perlman', 'Editor', 'Operations', 'Yesterday'],
   ['Barbara Liskov', 'Editor', 'Engineering', 'Yesterday', 'Away'],
@@ -26,17 +26,17 @@ const rows: Row[] = [
   ['Annie Easley', 'Editor', 'Data', '2 days ago'],
   ['Donald Knuth', 'Viewer', 'Engineering', '3 days ago'],
   ['Edsger Dijkstra', 'Viewer', 'Engineering', '4 days ago'],
-  ['Joan Clarke', 'Viewer', 'Product', 'Last week'],
+  ['Joan Clarke', 'Viewer', 'Customers', 'Last week'],
   ['Mary Jackson', 'Viewer', 'Design', 'Last week', 'Away'],
   ['John Backus', 'Viewer', 'Sales', '3 weeks ago', 'Suspended'],
 ];
-const address = (name: string) => `${name.toLowerCase().replace(/[^a-z]+/g, '.')}@lumen.example`;
+const address = (name: string) => `${name.replace(/ .*/, '').toLowerCase()}@lumen.example`;
 
 export const members: Member[] = rows.map(([name, role, team, active, status = 'Active'], i) => ({ id: `u${i + 1}`, name, email: address(name), role, team, active, status }));
 
 export const invitations: Invitation[] = [
-  { id: 'i1', email: 'jean.bartik@lumen.example', role: 'Editor', sent: 'Invited 2 days ago' },
-  { id: 'i2', email: 'ken.thompson@lumen.example', role: 'Viewer', sent: 'Invited 5 days ago' },
+  { id: 'i1', email: 'jean@lumen.example', role: 'Editor', sent: 'Invited 2 days ago' },
+  { id: 'i2', email: 'ken@lumen.example', role: 'Viewer', sent: 'Invited 5 days ago' },
 ];
 
 /** Seats the plan includes. Members and open invitations each take one. */
@@ -44,7 +44,7 @@ export const SEATS = 20;
 
 /** The roles people can be given (the owner is changed in Billing). */
 export const roles: { value: Role; label: string; description: string }[] = [
-  { value: 'Admin', label: 'Admin', description: 'Manages people, roles and billing' },
+  { value: 'Admin', label: 'Admin', description: 'Manages people and roles' },
   { value: 'Editor', label: 'Editor', description: 'Creates and changes projects' },
   { value: 'Viewer', label: 'Viewer', description: 'Reads and comments' },
 ];

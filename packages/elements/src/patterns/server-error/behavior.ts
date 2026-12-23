@@ -11,7 +11,8 @@ import type { PmResult } from '../../components/result';
 import type { PmButton } from '../../components/button';
 import { toast } from '../../toast';
 import { type ServerErrorData, check } from './data';
-import { closestTarget, refs } from '../../utils/dom';
+import { closestTarget, keepFocus, refs } from '../../utils/dom';
+import { request } from '../../utils/request';
 
 export function setup(root: HTMLElement, data: ServerErrorData): () => void {
   const off = new AbortController();
@@ -23,35 +24,33 @@ export function setup(root: HTMLElement, data: ServerErrorData): () => void {
   let attempts = 0;
   let left = data.wait;
   let timer: ReturnType<typeof setInterval> | undefined;
-  let busy = false;
 
-  const say = () => {
-    const tried = attempts ? `Still not working after ${attempts} ${attempts === 1 ? 'try' : 'tries'}. ` : '';
-    note.textContent = auto.checked ? `${tried}Trying again in ${left} s.` : tried;
-  };
+  // Beside the note and not in it: a screen reader reads out what the note says, and would read every second.
+  const count = () => { ref('next').textContent = auto.checked ? `Trying again in ${left} s.` : ''; };
   const schedule = () => {
     clearInterval(timer);
     left = data.wait;
-    say();
+    note.textContent = attempts ? `Still not working after ${attempts} ${attempts === 1 ? 'try' : 'tries'}.` : '';
+    count();
     if (!auto.checked) return;
     timer = setInterval(() => {
       left -= 1;
-      if (left <= 0) void retry(); else say();
+      if (left <= 0) void retry(); else count();
     }, 1000);
   };
   const retry = async () => {
-    if (busy) return;
-    busy = true;
+    if (button.loading) return;
     clearInterval(timer);
-    button.loading = true;
     note.textContent = 'Checking…';
-    const back = await check();
+    ref('next').textContent = '';
+    const answer = await request(check, { button, signal: off.signal });
     if (off.signal.aborted) return;
-    busy = false;
-    button.loading = false;
-    if (back) {
-      for (const name of ['problem', 'services']) ref(name).hidden = true;
-      ref<PmResult>('back').hidden = false;
+    if (answer.ok && answer.value) {
+      const back = ref<PmResult>('back');
+      keepFocus(() => {
+        for (const name of ['problem', 'services']) ref(name).hidden = true;
+        back.hidden = false;
+      }, () => back);
       return;
     }
     attempts += 1;

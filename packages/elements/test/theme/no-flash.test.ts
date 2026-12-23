@@ -4,6 +4,7 @@
  */
 import { describe, expect, test } from 'bun:test';
 import { noFlashScript, themeSwitchFallback } from '@prismora/elements/theme';
+import { savedByController } from '../../../../tests/fixtures/inline-scripts';
 
 function run(stored: string | null, initial: Record<string, string> = {}, opts: { throws?: boolean } = {}) {
   const attrs = new Map(Object.entries(initial));
@@ -23,8 +24,11 @@ describe('noFlashScript', () => {
     expect(r.attrs).toEqual({ 'data-mode': 'dark', 'data-theme': 'midnight', 'data-surface': 'glass', 'data-radius': 'pill', 'data-density': 'compact', 'data-font': 'editorial', 'data-text-size': 'lg' });
   });
 
-  test('system mode leaves the page to prefers-color-scheme', () => {
+  test('system mode leaves the page to prefers-color-scheme, also one that was written with a mode', () => {
     expect(run(JSON.stringify({ mode: 'system' })).attrs).toEqual({});
+    expect(run(JSON.stringify({ mode: 'system' }), { 'data-mode': 'dark' }).attrs).toEqual({});
+    // A controller up to 0.16 saved `system` when nobody had chosen a mode, and null for every other choice not made.
+    expect(run(savedByController({ surface: 'glass' }), { 'data-mode': 'dark' }).attrs).toEqual({ 'data-mode': 'dark', 'data-surface': 'glass' });
   });
 
   test('phone layout: native adds mobile, web overrides markup with mobile="false", unset keeps markup', () => {
@@ -55,8 +59,14 @@ describe('noFlashScript', () => {
   });
 
   test('ignores values that are not simple tokens', () => {
-    const r = run(JSON.stringify({ mode: 'purple', theme: '"><script>', surface: 'a b', radius: 'x'.repeat(40), mobile: 'yes' }));
+    const r = run(JSON.stringify({ mode: 'purple', theme: 5, surface: 'a b', radius: 'x'.repeat(40), mobile: 'yes' }));
     expect(r.attrs).toEqual({});
+    expect(run(JSON.stringify({ theme: '' })).attrs).toEqual({});
+  });
+
+  test('a theme may have any name', () => {
+    for (const theme of ['Midnight', 'brand_2', "Ali's theme", 'समुद्र 🌊', '"><script>', 'a name that is longer than thirty-two letters'])
+      expect(run(JSON.stringify({ theme })).attrs).toEqual({ 'data-theme': theme });
   });
 
   test('never throws on corrupt storage or blocked storage', () => {

@@ -14,7 +14,7 @@ export interface Stat { id: 'value' | 'orders' | 'average' | 'last'; label: stri
 
 export const customer = {
   name: 'Grace Hopper',
-  email: 'grace@northwind.example',
+  email: 'grace.hopper@example.com',
   phone: '+1 212 555 0142',
   company: 'Northwind Traders',
   role: 'Head of Operations',
@@ -42,15 +42,19 @@ export const orderColumns: DataTableColumn<CustomerOrder>[] = [
   { key: 'total', label: 'Total', type: 'currency', align: 'end', sortable: true },
 ];
 
-/** The four numbers under the name, worked out from the orders (refunds do not count as spend). */
+/** What was spent: a pending order still waits for its payment, and a refunded one gave it back. */
+const paidFor = (list: CustomerOrder[]) => list.filter((o) => o.status === 'Paid' || o.status === 'Shipped');
+const sum = (list: CustomerOrder[]) => list.reduce((n, o) => n + o.total, 0);
+
+/** The four numbers under the name, worked out from the orders. */
 export function stats(list: CustomerOrder[]): Stat[] {
-  const paid = list.filter((o) => o.status !== 'Refunded');
-  const spent = paid.reduce((n, o) => n + o.total, 0);
+  const paid = paidFor(list);
+  const spent = sum(paid);
   const last = [...list].sort((a, b) => b.date.localeCompare(a.date))[0];
   return [
-    { id: 'value', label: 'Lifetime value', value: money(spent), note: `${list.length - paid.length} refunded`, icon: 'wallet' },
+    { id: 'value', label: 'Lifetime value', value: money(spent), note: `${list.filter((o) => o.status === 'Refunded').length} refunded`, icon: 'wallet' },
     { id: 'orders', label: 'Orders', value: `${list.length}`, note: `${list.filter((o) => o.status === 'Pending').length} waiting for payment`, icon: 'box' },
-    { id: 'average', label: 'Average order', value: money(paid.length ? spent / paid.length : 0), note: 'without refunds', icon: 'trending-up' },
+    { id: 'average', label: 'Average order', value: money(paid.length ? spent / paid.length : 0), note: 'paid and shipped', icon: 'trending-up' },
     { id: 'last', label: 'Last order', value: last ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(last.date)) : 'None', note: last ? `${last.id}, ${money(last.total)}` : '', icon: 'calendar' },
   ];
 }
@@ -68,15 +72,19 @@ export const notes: Note[] = [
 ];
 
 export const activity: Activity[] = [
-  { heading: 'Order #4862 paid', text: '$240 by card ending 0142.', time: 'Dec 2', icon: 'credit-card', tone: 'success' },
+  { heading: 'Order #4862 paid', text: '$240 by Visa ending in 4242.', time: 'Dec 2', icon: 'credit-card', tone: 'success' },
   { heading: 'Opened "Winter catalogue"', text: 'Clicked two products.', time: 'Nov 28', icon: 'mail', tone: 'info' },
   { heading: 'Order #4790 shipped', text: 'Tracking number sent by email.', time: 'Nov 19', icon: 'truck', tone: 'info' },
   { heading: 'Support conversation closed', text: 'Rated 5 of 5.', time: 'Nov 6', icon: 'message-circle', tone: 'neutral' },
-  { heading: 'Upgraded to Business', text: 'From Team, billed yearly.', time: 'Oct 14', icon: 'arrow-up', tone: 'success' },
+  { heading: 'Upgraded to Business', text: 'From Pro, billed yearly.', time: 'Oct 14', icon: 'arrow-up', tone: 'success' },
   { heading: 'Order #4590 refunded', text: '$49 returned to the card.', time: 'Oct 3', icon: 'rotate-ccw', tone: 'warning' },
 ];
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** The year on the chart. */
+const YEAR = '2026';
+/** Spend per month of that year. */
+export const spendOf = (list: CustomerOrder[]) => MONTHS.map((_, m) => sum(paidFor(list).filter((o) => o.date.startsWith(`${YEAR}-${String(m + 1).padStart(2, '0')}`))));
 
 export const data = {
   customer,
@@ -90,8 +98,8 @@ export const data = {
   noteCount: notes.length,
   activity,
   tags: ['VIP', 'Wholesale', 'Net 30'],
+  year: YEAR,
   spendLabels: MONTHS,
-  /** Spend per month of 2026, without refunds. */
-  spend: MONTHS.map((_, m) => orders.filter((o) => o.status !== 'Refunded' && Number(o.date.slice(5, 7)) === m + 1).reduce((n, o) => n + o.total, 0)),
+  spend: spendOf(orders),
 };
 export type CustomerData = typeof data;

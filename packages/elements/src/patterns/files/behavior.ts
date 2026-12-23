@@ -23,10 +23,11 @@ import type { PmTree, PmTreeItem } from '../../components/tree';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
 import { downloadFile } from '../../utils/download';
-import { type Entry, type FilesData, type Folder, type StoredFile, bytes, entries } from './data';
+import { type Entry, type FilesData, type Folder, ROOT, type StoredFile, bytes, entries, loadFiles, storage } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
-import { closestTarget, refs } from '../../utils/dom';
-
+import { closestTarget, keepFocus, refs } from '../../utils/dom';
+import { localDay } from '../../utils/format';
+import { request } from '../../utils/request';
 
 /** Make an element: properties, then attributes (slot, class, data-*), then children. */
 function make(tag: string, props: Record<string, unknown> = {}, attrs: Record<string, string> = {}, children: (Node | string)[] = []): HTMLElement {
@@ -58,7 +59,6 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
   let files: StoredFile[] = data.files.map((f) => ({ ...f }));
   let folder = data.folder;
   let selected = new Set<string>();
-  let timer: ReturnType<typeof setTimeout> | undefined;
   let next = files.length + 1;
 
   const folderOf = (id: string) => folders.find((f) => f.id === id);
@@ -117,13 +117,10 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
     const crumb = closestTarget<HTMLElement>(e, '[data-folder]');
     if (!crumb) return;
     e.preventDefault();
-    go(crumb.dataset['folder'] ?? '');
+    keepFocus(() => go(crumb.dataset['folder'] ?? ''));
   }, on);
-  const addToTree = (f: Folder) => {
-    const parent = treeItem(f.parent);
-    parent?.append(make('pm-tree-item', { label: f.name }, { value: f.id }, [make('pm-icon', { name: 'folder' }, { slot: 'icon' })]));
-    if (parent) parent.expanded = true;
-  };
+  /** A folder as the tree shows it, with every folder inside it. */
+  const branch = (f: Folder): HTMLElement => make('pm-tree-item', { label: f.name }, { value: f.id }, [make('pm-icon', { name: 'folder' }, { slot: 'icon' }), ...folders.filter((c) => c.parent === f.id).map(branch)]);
 
   /* ---- Search, kind and view ---- */
   bar.addEventListener('pm-search', render, on);
@@ -133,10 +130,12 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
   const view = () => { const list = ref<PmSegmented>('view').value === 'list'; table.hidden = !list; grid.hidden = list; };
   ref<PmSegmented>('view').addEventListener('pm-change', view, on);
 
-  /* ---- Selection: checkboxes in the grid, the table's own in the list; the bulk bar acts on it ---- */
+  /* ---- Selection: checkboxes in the grid, the table's own in the list; the bulk bar acts on what of it is shown ---- */
+  const picked = () => shown().map((e) => e.id).filter((id) => selected.has(id));
   function syncBulk() {
-    bulk.count = selected.size;
-    ref<PmButton>('rename-button').hidden = selected.size !== 1;
+    const { length } = picked();
+    bulk.count = length;
+    ref<PmButton>('rename-button').hidden = length !== 1;
   }
   grid.addEventListener('pm-change', (e) => {
     const box = closestTarget<HTMLElement & { checked: boolean }>(e, '[data-select]');
@@ -150,11 +149,16 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
     for (const box of grid.querySelectorAll<HTMLElement & { checked: boolean }>('[data-select]')) box.checked = selected.has(box.dataset['select'] ?? '');
     syncBulk();
   }, on);
-  bulk.addEventListener('pm-clear', () => { selected.clear(); render(); }, on);
+  /** The files as they are shown now: the focus goes on to them when what had it goes away. */
+  const inView = () => [table, grid, ref('empty')].find((el) => el.checkVisibility());
+  /** The bar goes away with the selection. */
+  const deselect = () => keepFocus(() => { selected.clear(); render(); bulk.blur(); }, inView);
+  bulk.addEventListener('pm-clear', deselect, on);
 
   /* ---- Opening: a folder opens, a file downloads ---- */
+  // The samples have no content, so a text about them is saved. In your app open the file's address here.
   const download = (file: StoredFile) => {
-    downloadFile(file.name, `${file.name}, ${bytes(file.size)}`);
+    if (file.content) downloadFile(file.name, file.content); else downloadFile(`${file.name}.txt`, `${file.name}, ${bytes(file.size)}: a sample without content.`);
   };
   const open = (id: string) => { if (folderOf(id)) go(id); else { const f = files.find((x) => x.id === id); if (f) download(f); } };
   table.addEventListener('pm-row-click', (e) => open(e.detail.row.id), on);
@@ -167,72 +171,92 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
   const moveDialog = ref<PmDialog>('move-dialog');
   const nameTaken = (name: string, parent: string, except?: string) =>
     [...folders.filter((f) => f.parent === parent), ...files.filter((f) => f.folder === parent)].some((x) => x.id !== except && x.name.toLowerCase() === name.toLowerCase());
+  /** A name nothing in the folder has: "report.pdf" becomes "report (2).pdf" when it is taken. Folders have no `ending`. */
+  const freeName = (name: string, parent: string, ending = /.(\.\w+)$/.exec(name)?.[1] ?? '') => {
+    let free = name;
+    for (let n = 2; nameTaken(free, parent); n++) free = `${name.slice(0, name.length - ending.length)} (${n})${ending}`;
+    return free;
+  };
   const used = () => {
-    const total = files.reduce((sum, f) => sum + f.size, 0);
-    const meter = ref<PmMeter>('storage');
-    meter.value = total;
-    meter.valueText = `${bytes(total)} of ${bytes(data.storage.quota)}`;
+    const { used: value, text: valueText } = storage(files);
+    Object.assign(ref<PmMeter>('storage'), { value, valueText });
   };
 
-  const saveUpload = () => {
+  /** Shows what a dialog has saved once it has given the focus back: the button that opened it can go with the change. */
+  const showSaved = async (dialog: PmDialog) => { await dialog.close(); keepFocus(() => { used(); render(); }, inView); };
+
+  const saveUpload = async () => {
     const chosen = upload.files ?? [];
     if (!chosen.length) { toast({ title: 'Choose files to upload first', tone: 'warning' }); return; }
-    const today = new Date().toISOString().slice(0, 10);
-    files = [...files, ...chosen.map((f) => ({ id: `f${next++}`, name: f.name, folder, kind: KIND_OF(f), size: f.size, modified: today, owner: 'You' }))];
+    const today = localDay(new Date());
+    const names = chosen.map((f) => {
+      const name = freeName(f.name, folder);
+      files = [...files, { id: `f${next++}`, name, folder, kind: KIND_OF(f), size: f.size, modified: today, owner: 'You', content: f }];
+      return name;
+    });
     upload.files = [];
-    void uploadDialog.close();
-    used();
-    render();
-    toast({ title: `${chosen.length} ${chosen.length === 1 ? 'file' : 'files'} uploaded`, description: `To ${folderOf(folder)?.name}.`, tone: 'success' });
+    await showSaved(uploadDialog);
+    const only = names.length === 1 ? names[0] : undefined;
+    toast({ title: only ? `${only} uploaded` : `${names.length} files uploaded`, description: `To ${folderOf(folder)?.name}.`, tone: 'success' });
   };
-  const saveFolder = () => {
+  const saveFolder = async () => {
     const field = ref<PmInput>('folder-name');
     const name = field.value.trim();
     field.error = !name ? 'Give the folder a name.' : nameTaken(name, folder) ? 'Something here already has that name.' : '';
-    if (field.error) return;
+    if (field.error) { field.focus(); return; }
     const made: Folder = { id: `d${next++}`, name, parent: folder };
     folders = [...folders, made];
-    addToTree(made);
-    void folderDialog.close();
-    render();
+    const parent = treeItem(folder);
+    parent?.append(branch(made));
+    if (parent) parent.expanded = true;
+    await showSaved(folderDialog);
     toast({ title: `Folder ${name} created`, tone: 'success' });
   };
-  const one = () => [...selected][0] ?? '';
+  const one = () => picked()[0] ?? '';
   const nameOf = (id: string) => folderOf(id)?.name ?? files.find((f) => f.id === id)?.name ?? '';
-  const saveRename = () => {
+  const saveRename = async () => {
     const field = ref<PmInput>('rename-name');
     const name = field.value.trim();
     const id = one();
     field.error = !name ? 'Enter a name.' : nameTaken(name, folder, id) ? 'Something here already has that name.' : '';
-    if (field.error) return;
+    if (field.error) { field.focus(); return; }
     if (folderOf(id)) {
       folders = folders.map((f) => (f.id === id ? { ...f, name } : f));
       const item = treeItem(id);
       if (item) item.label = name;
     } else files = files.map((f) => (f.id === id ? { ...f, name } : f));
-    void renameDialog.close();
-    render();
+    await showSaved(renameDialog);
     toast({ title: `Renamed to ${name}` });
   };
-  const saveMove = () => {
+  const saveMove = async () => {
     const to = ref<PmSelect>('move-to').value;
     if (!to) return;
-    const ids = [...selected];
-    folders = folders.map((f) => (ids.includes(f.id) ? { ...f, parent: to } : f));
-    files = files.map((f) => (ids.includes(f.id) ? { ...f, folder: to } : f));
-    for (const id of ids) { const item = treeItem(id); if (item) treeItem(to)?.append(item); }
-    selected.clear();
-    void moveDialog.close();
-    render();
+    const ids = picked();
+    // One by one: two of them can have the same name, and the folder may have it already.
+    for (const id of ids) {
+      const name = freeName(nameOf(id), to, folderOf(id) ? '' : undefined);
+      folders = folders.map((f) => (f.id === id ? { ...f, name, parent: to } : f));
+      files = files.map((f) => (f.id === id ? { ...f, name, folder: to } : f));
+      const item = treeItem(id);
+      if (item) { item.label = name; treeItem(to)?.append(item); }
+    }
+    await moveDialog.close();
+    deselect();
     toast({ title: `${ids.length} ${ids.length === 1 ? 'item' : 'items'} moved`, description: `To ${folderOf(to)?.name}.`, tone: 'success' });
   };
-  for (const [form, save] of [['folder-form', saveFolder], ['rename-form', saveRename]] as const) ref<HTMLFormElement>(form).addEventListener('submit', (e) => { e.preventDefault(); save(); }, on);
+  for (const [form, save] of [['folder-form', saveFolder], ['rename-form', saveRename]] as const) ref<HTMLFormElement>(form).addEventListener('submit', (e) => { e.preventDefault(); void save(); }, on);
 
-  /* ---- Loading and error states: "Try again" shows the skeleton, then the folder ---- */
-  const refresh = () => {
-    region.dataset['state'] = 'loading';
-    clearTimeout(timer);
-    timer = setTimeout(() => { region.dataset['state'] = 'ready'; render(); }, 700);
+  /* ---- "Try again" asks for the folders and files again ---- */
+  const refresh = async () => {
+    const answer = await request(loadFiles, { region, signal: off.signal });
+    if (!answer.ok) return;
+    ({ folders, files } = answer.value);
+    // The tree shows the folders that came, and the open one may be gone.
+    const top = treeItem(ROOT);
+    for (const item of top?.querySelectorAll(':scope > pm-tree-item') ?? []) item.remove();
+    top?.append(...folders.filter((f) => f.parent === ROOT).map(branch));
+    used();
+    go(folderOf(folder) ? folder : ROOT);
   };
 
   /* ---- Buttons ---- */
@@ -248,7 +272,7 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
     'close-rename': () => void renameDialog.close(),
     'save-rename': saveRename,
     move: () => {
-      const ids = [...selected];
+      const ids = picked();
       // A folder cannot go into itself or into a folder inside it.
       const blocked = new Set(ids.filter((id) => folderOf(id)).flatMap(under));
       const select = ref<PmSelect>('move-to');
@@ -260,23 +284,22 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
     'close-move': () => void moveDialog.close(),
     'save-move': saveMove,
     download: () => {
-      const chosen = files.filter((f) => selected.has(f.id));
-      const [only] = chosen;
-      if (only && chosen.length === 1) download(only);
-      else toast({ title: `Preparing ${selected.size} items`, description: 'They download as one zip file when it is ready.' });
+      const ids = picked();
+      const only = files.find((f) => f.id === ids[0]);
+      if (only && ids.length === 1) download(only);
+      else toast({ title: `Preparing ${ids.length} items`, description: 'They download as one zip file when it is ready.' });
     },
     delete: async () => {
-      const ids = [...selected];
+      const ids = picked();
       const label = ids.length === 1 ? nameOf(ids[0] ?? '') : `${ids.length} items`;
       const ok = await confirm({ title: `Delete ${label}?`, description: 'Folders are deleted with everything in them. You can restore them from the bin for 30 days.', confirmLabel: 'Delete', tone: 'danger' });
       if (!ok) return;
       const gone = new Set(ids.filter((id) => folderOf(id)).flatMap(under));
       folders = folders.filter((f) => !gone.has(f.id));
-      files = files.filter((f) => !selected.has(f.id) && !gone.has(f.folder));
+      files = files.filter((f) => !ids.includes(f.id) && !gone.has(f.folder));
       for (const id of gone) treeItem(id)?.remove();
-      selected.clear();
       used();
-      render();
+      deselect();
       toast({ title: `${label} deleted` });
     },
     clear,
@@ -285,11 +308,11 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
   root.addEventListener('click', (e) => {
     const button = closestTarget<HTMLElement>(e, '[data-action]');
     const run = button && actions[button.dataset['action'] ?? ''];
-    if (run) void run(button);
+    if (run) keepFocus(() => run(button));
   }, on);
 
   view();
   go(folder);
-  return () => { off.abort(); clearTimeout(timer); stopShell(); };
+  return () => { off.abort(); stopShell(); };
 }
 

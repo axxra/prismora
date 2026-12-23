@@ -1,6 +1,7 @@
 import { watchLanguage } from '../watch-ancestors';
 import { msg as translate } from '../messages';
 import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../light-element';
+import { focused } from '../focused';
 import { reducedMotion } from '../reduced-motion';
 import buttonCss from '../styles/button';
 import extrasCss from '../styles/extras';
@@ -43,12 +44,18 @@ export class PmTour extends SafeHTMLElement<PmTourEvents> {
   #index = -1;
   #card?: HTMLElement | undefined;
   #ring?: HTMLElement | undefined;
-  #returnTo: HTMLElement | null = null;
+  #returnTo: Element | null = null;
   #raf = 0;
 
   /** The steps, in order. */
   get steps(): TourStep[] { return this.#steps; }
-  set steps(v: TourStep[]) { this.#steps = Array.isArray(v) ? v : []; }
+  set steps(v: TourStep[]) { this.#read(v); }
+  /** A list of steps, or the JSON text of one, as in the attribute. */
+  #read(v: unknown) {
+    let list = v;
+    if (typeof v === 'string') try { list = JSON.parse(v); } catch { /* no list */ }
+    this.#steps = Array.isArray(list) ? list : [];
+  }
   /** Index of the step being shown, or -1 when the tour is not running. */
   get index(): number { return this.#index; }
   get active(): boolean { return this.#index >= 0; }
@@ -56,8 +63,6 @@ export class PmTour extends SafeHTMLElement<PmTourEvents> {
   #unwatch?: VoidFunction;
   connectedCallback() {
     this.#unwatch = watchLanguage(this, () => this.#labels());
-    this.style.display = 'contents';
-    this.#parse();
     // Invoker commands: <pm-button commandfor="tour" command="--start">
     this.addEventListener('command', this.#onCommand);
   }
@@ -66,17 +71,12 @@ export class PmTour extends SafeHTMLElement<PmTourEvents> {
     if (c === '--start') this.start(); else if (c === '--skip') this.skip();
   };
   disconnectedCallback() { this.#unwatch?.(); this.#end(); }
-  attributeChangedCallback() { this.#parse(); }
-  #parse() {
-    const raw = this.getAttribute('steps');
-    if (!raw) return;
-    try { const v = JSON.parse(raw); if (Array.isArray(v)) this.#steps = v; } catch { /* keep the previous steps */ }
-  }
+  attributeChangedCallback(_name: string, _old: string | null, text: string | null) { this.#read(text); }
 
   /** Start the tour at a step (default the first). */
   start(index = 0) {
     if (!this.#steps.length) return;
-    if (!this.active) this.#returnTo = document.activeElement as HTMLElement | null;
+    if (!this.active) this.#returnTo = focused();
     this.#build();
     this.#show(Math.max(0, Math.min(index, this.#steps.length - 1)));
   }
@@ -115,7 +115,7 @@ export class PmTour extends SafeHTMLElement<PmTourEvents> {
     try { this.#card.hidePopover(); } catch { /* not open */ }
     this.#card.remove(); this.#ring?.remove();
     this.#card = undefined; this.#ring = undefined; this.#index = -1;
-    this.#returnTo?.focus?.();
+    if (this.#returnTo instanceof HTMLElement) this.#returnTo.focus();
     this.#returnTo = null;
   }
   #target(): Element | null {
@@ -188,7 +188,7 @@ const TOUR_ATTRS = { label: String } as const;
 export interface PmTour extends AttributeProps<typeof TOUR_ATTRS>, ContextProps {}
 attributeProperties(PmTour, TOUR_ATTRS);
 contextAttributes(PmTour);
-defineElement('pm-tour', PmTour, [buttonCss, extrasCss]);
+defineElement('pm-tour', PmTour, [], [buttonCss, extrasCss]);
 
 declare global {
   interface HTMLElementTagNameMap {

@@ -13,14 +13,14 @@ import type { PmInput } from '../../components/input';
 import type { PmFilterBar } from '../../components/filter-bar';
 import type { PmEmptyState } from '../../components/empty-state';
 import type { PmCheckboxGroup } from '../../components/checkbox-group';
+import type { PmSwitch } from '../../components/switch';
 import type { PmDialog } from '../../components/dialog';
 import type { PmDrawer } from '../../components/drawer';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
 import type { Integration, IntegrationsData } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
-import { closestTarget, part, refs } from '../../utils/dom';
-
+import { closestTarget, keepFocus, part, refs } from '../../utils/dom';
 
 export function setup(root: HTMLElement, data: IntegrationsData): () => void {
   // The shell around the page: workspace switcher and command palette.
@@ -86,7 +86,7 @@ export function setup(root: HTMLElement, data: IntegrationsData): () => void {
     permissions.value = a.permissions.map((p) => p.value).join(',');
     void connectDialog.show();
   };
-  const connect = () => {
+  const connect = async () => {
     const a = current;
     if (!a) return;
     account.error = account.value.trim() ? '' : `Enter the ${a.name} account to connect.`;
@@ -95,16 +95,31 @@ export function setup(root: HTMLElement, data: IntegrationsData): () => void {
     a.connected = true;
     a.available = false;
     a.account = account.value.trim();
-    void connectDialog.close();
-    paint(a);
+    // The dialog gives the focus back to the button that opened it, which gives way to another one after that.
+    await connectDialog.close();
+    keepFocus(() => paint(a));
     toast({ title: `${a.name} connected`, description: `To ${a.account}.`, tone: 'success' });
   };
-  ref('connect-form').addEventListener('submit', (e) => { e.preventDefault(); connect(); }, on);
+  ref('connect-form').addEventListener('submit', (e) => { e.preventDefault(); void connect(); }, on);
 
   /* ---- Settings drawer and disconnecting ---- */
   const drawer = ref<PmDrawer>('config');
+  const enabled = ref<PmSwitch>('config-enabled');
+  const channel = ref<PmSelect>('config-channel');
+  const sends = ref<PmCheckboxGroup>('config-events');
+  const chosen = () => ({ enabled: enabled.checked, channel: channel.value, events: sends.value });
+  /** Each app's own settings, once they were saved; before that the ones the page came with. */
+  const settings = new Map<string, ReturnType<typeof chosen>>();
+  let start: ReturnType<typeof chosen> | undefined;
   const configure = (a: Integration) => {
     current = a;
+    start ??= chosen();
+    const now = settings.get(a.id) ?? start;
+    enabled.checked = now.enabled;
+    channel.value = now.channel;
+    sends.value = now.events;
+    // Only an app for messages has channels.
+    channel.hidden = a.category !== 'Communication';
     drawer.setAttribute('heading', `${a.name} settings`);
     ref('config-account').textContent = a.account;
     ref('config-category').textContent = a.category;
@@ -118,8 +133,9 @@ export function setup(root: HTMLElement, data: IntegrationsData): () => void {
     a.connected = false;
     a.available = true;
     a.account = '';
-    void drawer.hide();
-    paint(a);
+    settings.delete(a.id);
+    await drawer.hide();
+    keepFocus(() => paint(a));
     toast({ title: `${a.name} disconnected` });
   };
 
@@ -130,13 +146,18 @@ export function setup(root: HTMLElement, data: IntegrationsData): () => void {
     'cancel-connect': () => void connectDialog.close(),
     'confirm-connect': connect,
     disconnect,
-    'save-config': () => { void drawer.hide(); toast({ title: 'Settings saved', description: current?.name ?? '', tone: 'success' }); },
+    'save-config': () => {
+      if (!current) return;
+      settings.set(current.id, chosen());
+      void drawer.hide();
+      toast({ title: 'Settings saved', description: current.name, tone: 'success' });
+    },
     clear,
   };
   root.addEventListener('click', (e) => {
     const button = closestTarget<HTMLElement>(e, '[data-action]');
     const run = button && actions[button.dataset['action'] ?? ''];
-    if (run) void run(button);
+    if (run) keepFocus(() => run(button));
   }, on);
 
   return () => { off.abort(); stopShell(); };

@@ -9,9 +9,9 @@ export default function ColorPage() {
     const steps = [
       ['1–2', 'App and subtle backgrounds'],
       ['3–5', 'Component backgrounds: normal, hover, active'],
-      ['6–8', 'Borders: subtle, normal, strong (8 meets 3:1)'],
+      ['6–8', 'Borders: subtle, normal, strong (8 meets 3:1 on steps 1–5)'],
       ['9–10', 'Solid fills: normal, hover'],
-      ['11', 'Low-contrast text (≥ 4.5:1)'],
+      ['11', 'Low-contrast text (≥ 4.5:1 on steps 1–5)'],
       ['12', 'High-contrast text (≥ 7:1)'],
     ];
   return (
@@ -31,6 +31,7 @@ const p = generatePalette({ seed: '#7c5cff', mode: 'dark', harmony: 'triadic' })
 p.scales.accent[8];          // step 9 (OKLCH object)
 p.semantic['accent-on-solid'];
 
+// Every pair of colours that Prismora draws (TEXT_PAIRS and UI_PAIRS), each role on its grounds.
 auditPalette(p).filter((c) => !c.pass); // [] — guaranteed by the test-suite
 
 // Brand colours from a logo (ImageData.data)

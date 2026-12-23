@@ -8,6 +8,7 @@
  * Replace `slotsFor` and `book` (in data.ts) with requests to your server.
  */
 import { isEmailAddress } from '../../utils/validate';
+import type { PmTextarea } from '../../components/textarea';
 import type { PmResult } from '../../components/result';
 import type { PmRadioGroup } from '../../components/radio-group';
 import type { PmListItem } from '../../components/list';
@@ -16,8 +17,9 @@ import type { PmEmptyState } from '../../components/empty-state';
 import type { PmButton } from '../../components/button';
 import { downloadFile } from '../../utils/download';
 import { type BookingData, book, isWeekend, longDate, nextWorkday, slotsFor } from './data';
-import { closestTarget, refs } from '../../utils/dom';
+import { closestTarget, keepFocus, refs } from '../../utils/dom';
 import { optionOf } from '../../utils/collection';
+import { request } from '../../utils/request';
 
 type Field = HTMLElement & { value: string; error?: string; focus(): void };
 type Slot = HTMLElement & { value: string; pressed: boolean; disabled: boolean };
@@ -34,7 +36,8 @@ export function setup(root: HTMLElement, data: BookingData): () => void {
   const form = ref<HTMLFormElement>('form');
   const chosen = () => optionOf(data.services, service.value || data.service);
   let time = '';
-  let reference = '';
+  /** What was booked, for the calendar file: the form can say something else by the time the answer comes. */
+  let booking = { reference: '', title: '', date: '', time: '', minutes: 0 };
 
   /* ---- The summary follows every choice ---- */
   const sum = () => {
@@ -67,6 +70,13 @@ export function setup(root: HTMLElement, data: BookingData): () => void {
   calendar.addEventListener('pm-change', showSlots, on);
 
   /* ---- Confirm ---- */
+  const show = (booked: boolean) => {
+    const done = ref<PmResult>('done');
+    keepFocus(() => {
+      for (const part of ['form', 'intro']) ref(part).hidden = booked;
+      done.hidden = !booked;
+    }, () => (booked ? done : service));
+  };
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const address = email.value.trim();
@@ -76,14 +86,13 @@ export function setup(root: HTMLElement, data: BookingData): () => void {
     if (!time) { slots.querySelector<Slot>('pm-toggle:not([disabled])')?.focus(); return; }
     const wrong = [name, email].find((field) => field.error);
     if (wrong) { wrong.focus(); return; }
-    const button = ref<PmButton>('submit');
-    button.loading = true;
-    ({ reference } = await book({ service: chosen().value, date: calendar.value, time, name: name.value.trim(), email: address }));
-    if (off.signal.aborted) return;
-    button.loading = false;
-    ref<PmResult>('done').description = `${chosen().label} on ${longDate(calendar.value)} at ${time}. Reference ${reference}. A confirmation is on its way to ${address}.`;
-    for (const part of ['form', 'intro']) ref(part).hidden = true;
-    ref<PmResult>('done').hidden = false;
+    const { value: wantedService, label: title, minutes } = chosen();
+    const wanted = { service: wantedService, date: calendar.value, time, name: name.value.trim(), email: address, notes: ref<PmTextarea>('notes').value.trim() };
+    const booked = await request(() => book(wanted), { button: ref<PmButton>('submit'), failed: ref('failed'), signal: off.signal });
+    if (!booked.ok) return;
+    booking = { ...wanted, title, minutes, reference: booked.value.reference };
+    ref<PmResult>('done').description = `${title} on ${longDate(booking.date)} at ${booking.time}. Reference ${booking.reference}. A confirmation is on its way to ${address}.`;
+    show(true);
   }, on);
   form.addEventListener('pm-input', (e) => { const field = e.target; if (field instanceof HTMLElement && 'error' in field && field.error) field.error = ''; }, on);
 
@@ -92,19 +101,16 @@ export function setup(root: HTMLElement, data: BookingData): () => void {
     if (action === 'again') {
       time = '';
       showSlots();
-      for (const part of ['form', 'intro']) ref(part).hidden = false;
-      ref<PmResult>('done').hidden = true;
+      show(false);
     }
     if (action === 'calendar') {
-      // A calendar file (.ics) every calendar app can open.
-      const start = `${calendar.value.replaceAll('-', '')}T${time.replaceAll(':', '')}00`;
-      const [h = 0, m = 0] = time.split(':').map(Number);
-      const until = new Date(`${calendar.value}T00:00:00`);
-      until.setHours(h, m + chosen().minutes);
-      const pad = (n: number) => `${n}`.padStart(2, '0');
-      const end = `${calendar.value.replaceAll('-', '')}T${pad(until.getHours())}${pad(until.getMinutes())}00`;
-      const file = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lumen//Booking//EN', 'BEGIN:VEVENT', `UID:${reference}@lumen.example`, `DTSTART:${start}`, `DTEND:${end}`, `SUMMARY:${chosen().label} with Lumen`, `DESCRIPTION:Reference ${reference}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
-      downloadFile(`lumen-${reference}.ics`, file, 'text/calendar');
+      // A calendar file (.ics, RFC 5545) every calendar app can open: times in UTC, texts with their commas escaped.
+      const text = (value: string) => value.replace(/[\\;,]/g, '\\$&');
+      const stamp = (ms: number) => `${new Date(ms).toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`;
+      const start = new Date(`${booking.date}T${booking.time}`).getTime();
+      const file = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lumen//Booking//EN', 'BEGIN:VEVENT', `UID:${booking.reference}@lumen.example`, `DTSTAMP:${stamp(Date.now())}`,
+        `DTSTART:${stamp(start)}`, `DTEND:${stamp(start + booking.minutes * 60_000)}`, `SUMMARY:${text(`${booking.title} with Lumen`)}`, `DESCRIPTION:${text(`Reference ${booking.reference}`)}`, 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+      downloadFile(`lumen-${booking.reference}.ics`, file, 'text/calendar');
     }
   }, on);
 

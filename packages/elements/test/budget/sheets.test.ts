@@ -25,20 +25,21 @@ describe('element stylesheets', () => {
     expect(shared).toBeDefined();
     // sheets.json tracks generated modules. Also limit the CSS after expanding
     // the colour rules. The Vite fixtures measure the whole import with Lit.
-    expect(br(shared?.text ?? '')).toBeLessThanOrEqual(1060);
-    expect(br(foundation.cssText)).toBeLessThanOrEqual(521);
-    expect(br(sharedStyles.cssText)).toBeLessThanOrEqual(964);
+    // 0.17.0: +158 bytes for what every element has now (what is off, chosen or in focus in forced colours and with more
+    // contrast, the ground's own colours) and +354 with the tone rules and utilities. The module itself got 284 lighter.
+    expect(br(shared?.text ?? '')).toBeLessThanOrEqual(776);
+    expect(br(foundation.cssText)).toBeLessThanOrEqual(679);
+    expect(br(sharedStyles.cssText)).toBeLessThanOrEqual(1318);
   });
 
-  // The one exception, each with its reason: the controls inside a well (segments, tabs in pills, a menubar, a
-  // toolbar, the scheduler's view switch) take the inner corner of the well, its corner less the space around them,
-  // by setting the control corner for what is inside it. That is a role given a new value for a part, not the token
-  // worked out again.
-  const INNER_CORNER = new Set(['segmented', 'tabs', 'popover', 'toolbar', 'scheduler']);
+  // The one exception: the ring takes a colour that shows on its ground, in a solid alert or banner, a message of one's
+  // own, a tooltip, and on the button over an enlarged picture. Its width stays the page's. What brings the page's ground
+  // along (a card, a dialog) hands the page's ring back there, and elsewhere keeps the one it inherits (foundation).
+  const OWN_RING = new Set(['foundation', 'alert', 'banner', 'chat', 'popover', 'image']);
   test('no shadow sheet declares a parameter or a token worked out from one', () => {
     const declared = [...PARAMS.map((p) => p.token), ...tunedDeclarations().map((d) => d.slice(0, d.indexOf(':')))];
     const found = sheets.flatMap((s) => declared
-      .filter((t) => new RegExp(`[{;]\\s*${t}\\s*:`).test(s.text) && !(t === '--pm-radius-control' && INNER_CORNER.has(s.name)))
+      .filter((t) => new RegExp(`[{;]\\s*${t}\\s*:`).test(s.text) && !(t === '--pm-ring' && OWN_RING.has(s.name)))
       .map((t) => `${s.name}: ${t}`));
     expect(found).toEqual([]);
   });

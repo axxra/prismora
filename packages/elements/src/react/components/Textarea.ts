@@ -18,7 +18,7 @@ export interface TextareaProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   maxRows?: number;
   /** Show "n / max" under the field. */
   showCount?: boolean;
-  /** Browser autofill hint (the HTML `autocomplete` token). */
+  /** Autofill hint (the HTML `autocomplete`). With `off` the browser does not keep the text for Back or a reload either. */
   autocomplete?: string;
   /** Form field name: the value is submitted under it. */
   name?: string;
@@ -28,7 +28,7 @@ export interface TextareaProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   label?: string;
   /** Help text under the field, linked to it for screen readers. */
   hint?: string;
-  /** Custom error message. Setting it marks the control invalid. */
+  /** Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back. */
   error?: string;
   /** Control size. */
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';

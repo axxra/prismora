@@ -6,13 +6,14 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { join } from 'node:path';
 import type { Browser, Page } from 'playwright-core';
+import { ANSWERS, ui } from './fixtures/answers';
 import { launch, serve } from './serve';
 
 setDefaultTimeout(30_000);
 let browser: Browser;
 let server: ReturnType<typeof serve>;
 let page: Page;
-const errors: string[] = [];
+let errors: string[];
 
 type Answer = HTMLElement & { value?: string; ui?: unknown; streaming?: boolean; images?: string; problems: string[]; updateComplete: Promise<unknown>; write(text: string): void };
 /** Set an answer and wait until it is drawn. */
@@ -22,16 +23,25 @@ const show = (value: string, id = 'a') => page.evaluate(async ([id, value]) => {
   await el.updateComplete;
   await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
 }, [id, value] as const);
-const ui = (json: unknown) => `\`\`\`ui\n${JSON.stringify(json)}\n\`\`\``;
 
-beforeAll(async () => {
-  server = serve(join(import.meta.dir, '..'));
-  browser = await launch();
-  page = await (await browser.newContext({ viewport: { width: 1000, height: 900 } })).newPage();
+/** The fixture in a page of its own, with what went wrong in it. */
+async function open(): Promise<{ page: Page; errors: string[] }> {
+  const page = await (await browser.newContext({ viewport: { width: 1000, height: 900 } })).newPage();
+  const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(`http://localhost:${server.port}/tests/fixtures/ai.html`);
   await page.waitForFunction(() => (window as unknown as { __ready?: boolean }).__ready);
+  return { page, errors };
+}
+/** What the page answers. A page that is stuck in a loop never does: that fails after `ms`, with the name of what was tried. */
+const within = <T>(ms: number, what: string, answer: Promise<T>): Promise<T> =>
+  Promise.race([answer, new Promise<never>((_, fail) => { setTimeout(() => fail(new Error(`${what}: the page did not answer within ${ms} ms`)), ms); })]);
+
+beforeAll(async () => {
+  server = serve(join(import.meta.dir, '..'));
+  browser = await launch();
+  ({ page, errors } = await open());
   await page.evaluate(() => {
     const w = window as unknown as { __actions: unknown[] };
     w.__actions = [];
@@ -45,8 +55,7 @@ beforeEach(() => { errors.length = 0; });
 
 describe('pm-ai-response', () => {
   test('Markdown: headings under the page heading, emphasis, links, lists, notes, tables and code', async () => {
-    await show(['# Result', '', 'Revenue is **up** and `stable`. See [the report](/docs) or [the source](https://example.com/data).', '', '- [x] Checked', '- [ ] Open', '',
-      '> [!WARNING]', '> Numbers are preliminary.', '', '| Month | Sales |', '| :-- | --: |', '| Jan | 12 |', '', '```ts', 'const a = 1;', '```', '', '```python', 'print(1)', '```'].join('\n'));
+    await show(ANSWERS.markdown);
     const seen = await page.evaluate(() => {
       const el = document.getElementById('a')!;
       const link = (text: string) => [...el.querySelectorAll('a')].find((a) => a.textContent === text)!;
@@ -77,16 +86,7 @@ describe('pm-ai-response', () => {
   });
 
   test('components: a ui block becomes Prismora elements, between the text sections', async () => {
-    await show(['Here are the numbers.', '', ui({ type: 'grid', children: [
-      { type: 'stat', label: 'Revenue', value: '$48,200', delta: '+12%', trend: 'up' },
-      { type: 'card', heading: 'Plan', children: ['Costs **fell**.', { type: 'badge', text: 'New', tone: 'success' }] },
-    ] }), '', ui([
-      { type: 'chart', kind: 'bar', label: 'Sales by month', labels: ['Jan', 'Feb'], values: [3, 5] },
-      { type: 'table', label: 'Orders', columns: [{ key: 'id', label: 'Order' }, { key: 'total', label: 'Total', type: 'currency', currency: 'USD', align: 'end' }], rows: [{ id: 'A-1', total: 20 }, { id: 'A-2', total: 35.5 }] },
-      { type: 'tabs', label: 'Views', children: [{ type: 'tab', label: 'One', children: ['First view'] }, { type: 'tab', label: 'Two', children: ['Second view'] }] },
-      { type: 'steps', current: 1, items: [{ label: 'Order' }, { label: 'Pay' }, { label: 'Ship' }] },
-      { type: 'details', items: [{ label: 'Status', value: '**Paid**' }] },
-    ]), '', 'That is all.'].join('\n'));
+    await show(ANSWERS.components);
     await page.waitForTimeout(300);
     const seen = await page.evaluate(() => {
       const el = document.getElementById('a')!;
@@ -115,17 +115,7 @@ describe('pm-ai-response', () => {
   });
 
   test('an answer is not trusted: markup stays text, scripts never run, unsafe addresses and unknown components are left out', async () => {
-    await show(['<img src=x onerror="window.__xss=1"> <script>window.__xss=2</script> <b>bold?</b>', '',
-      '[click](javascript:window.__xss=3) and [data](data:text/html,<script>window.__xss=4</script>) ![pic](javascript:window.__xss=5)', '',
-      ui([
-        { type: 'script', text: 'window.__xss=6' },
-        { type: 'text', text: '<img src=x onerror="window.__xss=7">', onclick: 'window.__xss=8', style: 'position:fixed;inset:0' },
-        { type: 'button', label: 'Go', href: 'javascript:window.__xss=9' },
-        { type: 'button', label: 'Tabbed', href: 'java\tscript:window.__xss=10' },
-        { type: 'image', src: 'data:image/svg+xml;base64,PHN2ZyBvbmxvYWQ9IndpbmRvdy5fX3hzcz0xMSI+', alt: 'svg' },
-        { type: 'markdown', text: '<iframe src="javascript:window.__xss=12"></iframe>' },
-        { type: 'table', label: '<script>window.__xss=13</script>', columns: [{ key: 'a', label: '<img src=x onerror="window.__xss=14">' }], rows: [{ a: '<img src=x onerror="window.__xss=15">' }] },
-      ])].join('\n'));
+    await show(ANSWERS.untrusted);
     await page.waitForTimeout(400);
     for (const button of await page.locator('#a pm-button').all()) await button.click();
     const seen = await page.evaluate(() => {
@@ -167,10 +157,7 @@ describe('pm-ai-response', () => {
   });
 
   test('streaming: what is finished is kept, unfinished components wait, and the end equals the whole answer', async () => {
-    const answer = ['## Sales', '', 'Sales **rose** in every month.', '', ui([
-      { type: 'chart', kind: 'line', label: 'Sales', labels: ['Jan', 'Feb', 'Mar'], values: [3, 5, 8] },
-      { type: 'card', heading: 'Summary', children: [{ type: 'text', text: 'Best month: **March**.' }, { type: 'stat', label: 'Total', value: '16' }] },
-    ]), '', '1. Keep the price', '2. Add stock', '', 'Done.'].join('\n');
+    const answer = ANSWERS.streamed;
     const streamed = await page.evaluate(async (answer) => {
       const el = document.getElementById('a') as Answer;
       el.value = '';
@@ -210,6 +197,91 @@ describe('pm-ai-response', () => {
     expect(streamed.text).toBe(whole.text);
     expect(whole.shape).toContain('pm-chart:chart');
     expect(errors).toEqual([]);
+  });
+
+  test('every answer of these tests, written one character at a time, never fails and ends as the whole answer', async () => {
+    const { page, errors } = await open();
+    for (const [name, answer] of Object.entries(ANSWERS)) {
+      const [streamed, whole] = await within(25_000, name, page.evaluate(async (answer) => {
+        const text = (el: Answer) => [el.textContent, ...[...el.querySelectorAll('*')].map((n) => n.localName)].join(' ');
+        const [a, b] = ['a', 'b'].map((id) => document.getElementById(id) as Answer) as [Answer, Answer];
+        Object.assign(a, { value: '', streaming: true });
+        for (const ch of answer) { a.write(ch); await a.updateComplete; }
+        a.streaming = false;
+        b.value = answer;
+        await Promise.all([a.updateComplete, b.updateComplete]);
+        return [text(a), text(b)] as const;
+      }, answer));
+      expect(streamed).toBe(whole);
+      expect({ name, errors }).toEqual({ name, errors: [] });
+    }
+    await page.context().close();
+  }, 120_000);
+
+  test('the start of an address with nothing behind it is text, and what follows it is shown', async () => {
+    await show(ANSWERS.addresses);
+    expect(await page.evaluate(() => {
+      const el = document.getElementById('a')!;
+      return { heading: el.querySelector('h4')?.textContent, text: el.querySelector('p')?.textContent, item: el.querySelector('li')?.textContent, cells: [...el.querySelectorAll('td')].map((td) => td.textContent),
+        links: [...el.querySelectorAll('a')].map((a) => a.getAttribute('href')), last: el.querySelector('.pm-prose')?.lastElementChild?.textContent };
+    })).toEqual({
+      heading: 'Is https:// enough?',
+      text: 'Always check that the address starts with https:// before you type a password. Open http://<your-server>:8080, "https://", (http://) or https://.',
+      item: 'https://', cells: ['http://', 'https://example.com'], links: ['https://example.com/a_(b)', 'https://example.com/c', 'https://example.com'], last: 'https://',
+    });
+    expect(errors).toEqual([]);
+  });
+
+  test('a part that cannot be drawn is shown as it was written, and everything around it stays', async () => {
+    const { page, errors } = await open();
+    const table = { type: 'table', label: 'Orders', columns: [{ key: 'id', label: 'Order' }], rows: [{ id: 'A-1' }] };
+    const chart = { type: 'chart', kind: 'bar', label: 'Sales', labels: ['Jan'], values: [3] };
+    const seen = await page.evaluate(async (answer) => {
+      // The two ways an element fails: when it is given its data, and when it draws itself.
+      const fail = (tag: string, key: string, how: PropertyDescriptor) => Object.defineProperty(Object.getPrototypeOf(document.createElement(tag)), key, { configurable: true, ...how });
+      fail('pm-table', 'columns', { set(columns: unknown[]) { if (columns.length) throw new Error('no columns today'); } });
+      fail('pm-chart', 'render', { value() { throw new Error('no chart today'); } });
+      const el = document.getElementById('a') as Answer;
+      const texts = () => [...el.querySelectorAll('.pm-ai-plain')].map((p) => p.textContent);
+      Object.assign(el, { value: answer, streaming: true });
+      await el.updateComplete;
+      await new Promise((done) => setTimeout(done, 50));
+      const first = texts();
+      el.write('\n\nThe end.');
+      el.streaming = false;
+      await el.updateComplete;
+      return { first, last: texts(), drawn: [...el.querySelectorAll('pm-stat, pm-table, pm-chart')].map((x) => x.localName), text: [...el.querySelectorAll('.pm-prose')].map((p) => p.textContent), problems: el.problems };
+    }, ['Before.', '', ui([{ type: 'stat', label: 'Orders', value: '1' }, { type: 'card', heading: 'Card', children: [table] }, chart]), '', 'After.'].join('\n'));
+    const plain = [JSON.stringify({ label: table.label, columns: table.columns, rows: table.rows, type: 'table' }), JSON.stringify({ kind: 'bar', label: 'Sales', labels: ['Jan'], values: [3], type: 'chart' })];
+    expect(seen).toEqual({ first: plain, last: plain, drawn: ['pm-stat'], text: ['Before.', 'After.The end.'], problems: ['could not be drawn: no columns today', 'could not be drawn: no chart today'] });
+    // It is still an error: what listens for errors in the page hears of it.
+    expect(errors).toEqual(['no columns today', 'no chart today']);
+    await page.context().close();
+  });
+
+  test('the caret and the place of what is still arriving stand still when motion is reduced', async () => {
+    const running = () => page.evaluate(async () => {
+      const el = document.getElementById('a') as Answer;
+      const read = async (value: string, selector: string, pseudo?: string) => {
+        Object.assign(el, { value, streaming: true });
+        await el.updateComplete;
+        const style = getComputedStyle(el.querySelector(selector)!, pseudo);
+        return [style.animationName, style.inlineSize !== 'auto'];
+      };
+      const seen = [await read('Text', '.pm-prose > p', '::after'), await read('```ui\n{"type":', '.pm-ai-pending')];
+      Object.assign(el, { value: '', streaming: false });
+      return seen;
+    });
+    expect(await running()).toEqual([['pm-ai-caret', true], ['pm-ai-pending', true]]);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(await running()).toEqual([['none', true], ['none', true]]);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+  });
+
+  test('a word longer than the answer is wide is broken, in text and in components', async () => {
+    const word = 'https://example.com/'.padEnd(400, 'a');
+    await show([word, '', ui([{ type: 'text', text: word }, { type: 'card', children: [word] }, { type: 'heading', text: word }, { type: 'image', src: '/none.png', alt: 'None', caption: word }])].join('\n'));
+    expect(await page.evaluate(() => { const el = document.getElementById('a')!; return el.scrollWidth - el.clientWidth; })).toBe(0);
   });
 
   test('duplicate fields retain separate edits through an unchanged card and a changed card', async () => {
@@ -279,14 +351,7 @@ describe('pm-ai-response', () => {
   });
 
   test('a form checks what is required, reports its values by name, and is locked once sent', async () => {
-    await show(ui({ type: 'form', action: 'book', params: { flight: 'LH 400' }, submit: 'Book', children: [
-      { type: 'input', name: 'name', label: 'Name', required: true },
-      { type: 'select', name: 'seat', label: 'Seat', options: [{ value: 'window', label: 'Window' }, { value: 'aisle', label: 'Aisle' }], value: 'aisle' },
-      { type: 'choice', name: 'meal', label: 'Meal', options: [{ value: 'veg', label: 'Vegetarian' }, { value: 'std', label: 'Standard' }], value: 'std' },
-      { type: 'slider', name: 'bags', label: 'Bags', min: 0, max: 4, value: 1 },
-      { type: 'checkbox', name: 'insurance', label: 'Add insurance' },
-      { type: 'switch', name: 'updates', label: 'Send updates', checked: true },
-    ] }));
+    await show(ANSWERS.form);
     await page.waitForTimeout(300);
     await page.evaluate(() => { (window as unknown as { __actions: unknown[] }).__actions.length = 0; });
     const actions = () => page.evaluate(() => (window as unknown as { __actions: Record<string, unknown>[] }).__actions);
@@ -307,6 +372,44 @@ describe('pm-ai-response', () => {
     expect(await actions()).toHaveLength(1);
     expect(errors).toEqual([]);
   });
+
+  test('a field may have any name: none takes the place of what the form itself has, and the values come back under it', async () => {
+    const { page, errors } = await open();
+    // Everything a form has (a field called `submit` would hide `form.submit`), without its event handlers and constants.
+    const names = await page.evaluate(() => {
+      const found = new Set<string>();
+      for (let proto: object | null = HTMLFormElement.prototype; proto; proto = Object.getPrototypeOf(proto) as object | null) for (const name of Object.getOwnPropertyNames(proto)) found.add(name);
+      return [...found].filter((name) => !/^on[a-z]+$|^[A-Z_]+$/.test(name));
+    });
+    expect(names).toContain('parentElement');
+    expect(names).toContain('__proto__');
+    const options = [{ value: 'a', label: 'A' }];
+    const fields: [Record<string, unknown>, unknown][] = [
+      [{ type: 'input', value: 'Oslo' }, 'Oslo'], [{ type: 'input', kind: 'number', value: '3' }, 3], [{ type: 'textarea', value: 'Two' }, 'Two'],
+      [{ type: 'select', options, value: 'a' }, 'a'], [{ type: 'choice', options, value: 'a' }, 'a'], [{ type: 'checkbox', checked: true }, true],
+      [{ type: 'switch' }, false], [{ type: 'slider', min: 0, max: 9, value: 4 }, 4], [{ type: 'date', value: '2026-05-04' }, '2026-05-04'], [{ type: 'rating', value: 3 }, 3],
+    ];
+    await page.evaluate(() => {
+      const w = window as unknown as { __sent: unknown[] };
+      w.__sent = [];
+      document.getElementById('a')!.addEventListener('pm-action', (e) => { const { values, text } = (e as CustomEvent<{ values: object; text: string }>).detail; w.__sent.push([Object.entries(values), text]); });
+    });
+    for (const [n, name] of names.entries()) {
+      const [field, value] = fields[n % fields.length]!;
+      const sent = await within(5_000, `a field called ${name}`, page.evaluate(async (form) => {
+        const el = document.getElementById('a') as Answer;
+        el.ui = form;
+        await el.updateComplete;
+        const drawn = [...el.querySelectorAll('*')] as (Element & { updateComplete?: Promise<unknown> })[];
+        await Promise.all(drawn.map((one) => one.updateComplete));
+        el.querySelector('pm-button')!.shadowRoot!.querySelector('button')!.click();
+        return (window as unknown as { __sent: unknown[] }).__sent.splice(0);
+      }, { type: 'form', action: 'save', submit: 'Send', children: [{ ...field, name, label: 'City' }] }));
+      expect(sent).toEqual([[[[name, value]], `Send\n${name}: ${value}`]]);
+    }
+    expect(errors).toEqual([]);
+    await page.context().close();
+  }, 120_000);
 
   test('text written inside the element is the answer until value is set; the indentation of the page is taken off', async () => {
     expect(await page.evaluate(() => { const el = document.getElementById('inline') as Answer; return [el.value, el.querySelector('strong')?.textContent, el.querySelector('.pm-prose p')?.textContent, el.querySelectorAll('li').length, el.querySelectorAll('pm-code-block').length]; }))

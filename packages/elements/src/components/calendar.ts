@@ -3,6 +3,8 @@ import { PmElement, defineElement } from '../base';
 import calendarCss from '../styles/calendar';
 import { msg } from '../messages';
 import { elementLocale } from '../locale';
+import { arrowIcon, lineIcon } from '../named-icon';
+import { AFTER, BEFORE } from '../shapes';
 
 /* Plain calendar dates ("YYYY-MM-DD") as UTC-midnight Dates: no timezone drift. */
 export const parseISODate = (s?: string | null): Date | undefined => {
@@ -31,8 +33,6 @@ export function firstDayOf(locale: string): number {
   return /^en-(US|CA)|^(ja|ko|zh-TW|he|pt-BR)/.test(locale) ? 0 : 1;
 }
 
-const ARROW = (flip: boolean) => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style=${flip ? 'scale: -1 1' : ''}><path d="M15 6l-6 6 6 6"/></svg>`;
-
 export interface PmCalendarEvents { 'pm-change': { value: string } }
 
 /**
@@ -48,11 +48,6 @@ export interface PmCalendarEvents { 'pm-change': { value: string } }
 export class PmCalendar extends PmElement<PmCalendarEvents> {
   static override componentName = 'calendar';
   static override styles = [...PmElement.styles, calendarCss, css`:host { display: inline-block; max-inline-size: 100%; } .nav { display: flex; gap: var(--pm-space-0-5); }
-    .nav button, .pm-calendar-title { display: grid; place-items: center; min-inline-size: var(--pm-control-height-sm); block-size: var(--pm-control-height-sm); padding: 0; border: 0; border-radius: var(--pm-radius-control); background: none; color: inherit; font: inherit; cursor: pointer; }
-    .pm-calendar-title { display: inline-flex; gap: var(--pm-space-1); padding-inline: var(--pm-space-2); margin-inline-start: -.5rem; }
-    .pm-calendar-title[disabled] { cursor: default; }
-    @media (hover: hover) { :is(.nav button, .pm-calendar-title):hover:not(:disabled) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } } .nav button:disabled { opacity: .35; cursor: not-allowed; }
-    :is(.nav button, .pm-calendar-title):focus-visible { outline: var(--pm-ring); }
     .months { display: flex; gap: var(--pm-space-5); align-items: start; flex-wrap: wrap; }
     .month { display: grid; gap: var(--pm-space-1); }
     .month-name { text-align: center; font-weight: var(--pm-font-weight-semibold); text-transform: capitalize; block-size: var(--pm-space-8); display: grid; place-items: center; }`];
@@ -198,6 +193,14 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
     this.#setView('months');
   }
 
+  /**
+   * An arrow of the head. At the end of what can be chosen it says so and ignores the press. It never takes `disabled`:
+   * a browser drops the focus of a button that does, and the pop-up around the calendar closes with it.
+   */
+  #arrow(label: string, end: boolean, next: boolean, move: () => void) {
+    return html`<button type="button" class="pm-calendar-btn" aria-label=${label} aria-disabled=${end ? 'true' : nothing} @click=${() => { if (!end) move(); }}>${lineIcon(next ? AFTER : BEFORE)}</button>`;
+  }
+
   #monthGrid(first: Date, loc: string, labelId: string) {
     const m = first.getUTCMonth();
     const fd = this.firstDay ?? firstDayOf(loc);
@@ -245,7 +248,6 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
     const minY = this.min ? +this.min.slice(0, 4) : -Infinity;
     const maxY = this.max ? +this.max.slice(0, 4) : Infinity;
     const id = `cal-${this._start}`;
-    const chevron = html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style=${this.view === 'days' ? '' : 'rotate: 180deg'}><path d="M6 9l6 6 6-6"/></svg>`;
 
     if (this.view === 'months' || this.view === 'years') {
       const years = this.view === 'years';
@@ -254,16 +256,16 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
       const title = years ? `${yearFmt.format(new Date(Date.UTC(base, 0, 1)))} – ${yearFmt.format(new Date(Date.UTC(base + 11, 0, 1)))}` : yearFmt.format(focus);
       const prevDis = years ? base - 1 < minY : fy - 1 < minY;
       const nextDis = years ? base + 12 > maxY : fy + 1 > maxY;
-      const step = years ? 120 : 12;
+      const step = (months: number) => { this._focus = this.#clamp(toISODate(addMonths(focus, years ? months * 10 : months))); };
       const curY = new Date().getFullYear();
       const curM = new Date().getMonth();
       return html`<div class="pm-calendar" part="base" data-view=${this.view}>
         <div class="pm-calendar-head">
-          <button type="button" class="pm-calendar-title" id=${id} aria-live="polite" ?disabled=${years}
-            aria-label=${years ? title : msg(this, '{title}, choose year', { title })} @click=${() => this.#setView('years')}>${title}${years ? nothing : chevron}</button>
+          ${years ? html`<span class="pm-calendar-btn pm-calendar-title" id=${id} aria-live="polite">${title}</span>` : html`<button type="button" class="pm-calendar-btn pm-calendar-title" id=${id} aria-live="polite"
+            aria-label=${msg(this, '{title}, choose year', { title })} @click=${() => this.#setView('years')}>${title}${arrowIcon()}</button>`}
           <span class="nav">
-            <button type="button" aria-label=${msg(this, years ? 'Previous years' : 'Previous year')} ?disabled=${prevDis} @click=${() => { this._focus = this.#clamp(toISODate(addMonths(focus, -step))); }}>${ARROW(false)}</button>
-            <button type="button" aria-label=${msg(this, years ? 'Next years' : 'Next year')} ?disabled=${nextDis} @click=${() => { this._focus = this.#clamp(toISODate(addMonths(focus, step))); }}>${ARROW(true)}</button>
+            ${this.#arrow(msg(this, years ? 'Previous years' : 'Previous year'), prevDis, false, () => step(-12))}
+            ${this.#arrow(msg(this, years ? 'Next years' : 'Next year'), nextDis, true, () => step(12))}
           </span>
         </div>
         <div class="pm-calendar-picker" role="grid" aria-labelledby=${id} @keydown=${this.#onPickerKey}>
@@ -289,11 +291,11 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
     const nextMonthStart = toISODate(addMonths(lastFirst, 1));
     return html`<div class="pm-calendar" part="base" data-view="days">
       <div class="pm-calendar-head">
-        <button type="button" class="pm-calendar-title" id=${id} aria-live="polite" aria-label=${msg(this, '{title}, choose month and year', { title })}
-          @click=${() => this.#setView('months')}>${title}${chevron}</button>
+        <button type="button" class="pm-calendar-btn pm-calendar-title" id=${id} aria-live="polite" aria-label=${msg(this, '{title}, choose month and year', { title })}
+          @click=${() => this.#setView('months')}>${title}${arrowIcon()}</button>
         <span class="nav">
-          <button type="button" aria-label=${this.prevLabel ?? msg(this, 'Previous month')} ?disabled=${!!this.min && prevMonthEnd < this.min} @click=${() => this.#shift(-1)}>${ARROW(false)}</button>
-          <button type="button" aria-label=${this.nextLabel ?? msg(this, 'Next month')} ?disabled=${!!this.max && nextMonthStart > this.max} @click=${() => this.#shift(1)}>${ARROW(true)}</button>
+          ${this.#arrow(this.prevLabel ?? msg(this, 'Previous month'), !!this.min && prevMonthEnd < this.min, false, () => this.#shift(-1))}
+          ${this.#arrow(this.nextLabel ?? msg(this, 'Next month'), !!this.max && nextMonthStart > this.max, true, () => this.#shift(1))}
         </span>
       </div>
       <div class="months">${firsts.map((first, i) => html`<div class="month">

@@ -4,6 +4,8 @@
  */
 
 export const data = {
+  /** Tells a visitor of the demo which code works. Leave it empty in your app. */
+  demo: 'This is a demo: the code is 123456.',
   /** Where the code was sent, partly hidden. */
   phone: '•••• 0142',
   /** Wrong codes allowed before a new code is needed. */
@@ -13,8 +15,11 @@ export const data = {
 };
 export type VerifyData = typeof data;
 
-/** The demo's answer to a code, after a short wait: 123456 is right. Your server decides this in a real app. */
-export function check(code: string): Promise<boolean> {
+/**
+ * The demo's answer to a code, after a short wait: 123456 is right. `trust` is "Do not ask again on this device".
+ * Your server decides this in a real app; throw when it gives no answer, and the page says so.
+ */
+export function check(code: string, _trust: boolean): Promise<boolean> {
   return new Promise((resolve) => setTimeout(() => resolve(code === '123456'), 500));
 }
 

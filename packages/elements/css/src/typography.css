@@ -8,7 +8,7 @@
     font-family: var(--pm-font-body);
     font-size: var(--pm-prose-size, var(--pm-font-size-md));
     line-height: var(--pm-line-height-relaxed);
-    color: var(--pm-color-fg);
+    color: var(--_ink, var(--pm-color-fg));
     overflow-wrap: break-word;
     hyphens: auto;
 
@@ -22,7 +22,7 @@
       line-height: var(--pm-line-height-tight);
       letter-spacing: var(--pm-tracking-tight);
       text-wrap: balance;
-      scroll-margin-block-start: 5rem;
+      scroll-margin-block-start: var(--_anchor, 5rem);
     }
     /* The sizes are fixed per level and do not follow the prose's own size (data-size): a docs page and an app page
        title the same way. */
@@ -38,7 +38,7 @@
        the heading's line, inside. The heading is the container it asks, so nothing else in the text answers to it. */
     & :where(h2, h3, h4):has(> .pm-anchor) { position: relative; container-type: inline-size; }
     & :where(.pm-anchor) {
-      float: inline-end; margin-inline-start: 0.3em; color: var(--pm-color-accent-text); text-decoration: none; opacity: 0;
+      float: inline-end; margin-inline-start: 0.3em; color: var(--_link, var(--pm-color-accent-text)); text-decoration: none; opacity: 0;
       @media (prefers-reduced-motion: no-preference) { transition: opacity var(--pm-duration-fast); }
       @media (hover: none) { opacity: 0.6; }
       @container (inline-size >= 48rem) {
@@ -49,25 +49,25 @@
     /* data-divided: each h2 starts a part of the text under a rule (long reference pages, docs). */
     &:where([data-divided]) :where(h2) { padding-block-start: var(--pm-space-5); border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border-subtle, var(--pm-color-border)); }
     & :where(p, li) { text-wrap: pretty; }
-    & :where(.pm-lead, p.lead) { font-size: var(--pm-font-size-lg); color: var(--pm-color-fg-muted); }
-    & :where(strong, b) { font-weight: var(--pm-font-weight-semibold); color: var(--pm-color-fg); }
-    & :where(a) { color: var(--pm-color-accent-text); text-decoration-line: underline; text-underline-offset: 0.2em; }
+    & :where(.pm-lead, p.lead) { font-size: var(--pm-font-size-lg); color: var(--_ink, var(--pm-color-fg-muted)); }
+    & :where(strong, b) { font-weight: var(--pm-font-weight-semibold); color: var(--_ink, var(--pm-color-fg)); }
+    & :where(a) { color: var(--_link, var(--pm-color-accent-text)); text-decoration-line: underline; text-underline-offset: 0.2em; }
     & :where(ul, ol) { padding-inline-start: 1.4em; }
+    /* The marks of a list, also after a reset that takes every list's (Tailwind's). A list with a class is its own. */
+    & :where(ul, ol):where(:not([class], [role="list"], [type])) { list-style: revert; }
     & :where(li + li, li > ul, li > ol) { margin-block-start: 0.4em; }
-    & :where(li::marker) { color: var(--pm-color-fg-muted); }
-    & :where(ol > li::marker) { font-variant-numeric: tabular-nums; }
     & :where(blockquote) {
       margin-inline: 0;
       padding-inline-start: 1em;
       border-inline-start: var(--pm-border-width-strong) solid var(--pm-color-accent-border);
-      color: var(--pm-color-fg-muted);
+      color: var(--_ink, var(--pm-color-fg-muted));
       font-style: italic;
     }
     & :where(hr) { border: 0; border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border); margin-block: 2.5em; }
     & :where(code):not(:where(pre *)) {
       padding: 0.12em 0.36em;
       border-radius: var(--pm-radius-chip);
-      background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow);
+      background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); color: var(--_page, inherit);
       font-family: var(--pm-font-mono);
     }
     /* A bare <pre>; one inside a code block is the block's to draw (its well and bar), not the prose's. */
@@ -75,7 +75,7 @@
       padding: 1em 1.2em;
       border: var(--pm-border-width, 1px) solid var(--pm-color-border);
       border-radius: var(--pm-radius-surface);
-      background: var(--pm-sf-subtle);
+      background: var(--pm-sf-subtle); color: var(--_page, inherit);
       font-family: var(--pm-font-mono);
       font-size: 0.85em;
       line-height: var(--pm-line-height-normal);
@@ -90,16 +90,16 @@
       font-family: var(--pm-font-sans);
       font-size: 0.85em;
     }
-    & :where(mark) { background: var(--pm-color-warning-soft); color: inherit; padding-inline: 0.15em; border-radius: var(--pm-radius-chip); }
+    & :where(mark) { background: var(--pm-color-warning-soft); color: var(--_page, inherit); padding-inline: 0.15em; border-radius: var(--pm-radius-chip); }
     & :where(abbr[title]) { text-decoration: underline dotted; cursor: help; }
     & :where(img, video, svg, canvas, iframe) { max-inline-size: 100%; block-size: auto; border-radius: var(--pm-radius-surface); }
     & :where(figure) { margin-inline: 0; }
-    & :where(figcaption) { margin-block-start: 0.6em; color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); text-align: center; }
+    & :where(figcaption) { margin-block-start: 0.6em; color: var(--_ink, var(--pm-color-fg-muted)); font-size: var(--pm-font-size-sm); text-align: center; }
     & :where(table) { inline-size: 100%; border-collapse: collapse; font-size: 0.92em; font-variant-numeric: tabular-nums; }
     & :where(th, td) { padding: 0.55em 0.7em; border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border); text-align: start; vertical-align: top; }
-    & :where(th) { color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-semibold); }
+    & :where(th) { color: var(--_ink, var(--pm-color-fg-muted)); font-weight: var(--pm-font-weight-semibold); }
     & :where(dt) { font-weight: var(--pm-font-weight-semibold); }
-    & :where(dd) { margin-inline-start: 1.2em; color: var(--pm-color-fg-muted); }
+    & :where(dd) { margin-inline-start: 1.2em; color: var(--_ink, var(--pm-color-fg-muted)); }
     & :where(details) { padding: 0.6em 0.9em; border: var(--pm-border-width, 1px) solid var(--pm-color-border); border-radius: var(--pm-radius-surface); }
     & :where(summary) { cursor: pointer; font-weight: var(--pm-font-weight-semibold); }
 
@@ -134,15 +134,16 @@
   /* The one larger headline (a hero's); every other heading takes a level's size (h1–h4, .pm-page-title). */
   .pm-display { font-family: var(--pm-font-display); font-size: var(--pm-font-size-hero); font-weight: var(--pm-font-weight-heading); line-height: 1.02; letter-spacing: var(--pm-tracking-tighter); text-wrap: balance; }
   .pm-heading { font-family: var(--pm-font-display); font-weight: var(--pm-font-weight-heading); line-height: var(--pm-line-height-tight); letter-spacing: var(--pm-tracking-tight); text-wrap: balance; }
-  .pm-lead { font-size: var(--pm-font-size-lg); line-height: var(--pm-line-height-relaxed); color: var(--pm-color-fg-muted); text-wrap: pretty; }
-  .pm-eyebrow { font-size: var(--pm-font-size-label); font-weight: var(--pm-font-weight-heading); letter-spacing: var(--pm-tracking-widest); text-transform: uppercase; color: var(--pm-color-accent-text); }
+  .pm-lead { font-size: var(--pm-font-size-lg); line-height: var(--pm-line-height-relaxed); color: var(--_ink, var(--pm-color-fg-muted)); text-wrap: pretty; }
+  .pm-eyebrow { font-size: var(--pm-font-size-label); font-weight: var(--pm-font-weight-heading); letter-spacing: var(--pm-tracking-widest); text-transform: uppercase; color: var(--_link, var(--pm-color-accent-text)); }
   /* Above the links to an article's sections (.pm-toc, site.css): a step clear of the first. */
   :where(.pm-eyebrow + :is(.pm-toc, pm-toc)) { margin-block-start: var(--pm-space-3); }
   /* A list as an alert's body (<ul class="pm-alert-body">, <ol>, or a list in <pm-alert>): no margin of its own, its
      markers just inside the column, the body's size. Specific enough that prose around the alert does not respace it;
      an app's class still can. */
   :where(.pm-alert) > .pm-alert-body:where(ul, ol), :where(pm-alert) > :is(ul, ol) { margin: 0; padding-inline-start: 1.1em; font-size: inherit; }
-  .pm-caption { font-size: var(--pm-font-size-xs); color: var(--pm-color-fg-muted); }
+  :where(.pm-alert > .pm-alert-body, pm-alert > *):where(ul, ol):where(:not([role="list"], [type])) { list-style: revert; }
+  .pm-caption { font-size: var(--pm-font-size-xs); color: var(--_ink, var(--pm-color-fg-muted)); }
 
   /* ---------- Weight, style, leading, tracking ---------- */
   .pm-weight-regular { font-weight: var(--pm-font-weight-regular); }

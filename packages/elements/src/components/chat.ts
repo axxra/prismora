@@ -6,6 +6,8 @@ import { PmElement, defineElement } from '../base';
 import { attachBelow, hidePopup, showPopup } from '../floating';
 import { insertMention, matchMentions, mentionQuery, mentionedIds, type MentionCandidate } from '../mentions';
 import { reducedMotion } from '../reduced-motion';
+import { lineIcon } from '../named-icon';
+import { RISE } from '../shapes';
 import { transitionSheet } from '../transition-sheet';
 import buttonCss from '../styles/button';
 import chatCss from '../styles/chat';
@@ -35,7 +37,7 @@ export class PmChat extends PmElement {
   #observer?: MutationObserver | undefined;
 
   constructor() { super(); this._away = false; }
-  get #box() { return this.renderRoot.querySelector<HTMLElement>('.pm-chat'); }
+  get #box() { return this.renderRoot?.querySelector<HTMLElement>('.pm-chat'); }
   #atEnd() { const b = this.#box; return !b || b.scrollHeight - b.scrollTop - b.clientHeight < 48; }
 
   /** Scroll to the newest message. */
@@ -76,7 +78,7 @@ export class PmChat extends PmElement {
  */
 export class PmChatMessage extends PmElement {
   static override componentName = 'chat-message';
-  static override styles = [...PmElement.styles, chatCss, css`:host { display: flex; flex-direction: column; }`];
+  static override styles = [...PmElement.styles, chatCss, css`:host { display: flex; flex-direction: column; } :host([from="me"]) { --pm-sf-neutral: var(--pm-color-neutral-soft); }`]; // surface: fixed, a soft button on the solid colour is not see-through
   static override properties: PropertyDeclarations = {
     from: { reflect: true }, name: {}, time: {}, status: {}, variant: { reflect: true }, streaming: { type: Boolean, reflect: true }, typing: { type: Boolean, reflect: true },
   };
@@ -174,7 +176,7 @@ export class PmComposer extends PmElement<PmComposerEvents> {
   constructor() { super(); this.value = ''; this.mentions = []; this._mention = null; this._active = 0; }
 
   get #area() { return this.renderRoot.querySelector('textarea'); }
-  get #people(): MentionCandidate[] { return Array.isArray(this.mentions) ? this.mentions.filter((m) => m && m.id != null && typeof m.label === 'string') : []; }
+  get #people(): MentionCandidate[] { return this.mentions.filter((m) => m && m.id != null && typeof m.label === 'string'); }
   get #matches() { return this._mention ? matchMentions(this.#people, this._mention.query) : []; }
 
   #send() {
@@ -254,12 +256,11 @@ export class PmComposer extends PmElement<PmComposerEvents> {
           @pointermove=${() => { if (this._active !== i) this._active = i; }} @click=${() => this.#choose(p)}>
           <span class="pm-option-label">${p.label}</span>${p.description ? html`<span class="pm-option-hint">${p.description}</span>` : nothing}</li>`) : nothing}
       </ul>
-      ${open && !list.length ? html`<div class="pm-listbox-empty">${translate(this, 'No matches')}</div>` : nothing}
+      ${open && !list.length ? html`<div class="pm-listbox-empty">${translate(this, 'No results')}</div>` : nothing}
     </div>`;
   }
 
   override render() {
-    const icon = (d: string) => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${d}></path></svg>`;
     const mentionOpen = !!this._mention && this.#people.length > 0;
     return html`<div class="pm-composer" part="base" ?data-disabled=${!!this.disabled}>
       <div class="pm-composer-top" .hidden=${slotHidden(this, 'top')}><slot name="top" @slotchange=${showFilled}></slot></div>
@@ -273,8 +274,8 @@ export class PmComposer extends PmElement<PmComposerEvents> {
         @blur=${() => { this._mention = null; }}></textarea>
       <div class="pm-composer-end">
         ${this.busy
-          ? html`<button type="button" class="pm-button" part="stop" data-icon data-size="sm" data-variant="soft" data-tone="neutral" aria-label=${translate(this, 'Stop')} @click=${() => this.emit('pm-stop')}>${icon('M7 7h10v10H7z')}</button>`
-          : html`<button type="button" class="pm-button" part="send" data-icon data-size="sm" aria-label=${this.sendLabel ?? translate(this, 'Send')} ?disabled=${!!this.disabled || !this.value.trim()} @click=${this.#send}>${icon('M12 19V5M5 12l7-7 7 7')}</button>`}
+          ? html`<button type="button" class="pm-button" part="stop" data-icon data-size="sm" data-variant="soft" data-tone="neutral" aria-label=${translate(this, 'Stop')} @click=${() => this.emit('pm-stop')}>${lineIcon('M7 7h10v10H7z')}</button>`
+          : html`<button type="button" class="pm-button" part="send" data-icon data-size="sm" aria-label=${this.sendLabel ?? translate(this, 'Send')} ?disabled=${!!this.disabled || !this.value.trim()} @click=${this.#send}>${lineIcon(RISE)}</button>`}
       </div>
       ${this.#people.length ? this.#renderMentions() : nothing}
     </div>`;

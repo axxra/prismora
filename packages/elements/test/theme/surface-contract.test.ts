@@ -7,6 +7,7 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { joiner } from '../../../../tools/css-joined';
+import { withoutComments } from '../../../../tools/css-rules';
 import { SURFACES, SURFACE_TOKENS, type SurfaceToken, buildThemeCss, surfaceTokens } from '../../src/theme';
 
 const ROOT = join(import.meta.dir, '../../../..');
@@ -39,8 +40,8 @@ const load = (files: string[]) => files.map((file) => ({ file: file.slice(ROOT.l
 const sources = load([
   ...readdirSync(CSS).filter((f) => f.endsWith('.css')).map((f) => join(CSS, f)),
   ...readdirSync(join(CSS, 'components')).map((f) => join(CSS, 'components', f)),
-  // Not theme/: that is where the surfaces themselves are defined (SURFACE_TOKENS), out of the tokens this checks.
-  ...(readdirSync(ELEMENTS, { recursive: true }) as string[]).filter((f) => f.endsWith('.ts') && !f.startsWith('styles/') && !f.startsWith('theme/')).map((f) => join(ELEMENTS, f)),
+  // Of theme/ only the tones: it is where the surfaces themselves are defined (SURFACE_TOKENS), out of the tokens this checks.
+  ...(readdirSync(ELEMENTS, { recursive: true }) as string[]).filter((f) => f.endsWith('.ts') && !f.startsWith('styles/') && (!f.startsWith('theme/') || f === 'theme/tone.ts')).map((f) => join(ELEMENTS, f)),
 ]);
 /** The docs site's own styles: it has a surface switch, so its header, drawers and pages follow the rule too. */
 const site = load((readdirSync(SITE, { recursive: true }) as string[]).filter((f) => /\.css$/.test(f)).map((f) => join(SITE, f)));
@@ -50,6 +51,18 @@ describe('surface contract', () => {
     for (const s of SURFACES) expect(Object.keys(surfaceTokens[s]).sort(), s).toEqual([...TOKENS].sort());
     for (const s of SURFACES) for (const t of TOKENS) expect(surfaceTokens[s][t].trim(), `${s} ${t}`).not.toBe('');
     for (const t of TOKENS) expect(SURFACE_TOKENS[t].length, t).toBeGreaterThan(10);
+  });
+
+  test('a surface in the config gives what `data-surface` gives, also where the palette has a value for the name', () => {
+    /** What each custom property of a rule ends up as: its last declaration counts. */
+    const values = (body: string) => new Map([...body.matchAll(/(--pm-[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2]] as const));
+    for (const surface of SURFACES) {
+      const css = buildThemeCss({ seed: '#7c5cff', surface });
+      const root = values(block(css, ':root {'));
+      const attribute = values(block(css, `[data-surface="${surface}"] :where([data-theme]:not([data-surface])) {`));
+      expect(attribute.size, surface).toBeGreaterThan(TOKENS.length);
+      for (const [name, value] of attribute) expect(`${name}: ${root.get(name)}`, surface).toBe(`${name}: ${value}`);
+    }
   });
 
   test('a theme writes them on the root, on every named theme and for every data-surface', () => {
@@ -235,15 +248,16 @@ describe('surface contract', () => {
         continue;
       }
       // The blocks a :hover is inside: one of them is the guard, or its own selector names another state.
+      const css = withoutComments(text, true);
       const open: string[] = [];
       let from = 0;
-      for (let i = 0; i < text.length; i++) {
-        const c = text[i];
-        if (c === '{') { open.push(text.slice(from, i).trim()); from = i + 1; }
+      for (let i = 0; i < css.length; i++) {
+        const c = css[i];
+        if (c === '{') { open.push(css.slice(from, i).trim()); from = i + 1; }
         else if (c === '}') { open.pop(); from = i + 1; }
         else if (c === ';') from = i + 1;
-        else if (text.startsWith(':hover', i)) {
-          const selector = text.slice(from, text.indexOf('{', i));
+        else if (css.startsWith(':hover', i)) {
+          const selector = css.slice(from, css.indexOf('{', i));
           if (!open.some((b) => b.startsWith('@media (hover: hover)')) && !both.test(selector)) found.push(`${file}: ${selector.trim().replace(/\s+/g, ' ').slice(0, 100)}`);
         }
       }

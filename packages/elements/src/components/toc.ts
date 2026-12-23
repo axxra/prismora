@@ -2,16 +2,17 @@ import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { placeIndicator } from '../indicator';
+import { builtIn } from '../locale';
+import { beforePaint } from '../look';
 import { reducedMotion } from '../reduced-motion';
 import tocCss from '../styles/toc';
 import { followHeadings } from '../utils/dom';
+import { arrowIcon } from '../named-icon';
 
 export interface PmTocEvents {
   /** `id` is the section now being read (its heading's id). */
   'pm-change': { id: string };
 }
-
-const CHEVRON = html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
 
 /** The id a link points to (`#a%20b` is the element with the id `a b`). */
 const target = (link: Element): string => {
@@ -35,7 +36,7 @@ const target = (link: Element): string => {
  * @slot - The list: a `<nav class="pm-toc">` of `<a href="#id">` links.
  * @csspart toggle - The disclosure's button (with `collapse`).
  * @csspart list - The box of the links, which draws the indicator.
- * @fires pm-change - The section being read changed.
+ * @fires pm-change - The section being read changed. The first one is told with the frame that shows the list.
  * @example <pm-toc collapse="(width < 72rem)"><nav class="pm-toc" aria-label="On this page"><a href="#install">Install</a><a href="#usage">Usage</a><a href="#options" data-level="3">Options</a></nav></pm-toc>
  */
 export class PmToc extends PmElement<PmTocEvents> {
@@ -101,7 +102,7 @@ export class PmToc extends PmElement<PmTocEvents> {
   #observe() {
     const list = this.renderRoot.querySelector<HTMLElement>('.pm-toc-list');
     if (list && typeof ResizeObserver === 'function') {
-      this.#resize = new ResizeObserver(() => this.#place());
+      this.#resize = new ResizeObserver(() => this.#look()?.());
       this.#resize.observe(list);
     }
   }
@@ -109,7 +110,6 @@ export class PmToc extends PmElement<PmTocEvents> {
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed);
     try { this.#internals?.states?.[this._collapsed ? 'add' : 'delete']('collapsed'); } catch { /* states not supported */ }
-    this.#place();
   }
 
   /** Opens or closes the disclosure (with `collapse`). */
@@ -156,16 +156,14 @@ export class PmToc extends PmElement<PmTocEvents> {
       } else if (a.hasAttribute('aria-current')) a.removeAttribute('aria-current');
     }
     this._current = current?.textContent?.trim() ?? '';
-    this.#place();
+    // While the reader moves this runs in a frame. After a change of the links the place is known with the next one.
+    if (moved || !current) this.#look()?.(); else beforePaint(this, this.#look);
     if (current && moved) this.#reveal(current);
     if (changed && id) this.emit('pm-change', { id }, { cancelable: false });
   }
 
-  #place() {
-    const list = this.renderRoot.querySelector<HTMLElement>('.pm-toc-list');
-    // From the start: once defined, the links give up their own mark to the indicator (toc.css).
-    placeIndicator(list, this.links.find((a) => a.getAttribute('aria-current') === 'location'), true);
-  }
+  // The indicator is there from the start: once defined, the links give up their own mark to it (toc.css).
+  #look = () => placeIndicator(this.renderRoot?.querySelector<HTMLElement>('.pm-toc-list'), this.links.find((a) => a.getAttribute('aria-current') === 'location'), true);
 
   /** Scrolls the box the list scrolls in, not the page, so the current link is in sight with a line around it. */
   #reveal(link: HTMLElement) {
@@ -173,7 +171,7 @@ export class PmToc extends PmElement<PmTocEvents> {
     while (box && box !== document.documentElement) {
       const { overflowY } = getComputedStyle(box);
       if (/auto|scroll/.test(overflowY) && box.scrollHeight > box.clientHeight + 1) break;
-      box = box.parentElement;
+      box = builtIn(box, 'parentElement');
     }
     if (!box || box === document.documentElement) return;
     const b = box.getBoundingClientRect();
@@ -193,13 +191,13 @@ export class PmToc extends PmElement<PmTocEvents> {
     return html`${collapsed
       ? html`<button type="button" class="pm-toc-toggle" part="toggle" aria-expanded=${this.open ? 'true' : 'false'} aria-controls="list"
           @click=${() => this.toggle()}><span class="pm-toc-toggle-label">${this.label || translate(this, 'On this page')}</span>${this._current
-            ? html`<span class="pm-toc-toggle-current">${this._current}</span>` : nothing}${CHEVRON}</button>`
+            ? html`<span class="pm-toc-toggle-current">${this._current}</span>` : nothing}${arrowIcon()}</button>`
       : nothing}
       <div class="pm-toc-list" id="list" part="list" ?hidden=${collapsed && !this.open} @click=${this.#onClick}><slot></slot></div>`;
   }
 }
 
-defineElement('pm-toc', PmToc, [tocCss]);
+defineElement('pm-toc', PmToc, [], [tocCss]);
 
 declare global {
   interface HTMLElementTagNameMap {

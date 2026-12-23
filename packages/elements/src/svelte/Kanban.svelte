@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmKanban } from '@prismora/elements/kanban';
   import '@prismora/elements/kanban';
-  import { split } from './props';
+  import { give, split } from './props';
 
   interface Props {
     columns?: NonNullable<PmKanban['columns']>;
@@ -32,11 +32,12 @@
   const handlePmMove = (e: Event) => { onPmMove?.(e as CustomEvent); };
   const handlePmSelect = (e: Event) => { onPmSelect?.(e as CustomEvent); };
   const handlePmAdd = (e: Event) => { onPmAdd?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { emptyText: 'empty-text', headingLevel: 'heading-level' };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { addable: 'addable', disabled: 'disabled', emptyText: 'empty-text', headingLevel: 'heading-level' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
 </script>
 
 <pm-kanban bind:this={element} {...out.attrs}

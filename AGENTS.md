@@ -23,7 +23,7 @@ needs no docs says why, inside it: `<!-- docs: none, <reason> -->` (hidden on th
 | `packages/elements/src/color` | `@prismora/elements/color` | OKLCH palette engine, gamut mapping, contrast (pure TS, zero deps) |
 | `packages/elements/src/tokens` | `@prismora/elements/tokens` | 4-tier tokens (DTCG source) → CSS / TS / JSON / Tailwind |
 | `packages/elements/src/motion` | `@prismora/elements/motion` | Motion tokens, spring `linear()` easings, presets |
-| `packages/elements/src/theme` | `@prismora/elements/theme` | `defineTheme()` / `createTheme()`, `ThemeController`, `noFlashScript`; `./theme/browser` is a ≈4 KB build of the runtime for pages without a bundler |
+| `packages/elements/src/theme` | `@prismora/elements/theme` | `defineTheme()` / `createTheme()`, `ThemeController`, `noFlashScript`; `./theme/browser` is a ≈4.5 KB build of the runtime for pages without a bundler |
 | `packages/elements/src/{react,vue,svelte,solid,angular}` | `@prismora/elements/<fw>` | **Generated** wrappers (`bun run codegen`); never edit by hand. Each framework is an optional peer dependency; each has its own `tsconfig.<fw>.json` |
 | `packages/icons` | `@prismora/icons` | 24×24 stroke icons, one named export each (`icon(check)`); `./all` for lookup by name, `./brands` for brand marks, `./meta` for categories and search words. `src/icons.ts`, `brands.ts` and `meta.ts` are **generated** by `bun run icons` from `icons.list.ts` (Lucide and Simple Icons): add names there, never rename or remove one |
 | `packages/fonts` | `@prismora/fonts` | Self-hosted OFL variable fonts (`./<font>`, `./pairing-<id>`, `./all.css`); pairings live in `@prismora/elements/tokens` `FONT_PAIRINGS` (applied with `data-font`) |
@@ -166,6 +166,11 @@ A rule with no check is a bug: add the check, or the rule does not hold.
   declarations. `tools/build-css.ts` gives each element sheet only the recipe parts for its own classes, and fails on a
   part that no sheet has every class of. Check: `test/css/ratchet.test.ts` (the focus ring is declared only in
   `recipes.css`).
+- **One answer per role.** How a part answers the mouse and a press, and how it looks when it is chosen, off or only to
+  be read, is the last block of `recipes.css`: fields and boxes by their line, quiet parts by a grey fill, words by
+  their colour, small marks by growing. A new part joins one of its lists; a sheet writes no look for `:hover`, and what
+  is off keeps its pointer events (the cursor says that it is off). Checks: `test/css/ratchet.test.ts` (the exceptions,
+  each with its reason) and `tests/consistency.test.ts` (a real mouse over every part of every demo).
 - **What ships of an element's CSS.** Its sheets in `src/styles` leave the order of the layers to the foundation
   (first in every shadow root) and to `styles/layers` (first of what `register.ts` adopts into the document); the
   transition sheets join an element's styles through `src/transition-sheet.ts`; and its own `css\`…\`` carries no comments (they ship as text: write them above, as `//`). Checks:
@@ -201,8 +206,15 @@ A rule with no check is a bug: add the check, or the rule does not hold.
   bar, soft, pill), one mark per element. Checks: `test/css/theme-conformance.test.ts` (every `aria-current` rule
   reads `--pm-current-`), `tests/theme-follow.test.ts` (one mark per style and element).
 - **No cut rings, one ring per way of moving.** A box that clips or scrolls keeps `--pm-ring-room` inside its edges.
+  What fills its box has the ring inside it, and a box whose sticky parts would cover its ring has it drawn by the frame
+  around it (`recipes.css`). Check: `tests/edges.test.ts` (from a picture: one ring, and all four sides of it).
   What only a script focuses (`tabindex="-1"`, not a control) shows the ring after the keyboard and not after a
   pointer (`data-pm-input` on `<html>`). Check: `tests/theme-follow.test.ts`.
+- **A page is worked out once.** An element does not ask for a computed style, a size or a place while it connects or
+  updates: a browser styles and lays out the page for each such question. It hands the question to `src/look.ts`
+  (`afterTask` for a style, `beforePaint` for a place), where all elements look before the first one writes. What it
+  knows from its children goes in `willUpdate`, so it draws once when it starts. A rule with `:defined` names the
+  children it is for, never `*` or a tag every page has. Check: `tests/page-work.test.ts`.
 - **Fits a phone.** At 320, 360, 390 and 768 px nothing sticks out, wide content scrolls in its own box, and a control
   is 44 px each way on a coarse pointer (a link in a line of text aside). Check: `tests/overflow.test.ts`.
 - **Counts only fall.** Raw lengths per component file (`test/css/raw-lengths.json`), transitions written out by hand
@@ -218,6 +230,13 @@ A rule with no check is a bug: add the check, or the rule does not hold.
   rule moves to another sheet, the old sheet imports the new one (`MOVED` in `tools/build-css.ts`) until the next
   major. Check: `test/css/sheet-classes.test.ts` (every class each sheet styled at the last release, recorded by
   `tools/sheet-classes.ts`, is still styled at least as fully by the same path).
+- **Code brings the sheets of its classes.** An app may load the foundation alone. `tools/build-css.ts` writes which
+  sheet has the rules of each class and what each element adds to the page (`src/sheet-classes.ts`); `snippet()`, the
+  MCP server, `prismora add` and `prismora doctor` read it, so never list sheets by hand. A rule for the content of
+  the page, which a shadow root does not reach, is in a sheet that the element gives to `defineElement`. Checks:
+  `packages/mcp/test/page-styles.test.ts` (each class of each template, in each framework), `tests/theme-follow.test.ts`
+  (every element) and `tests/templates.test.ts` with `PRISMORA_TEMPLATE` (every template): the foundation and these
+  sheets draw the same as all sheets.
 - **Every default sheet bundles.** Nothing Bun's CSS bundler or Lightning CSS rejects or warns about may sit on a path an
   app imports by default; what they cannot parse yet goes in an opt-in sheet (`tools/css-sheets.ts`) that no bundle,
   sheet or element imports, and every `@property` is at the top level. Check: `test/css/bundlers.test.ts`.
@@ -297,9 +316,13 @@ holds, or validity; tried again opened, emptied, filled, on a phone and in nativ
 - Wrappers write text, numbers and booleans as the element's attribute (`icon-start`, `hide-label`) and lists,
   objects and functions as properties, so server-rendered HTML is right before any script runs
   (`packages/elements/test/vue/ssr.test.ts`, `packages/elements/test/svelte/ssr.test.ts`, `tests/react-wrapper.test.ts`,
-  `tests/wrappers.test.ts`). Svelte lowercases every name it spreads on an element, so its wrappers send each
-  prop with more than one word through `split` (`packages/elements/src/svelte/props.ts`, generated): never spread `rest`
-  on the element directly.
+  `tests/wrappers.test.ts`). Svelte lowercases every name it spreads on an element and writes a boolean's
+  `false` as text, so its wrappers send each boolean and each prop with more than one word through `split`
+  (`packages/elements/src/svelte/props.ts`, generated): never spread `rest` on the element directly.
+- After a form reset a control calls what its wrapper left on it (`defineShadow` in `register.ts`, `form-reset.ts`), before
+  `form.reset()` returns. `tests/wrappers.test.ts` and `tests/react-wrapper.test.ts` reset a form with every control
+  in each framework: a new control goes into `CONTROLS` of `packages/elements/test/forms/controls.ts`, and a new
+  property that a person's entry changes into `ENTERED` of `form-reset.ts` (the tests fail without them).
 
 ## One fact, one place
 A list or a number that two files must agree on is derived, not retyped: the type comes from the list
@@ -344,14 +367,27 @@ Rules that tests enforce:
   `exports` path of a published package is named in a README or on the site (or in `NOT_FOR_APPS` there, with who
   imports it), every command and option of `prismora --help` is in `/docs/cli` and no other, the
   helpers list of `/components/utilities` matches `packages/elements/src/utils`, and every release with a Migration
-  note has its section in the upgrade guide.
+  note has its section in the upgrade guide. A sample works as printed (`apps/site/test/docs-samples.test.ts`): the
+  sheet of each class it shows is named on the page, and its icons are registered there.
 - Every site page, desktop and phone (`tests/site-crawl.test.ts`): no script errors, no broken links or anchors,
   no leaked `undefined`/`[object Object]`/raw Markdown, one h1, unique ids, no sideways scrolling on phones.
 - Templates are tested like an app (`tests/templates.test.ts`, against the built site): none is wider than the
   screen at 320, 820, 1280 and 1920 px, an app page highlights its own navigation item, each declared state shows,
   and for a template with a behaviour module every control is clicked and its effect asserted. Add such a block
   when you add a behaviour module. `tools/check-templates.ts` (in `bun run typecheck`) compiles the generated React
-  and Solid pages strictly.
+  and Solid pages strictly; the Svelte and Angular ones pass `svelte-check` and `ngc` before their suite builds them
+  (`tests/template-app.ts`).
+- Rules that every template keeps (`tests/template-rules.test.ts`, on a page whose requests the suite can refuse): what
+  would ask a server is a function in `data.ts` that gives a promise, so an app replaces it in one place, and it runs
+  through `request()` (`utils/request`): the button turns and works again however it ends, and a failure is said in
+  the page. A form has `method="post"`. A day that a page writes down is the reader's own (`localDay` in
+  `utils/format`).
+- How they lie (`tests/template-layout.test.ts`, nine widths from 360 to 1600 px): no row of a `.pm-bento` less than
+  70 % full, no text printed over another or cut where no press opens the rest, in every state on the smallest phone.
+- After every press (`tests/template-presses.test.ts` presses everything on every page, on a desktop and on a phone, and
+  what that opens): the focus is still on the page (`keepFocus` in `utils/dom`), and nothing is cut or printed over.
+- Templates that link to each other tell one story (`packages/elements/test/sample-data.test.ts`): an order, an invoice,
+  a plan or a total has the same numbers on every page.
 - `@prismora/elements/react` loads its element after the first render, so props must not depend on the element being
   defined: text, numbers and `true` go out as the element's attributes, objects and `false` as properties after
   definition (`createComponent` in `tools/codegen-wrappers.ts`; `tests/react-wrapper.test.ts` renders before

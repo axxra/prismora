@@ -10,6 +10,7 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
+import { classSheets } from '../packages/elements/src/class-sheets';
 
 const root = join(import.meta.dir, '../packages/elements');
 const dir = join(root, 'src/patterns');
@@ -62,23 +63,36 @@ function toJs(code: string): string {
   return (head + body).replace(/\b(data|behavior)\.ts\b/g, '$1.js');
 }
 
-/** Elements and icons created in a template's setup, after its initial markup was rendered. */
-function registrations(behavior: string, data: string) {
+/** Elements, icons and classes a template's setup adds after its initial markup was rendered. */
+export function registrations(behavior: string, data: string) {
   const tags = new Set<string>();
   const icons = new Set<string>();
+  const classes = new Set<string>();
   const literal = (n?: ts.Node) => n && ts.isStringLiteralLike(n) ? n.text : undefined;
   const iconKey = /^(?:icon|iconStart|iconEnd|icon-start|icon-end)$/;
   const addIcon = (n?: ts.Node) => {
     const name = literal(n);
     if (name) icons.add(name);
   };
+  // Class names, also from the parts of a condition or a template string. Only those with a sheet of their own matter.
+  const addClasses = (n: ts.Node) => {
+    if (ts.isStringLiteralLike(n) || ts.isTemplateHead(n) || ts.isTemplateMiddleOrTemplateTail(n)) for (const c of n.text.split(/\s+/)) if (classSheets([c]).length) classes.add(c);
+    ts.forEachChild(n, addClasses);
+  };
+  const property = (n: ts.Node, name: string) => ts.isPropertyAccessExpression(n) && n.name.text === name;
   let readsIcons = false;
   function visit(node: ts.Node) {
+    if (ts.isBinaryExpression(node) && property(node.left, 'className')) addClasses(node.right);
+    if (ts.isPropertyAssignment(node) && /^(?:class|className)$/.test(literal(node.name) ?? node.name.getText())) addClasses(node.initializer);
     if (ts.isCallExpression(node)) {
       const fn = node.expression;
       const call = ts.isIdentifier(fn) ? fn.text : ts.isPropertyAccessExpression(fn) ? fn.name.text : '';
-      const [first, second] = node.arguments;
+      const [first, second, third] = node.arguments;
       const name = literal(first);
+      // make(tag, properties, 'classes', children): an object in that place is a set of attributes, read above.
+      if (call === 'make' && third && !ts.isObjectLiteralExpression(third) && !ts.isArrayLiteralExpression(third)) addClasses(third);
+      if (call === 'setAttribute' && name === 'class' && second) addClasses(second);
+      if (ts.isPropertyAccessExpression(fn) && property(fn.expression, 'classList')) node.arguments.forEach(addClasses);
       if ((call === 'make' || call === 'createElement') && name?.startsWith('pm-')) {
         tags.add(name);
         if (name === 'pm-icon' && second && ts.isObjectLiteralExpression(second)) {
@@ -95,7 +109,8 @@ function registrations(behavior: string, data: string) {
   visit(ts.createSourceFile('behavior.ts', behavior, ts.ScriptTarget.Latest, true));
   // Include icons in subsequent rows and states only when the template reads them.
   if (readsIcons) visit(ts.createSourceFile('data.ts', data, ts.ScriptTarget.Latest, true));
-  return tags.size || icons.size ? `, registrations: ${JSON.stringify({ tags: [...tags].sort(), icons: [...icons].sort() })}` : '';
+  if (!tags.size && !icons.size && !classes.size) return undefined;
+  return { tags: [...tags].sort(), icons: [...icons].sort(), ...(classes.size ? { classes: [...classes].sort() } : {}) };
 }
 
 export function build(): string {
@@ -109,8 +124,8 @@ export function build(): string {
       const code = rewriteImports(readFileSync(file, 'utf8'), `patterns/${id}/${name}.ts`);
       if (/from\s+['"]\.\.\/(?!app-shell\/)/.test(code)) throw new Error(`patterns/${id}/${name}.ts still imports from the repo after rewriting.`);
       if (name === 'data') data = code;
-      const extra = name === 'behavior' ? registrations(code, data) : '';
-      files.push(`    ${name}: { ts: ${JSON.stringify(code)}, js: ${JSON.stringify(toJs(code))}${extra} },`);
+      const added = name === 'behavior' ? registrations(code, data) : undefined;
+      files.push(`    ${name}: { ts: ${JSON.stringify(code)}, js: ${JSON.stringify(toJs(code))}${added ? `, registrations: ${JSON.stringify(added)}` : ''} },`);
     }
     if (files.length) entries.push(`  ${JSON.stringify(id)}: {\n${files.join('\n')}\n  },`);
   }

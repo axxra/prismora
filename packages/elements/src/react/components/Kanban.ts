@@ -18,7 +18,7 @@ export interface KanbanProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   addable?: boolean;
   /** Cards cannot be moved (they can still be opened). */
   disabled?: boolean;
-  /** Text of a column without cards (default "No cards"). */
+  /** Text of a column without cards (default "Nothing here"). */
   emptyText?: string;
   /** Heading level of the column titles, 1 to 6 (default 3). */
   headingLevel?: number;

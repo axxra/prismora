@@ -1,13 +1,18 @@
 import { defaultMessage, msg as translate } from '../messages';
-import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { reducedMotion, watchMotion } from '../reduced-motion';
 import carouselCss from '../styles/carousel';
+import { lineIcon } from '../named-icon';
+import { AFTER, BEFORE } from '../shapes';
 
 const icon = (d: string) => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d=${d}/></svg>`;
 const PAUSE = 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z';
 const PLAY = 'M8 5.5v13l10.5-6.5z';
-const chevron = (flip = false) => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style=${flip ? 'scale: -1 1' : ''}><path d="M15 6l-6 6 6 6"/></svg>`;
+
+const SLOT = 'pm-slide-';
+/** The slot of slide `i`: one each, so that the group around it is the carousel's and the slide itself stays as it is. */
+const slotOf = (i: number) => `${SLOT}${i + 1}`;
 
 export interface PmCarouselEvents { 'pm-change': { index: number }; 'pm-toggle': { paused: boolean } }
 
@@ -18,6 +23,9 @@ export interface PmCarouselEvents { 'pm-change': { index: number }; 'pm-toggle':
  * carousel, while it is off screen and while the tab is hidden; it stops for good once keyboard focus moves into it
  * (until Play is pressed); and it is off with reduced motion. The Play / Pause button (WCAG 2.2.2) shows whenever
  * autoplay can run; `paused`, `play()` and `stop()` drive it from code.
+ *
+ * Every child is a slide and stays what it is: a picture is read with its `alt`, a link is a link. The carousel puts a
+ * group around it that says "2 of 5", or the slide's own `aria-label`.
  * @tag pm-carousel
  * @slot - Slides (any elements).
  * @fires pm-change - Active slide changed.
@@ -30,13 +38,14 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
     :host { display: block; }
     .pm-carousel-track ::slotted(*) { scroll-snap-align: start; min-inline-size: 0; }
     .pm-carousel-track { position: relative; }
+    .pm-carousel-slide { display: contents; }
     .pm-carousel-track:focus-visible { outline: var(--pm-ring); outline-offset: var(--pm-ring-offset); }
   `];
   static override properties: PropertyDeclarations = { prevLabel: { attribute: 'prev-label' }, nextLabel: { attribute: 'next-label' },
     label: {}, perView: { type: Number, attribute: 'per-view' }, gap: {}, loop: { type: Boolean }, autoplay: { type: Number },
     hideControls: { type: Boolean, attribute: 'hide-controls' }, hideDots: { type: Boolean, attribute: 'hide-dots' },
     paused: { type: Boolean, reflect: true }, pauseLabel: { attribute: 'pause-label' }, playLabel: { attribute: 'play-label' },
-    _index: { state: true }, _count: { state: true }, _still: { state: true }, _shown: { state: true },
+    _index: { state: true }, _names: { state: true }, _still: { state: true }, _shown: { state: true },
   };
   declare label: string;
   /** Name of the previous button (default "Previous slide"), for another language. */
@@ -65,7 +74,8 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
   /** Hide the slide position dots. */
   declare hideDots: boolean;
   declare _index: number;
-  declare _count: number;
+  /** What each slide is called, in order. */
+  declare _names: string[];
   /** Reduced motion: autoplay does not run, so there is nothing to pause. */
   declare _still: boolean;
   declare _shown: number;
@@ -74,6 +84,7 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
   #visible = false;
   #unwatch?: () => void;
   #ro?: ResizeObserver | undefined;
+  #children?: MutationObserver;
 
   constructor() {
     super();
@@ -83,7 +94,7 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
     this.hideControls = false;
     this.hideDots = false;
     this._index = 0;
-    this._count = 0;
+    this._names = [];
     this.paused = false;
     this._still = false;
     this._shown = 1;
@@ -113,7 +124,7 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
 
   get #track() { return this.renderRoot.querySelector<HTMLElement>('.pm-carousel-track'); }
   #slides() { return [...this.children] as HTMLElement[]; }
-  get #pages() { return Math.max(1, this._count - Math.max(1, Math.floor(this.perView ?? this._shown)) + 1); }
+  get #pages() { return Math.max(1, this._names.length - Math.max(1, Math.floor(this.perView ?? this._shown)) + 1); }
   /** How many slides the page's stylesheet shows at once, read again when the carousel's width changes (a media query). */
   #readShown = () => {
     const n = Number.parseFloat(getComputedStyle(this).getPropertyValue('--pm-carousel-per-view'));
@@ -147,10 +158,10 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
     return html`<section class="pm-carousel" part="base" aria-roledescription=${translate(this, 'carousel')} aria-label=${defaultMessage(this, 'label', this.label, 'Carousel')} style=${style}
         @focusin=${this.#onFocusIn} @keydown=${this.#onKey}>
       ${this.hideControls ? nothing : html`
-        <button type="button" class="pm-carousel-nav" data-dir="prev" part="prev" aria-label=${this.prevLabel ?? translate(this, 'Previous slide')} ?disabled=${!canPrev} @click=${() => this.prev()}>${chevron()}</button>
-        <button type="button" class="pm-carousel-nav" data-dir="next" part="next" aria-label=${this.nextLabel ?? translate(this, 'Next slide')} ?disabled=${!canNext} @click=${() => this.next()}>${chevron(true)}</button>`}
+        <button type="button" class="pm-carousel-nav" data-dir="prev" part="prev" aria-label=${this.prevLabel ?? translate(this, 'Previous slide')} ?disabled=${!canPrev} @click=${() => this.prev()}>${lineIcon(BEFORE)}</button>
+        <button type="button" class="pm-carousel-nav" data-dir="next" part="next" aria-label=${this.nextLabel ?? translate(this, 'Next slide')} ?disabled=${!canNext} @click=${() => this.next()}>${lineIcon(AFTER)}</button>`}
       <div class="pm-carousel-track" part="track" tabindex="0" aria-live=${this.#auto && !this.paused ? 'off' : 'polite'} @scrollend=${this.#onScroll} @scroll=${this.#onScrollThrottled}>
-        <slot @slotchange=${this.#setup}></slot>
+        ${this._names.map((name, i) => html`<div class="pm-carousel-slide" role="group" aria-roledescription=${translate(this, 'slide')} aria-label=${name}><slot name=${slotOf(i)}></slot></div>`)}<slot></slot>
       </div>
       ${(this.hideDots || pages < 2) && !this.#auto ? nothing : html`<div class="pm-carousel-bar" part="bar">
         <!-- Below the slides, not over them: never under an arrow, and never covering what a slide shows. -->
@@ -166,19 +177,30 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
   }
 
   protected override firstUpdated() {
-    if (this.hasAttribute('data-pm-ssr')) this.#setup();
+    this.#children = new MutationObserver((changes) => {
+      // A slide that left is slotted by its new parent again, not by a name from here.
+      for (const { removedNodes } of changes) {
+        for (const n of removedNodes) if (n instanceof Element && n.parentNode !== this && n.slot.startsWith(SLOT)) n.removeAttribute('slot');
+      }
+      this.#read();
+    });
+    this.#children.observe(this, { childList: true });
+    this.#read();
   }
 
-  #setup = () => {
-    const slides = this.#slides();
-    this._count = slides.length;
-    slides.forEach((s, i) => {
-      s.setAttribute('role', 'group');
-      s.setAttribute('aria-roledescription', 'slide');
-      if (!s.hasAttribute('aria-label')) s.setAttribute('aria-label', `${i + 1} of ${slides.length}`);
-    });
+  #named() { return this.#slides().map((s, i, all) => s.getAttribute('aria-label') ?? translate(this, '{count} of {total}', { count: i + 1, total: all.length })); }
+  protected override willUpdate(changed: PropertyValues<this>) {
+    super.willUpdate(changed);
+    if (!this.hasUpdated && !this.blind) this._names = this.#named();
+  }
+  #read() {
+    const names = this.#named();
+    if (names.join('\n') === this._names.join('\n')) this.#place(); else this._names = names;
+    for (const s of this.#slides()) this.#children?.observe(s, { attributeFilter: ['aria-label', 'slot'] });
     this.#schedule();
-  };
+  }
+  /** Each slide moves into its group once that is there, so none is ever without a place. */
+  #place() { this.#slides().forEach((s, i) => { if (s.slot !== slotOf(i)) s.slot = slotOf(i); }); }
 
   #schedule() {
     clearInterval(this.#timer);
@@ -191,6 +213,7 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
   }
 
   protected override updated(changed: Map<string, unknown>) {
+    if (changed.has('_names')) this.#place();
     if (changed.has('autoplay') || changed.has('paused') || changed.has('_still')) this.#schedule();
   }
 

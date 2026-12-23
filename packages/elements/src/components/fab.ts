@@ -1,10 +1,11 @@
-import { safeUrl } from '../safe-url';
+import { appUrl } from '../safe-url';
 import { msg as translate } from '../messages';
 import { html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
 import buttonCss from '../styles/button';
 import fabCss from '../styles/fab';
-import { namedIcon } from '../named-icon';
+import { lineIcon, namedIcon } from '../named-icon';
+import { PLUS } from '../shapes';
 
 export interface PmFabEvents { 'pm-toggle': { open: boolean }; 'pm-open': void; 'pm-close': void }
 
@@ -39,7 +40,7 @@ export class PmFab extends PmElement<PmFabEvents> {
   declare icon?: string | undefined;
   /** Show the label next to the icon. */
   declare extended: boolean;
-  /** Make the button a link (when it has no actions). */
+  /** Make the button a link (when it has no actions). Any address but one that runs script (`javascript:`). */
   declare href?: string | undefined;
   /** The speed dial is open. Setting it opens or closes it. */
   declare open: boolean;
@@ -74,6 +75,10 @@ export class PmFab extends PmElement<PmFabEvents> {
     this.emit('pm-toggle', { open });
   }
 
+  protected override willUpdate(changed: PropertyValues<this>) {
+    super.willUpdate(changed);
+    if (!this.blind) this._dial = this.#actions().length > 0;
+  }
   override connectedCallback() {
     super.connectedCallback();
     document.addEventListener('pointerdown', this.#outside);
@@ -83,10 +88,6 @@ export class PmFab extends PmElement<PmFabEvents> {
     document.removeEventListener('pointerdown', this.#outside);
   }
   #outside = (e: Event) => { if (this.open && !e.composedPath().includes(this)) this.#set(false); };
-
-  protected override firstUpdated() {
-    if (this.hasAttribute('data-pm-ssr')) this._dial = this.#actions().length > 0;
-  }
 
   protected override updated(changed: PropertyValues<this>) {
     if (changed.has('open') && changed.get('open') !== undefined) {
@@ -115,11 +116,11 @@ export class PmFab extends PmElement<PmFabEvents> {
 
   override render() {
     const icon = html`<span class="pm-fab-icon" ?data-turn=${!this.icon && this._dial} aria-hidden="true"><slot name="icon">${this.icon ? namedIcon(this.icon)
-      : html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>`}</slot></span>`;
+      : lineIcon(PLUS)}</slot></span>`;
     const text = this.extended && this.label ? html`<span>${this.label}</span>` : nothing;
     const name = this.extended ? nothing : (this.label ?? translate(this, 'Actions'));
     const main = this.href && !this._dial
-      ? html`<a class="pm-button pm-fab-main" part="button" href=${safeUrl(this.href) ?? nothing} data-variant=${this.variant ?? 'solid'} aria-label=${name}>${icon}${text}</a>`
+      ? html`<a class="pm-button pm-fab-main" part="button" href=${appUrl(this.href) ?? nothing} data-variant=${this.variant ?? 'solid'} aria-label=${name}>${icon}${text}</a>`
       : html`<button type="button" class="pm-button pm-fab-main" part="button" data-variant=${this.variant ?? 'solid'} aria-label=${name}
           aria-haspopup=${this._dial ? 'true' : nothing} aria-expanded=${this._dial ? (this.open ? 'true' : 'false') : nothing} aria-controls=${this._dial ? 'actions' : nothing}
           @click=${this.#click}>${icon}${text}</button>`;

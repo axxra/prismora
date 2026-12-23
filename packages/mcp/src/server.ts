@@ -6,13 +6,15 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import { HARMONIES } from '@prismora/elements/color';
+import { HARMONIES, STATUS_SEEDS } from '@prismora/elements/color';
 import { MANIFEST } from '@prismora/elements/manifest';
-import { MOTION_SCALE, STYLE_COLORS, STYLE_CONTROLS, STYLE_GROUPS, SURFACES, type ParamId, type StyleControl } from '@prismora/elements/theme';
-import { DENSITY_PRESETS, RADIUS_ALIASES } from '@prismora/elements/tokens';
+import {
+  CURRENT_MARK_NAMES, MOTION_SCALE, STYLE_COLORS, STYLE_CONTROLS, STYLE_GROUPS, SURFACES, parseThemeConfig, type ParamId, type StyleControl,
+} from '@prismora/elements/theme';
+import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_ALIASES } from '@prismora/elements/tokens';
 import { isKey } from '@prismora/elements/utils/validate';
 import {
-  FRAMEWORKS, PATTERN_IDS, SITE, VERSION, aiUiKit, generateTheme, getComponent, importThemeUrl, listComponents, scaffoldPage, scaffoldShell, searchTokens, validateAiUi, validateMarkup,
+  FRAMEWORKS, PATTERN_IDS, SITE, VERSION, aiUiKit, configWarnings, generateTheme, getComponent, importThemeUrl, listComponents, scaffoldPage, scaffoldShell, searchTokens, validateAiUi, validateMarkup,
 } from './tools';
 
 const framework = z.enum([...FRAMEWORKS, 'fyrqo']).default('html').describe(`Output flavour: fyrqo, ${FRAMEWORKS.slice(0, -1).join(', ')} or ${FRAMEWORKS.at(-1)}.`);
@@ -30,6 +32,11 @@ const json = (data: unknown) => {
   return { content: [{ type: 'text' as const, text: compact.length > 12_000 ? compact : JSON.stringify(data, null, 2) }] };
 };
 const includeCssOption = z.boolean().default(false).describe('Include the full stylesheet. For a small reply use the CLI command in the result.');
+/** What of a theme config has no effect, for the reply. */
+const notes = (config: unknown) => {
+  const warnings = configWarnings(config).map(({ path, message }) => `${path}: ${message}`);
+  return warnings.length ? { warnings } : {};
+};
 const fail = (e: unknown) => ({ isError: true, content: [{ type: 'text' as const, text: e instanceof Error ? e.message : String(e) }] });
 
 export function createServer() {
@@ -44,15 +51,15 @@ Check get_component for supported attributes and values before using variant, to
 
   const ro = { readOnlyHint: true, openWorldHint: false } as const;
   // Infer the validated arguments directly. The SDK's full ToolCallback inference costs >3 GB in tsc.
-  const tool = server.registerTool.bind(server) as unknown as <S extends Record<string, z.ZodType>>(
+  const tool = server.registerTool.bind(server) as unknown as <S extends Record<string, z.ZodType> | z.ZodObject>(
     name: string,
     config: { title: string; description: string; inputSchema?: S; annotations?: typeof ro },
-    cb: (args: { [K in keyof S]: z.output<S[K]> }) => Promise<ReturnType<typeof json> | ReturnType<typeof fail>>,
+    cb: (args: S extends z.ZodType ? z.output<S> : { [K in keyof S]: z.output<S[K]> }) => Promise<ReturnType<typeof json> | ReturnType<typeof fail>>,
   ) => void;
 
   tool('list_components', {
     title: 'List components',
-    description: 'All Prismora components with tag, wrapper name, category and one-line summary.',
+    description: 'All Prismora components with tag, wrapper name, category, one-line summary and other names for them (aka).',
     annotations: ro,
   }, async () => json(listComponents()));
 
@@ -72,37 +79,57 @@ Check get_component for supported attributes and values before using variant, to
     annotations: ro,
   }, async ({ query, limit }) => json(searchTokens(query, limit)));
 
+  const family = z.string().optional();
   // The style controls of @prismora/elements/theme, per group: light and shadows, borders, and what each surface is made of.
-  const styleSchema = Object.fromEntries(STYLE_GROUPS.map((group) => [group, z.object({
+  // A field that is not here stays in the config: `warnings` in the reply says that nothing uses it.
+  const styleSchema = Object.fromEntries(STYLE_GROUPS.map((group) => [group, z.looseObject({
     ...Object.fromEntries(STYLE_CONTROLS.filter((c) => c.group === group).map((c) => [c.key, numeric(c).optional()])),
     ...Object.fromEntries(STYLE_COLORS.filter((c) => c.group === group).map((c) => [c.key, z.string().optional().describe(`${c.about} Default: ${c.default}.`)])),
+    ...(group === 'typography' && {
+      font: z.enum(Object.keys(FONT_PAIRINGS)).optional().describe('Font pairing.'),
+      sans: family.describe('CSS font-family for text, in place of the pairing. The same for display (headings), serif and mono (code).'),
+      display: family, serif: family, mono: family,
+      body: z.enum(['sans', 'serif']).optional().describe('The family of running text.'),
+      growth: z.number().optional().describe('How much text grows from a 1280 to a 1920 pixel wide screen (default 1.125; 1 keeps its size).'),
+    }),
   }).optional()]));
+  const color = z.string().optional();
+  // `light`, `dark` and each named theme take the options once more. They are not listed again: the list goes to a model
+  // with every request, and `warnings` names what is wrong in them.
+  const mode = z.looseObject({ seed: color }).optional();
 
   tool('generate_theme', {
     title: 'Generate theme',
     description: 'Generate theme CSS from a seed colour, with a WCAG contrast audit and a generator share URL. Same engine as the online generator.',
-    inputSchema: {
-      seed: z.string().describe('Brand colour: hex, rgb(), hsl() or oklch().'),
+    inputSchema: z.looseObject({
+      seed: z.string().describe('Brand colour: hex, rgb(), hsl() or oklch(), as every colour here.'),
       name: z.string().optional(),
-      secondary: z.string().optional(),
+      secondary: color,
       harmony: z.enum(HARMONIES).optional(),
       neutralChroma: z.number().min(0).max(0.05).optional(),
       contrast: z.enum(['normal', 'more']).optional(),
+      status: z.looseObject(Object.fromEntries(Object.keys(STATUS_SEEDS).map((role) => [role, color]))).optional().describe('Status colours.'),
+      pins: z.record(z.string(), z.string()).optional().describe('Exact colours for single steps of a scale, e.g. { "accent-9": "#7c5cff" } for a solid button.'),
+      light: mode.describe('Colour options for light mode only: any of the ones above.'),
+      dark: mode.describe('The same for dark mode.'),
       surface: z.enum(SURFACES).optional(),
       ...styleSchema,
       // Numbers (the parameters); the older names still read, deprecated.
       radius: z.union([control('radius.base'), styleSchema.radius!.unwrap(), context('radius', RADIUS_ALIASES)]).optional(),
       density: z.union([control('space.density'), context('density', DENSITY_PRESETS)]).optional(),
       motion: z.union([control('motion.speed'), styleSchema.motion!.unwrap(), context('motion', MOTION_SCALE)]).optional(),
-      themes: z.record(z.string(), z.object({ seed: z.string().optional(), scheme: z.enum(['both', 'light', 'dark']).optional() }).passthrough()).optional()
-        .describe('Extra named themes, e.g. { "midnight": { "seed": "#8b5cf6", "scheme": "dark" } }'),
+      currentMark: z.enum(CURRENT_MARK_NAMES).optional().describe('How navigation marks the open page.'),
+      components: z.record(z.string(), z.record(z.string(), z.union([z.string(), z.number(), z.boolean()]))).optional()
+        .describe('Default props per component, e.g. { "button": { "variant": "soft" } }'),
+      themes: z.record(z.string(), z.looseObject({ seed: color, scheme: z.enum(['both', 'light', 'dark']).optional() })).optional()
+        .describe('Extra named themes with the options of this one, e.g. { "midnight": { "seed": "#8b5cf6", "scheme": "dark" } }'),
       includeCss: includeCssOption,
-    },
+    }),
     annotations: ro,
   }, async ({ includeCss, ...config }) => {
     try {
-      const r = await generateTheme(config);
-      return json({ ...r, css: includeCss ? r.css : undefined, cssChars: r.css.length, write: `npx @prismora/cli theme import '${r.shareUrl}' -o prismora.theme.css` });
+      const r = await generateTheme(parseThemeConfig(config));
+      return json({ ...r, ...notes(config), css: includeCss ? r.css : undefined, cssChars: r.css.length, write: `npx @prismora/cli theme import '${r.shareUrl}' -o prismora.theme.css` });
     } catch (e) { return fail(e); }
   });
 
@@ -114,7 +141,7 @@ Check get_component for supported attributes and values before using variant, to
   }, async ({ url, includeCss }) => {
     try {
       const r = await importThemeUrl(url);
-      return json({ ...r, css: includeCss ? r.css : undefined, cssChars: r.css.length, write: "npx @prismora/cli theme import '<share-url>' -o prismora.theme.css" });
+      return json({ ...r, ...notes(r.config), css: includeCss ? r.css : undefined, cssChars: r.css.length, write: "npx @prismora/cli theme import '<share-url>' -o prismora.theme.css" });
     } catch (e) { return fail(e); }
   });
 

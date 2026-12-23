@@ -33,7 +33,7 @@ const page = `<header class="pm-page-header">
     </pm-menu>
   </div>
 </header>
-<pm-alert tone="warning" heading="This customer is archived" data-ref="archived" hidden>
+<pm-alert live tone="warning" heading="This customer is archived" data-ref="archived" hidden>
   New orders are blocked and the customer is hidden from lists.
   <pm-button slot="actions" size="sm" variant="outline" tone="neutral" data-action="restore">Restore</pm-button>
 </pm-alert>
@@ -51,7 +51,7 @@ const page = `<header class="pm-page-header">
   <pm-tab>Activity</pm-tab>
   <pm-tab-panel>
     <div class="pm-bento pm-gap-4">
-      <pm-card data-span="8" heading="Spend in 2026" description="Paid and shipped orders per month">
+      <pm-card data-span="8" heading="Spend in {{year}}" description="Paid and shipped orders per month">
         <pm-chart type="bar" label="Spend per month" value-prefix="$" height="220" hide-legend labels="{{spendLabels}}" values="{{spend}}" data-ref="spend"></pm-chart>
       </pm-card>
       <pm-card data-span="4" heading="Contact">
@@ -76,7 +76,7 @@ const page = `<header class="pm-page-header">
             <pm-tag removable role="listitem" value="{{tag}}">{{tag}}</pm-tag>
           </template>
         </div>
-        <form class="pm-cluster pm-nowrap" data-ref="tag-form">
+        <form class="pm-cluster pm-nowrap pm-items-start" method="post" data-ref="tag-form">
           <pm-input class="pm-grow" name="tag" label="New tag" hide-label placeholder="Add a tag" size="sm" maxlength="24"></pm-input>
           <pm-button type="submit" size="sm" variant="outline" tone="neutral">Add</pm-button>
         </form>
@@ -95,7 +95,7 @@ const page = `<header class="pm-page-header">
   </pm-tab-panel>
   <pm-tab-panel>
     <div class="pm-stack pm-measure">
-      <form class="pm-stack pm-gap-3" data-ref="note-form">
+      <form class="pm-stack pm-gap-3" method="post" data-ref="note-form">
         <pm-textarea name="note" label="Add a note" placeholder="Visible to your team only" rows="3" maxlength="500" show-count required></pm-textarea>
         <div class="pm-cluster pm-justify-end">
           <pm-button type="submit" icon-start="plus">Add note</pm-button>
@@ -118,7 +118,7 @@ const page = `<header class="pm-page-header">
 </pm-tabs>`;
 
 const after = `<pm-dialog heading="Edit customer" description="Changes show everywhere this customer appears." data-ref="edit">
-  <form class="pm-stack" data-ref="edit-form">
+  <form class="pm-stack" method="post" data-ref="edit-form">
     <pm-input name="name" label="Full name" value="{{customer.name}}" required autocomplete="off"></pm-input>
     <div class="pm-field-row">
       <pm-input name="company" label="Company" value="{{customer.company}}"></pm-input>
@@ -127,8 +127,20 @@ const after = `<pm-dialog heading="Edit customer" description="Changes show ever
     <pm-input name="email" type="email" label="Email" value="{{customer.email}}" required></pm-input>
     <pm-phone-input name="phone" label="Phone" value="+12125550142"></pm-phone-input>
     <div class="pm-cluster pm-justify-end">
-      <pm-button type="button" variant="ghost" tone="neutral" data-action="cancel-edit">Cancel</pm-button>
+      <pm-button type="button" variant="outline" tone="neutral" data-action="cancel-edit">Cancel</pm-button>
       <pm-button type="submit">Save changes</pm-button>
+    </div>
+  </form>
+</pm-dialog>
+<pm-dialog heading="New order" description="Create an order by hand, for a sale made by phone or in person." data-ref="new-order">
+  <form class="pm-stack" method="post" data-ref="new-form">
+    <div class="pm-field-row">
+      <pm-number-input name="items" label="Items" value="1" min="1" max="99"></pm-number-input>
+      <pm-number-input name="total" label="Total (USD)" value="120" min="1" step="1"></pm-number-input>
+    </div>
+    <div class="pm-cluster pm-justify-end">
+      <pm-button type="button" variant="outline" tone="neutral" data-action="cancel-new">Cancel</pm-button>
+      <pm-button type="submit">Create order</pm-button>
     </div>
   </form>
 </pm-dialog>`;

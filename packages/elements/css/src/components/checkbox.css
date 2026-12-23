@@ -11,14 +11,11 @@
     block-size: var(--_size);
     margin: 0;
     border: var(--pm-border-width-strong) solid var(--pm-sf-control-border);
-    border-radius: var(--pm-radius-chip);
     background: var(--pm-sf-control-bg);
     box-shadow: var(--pm-sf-control-shadow);
     color: var(--pm-tone-on-solid);
-    cursor: pointer;
     vertical-align: middle;
-    transition: var(--pm-transition-state), var(--pm-transition-press);
-    &:where(:active:not(:disabled)) { scale: var(--pm-press-scale); }
+    --_rim: var(--pm-tone-border-strong);
 
     &::before {
       content: "";
@@ -31,13 +28,12 @@
     }
     /* Radios with nothing chosen also match :indeterminate, so that state is limited to checkboxes. */
     &:is(:checked, [type="checkbox"]:indeterminate) {
-      background: var(--pm-tone-solid);
-      border-color: var(--pm-tone-solid);
+      border-color: var(--pm-tone-mark, var(--pm-tone-solid));
       &::before { scale: 1; }
+      /* In this rule, so that it weighs as much as the one it replaces. */
+      @media (forced-colors: active) { background: Highlight; border-color: Highlight; &::before { background: HighlightText; } }
     }
     &:where([type="checkbox"]):indeterminate::before { mask-image: var(--pm-dash-mask, var(--_dash-mask)); }
-    @media (hover: hover) { &:hover:not(:disabled, :checked) { border-color: var(--pm-tone-border-strong); } }
-    &:is(:user-invalid, [aria-invalid="true"]) { border-color: var(--pm-color-danger-border-strong); }
   }
   :where(.pm-radio) {
     border-radius: 50%;
@@ -58,19 +54,16 @@
     &:has(:disabled) { color: var(--pm-color-fg-muted); }
   }
   /* Read-only: the choice shows and cannot be changed. */
-  :where([data-readonly]) :where(.pm-check-label), :where(.pm-checkbox, .pm-radio, .pm-switch)[aria-readonly="true"] { cursor: default; }
+  :where(.pm-check-label:has([aria-readonly="true"])) { --_hand: default; }
   /* Sizes, on the label (box and text together) or on the input alone. */
-  :where(.pm-check-label, .pm-checkbox, .pm-radio, .pm-switch)[data-size="sm"] { --_check-scale: calc(1 / 1.125); --_switch-w: 0.8; --_switch-h: calc(1.15 / 1.4); }
-  :where(.pm-check-label, .pm-checkbox, .pm-radio, .pm-switch)[data-size="lg"] { --_check-scale: calc(1.3125 / 1.125); --_switch-w: 1.2; --_switch-h: calc(1.65 / 1.4); }
+  :where(.pm-check-label, .pm-switch)[data-size="sm"] { --_switch-w: 0.8; --_switch-h: calc(1.15 / 1.4); }
+  :where(.pm-check-label, .pm-switch)[data-size="lg"] { --_switch-w: 1.2; --_switch-h: calc(1.65 / 1.4); }
   :where(.pm-check-label)[data-size="sm"] { gap: var(--pm-space-1-5); font-size: var(--pm-font-size-xs); }
   :where(.pm-check-label)[data-size="lg"] { gap: var(--pm-space-3); font-size: var(--pm-font-size-md); }
-  :where(.pm-check-label, .pm-checkbox, .pm-radio, .pm-switch)[data-size="xs"] { --_check-scale: calc(0.875 / 1.125); --_switch-w: 0.7; --_switch-h: calc(1 / 1.4); }
-  :where(.pm-check-label, .pm-checkbox, .pm-radio, .pm-switch)[data-size="xl"] { --_check-scale: calc(1.5 / 1.125); --_switch-w: 1.4; --_switch-h: calc(1.9 / 1.4); }
+  :where(.pm-check-label, .pm-switch)[data-size="xs"] { --_switch-w: 0.7; --_switch-h: calc(1 / 1.4); }
+  :where(.pm-check-label, .pm-switch)[data-size="xl"] { --_switch-w: 1.4; --_switch-h: calc(1.9 / 1.4); }
   :where(.pm-check-label)[data-size="xs"] { gap: var(--pm-space-1); font-size: var(--pm-font-size-xs); }
   :where(.pm-check-label)[data-size="xl"] { gap: var(--pm-space-3); font-size: var(--pm-font-size-lg); }
-  /* The hint under a checkbox or switch (outside a .pm-field, which styles its own). */
-  :where(.pm-hint) { margin-block-start: var(--pm-space-1); color: var(--pm-color-fg-muted); }
-  @media (forced-colors: active) {
-    :where(.pm-checkbox, .pm-radio):checked { background: Highlight; border-color: Highlight; }
-  }
+  /* The hint and what is wrong are as far under a checkbox or a switch as under a field. */
+  :where(.pm-check-label ~ .pm-hint, .pm-check-label ~ .pm-error) { margin-block-start: var(--pm-space-1-5); }
 }

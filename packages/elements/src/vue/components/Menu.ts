@@ -28,8 +28,8 @@ export const Menu = /* @__PURE__ */ defineComponent({
   },
   setup(props, { attrs, slots, emit }) {
     return () => {
-      const p: Record<string, unknown> = { ...attrs, onVnodeUpdated: restoreDefaults };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[k] = (v as unknown) === false && k !== 'mobile' ? undefined : v;
+      const p: Record<string, unknown> = { ...attrs, class: ['pm-menu', attrs['class']], onVnodeUpdated: restoreDefaults };
+      for (const [k, v] of Object.entries(props)) if (v != null && k !== 'modelValue' && ((v as unknown) !== false || k === 'mobile')) p[k] = (v as unknown) === true ? '' : v;
       p['onPm-open-start'] = (ev: CustomEvent<EventDetail<PmMenu, 'pm-open-start'>>) => { emit('pm-open-start', ev); };
       p['onPm-open-end'] = (ev: CustomEvent<EventDetail<PmMenu, 'pm-open-end'>>) => { emit('pm-open-end', ev); };
       p['onPm-close-start'] = (ev: CustomEvent<EventDetail<PmMenu, 'pm-close-start'>>) => { emit('pm-close-start', ev); };

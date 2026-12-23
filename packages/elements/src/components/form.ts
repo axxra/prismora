@@ -3,8 +3,10 @@ import { msg as translate } from '../messages';
 import { SafeHTMLElement, defineElement } from '../light-element';
 import helpersCss from '../styles/helpers';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
+import { submitButtons, type SubmitButton } from '../submit-button';
+import { tunable } from '../tuned';
 
-type Field = HTMLElement & { name?: string | undefined; label?: string; error?: string | undefined; value?: unknown; validate?: (() => boolean) | undefined; checkValidity(): boolean; validationMessage: string; willValidate?: boolean | undefined; loading?: boolean; disabled?: boolean | undefined };
+type Field = HTMLElement & { name?: string | undefined; label?: string; error?: string | undefined; value?: unknown; validate?: (() => boolean) | undefined; checkValidity(): boolean; validity?: ValidityState | undefined; validationMessage?: string | undefined; willValidate?: boolean | undefined; loading?: boolean; disabled?: boolean | undefined };
 export interface FormSubmitDetail {
   form: HTMLFormElement;
   /** What the form sends, with the entry of the submit button that was pressed when it has a `name`. */
@@ -40,7 +42,8 @@ export interface PmFormEvents {
  *
  * An answer is about what was sent. An error that comes back for a field edited since is dropped (the new value was
  * never checked), and so are all of them after a reset or when the form is given another record (its `action`
- * changes, as on a client navigation from `/orders/1` to `/orders/2`). The busy state ends either way.
+ * changes, as on a client navigation from `/orders/1` to `/orders/2`). The busy state ends either way. The `error` of a
+ * field goes by the same rule, also without the helper: it stops the form until its value is changed.
  * @tag pm-form
  * @slot - One `<form>` with Prismora or native controls.
  * @attr {boolean} no-summary - Do not show the error summary; focus the first invalid field instead.
@@ -58,12 +61,12 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
   /** The form the helper has set up: the first `<form>` inside, as of the last look. */
   #form: HTMLFormElement | null = null;
   #busy = false;
-  /** The server errors that are showing, by field: the value it was refused with, and the way to take the error off that field again. */
-  #server = new Map<Field, { value: unknown; undo(): void }>();
+  /** The server errors that are showing, by field: what the form sent for it, and the way to take the error off that field again. */
+  #server = new Map<Field, { sent: FormDataEntryValue[]; undo(): void }>();
   /** The save that is running. A save of a form that has since been replaced is not this one, and its answer is dropped. */
   #save: object | null = null;
   /** The submit buttons the helper is holding while a save runs, to hand back as they were. */
-  #held = new Set<Field>();
+  #held = new Set<SubmitButton>();
   /** Records the app writing `disabled` on a held native button: from then on the button is the app's. */
   #touched?: MutationObserver | undefined;
   /** Sees the form being replaced (a record switch, a framework's `key`) before the next click on Save. */
@@ -99,7 +102,6 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
   #unwatch?: VoidFunction;
   connectedCallback() {
     this.#unwatch = watchLanguage(this, () => queueMicrotask(() => this.#updateSummary?.()));
-    if (!this.style.display) this.style.display = 'block';
     this.addEventListener('submit', this.#onSubmit, true);
     this.addEventListener('reset', this.#onReset);
     for (const type of EDITS) this.addEventListener(type, this.#onEdit);
@@ -122,14 +124,15 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
 
   /**
    * A server error disappears as soon as its field is edited: at once while typing, and for a control whose value is
-   * chosen (a date, an option) when the choice differs. A `change` alone is not an edit: a text field sends one as
-   * focus leaves it for the summary, for what was typed before the save.
+   * chosen (a date, an option, a file, a signature) when the form sends another one. A `change` alone is not an edit:
+   * a text field sends one as focus leaves it for the summary, for what was typed before the save.
    */
   #onEdit = (e: Event) => {
     const el = e.target as Field;
     const shown = this.#server.get(el);
-    if (shown && (e.type.endsWith('input') || el.value !== shown.value)) this.#forgive(el);
+    if (shown && (e.type.endsWith('input') || !same(this.#sent(el), shown.sent))) this.#forgive(el);
   };
+  #sent(el: Field): FormDataEntryValue[] { return this.form ? entries(this.form, null).getAll(el.getAttribute('name') ?? '') : []; }
   /** Take a server error off its field, the way it was put there. */
   #forgive(el: Field) {
     this.#server.get(el)?.undo();
@@ -166,7 +169,7 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
       const a = document.createElement('a');
       a.href = '#';
       names.push(() => {
-        const message = p.el.error || p.el.validationMessage || p.message;
+        const message = messageOf(p.el) || p.message;
         a.textContent = `${this.#labelOf(p.el)}: ${message}`;
       });
       a.addEventListener('click', (e) => { e.preventDefault(); p.el.focus(); p.el.scrollIntoView({ block: 'center', behavior: 'auto' }); });
@@ -180,7 +183,7 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
 
   /** Validate every field and show the summary. Returns true when the form is valid. */
   validate(): boolean {
-    const problems = this.#fields().filter((el) => !(el.validate ? el.validate() : el.checkValidity())).map((el) => ({ el, label: this.#labelOf(el), message: el.error || el.validationMessage || translate(this, 'Please check this value.') }));
+    const problems = this.#fields().filter((el) => !(el.validate ? el.validate() : el.checkValidity())).map((el) => ({ el, label: this.#labelOf(el), message: messageOf(el) || translate(this, 'Please check this value.') }));
     this.#summarise(problems);
     return problems.length === 0;
   }
@@ -199,11 +202,11 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
         // A native control keeps a message until it is taken back: the helper does that on an edit, a reset and
         // the next submit. Otherwise the browser would refuse every later value.
         el.setCustomValidity(message);
-        this.#server.set(el, { value: el.value, undo: () => el.setCustomValidity('') });
+        this.#server.set(el, { sent: this.#sent(el), undo: () => el.setCustomValidity('') });
       } else {
         el.error = message;
         // Only its own message: an error the app has set since is the app's.
-        this.#server.set(el, { value: el.value, undo: () => { if (el.error === message) { el.error = undefined; el.removeAttribute('error'); } } });
+        this.#server.set(el, { sent: this.#sent(el), undo: () => { if (el.error === message) { el.error = undefined; el.removeAttribute('error'); } } });
       }
       problems.push({ el, label: this.#labelOf(el), message });
     }
@@ -211,9 +214,10 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
   }
 
   /**
-   * Busy while a save runs: every submit button in the helper is held (a Prismora button loads, a native one is
-   * disabled), and handed back after. Only what the helper changed: a button that was disabled or loading already is
-   * the app's, and so is one the app disables meanwhile. Enabling them all would offer an action the app had ruled out.
+   * Busy while a save runs: every submit button of the form, also one outside it with `form="id"`, is held (a Prismora
+   * button loads, a native one is disabled), and handed back after. Only what the helper changed: a button that was
+   * disabled or loading already is the app's, and so is one the app disables meanwhile. Enabling them all would offer
+   * an action the app had ruled out.
    */
   #setBusy(on: boolean, form: HTMLFormElement | null = this.#form) {
     this.#busy = on;
@@ -221,7 +225,7 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
     if (on) {
       // A write of `disabled` by the app while the save runs, even of the value it has, is on record here.
       this.#touched = new MutationObserver((changes) => this.#release(changes));
-      for (const b of this.querySelectorAll<Field>('pm-button[type="submit"], button[type="submit"], button:not([type]), input[type="submit"]')) {
+      for (const b of form ? submitButtons(form) : []) {
         const key = holdKey(b);
         if (b[key]) continue;
         b[key] = true;
@@ -292,7 +296,9 @@ function same(a: FormDataEntryValue[], b: FormDataEntryValue[]): boolean {
   return a.length === b.length && a.every((v, i) => { const w = b[i]; return w !== undefined && key(v) === key(w); });
 }
 /** How a submit button is held while a save runs: a Prismora button shows its spinner, a native one is disabled. */
-const holdKey = (b: Field): 'loading' | 'disabled' => (b.localName === 'pm-button' ? 'loading' : 'disabled');
+const holdKey = (b: SubmitButton): 'loading' | 'disabled' => (b.localName === 'pm-button' ? 'loading' : 'disabled');
+/** What stops the form in a field. Not every `error` does: one that was about another value no longer counts. */
+const messageOf = (el: Field): string => el.validationMessage || (el.validity?.customError && el.error) || '';
 /** The events an edit can come with: typing, and a choice (a date or an option is chosen, not typed). */
 const EDITS = ['input', 'change', 'pm-input', 'pm-change'] as const;
 /** A control of the browser's own (or one with the same API): its error is set with `setCustomValidity`, not with `error`. */
@@ -301,7 +307,8 @@ const isNative = (el: Field): el is Field & { setCustomValidity(message: string)
 const FORM_ATTRS = { 'no-summary': Boolean, 'summary-title': String } as const;
 export interface PmForm extends AttributeProps<typeof FORM_ATTRS> {}
 attributeProperties(PmForm, FORM_ATTRS);
-defineElement('pm-form', PmForm, [helpersCss]);
+tunable(PmForm);
+defineElement('pm-form', PmForm, [], [helpersCss]);
 
 declare global {
   interface HTMLElementTagNameMap {

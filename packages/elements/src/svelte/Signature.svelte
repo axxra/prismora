@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmSignature } from '@prismora/elements/signature';
   import '@prismora/elements/signature';
-  import { split } from './props';
+  import { followReset, give, split } from './props';
 
   interface Props {
     label?: string;
@@ -34,11 +34,13 @@
 
   let {  children, onPmChange, ...rest }: Props = $props();
   const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { lineWidth: 'line-width', clearLabel: 'clear-label', hideLabel: 'hide-label' };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { required: 'required', disabled: 'disabled', lineWidth: 'line-width', clearLabel: 'clear-label', hideLabel: 'hide-label', readonly: 'readonly' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
+  $effect(() => followReset(element, rest));
 </script>
 
 <pm-signature bind:this={element} {...out.attrs}

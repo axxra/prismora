@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmInlineEdit } from '@prismora/elements/inline-edit';
   import '@prismora/elements/inline-edit';
-  import { split } from './props';
+  import { give, split } from './props';
 
   interface Props {
     value?: string;
@@ -31,11 +31,12 @@
   let {  children, onPmChange, onPmCancel, ...rest }: Props = $props();
   const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
   const handlePmCancel = (e: Event) => { onPmCancel?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { saveLabel: 'save-label', cancelLabel: 'cancel-label' };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { required: 'required', disabled: 'disabled', saveLabel: 'save-label', cancelLabel: 'cancel-label' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
 </script>
 
 <pm-inline-edit bind:this={element} {...out.attrs}

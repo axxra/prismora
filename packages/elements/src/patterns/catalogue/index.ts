@@ -19,9 +19,9 @@ const facets = (ref: string) => `<div class="pm-stack pm-gap-6" data-ref="${ref}
   <pm-switch data-facet="stock">In stock only</pm-switch>
 </div>`;
 
-const page = `<div class="pm-stack pm-gap-0">
+const page = `<div class="pm-shell">
 ${storeHeader('{{cart}}')}
-<main class="pm-site-section" data-space="sm">
+<main class="pm-site-section" data-space="sm" data-state="ready" data-ref="region">
   <div class="pm-page-header">
     <div>
       <pm-breadcrumb label="Breadcrumb">
@@ -29,19 +29,19 @@ ${storeHeader('{{cart}}')}
         <pm-breadcrumb-item current>Bags</pm-breadcrumb-item>
       </pm-breadcrumb>
       <h1 class="pm-page-title">Bags</h1>
-      <p class="pm-muted" role="status" data-ref="count">{{countText}}</p>
+      <p class="pm-muted" role="status" data-show="ready empty" data-ref="count">{{countText}}</p>
     </div>
   </div>
   <pm-filter-bar label="Search bags" placeholder="Search bags" data-ref="bar">
-    <pm-button class="pm-site-menu" variant="outline" tone="neutral" size="sm" icon-start="filter" commandfor="filters" command="--open" data-ref="open-filters">Filters</pm-button>
-    <pm-select slot="end" label="Sort by" hide-label size="sm" value="popular" options="{{sorts}}" data-ref="sort"></pm-select>
+    <pm-button class="pm-site-menu" variant="outline" tone="neutral" icon-start="filter" commandfor="filters" command="--open" data-ref="open-filters">Filters</pm-button>
+    <pm-select slot="end" label="Sort by" hide-label value="popular" options="{{sorts}}" data-ref="sort"></pm-select>
   </pm-filter-bar>
   <div class="pm-cluster pm-gap-2" aria-label="Filters in use" role="group" data-ref="chips" hidden></div>
   <div class="pm-split" style="--pm-side: 15rem">
     <aside class="pm-site-wide" aria-label="Filters">
       ${facets('facets')}
     </aside>
-    <div class="pm-stack" data-state="ready" data-ref="region">
+    <div class="pm-stack">
       <div class="pm-grid" style="--pm-grid-min: max(10rem, 22%)" data-show="ready" data-ref="grid">
         <template each="items" as="p">
           <pm-card size="sm" data-id="{{p.id}}">
@@ -69,7 +69,7 @@ ${storeHeader('{{cart}}')}
       <pm-empty-state data-show="empty" bordered icon="search" heading="No bags match" heading-level="2" description="Try fewer filters, a wider price range or other words.">
         <pm-button variant="outline" tone="neutral" data-action="clear">Clear filters</pm-button>
       </pm-empty-state>
-      <pm-alert data-show="error" tone="danger" heading="The bags could not be loaded">
+      <pm-alert live data-show="error" tone="danger" heading="The bags could not be loaded">
         The shop did not answer. Your filters are kept.
         <pm-button slot="actions" size="sm" tone="danger" variant="outline" data-action="retry">Try again</pm-button>
       </pm-alert>

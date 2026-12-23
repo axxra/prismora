@@ -1,6 +1,10 @@
 import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../light-element';
+import { ownClass } from '../own-class';
 import { type AppSize, appSize, onAppSize } from '../app/layout';
+import { focused } from '../focused';
+import { holdPage } from '../hold-page';
 import { isMobile, onMobileChange } from '../sheet';
+import { escapeTaken } from '../top-layer';
 import appCss from '../styles/app';
 import appBarCss from '../styles/app-bar';
 import type { NavPresentation, PmNav } from './nav';
@@ -62,7 +66,9 @@ export class PmApp extends SafeHTMLElement<PmAppEvents> {
   #madePopover = false;
   #off: (() => void)[] = [];
   #children?: MutationObserver | undefined;
-  #returnFocus: HTMLElement | null = null;
+  /** Lets go of the page behind the open drawer. */
+  #release?: (() => void) | undefined;
+  #returnFocus: Element | null = null;
   #detailWasOpen = false;
 
   /** Size class of the screen: `phone`, `tablet` or `desktop`. */
@@ -78,10 +84,6 @@ export class PmApp extends SafeHTMLElement<PmAppEvents> {
   }
   /** The drawer is open. */
   get navOpen(): boolean { try { return !!this.#side?.matches(':popover-open'); } catch { return false; } }
-  get collapsed(): boolean { return this.hasAttribute('collapsed'); }
-  set collapsed(v: boolean) { this.toggleAttribute('collapsed', v); }
-  get detailOpen(): boolean { return this.hasAttribute('detail-open'); }
-  set detailOpen(v: boolean) { this.toggleAttribute('detail-open', v); }
 
   get #side() { return this.querySelector<HTMLElement>(':scope > .pm-app-side'); }
   get #detail() { return this.querySelector<HTMLElement>(':scope > .pm-app-detail'); }
@@ -90,7 +92,6 @@ export class PmApp extends SafeHTMLElement<PmAppEvents> {
   get #folded() { const k = this.getAttribute('persist'); return k ? persisted(`pm-app:${k}`, 0, { sync: false }) : undefined; }
 
   connectedCallback() {
-    this.classList.add('pm-app');
     // Restore the folded sidebar before the first layout, so the page does not jump.
     if (this.#folded?.get() === 1) this.setAttribute('collapsed', '');
     this.#off = [onAppSize(() => this.#sync()), onMobileChange(() => this.#sync())];
@@ -105,6 +106,7 @@ export class PmApp extends SafeHTMLElement<PmAppEvents> {
   disconnectedCallback() {
     for (const off of this.#off) off();
     this.#off = [];
+    this.#release?.();
     this.#children?.disconnect();
     this.removeEventListener('toggle', this.#onToggle, true);
     this.removeEventListener('keydown', this.#onKey);
@@ -183,6 +185,10 @@ export class PmApp extends SafeHTMLElement<PmAppEvents> {
   #onToggle = (e: Event) => {
     if (e.target !== this.#side) return;
     const open = (e as ToggleEvent).newState === 'open';
+    // The drawer dims the page: a press there closes it and does nothing on the page.
+    this.#release?.();
+    const side = this.#side;
+    this.#release = open && side ? holdPage(side, () => side.hidePopover()) : undefined;
     this.toggleAttribute('data-nav-open', open);
     this.#sync();
     this.#emit('pm-nav-toggle', { open });
@@ -196,18 +202,20 @@ export class PmApp extends SafeHTMLElement<PmAppEvents> {
     this.#detailWasOpen = open;
     const pane = this.#detail;
     if (open && pane && this.#detailCovers) {
-      this.#returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      this.#returnFocus = focused();
       if (!pane.hasAttribute('tabindex')) pane.tabIndex = -1;
       queueMicrotask(() => pane.focus({ preventScroll: true }));
     } else if (!open && this.#returnFocus) {
-      if (this.#returnFocus.isConnected) this.#returnFocus.focus({ preventScroll: true });
+      if (this.#returnFocus instanceof HTMLElement && this.#returnFocus.isConnected) this.#returnFocus.focus({ preventScroll: true });
       this.#returnFocus = null;
     }
     this.#emit('pm-detail-toggle', { open });
   }
   #onKey = (e: KeyboardEvent) => {
-    if (e.key !== 'Escape' || e.defaultPrevented || !this.detailOpen || !this.#detailCovers) return;
-    if (!this.#detail?.contains(e.target as Node)) return;
+    if (e.key !== 'Escape' || !this.detailOpen || !this.#detailCovers) return;
+    const pane = this.#detail;
+    // A menu or a dialog open in the pane closes first.
+    if (!pane?.contains(e.target as Node) || escapeTaken(e, pane)) return;
     e.preventDefault();
     this.hideDetail();
   };
@@ -215,11 +223,12 @@ export class PmApp extends SafeHTMLElement<PmAppEvents> {
   #emit<K extends keyof PmAppEvents>(name: K, detail: PmAppEvents[K]) { this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true })); }
 }
 
-const APP_ATTRS = { layout: ['sidebar', 'rail', 'top'], collapsible: Boolean, persist: String, mobile: INHERITED, 'mobile-nav': ['bar', 'drawer', 'none'], 'tablet-nav': ['rail', 'sidebar', 'drawer'], 'max-tabs': Number, transition: TRANSITIONS } as const;
+const APP_ATTRS = { layout: ['sidebar', 'rail', 'top'], collapsible: Boolean, collapsed: Boolean, 'detail-open': Boolean, persist: String, mobile: INHERITED, 'mobile-nav': ['bar', 'drawer', 'none'], 'tablet-nav': ['rail', 'sidebar', 'drawer'], 'max-tabs': Number, transition: TRANSITIONS } as const;
 export interface PmApp extends AttributeProps<typeof APP_ATTRS>, ContextProps {}
 attributeProperties(PmApp, APP_ATTRS);
 contextAttributes(PmApp);
-defineElement('pm-app', PmApp, [appCss, appBarCss]);
+ownClass(PmApp, 'pm-app');
+defineElement('pm-app', PmApp, [], [appCss, appBarCss]);
 
 declare global {
   interface HTMLElementTagNameMap {

@@ -19,9 +19,10 @@ import type { TransitionName } from '../transition';
 export interface PmDatePickerEvents extends PmFormControlEvents { 'pm-input': never; 'pm-open': void; 'pm-close': void }
 
 /**
- * Date picker: a text field that accepts typed dates (ISO or the locale's format) plus a calendar popup.
+ * Date picker: a text field that accepts typed dates plus a calendar popup.
  *
- * The popup has month and year views (click its title), side-by-side `months`, quick `presets` and Today / Clear.
+ * A date can be typed as numbers in the order of the locale (`12/3/2026`), in the ISO form, or with the month in words
+ * in any order: `3 Dec 2026`, `December 3, 2026`, `3 décembre 2026` on a French page. The popup has month and year views (click its title), side-by-side `months`, quick `presets` and Today / Clear.
  * Value is always "YYYY-MM-DD" (or "start/end" with `range`), submitted with forms.
  *
  * The value is checked wherever it came from (the attribute, a property, a preset, typed text): a date that does not
@@ -41,17 +42,11 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
     .popup { padding: var(--pm-space-3); }
     .popup[data-sheet] { padding: calc(var(--pm-space-6) + var(--pm-space-1)) var(--pm-space-4) max(var(--pm-space-4), var(--pm-safe-bottom, 0px)); }
     .popup[data-sheet]:popover-open { display: grid; justify-items: center; }
-    .pm-input-group > .pm-input { padding-inline-end: var(--pm-control-height-md); }
-    .trigger { position: absolute; inset-inline-end: var(--pm-space-1); }
+    @layer pm.components { :where([data-pick]) { cursor: var(--_hand, pointer); } }
     .body { display: flex; gap: var(--pm-space-3); }
     .presets { display: grid; align-content: start; gap: var(--pm-space-0-5); padding-inline-end: var(--pm-space-3); border-inline-end: var(--pm-border-width, 1px) solid var(--pm-color-border); min-inline-size: 9rem; }
-    .presets button, .foot button { padding: var(--pm-space-1-5) var(--pm-space-2-5); min-block-size: var(--pm-control-height-sm); border: 0; border-radius: var(--pm-radius-control); background: none; color: inherit; font: inherit; font-size: var(--pm-font-size-sm); text-align: start; cursor: pointer; }
-    @media (hover: hover) { .presets button:hover, .foot button:hover:not(:disabled) { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
-    .presets button[aria-pressed="true"] { background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-semibold); }
-    .presets button:focus-visible, .foot button:focus-visible { outline: var(--pm-ring); }
     .foot { display: flex; justify-content: space-between; gap: var(--pm-space-2); margin-block-start: var(--pm-space-2); padding-block-start: var(--pm-space-2); border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border); }
-    .foot button { color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-medium); }
-    .foot button:disabled { opacity: .4; cursor: not-allowed; }
+    .foot button { --_hover-fg: var(--pm-color-accent-text); color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-medium); }
     @media (width < 40rem) { .body { flex-direction: column; } .presets { border: 0; padding: 0; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); } }
   `];
   static override properties: PropertyDeclarations = { transition: { reflect: true },
@@ -116,10 +111,10 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
     if (parts.some((p) => !p)) return undefined;
     return this.range ? (parts.length === 2 ? (parts as string[]).sort().join('/') : undefined) : parts[0];
   }
-  #setValue(v: string, closeIt = true) {
+  #setValue(v: string) {
     this._text = undefined;
     if (v !== this.value) { this.value = v; this.emit('pm-change', { value: v }); }
-    if (closeIt) this.hide(true);
+    this.hide(true);
   }
 
   get #locale() { return elementLocale(this, this.locale) ?? 'en-US'; }
@@ -154,18 +149,19 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
     return '';
   }
 
-  /** Parse "2026-12-02" or the locale's numeric order (e.g. 12/2/2026, 2.12.2026). */
+  /** Parse "2026-12-02", the locale's numeric order (e.g. 12/2/2026, 2.12.2026) or a month in words (2 Dec 2026). */
   #parse(text: string): string | undefined {
     const iso = localDateText(text, this.#locale);
     return parseISODate(iso) ? iso : undefined;
   }
 
-  protected override syncValidity() {
+  protected override syncValidity(set?: PropertyKey) {
     const c = this.control;
     if (!c) return;
+    // Typed text belongs to the value it was typed over: one that a script has just set replaces it.
+    if (set === 'value') this._text = undefined;
     let msg = '';
-    if (this.error) msg = this.error;
-    else if (this._text !== undefined && this._text.trim() && !this.#parse(this._text)) msg = translate(this, 'Enter a valid date.');
+    if (this._text !== undefined && this._text.trim() && !this.#parse(this._text)) msg = translate(this, 'Enter a valid date.');
     else msg = this.#valueProblem();
     if (msg) this.internals.setValidity({ customError: true }, msg, c);
     else if (this.required && !this.value) this.internals.setValidity({ valueMissing: true }, translate(this, 'Please choose a date.'), c);
@@ -217,17 +213,17 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
     const today = todayISO();
     const todayOk = !((this.min && today < this.min) || (this.max && today > this.max) || this.isDateDisabled?.(today));
     return html`<div class="body">
-        ${presets.length ? html`<div class="presets" role="group" aria-label=${defaultMessage(this, 'presets-label', this.presetsLabel, 'Quick picks')}>${presets.map((p) => html`<button type="button"
+        ${presets.length ? html`<div class="presets" role="group" aria-label=${defaultMessage(this, 'presets-label', this.presetsLabel, 'Quick picks')}>${presets.map((p) => html`<button type="button" class="pm-listbox-btn"
           aria-pressed=${p.iso === this.value ? 'true' : 'false'} @click=${() => this.#setValue(p.iso!)}>${p.label}</button>`)}</div>` : nothing}
         <div>
           <pm-calendar .value=${this.value} .min=${this.min} .max=${this.max} .locale=${this.locale} .range=${this.range} .months=${this.months ?? 1}
             .isDateDisabled=${this.isDateDisabled} @pm-change=${this.#onCal}></pm-calendar>
           ${this.hideFooter ? nothing : html`<div class="foot">
-            <button type="button" ?disabled=${!todayOk} @click=${() => {
+            <button type="button" class="pm-listbox-btn" ?disabled=${!todayOk} @click=${() => {
               if (this.range) (this.renderRoot.querySelector('pm-calendar') as PmCalendar | null)?.showDate(today);
               else this.#setValue(today);
             }}>${this.todayLabel ?? (this.range ? translate(this, 'Go to today') : translate(this, 'Today'))}</button>
-            <button type="button" ?disabled=${!this.value} @click=${() => this.#setValue('', false)}>${defaultMessage(this, 'clear-label', this.clearLabel, 'Clear')}</button>
+            <button type="button" class="pm-listbox-btn" ?disabled=${!this.value} @click=${() => this.#setValue('')}>${defaultMessage(this, 'clear-label', this.clearLabel, 'Clear')}</button>
           </div>`}
         </div>
       </div>`;
@@ -238,9 +234,6 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
     // Typed text belongs to the value it was typed over: a value set from outside (or a form reset) replaces it.
     if (changed.has('value')) this._text = undefined;
     if (this.open && (this.off || this.readonly)) this.open = false;
-    if (changed.has('presets') && typeof this.presets === 'string') {
-      try { this.presets = JSON.parse(this.presets); } catch { this.presets = []; }
-    }
   }
 
   override render() {
@@ -249,16 +242,16 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
         <input data-control part="control" class="pm-input" id=${this.controlId} type="text" autocomplete="off"
           value=${isServer ? displayed : nothing}
           placeholder=${ifDefined(this.placeholder)}
-          data-size=${ifDefined(this.size)} ?required=${this.required} ?disabled=${this.off} ?readonly=${this.readonly} style=${this.range ? 'cursor: pointer' : ''}
+          data-size=${ifDefined(this.size)} ?required=${this.required} ?disabled=${this.off} ?readonly=${this.readonly} ?data-pick=${this.range}
           @beforeinput=${(e: InputEvent) => { if (this.range) e.preventDefault(); }}
           aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(this.describedBy())} role="combobox" aria-haspopup="dialog" aria-expanded=${this.open ? 'true' : 'false'}
-          @input=${(e: Event) => { this._text = (e.target as HTMLInputElement).value; }} @change=${() => this.#commitText()} @blur=${() => { this.#commitText(); this.onBlur(); }}
+          @input=${(e: Event) => { if (this.range) this.requestUpdate(); else this._text = (e.target as HTMLInputElement).value; }} @change=${() => this.#commitText()} @blur=${() => { this.#commitText(); this.onBlur(); }}
           @click=${() => { if (this.range) this.show(); }}
           @keydown=${(e: KeyboardEvent) => { if (e.key === 'ArrowDown' && e.altKey || e.key === 'ArrowDown' && this.range) { e.preventDefault(); this.show(); } else if (e.key === 'Enter') this.#commitText(); }} />
-        <button type="button" class="pm-input-action trigger" part="trigger" aria-label=${translate(this, 'Choose date')} ?disabled=${this.off || this.readonly}
+        <span class="pm-input-actions"><button type="button" class="pm-input-action" part="trigger" aria-label=${translate(this, 'Choose date')} ?disabled=${this.off || this.readonly}
           @click=${() => this.toggle()}>
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
-        </button>
+        </button></span>
       </div>
       <div class="pm-listbox-popup popup" popover="manual" part="popup" role="dialog" aria-modal="false" aria-label=${this.label ? translate(this, 'Choose {label}', { label: this.label }) : translate(this, 'Choose date')}
         @keydown=${(e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.hide(true); } }}

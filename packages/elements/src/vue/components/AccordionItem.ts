@@ -31,7 +31,7 @@ export const AccordionItem = /* @__PURE__ */ defineComponent({
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs, onVnodeUpdated: restoreDefaults };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[k] = (v as unknown) === false ? undefined : v;
+      for (const [k, v] of Object.entries(props)) if (v != null && k !== 'modelValue' && ((v as unknown) !== false)) p[k] = (v as unknown) === true ? '' : v;
       p['onPm-toggle'] = (ev: CustomEvent<EventDetail<PmAccordionItem, 'pm-toggle'>>) => { emit('pm-toggle', ev); };
       p['onPm-open-start'] = (ev: CustomEvent<EventDetail<PmAccordionItem, 'pm-open-start'>>) => { emit('pm-open-start', ev); };
       p['onPm-open-end'] = (ev: CustomEvent<EventDetail<PmAccordionItem, 'pm-open-end'>>) => { emit('pm-open-end', ev); };

@@ -1,7 +1,7 @@
 /**
  * Sample data of the careers page. Replace `roles` with the open positions from your applicant tracking system: the
  * list, its filters and the job detail are all worked out from it, and the page and `behavior.ts` read nothing else
- * (besides the texts of `benefits`). Sending an application is a request to your server in `behavior.ts`.
+ * (besides the texts of `benefits`). Replace `apply` with a request to your server.
  */
 
 export type Department = 'Engineering' | 'Design' | 'Product' | 'Customers' | 'Marketing';
@@ -64,7 +64,23 @@ export const roles: Role[] = [
   },
 ];
 
+/**
+ * What "Try again" waits for, after a moment. In your app load the data of this page again (your framework has a way),
+ * and throw when no answer comes: the page says so and offers another try.
+ */
+export function reload(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 600));
+}
+
 const options = (values: string[], all: string) => [{ value: 'all', label: all }, ...[...new Set(values)].sort().map((v) => ({ value: v, label: v }))];
+
+/**
+ * Sends an application, after a moment. It gets every field of the form, the CV as a file, and the `role`. In your app ask
+ * your server, and throw when it did not work: the page says so and lets the person try again.
+ */
+export function apply(_application: FormData): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 900));
+}
 
 export const data = {
   roles: roles.map((r) => ({ ...r, meta: `${r.department} · ${r.location}${r.remote ? ' or remote' : ''}` })),
@@ -72,7 +88,7 @@ export const data = {
   locations: options(roles.map((r) => r.location), 'All locations'),
   roleCount: `${roles.length} open roles`,
   benefits: [
-    { icon: 'home', tone: 'accent', title: 'Work from where you work best', text: 'Offices in London, Berlin and New York, or from home in 14 countries.' },
+    { icon: 'home', tone: 'accent', title: 'Work from where you work best', text: 'Offices in London, Berlin, New York and Lisbon, or from home in 14 countries.' },
     { icon: 'clock', tone: 'secondary', title: 'Four-day weeks in August', text: 'The whole company slows down for a month, every year.' },
     { icon: 'graduation-cap', tone: 'success', title: 'Learning budget', text: '£1,500 a year for books, courses and conferences.' },
     { icon: 'stethoscope', tone: 'info', title: 'Health, covered', text: 'Private health and dental cover for you and your family.' },

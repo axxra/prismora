@@ -1,10 +1,8 @@
 /* Tabs */
 @layer pm.components {
-  /* State and press (motion.css's words): colours change smoothly, and it gives a little when pressed. */
-  :where(.pm-tab-close) { transition: var(--pm-transition-state), var(--pm-transition-press); }
-  :where(.pm-tab-close):where(:active):where(:not(:disabled, [aria-disabled="true"])) { scale: var(--pm-press-scale); }
   /* ---------- Tabs ---------- */
-  :where(.pm-tabs) { display: grid; gap: var(--pm-space-4); }
+  /* As wide as the place it has: something wide in a panel scrolls or wraps in there. */
+  :where(.pm-tabs) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-4); }
   :where(.pm-tablist) {
     position: relative;
     display: flex;
@@ -29,19 +27,18 @@
     font: inherit;
     font-size: var(--pm-font-size-sm);
     font-weight: var(--pm-font-weight-medium);
-    @media (hover: hover) { &:hover { color: var(--pm-color-fg); } }
     /* Selected: marked the theme's way (theme/current.ts), one mark: a bar on the row's track (a border, so it
-       survives forced colours), the bar alone, a soft fill or a raised pill. While the moving indicator is there, the
-       tab's own mark gives way to it (--_tab-mark). */
+       survives forced colours), the bar alone, a soft fill or a raised pill. The row says when a tab's own mark is
+       another one (--_tab-*): a raised pill in a row of pills, none while the moving indicator is there. */
     &[aria-selected="true"] {
-      color: var(--pm-current-fg);
-      background-color: color-mix(in oklab, var(--pm-current-bg) calc(var(--_tab-mark, 1) * 100%), transparent);
-      --_press: var(--pm-current-press) var(--_tab-press, var(--pm-sf-line-press));
-      box-shadow: var(--_press, inset 0 0 0 calc(var(--_tab-mark, 1) * var(--pm-current-edge-width, 0px)) var(--pm-sf-border));
+      color: var(--_tab-fg, var(--pm-current-fg));
+      background: var(--_tab-bg, var(--pm-current-bg));
+      --_press: var(--pm-current-press) var(--pm-sf-line-press);
+      box-shadow: var(--_tab-shadow, var(--_press, inset 0 0 0 var(--pm-current-edge-width, 0px) var(--pm-sf-border)));
       &::after {
         content: "";
         position: absolute;
-        inset: auto 0 calc(0px - var(--pm-current-track-width, 1px));
+        inset: auto 0 0; /* on the row's line, not over it: the row scrolls, so it would cut that part off */
         border-block-end: var(--pm-current-mark-width, 2px) solid var(--pm-current-mark);
         opacity: var(--_tab-mark, 1);
       }
@@ -49,7 +46,7 @@
   }
   /* Animated indicator: tether one underline to the selected tab where anchor positioning exists. */
   @supports (anchor-name: --a) {
-    :where(.pm-tablist[data-animated]:not([data-indicator])) {
+    :where(.pm-tablist[data-animated]:not([data-indicator], [data-variant="pills"])) {
       anchor-scope: --pm-selected-tab; /* one underline per row, however many rows a page has */
       & [aria-selected="true"] { anchor-name: --pm-selected-tab; &::after { display: none; } }
       &::after {
@@ -67,67 +64,65 @@
   /* Pill-style tabs (segmented control look) */
   :where(.pm-tablist[data-variant="pills"]) {
     border: 0;
-    padding: var(--pm-space-1);
-    /* The box takes the control radius; what is inside it takes that less the space between them (concentric corners). */
-    --_box: var(--pm-radius-control);
-    border-radius: var(--_box);
-    & > * { --pm-radius-control: max(min(var(--pm-radius-chip), var(--_box)), calc(var(--_box) - var(--pm-space-1))); }
+    --_inset: var(--pm-space-1);
+    padding: var(--_inset);
     background: var(--pm-sf-well);
-    box-shadow: var(--pm-sf-well-shadow);
     inline-size: fit-content;
-    & [role="tab"] { border-radius: var(--pm-radius-control); }
-    & [role="tab"][aria-selected="true"] {
-      background: var(--pm-sf-raise-bg);
-      color: var(--pm-color-fg);
-      outline: var(--pm-border-width, 1px) solid var(--pm-sf-border);
-      &::after { display: none; }
-    }
+    /* The chosen tab is raised out of the well, as a chosen segment is. The tabs read it from here, so a <pm-tab> in
+       the page and a button in the row are the same pill. Forced colours take fills and shadows away: the bar stays. */
+    --_tab-h: var(--pm-control-height-sm); --_tab-fg: var(--pm-color-fg); --_tab-bg: var(--pm-sf-raise-bg);
+    --_tab-shadow: var(--pm-sf-raise), 0 0 0 var(--pm-border-width, 1px) var(--pm-sf-border);
+    --_tab-count: color-mix(in oklab, var(--pm-color-fg) 4%, transparent); /* the well has the colour a count has elsewhere */
+    @media not (forced-colors: active) { --_tab-mark: 0; }
   }
   /* pm-tabs align="stretch": the row shared out between its tabs (the tablist itself spans the row in tabs.ts). */
   :where(pm-tabs[align="stretch"] > pm-tab) { flex: 1 1 0; justify-content: center; }
-  /* Web-component tabs in pills mode: no underline */
-  :where(pm-tabs[data-variant="pills"] > pm-tab[aria-selected="true"])::after { display: none; }
   :where(.pm-tabpanel):focus-visible { border-radius: var(--pm-radius-chip); }
 }
 /* Vertical tabs, closable and disabled tabs */
 @layer pm.components {
   :where(.pm-tablist[aria-orientation="vertical"]) {
     flex-direction: column;
-    border-block-end: 0;
-    border-inline-end: var(--pm-current-track-width, 1px) solid var(--pm-color-border);
+    &:where(:not([data-variant="pills"])) { border-block-end: 0; border-inline-end: var(--pm-current-track-width, 1px) solid var(--pm-color-border); }
     & :where([role="tab"]) { justify-content: flex-start; }
     /* As specific as a selected tab's own mark (its [aria-selected] is outside :where), so this one, later, wins. */
-    & :where([role="tab"])[aria-selected="true"]::after { inset: 0 calc(0px - var(--pm-current-track-width, 1px)) 0 auto; border-block-end: 0; border-inline-end: var(--pm-current-mark-width, 2px) solid var(--pm-current-mark); }
+    & :where([role="tab"])[aria-selected="true"]::after { inset: 0 0 0 auto; border-block-end: 0; border-inline-end: var(--pm-current-mark-width, 2px) solid var(--pm-current-mark); }
   }
   /* pm-tabs lays vertical tabs out as a row below 40rem (see tabs.ts), so these only apply from there. */
   @media (width >= 40rem) {
     :where(pm-tabs[orientation="vertical"] > pm-tab) { justify-content: flex-start; }
-    :where(pm-tabs[orientation="vertical"] > pm-tab)[aria-selected="true"]::after { inset: 0 calc(0px - var(--pm-current-track-width, 1px)) 0 auto; border-block-end: 0; border-inline-end: var(--pm-current-mark-width, 2px) solid var(--pm-current-mark); }
+    :where(pm-tabs[orientation="vertical"] > pm-tab)[aria-selected="true"]::after { inset: 0 0 0 auto; border-block-end: 0; border-inline-end: var(--pm-current-mark-width, 2px) solid var(--pm-current-mark); }
   }
-  /* Count after a tab label: <span class="pm-tab-count">3</span> (pm-tab count="3" adds it). */
+  /* The buttons at the ends of a row that is too long for its box (where there is a mouse: a finger swipes it). */
+  :where(.pm-tab-scroll) {
+    flex: none; display: grid; place-items: center; inline-size: calc(var(--pm-space-6) + var(--pm-space-1)); padding: 0; border: 0; border-block-end: var(--pm-current-track-width, 1px) solid var(--pm-color-border);
+    background: none; color: var(--pm-color-fg-muted);
+    &:where([hidden]) { display: none; }
+    & > :where(svg) { inline-size: var(--pm-icon-sm); block-size: var(--pm-icon-sm); }
+    @media not ((hover: hover) and (pointer: fine)) { display: none; }
+  }
+  /* Count after a tab label: <span class="pm-tab-count">3</span> (<pm-tab count="3"> draws it in its shadow root). */
   :where(.pm-tab-count) {
     display: inline-grid;
     place-items: center;
     min-inline-size: 1.25rem;
     block-size: 1.25rem;
     padding-inline: 0.35em;
-    background: var(--pm-sf-neutral);
+    background: var(--_tab-count, var(--pm-sf-neutral));
     outline: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-sf-border) var(--pm-sf-soft-line), transparent); outline-offset: calc(-1 * var(--pm-border-width, 1px));
     color: var(--pm-color-fg-muted);
     font-weight: var(--pm-font-weight-semibold);
     font-variant-numeric: tabular-nums;
     line-height: 1;
   }
-  :where([aria-selected="true"]) > :where(.pm-tab-count) { background: var(--pm-color-accent-soft); outline-color: color-mix(in oklab, var(--pm-color-accent-border) var(--pm-sf-soft-line), transparent); color: var(--pm-color-accent-text); }
+  :where([aria-selected="true"]) > :where(.pm-tab-count), :host([aria-selected="true"]) > :where(.pm-tab-count) { background: var(--pm-color-accent-soft); outline-color: color-mix(in oklab, var(--pm-color-accent-border) var(--pm-sf-soft-line), transparent); color: var(--pm-color-accent-text); }
   :where(.pm-tab-close) {
     display: inline-grid;
     place-items: center;
     inline-size: 1.25rem;
     block-size: 1.25rem;
     margin-inline-end: calc(var(--pm-space-1) * -1);
-    border-radius: var(--pm-radius-control);
     color: var(--pm-color-fg-muted);
-    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); color: var(--pm-color-fg); } }
     @media (pointer: coarse) { inline-size: calc(var(--pm-space-6) + var(--pm-space-1)); block-size: calc(var(--pm-space-6) + var(--pm-space-1)); }
     & > :where(svg) { inline-size: var(--pm-icon-sm); block-size: var(--pm-icon-sm); }
   }
@@ -142,7 +137,7 @@
       inset-block-start: var(--_ind-y);
       left: 0; /* the measured offset is physical, in either direction of text */
       inline-size: var(--_ind-w);
-      block-size: calc(var(--_ind-h) + var(--pm-current-track-width, 1px)); /* over the row's line, as a tab's own mark */
+      block-size: var(--_ind-h);
       translate: var(--_ind-x) 0;
       box-sizing: border-box;
       /* The same mark as a tab's own: the bar, or the fill behind the tab (painted before the tabs, so under them). */
@@ -155,22 +150,19 @@
     }
     &:where([data-variant="pills"])::before {
       z-index: auto; /* under the tabs, which come after it */
-      block-size: var(--_ind-h);
       border: 0;
-      border-radius: max(min(var(--pm-radius-chip), var(--_box)), calc(var(--_box) - var(--pm-space-1))); /* a tab's corner inside the box, as the tabs' own */
+      border-radius: var(--_inner);
       background: var(--pm-sf-raise-bg);
-      outline: var(--pm-border-width, 1px) solid var(--pm-sf-border);
+      box-shadow: var(--pm-sf-raise), 0 0 0 var(--pm-border-width, 1px) var(--pm-sf-border);
     }
     &:where([aria-orientation="vertical"]:not([data-variant="pills"]))::before {
-      block-size: var(--_ind-h);
-      inline-size: calc(var(--_ind-w) + var(--pm-current-track-width, 1px));
       border-block-end: 0;
       border-inline-end: var(--pm-current-mark-width, 2px) solid var(--pm-current-mark);
     }
     @media not (forced-colors: active) {
       --_tab-mark: 0;
-      --_tab-press: none;
-      --_tab-pill: transparent;
+      --_tab-bg: transparent;
+      --_tab-shadow: none;
     }
     @media (forced-colors: active) { &::before { display: none; } }
   }

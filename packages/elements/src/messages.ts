@@ -2,7 +2,9 @@ import { shared } from './shared';
 
 /** English source phrases are keys so importing one control only includes that control's fallback text. */
 export type MessageKey = keyof typeof import('./utils/ar').ar;
-export type Messages = Partial<Record<MessageKey, string>>;
+/** Phrases that are "No results" or "Nothing here" now. A pack may keep them until 0.18. */
+type FormerKey = 'No blocks match' | 'No cards' | 'No country matches' | 'No events in this period.' | 'No matches' | 'Nothing left' | 'Nothing selected' | 'Nothing to show';
+export type Messages = Partial<Record<MessageKey | FormerKey, string>>;
 export type Refresh = (language?: true) => VoidFunction | undefined;
 
 interface Language {
@@ -19,7 +21,7 @@ export function msg(el: Element, key: MessageKey, values?: Record<string, string
   return values ? text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k])) : text;
 }
 
-/** A property or explicit attribute overrides the translated built-in label. */
-export function defaultMessage(el: Element, attr: string, value: string, fallback: MessageKey): string {
-  return value === fallback && !el.hasAttribute(attr) ? msg(el, fallback) : value;
+/** A property or explicit attribute overrides the translated built-in label (`shown`: the one for this moment, where there are two). */
+export function defaultMessage(el: Element, attr: string, value: string, fallback: MessageKey, shown = fallback): string {
+  return value === fallback && !el.hasAttribute(attr) ? msg(el, shown) : value;
 }

@@ -19,7 +19,7 @@
       color: var(--pm-tone-text);
 
     }
-    & :where(.pm-empty-state-title) { font-weight: var(--pm-font-weight-semibold); }
+    & :where(.pm-empty-state-title) { font-weight: var(--pm-font-weight-heading); }
     & :where(.pm-empty-state-description) { max-inline-size: 36ch; color: var(--pm-color-fg-muted); }
     & :where(.pm-empty-state-actions) { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--pm-space-2); margin-block-start: var(--pm-space-3); }
     & :where(.pm-empty-state-actions:empty) { display: none; }

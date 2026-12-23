@@ -9,12 +9,12 @@ import { createComponent } from '../create-component';
 /** Tree select: choose from a hierarchy shown as an expandable tree in a dropdown (folders, departments, categories). — `<pm-tree-select>` */
 export interface TreeSelectProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** The chosen values as a list: the ticked items with `multiple`, otherwise the one choice (or none). Setting it
-sets `value` (joined with commas); read `values` when an option's value can hold a comma. The
-`values='["a","b"]'` attribute of 0.2.0 still works; prefer `value="a,b"`. */
+sets `value` (joined with commas); read `values` when an option's value can hold a comma. The list also holds a
+value that no option has now. The `values='["a","b"]'` attribute of 0.2.0 still works; prefer `value="a,b"`. */
   values?: string;
   /** How its popup opens and closes: the `transition` attribute. */
   transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
-  /** Nested options: `{ value, label, children? }`. Values must be unique across all levels. */
+  /** Nested options: `{ value, label, children? }`. Values must be unique across all levels, and are compared as text: `1` is the same as `"1"`. */
   options?: NonNullable<PmTreeSelect['options']>;
   /** The chosen value; with `multiple`, the ticked items (the ones without children) joined with commas. */
   value?: string;
@@ -28,7 +28,7 @@ sets `value` (joined with commas); read `values` when an option's value can hold
   placeholder?: string;
   /** Help text under the field. */
   hint?: string;
-  /** Custom error message. Setting it marks the field invalid. */
+  /** Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back. */
   error?: string;
   /** Field size. */
   size?: 'sm' | 'md' | 'lg';

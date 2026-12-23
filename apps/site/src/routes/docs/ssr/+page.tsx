@@ -20,6 +20,7 @@ Every release is checked for this: each entry of each published package is impor
 <ul><li><strong>Load the CSS in the document head</strong> so the server HTML has styles at first paint. Use <code>@prismora/elements/css/foundation.css</code> for the default theme, or <code>@prismora/elements/css/foundation-core.css</code> followed by your complete generated theme. <code>prismora init</code> sets this up for your framework.</li>
 <li><strong>Layout comes from classes</strong>{' '}(<code>pm-stack</code>,{' '}<code>pm-grid</code>,{' '}<code>pm-app</code>), which need no script. The app shell is laid out by CSS before any element is defined.</li>
 <li><strong>Overlays stay out of the page.</strong>{' '}The content of a dialog, drawer, menu, popover, tooltip or command palette is hidden by the stylesheet until its element is defined, so it never flashes in the page.</li>
+<li><strong>A code block draws when it comes near the screen.</strong>{' '}Until then its text stands in the page, in a box of the same size, so a page with many examples starts as fast as a page with one. This works for code in the element, as text or as a highlighted <code>&lt;pre&gt;</code>. A block that gets its code from the <code>code</code> property has nothing to show before, and draws at once. While a block waits its tag stays as your server wrote it. A stylesheet of your own for <code>pm-code-block:not(:defined)</code> covers the waiting block too when it says <code>pm-code-block:is(:not(:defined), :state(undrawn))</code>.</li>
 <li><strong>Keep essential content available.</strong> Use a native link or submit button for actions that must work before scripts arrive. Give larger elements a stable minimum height.</li></ul>
 <h2 id="fallback">A chart before registration</h2>
 <p>Render a short description from the same data as the chart. If the script is late or fails to download, the text remains visible. On upgrade, <code>pm-chart</code> draws the chart and its accessible data table in a shadow root. It has no default slot, so the fallback text stops displaying.</p>
@@ -56,7 +57,7 @@ await customElements.whenDefined('pm-dialog');
 document.querySelector('pm-dialog').show();`} />
 <h2 id="frameworks">Notes per framework</h2>
 <table class="pm-table"><thead><tr><th>Framework</th><th>Note</th></tr></thead>
-<tbody><tr><td>Next.js, React Router, TanStack Start</td><td><code>@prismora/elements/react</code>{' '}components are client components (<code>'use client'</code>{' '}is in the package). In a server component, write the tag (<code>&lt;pm-card&gt;</code>) or import the wrapper in a client component.</td></tr>
+<tbody><tr><td>Next.js, React Router, TanStack Start</td><td><code>@prismora/elements/react</code>{' '}components are client components (<code>'use client'</code>{' '}is in the package). In a server component, write the tag (<code>&lt;pm-card&gt;</code>) or import the wrapper in a client component. React’s development build may list attributes that an element wrote before React took over the page, such as <code>role</code> or <code>tabindex</code>. React leaves them as they are and draws nothing again. The production build does not look for them.</td></tr>
 <tr><td>Nuxt, Vue</td><td>Tell the compiler that{' '}<code>pm-</code>{' '}tags are custom elements (<code>isCustomElement</code>);{' '}<code>init</code>{' '}sets it.</td></tr>
 <tr><td>SvelteKit</td><td>Import the wrappers or register individual elements from the layout that uses them.</td></tr>
 <tr><td>SolidStart</td><td>Import the elements in{' '}<code>entry-client.tsx</code>.</td></tr>
@@ -93,7 +94,7 @@ const body = await collectResult(render(status(40), {
 <p>Send the resulting HTML as the contents of a dedicated container such as <code>&lt;main id="upload"&gt;</code>. The renderer selects only the listed tags, even when another route registers more elements. Use the static attribute <code>data-pm-client</code> on an individual instance to leave its interior for the browser. The renderer marks declarative hosts with <code>data-pm-ssr</code> to skip placeholder sizing rules.</p>
 <p>Use trusted templates and escaped bindings for text. Validate link destinations and keep secrets out of the HTML. Preserve Lit’s comments, attributes and shadow templates through minification and caching. Assigning the fragment to <code>innerHTML</code> does not attach declarative roots.</p>
 <h3 id="hydrate-after-parsing">3. Hydrate after parsing</h3>
-<Code file="client.ts" code={`import '@lit-labs/ssr-client/lit-element-hydrate-support.js';
+<Code file="client.ts" code={`import '@prismora/elements/hydrate';
 import { hydrate } from '@lit-labs/ssr-client';
 import { status } from './status';
 
@@ -106,7 +107,7 @@ if (root) {
     import('@prismora/elements/progress'),
   ]);
 }`} />
-<p>Load hydration support before any module imports Lit or registers an element. Hydrating the outer template supplies property bindings and releases nested elements waiting for their parent. For a single standalone element with plain attributes and no client updates to its container, the <a href={`${REPO_URL}/blob/main/tests/ssr/client.mts`}>short client entry</a> suffices.</p>
+<p>Import <code>@prismora/elements/hydrate</code> first, before any module imports Lit or registers an element. It loads Lit’s hydration support. It also teaches the elements to take over the server’s markup, to keep what a visitor typed, ticked or opened before the script arrived, and to tell your application about it once. Without this import an element drops the markup and draws its own. Pages that hydrate nothing do not need it. A script that runs before the page has been read, because it is <code>async</code> or comes ahead of the elements, is fine: each element waits for its markup. Hydrating the outer template supplies property bindings and releases nested elements waiting for their parent. For a single standalone element with plain attributes and no client updates to its container, the <a href={`${REPO_URL}/blob/main/tests/ssr/client.mts`}>short client entry</a> suffices.</p>
 <p>Deduplicate Lit in the browser bundle. Use matching builds and the same initial data, icons, locale and labels on both sides. Pass theme defaults that affect markup explicitly. The server cannot measure the viewport or know which children will arrive later in a stream. Optional slot spacing, scroll controls and media can adjust after hydration. Use <code>data-pm-client</code> for tables with light DOM cell templates or when browser-only data changes the initial template.</p>
 <h2 id="fyrqo">Fyrqo static rendering and hydration</h2>
 <p>Use this optional setup for document navigation when the first response needs a styled shadow control. The example generates one trusted fragment before the static build and serves one browser entry. Keep Prismora’s foundation and theme CSS in the layout. Let this entry own the control and avoid a second import through an island or the <code>elements</code> registry.</p>
@@ -127,7 +128,7 @@ export default function Page() {
   return <main innerHTML={fragment} />
 }`} />
 <p>Fyrqo writes the fragment directly into the response on the server. The document parser attaches its shadow root. Never assign untrusted text to <code>innerHTML</code> or insert the fragment in a browser effect. For request-time rendering, generate the same escaped fragment in a server loader and keep it out of island props.</p>
-<Code file="client.ts" code={`import '@lit-labs/ssr-client/lit-element-hydrate-support.js'
+<Code file="client.ts" code={`import '@prismora/elements/hydrate'
 import '@prismora/elements/progress'`} />
 <Code file="fyrqo.config.ts" code={`import { staticAdapter } from 'fyrqo/adapters/static'
 import { defineConfig } from 'fyrqo/config'

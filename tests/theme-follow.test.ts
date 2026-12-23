@@ -13,9 +13,10 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { join } from 'node:path';
 import type { Browser, BrowserContext, Page } from 'playwright-core';
-import { CATALOG } from '../packages/elements/src/catalog';
+import { CATALOG, snippetSheets } from '../packages/elements/src/catalog';
 import { MANIFEST } from '../packages/elements/src/manifest';
-import { buildThemeCss, SURFACES } from '../packages/elements/src/theme';
+import { ROLES, contrastRatio, deltaEOK, parseColor, rgbToOklch } from '../packages/elements/src/color';
+import { DEFAULT_THEME, type NamedTheme, SURFACES, buildThemeCss } from '../packages/elements/src/theme';
 import { elementsDefined, launch, serve, settle, updated } from './serve';
 
 setDefaultTimeout(120_000);
@@ -110,6 +111,68 @@ test('a full generated theme looks the same with either foundation before and af
   } finally { await tab.close(); }
 });
 
+test('an app that loads the foundation, and the sheets of the classes it writes, shows every element as with every sheet', async () => {
+  const tab = await still.newPage();
+  const css = '/packages/elements/css/dist';
+  try {
+    await tab.route('**/foundation.html', (route) => route.fulfill({ contentType: 'text/html', body: `<!doctype html>
+      <link rel="stylesheet" href="${css}/foundation.css"><div id="demo"></div><link rel="stylesheet" href="${css}/core.css" id="every">` }));
+    await tab.goto(`http://localhost:${server.port}/foundation.html`);
+    await tab.addScriptTag({ type: 'module', url: '/packages/elements/dist/prismora.standalone.js' });
+    await tab.waitForFunction(() => !!customElements.get('pm-button'));
+    const changed: Record<string, string[]> = {};
+    const examples = [
+      ...CATALOG.map(({ tag, demo }) => [tag, demo] as const),
+      ['a choice in a menu', `<pm-menu><button slot="trigger">Sort</button><button role="menuitemradio" aria-checked="true">Newest</button><button role="menuitemcheckbox" aria-checked="true">Archived too</button></pm-menu>
+        <pm-menu data-tick="end"><button slot="trigger">Team</button><button role="menuitemradio" aria-checked="true">Atlas</button></pm-menu>`],
+      ['a row that swipes', '<pm-scroll-area orientation="horizontal" label="Filters"><div class="pm-cluster"><pm-tag>All</pm-tag><pm-tag>Open</pm-tag></div></pm-scroll-area>'],
+      ['code highlighted before it reaches the page', '<pm-code-block label="a.ts"><pre><code><span style="--shiki-light:#a00;--shiki-dark:#faa">const</span> <span style="color:var(--shiki-token-string)">a</span></code></pre></pm-code-block>'],
+    ] as const;
+    // The editors draw their field in the page, where checkbox.css sets every `.pm-hint` a little lower.
+    const page = (tag: string) => (tag === 'pm-editor' || tag === 'pm-block-editor' ? [`${css}/components/checkbox.css`] : []);
+    for (const [tag, demo] of examples) {
+      const sheets = [...snippetSheets(demo).map((path) => path.replace('@prismora/elements/css', css)), ...page(tag)];
+      await tab.locator('#demo').evaluate(async (box, { demo, sheets }) => {
+        for (const link of document.querySelectorAll('link[data-demo]')) link.remove();
+        await Promise.all(sheets.map((href) => new Promise((resolve) => {
+          const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href, onload: resolve });
+          link.dataset.demo = '';
+          box.before(link);
+        })));
+        box.innerHTML = demo;
+      }, { demo, sheets });
+      await elementsDefined(tab);
+      await updated(tab);
+      const found = await tab.locator('#demo').evaluate((box) => {
+        const every = document.querySelector<HTMLLinkElement>('#every')?.sheet;
+        if (!every) throw new Error('core.css did not load');
+        const names = [...getComputedStyle(document.body)].filter((name) => !name.startsWith('--'));
+        const all = (root: Element | ShadowRoot): Element[] => [...root.children].flatMap((el) => [el, ...(el.shadowRoot ? all(el.shadowRoot) : []), ...all(el)]);
+        const elements = all(box).filter((el) => el.localName !== 'style');
+        const read = (on: boolean) => {
+          every.disabled = !on;
+          // From a layout of the whole page: Chrome gives an automatic margin as 0px or as its length, by what it laid out last.
+          box.style.display = 'none';
+          box.getBoundingClientRect();
+          box.style.removeProperty('display');
+          return elements.map((el) => ['', '::before', '::after'].map((part) => {
+            const style = getComputedStyle(el, part || null);
+            return part && style.content === 'none' ? [] : names.map((name) => style.getPropertyValue(name));
+          }));
+        };
+        const [alone, together] = [read(false), read(true)];
+        return together.flatMap((parts, i) => {
+          const el = elements[i];
+          const differ = parts.flatMap((now, j) => names.filter((_, k) => now[k] !== alone[i]?.[j]?.[k]).map((name) => `${['', '::before ', '::after '][j]}${name}`));
+          return el && differ.length ? [`${el.localName}.${[...el.classList].join('.')}: ${differ.slice(0, 6).join(', ')}`] : [];
+        });
+      });
+      if (found.length) changed[tag] = [...found.slice(0, 6), `${found.length} elements`];
+    }
+    expect(changed).toEqual({});
+  } finally { await tab.close(); }
+});
+
 test('a generated nested theme can choose its own surface over an earlier default theme', async () => {
   const css = buildThemeCss({
     seed: '#15735a',
@@ -133,6 +196,126 @@ test('a generated nested theme can choose its own surface over an earlier defaul
     } finally { root.remove(); style.remove(); }
   }, { css, surfaces: SURFACES });
   expect(actual).toEqual(SURFACES.map((surface) => [surface, 'glass', 'glass', 'outline', surface === 'flat' ? 'glass' : 'flat']));
+});
+
+test('a named theme draws its section as the same options draw the page', async () => {
+  const options: Record<string, NamedTheme> = {
+    'corners as a number': { radius: 20 },
+    density: { density: 0.7 },
+    'space and icons': { space: { scale: 1.4, control: 3 }, icon: { size: 1.4, stroke: 1 } },
+    type: { typography: { font: 'editorial', scale: 1.4, base: 1.1, headingWeight: 800, tracking: 0.03, code: 0.8 } },
+    'a family of its own': { typography: { sans: 'Georgia, serif', mono: 'Courier, monospace', body: 'serif' } },
+    'defaults of components': { components: { button: { variant: 'soft' }, tabs: { variant: 'pills' } } },
+    'the mark of where you are': { currentMark: 'pill' },
+    'a surface, its borders and shadows': { surface: 'neumorphic', border: { width: 3 }, shadow: { depth: 2, angle: 90 } },
+  };
+  const read = (css: string, theme: string | null) => page.evaluate(async ({ css, theme }) => {
+    const style = Object.assign(document.createElement('style'), { textContent: css });
+    const box = document.createElement('section');
+    if (theme) box.dataset.theme = theme;
+    box.innerHTML = `<h2 class="pm-title">Orders</h2><div class="pm-prose"><p>Read <code>it</code></p></div><pm-button>Save</pm-button>
+      <pm-tabs label="Views"><pm-tab panel="a">One</pm-tab><pm-tab panel="b">Two</pm-tab><pm-tab-panel name="a">1</pm-tab-panel><pm-tab-panel name="b">2</pm-tab-panel></pm-tabs>
+      <pm-card><pm-input label="Name"></pm-input></pm-card>`;
+    document.head.append(style);
+    document.body.prepend(box);
+    try {
+      const all = (root: Element | ShadowRoot): Element[] => [...root.children].flatMap((el) => [el, ...(el.shadowRoot ? all(el.shadowRoot) : []), ...all(el)]);
+      await customElements.whenDefined('pm-tabs');
+      for (let i = 0; i < 3; i++) await new Promise((done) => requestAnimationFrame(done));
+      const names = [...getComputedStyle(box)].filter((name) => !name.startsWith('--'));
+      return [box, ...all(box)].filter((el) => el.localName !== 'style').map((el) => {
+        const drawn = getComputedStyle(el);
+        return [`${el.localName}.${el.className}`, Object.fromEntries(names.map((name) => [name, drawn.getPropertyValue(name)]))] as const;
+      });
+    } finally { box.remove(); style.remove(); }
+  }, { css, theme });
+  const seed = '#15735a';
+  const plain = await read(buildThemeCss({ seed }), null);
+  const wrong: Record<string, string[]> = {};
+  for (const [what, option] of Object.entries(options)) {
+    const whole = await read(buildThemeCss({ ...option, seed }), null);
+    expect(JSON.stringify(whole) === JSON.stringify(plain), `${what} changes the page`).toBe(false);
+    const named = await read(buildThemeCss({ seed, themes: { night: option } }), 'night');
+    expect(named.map(([el]) => el)).toEqual(whole.map(([el]) => el));
+    const differ = whole.flatMap(([el, drawn], i) => Object.keys(drawn).filter((name) => named[i]?.[1][name] !== drawn[name]).map((name) => `${el} ${name}: ${named[i]?.[1][name]} instead of ${drawn[name]}`));
+    if (differ.length) wrong[what] = differ.slice(0, 5);
+  }
+  expect(wrong).toEqual({});
+});
+
+describe('the colour of sliders, progress bars and status dots', () => {
+  /** The colours a section draws with (its parts', and the named properties'), in the mode asked for, as rgb 0 to 1. */
+  const drawn = (css: string, theme: string | null, mode: 'light' | 'dark', properties: string[]) => page.evaluate(async ({ css, theme, mode, properties }) => {
+    const style = Object.assign(document.createElement('style'), { textContent: css });
+    const box = document.createElement('section');
+    box.dataset.mode = mode;
+    if (theme) box.dataset.theme = theme;
+    box.innerHTML = `<pm-slider label="Volume" value="60"></pm-slider><pm-progress label="Upload" value="60"></pm-progress>
+      <pm-meter label="Disk" value="60" tone="accent"></pm-meter><pm-indicator dot tone="accent" label="New"></pm-indicator>
+      <pm-range-slider label="Price" value="20,60"></pm-range-slider>
+      <pm-chart type="bar" label="Orders" labels="Mon,Tue" values="8,13"></pm-chart>
+      <pm-steps current="1"><pm-step>Cart</pm-step><pm-step>Pay</pm-step></pm-steps>`;
+    document.head.append(style);
+    document.body.prepend(box);
+    try {
+      const canvas = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true })!;
+      const rgb = (color: string): [number, number, number, number] => {
+        canvas.clearRect(0, 0, 1, 1);
+        canvas.fillStyle = color;
+        canvas.fillRect(0, 0, 1, 1);
+        const [r = 0, g = 0, b = 0, a = 0] = canvas.getImageData(0, 0, 1, 1).data;
+        return [r / 255, g / 255, b / 255, a / 255];
+      };
+      const all = (root: Element | ShadowRoot): Element[] => [...root.children].flatMap((el) => [el, ...(el.shadowRoot ? all(el.shadowRoot) : []), ...all(el)]);
+      for (let i = 0; i < 3; i++) await new Promise((done) => requestAnimationFrame(done));
+      const parts = all(box).flatMap((el) => ['', '::before', '::after'].flatMap((pseudo) => {
+        const look = getComputedStyle(el, pseudo || null);
+        const host = el.getRootNode() instanceof ShadowRoot ? (el.getRootNode() as ShadowRoot).host.localName : el.localName;
+        return ['accent-color', 'color', 'background-color', 'border-top-color', 'fill', 'stroke'].map((name) => ({ part: `${host} ${el.localName}${pseudo} ${name}`, color: rgb(look.getPropertyValue(name)) }));
+      }));
+      const probe = document.createElement('i');
+      box.append(probe);
+      const named = Object.fromEntries(properties.map((name) => { probe.style.color = `var(${name})`; return [name, rgb(getComputedStyle(probe).color)]; }));
+      return { parts, named };
+    } finally { box.remove(); style.remove(); }
+  }, { css, theme, mode, properties });
+  const color = ([r, g, b]: number[]) => rgbToOklch([r ?? 0, g ?? 0, b ?? 0]);
+  /** A theme file as the releases before 0.16 wrote it: it does not name these colours. */
+  const older = (css: string) => css.replace(/\s*--pm-color-\w+-mark: [^;]+;/g, '');
+  const brand = '#0a7a3c';
+  const night = '#b45309';
+
+  test('a theme file of an older release, or one solid colour in an app\'s CSS, colours every part', async () => {
+    const file = older(buildThemeCss({ seed: brand, themes: { night: { seed: night } } }));
+    const cases = [
+      { css: file, theme: null, hue: parseColor(brand).h },
+      { css: file, theme: 'night', hue: parseColor(night).h },
+      { css: `:root { --pm-color-accent-solid: ${brand}; }`, theme: null, hue: parseColor(brand).h },
+    ];
+    for (const { css, theme, hue } of cases) for (const mode of ['light', 'dark'] as const) {
+      const { parts, named } = await drawn(css, theme, mode, ['--pm-tone-mark', '--pm-tone-solid']);
+      const far = (h: number) => Math.abs(((h - hue + 540) % 360) - 180);
+      for (const [name, value] of Object.entries(named)) expect(far(color(value).h), `${theme} ${mode} ${name}`).toBeLessThan(12);
+      const mark = color(named['--pm-tone-mark']!);
+      // Every part that marks a value has it.
+      const filled = parts.filter(({ color: [r, g, b, a] }) => a === 1 && deltaEOK(color([r, g, b]), mark) < 0.01).map(({ part }) => part.split(' ')[0]);
+      const values = ['pm-chart', 'pm-indicator', 'pm-meter', 'pm-progress', 'pm-range-slider', 'pm-slider', 'pm-step'];
+      expect(values.filter((tag) => !filled.includes(tag)), `${theme} ${mode}`).toEqual([]);
+    }
+  });
+
+  test('the built-in theme keeps the colours that its palette gives, at 3:1 on the track', async () => {
+    const properties = ROLES.map((role) => `--pm-color-${role}-mark`);
+    for (const mode of ['light', 'dark'] as const) {
+      const built = await drawn('', null, mode, [...properties, '--pm-neutral-5']);
+      const generated = await drawn(buildThemeCss(DEFAULT_THEME), null, mode, properties);
+      const track = color(built.named['--pm-neutral-5']!);
+      for (const name of properties) {
+        expect(deltaEOK(color(built.named[name]!), color(generated.named[name]!)), `${mode} ${name}`).toBeLessThan(0.035);
+        expect(contrastRatio(color(built.named[name]!), track), `${mode} ${name}`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
 });
 
 const CONTEXT = ['tone', 'surface', 'radius', 'density', 'motion', 'elevation'];
@@ -218,6 +401,36 @@ describe('a theme default draws as the same attribute', () => {
       expect(differ).toEqual([]);
     });
   });
+});
+
+test('the title of what an element draws follows the theme\'s headings: font, weight, leading and tracking', async () => {
+  // A line that names a day, a group or a row, or stands bold over a message, is text and no title.
+  const TEXT = ['pm-alert-title', 'pm-calendar-title', 'pm-listbox-title', 'pm-kanban-title', 'pm-list-heading', 'pm-nav-heading', 'pm-notify-day', 'pm-notify-item-title', 'pm-scheduler h3'];
+  const tab = await still.newPage();
+  await tab.goto(`http://localhost:${server.port}/tests/fixtures/theme-follow.html`);
+  await tab.waitForFunction(() => !!customElements.get('pm-button'));
+  const found: Record<string, string[]> = {};
+  for (const { demo } of CATALOG.filter((c) => !c.childOf)) {
+    await tab.evaluate((html) => {
+      document.body.innerHTML = html;
+      for (const el of document.querySelectorAll('pm-dialog, pm-drawer, pm-notification-center, pm-cookie-consent')) Object.assign(el, { open: true });
+    }, demo);
+    await updated(tab);
+    for (const [title, still] of await tab.evaluate((TEXT) => {
+      const all = (root: ParentNode, host = ''): [Element, string][] => [...root.querySelectorAll('*')].flatMap((el) => [[el, host], ...(el.shadowRoot ? all(el.shadowRoot, el.localName) : [])]);
+      const name = (el: Element) => el.classList[0] ?? el.localName;
+      const titles = all(document.body).filter(([el, host]) => host && (/^h[1-6]$/.test(el.localName) || el.role === 'heading' || /-(title|heading)$/.test(name(el))) && !TEXT.includes(name(el)) && !TEXT.includes(`${host} ${name(el)}`));
+      const read = () => titles.map(([el]) => { const { fontFamily, fontWeight, lineHeight, letterSpacing, fontSize } = getComputedStyle(el); return { font: fontFamily, weight: fontWeight, leading: (parseFloat(lineHeight) / parseFloat(fontSize)).toFixed(2), tracking: letterSpacing }; });
+      const before = read();
+      document.documentElement.style.cssText = '--pm-font-display: serif; --pm-heading-weight: 350; --pm-heading-leading: 2; --pm-heading-tracking: 0.2em';
+      const after = read();
+      document.documentElement.style.cssText = '';
+      return titles.map(([el, host], i): [string, string[]] => [`${host} ${name(el)}`, Object.entries(after[i] ?? {}).filter(([name, value]) => value === Reflect.get(before[i] ?? {}, name)).map(([name]) => name)]);
+    }, TEXT)) (found[title] ??= []).push(...still);
+  }
+  await tab.close();
+  expect(Object.keys(found).length).toBeGreaterThan(11);
+  expect(Object.entries(found).filter(([, still]) => still.length)).toEqual([]);
 });
 
 describe('tabs draw one mark on the chosen tab', () => {

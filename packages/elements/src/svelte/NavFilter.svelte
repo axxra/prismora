@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmNavFilter } from '@prismora/elements/nav-filter';
   import '@prismora/elements/nav-filter';
-  import { split } from './props';
+  import { give, split } from './props';
 
   interface Props {
     value?: string;
@@ -27,11 +27,12 @@
 
   let {  children, onPmFilter, ...rest }: Props = $props();
   const handlePmFilter = (e: Event) => { onPmFilter?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { countLabel: 'count-label', emptyLabel: 'empty-label' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
 </script>
 
 <pm-nav-filter bind:this={element} {...out.attrs}

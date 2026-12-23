@@ -4,6 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmSplitter } from '@prismora/elements/splitter';
   import '@prismora/elements/splitter';
+  import { split } from './props';
 
   interface Props {
     collapse?: 'start' | 'end';
@@ -31,8 +32,10 @@
 
   let {  children, onPmResize, start, end, ...rest }: Props = $props();
   const handlePmResize = (e: Event) => { onPmResize?.(e as CustomEvent); };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { flush: 'flush', disabled: 'disabled' };
 </script>
 
-<pm-splitter {...rest}
+<pm-splitter {...split(rest, ATTR).attrs}
   onpm-resize={handlePmResize}
 >{@render children?.()}{#if start}<div slot="start" style="display: contents">{@render start()}</div>{/if}{#if end}<div slot="end" style="display: contents">{@render end()}</div>{/if}</pm-splitter>

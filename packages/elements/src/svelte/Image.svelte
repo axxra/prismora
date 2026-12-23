@@ -4,6 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmImage } from '@prismora/elements/image';
   import '@prismora/elements/image';
+  import { split } from './props';
 
   interface Props {
     src?: string;
@@ -33,9 +34,11 @@
   let {  children, onPmLoad, onPmError, fallback, ...rest }: Props = $props();
   const handlePmLoad = (e: Event) => { onPmLoad?.(e as CustomEvent); };
   const handlePmError = (e: Event) => { onPmError?.(e as CustomEvent); };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { zoomable: 'zoomable' };
 </script>
 
-<pm-image {...rest}
+<pm-image {...split(rest, ATTR).attrs}
   onpm-load={handlePmLoad}
   onpm-error={handlePmError}
 >{@render children?.()}{#if fallback}<div slot="fallback" style="display: contents">{@render fallback()}</div>{/if}</pm-image>

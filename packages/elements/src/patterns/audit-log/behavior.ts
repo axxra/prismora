@@ -16,10 +16,11 @@ import type { PmApp } from '../../components/app';
 import type { PmDataTable } from '../../components/data-table';
 import type { PmFilterBar } from '../../components/filter-bar';
 import { toast } from '../../toast';
-import type { AuditEntry, AuditLogData } from './data';
+import { type AuditEntry, type AuditLogData, loadEntries } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
 import { formatDate } from '../../utils/format';
-import { closestTarget, refs } from '../../utils/dom';
+import { closestTarget, keepFocus, refs } from '../../utils/dom';
+import { request } from '../../utils/request';
 
 const when = (iso: string) => formatDate(iso, 'medium', 'en-US', true, { timeZone: 'UTC' });
 
@@ -37,9 +38,8 @@ export function setup(root: HTMLElement, data: AuditLogData): () => void {
   const region = ref('region');
   const bar = ref<PmFilterBar>('filters');
   const app = root.querySelector<PmApp>('pm-app');
-  const entries: AuditEntry[] = data.entries;
+  let entries: AuditEntry[] = data.entries;
   let open: AuditEntry | undefined;
-  let timer: ReturnType<typeof setTimeout> | undefined;
 
   /* ---- Filters: the search, who, area, result and dates narrow the rows the table gets ---- */
   const filtered = () => {
@@ -68,11 +68,12 @@ export function setup(root: HTMLElement, data: AuditLogData): () => void {
   };
   bar.addEventListener('pm-clear', clear, on);
 
-  /* ---- Loading and error states: "Refresh" shows the skeleton, then the rows again ---- */
-  const refresh = () => {
-    region.dataset['state'] = 'loading';
-    clearTimeout(timer);
-    timer = setTimeout(() => { region.dataset['state'] = 'ready'; apply(); }, 700);
+  /* ---- Refresh and "Try again" ask for the events again ---- */
+  const refresh = async () => {
+    const answer = await request(loadEntries, { region, signal: off.signal });
+    if (!answer.ok) return;
+    entries = answer.value;
+    apply();
   };
 
   /* ---- Detail pane: a row opens it, with the event as your API would return it ---- */
@@ -100,7 +101,7 @@ export function setup(root: HTMLElement, data: AuditLogData): () => void {
   /* ---- Buttons ---- */
   const actions: Record<string, () => void> = {
     export: () => { table.exportCsv('audit-log.csv'); toast({ title: 'Export started', description: `${filtered().length} events as CSV.` }); },
-    refresh,
+    refresh: () => void refresh(),
     clear,
     'close-detail': () => app?.hideDetail(),
     'same-actor': () => { if (open) { set('actor', open.actor); apply(); app?.hideDetail(); } },
@@ -108,8 +109,8 @@ export function setup(root: HTMLElement, data: AuditLogData): () => void {
   root.addEventListener('click', (e) => {
     const button = closestTarget<HTMLElement>(e, '[data-action]');
     const run = button && actions[button.dataset['action'] ?? ''];
-    if (run) run();
+    if (run) keepFocus(() => run());
   }, on);
 
-  return () => { off.abort(); clearTimeout(timer); stopShell(); };
+  return () => { off.abort(); stopShell(); };
 }

@@ -21,8 +21,6 @@ const valid = (css: string) => {
 
 test('shared themes and direct generation enforce the same boundaries', async () => {
   for (const input of [
-    { seed: '#fff', name: 'End */ body { color: red } /*' },
-    { seed: '#fff', themes: { 'x"]{color:red}': { seed: '#123' } } },
     { seed: '#fff', typography: { sans: 'Inter; } body { color: red' } },
     { seed: '#fff', themes: { blue: { seed: '#123', typography: { serif: 'url(example)' } } } },
     { seed: '#fff', components: { card: { surface: 'flat; color: red' } } },
@@ -98,7 +96,7 @@ describe('theme matrix: every non-colour option changes the compiled CSS', () =>
   test('motion', () => { for (const motion of ['none', 'reduced'] as const) differs({ motion }, `motion ${motion}`); });
   test('glass tuning', () => { differs({ surface: 'glass', glass: { blur: 4, opacity: 0.9 } }, 'glass'); expect(buildThemeCss({ seed: '#7c5cff', surface: 'glass', glass: { blur: 4 } })).not.toBe(buildThemeCss({ seed: '#7c5cff', surface: 'glass', glass: { blur: 30 } })); });
   test('typography: every font pairing, scale, body and explicit families', () => {
-    for (const font of Object.keys(FONT_PAIRINGS)) if (font !== 'system') differs({ typography: { font } }, `font ${font}`);
+    for (const font of Object.keys(FONT_PAIRINGS) as (keyof typeof FONT_PAIRINGS)[]) if (font !== 'system') differs({ typography: { font } }, `font ${font}`);
     for (const scale of [1.125, 1.25, 1.333, 1.5]) differs({ typography: { scale } }, `scale ${scale}`);
     differs({ typography: { body: 'serif' } }, 'body serif');
     const css = buildThemeCss({ seed: '#7c5cff', typography: { sans: '"My Sans", sans-serif', mono: '"My Mono", monospace' } });

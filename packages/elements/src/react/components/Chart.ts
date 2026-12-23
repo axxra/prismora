@@ -16,7 +16,7 @@ export interface ChartProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onC
   labels?: NonNullable<PmChart['labels']>;
   /** One or more data series: `[{ name, values, tone?, kind?, axis?, points?, prefix?, suffix? }]`. */
   series?: NonNullable<PmChart['series']>;
-  /** Shorthand for a single series. */
+  /** Shorthand for a single series: `values="4,8,6"` or an array. `null` is a gap. */
   values?: NonNullable<PmChart['values']>;
   /** Plot height in pixels (default 240; 200 for a donut or gauge; by row count for a funnel or heat map). */
   height?: number;
@@ -34,7 +34,7 @@ export interface ChartProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onC
   max?: number;
   /** Show a placeholder while data loads. */
   loading?: boolean;
-  /** Message when there is no data (default "No data"). */
+  /** Message when there is no data (default "Nothing here"). */
   emptyText?: string;
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';

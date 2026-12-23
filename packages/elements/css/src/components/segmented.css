@@ -10,12 +10,7 @@
        (a segment's press reaches over the inset around it): a finger at a segment's edge never lands on the next row. */
     row-gap: calc(2 * var(--_inset));
     padding: var(--_inset);
-    /* The box takes the control radius; what is inside it takes that less the space between them (concentric corners). */
-    --_box: var(--pm-radius-control);
-    border-radius: var(--_box);
-    & > * { --pm-radius-control: max(min(var(--pm-radius-chip), var(--_box)), calc(var(--_box) - var(--_inset))); }
     background: var(--pm-sf-well);
-    box-shadow: var(--pm-sf-well-shadow);
     isolation: isolate;
     /* More options than fit (a narrow phone): the row scrolls sideways instead of pushing the page wider. */
     max-inline-size: 100%;
@@ -23,7 +18,7 @@
     scrollbar-width: none;
   }
   :where(.pm-segmented[data-size="sm"]) { --_h: var(--pm-control-height-sm); }
-  :where(.pm-segmented[data-size="lg"]) { --_h: var(--pm-control-height-lg); }
+  :where(.pm-segmented[data-size="lg"]) { --_h: var(--pm-control-height-lg); --pm-icon-size: var(--pm-icon-md); }
   :where(.pm-segmented[data-full]) { display: flex; & > * { flex: 1; } }
   :where(.pm-segment) {
     display: inline-flex;
@@ -48,17 +43,23 @@
     font-weight: var(--pm-font-weight-medium);
     white-space: nowrap;
     flex: none;
-    &:where(:active) { scale: var(--pm-press-scale); }
     /* An icon in a segment is on the icon scale, the small size. */
     & > :where(svg) { inline-size: var(--pm-icon-size, var(--pm-icon-sm)); block-size: var(--pm-icon-size, var(--pm-icon-sm)); flex: none; }
-    @media (hover: hover) { &:hover:not([aria-checked="true"], [data-checked], :disabled, [data-disabled]) { color: var(--pm-color-fg); } }
     /* A server-rendered mode switch follows the document preference until its radios are ready. */
     &:is([aria-checked="true"], [data-checked]/* document only */, :root[data-mode="light"] [data-pm-mode="light"],
       :root[data-mode="dark"] [data-pm-mode="dark"], :root:not([data-mode="light"], [data-mode="dark"]) [data-pm-mode="system"]/* end document only */) { background: var(--_seg-mark, var(--pm-sf-raise-bg)); color: var(--pm-color-fg); box-shadow: var(--_seg-mark, var(--pm-sf-raise), 0 0 0 var(--pm-border-width, 1px) var(--pm-sf-border)); }
   }
-  @media (forced-colors: active) { :where(.pm-segment:is([aria-checked="true"], [data-checked])) { outline: 2px solid Highlight; } }
-  /* Read-only: the value shows and can be focused, but nothing invites a change. */
-  :where(.pm-segmented[data-readonly]) :where(*) { cursor: default; }
+}
+/* The arrows of a row too long for its box (src/overflow-row.ts): where there is a mouse, a finger swipes it. */
+@layer pm.components {
+  :where(.pm-row-arrow) {
+    position: absolute; z-index: 2; inset-block: 0; margin-block: auto; inline-size: calc(var(--pm-space-6) + var(--pm-space-1)); block-size: calc(var(--pm-space-6) + var(--pm-space-1)); display: grid; place-items: center; padding: 0; border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
+    background: var(--pm-sf-raise-bg); color: var(--pm-color-fg);
+    &:where([data-side="left"]) { left: var(--pm-space-0-5); }
+    &:where([data-side="right"]) { right: var(--pm-space-0-5); }
+    &:where([hidden]) { display: none; }
+    @media not ((hover: hover) and (pointer: fine)) { display: none; }
+  }
 }
 /* The moving indicator (motion: indicator): the raised mark slides to the chosen segment. pm-segmented places it
    (src/indicator.ts); plain markup opts in with data-animated where anchor positioning exists. The segments' own
@@ -89,7 +90,7 @@
   }
   :where(.pm-segmented[data-indicator], .pm-segmented[data-animated])::before {
     z-index: -1; /* the row isolates: under the segments, over its own background */
-    border-radius: max(min(var(--pm-radius-chip), var(--_box)), calc(var(--_box) - var(--_inset)));
+    border-radius: var(--_inner);
     background: var(--pm-sf-raise-bg);
     box-shadow: var(--pm-sf-raise), 0 0 0 var(--pm-border-width, 1px) var(--pm-sf-border);
     pointer-events: none;

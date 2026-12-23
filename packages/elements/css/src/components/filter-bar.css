@@ -19,14 +19,17 @@
   /* The end group (view switches, export) keeps to the end of the row, and wraps under the filters as one piece. */
   :where(.pm-filter-end) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-2); margin-inline-start: auto; min-inline-size: 0; }
   :where(.pm-filter-clear) { flex: none; }
-  /* The search field's magnifier, drawn in the field's start padding so the text never runs under it. */
+  /* The search field's magnifier, drawn in the field's start padding so the text never runs under it: as an icon in
+     <pm-input> it has the field's room on both sides. */
   :where(.pm-filter-field) {
+    --_px: calc(var(--pm-space-3) * var(--pm-density, 1));
     position: relative; display: flex; flex: 1 1 10rem; max-inline-size: 24rem; min-inline-size: min(100%, 10rem);
-    & > :where(.pm-input) { inline-size: 100%; padding-inline-start: calc(var(--pm-space-3) + 1.25em); }
-    & > :where(svg) { position: absolute; inset-inline-start: var(--pm-space-3); inset-block-start: 50%; translate: 0 -50%; color: var(--pm-color-fg-muted); pointer-events: none; }
+    & > :where(.pm-input) { inline-size: 100%; padding-inline-start: calc(2 * var(--_px) + var(--pm-icon-sm)); }
+    & > :where(svg) { position: absolute; inset-inline-start: calc(var(--_px) + var(--pm-border-width, 1px)); inset-block-start: 50%; translate: 0 -50%; color: var(--pm-color-fg-muted); pointer-events: none; }
   }
-  /* On a phone the search takes the whole first row; filters follow it. */
+  /* On a phone the search takes the whole first row; filters follow it. A group's second row starts where the page does. */
   @media (width < 40rem) {
     :where(.pm-filter-field) { flex-basis: 100%; max-inline-size: none; }
+    :where(.pm-filter-group) { justify-content: flex-start; }
   }
 }

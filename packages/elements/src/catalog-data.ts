@@ -237,7 +237,7 @@ export const ATTR_TYPES: Record<string, Record<string, ApiAttributeType>> = {
   "pm-step": {"icon":"string","label":"string","description":"string","status":"enum","disabled":"boolean","tone":"enum","surface":"enum","radius":"enum","density":"enum","motion":"enum","elevation":"enum"},
   "pm-steps": {"current":"number","orientation":"enum","clickable":"boolean","label":"string","tone":"enum","surface":"enum","radius":"enum","density":"enum","motion":"enum","elevation":"enum"},
   "pm-switch": {"checked":"boolean","indeterminate":"boolean","name":"string","value":"string","label":"string","hint":"string","error":"string","size":"enum","required":"boolean","disabled":"boolean","readonly":"boolean","hide-label":"boolean","tone":"enum","surface":"enum","radius":"enum","density":"enum","motion":"enum","elevation":"enum"},
-  "pm-tab": {"closable":"boolean","disabled":"boolean","count":"number","max":"number","show-zero":"boolean","count-label":"string"},
+  "pm-tab": {"count":"number","max":"number","show-zero":"boolean","count-label":"string","closable":"boolean","disabled":"boolean"},
   "pm-tab-panel": {},
   "pm-table": {"columns":"json","rows":"json","label":"string","sort":"json","striped":"boolean","loading":"boolean","empty-text":"string","stack":"enum","max-height":"string","locale":"string","row-clickable":"boolean","manual":"boolean","tone":"enum","surface":"enum","radius":"enum","density":"enum","motion":"enum","elevation":"enum"},
   "pm-tabs": {"selected":"number","label":"string","variant":"enum","orientation":"enum","activation":"enum","align":"enum","tone":"enum","surface":"enum","radius":"enum","density":"enum","motion":"enum","elevation":"enum"},

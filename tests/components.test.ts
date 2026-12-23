@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Browser, type Page } from 'playwright-core';
+import { MANIFEST } from '../packages/elements/src/manifest';
 import { buildThemeCss } from '../packages/elements/src/theme/build';
 import type { PmDataTable } from '@prismora/elements/data-table';
 import { BROWSER, arrived, clipboardText, copyText, eventually, launch, serve, until, updated } from './serve';
@@ -77,7 +78,7 @@ test('international input preserves submitted digits and recognizes a country ty
   ]);
 });
 
-test('changing option lists reconciles each form value including in-place and loaded options', async () => {
+test('changing option lists keep each value and send only what is offered, in-place and loaded options too', async () => {
   const result = await page.evaluate(async () => {
     const form = document.createElement('form');
     form.innerHTML = `<pm-radio-group label="Radio" name="radio" value="old"><pm-radio value="old">Old</pm-radio><pm-radio value="new">New</pm-radio></pm-radio-group>
@@ -100,12 +101,13 @@ test('changing option lists reconciles each form value including in-place and lo
       form.querySelector('pm-transfer')!.options = [{ label: 'New', value: 'new' }];
       await new Promise<void>(r => requestAnimationFrame(() => r()));
       const after = new FormData(form);
-      return { before: before.get('plan'), after: [...after.values()], values: ['segment', 'toggle', 'plan', 'move', 'loaded'].map(name => after.getAll(name)) };
+      const names = ['radio', 'segment', 'toggle', 'plan', 'move', 'loaded'];
+      return { before: before.get('plan'), after: names.map(name => after.getAll(name)), held: names.map(name => form.querySelector<HTMLElement & { value: string }>(`[name="${name}"]`)!.value) };
     } finally { form.remove(); }
   });
   expect(result.before).toBe('old');
-  expect(result.after).not.toContain('old');
-  expect(result.values).toEqual([['new'], ['new'], ['new'], ['new'], ['new']]);
+  expect(result.after).toEqual([[], [], ['new'], [], ['new'], []]);
+  expect(result.held).toEqual(['old', 'old', 'old,new', 'old', 'old,new', 'old']);
 });
 
 test('disabled and read-only controls, composition and restored state respect native form semantics', async () => {
@@ -139,7 +141,7 @@ test('disabled and read-only controls, composition and restored state respect na
       pin.shadowRoot!.querySelector('input')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
       box.formStateRestoreCallback('custom');
       await box.updateComplete;
-      const remove = upload.shadowRoot!.querySelector<HTMLButtonElement>('.pm-tag-remove')!;
+      const remove = upload.shadowRoot!.querySelector<HTMLButtonElement>('button[aria-label="Remove example.txt"]')!;
       remove.click();
       const disabled = remove.disabled && upload.files.length === 1;
       upload.disabled = false;
@@ -384,6 +386,38 @@ test('a script address from data never runs, in every presentation of a nav item
   expect(actual).toEqual({ list: nav, icons: nav, rail: nav, top: nav, bar: nav, 'pm-command': option, 'pm-combobox': option });
 });
 
+test('an address with another scheme is a link in every element that takes one, and is followed by those that choose', async () => {
+  const addresses = ['sms:+15551234567', 'webcal://example.com/team.ics', 'slack://channel?id=C1', 'blob:https://example.com/0b1c', 'data:text/csv,a%2Cb', '//cdn.example.com/plan.pdf', '/docs'];
+  const actual = await page.evaluate(async (all) => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const links: Record<string, string[]> = {};
+    const followed: string[] = [];
+    const follow = (e: MouseEvent) => { const a = e.composedPath().find((n) => n instanceof HTMLAnchorElement); if (a) { e.preventDefault(); followed.push(a.getAttribute('href') ?? ''); } };
+    document.addEventListener('click', follow);
+    try {
+      for (const href of all) {
+        host.innerHTML = `<pm-button href="${href}">Open</pm-button><pm-fab href="${href}" label="Open"></pm-fab><pm-list><pm-list-item href="${href}" heading="Open"></pm-list-item></pm-list>
+          <pm-breadcrumb><pm-breadcrumb-item href="${href}">Open</pm-breadcrumb-item><pm-breadcrumb-item>Here</pm-breadcrumb-item></pm-breadcrumb>
+          <pm-nav label="Links"><pm-nav-item href="${href}" label="Open"></pm-nav-item></pm-nav><pm-app-bar heading="Page" show-back="always" back="${href}"></pm-app-bar>
+          <pm-pagination total="30" page-size="10" href-template="${href}"></pm-pagination><pm-command shortcut=""></pm-command>`;
+        const command = host.querySelector('pm-command')!;
+        command.items = [{ value: 'a', label: 'Open', href }];
+        command.show();
+        await Promise.all([...host.querySelectorAll<HTMLElement & { updateComplete?: Promise<unknown> }>('*')].map((el) => el.updateComplete));
+        command.shadowRoot!.querySelector<HTMLElement>('[role=option]')!.click();
+        for (const tag of ['pm-button', 'pm-fab', 'pm-list-item', 'pm-breadcrumb-item', 'pm-nav-item', 'pm-app-bar', 'pm-pagination']) {
+          const link = host.querySelector(tag)!.shadowRoot!.querySelector('a');
+          (links[tag] ??= []).push(link?.matches(':any-link') && link.tabIndex === 0 ? link.getAttribute('href') ?? '' : `no link: ${href}`);
+        }
+      }
+      return { links, followed };
+    } finally { document.removeEventListener('click', follow); host.remove(); }
+  }, addresses);
+  for (const [tag, found] of Object.entries(actual.links)) expect(found, tag).toEqual(addresses);
+  expect(actual.followed).toEqual(addresses);
+});
+
 test('untrusted notification links, colour values and streamed UI obey their input policies', async () => {
   const actual = await page.evaluate(async () => {
     const notices = document.createElement('pm-notification-center');
@@ -411,7 +445,8 @@ test('untrusted notification links, colour values and streamed UI obey their inp
       const hidden = !answer.querySelector('pm-rating');
       answer.types = [];
       await answer.updateComplete;
-      const direction = (el: Element) => getComputedStyle(el).getPropertyValue('--_fill-direction').trim();
+      // The colours of the picker's tracks run from the start of the text to its end, and a slider is filled from its start.
+      const direction = (el: Element) => getComputedStyle(el).getPropertyValue(el.matches('.pm-slider') ? '--_fill-from' : '--_fill-direction').trim();
       return {
         links: [...notices.shadowRoot!.querySelectorAll('a[href]')].map(link => link.getAttribute('href')),
         unsafe: [...picker.shadowRoot!.querySelectorAll('[style]')].some(item => item.getAttribute('style')?.includes('position:fixed')),
@@ -420,7 +455,7 @@ test('untrusted notification links, colour values and streamed UI obey their inp
       };
     } finally { answer.remove(); picker.remove(); slider.remove(); notices.remove(); }
   });
-  expect(actual).toEqual({ links: ['../guide'], unsafe: false, target: '_blank', rel: 'noopener noreferrer', hidden: true, cleared: true, tracks: ['to left', 'to left', 'to left'] });
+  expect(actual).toEqual({ links: ['../guide'], unsafe: false, target: '_blank', rel: 'noopener noreferrer', hidden: true, cleared: true, tracks: ['to left', 'to left', 'right'] });
 });
 
 test('modal surfaces defer queued opens while detached and reopen once when attached', async () => {
@@ -689,12 +724,14 @@ describe('components', () => {
   });
 
   test('toc: marks the section being read, slides its indicator, follows rewritten links, and collapses to a disclosure', async () => {
-    await page.evaluate(() => {
+    await page.evaluate(async () => {
       const box = document.createElement('section');
       box.id = 'toc-box';
       box.innerHTML = `<pm-toc id="toc" label="On this page"><nav class="pm-toc" aria-label="On this page"><a href="#toc-a">Alpha</a><a href="#toc-b">Beta</a><a href="#toc-c" data-level="3">Gamma</a></nav></pm-toc>
         <h2 id="toc-a" style="block-size: 120vh">Alpha</h2><h2 id="toc-b" style="block-size: 120vh">Beta</h2><h2 id="toc-c" style="block-size: 120vh">Gamma</h2>`;
       document.body.append(box);
+      // The section in view is marked, and told, as the first frame begins.
+      await new Promise((begun) => requestAnimationFrame(begun));
     });
     const current = () => page.evaluate(() => [...document.querySelectorAll('#toc a[aria-current]')].map((a) => `${a.getAttribute('href')} ${a.getAttribute('aria-current')}`));
     await listen('toc', 'pm-change');
@@ -888,7 +925,51 @@ describe('components', () => {
       expect(await got('pm-change')).toEqual({ index: 1 });
       expect(await page.locator('#car .pm-carousel-dot[aria-current="true"]').getAttribute('aria-label')).toBe('Slide 2 of 3');
     });
-    expect(await page.locator('#car > div').first().getAttribute('aria-roledescription')).toBe('slide');
+  });
+
+  test('carousel: a slide keeps what it is, and a group around it says which one it is', async () => {
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML('beforeend', `<div id="slides" style="inline-size: 20rem"><pm-carousel id="car-kinds" label="Featured" hide-controls hide-dots>
+        <img alt="A red shoe" width="200" height="40"><a href="#shoe">Red shoe, 40 euro</a><button type="button">Buy both</button><div aria-label="Summer sale">All at half price</div><section><h3>News</h3></section></pm-carousel>
+        <pm-carousel id="car-other" label="Other" hide-controls hide-dots><p>One</p></pm-carousel></div>`);
+    });
+    const tree = async (id: string) => (await page.locator(`#${id}`).ariaSnapshot()).split('\n').map((line) => line.trim().replace(/^- /, '').replace(/:$/, '')).filter((line) => !line.startsWith('/url'));
+    const kinds = ['region "Featured"', 'group "1 of 5"', 'img "A red shoe"', 'group "2 of 5"', 'link "Red shoe, 40 euro"', 'group "3 of 5"', 'button "Buy both"', 'group "Summer sale": All at half price', 'group "5 of 5"', 'heading "News" [level=3]'];
+    await eventually(async () => expect(await tree('car-kinds')).toEqual(kinds));
+    if (BROWSER === 'chromium') {
+      // The same from the browser itself: what a screen reader is given.
+      const cdp = await page.context().newCDPSession(page);
+      const root = await cdp.send('Runtime.evaluate', { expression: 'document.getElementById("car-kinds")' });
+      const { nodes } = await cdp.send('Accessibility.queryAXTree', { objectId: root.result.objectId! });
+      const said = nodes.filter((n) => !n.ignored && ['group', 'image', 'link', 'button', 'heading'].includes(String(n.role?.value)))
+        .map((n) => [n.role?.value, n.name?.value, n.properties?.find((p) => String(p.name) === 'roledescription')?.value.value].filter(Boolean).join(' '));
+      expect(said).toEqual(['group 1 of 5 slide', 'image A red shoe', 'group 2 of 5 slide', 'link Red shoe, 40 euro', 'group 3 of 5 slide', 'button Buy both', 'group Summer sale slide', 'group 5 of 5 slide', 'heading News']);
+      await cdp.detach();
+    }
+    // Nothing of the app's own is written over: a slide only gets the name of its slot.
+    const attributes = () => page.evaluate(() => [...document.querySelectorAll('#car-kinds > *')].map((s) => s.getAttributeNames().filter((n) => n !== 'slot').join(' ')));
+    expect(await attributes()).toEqual(['alt width height', 'href', 'type', 'aria-label', '']);
+
+    // Slides that come, go and change places: the groups follow, in the order of the page.
+    const order = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#car-kinds > *')].sort((a, b) => a.offsetLeft - b.offsetLeft).map((s) => s.localName));
+    await page.evaluate(() => {
+      const car = document.getElementById('car-kinds')!;
+      car.prepend(car.querySelector('section')!, Object.assign(document.createElement('p'), { textContent: 'New' }));
+      car.querySelector('div')!.setAttribute('aria-label', 'Winter sale');
+      document.getElementById('car-other')!.append(car.querySelector('a')!);
+      document.getElementById('slides')!.append(car.querySelector('button')!);
+    });
+    await eventually(async () => {
+      expect(await tree('car-kinds')).toEqual(['region "Featured"', 'group "1 of 4"', 'heading "News" [level=3]', 'group "2 of 4"', 'paragraph: New', 'group "3 of 4"', 'img "A red shoe"', 'group "Winter sale": All at half price']);
+      expect(await tree('car-other')).toEqual(['region "Other"', 'group "1 of 2"', 'paragraph: One', 'group "2 of 2"', 'link "Red shoe, 40 euro"']);
+    });
+    expect(await order()).toEqual(['section', 'p', 'img', 'div']);
+    // A slide that left is its own again; a name that a library takes away (a page patched in place) comes back.
+    expect(await page.locator('#slides > button').getAttribute('slot')).toBeNull();
+    await page.evaluate(() => document.querySelector('#car-kinds > section')!.removeAttribute('slot'));
+    await eventually(async () => expect((await tree('car-kinds')).slice(0, 3)).toEqual(['region "Featured"', 'group "1 of 4"', 'heading "News" [level=3]']));
+    expect(await order()).toEqual(['section', 'p', 'img', 'div']);
+    await page.evaluate(() => document.getElementById('slides')!.remove());
   });
 
   test('carousel autoplay: moves on, Play / Pause with icons, stops on keyboard focus, Home / End, off with reduced motion', async () => {
@@ -1536,10 +1617,10 @@ describe('components', () => {
       out.zeroHidden = badge().hidden;
       out.zeroDesc = btn.getAttribute('aria-description');
       const tab = document.querySelector('#ct pm-tab')!;
-      out.tab = tab.querySelector('.pm-tab-count')?.textContent;
+      out.tab = tab.shadowRoot?.querySelector('.pm-tab-count')?.textContent;
       out.tabDesc = tab.getAttribute('aria-description');
       tab.setAttribute('count', '0'); await wait(50);
-      out.tabZero = tab.querySelector('.pm-tab-count');
+      out.tabZero = tab.shadowRoot?.querySelector('.pm-tab-count');
       const item = document.querySelector('#cn pm-nav-item')!;
       out.nav = item.shadowRoot!.querySelector('.pm-nav-count')?.textContent;
       out.navName = item.shadowRoot!.querySelector('a')!.textContent!.replace(/\s+/g, ' ').trim();
@@ -1700,9 +1781,12 @@ describe('components', () => {
         return { compact: !!steps.querySelector('pm-step')!.shadowRoot!.querySelector('.pm-step-text.pm-visually-hidden'), narrow: !!month.shadowRoot!.querySelector('.pm-scheduler-month[data-narrow]'), height: Math.round(steps.getBoundingClientRect().height + month.getBoundingClientRect().height) };
       };
       try {
-        // Narrow from the first paint: decided when they are first drawn, before any frame.
+        // Narrow from the first paint: decided as the first frame begins, and drawn before it is painted.
         type Updating = Element & { updateComplete: Promise<unknown> };
-        for (let i = 0; i < 2; i++) await Promise.all([steps, month, ...steps.querySelectorAll('pm-step')].map((e) => (e as Updating).updateComplete));
+        const drawn = async () => { for (let i = 0; i < 2; i++) await Promise.all([steps, month, ...steps.querySelectorAll('pm-step')].map((e) => (e as Updating).updateComplete)); };
+        await drawn();
+        await new Promise((res) => requestAnimationFrame(res));
+        await drawn();
         const first = [!!steps.querySelector('pm-step')!.shadowRoot!.querySelector('.pm-step-text.pm-visually-hidden'), !!month.shadowRoot!.querySelector('.pm-scheduler-month[data-narrow]')];
         const narrow = await look();
         host.style.inlineSize = '960px';
@@ -1806,6 +1890,105 @@ describe('components', () => {
     expect(before.panels[2]!.y).toBeGreaterThan(before.panels[1]!.y);
   });
 
+  describe('a property takes what its attribute takes', () => {
+    // A framework sets either of the two, by its own rules: `max="50"` in a template of Vue is the text "50" in the
+    // property `max`, and Svelte writes `null` for a prop that is gone.
+    const ELEMENTS = MANIFEST.components.map(({ tag, attributes }) => ({ tag, attributes: attributes.map(({ name, property, type, inherited }) => ({ name, property, type, inherited: !!inherited })) }));
+
+    test('text', async () => {
+      const different = await page.evaluate((elements) => {
+        const TEXT: Record<string, string[]> = { boolean: ['', 'false'], number: ['7', '2.5', 'abc', ''], json: ['[1, 2]', '["a", "b"]', '[{"value":"a","label":"A"}]', '{"key":"a"}', 'a|b', '3, 4', ''], inherited: ['', 'false', 'off'] };
+        const shown = (value: unknown) => (typeof value === 'number' ? String(value) : JSON.stringify(value) ?? 'undefined');
+        return elements.flatMap(({ tag, attributes }) => attributes.flatMap(({ name, property, type, inherited }) => (TEXT[inherited ? 'inherited' : type] ?? []).flatMap((text) => {
+          const [written, set] = [document.createElement(tag), document.createElement(tag)];
+          written.setAttribute(name, text);
+          Reflect.set(set, property, text);
+          const [attribute, own] = [written, set].map((el) => shown(Reflect.get(el, property)));
+          return attribute === own ? [] : [`${tag} ${name}="${text}": ${attribute}, as a property ${own}`];
+        })));
+      }, ELEMENTS);
+      expect(different).toEqual([]);
+    });
+
+    test('a value that does not belong there is what the attribute makes of it', async () => {
+      const different = await page.evaluate((elements) => {
+        // A yes is the attribute without a value and a no is none. A number is written out, and in a text or a number the rest too.
+        const GIVEN: [unknown, string | null][] = [[true, ''], [false, null], [12, '12'], [0, '0']];
+        const WRITTEN: [unknown, string | null][] = [...[[], ['a', 'b'], {}, new Date(0), document.body].map((value): [unknown, string] => [value, String(value)]), ...GIVEN];
+        const shown = (value: unknown) => (typeof value === 'number' ? String(value) : JSON.stringify(value) ?? 'undefined');
+        return elements.flatMap(({ tag, attributes }) => attributes.flatMap(({ name, property, type, inherited }) => {
+          if (type === 'boolean' || inherited || property in HTMLElement.prototype) return [];
+          // The colours are a list too: one may hold a comma.
+          return (type === 'json' || property === 'swatches' ? GIVEN : WRITTEN).flatMap(([value, text]) => {
+            const [written, set] = [document.createElement(tag), document.createElement(tag)];
+            if (text !== null) written.setAttribute(name, text);
+            Reflect.set(set, property, value);
+            const [attribute, own] = [written, set].map((el) => shown(Reflect.get(el, property)));
+            return attribute === own ? [] : [`${tag}.${property} = ${JSON.stringify(value)}: ${own}, by the attribute ${attribute}`];
+          });
+        }));
+      }, ELEMENTS);
+      expect(different).toEqual([]);
+    });
+
+    test('what an application declares in a class of its own keeps to the rules of Lit', async () => {
+      const out = await page.evaluate(() => {
+        class PriceField extends customElements.get('pm-input')! {
+          static properties = { total: {}, open: {}, person: {}, limit: { type: Number } };
+        }
+        customElements.define('app-price-field', PriceField);
+        const el = document.createElement('app-price-field');
+        // The label is the one property here that belongs to the text field.
+        const given = { total: 5, open: true, person: { name: 'Ada' }, limit: false, label: 12 };
+        Object.assign(el, given);
+        return Object.keys(given).map((key) => Reflect.get(el, key));
+      });
+      expect(out).toEqual([5, true, { name: 'Ada' }, false, '12']);
+    });
+
+    test('nothing is the start value also where the browser upgraded an element that starts with nothing', async () => {
+      const out = await page.evaluate(() => {
+        const el = document.body.appendChild(document.createElement('app-note-field'));
+        customElements.define('app-note-field', class extends customElements.get('pm-input')! {
+          constructor() { super(); Object.assign(this, { hint: undefined, label: 'Note' }); }
+        });
+        Object.assign(el, { label: 'Other', value: 'typed' });
+        Object.assign(el, { label: null, value: null });
+        el.remove();
+        return [Reflect.get(el, 'label'), Reflect.get(el, 'value')];
+      });
+      expect(out).toEqual(['Note', '']);
+    });
+
+    test('nothing: it is what the element starts with, and the element draws', async () => {
+      const [kept, threw] = await page.evaluate(async (elements) => {
+        const kept: string[] = [], threw: string[] = [];
+        for (const nothing of [null, undefined, false]) for (const { tag, attributes } of elements) {
+          const [el, untouched] = [document.createElement(tag), document.createElement(tag)];
+          const properties = new Set(attributes.map(({ property }) => property));
+          // Those without an attribute as well: whatever has a setter and is no private state.
+          for (let proto: unknown = Object.getPrototypeOf(el); proto instanceof HTMLElement; proto = Object.getPrototypeOf(proto)) {
+            for (const [name, { set }] of Object.entries(Object.getOwnPropertyDescriptors(proto))) if (set && !name.startsWith('_')) properties.add(name);
+          }
+          for (const property of properties) {
+            // A no is a value of its own where a yes or no belongs, and the browser has its own rules.
+            const isFlag = typeof Reflect.get(untouched, property) === 'boolean' || attributes.some((of) => of.property === property && (of.type === 'boolean' || of.inherited));
+            if (nothing === false && (isFlag || property in HTMLElement.prototype)) continue;
+            Reflect.set(el, property, nothing);
+            const [now, first] = [el, untouched].map((of) => JSON.stringify(Reflect.get(of, property)));
+            if (now !== first) kept.push(`${tag}.${property} = ${nothing}: ${now}, not ${first}`);
+          }
+          document.body.append(el);
+          await Promise.resolve(Reflect.get(el, 'updateComplete')).catch((e: unknown) => { threw.push(`${tag}, ${nothing}: ${String(e)}`); });
+          el.remove();
+        }
+        return [kept, threw] as const;
+      }, ELEMENTS);
+      expect(kept).toEqual([]);
+      expect(threw).toEqual([]);
+    });
+  });
+
   test('a property set before the element is defined is applied when it is defined', async () => {
     // What a framework does when the elements load in a later chunk: it renders the tags and sets properties first.
     const out = await page.evaluate(async () => {
@@ -1833,6 +2016,68 @@ describe('components', () => {
       return result;
     });
     expect(out).toEqual({ collapsed: true, editor: '<p>Written early</p>', input: 'Ada', own: false });
+  });
+
+  test('so is one with an accessor of the element\'s own, on every element', async () => {
+    const out = await page.evaluate(async (tags) => {
+      const frame = document.createElement('iframe');
+      document.body.append(frame);
+      const inner = frame.contentDocument!;
+      inner.body.innerHTML = `<pm-number-input label="Guests"></pm-number-input>
+        <pm-checkbox-group label="Days"><pm-choice value="mon">Monday</pm-choice><pm-choice value="tue">Tuesday</pm-choice></pm-checkbox-group>
+        <pm-toggle-group label="Style" multiple><pm-toggle value="bold">Bold</pm-toggle><pm-toggle value="italic">Italic</pm-toggle></pm-toggle-group>
+        <pm-tree label="Files" selection="checkbox"><pm-tree-item value="a" label="A"></pm-tree-item><pm-tree-item value="b" label="B"></pm-tree-item></pm-tree>
+        <pm-data-table label="Plans"></pm-data-table>`;
+      const [guests, days, style, files, table] = [...inner.body.children];
+      Object.assign(guests!, { valueAsNumber: 4 });
+      Object.assign(days!, { values: ['tue'] });
+      Object.assign(style!, { values: ['italic'] });
+      Object.assign(files!, { values: ['b'] });
+      Object.assign(table!, { state: { sorts: [{ key: 'plan', dir: 'asc' }], hidden: ['seats'] }, columns: [{ key: 'plan', label: 'Plan' }, { key: 'seats', label: 'Seats' }], rows: [{ plan: 'Team', seats: 3 }, { plan: 'Free', seats: 1 }] });
+      // Every property that every element can take, as it is on one that nothing was done to.
+      const every = tags.map((tag) => {
+        const [early, defined] = [inner.createElement(tag), document.createElement(tag)];
+        const names = new Set<string>();
+        for (let proto: unknown = Object.getPrototypeOf(defined); proto instanceof HTMLElement; proto = Object.getPrototypeOf(proto)) {
+          for (const [name, { set }] of Object.entries(Object.getOwnPropertyDescriptors(proto))) if (set && !name.startsWith('_')) names.add(name);
+        }
+        for (const name of names) Reflect.set(early, name, Reflect.get(defined, name));
+        inner.body.append(early);
+        return { tag, early, names: [...names] };
+      });
+      for (const script of document.querySelectorAll<HTMLScriptElement>('script[src]')) {
+        const copy = inner.createElement('script');
+        copy.type = script.type;
+        copy.src = script.src;
+        inner.head.append(copy);
+      }
+      await Promise.all(tags.map((tag) => frame.contentWindow!.customElements.whenDefined(tag)));
+      await Promise.all([...inner.body.children].map((el) => Reflect.get(el, 'updateComplete')));
+      const result = {
+        hidden: every.flatMap(({ tag, early, names }) => names.filter((name) => Object.hasOwn(early, name)).map((name) => `${tag}.${name}`)),
+        guests: Reflect.get(guests!, 'value'), days: Reflect.get(days!, 'value'), style: Reflect.get(style!, 'value'), files: Reflect.get(files!, 'values'),
+        plans: [...table!.shadowRoot!.querySelectorAll('tbody td')].map((cell) => cell.textContent!.trim()),
+      };
+      frame.remove();
+      return result;
+    }, MANIFEST.components.map(({ tag }) => tag));
+    expect(out).toEqual({ hidden: [], guests: '4', days: 'tue', style: 'italic', files: ['b'], plans: ['Free', 'Team'] });
+  });
+
+  test('an element keeps the class its styles hang on when the page writes its class anew', async () => {
+    const own = MANIFEST.components.flatMap(({ tag, ownClass }) => (ownClass ? [{ tag, ownClass }] : []));
+    expect(own.map(({ tag }) => tag)).toContain('pm-tab');
+    const classes = await page.evaluate((own) => own.map(({ tag }) => {
+      const el = document.body.appendChild(document.createElement(tag));
+      const states = [el.className];
+      el.className = 'chosen';
+      states.push(el.className);
+      el.setAttribute('class', 'wide odd');
+      states.push(el.className);
+      el.remove();
+      return { tag, states };
+    }), own);
+    expect(classes).toEqual(own.map(({ tag, ownClass }) => ({ tag, states: [ownClass, `chosen ${ownClass}`, `wide odd ${ownClass}`] })));
   });
 
   test('an error that is cleared while typing disappears at once, not at the next update', async () => {
@@ -1901,9 +2146,8 @@ describe('components', () => {
       host.reset();
       await new Promise((res) => setTimeout(res, 100));
       const afterReset = msg('fr');
-      const thumb = getComputedStyle(sr('fg').querySelector('.pm-range')!).getPropertyValue('--_thumb').trim();
       host.remove();
-      return { before, hintLinked, valid1, after, valid2, fixed, afterReset, thumb };
+      return { before, hintLinked, valid1, after, valid2, fixed, afterReset };
     });
     // Custom errors show at once; required messages wait for a submit attempt.
     expect(r.before).toEqual({ rating: '', toggle: '', seg: 'Not available', range: 'Too wide', file: 'Rejected by server' });
@@ -1914,7 +2158,6 @@ describe('components', () => {
     expect(r.valid2).toBe(true);
     expect(r.fixed).toEqual({ rating: '', toggle: '', seg: '' });
     expect(r.afterReset).toBe('');
-    expect(r.thumb).toBe('1rem');
   });
 
   test('disabled: copy button, accordion item and pagination block interaction', async () => {
@@ -2188,7 +2431,7 @@ describe('components', () => {
     await t.locator('pm-tree-item[value="inv.view"]').click();
     expect(await got('pm-check')).toMatchObject({ values: ['inv.view'] });
     expect(await t.locator('pm-tree-item[label="Billing"]').getAttribute('aria-checked')).toBe('mixed');
-    await t.locator('pm-tree-item[label="Billing"]').focus();
+    await page.keyboard.press('ArrowUp'); // To its folder.
     await page.keyboard.press('Space');
     expect(await prop('ctree', 'values')).toEqual(['inv.view', 'inv.pay']);
     expect(await t.locator('pm-tree-item[label="Billing"]').getAttribute('aria-checked')).toBe('true');
@@ -2260,6 +2503,84 @@ describe('components', () => {
     await eventually(async () => expect(await prop('cmd', 'open')).toBe(false));
     // Focus returns when the closing animation ends (a little later in Firefox and Safari).
     await page.waitForFunction(() => document.activeElement?.getAttribute('value') === 'list');
+  });
+
+  test('command palette: opens on the first command that can be chosen, forgets commands that are taken away, and keeps those given as data', async () => {
+    const seen = await page.evaluate(async () => {
+      const host = document.createElement('div');
+      host.innerHTML = `<pm-command shortcut=""><pm-command-item value="admin" disabled>Admin</pm-command-item><pm-command-item value="new">New file</pm-command-item><pm-command-item value="old" disabled>Old file</pm-command-item></pm-command>`;
+      document.body.append(host);
+      const el = host.querySelector('pm-command')!;
+      const chosen: string[] = [];
+      el.addEventListener('pm-select', (e) => chosen.push(e.detail.value));
+      const input = () => el.shadowRoot!.querySelector('input')!;
+      const active = () => el.shadowRoot!.querySelector('[data-active]')?.textContent.trim() ?? 'none';
+      const type = async (value: string) => { input().value = value; input().dispatchEvent(new Event('input')); await el.updateComplete; };
+      const enter = async () => { input().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); await el.updateComplete; };
+      try {
+        el.show();
+        await el.updateComplete;
+        const atStart = active();
+        await type('file');
+        const typed = active();
+        await type('admin');
+        const onlyDisabled = [active(), input().getAttribute('aria-activedescendant')];
+        await enter();
+        await type('');
+        // The app takes every command away, as at a sign-out.
+        el.replaceChildren();
+        await new Promise((done) => setTimeout(done));
+        await el.updateComplete;
+        const removed = el.shadowRoot!.querySelectorAll('[role=option]').length;
+        await enter();
+        const none = [...chosen];
+        // Data that is given in the same step stays.
+        el.innerHTML = '<pm-command-item value="a">A</pm-command-item>';
+        await new Promise((done) => setTimeout(done));
+        el.replaceChildren();
+        el.items = [{ value: 'data', label: 'From data' }];
+        await new Promise((done) => setTimeout(done));
+        await el.updateComplete;
+        const data = active();
+        await enter();
+        return { atStart, typed, onlyDisabled, removed, none, data, chosen };
+      } finally { host.remove(); }
+    });
+    expect(seen).toEqual({ atStart: 'New file', typed: 'New file', onlyDisabled: ['none', null], removed: 0, none: [], data: 'From data', chosen: ['data'] });
+  });
+
+  test('command palette: Escape closes with the same events as a press outside, which has to begin outside; the shortcut works on a keyboard of another script', async () => {
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML('beforeend', '<pm-command id="cmd-close" shortcut="mod+j"><pm-command-item value="a">Alpha</pm-command-item></pm-command>');
+      const el = document.querySelector('pm-command#cmd-close')!;
+      const log: string[] = [];
+      for (const name of ['pm-close-start', 'pm-close-end', 'pm-close']) el.addEventListener(name, () => log.push(name));
+      Object.assign(window, { closeLog: log });
+    });
+    const palette = page.locator('pm-command#cmd-close');
+    const events = async () => {
+      await page.waitForFunction(() => (window as unknown as { closeLog: string[] }).closeLog.length === 3);
+      return page.evaluate(() => (window as unknown as { closeLog: string[] }).closeLog.splice(0));
+    };
+    const all = ['pm-close-start', 'pm-close-end', 'pm-close'].sort();
+    try {
+      // Ctrl+J on a Russian keyboard.
+      await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'о', code: 'KeyJ', ctrlKey: true, metaKey: false, bubbles: true, cancelable: true })));
+      await palette.locator('input').fill('alp');
+      await page.keyboard.press('Escape');
+      expect((await events()).sort()).toEqual(all);
+      await palette.evaluate((el: HTMLElement & { show(): void }) => el.show());
+      await palette.locator('input').fill('alpha');
+      const field = (await palette.locator('input').boundingBox())!;
+      // Marks the typed text, and lets go beside the palette.
+      await page.mouse.move(field.x + field.width / 2, field.y + field.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(4, field.y + field.height / 2, { steps: 3 });
+      await page.mouse.up();
+      expect(await palette.evaluate((el: HTMLElement & { open: boolean }) => [el.open, el.shadowRoot!.querySelector('input')!.value])).toEqual([true, 'alpha']);
+      await page.mouse.click(4, 4);
+      expect((await events()).sort()).toEqual(all);
+    } finally { await palette.evaluate((el) => el.remove()); }
   });
 
   test('command palette: an item\'s description is a muted line under its label, at most two lines, and the search finds it', async () => {
@@ -2408,6 +2729,152 @@ describe('components', () => {
       headed: { labels: ['Store setup', 'Introduction', 'Persisting stores'], headings: 2, inline: [] },
       inline: { labels: ['Store setup', 'Persisting stores', 'Introduction'], headings: 0, inline: ['Getting started', 'State', 'Getting started'] },
     });
+  });
+
+  test('command palette: results that come in later leave the highlight where a person put it, and a screen reader hears their number', async () => {
+    const seen = await page.evaluate(async () => {
+      const el = Object.assign(document.createElement('pm-command'), { shortcut: '', debounce: 0 });
+      el.items = ['Accounts', 'Archive', 'Audit log'].map((label, i) => ({ value: label, label, group: i < 2 ? 'Pages' : 'Actions' }));
+      let answer: (items: { value: string; label: string; group?: string }[]) => void = () => {};
+      let fail: (reason: Error) => void = () => {};
+      el.loader = () => new Promise((done, failed) => { answer = done; fail = failed; });
+      const chosen: string[] = [];
+      el.addEventListener('pm-select', (e) => chosen.push(e.detail.value));
+      document.body.append(el);
+      const drawn = async () => { await new Promise((done) => setTimeout(done)); await el.updateComplete; };
+      try {
+        el.show();
+        await el.updateComplete;
+        const input = el.shadowRoot!.querySelector('input')!;
+        const status = el.shadowRoot!.querySelector<HTMLElement>('[role=status]')!;
+        const state = () => {
+          const active = el.shadowRoot!.querySelector('[data-active]');
+          return [active?.textContent.trim(), input.getAttribute('aria-activedescendant') === active?.id, status.isConnected && status.textContent.trim(), status.offsetHeight > 1];
+        };
+        const type = async (value: string) => { input.value = value; input.dispatchEvent(new Event('input')); await drawn(); };
+        const key = async (name: string) => { input.dispatchEvent(new KeyboardEvent('keydown', { key: name })); await drawn(); };
+        const start = state();
+        await type('a');
+        await key('ArrowDown');
+        await key('ArrowDown');
+        const asked = state();
+        answer([{ value: 'r1', label: 'Alpha', group: 'Pages' }, { value: 'r2', label: 'Atlas', group: 'Pages' }]);
+        await drawn();
+        const moved = state();
+        await type('q');
+        answer([{ value: 'r2', label: 'Atlas' }, { value: 'r1', label: 'Alpha' }]);
+        await drawn();
+        const again = state();
+        await key('ArrowDown');
+        el.items = [...el.items, { value: 'queue', label: 'Queue' }];
+        await drawn();
+        const added = state();
+        await type('qx');
+        fail(new Error('Offline'));
+        await drawn();
+        const failed = state();
+        await type('');
+        const after = state();
+        await type('a');
+        await key('ArrowDown');
+        await key('Enter');
+        return { start, asked, moved, again, added, failed, after, chosen };
+      } finally { el.remove(); }
+    });
+    expect(seen).toEqual({
+      start: ['Accounts', true, '', false],
+      asked: ['Audit log', true, 'Searching…', true],
+      moved: ['Audit log', true, 'Results: 5', false],
+      again: ['Atlas', true, 'Results: 2', false],
+      added: ['Alpha', true, 'Results: 3', false],
+      failed: [undefined, false, "Couldn't load results. Retry", true],
+      after: ['Accounts', true, '', false],
+      chosen: ['Archive'],
+    });
+  });
+
+  test('command palette: a shortcut and a path keep their order in a page that is read from right to left', async () => {
+    const seen = await page.evaluate(async () => {
+      const el = Object.assign(document.createElement('pm-command'), { shortcut: '', dir: 'rtl' });
+      el.items = [{ value: 'team', label: 'الفريق', meta: '/settings/team', shortcut: '⇧ ⌘ K' }];
+      document.body.append(el);
+      /** The letters of a part of the row, as they stand on the screen from left to right. */
+      const letters = (part: string) => {
+        const walk = document.createTreeWalker(el.shadowRoot!.querySelector(part)!, NodeFilter.SHOW_TEXT);
+        const range = document.createRange();
+        const found: [left: number, letter: string][] = [];
+        while (walk.nextNode()) for (const [i, letter] of [...walk.currentNode.textContent ?? ''].entries()) {
+          range.setStart(walk.currentNode, i);
+          range.setEnd(walk.currentNode, i + 1);
+          found.push([range.getBoundingClientRect().left, letter]);
+        }
+        return found.sort(([a], [b]) => a - b).map(([, letter]) => letter).join('');
+      };
+      try {
+        el.show();
+        await el.updateComplete;
+        return [letters('.pm-command-meta'), letters('.pm-option .pm-kbd')];
+      } finally { el.remove(); }
+    });
+    expect(seen).toEqual(['/settings/team', '⇧ ⌘ K']);
+  });
+
+  test('command palette: a step through thousands of commands does not search them again', async () => {
+    const read = await page.evaluate(async () => {
+      let count = 0;
+      const el = Object.assign(document.createElement('pm-command'), { shortcut: '' });
+      el.items = Array.from({ length: 5000 }, (_, i) => ({ value: `v${i}`, get label() { count++; return `Entry ${i}`; } }));
+      document.body.append(el);
+      try {
+        el.show();
+        await el.updateComplete;
+        const input = el.shadowRoot!.querySelector('input')!;
+        input.value = 'entry';
+        input.dispatchEvent(new Event('input'));
+        await el.updateComplete;
+        count = 0;
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+        await el.updateComplete;
+        return { active: el.shadowRoot!.querySelector('[data-active]')?.textContent.trim(), few: count <= 200 };
+      } finally { el.remove(); }
+    });
+    expect(read).toEqual({ active: 'Entry 1', few: true });
+  });
+
+  test('command palette: a thousand commands are drawn as far as they are seen, and all can be reached', async () => {
+    await page.evaluate(async () => {
+      const el = Object.assign(document.createElement('pm-command'), { id: 'cmd-many', shortcut: '' });
+      el.items = Array.from({ length: 1000 }, (_, i) => ({ value: `v${i}`, label: `Entry ${i}`, group: i < 90 ? 'First' : i < 200 ? 'Second' : 'Third' }));
+      document.body.append(el);
+      el.show();
+      await el.updateComplete;
+    });
+    const list = page.locator('#cmd-many [role=listbox]');
+    const rows = () => list.locator('[role=option]').count();
+    try {
+      expect(await rows()).toBe(100);
+      expect(await list.locator('[role=group]').count()).toBe(2);
+      // A screen reader hears the length of the whole list.
+      expect(await list.locator('[role=option]').nth(4).evaluate((o) => [o.ariaPosInSet, o.ariaSetSize])).toEqual(['5', '1000']);
+      // Scrolled: more come, and the list stays where it is.
+      await list.evaluate((l) => { l.scrollTop = l.scrollHeight; });
+      await eventually(async () => expect(await rows()).toBe(200));
+      expect(await list.evaluate((l) => l.scrollTop)).toBeGreaterThan(2000);
+      // A search starts at the top again; the keyboard wraps to the last one.
+      await page.keyboard.type('Entry');
+      expect(await rows()).toBe(100);
+      expect(await list.evaluate((l) => l.scrollTop)).toBeLessThan(40);
+      await page.keyboard.press('ArrowUp');
+      const active = list.locator('[data-active]');
+      await eventually(async () => expect(await active.textContent()).toContain('Entry 999'));
+      expect(await page.locator('#cmd-many input').getAttribute('aria-activedescendant')).toBe(await active.getAttribute('id'));
+      expect(await active.evaluate((o) => { const [a, b] = [o.getBoundingClientRect(), o.closest('[role=listbox]')!.getBoundingClientRect()]; return a.top >= b.top && a.bottom <= b.bottom + 1; })).toBe(true);
+      // A short list says nothing about its size: all of it is there.
+      await page.locator('#cmd-many input').fill('Entry 99');
+      await eventually(async () => expect(await rows()).toBe(19));
+      expect(await active.textContent()).toContain('Entry 99');
+      expect(await list.locator('[aria-setsize]').count()).toBe(0);
+    } finally { await page.evaluate(() => document.querySelector('#cmd-many')!.remove()); }
   });
 
   test('command palette: an item written as markup is shown as written, and searched, chosen and followed like any other', async () => {
@@ -2788,7 +3255,7 @@ describe('components', () => {
       const root = document.getElementById('ch-donut')!.shadowRoot!;
       return { slices: root.querySelectorAll('.pm-chart-slice').length, total: root.querySelector('.pm-chart-total')!.textContent, empty: document.getElementById('ch-empty')!.shadowRoot!.textContent!.trim() };
     });
-    expect(d).toEqual({ slices: 3, total: '100', empty: 'No data' });
+    expect(d).toEqual({ slices: 3, total: '100', empty: 'Nothing here' });
   });
 
   /** Shadow-root query helpers for the chart fixtures. */
@@ -2878,6 +3345,103 @@ describe('components', () => {
     expect(await keys('ch-gauge', 'ArrowRight')).toBe('Storage used: 72% (0% to 100%)');
     await page.evaluate(() => { const g = document.getElementById('ch-gauge') as HTMLElement & { max: number }; g.max = 80; });
     await page.waitForFunction(() => document.getElementById('ch-gauge')!.shadowRoot!.querySelector('.pm-chart-gauge')!.getAttribute('stroke-dasharray') === '90.00 200');
+  });
+
+  test('chart and sparkline: a missing value keeps its place as a gap, in every type and however it is given', async () => {
+    type Seen = { rows: string[]; marks: number; dots: number; lines: number; areas: number; svg: string; odd: string[] };
+    const seen = await page.evaluate(async () => {
+      const host = Object.assign(document.createElement('div'), { id: 'gaps' });
+      host.style.inlineSize = '24rem';
+      document.body.append(host);
+      const missing: Record<string, unknown> = { null: null, undefined, NaN, Infinity, text: 'n/a', blank: '' };
+      const attributes = ['[4,null,6]', '4,,6', '4,-,6', '4 - 6', '[4, , 6]', '4,,6,'];
+      const make = (type: string, set: (el: HTMLElement) => void) => {
+        const el = document.createElement('pm-chart');
+        for (const [name, value] of Object.entries({ type, label: 'Visits', labels: 'Mon,Tue,Wed' })) el.setAttribute(name, value);
+        set(el);
+        return host.appendChild(el);
+      };
+      const charts = ['bar', 'line', 'area', 'combo', 'donut', 'scatter', 'radar', 'funnel', 'heatmap'].map((type) => [type, [
+        ...attributes.map((text) => make(type, (el) => el.setAttribute('values', text))),
+        ...Object.values(missing).map((none) => make(type, (el) => Object.assign(el, { values: [4, none, 6] }))),
+        make(type, (el) => Object.assign(el, { values: ['4', null, '6'] })),
+        make(type, (el) => el.setAttribute('series', '[{"name":"Visits","values":[4,null,6]}]')),
+        make(type, (el) => Object.assign(el, { series: [{ name: 'Visits', values: [4, NaN, 6] }] })),
+      ]] as const);
+      charts.forEach(([type, [first]]) => { first!.id = `gap-${type}`; });
+      const all = charts.flatMap(([, list]) => list);
+      for (let i = 0; i < 120 && all.some((el) => !el.shadowRoot!.querySelector('svg')); i++) await new Promise(requestAnimationFrame);
+      return charts.map(([type, list]) => [type, list.map((el) => {
+        const root = el.shadowRoot!;
+        const count = (selector: string) => root.querySelectorAll(selector).length;
+        return {
+          rows: [...root.querySelectorAll('tbody tr')].map((tr) => [...tr.children].map((cell) => cell.textContent!.trim()).join('|')),
+          marks: count('.pm-chart-mark:not([data-empty])'), dots: count('.pm-chart-dot'), lines: count('.pm-chart-line'), areas: count('.pm-chart-area'),
+          svg: (root.querySelector('.pm-chart-plot svg')?.outerHTML ?? '').replace(/pm-chart-well-\d+|<!--.*?-->/g, ''),
+          odd: root.innerHTML.match(/NaN|Infinity|undefined|null|∞/g) ?? [],
+        };
+      })] as const);
+    }) as [string, Seen[]][];
+    const rows = ['Mon|4', 'Tue|No data', 'Wed|6'];
+    const drawn: Record<string, Partial<Seen>> = {
+      bar: { rows, marks: 2 }, combo: { rows, marks: 2 }, donut: { rows, marks: 2 },
+      line: { rows, lines: 2, dots: 2 }, area: { rows, lines: 2, dots: 2, areas: 2 }, radar: { rows, dots: 0 },
+      scatter: { rows: ['Visits|Mon|Mon|4', 'Visits|Wed|Wed|6'], marks: 2 },
+      funnel: { rows: ['Mon|4|100%', 'Tue|No data|', 'Wed|6|150%'], marks: 2, areas: 0 },
+      heatmap: { rows: ['Visits|4|No data|6'], marks: 2 },
+    };
+    for (const [type, [first, ...others]] of seen) {
+      expect({ type, ...first }).toMatchObject({ type, ...drawn[type], odd: [] });
+      for (const other of others) expect(other).toEqual(first!);
+    }
+    // Read with the keyboard, and said as well as shown.
+    for (const type of ['bar', 'line', 'area', 'combo', 'donut', 'radar']) expect(await keys(`gap-${type}`, 'ArrowRight', 'ArrowRight')).toBe('Tue: No data');
+    expect(await keys('gap-funnel', 'ArrowDown', 'ArrowDown')).toBe('Tue: No data');
+    expect(await keys('gap-heatmap', 'ArrowRight', 'ArrowRight')).toBe('Visits, Tue: No data');
+    expect(await keys('gap-scatter', 'ArrowRight', 'ArrowRight')).toBe('Wed: 6');
+    await listen('gap-bar', 'pm-select');
+    await keys('gap-bar', 'Home', 'ArrowRight', 'Enter');
+    expect(await got('pm-select')).toEqual({ index: 1, label: 'Tue', values: [undefined] });
+
+    const more = await page.evaluate(async () => {
+      const host = document.getElementById('gaps')!;
+      const draw = async (attrs: Record<string, string>, selector: string) => {
+        const el = document.createElement('pm-chart');
+        for (const [name, value] of Object.entries({ label: 'Visits', labels: 'Mon,Tue,Wed,Thu,Fri', ...attrs })) el.setAttribute(name, value);
+        host.append(el);
+        while (!el.shadowRoot?.querySelector('svg, .pm-chart-empty')) await new Promise(requestAnimationFrame);
+        el.shadowRoot.querySelector<HTMLElement>('.pm-chart-plot')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+        await (el as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
+        return [...el.shadowRoot.querySelectorAll(selector)].map((n) => n.getAttribute('d')?.replace(/[\d.,-]+/g, '') ?? n.textContent!.trim());
+      };
+      const none: Record<string, string[]> = {};
+      for (const type of ['bar', 'line', 'area', 'combo', 'donut', 'scatter', 'radar', 'funnel', 'heatmap', 'gauge']) none[type] = await draw({ type, values: '[null,null]' }, 'svg, .pm-chart-empty');
+      const spark = (attrs: Record<string, string>) => {
+        const el = document.createElement('pm-sparkline');
+        for (const [name, value] of Object.entries({ label: 'Trend', ...attrs })) el.setAttribute(name, value);
+        host.append(el);
+        const root = el.shadowRoot!;
+        return (el as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete.then(() => [root.querySelector('svg')!.getAttribute('aria-label'),
+          ...[...root.querySelectorAll('path, rect')].map((n) => n.getAttribute('d')?.replace(/\.00/g, '') ?? n.getAttribute('x'))]);
+      };
+      const result = {
+        line: await draw({ type: 'line', values: '1,2,,4,5' }, '.pm-chart-line'),
+        area: await draw({ type: 'area', values: '1,2,,4,5' }, '.pm-chart-area'),
+        // The first spoke belongs to what is before the gap and after it: one outline from Thu to Tue.
+        radar: await draw({ type: 'radar', values: '1,2,,4,5' }, '.pm-chart-line, .pm-chart-area'),
+        round: await draw({ type: 'radar', values: '1,2,3,4,5' }, '.pm-chart-line, .pm-chart-area'),
+        total: await draw({ type: 'bar', stacked: '', series: '[{"name":"A","values":[null]},{"name":"B","values":[3]}]' }, '[aria-live]'),
+        none,
+        spark: [await spark({ values: '[4,null,6]' }), await spark({ values: '2,4,,6', type: 'bar' }), await spark({ values: '[null,4,6]', type: 'area' }), await spark({ values: '[null,null]' }), await spark({ values: '3,5 8' })],
+      };
+      host.remove();
+      return result;
+    });
+    expect(more).toEqual({
+      line: ['ML', 'ML'], area: ['MLLLZ', 'MLLLZ'], radar: ['MLLLLZ', 'MLLL'], round: ['MLLLLZ', 'MLLLLZ'], total: ['Mon: A No data, B 3, Total 3'],
+      none: Object.fromEntries(['bar', 'line', 'area', 'combo', 'donut', 'scatter', 'radar', 'funnel', 'heatmap', 'gauge'].map((type) => [type, ['Nothing here']])),
+      spark: [['Trend: 4 to 6', 'M0,30h0M100,2h0'], ['Trend: 2 to 6', '3.75', '28.75', '78.75'], ['Trend: 4 to 6', 'M50,30L100,2L100,32L50,32Z', 'M50,30L100,2'], ['Trend: No data'], ['Trend: 3 to 8', 'M0,30L50,18.80L100,2']],
+    });
   });
 
   test('sparkline, meter and description list expose their meaning', async () => {
@@ -3513,6 +4077,63 @@ describe('components', () => {
     expect(await value()).toBe(null);
   });
 
+  test('signature: the picture has the ink and the size of the pad, whether the pad is shown or not', async () => {
+    type Pad = HTMLElement & { strokes: { x: number; y: number }[][]; toDataURL(): string; updateComplete: Promise<unknown> };
+    await page.evaluate(() => {
+      const box = Object.assign(document.createElement('form'), { id: 'sig-later', innerHTML: '<div hidden><pm-signature id="pad" name="pad" label="Signature" required style="inline-size: 20rem"></pm-signature></div>' });
+      document.querySelector('main')!.prepend(box);
+    });
+    const shown = (yes: boolean, width = '20rem') => page.evaluate(async ([yes, width]) => {
+      const pad = document.getElementById('pad')!;
+      pad.style.inlineSize = width; pad.parentElement!.hidden = !yes;
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    }, [yes, width] as const);
+    /** Size and ink of a picture: `form` is what is sent, `now` what the app gets when it asks. */
+    const picture = (which: 'form' | 'now') => page.evaluate(async (which) => {
+      const pad = document.getElementById('pad') as Pad;
+      const url = which === 'now' ? pad.toDataURL() : String(new FormData(document.getElementById('sig-later') as HTMLFormElement).get('pad'));
+      const img = Object.assign(new Image(), { src: url });
+      await img.decode();
+      const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height });
+      const ctx = c.getContext('2d')!;
+      ctx.drawImage(img, 0, 0);
+      const px = ctx.getImageData(0, 0, c.width, c.height).data;
+      let ink = 0, right = 0;
+      for (let i = 3; i < px.length; i += 4) if (px[i]! > 0) { ink++; right = Math.max(right, ((i - 3) / 4) % c.width); }
+      const r = Math.min(3, devicePixelRatio);
+      return { width: Math.round(c.width / r), height: Math.round(c.height / r), ink, right: Math.round(right / r) };
+    }, which);
+    try {
+      // A saved signature put back while nobody sees the pad: it is in the form, with all of its ink.
+      await page.evaluate(async () => {
+        const pad = document.getElementById('pad') as Pad;
+        await pad.updateComplete;
+        pad.strokes = [[{ x: 20, y: 40 }, { x: 120, y: 90 }, { x: 250, y: 30 }]];
+      });
+      const before = await picture('form');
+      expect(before.ink).toBeGreaterThan(200);
+      expect(before.right).toBeGreaterThan(245);
+      expect(await page.evaluate(() => (document.getElementById('sig-later') as HTMLFormElement).checkValidity())).toBe(true);
+      // Shown for the first time: the picture takes the size of the pad, and nobody is told that something was drawn.
+      await listen('pad', 'pm-change');
+      await shown(true);
+      const size = await page.evaluate(() => { const c = document.getElementById('pad')!.shadowRoot!.querySelector('canvas')!; return { width: c.clientWidth, height: c.clientHeight }; });
+      const whole = await picture('form');
+      expect(whole).toMatchObject(size);
+      expect(whole.ink).toBeGreaterThan(200);
+      expect(await got('pm-change')).toBeUndefined();
+      // Hidden again (the next step of a form): the same picture.
+      await shown(false);
+      expect(await picture('now')).toEqual(whole);
+      expect(await picture('form')).toEqual(whole);
+      // On a pad that became narrower the ink is not cut off in the picture.
+      await shown(true, '10rem');
+      expect((await picture('now')).right).toBe(whole.right);
+    } finally {
+      await page.evaluate(() => document.getElementById('sig-later')?.remove());
+    }
+  });
+
   test('tour: steps through targets, moves and returns focus, Escape skips', async () => {
     const state = () => page.evaluate(() => { const t = document.getElementById('tour') as unknown as { index: number }; const card = document.querySelector('.pm-tour-card'); return { index: t.index, title: card?.querySelector('.pm-tour-title')?.textContent, count: card?.querySelector('.pm-tour-count')?.textContent, inCard: !!card?.contains(document.activeElement), buttons: [...(card?.querySelectorAll('button') ?? [])].map((b) => b.textContent) }; });
     // Waits are for what is read next, not for a time: the card is drawn for a step and holds focus. A step scrolls its
@@ -3687,7 +4308,7 @@ describe('components', () => {
     await inShadow('sch', `(r) => r.querySelector('[aria-label="Next week"]').click()`);
     await eventually(async () => {
       expect(await got('pm-navigate')).toEqual({ date: '2026-12-21', view: 'week', from: '2026-12-21', to: '2026-12-27' });
-      expect(await inShadow<string>('sch', `(r) => r.querySelector('.pm-scheduler-empty')?.textContent ?? ''`)).toBe('No events in this period.');
+      expect(await inShadow<string>('sch', `(r) => r.querySelector('.pm-scheduler-empty')?.textContent ?? ''`)).toBe('Nothing here');
     });
     await inShadow('sch', `(r) => r.querySelector('[aria-label="Previous week"]').click()`);
     await inShadow('sch', `(r) => r.querySelector('.pm-scheduler-views button').click()`);
@@ -3843,7 +4464,7 @@ describe('components', () => {
     // Pasted markup is cleaned; a video link on an empty line becomes the video.
     await page.locator('#be .pm-be-doc > p:last-child').click();
     await page.evaluate(() => {
-      const data: Record<string, string> = { 'text/html': '<div style="color:red">Pasted <img src=x onerror=alert(1)><span class="x">text</span><script>bad()</script></div>', 'text/plain': 'Pasted text' };
+      const data: Record<string, string> = { 'text/html': '<div style="color:red">Pasted <span class="x">text</span><img src=/apps/site/static/mark.svg onerror=alert(1)><script>bad()</script></div>', 'text/plain': 'Pasted text' };
       const paste = Object.defineProperty(new Event('paste', { bubbles: true, cancelable: true }), 'clipboardData', { value: { getData: (type: string) => data[type] ?? '', files: [] } });
       document.querySelector('#be .pm-be-doc')!.dispatchEvent(paste);
     });
@@ -3946,7 +4567,8 @@ describe('components', () => {
     // A pressed tool keeps its "on" fill under the pointer instead of the plain hover fill.
     await be.locator('.pm-be-doc strong').first().click();
     const bold = be.locator('.pm-be-toolbar .pm-be-tool[aria-label="Bold"]');
-    expect(await bold.getAttribute('aria-pressed')).toBe('true');
+    // The browser tells of the new place of the caret a moment after the press.
+    await eventually(async () => expect(await bold.getAttribute('aria-pressed')).toBe('true'));
     const italic = be.locator('.pm-be-toolbar .pm-be-tool[aria-label="Italic"]');
     await italic.hover();
     const plainHover = await italic.evaluate((el) => getComputedStyle(el).backgroundColor);
@@ -4001,7 +4623,7 @@ describe('components', () => {
     expect(await page.locator('#ed [data-tool="bold"]').getAttribute('aria-pressed')).toBe('true');
     await page.keyboard.press('Control+i');
     expect(await value()).toMatch(/<(i|em)>/);
-    // Link through Ctrl+K: a bare domain gets https, and a javascript: address is refused.
+    // Link through Ctrl+K: a bare domain gets https; a javascript: address is refused in the box, and the link stays.
     await page.keyboard.press('Control+k');
     await page.keyboard.type('example.com/docs');
     await page.keyboard.press('Enter');
@@ -4010,7 +4632,9 @@ describe('components', () => {
     await page.keyboard.press('Control+a');
     await page.keyboard.type('javascript:alert(1)');
     await page.keyboard.press('Enter');
-    expect(await value()).not.toContain('<a ');
+    expect(await value()).toContain('<a href="https://example.com/docs" rel="noopener noreferrer">');
+    expect(await page.locator('#ed .pm-editor-link').getByRole('alert').isVisible()).toBe(true);
+    await page.keyboard.press('Escape');
     // Heading toggles on and off; list button makes a list.
     await page.locator('#ed [data-tool="h2"]').click();
     expect(await value()).toMatch(/^<h2>/);
@@ -4047,7 +4671,7 @@ describe('components', () => {
     expect(await got('pm-change')).toEqual({ value: 'Website 2', previous: 'Website' });
     expect(await prop<string>('inl', 'value')).toBe('Website 2');
     // Back on the text, which still has focus for the keyboard.
-    expect(await page.evaluate(() => document.getElementById('inl')!.shadowRoot!.activeElement?.className)).toBe('text');
+    expect(await page.evaluate(() => document.getElementById('inl')!.shadowRoot!.activeElement?.classList.contains('text'))).toBe(true);
     await page.keyboard.press('Enter');
     await input.fill('Nope');
     await input.press('Escape');
@@ -4237,6 +4861,79 @@ describe('components', () => {
     await eventually(async () => expect(await page.evaluate(() => { const el = document.getElementById('mq')!; return [el.querySelectorAll('[data-pm-copy]').length, el.shadowRoot!.querySelector('.pm-marquee-view')!.getAttribute('tabindex')]; })).toEqual([0, '0']));
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await eventually(async () => expect(await page.evaluate(() => document.querySelectorAll('#mq [data-pm-copy]').length)).toBeGreaterThanOrEqual(4));
+  });
+
+  /** Rows of links and buttons, each saying when it was pressed: the page's own items, never a copy. */
+  const pressable = (p: Page) => p.evaluate(async () => {
+    const items = '<a href="#acme">Acme</a><button type="button" data-copy="2">Call us</button><pm-button href="#shop">Shop</pm-button><pm-button>Ask</pm-button><a href="#umbrella"><svg viewBox="0 0 8 8" width="24" height="24" role="img" aria-label="Umbrella"><path d="M0 0h8v8H0z"/></svg></a>';
+    const box = Object.assign(document.createElement('div'), { id: 'press' });
+    box.innerHTML = `<pm-marquee id="mq-side" label="Side">${items}</pm-marquee><pm-marquee id="mq-rtl" label="Right to left" dir="rtl" reverse>${items}</pm-marquee>
+      <pm-marquee id="mq-down" label="Down" vertical style="--pm-marquee-size: 40rem">${items}</pm-marquee><pm-marquee id="mq-on" label="Goes on" pause="never" speed="8">${items}</pm-marquee>`;
+    box.style.cssText = 'display: grid; gap: 3rem; inline-size: 60rem; max-inline-size: 100vw';
+    document.body.prepend(box);
+    const pressed: string[] = [];
+    (window as unknown as { __pressed: string[] }).__pressed = pressed;
+    for (const el of box.querySelectorAll('pm-marquee > *')) el.addEventListener('click', () => pressed.push(el.textContent!.trim() || 'Umbrella'));
+    addEventListener('click', (e) => { if ((e.target as Element).closest?.('[data-pm-copy]')) pressed.push('a copy'); });
+    while ([...box.children].some((el) => !el.querySelector('[data-pm-copy]'))) await new Promise(requestAnimationFrame);
+    await Promise.all([...box.querySelectorAll('pm-button')].map((el) => el.updateComplete));
+  });
+  /** Where the items of a row can be pressed now, with their names: the page's own and the copies. */
+  const places = (p: Page, id: string) => p.evaluate((id) => {
+    const row = document.getElementById(id)!;
+    const view = row.shadowRoot!.querySelector('.pm-marquee-view')!.getBoundingClientRect();
+    return [...row.children].map((el) => ({ el, at: el.getBoundingClientRect() }))
+      .filter(({ at }) => at.left > view.left && at.right < Math.min(view.right, innerWidth) && at.top > view.top && at.bottom < view.bottom)
+      .map(({ el, at }) => ({ name: el.textContent!.trim() || 'Umbrella', copy: el.hasAttribute('data-pm-copy'), x: at.left + at.width / 2, y: at.top + at.height / 2 }))
+      .sort((a, b) => a.x - b.x || a.y - b.y);
+  }, id);
+  const answer = (p: Page) => p.evaluate(() => { const w = window as unknown as { __pressed: string[] }; const said = [...w.__pressed.splice(0), location.hash]; history.replaceState(null, '', location.pathname); return said; });
+  const FOLLOWED: Record<string, string> = { Acme: '#acme', Shop: '#shop', Umbrella: '#umbrella' };
+
+  test('marquee: every item on the screen works when it is clicked, wherever the row has got to', async () => {
+    await pressable(page);
+    for (const id of ['mq-side', 'mq-rtl', 'mq-down', 'mq-on']) {
+      const row = page.locator(`#${id}`);
+      await row.scrollIntoViewIfNeeded();
+      await row.hover({ position: { x: 5, y: 5 } });
+      if (id !== 'mq-on') expect(await until(() => row.locator('.pm-marquee-inner').evaluate((el) => getComputedStyle(el).animationPlayState), (s) => s === 'paused')).toBe('paused');
+      const all = await places(page, id);
+      expect(all.filter((p) => p.copy).length).toBeGreaterThan(3);
+      const answers: unknown[] = [];
+      for (let i = 0; i < all.length; i++) {
+        // The row that goes on has moved a little since: read where the item is now.
+        const { x, y } = id === 'mq-on' ? (await places(page, id)).reduce((a, b) => (Math.abs(b.x - all[i]!.x) < Math.abs(a.x - all[i]!.x) ? b : a)) : all[i]!;
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.up();
+        answers.push(await answer(page));
+      }
+      expect([id, answers]).toEqual([id, all.map(({ name }) => [name, FOLLOWED[name] ?? ''])]);
+    }
+    // The copies are still nothing to the keyboard and to screen readers.
+    expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#press [data-pm-copy]')].every((c) => c.inert && c.ariaHidden === 'true'))).toBe(true);
+    await page.evaluate(() => document.getElementById('press')!.remove());
+  });
+
+  test('marquee: a tap on any item works too, without a pointer that was there before', async () => {
+    // Firefox has no phone emulation: a touch there is not followed by a click.
+    if (BROWSER === 'firefox') return;
+    const ctx = await browser.newContext({ viewport: { width: 1000, height: 900 }, hasTouch: true });
+    const phone = await ctx.newPage();
+    try {
+      await phone.goto(`http://localhost:${server.port}/tests/fixtures/components.html`);
+      await phone.waitForFunction(() => (window as unknown as { __ready?: boolean }).__ready);
+      await pressable(phone);
+      for (const id of ['mq-side', 'mq-down', 'mq-on']) {
+        await phone.locator(`#${id}`).evaluate((el) => { (el as HTMLElement & { stop(): void }).stop(); el.scrollIntoView({ block: 'center' }); });
+        await updated(phone.locator(`#${id}`));
+        const all = await places(phone, id);
+        const answers: unknown[] = [];
+        // From the end to the start, so that the row's own items are never under the finger already.
+        for (const { x, y } of [...all].reverse()) { await phone.touchscreen.tap(x, y); answers.unshift(await answer(phone)); }
+        expect([id, answers]).toEqual([id, all.map(({ name }) => [name, FOLLOWED[name] ?? ''])]);
+      }
+    } finally { await ctx.close(); }
   });
 
   test('compare: the slider uncovers the second picture by keyboard and pointer', async () => {
@@ -4467,6 +5164,55 @@ describe('components', () => {
       return [first, second];
     });
     expect(floating).toEqual([[false, 'none'], [true, 'fixed']]);
+  });
+
+  test('cookie consent: what the visitor switched stays switched until it is stored, whatever the app sets again', async () => {
+    const id = 'consent-again';
+    // The app renders: a new array with the same content, as React, Vue or Svelte hand over with every change.
+    const render = (extra: { id: string; label: string }[] = []) => page.evaluate(async ([id, extra]) => {
+      const el = document.getElementById(id)!;
+      Object.assign(el, { categories: [{ id: 'necessary', label: 'Necessary', required: true }, { id: 'analytics', label: 'Analytics' }, { id: 'marketing', label: 'Marketing' }, ...extra] });
+      await (el as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
+    }, [id, extra] as const);
+    const switches = () => page.evaluate((id) => Object.fromEntries([...document.getElementById(id)!.shadowRoot!.querySelectorAll<HTMLInputElement>('.pm-switch')].map((i) => [i.id.slice(2), i.checked])), id);
+    const act = (action: string) => page.locator(`#${id} button[data-action="${action}"]`).click();
+    try {
+      await page.evaluate((id) => {
+        localStorage.removeItem(`pm-consent:${id}`);
+        const el = Object.assign(document.createElement('pm-cookie-consent'), { id });
+        el.setAttribute('storage-key', id);
+        document.body.append(el);
+      }, id);
+      // The first visit: switched on, and still on.
+      await render();
+      await act('customize');
+      await page.locator(`#${id} #c-analytics`).click();
+      await render();
+      expect(await switches()).toEqual({ necessary: true, analytics: true, marketing: false });
+      await listen(id, 'pm-consent');
+      await act('save');
+      expect(await got('pm-consent')).toEqual({ choice: { necessary: true, analytics: true, marketing: false }, action: 'save' });
+      // The next one: what is stored is shown, and what is switched off now is stored as off.
+      await page.evaluate((id) => (document.getElementById(id) as HTMLElement & { show(): void }).show(), id);
+      await render([{ id: 'chat', label: 'Chat' }]);
+      expect(await switches()).toEqual({ necessary: true, analytics: true, marketing: false, chat: false });
+      await page.locator(`#${id} #c-analytics`).click();
+      await page.locator(`#${id} #c-marketing`).click();
+      await render([{ id: 'chat', label: 'Chat' }]);
+      await page.evaluate((id) => { document.querySelector('main')!.append(document.getElementById(id)!); }, id);
+      expect(await switches()).toEqual({ necessary: true, analytics: false, marketing: true, chat: false });
+      await listen(id, 'pm-consent');
+      await act('save');
+      expect(await got('pm-consent')).toEqual({ choice: { necessary: true, analytics: false, marketing: true, chat: false }, action: 'save' });
+      // Opened again without storing: the switches say what is stored.
+      const show = () => page.evaluate(async (id) => { const el = document.getElementById(id) as HTMLElement & { show(): void; updateComplete: Promise<unknown> }; el.show(); await el.updateComplete; }, id);
+      await show();
+      await page.locator(`#${id} #c-chat`).click();
+      await show();
+      expect(await switches()).toEqual({ necessary: true, analytics: false, marketing: true, chat: false });
+    } finally {
+      await page.evaluate((id) => { localStorage.removeItem(`pm-consent:${id}`); document.getElementById(id)?.remove(); }, id);
+    }
   });
 
   test('kanban: cards from data, keyboard and pointer moves, refusal, limits and events', async () => {

@@ -14,23 +14,11 @@
   }
  },
  "app-bar.css": {
-  "transition": {
-   "shared selector": 1
-  },
   "min-block-size": {
    "own value": 1
   },
-  "block-size": {
-   "shared selector": 1
-  },
-  "border-radius": {
-   "shared selector": 1
-  },
   "font-size": {
    "kept in order": 1
-  },
-  "cursor": {
-   "shared selector": 1
   }
  },
  "app.css": {
@@ -89,7 +77,7 @@
  },
  "breadcrumb.css": {
   "transition": {
-   "keeps its rule": 1
+   "own value": 1
   },
   "min-block-size": {
    "own value": 1
@@ -101,23 +89,19 @@
   }
  },
  "button.css": {
-  "border-radius": {
-   "kept in order": 1,
-   "after a nested rule": 1,
-   "own value": 1
-  },
   "box-shadow": {
    "own value": 3,
    "after a nested rule": 1
   },
   "font-size": {
    "own value": 1
+  },
+  "border-radius": {
+   "after a nested rule": 1,
+   "own value": 1
   }
  },
  "calendar.css": {
-  "box-shadow": {
-   "keeps its rule": 1
-  },
   "border-radius": {
    "own value": 1,
    "keeps its rule": 1
@@ -132,15 +116,9 @@
   },
   "box-shadow": {
    "own value": 1
-  },
-  "border-radius": {
-   "own value": 1
   }
  },
  "carousel.css": {
-  "box-shadow": {
-   "own value": 1
-  },
   "transition": {
    "own value": 1
   }
@@ -166,19 +144,14 @@
   }
  },
  "checkbox.css": {
-  "border-radius": {
-   "shared selector": 3
-  },
   "box-shadow": {
    "shared selector": 1
   },
-  "cursor": {
-   "shared selector": 1,
-   "selector list": 1
-  },
   "transition": {
-   "shared selector": 1,
    "own value": 1
+  },
+  "border-radius": {
+   "shared selector": 2
   },
   "font-size": {
    "shared selector": 4
@@ -191,11 +164,11 @@
   "font-size": {
    "kept in order": 2
   },
-  "box-shadow": {
-   "own value": 2
-  },
   "border-radius": {
    "own value": 2
+  },
+  "box-shadow": {
+   "own value": 1
   }
  },
  "collapsible.css": {
@@ -203,7 +176,7 @@
    "own value": 2
   },
   "transition": {
-   "own value": 7
+   "own value": 6
   }
  },
  "color-picker.css": {
@@ -213,18 +186,12 @@
   "border-radius": {
    "shared selector": 3
   },
-  "cursor": {
-   "shared selector": 2
-  },
   "block-size": {
    "own value": 1
   }
  },
  "combobox.css": {
   "min-block-size": {
-   "own value": 1
-  },
-  "block-size": {
    "own value": 1
   }
  },
@@ -254,9 +221,6 @@
   "cursor": {
    "keeps its rule": 1
   },
-  "border-radius": {
-   "own value": 1
-  },
   "box-shadow": {
    "own value": 2
   },
@@ -272,14 +236,12 @@
    "own value": 1
   },
   "box-shadow": {
-   "own value": 9,
-   "selector list": 1
+   "own value": 8
   },
   "font-size": {
    "kept in order": 2
   },
   "cursor": {
-   "after a nested rule": 1,
    "keeps its rule": 1
   }
  },
@@ -290,7 +252,7 @@
  },
  "dialog.css": {
   "border-radius": {
-   "kept in order": 1,
+   "shared selector": 1,
    "own value": 2
   },
   "transition": {
@@ -317,23 +279,19 @@
   }
  },
  "extras.css": {
-  "cursor": {
-   "keeps its rule": 1
-  },
   "box-shadow": {
    "own value": 1
   }
  },
  "fab.css": {
-  "transition": {
-   "shared selector": 1,
-   "own value": 1
-  },
   "min-block-size": {
    "own value": 2
   },
   "font-size": {
    "shared selector": 1
+  },
+  "transition": {
+   "own value": 1
   }
  },
  "field.css": {
@@ -341,38 +299,22 @@
    "selector list": 1
   }
  },
- "file-upload.css": {
-  "transition": {
-   "own value": 1
-  },
-  "border-radius": {
-   "own value": 1
-  }
- },
  "helpers.css": {
   "min-block-size": {
    "own value": 3
   },
-  "border-radius": {
-   "shared selector": 1,
-   "own value": 1
-  },
-  "box-shadow": {
-   "shared selector": 1,
-   "own value": 2
-  },
   "transition": {
-   "own value": 7
+   "own value": 5
   },
   "font-size": {
    "keeps its rule": 1
+  },
+  "box-shadow": {
+   "own value": 2
   }
  },
  "image.css": {
   "transition": {
-   "own value": 1
-  },
-  "border-radius": {
    "own value": 1
   },
   "cursor": {
@@ -385,27 +327,14 @@
   },
   "font-size": {
    "own value": 1
-  },
-  "border-radius": {
-   "own value": 1
   }
  },
  "input.css": {
-  "transition": {
-   "shared selector": 1
-  },
-  "border-radius": {
-   "kept in order": 1
-  },
   "box-shadow": {
    "shared selector": 1
   },
   "font-size": {
-   "kept in order": 1,
-   "own value": 1
-  },
-  "block-size": {
-   "own value": 1
+   "kept in order": 1
   }
  },
  "kanban.css": {
@@ -413,7 +342,7 @@
    "own value": 1
   },
   "min-block-size": {
-   "own value": 2
+   "own value": 1
   },
   "box-shadow": {
    "own value": 2,
@@ -429,50 +358,37 @@
   }
  },
  "list.css": {
-  "transition": {
-   "keeps its rule": 1,
-   "own value": 3
-  },
   "border-radius": {
-   "shared selector": 1,
-   "own value": 1
+   "shared selector": 1
   },
   "box-shadow": {
    "shared selector": 1,
    "own value": 1
   },
-  "cursor": {
-   "keeps its rule": 2
-  },
   "font-size": {
    "shared selector": 1
+  },
+  "transition": {
+   "own value": 3
   }
  },
  "listbox.css": {
   "transition": {
-   "shared selector": 1,
    "own value": 2
-  },
-  "min-block-size": {
-   "own value": 2
-  },
-  "border-radius": {
-   "shared selector": 1
   },
   "font-size": {
-   "shared selector": 1,
    "own value": 1
   },
-  "cursor": {
-   "shared selector": 1
+  "min-block-size": {
+   "own value": 1
   }
  },
  "meter.css": {
-  "border-radius": {
-   "own value": 3
-  },
   "box-shadow": {
    "own value": 1
+  },
+  "border-radius": {
+   "own value": 2
   },
   "font-size": {
    "own value": 1
@@ -480,44 +396,29 @@
  },
  "motion.css": {
   "transition": {
-   "keeps its rule": 2,
-   "own value": 2
+   "own value": 3
   }
  },
  "nav.css": {
-  "transition": {
-   "shared selector": 1,
-   "own value": 2
-  },
   "font-size": {
    "own value": 3
   },
   "box-shadow": {
-   "own value": 7
+   "own value": 6
   },
   "min-block-size": {
    "own value": 3
   },
   "border-radius": {
-   "shared selector": 1,
-   "kept in order": 1,
    "own value": 1
   },
-  "cursor": {
-   "shared selector": 1
+  "transition": {
+   "own value": 1
   }
  },
  "notification-center.css": {
   "box-shadow": {
    "own value": 3
-  }
- },
- "number-input.css": {
-  "font-size": {
-   "own value": 1
-  },
-  "box-shadow": {
-   "own value": 2
   }
  },
  "overlay.css": {
@@ -530,35 +431,19 @@
   }
  },
  "pagination.css": {
-  "transition": {
-   "keeps its rule": 1
-  },
   "block-size": {
    "own value": 1
   }
  },
  "phone-input.css": {
   "font-size": {
-   "kept in order": 2,
-   "own value": 1
-  },
-  "cursor": {
-   "keeps its rule": 1
-  },
-  "min-block-size": {
-   "keeps its rule": 1,
-   "own value": 3
+   "own value": 1,
+   "kept in order": 1
   }
  },
  "pickers.css": {
-  "transition": {
-   "own value": 1
-  },
   "box-shadow": {
    "own value": 2
-  },
-  "cursor": {
-   "keeps its rule": 1
   }
  },
  "pin-input.css": {
@@ -567,21 +452,15 @@
   }
  },
  "popover.css": {
-  "transition": {
-   "keeps its rule": 1
-  },
   "border-radius": {
    "shared selector": 1,
-   "own value": 2
-  },
-  "min-block-size": {
    "own value": 1
-  },
-  "font-size": {
-   "kept in order": 2
   },
   "box-shadow": {
    "own value": 3
+  },
+  "font-size": {
+   "kept in order": 1
   }
  },
  "pull-refresh.css": {
@@ -590,17 +469,11 @@
   }
  },
  "range-slider.css": {
-  "border-radius": {
-   "own value": 1
-  },
   "cursor": {
-   "keeps its rule": 3
+   "keeps its rule": 2
   }
  },
  "scheduler.css": {
-  "border-radius": {
-   "own value": 1
-  },
   "min-block-size": {
    "own value": 2
   },
@@ -615,32 +488,22 @@
   }
  },
  "search-trigger.css": {
-  "border-radius": {
-   "kept in order": 1
-  },
   "font-size": {
    "kept in order": 1
   }
  },
  "segmented.css": {
-  "border-radius": {
-   "own value": 2
-  },
   "box-shadow": {
-   "after a nested rule": 1,
    "own value": 2
   },
-  "cursor": {
-   "keeps its rule": 1
+  "border-radius": {
+   "own value": 1
   },
   "transition": {
    "own value": 1
   }
  },
  "select.css": {
-  "cursor": {
-   "shared selector": 1
-  },
   "transition": {
    "own value": 2
   }
@@ -668,11 +531,11 @@
   "font-size": {
    "own value": 8
   },
-  "border-radius": {
-   "keeps its rule": 2
-  },
   "transition": {
    "own value": 3
+  },
+  "border-radius": {
+   "keeps its rule": 1
   },
   "min-block-size": {
    "own value": 1
@@ -687,20 +550,12 @@
    "keeps its rule": 1
   }
  },
- "slider.css": {
-  "cursor": {
-   "after a nested rule": 1
-  }
- },
  "splitter.css": {
   "border-radius": {
    "own value": 2
   },
   "box-shadow": {
    "own value": 1
-  },
-  "cursor": {
-   "keeps its rule": 1
   }
  },
  "stat.css": {
@@ -714,21 +569,14 @@
   },
   "font-size": {
    "keeps its rule": 1
-  },
-  "border-radius": {
-   "own value": 1
   }
  },
  "steps.css": {
   "border-radius": {
-   "own value": 1,
-   "kept in order": 1
+   "own value": 1
   },
   "font-size": {
    "keeps its rule": 1
-  },
-  "cursor": {
-   "kept in order": 1
   },
   "box-shadow": {
    "own value": 1
@@ -740,9 +588,6 @@
   }
  },
  "surface.css": {
-  "border-radius": {
-   "kept in order": 1
-  },
   "box-shadow": {
    "shared selector": 1
   }
@@ -764,27 +609,21 @@
   }
  },
  "tabs.css": {
-  "transition": {
-   "shared selector": 1,
-   "own value": 2
-  },
   "font-size": {
    "kept in order": 1
   },
   "box-shadow": {
-   "own value": 2,
-   "after a nested rule": 1
+   "own value": 3
+  },
+  "transition": {
+   "own value": 2
   },
   "border-radius": {
-   "own value": 3,
-   "keeps its rule": 2,
-   "shared selector": 1
+   "keeps its rule": 1,
+   "own value": 2
   }
  },
  "tag.css": {
-  "transition": {
-   "keeps its rule": 1
-  },
   "font-size": {
    "kept in order": 1
   }
@@ -812,10 +651,10 @@
   "box-shadow": {
    "own value": 3
   },
-  "transition": {
-   "own value": 2
-  },
   "border-radius": {
+   "own value": 1
+  },
+  "transition": {
    "own value": 1
   },
   "font-size": {
@@ -826,20 +665,11 @@
   "font-size": {
    "kept in order": 1
   },
-  "transition": {
-   "after a nested rule": 1
-  },
   "box-shadow": {
    "own value": 1
-  },
-  "cursor": {
-   "keeps its rule": 1
   }
  },
  "toolbar.css": {
-  "border-radius": {
-   "own value": 1
-  },
   "box-shadow": {
    "after a nested rule": 1,
    "own value": 1
@@ -867,18 +697,8 @@
   }
  },
  "tree.css": {
-  "transition": {
-   "shared selector": 1,
-   "own value": 1
-  },
   "min-block-size": {
    "own value": 1
-  },
-  "border-radius": {
-   "shared selector": 1
-  },
-  "cursor": {
-   "shared selector": 1
   },
   "box-shadow": {
    "own value": 1
@@ -900,9 +720,6 @@
    "keeps its rule": 1
   },
   "transition": {
-   "own value": 1
-  },
-  "box-shadow": {
    "own value": 1
   }
  }

@@ -39,4 +39,4 @@ export interface AiResponseProps extends Omit<React.HTMLAttributes<HTMLElement>,
   onPmAction?: (event: CustomEvent<EventDetail<PmAiResponse, 'pm-action'>>) => void;
   children?: React.ReactNode;
 }
-export const AiResponse = /* @__PURE__ */ createComponent<PmAiResponse, AiResponseProps>('pm-ai-response', { onPmAction: 'pm-action' }, () => import('@prismora/elements/ai-response'), 'headingLevel', 'types actions allowUrl');
+export const AiResponse = /* @__PURE__ */ createComponent<PmAiResponse, AiResponseProps>('pm-ai-response', { onPmAction: 'pm-action' }, () => import('@prismora/elements/ai-response'), 'headingLevel', 'types actions allowUrl', '', true, 'pm-ai-response');

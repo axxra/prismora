@@ -7,7 +7,7 @@ type declarations in `.publish/<dir>/` and packs it (see the comment at the top 
 ## Normal release (GitHub Actions, no token)
 
 ```sh
-bun tools/version.ts 0.4.0            # same version in every package, dates the changelog's "Unreleased" section, refreshes bun.lock
+bun tools/version.ts 0.4.0            # same version in every package, dates the changelog's "Unreleased" section, notes the no-flash script's hash, refreshes bun.lock
 git commit -am "Release 0.4.0" && git tag v0.4.0
 git push && git push --tags            # .github/workflows/release.yml builds, tests and publishes
 ```
@@ -118,7 +118,7 @@ Node without a DOM, as a server-rendered app does at start-up, and the declarati
 
 The **Template controls** workflow compiles the pages emitted by `prismora add` and runs the gallery's browser
 suite against each generated project. It uses the compilers installed with the examples, so no app needs to be
-created or installed by hand. After `bun install --frozen-lockfile` and `bun run build`, run a single target locally
+created or installed by hand; Svelte and Angular pages pass the framework's own type check first. After `bun install --frozen-lockfile` and `bun run build`, run a single target locally
 with Chrome on PATH or `CHROME_PATH` set. The targets are `html`, `react`, `vue`, `svelte`, `solid`, `angular` and
 `fyrqo`. Leaving out `PRISMORA_TEMPLATE` exercises the built site's previews.
 

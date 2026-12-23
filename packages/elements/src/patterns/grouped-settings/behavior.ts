@@ -16,7 +16,7 @@ import type { PmButton } from '../../components/button';
 import type { PmDialog } from '../../components/dialog';
 import { toast } from '../../toast';
 import { type GroupedSettingsData, allRows, storageText } from './data';
-import { closestTarget, part, refs } from '../../utils/dom';
+import { closestTarget, keepFocus, part, refs } from '../../utils/dom';
 
 type Switch = HTMLElement & { checked: boolean; disabled: boolean };
 
@@ -63,11 +63,18 @@ export function setup(root: HTMLElement, data: GroupedSettingsData): () => void 
     group.value = root.querySelector(`[data-value="${id}"]`)?.textContent ?? '';
     void sheet.show();
   };
+  const take = () => {
+    void sheet.close();
+    toast({ id: 'setting', title: `${data.choices[open]?.title}: ${group.value}`, tone: 'success' });
+  };
+  // A press takes a choice. The arrow keys go on from one to the next, and Enter takes the one they are at.
+  let walks = false;
+  group.addEventListener('pointerdown', () => { walks = false; }, on);
+  group.addEventListener('keydown', (e) => { walks = e.key.startsWith('Arrow'); if (e.key === 'Enter') take(); }, on);
   group.addEventListener('pm-change', () => {
     const value = root.querySelector(`[data-value="${open}"]`);
     if (value) value.textContent = group.value;
-    void sheet.close();
-    toast({ id: 'setting', title: `${data.choices[open]?.title}: ${group.value}`, tone: 'success' });
+    if (!walks) take();
   }, on);
 
   /* ---- Storage: the cache can be cleared ---- */
@@ -91,7 +98,7 @@ export function setup(root: HTMLElement, data: GroupedSettingsData): () => void 
     for (const section of root.querySelectorAll<HTMLElement>('[data-group]')) {
       let left = 0;
       for (const row of section.querySelectorAll<PmListItem>('[data-row]')) {
-        const text = `${row.heading ?? ''} ${row.description ?? ''} ${section.dataset['title']}`.toLowerCase();
+        const text = `${row.heading ?? ''} ${row.textContent} ${section.dataset['title']}`.toLowerCase();
         row.hidden = !words.every((w) => text.includes(w));
         if (!row.hidden) left++;
       }
@@ -124,7 +131,7 @@ export function setup(root: HTMLElement, data: GroupedSettingsData): () => void 
   };
   root.addEventListener('click', (e) => {
     const button = closestTarget<HTMLElement>(e, '[data-action]');
-    if (button && root.contains(button)) actions[button.dataset['action'] ?? '']?.(button);
+    if (button && root.contains(button)) keepFocus(() => actions[button.dataset['action'] ?? '']?.(button));
   }, on);
 
   follow();

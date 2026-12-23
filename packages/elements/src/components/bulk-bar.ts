@@ -3,8 +3,11 @@ import toneCss from '../styles/tone';
 import { css, html, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { elementLocale } from '../locale';
+import { escapeTaken } from '../top-layer';
 import buttonCss from '../styles/button';
 import bulkBarCss from '../styles/bulk-bar';
+import { lineIcon } from '../named-icon';
+import { CLOSE } from '../shapes';
 
 export interface PmBulkBarEvents {
   'pm-clear': void;
@@ -16,8 +19,8 @@ export interface PmBulkBarEvents {
  * It is the `.pm-bulk-bar` block as an element. Set `count` to the number of picked rows: the bar shows above 0 and
  * goes away at 0, and screen readers hear the new count ("3 selected") without moving focus. Put the actions
  * (buttons) in it. The clear button, or Escape inside the bar, fires `pm-clear` and sets `count` to 0: clear your
- * selection there (cancel the event to keep the bar). `sticky` keeps it at the bottom of the list while the rows
- * scroll under it.
+ * selection there (cancel the event to keep the bar). A menu or a dialog that is open in the bar has its Escape first.
+ * `sticky` keeps it at the bottom of the list while the rows scroll under it.
  * @tag pm-bulk-bar
  * @slot - The actions: buttons for what to do with the picked rows.
  * @csspart base - The bar.
@@ -58,6 +61,13 @@ export class PmBulkBar extends PmElement<PmBulkBarEvents> {
     if (inside) (document.activeElement as HTMLElement | null)?.blur?.();
   }
 
+  /** Escape closes what is open in the bar first: a menu of actions, a dialog that asks. */
+  #onKey = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape' || escapeTaken(e, this)) return;
+    e.preventDefault();
+    this.clear();
+  };
+
   get #text() {
     const n = Number.isFinite(this.count) ? Math.max(0, Math.floor(this.count)) : 0;
     let shown = String(n);
@@ -74,12 +84,12 @@ export class PmBulkBar extends PmElement<PmBulkBarEvents> {
   override render() {
     const open = this.count > 0;
     return html`<div class="pm-bulk-bar" part="base" role="group" aria-labelledby=${`${this.#id}-n`} ?hidden=${!open} ?data-sticky=${this.sticky}
-      @keydown=${(e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); this.clear(); } }}>
+      @keydown=${this.#onKey}>
       <span class="pm-bulk-count" part="count" id=${`${this.#id}-n`}>${this.#text}</span>
       <div class="pm-bulk-actions"><slot></slot></div>
       <button type="button" class="pm-button" part="clear" data-icon data-variant="ghost" data-tone="neutral" data-size="sm"
         aria-label=${this.clearLabel || translate(this, 'Clear selection')} title=${this.clearLabel || translate(this, 'Clear selection')} @click=${() => this.clear()}>
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        ${lineIcon(CLOSE)}
       </button>
     </div>
     <span class="pm-visually-hidden" role="status">${this._said}</span>`;

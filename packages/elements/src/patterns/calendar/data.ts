@@ -1,14 +1,15 @@
 /**
- * Sample data for the Calendar page. Replace `events` with your own (from your calendar API): the side column, the
- * counts and the upcoming list are worked out from it. Dates are fixed, so the page looks the same on every day.
+ * Sample data for the Calendar page. Replace `events` with your own and `loadEvents` with the request that brings them
+ * again: the side column and the upcoming list are worked out from them. Dates are fixed, so the page looks the same on
+ * every day.
  */
 import type { SchedulerEvent } from '../../components/scheduler';
 
 /** One of the calendars an event belongs to; its tone colours its events. */
 export interface CalendarSource { value: string; label: string; tone: string; description: string }
 
-/** An event of the page: a scheduler event that always has an id and a calendar. */
-export type CalendarEvent = SchedulerEvent & { id: string; calendar: string; tone: string; where?: string };
+/** An event of the page: a scheduler event with an id, a calendar and its times as text. An event of whole days lasts from 00:00 to 23:59. */
+export type CalendarEvent = SchedulerEvent & { id: string; calendar: string; tone: string; start: string; end: string; where?: string };
 
 export const calendars: CalendarSource[] = [
   { value: 'team', label: 'Team', tone: 'accent', description: 'Meetings and rituals' },
@@ -29,7 +30,7 @@ const ROWS: Row[] = [
   ['e7', 'Stand-up', 'team', '2026-12-14T09:30', '2026-12-14T09:45', 'Video call'],
   ['e8', 'Lunch with Linus', 'personal', '2026-12-15T12:00', '2026-12-15T13:00', 'Café Turing'],
   ['e9', 'Sprint planning', 'team', '2026-12-16T14:00', '2026-12-16T16:00', 'Room Ada'],
-  ['e10', 'Version 4.2 release', 'launches', '2026-12-17T00:00', '2026-12-17T23:59', undefined, true],
+  ['e10', 'Version 4.9 release', 'launches', '2026-12-17T00:00', '2026-12-17T23:59', undefined, true],
   ['e11', '1:1 with Grace', 'team', '2026-12-18T15:00', '2026-12-18T15:45', 'Room Grace'],
   ['e12', 'Fabrikam onboarding', 'customers', '2026-12-18T10:00', '2026-12-18T11:30', 'Video call'],
   ['e13', 'Year-end review', 'team', '2026-12-21T10:00', '2026-12-21T12:00', 'Room Ada'],
@@ -43,16 +44,22 @@ export const events: CalendarEvent[] = ROWS.map(([id, title, calendar, start, en
   id, title, calendar, start, end, tone: tone(calendar), ...(where ? { where } : {}), ...(allDay ? { allDay } : {}),
 }));
 
+/** The events again, after a moment. In your app ask your calendar's API, and throw when no answer comes: the page says so and offers another try. */
+export function loadEvents(): Promise<CalendarEvent[]> {
+  return new Promise((resolve) => setTimeout(() => resolve(events), 700));
+}
+
 const DAY = new Intl.DateTimeFormat('en-US', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 const TIME = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
-/** "Mon, Dec 14 · 10:00 AM": the line under an event in the upcoming list (with `where`, its place too). */
-export function when(e: CalendarEvent, where = false): string {
-  const start = new Date(`${String(e.start)}Z`);
-  return [DAY.format(start), e.allDay ? 'All day' : TIME.format(start), where && e.where].filter(Boolean).join(' · ');
+const dayName = (iso: string) => DAY.format(new Date(`${iso.slice(0, 10)}T00:00Z`));
+/** "Mon, Dec 14 · 10:00 AM", or "Thu, Dec 24 to Sat, Dec 26 · All day": the line under an event in the upcoming list. */
+export function when(e: CalendarEvent): string {
+  const [first, last] = [dayName(e.start), dayName(e.end)];
+  return `${first === last ? first : `${first} to ${last}`} · ${e.allDay ? 'All day' : TIME.format(new Date(`${e.start}Z`))}`;
 }
 /** The next events from a day on, soonest first. */
 export function upcoming(list: CalendarEvent[], from: string, count = 6): CalendarEvent[] {
-  return list.filter((e) => String(e.end).slice(0, 10) >= from).sort((a, b) => String(a.start).localeCompare(String(b.start))).slice(0, count);
+  return list.filter((e) => e.end.slice(0, 10) >= from).sort((a, b) => a.start.localeCompare(b.start)).slice(0, count);
 }
 
 export const data = {

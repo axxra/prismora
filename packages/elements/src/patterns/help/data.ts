@@ -45,10 +45,10 @@ export const articles = rows.map(([category, title, minutes], i) => ({
 
 export const questions = [
   { id: 'q1', title: 'Can I try a paid plan before paying?', text: 'Yes. Every paid plan starts with 14 days free, and you are not asked for a card until the trial ends.' },
-  { id: 'q2', title: 'What happens to my data if I cancel?', text: 'Your workspace becomes read-only for 30 days. You can export everything in that time; after it, the data is deleted.' },
+  { id: 'q2', title: 'What happens to my data if I cancel?', text: 'You keep your plan until the end of the time you paid for. After that the workspace moves to Starter. Nothing is deleted, and you can export everything at any time.' },
   { id: 'q3', title: 'Do you offer a discount for charities and schools?', text: 'Yes, 50% on every plan. Write to us from your organisation’s address and we set it up within a day.' },
-  { id: 'q4', title: 'Where is my data stored?', text: 'In the region you choose when you create the workspace: the EU, the UK or the US. It never leaves that region.' },
-  { id: 'q5', title: 'How do I reach a person?', text: 'Write to help@lumen.example or use the chat in the app, Monday to Friday, 08:00 to 18:00 UTC. We answer within four hours.' },
+  { id: 'q4', title: 'Where is my data stored?', text: 'In the region you choose when you create the workspace: the European Union or the United States. It never leaves that region.' },
+  { id: 'q5', title: 'How do I reach a person?', text: 'Write to help@lumen.example or use the chat in the app, Monday to Friday, 08:00 to 18:00 UTC. We answer within one working day, on the Business plan within four hours.' },
 ];
 
 export const data = {

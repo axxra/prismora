@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmColorPicker } from '@prismora/elements/color-picker';
   import '@prismora/elements/color-picker';
-  import { split } from './props';
+  import { followReset, give, split } from './props';
 
   interface Props {
     mobile?: boolean;
@@ -39,20 +39,22 @@
     [key: string]: unknown;
   }
 
-  let { value = $bindable(), children, onPmOpen, onPmClose, onPmInput, onPmChange, ...rest }: Props = $props();
+  let { value = $bindable(), value: given, children, onPmOpen, onPmClose, onPmInput, onPmChange, ...rest }: Props = $props();
   function sync(e: Event) { if (e.target !== e.currentTarget) return; value = (e.target as unknown as Record<string, Props['value']>)['value']; }
   const handlePmOpen = (e: Event) => { onPmOpen?.(e as CustomEvent); };
   const handlePmClose = (e: Event) => { onPmClose?.(e as CustomEvent); };
   const handlePmInput = (e: Event) => { sync(e); onPmInput?.(e as CustomEvent); };
   const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { hideLabel: 'hide-label' };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { alpha: 'alpha', inline: 'inline', open: 'open', required: 'required', disabled: 'disabled', readonly: 'readonly', hideLabel: 'hide-label' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
+  $effect(() => followReset(element, rest, 'value', () => given, (v) => { value = v; }));
 </script>
 
-<pm-color-picker bind:this={element} {...out.attrs} value={value}
+<pm-color-picker bind:this={element} {...out.attrs} {...given === undefined ? {} : { value }}
   onpm-open={handlePmOpen}
   onpm-close={handlePmClose}
   onpm-input={handlePmInput}

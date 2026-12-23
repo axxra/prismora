@@ -24,7 +24,7 @@ export interface CheckboxGroupProps extends Omit<React.HTMLAttributes<HTMLElemen
   label?: string;
   /** Help text under the field, linked to it for screen readers. */
   hint?: string;
-  /** Custom error message. Setting it marks the control invalid. */
+  /** Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back. */
   error?: string;
   /** Control size. */
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
@@ -50,7 +50,7 @@ export interface CheckboxGroupProps extends Omit<React.HTMLAttributes<HTMLElemen
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
   /** The chosen values as a list, each exactly as its option has it. Setting it sets `value` (joined with commas).
 `value` is the short way to write a selection (`value="a,b"`, or a JSON array); read `values` when an option's
-value can hold a comma. */
+value can hold a comma. The list also holds a chosen value that no option has now. */
   values?: PmCheckboxGroup['values'];
   onPmChange?: (event: CustomEvent<EventDetail<PmCheckboxGroup, 'pm-change'>>) => void;
   children?: React.ReactNode;

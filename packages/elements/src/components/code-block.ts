@@ -2,8 +2,11 @@ import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { PmElement, defineElement } from '../base';
+import { adoptShared } from '../register';
 import { LANG_LABEL, type Lang, detectLang, highlight } from '../highlight';
+import { drawNearScreen, lookAgain, stopWaiting, wake } from '../near-screen';
 import codeCss from '../styles/code';
+import undrawnCss from '../styles/undrawn';
 import { CODE_VARIANTS_KEY, readCodeVariant, saveCodeVariant } from '../utils/code-variants';
 
 /** Remove the indentation the markup around a snippet added, and blank lines at both ends. */
@@ -47,6 +50,11 @@ const VARIANT_EVENT = 'pm-code-variant';
  * `sync="key"` every block of that key shows the same choice: on the page, on the next page and the next visit (it is
  * kept in `localStorage`), and before first paint when `codeVariantScript` from `@prismora/elements/utils` is in the
  * page's `<head>`. Without JavaScript the first version shows.
+ *
+ * A block draws its bar and its colours when it comes near the screen, and at once when something needs it: the focus,
+ * a search in the page, print, `updateComplete`, `copy()` or `choose()`. Until then its text stands in the page as
+ * before the element was defined, in a box of the same size. Style both with
+ * `pm-code-block:is(:not(:defined), :state(undrawn))`. A block that gets its text from `code` never waits.
  *
  * A command to run is a code block too: `prompt="$"` draws a prompt before each line (it is not copied, nor selected
  * with the line), and `compact` leaves the bar out for a snippet of a line or two, with Copy at the end of the code.
@@ -107,19 +115,38 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
   declare _pre: boolean;
   #timer = 0;
   #observer?: MutationObserver | undefined;
+  #internals = this.attachInternals?.();
 
   constructor() { super(); this.lineNumbers = false; this.wrap = false; this.hideCopy = false; this.hideWrap = false; this.compact = false; this._copied = false; this._open = false; this._text = ''; this._pre = false; this._variants = []; }
 
   override connectedCallback() {
-    super.connectedCallback();
     document.addEventListener(VARIANT_EVENT, this.#onVariant);
     window.addEventListener('storage', this.#onStorage);
     this.#read();
     // Frameworks fill the text after the element connects.
     this.#observer = new MutationObserver(() => this.#read());
     this.#observer.observe(this, { childList: true, characterData: true, subtree: true });
+    const start = () => super.connectedCallback();
+    if (this.shadowRoot) start();
+    else drawNearScreen(this, { states: this.#internals?.states, stands: () => this.#stands(), start, draw: () => this.performUpdate() });
+  }
+  /** Before it is drawn: the text in the page is the text it will draw, in a box of the same size. */
+  #stands(): boolean {
+    this.#hide();
+    const children = [...this.children];
+    return this.code === undefined && !this.wrap && !this.density && this.compact === this.hasAttribute('compact') && !this.#long
+      && (this._pre ? children.every((child) => child.slot || child.localName === 'pre') : !children.length && this.textContent?.replace(/\n$/, '') === this._text);
+  }
+  override requestUpdate(...args: Parameters<PmElement['requestUpdate']>): void {
+    super.requestUpdate(...args);
+    lookAgain(this);
+  }
+  protected override getUpdateComplete(): Promise<boolean> {
+    wake(this);
+    return super.getUpdateComplete();
   }
   override disconnectedCallback() {
+    stopWaiting(this);
     super.disconnectedCallback(); this.#observer?.disconnect(); clearTimeout(this.#timer);
     document.removeEventListener(VARIANT_EVENT, this.#onVariant); window.removeEventListener('storage', this.#onStorage);
   }
@@ -164,6 +191,7 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
   };
   /** Show a variant, as the switch in the bar does: kept and shown by every block of the same `sync` key. */
   choose(name: string) {
+    wake(this);
     if (!this._variants.some((v) => v.name === name)) return;
     this.variant = name;
     if (this.sync) {
@@ -175,18 +203,17 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
 
   protected override willUpdate(changed: PropertyValues<this>) {
     super.willUpdate(changed);
-    if (changed.has('variant') || changed.has('sync')) {
-      this.#hide();
-      const pre = this.#shown()?.pre;
-      if (pre) this._text = pre.textContent ?? '';
-    }
+    if (changed.has('variant') || changed.has('sync')) this.#hide();
   }
 
   /** The code as shown. */
-  get value(): string { return this.code !== undefined ? dedent(this.code) : this._text; }
+  get value(): string { return this.code !== undefined ? dedent(this.code) : this.#shown()?.pre.textContent ?? this._text; }
+  /** More lines than `maxLines`. */
+  get #long(): boolean { return !!this.maxLines && this.value.split('\n').length > this.maxLines; }
 
   /** Copy the code (also done by the button). */
   async copy(): Promise<void> {
+    wake(this);
     try {
       await navigator.clipboard.writeText(this.value);
       this._copied = true;
@@ -200,7 +227,7 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
     const code = this.value;
     const lang = this.language ?? detectLang(code);
     const lines = code.split('\n');
-    const long = !!this.maxLines && lines.length > this.maxLines;
+    const long = this.#long;
     const collapsed = long && !this._open;
     // A <pre> highlighted elsewhere is shown as it is (slotted): nothing to highlight or number here.
     const own = !this._pre || this.code !== undefined;
@@ -229,7 +256,9 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
   }
 }
 
-defineElement('pm-code-block', PmCodeBlock);
+// In the page too: the colours of code highlighted elsewhere are a rule for the page's `<pre>`, which the element's own sheet does not reach.
+defineElement('pm-code-block', PmCodeBlock, [], [codeCss]);
+adoptShared([undrawnCss]);
 
 declare global {
   interface HTMLElementTagNameMap {

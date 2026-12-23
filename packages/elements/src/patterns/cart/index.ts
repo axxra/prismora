@@ -3,7 +3,7 @@ import { definePattern } from '../types';
 import { setup } from './behavior';
 import { data } from './data';
 
-const page = `<div class="pm-stack pm-gap-0">
+const page = `<div class="pm-shell">
 ${storeHeader('{{items}}')}
 <main class="pm-site-section" data-space="sm">
   <div class="pm-page-header">
@@ -11,7 +11,7 @@ ${storeHeader('{{items}}')}
       <h1 class="pm-page-title">Your cart</h1>
       <p class="pm-muted" data-ref="count">{{itemsText}}</p>
     </div>
-    <pm-button variant="ghost" tone="neutral" icon-start="arrow-left" href="/bags">Keep shopping</pm-button>
+    <pm-button variant="link" icon-start="arrow-left" href="/bags">Keep shopping</pm-button>
   </div>
   <div class="pm-split" data-side="end" style="--pm-side: 22rem" data-ref="content">
     <div class="pm-stack">
@@ -21,11 +21,13 @@ ${storeHeader('{{items}}')}
             <template each="lines" as="line">
               <pm-list-item heading="{{line.name}}" description="{{line.variant}} · {{line.each}}" data-id="{{line.id}}">
                 <div slot="start" class="pm-art" data-size="sm" data-tone="{{line.tone}}" aria-hidden="true"><pm-icon name="{{line.icon}}"></pm-icon></div>
-                <div slot="end" class="pm-cluster">
-                  <pm-number-input label="Quantity of {{line.name}}" hide-label size="sm" min="1" max="{{line.max}}" value="{{line.value}}" data-quantity></pm-number-input>
+                <div slot="end" class="pm-stack pm-gap-1 pm-items-end">
+                  <div class="pm-cluster pm-gap-1">
+                    <pm-number-input label="Quantity of {{line.name}}" hide-label size="sm" min="1" max="{{line.max}}" value="{{line.value}}" data-quantity></pm-number-input>
+                    <pm-button variant="ghost" tone="neutral" size="sm" icon icon-start="bookmark" label="Save {{line.name}} for later" data-action="save"></pm-button>
+                    <pm-button variant="ghost" tone="neutral" size="sm" icon icon-start="trash" label="Remove {{line.name}}" data-action="remove"></pm-button>
+                  </div>
                   <strong class="pm-tabular" data-total>{{line.total}}</strong>
-                  <pm-button variant="ghost" tone="neutral" size="sm" icon icon-start="bookmark" label="Save {{line.name}} for later" data-action="save"></pm-button>
-                  <pm-button variant="ghost" tone="neutral" size="sm" icon icon-start="trash" label="Remove {{line.name}}" data-action="remove"></pm-button>
                 </div>
               </pm-list-item>
             </template>
@@ -48,8 +50,8 @@ ${storeHeader('{{items}}')}
               <pm-radio value="{{option.value}}" description="{{option.description}}">{{option.label}}</pm-radio>
             </template>
           </pm-radio-group>
-          <form class="pm-cluster pm-items-end" novalidate data-ref="code-form">
-            <pm-input class="pm-grow" label="Discount code" size="sm" autocomplete="off" data-ref="code"></pm-input>
+          <form class="pm-cluster pm-items-start" method="post" novalidate data-ref="code-form">
+            <pm-input class="pm-grow" name="code" label="Discount code" hide-label placeholder="Discount code" size="sm" autocomplete="off" data-ref="code"></pm-input>
             <pm-button type="submit" variant="outline" tone="neutral" size="sm">Apply</pm-button>
           </form>
           <div data-ref="applied" hidden><pm-tag tone="success" icon-start="tag" removable data-ref="applied-tag"></pm-tag></div>

@@ -1,8 +1,5 @@
 /* Sidebar navigation — groups, items, collapsible parents, icon rail */
 @layer pm.components {
-  /* State and press (motion.css's words): colours change smoothly, and it gives a little when pressed. */
-  :where(.pm-nav-link) { transition: var(--pm-transition-state), var(--pm-transition-press); }
-  :where(.pm-nav-link):where(:active):where(:not(:disabled, [aria-disabled="true"])) { scale: var(--pm-press-scale-sm); }
   :where(.pm-nav) { display: grid; gap: var(--pm-space-3); }
   :where(.pm-nav-group) { display: grid; gap: var(--pm-space-0-5); }
   /* A labelled group reads as a section: its heading starts with a rule to the edge, and its items hang from a guide
@@ -42,16 +39,13 @@
     padding-block: var(--pm-space-1);
     padding-inline: calc(var(--pm-space-3) + var(--_depth) * calc(var(--pm-space-6) + var(--pm-space-1))) var(--pm-space-2-5);
     border: 0;
-    border-radius: var(--pm-radius-control);
     background: none;
     color: var(--pm-color-fg-muted);
     font: inherit;
     font-weight: var(--pm-font-weight-medium);
     text-align: start;
     text-decoration: none;
-    cursor: pointer;
     position: relative;
-    @media (hover: hover) { &:hover:not([aria-disabled="true"], :disabled) { background: var(--pm-sf-hover); color: var(--pm-color-fg); } }
     /* The current page, or the current place inside a page (a section, a release, a step): marked the theme's way
        (theme/current.ts), one mark: a bar on the list's track, the bar alone, a soft fill or a raised pill. */
     &[aria-current]:not([aria-current="false"]) {
@@ -80,6 +74,7 @@
     padding-inline: 0.35em;
     background: var(--pm-tone-solid, var(--pm-color-accent-solid));
     color: var(--pm-tone-on-solid, var(--pm-color-accent-on-solid));
+    print-color-adjust: exact;
     font-weight: var(--pm-font-weight-semibold);
     font-variant-numeric: tabular-nums;
     line-height: 1;
@@ -90,9 +85,6 @@
   :where(.pm-nav-item[data-collapsed]) :where(.pm-nav-count) {
     position: absolute; inset-block-start: -0.2rem; inset-inline-end: -0.3rem; min-inline-size: 0.5rem; block-size: 0.5rem; padding: 0; font-size: 0; box-shadow: 0 0 0 var(--pm-border-width-strong) var(--pm-sf-page);
   }
-  :where(.pm-nav-chevron) { flex: none; transition: rotate var(--pm-duration-move-fast) var(--pm-ease-standard); }
-  :where(.pm-nav-link[aria-expanded="true"]) :where(.pm-nav-chevron) { rotate: 90deg; }
-  @media (prefers-reduced-motion: reduce) { :where(.pm-nav-chevron) { transition: none; } }
   :where(.pm-nav-children) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-0-5); margin-block-start: var(--pm-space-0-5); }
   /* Nested items hang from a guide line under their parent's label, as a labelled group's do; long labels wrap. */
   :where(.pm-nav-children[data-guide]) {
@@ -112,8 +104,6 @@
   /* Icon rail */
   :where(.pm-nav-item[data-collapsed]) :where(.pm-nav-link) { justify-content: center; padding-inline: 0; inline-size: var(--pm-control-height-md); }
   :where(.pm-nav-item[data-collapsed]) :where(.pm-nav-label, .pm-nav-end, .pm-nav-chevron) { display: none; }
-  :where([dir="rtl"]) :where(.pm-nav-chevron) { scale: -1 1; }
-  @media (forced-colors: active) { :where(.pm-nav-link[aria-current="page"])::before { background: Highlight; } }
 }
 /* Compact presentations: bottom tab bar (native phones), labelled rail (icon over label) and top row */
 @layer pm.components {
@@ -129,8 +119,6 @@
     margin: 0 auto max(var(--pm-space-2), var(--pm-safe-bottom, 0px));
     padding: var(--pm-space-1);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
-    border-radius: var(--pm-radius-surface);
-    corner-shape: squircle;
     background: var(--pm-sf-image), color-mix(in oklab, var(--pm-sf-float-bg), var(--pm-sf-opaque) 80%);
     -webkit-backdrop-filter: blur(20px) saturate(1.6);
     backdrop-filter: blur(20px) saturate(1.6);
@@ -157,21 +145,16 @@
     /* The current tab is marked by its tinted icon alone: no pressed cell around it. */
     /* Here the icon is what is marked, so the link draws nothing of its own. */
     &[aria-current]:not([aria-current="false"]) { background: none; box-shadow: none; color: var(--pm-current-fg); font-weight: var(--pm-font-weight-semibold); }
-    @media (hover: hover) { &:hover:not([aria-disabled="true"], :disabled) { background: none; box-shadow: none; } }
-    /* Only where a pointer really hovers: on a touch screen the last tab tapped would keep the fill. */
-    @media (hover: hover) {
-      @media (hover: hover) { &:hover:not([aria-current], [aria-disabled="true"], :disabled) :where(.pm-nav-icon) { background: var(--pm-sf-hover); } }
-    }
     &:focus-visible { border-radius: max(var(--pm-radius-control), calc(var(--pm-radius-surface) - var(--pm-space-1) - var(--pm-border-width, 1px))); }
     & :where(.pm-nav-icon) {
       position: relative;
       inline-size: 3.5rem;
       block-size: calc(var(--pm-space-6) + var(--pm-space-1));
 
-      @media (prefers-reduced-motion: no-preference) { transition: background-color var(--pm-duration-fast) var(--pm-ease-standard), scale var(--pm-duration-move-fast) var(--pm-ease-standard); }
+      transition: var(--pm-transition-state), var(--pm-transition-press);
     }
     /* A press sinks the icon a little, as a native tab does. */
-    &:active :where(.pm-nav-icon) { @media (prefers-reduced-motion: no-preference) { scale: 0.92; } }
+    &:active :where(.pm-nav-icon) { scale: var(--pm-press-scale); }
     /* Current is a highlight (the accent tint), not a pressed key: a press is what a tap looks like. */
     /* The theme's mark on the icon: a bar under it, a soft fill or a raised pill behind it. */
     &[aria-current] :where(.pm-nav-icon) {
@@ -180,7 +163,6 @@
       /* The bar: straight, just under the icon's rounded box, not bent along its corners. */
       &::after { content: ""; position: absolute; inset-inline: 25%; inset-block-start: 100%; block-size: var(--pm-current-mark-width, 2px); background: var(--pm-current-mark); pointer-events: none; }
     }
-    @media (forced-colors: active) { &[aria-current] :where(.pm-nav-icon) { outline: 2px solid Highlight; } }
     & :where(.pm-nav-label) { flex: none; inline-size: 100%; }
     & :where(.pm-nav-end) { position: absolute; inset-block-start: 0.125rem; inset-inline-start: calc(50% + 0.5rem); }
     & :where(.pm-nav-chevron) { display: none; }
@@ -193,7 +175,6 @@
     white-space: nowrap;
     &:where([aria-current]:not([aria-current="false"]))::before { inset-inline: var(--pm-space-3); inset-block: auto 0; inline-size: auto; block-size: var(--pm-current-mark-width, 2px); }
     & :where(.pm-nav-label) { flex: none; }
-    & :where(.pm-nav-chevron) { rotate: 90deg; }
   }
   /* Children of a compact parent: a floating list next to the cell (the tab bar uses a bottom sheet instead). */
   :where(.pm-nav-flyout) {

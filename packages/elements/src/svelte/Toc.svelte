@@ -4,6 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmToc } from '@prismora/elements/toc';
   import '@prismora/elements/toc';
+  import { split } from './props';
 
   interface Props {
     label?: string;
@@ -24,8 +25,10 @@
 
   let {  children, onPmChange, ...rest }: Props = $props();
   const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { open: 'open' };
 </script>
 
-<pm-toc {...rest}
+<pm-toc {...split(rest, ATTR).attrs}
   onpm-change={handlePmChange}
 >{@render children?.()}</pm-toc>

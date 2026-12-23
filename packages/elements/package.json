@@ -1,6 +1,6 @@
 {
   "name": "@prismora/elements",
-  "version": "0.16.1",
+  "version": "0.17.0",
   "license": "MIT",
   "description": "Prismora: web components (Lit), the layered CSS, tokens, the theme engine, colour and motion, and the React, Vue, Svelte, Solid and Angular wrappers. Work in any framework or plain HTML.",
   "type": "module",
@@ -11,6 +11,7 @@
     "./src/registry.ts",
     "./src/index.ts",
     "./src/standalone.ts",
+    "./src/hydrate.ts",
     "./dist/prismora.standalone.js"
   ],
   "exports": {
@@ -20,6 +21,7 @@
     "./catalog": "./src/catalog.ts",
     "./manifest": "./src/manifest.ts",
     "./ssr": "./src/ssr.ts",
+    "./hydrate": "./src/hydrate.ts",
     "./components.json": "./components.json",
     "./patterns": "./src/patterns/index.ts",
     "./patterns/sources": "./src/patterns/sources.ts",
@@ -85,6 +87,7 @@
   "peerDependencies": {
     "@angular/core": ">=20",
     "@angular/forms": ">=20",
+    "@lit-labs/ssr-client": "^1.1.8",
     "react": ">=18.2",
     "solid-js": ">=1.8",
     "svelte": ">=5.25.6",
@@ -95,6 +98,9 @@
       "optional": true
     },
     "@angular/forms": {
+      "optional": true
+    },
+    "@lit-labs/ssr-client": {
       "optional": true
     },
     "react": {
@@ -117,6 +123,7 @@
     "@angular/core": "^22",
     "@angular/forms": "^22",
     "@angular/platform-browser": "^22",
+    "@lit-labs/ssr-client": "^1.1.8",
     "@solidjs/web": "^2.0.6",
     "@sveltejs/package": "^3",
     "@types/react": "^19",

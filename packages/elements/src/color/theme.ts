@@ -69,18 +69,20 @@ export function generatePalette(config: PaletteConfig): Palette {
     scales[role] = generateScale(base, opts);
   }
 
+  /** The steps that the app wrote itself. */
+  const written = new Set<Oklch>();
   for (const [key, value] of Object.entries(config.pins ?? {})) {
     const m = /^([a-z]+)-(\d{1,2})$/.exec(key);
     if (!m) continue;
     const scale = scales[m[1] as Role];
     const idx = Number(m[2]) - 1;
-    if (scale && idx >= 0 && idx < 12) scale[idx] = gamutMap(toOklch(value));
+    if (scale && idx >= 0 && idx < 12) written.add(scale[idx] = gamutMap(toOklch(value)));
   }
 
-  return { mode, contrast, scales, semantic: semanticTokens(scales, mode, contrast === 'more') };
+  return { mode, contrast, scales, semantic: semanticTokens(scales, mode, contrast === 'more', written) };
 }
 
-function semanticTokens(scales: Record<Role, Scale>, mode: Mode, more: boolean): Record<string, Oklch> {
+function semanticTokens(scales: Record<Role, Scale>, mode: Mode, more: boolean, written: ReadonlySet<Oklch>): Record<string, Oklch> {
   const dark = mode === 'dark';
   const n = scales.neutral;
   const t: Record<string, Oklch> = {};
@@ -118,20 +120,27 @@ function semanticTokens(scales: Record<Role, Scale>, mode: Mode, more: boolean):
     t[`${role}-soft-hover`] = s(sc, 4);
     t[`${role}-soft-active`] = s(sc, 5);
     t[`${role}-border`] = s(sc, 7);
-    t[`${role}-border-strong`] = gamutMap(solveLightness(s(sc, 8), s(n, 4), more ? 4.6 : 3.1, dark ? 'lighter' : 'darker') ?? s(sc, 8));
-    t[`${role}-text`] = s(sc, 11);
+    // The scale is solved on its own tints. Edges and text also stand on the neutral ones, a pressed row's at last.
+    t[`${role}-border-strong`] = moved(s(sc, 8), [s(n, 5)], more ? 4.6 : 3.1, mode);
+    // A text step that the app wrote stays as it is written: the checker names the grounds it is hard to read on.
+    const text = s(sc, 11);
+    t[`${role}-text`] = written.has(text) ? text : moved(text, [s(n, 5)], more ? 7.15 : 4.65, mode);
     t[`${role}-text-strong`] = s(sc, 12);
   }
 
-  // Focus ring: must reach 3:1 against the canvas and surfaces.
-  const canvas = t['bg-canvas'] as Oklch;
+  // Focus ring: 3:1 on every ground a control can stand on. The brand's own colour where the page and a card allow it,
+  // moved as far as a selected or pressed row asks for; else the text step.
+  const least = more ? 4.6 : 3.1;
   const accent9 = t['accent-solid'] as Oklch;
-  t['ring'] =
-    contrastRatio(accent9, canvas) >= (more ? 4.6 : 3.1) && contrastRatio(accent9, t['bg-surface'] as Oklch) >= (more ? 4.6 : 3.1)
-      ? accent9
-      : s(scales.accent, 11);
+  const own = [t['bg-canvas'], t['bg-surface']].every((ground) => ground && contrastRatio(accent9, ground) >= least);
+  t['ring'] = own ? moved(accent9, [s(n, 4), s(n, 5), ...ROLES.map((role) => s(scales[role], 3))], least, mode) : s(scales.accent, 11);
   t['selection'] = { ...s(scales.accent, 5), alpha: 0.6 };
   return t;
+}
+
+/** A colour as it is where it reaches the contrast on each ground, else a little darker (light mode) or lighter (dark). */
+function moved(colour: Oklch, grounds: Oklch[], target: number, mode: Mode): Oklch {
+  return gamutMap(grounds.reduce((at, ground) => solveLightness(at, ground, target, mode === 'dark' ? 'lighter' : 'darker') ?? at, colour));
 }
 
 /**
@@ -157,27 +166,34 @@ export interface ContrastCheck {
   kind: 'text' | 'ui';
 }
 
-const TEXT_PAIRS: [string, string][] = [
-  ['fg', 'bg-canvas'],
-  ['fg', 'bg-surface'],
-  ['fg', 'bg-muted'],
-  ['fg-muted', 'bg-canvas'],
-  ['fg-muted', 'bg-surface'],
-  // Muted labels on muted tracks (segmented controls, tab lists, table headers) and subtle panels (sidebars).
-  ['fg-muted', 'bg-muted'],
-  ['fg-muted', 'bg-hover'],
-  ['fg-muted', 'bg-subtle'],
-  ['fg-inverse', 'bg-inverse'],
-];
-const UI_PAIRS: [string, string][] = [
-  ['border-strong', 'bg-canvas'],
-  ['border-strong', 'bg-surface'],
-  ['border-strong', 'bg-hover'],
-  ['ring', 'bg-canvas'],
-  ['ring', 'bg-surface'],
-];
+/** What text and controls stand on: the page, a card, a side panel, a track, a row under the pointer and a pressed one. */
+const PLAIN = ['bg-canvas', 'bg-surface', 'bg-subtle', 'bg-muted', 'bg-hover', 'bg-active'] as const;
+type Pairs = readonly (readonly [fg: string, bg: string])[];
+const on = (fg: string, ...grounds: string[]): Pairs => grounds.map((bg) => [fg, bg] as const);
 
-/** Audit every meaningful fg/bg pair of a palette against WCAG 2.x. */
+/**
+ * Every text colour with the grounds the stylesheets draw it on. `*` is each role: in both names the same one, in the
+ * ground alone every one. A pair that a stylesheet draws and this list lacks fails packages/elements/test/css/colours.test.ts.
+ */
+export const TEXT_PAIRS: Pairs = [
+  ...on('fg', ...PLAIN, '*-soft'),
+  ...on('fg-muted', ...PLAIN, '*-soft'),
+  ...on('fg-inverse', 'bg-inverse'),
+  ...on('*-on-solid', '*-solid', '*-solid-hover'),
+  ...on('*-text', ...PLAIN, '*-soft', '*-soft-hover', '*-soft-active'),
+  ...on('*-text-strong', 'bg-canvas', 'bg-surface', '*-soft'),
+];
+/** The same for what is seen by its line or shape: edges of controls, marks and the focus ring. */
+export const UI_PAIRS: Pairs = [
+  ...on('border-strong', ...PLAIN, '*-soft'),
+  ...on('ring', ...PLAIN, '*-soft', '*-soft-hover'),
+  ...on('*-border-strong', ...PLAIN),
+  ...on('*-mark', ...PLAIN),
+];
+/** A pair for each role it stands for. */
+const forRoles = ([fg, bg]: Pairs[number]) => (/\*/.test(fg + bg) ? ROLES.map((role) => [fg.replaceAll('*', role), bg.replaceAll('*', role)] as const) : [[fg, bg] as const]);
+
+/** Audit every pair of a palette that Prismora draws against WCAG 2.x. */
 export function auditPalette(p: Palette): ContrastCheck[] {
   const out: ContrastCheck[] = [];
   // Test the colours people actually see after both CSS and sRGB channel rounding.
@@ -192,17 +208,7 @@ export function auditPalette(p: Palette): ContrastCheck[] {
     const ratio = contrastRatio(a, b);
     out.push({ fg, bg, ratio, apca: apcaContrast(a, b), required, pass: ratio >= required, kind });
   };
-  for (const [fg, bg] of TEXT_PAIRS) push(fg, bg, text, 'text');
-  for (const [fg, bg] of UI_PAIRS) push(fg, bg, ui, 'ui');
-  for (const role of ROLES) {
-    push(`${role}-on-solid`, `${role}-solid`, text, 'text');
-    push(`${role}-on-solid`, `${role}-solid-hover`, text, 'text');
-    push(`${role}-text`, 'bg-canvas', text, 'text');
-    push(`${role}-text`, 'bg-surface', text, 'text');
-    push(`${role}-text`, `${role}-soft`, text, 'text');
-    push(`${role}-text`, `${role}-soft-hover`, text, 'text');
-    for (const bg of ['bg-surface', 'bg-canvas', 'bg-hover']) push(`${role}-border-strong`, bg, ui, 'ui');
-    for (const bg of ['bg-surface', 'bg-canvas', 'bg-active']) push(`${role}-mark`, bg, ui, 'ui');
-  }
+  for (const [fg, bg] of TEXT_PAIRS.flatMap(forRoles)) push(fg, bg, text, 'text');
+  for (const [fg, bg] of UI_PAIRS.flatMap(forRoles)) push(fg, bg, ui, 'ui');
   return out;
 }

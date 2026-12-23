@@ -9,9 +9,10 @@
     padding: var(--pm-space-2-5) var(--pm-space-3);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
     background: var(--pm-sf-bg);
+    -webkit-user-select: none;
     user-select: none;
-    touch-action: none;
-    &:has([data-handle]) { touch-action: auto; }
+    /* Only the handle is for dragging then (the cursors are in the recipes); a finger on the row itself scrolls. */
+    &:has([data-handle]) {}
     & :where([data-handle]) { touch-action: none; color: var(--pm-color-fg-muted); }
     &:is([data-grabbed], [data-dragging]) { z-index: 1; border-color: var(--pm-color-accent-border-strong, var(--pm-color-ring)); }
     &[data-grabbed] { background: var(--pm-color-accent-soft); }
@@ -20,5 +21,5 @@
       transition: scale var(--pm-duration-move-fast) var(--pm-ease-standard), box-shadow var(--pm-duration-fast) var(--pm-ease-standard);
     }
   }
-  @media (forced-colors: active) { :where(.pm-sortable-item[data-grabbed]) { outline: 2px solid Highlight; } }
+  @media (forced-colors: active) { :where(.pm-sortable-item:is([data-grabbed], [data-dragging])) { outline: 2px solid Highlight; } }
 }

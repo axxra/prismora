@@ -37,7 +37,8 @@ export class PickerPopup {
     if (host.open) {
       showPopup(popup);
       this.#detach ??= attachBelow(popup, anchor, {
-        matchWidth: false, sheet: true, drag: (el) => enableSheetDrag(el, () => host.hide(true)),
+        // A press beside it hands the focus to the button: in the text field a phone would bring up its keyboard.
+        matchWidth: false, sheet: true, drag: (el) => enableSheetDrag(el, () => host.hide(true), { beside: () => { host.hide(false); anchor.querySelector('button')?.focus(); } }),
       });
     } else {
       this.disconnect();

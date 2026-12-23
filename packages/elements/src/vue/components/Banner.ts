@@ -37,7 +37,7 @@ export const Banner = /* @__PURE__ */ defineComponent({
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs, onVnodeUpdated: restoreDefaults };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = (v as unknown) === false ? undefined : v;
+      for (const [k, v] of Object.entries(props)) if (v != null && k !== 'modelValue' && ((v as unknown) !== false)) p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = (v as unknown) === true ? '' : v;
       p['onPm-dismiss'] = (ev: CustomEvent<EventDetail<PmBanner, 'pm-dismiss'>>) => { emit('pm-dismiss', ev); };
       p['onPm-open-start'] = (ev: CustomEvent<EventDetail<PmBanner, 'pm-open-start'>>) => { emit('pm-open-start', ev); };
       p['onPm-open-end'] = (ev: CustomEvent<EventDetail<PmBanner, 'pm-open-end'>>) => { emit('pm-open-end', ev); };

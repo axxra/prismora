@@ -21,8 +21,8 @@ import type { PmInput } from '../../components/input';
 import type { PmCheckboxGroup } from '../../components/checkbox-group';
 import type { PmButton } from '../../components/button';
 import { type OnboardingData, available, create, slugOf } from './data';
-import { closestTarget, refs } from '../../utils/dom';
-
+import { closestTarget, keepFocus, refs } from '../../utils/dom';
+import { request } from '../../utils/request';
 
 export function setup(root: HTMLElement, data: OnboardingData): () => void {
   const off = new AbortController();
@@ -45,8 +45,10 @@ export function setup(root: HTMLElement, data: OnboardingData): () => void {
     const value = slug.value.trim();
     if (!value) { slug.error = 'Enter an address.'; return false; }
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(value)) { slug.error = 'Use lower-case letters, digits and hyphens.'; return false; }
-    const free = await available(value);
-    if (slug.value.trim() !== value) return false; // it changed while we asked
+    const answer = await request(() => available(value), { signal: off.signal });
+    if (off.signal.aborted || slug.value.trim() !== value) return false; // it changed while we asked
+    if (!answer.ok) { slug.error = 'We could not check this address. Check your connection and try again.'; return false; }
+    const free = answer.value;
     slug.error = free ? '' : `lumen.example/${value} is taken. Try another.`;
     slug.hint = free ? `lumen.example/${value} is free.` : 'Lower-case letters, digits and hyphens.';
     return free;
@@ -87,6 +89,7 @@ export function setup(root: HTMLElement, data: OnboardingData): () => void {
   invite.addEventListener('pm-input', () => { if (invite.error) invite.error = ''; }, on);
 
   /* ---- Moving between the steps ---- */
+  const uses = () => (ref<PmCheckboxGroup>('use').value || '').split(',').filter(Boolean);
   /* ---- "Step 2 of 4": the phone's header in native mode, in place of the step indicator ---- */
   const header = (to: number) => {
     const items = steps.querySelectorAll<PmStep>('pm-step');
@@ -100,9 +103,10 @@ export function setup(root: HTMLElement, data: OnboardingData): () => void {
     step = to;
     steps.current = to;
     header(to);
-    forms.forEach((form, i) => { form.hidden = i !== to; });
+    const title = forms[to]?.querySelector<HTMLElement>('h2');
+    keepFocus(() => forms.forEach((form, i) => { form.hidden = i !== to; }), () => title);
     if (to === 3) {
-      const use = (ref<PmCheckboxGroup>('use').value || '').split(',').filter(Boolean).map((value) => labelOf(data.uses, value));
+      const use = uses().map((value) => labelOf(data.uses, value));
       const texts: Record<string, string> = {
         name: name.value.trim(),
         slug: `lumen.example/${slug.value.trim()}`,
@@ -114,36 +118,34 @@ export function setup(root: HTMLElement, data: OnboardingData): () => void {
       };
       for (const [key, text] of Object.entries(texts)) ref(`sum-${key}`).textContent = text;
     }
-    forms[to]?.querySelector<HTMLElement>('h2')?.scrollIntoView({ block: 'nearest' });
+    title?.scrollIntoView({ block: 'nearest' });
   };
   forms.forEach((form, i) => form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (i === 0) {
       name.error = name.value.trim() ? '' : 'Enter a name for the workspace.';
-      const button = ref<PmButton>('next-0');
-      button.loading = true;
-      const free = await checkSlug();
-      if (off.signal.aborted) return;
-      button.loading = false;
+      const checked = await request(checkSlug, { button: ref<PmButton>('next-0'), signal: off.signal });
+      if (!checked.ok) return;
       if (name.error) { name.focus(); return; }
-      if (!free) { slug.focus(); return; }
+      if (!checked.value) { slug.focus(); return; }
     }
     // An address that was typed but not added yet (Enter in the field, or Continue): add it and stay on the step.
     if (i === 1 && invite.value.trim()) { add(); return; }
     if (i === 2) {
       const use = ref<PmCheckboxGroup>('use');
       use.error = use.value ? '' : 'Choose at least one.';
-      if (use.error) return;
+      if (use.error) { use.focus(); return; }
     }
     if (i < 3) { go(i + 1); return; }
-    const button = ref<PmButton>('create');
-    button.loading = true;
-    await create({ name: name.value.trim(), slug: slug.value.trim(), invites: invites.length });
-    if (off.signal.aborted) return;
-    button.loading = false;
-    ref('flow').hidden = true;
-    ref<PmResult>('done').description = `${name.value.trim()} is at lumen.example/${slug.value.trim()}.${invites.length ? ` ${invites.length} ${invites.length === 1 ? 'invitation is' : 'invitations are'} on the way.` : ''}`;
-    ref<PmResult>('done').hidden = false;
+    const workspace = {
+      name: name.value.trim(), slug: slug.value.trim(), size: ref<PmSegmented>('size').value || data.size, invites, uses: uses(),
+      theme: ref<PmRadioGroup>('theme').value || data.theme, summary: ref<PmSwitch>('summary').checked,
+    };
+    const created = await request(() => create(workspace), { button: ref<PmButton>('create'), failed: ref('failed'), signal: off.signal });
+    if (!created.ok) return;
+    const done = ref<PmResult>('done');
+    done.description = `${workspace.name} is at lumen.example/${workspace.slug}.${invites.length ? ` ${invites.length} ${invites.length === 1 ? 'invitation is' : 'invitations are'} on the way.` : ''}`;
+    keepFocus(() => { ref('flow').hidden = true; done.hidden = false; }, () => done);
   }, on));
   ref<PmCheckboxGroup>('use').addEventListener('pm-change', () => { ref<PmCheckboxGroup>('use').error = ''; }, on);
 
@@ -159,8 +161,8 @@ export function setup(root: HTMLElement, data: OnboardingData): () => void {
     const item = button?.closest<HTMLElement>('[data-email]');
     if (action === 'remove' && item) {
       invites.splice(invites.findIndex((i) => i.email === item.dataset['email']), 1);
-      item.remove();
-      showInvites();
+      const beside = item.nextElementSibling ?? item.previousElementSibling;
+      keepFocus(() => { item.remove(); showInvites(); }, () => beside?.querySelector<HTMLElement>('[data-action="remove"]') ?? invite);
     }
   }, on);
 

@@ -4,6 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmPullRefresh } from '@prismora/elements/pull-refresh';
   import '@prismora/elements/pull-refresh';
+  import { split } from './props';
 
   interface Props {
     refreshing?: boolean;
@@ -24,8 +25,10 @@
 
   let {  children, onPmRefresh, ...rest }: Props = $props();
   const handlePmRefresh = (e: Event) => { onPmRefresh?.(e as CustomEvent); };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { refreshing: 'refreshing', disabled: 'disabled' };
 </script>
 
-<pm-pull-refresh {...rest}
+<pm-pull-refresh {...split(rest, ATTR).attrs}
   onpm-refresh={handlePmRefresh}
 >{@render children?.()}</pm-pull-refresh>

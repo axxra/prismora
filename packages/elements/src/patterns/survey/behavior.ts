@@ -18,8 +18,8 @@ import type { PmInput } from '../../components/input';
 import type { PmCheckboxGroup } from '../../components/checkbox-group';
 import type { PmButton } from '../../components/button';
 import { type SurveyData, followUp, send } from './data';
-import { closestTarget, refs } from '../../utils/dom';
-
+import { closestTarget, keepFocus, refs } from '../../utils/dom';
+import { request } from '../../utils/request';
 
 export function setup(root: HTMLElement, data: SurveyData): () => void {
   const off = new AbortController();
@@ -32,6 +32,7 @@ export function setup(root: HTMLElement, data: SurveyData): () => void {
   const parts = ref<PmCheckboxGroup>('parts');
   const contact = ref<PmSwitch>('contact');
   const email = ref<PmInput>('email');
+  const done = ref<PmResult>('done');
   const ratings = () => [...root.querySelectorAll<HTMLElement & { value: number }>('[data-aspect]')];
   const rated = () => ratings().every((rating) => Number(rating.value) > 0);
 
@@ -59,19 +60,17 @@ export function setup(root: HTMLElement, data: SurveyData): () => void {
     email.error = contact.checked && !isEmailAddress(address) ? 'Enter the email we may write to.' : '';
     const wrong = [score, reason, frequency, parts].find((field) => field.error) ?? (rated() ? undefined : ratings().find((rating) => !Number(rating.value))) ?? (email.error ? email : undefined);
     if (wrong) { wrong.scrollIntoView({ block: 'center' }); wrong.focus(); return; }
-    const button = ref<PmButton>('submit');
-    button.loading = true;
-    await send({ score: score.value, reason: reason.value, frequency: frequency.value, parts: parts.value, email: contact.checked ? address : '' });
-    if (off.signal.aborted) return;
-    button.loading = false;
-    ref<PmResult>('done').description = `You gave us ${score.value} out of 10.${contact.checked ? ` We may write to ${address}.` : ''} Your answers are with the product team.`;
-    ref('flow').hidden = true;
-    ref<PmResult>('done').hidden = false;
+    const answers = new FormData(form);
+    if (!contact.checked) answers.delete('email');
+    const sent = await request(() => send(answers), { button: ref<PmButton>('submit'), failed: ref('failed'), signal: off.signal });
+    if (!sent.ok) return;
+    done.description = `You gave us ${score.value} out of 10.${contact.checked ? ` We may write to ${address}.` : ''} Your answers are with the product team.`;
+    keepFocus(() => { ref('flow').hidden = true; done.hidden = false; }, () => done);
   }, on);
 
   root.addEventListener('click', (e) => {
     const action = closestTarget<HTMLElement>(e, '[data-action]')?.dataset['action'];
-    if (action === 'edit') { ref<PmResult>('done').hidden = true; ref('flow').hidden = false; }
+    if (action === 'edit') keepFocus(() => { done.hidden = true; ref('flow').hidden = false; }, () => score);
     if (action === 'clear') {
       form.reset();
       for (const rating of ratings()) rating.value = 0;

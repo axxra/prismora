@@ -5,7 +5,7 @@
     position: fixed;
     z-index: var(--pm-z-toast);
     inset-block-end: var(--pm-space-4);
-    inset-inline-end: var(--pm-space-4);
+    inset-inline-end: max(var(--pm-space-4), var(--pm-safe-x, 0px));
     display: grid;
     gap: var(--pm-space-2);
     inline-size: min(24rem, 100vw - 2rem);
@@ -28,16 +28,18 @@
     /* Role: slides up from below (down from above at the top of the screen), overlay.css draws it. */
     --_t-in-tr: 0 var(--_t-dist-in);
     --_t-out-tr: 0 var(--_t-dist-out);
-    & > :where(.pm-toast-icon) { color: var(--pm-tone-text); }
+    & > :where(.pm-toast-icon) { display: grid; place-items: center; block-size: 1lh; color: var(--pm-tone-text); }
     & > :where(.pm-toast-title) { font-weight: var(--pm-font-weight-semibold); }
     & > :where(.pm-toast-body) { grid-column: 2; color: var(--pm-color-fg-muted); }
-    & > :where(.pm-toast-close) { grid-column: 3; grid-row: 1; }
+    /* In the middle of the title's line, which is less high than the button. */
+    & > :where(.pm-toast-close) { grid-column: 3; grid-row: 1; margin-block: calc((var(--pm-font-size-sm) * var(--pm-line-height-normal) - var(--_h)) / 2); }
   }
   /* Toast placed in the top layer: stacked by JS offsets (--pm-toast-offset) at the toaster's position. */
   :where(.pm-toast[popover]) {
     --_gap: var(--pm-space-4);
     position: fixed;
-    inset: auto var(--_gap) calc(var(--_gap) + max(var(--pm-safe-bottom, 0px), var(--pm-bottom-inset, 0px)) + var(--pm-toast-offset, 0px)) auto;
+    --_room: max(var(--_gap), var(--pm-safe-x, 0px));
+    inset: auto var(--_room) calc(var(--_gap) + max(var(--pm-safe-bottom, 0px), var(--pm-bottom-inset, 0px)) + var(--pm-toast-offset, 0px)) auto;
     inline-size: min(24rem, 100vw - 2rem);
     touch-action: pan-y;
     user-select: none;
@@ -49,7 +51,7 @@
     --_t-in-tr: 0 calc(-1 * var(--_t-dist-in));
     --_t-out-tr: 0 calc(-1 * var(--_t-dist-out));
   }
-  :where(.pm-toast[data-position$="start"]) { inset-inline: var(--_gap) auto; }
+  :where(.pm-toast[data-position$="start"]) { inset-inline: var(--_room) auto; }
   :where(.pm-toast[data-position$="center"]) { inset-inline: 0; margin-inline: auto; }
   :where(.pm-toast[data-swiping]) { transition: none; }
   :where(.pm-toast) > :where(.pm-toast-action) { grid-column: 2; justify-self: start; }

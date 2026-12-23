@@ -7,12 +7,11 @@ export const profile = {
   name: 'Ada Lovelace',
   username: 'ada',
   email: 'ada@lumen.example',
-  bio: 'Product lead. I like small releases and long walks.',
+  bio: 'I work on the data layer and the search service. Ask me about indexing, slow queries and good coffee near King’s Cross.',
   language: 'en-GB',
   zone: 'Europe/London',
   hour: '24',
 };
-export type Profile = typeof profile;
 
 export const languages = [
   { value: 'en-GB', label: 'English (United Kingdom)' },
@@ -66,11 +65,15 @@ export const sessions = [
 ];
 
 export const passkeys = [
-  { id: 'k1', name: 'MacBook Pro', added: 'Added 12 October' },
-  { id: 'k2', name: 'iPhone 16', added: 'Added 3 November' },
+  { id: 'k1', name: 'MacBook Pro', added: 'Added 19 November' },
+  { id: 'k2', name: 'iPhone 16', added: 'Added 3 December' },
 ];
 
-/** The demo's save: it waits a moment and succeeds. Send the values to your server instead. */
+/**
+ * The demo's save: it waits a moment and succeeds. It gets the values of one part of the page (the profile, the
+ * preferences, the notifications, the new password), all of that part each time. Send them to your server instead, and
+ * throw when it does not take them: a form then says that it was not saved, and a switch goes back to what it was.
+ */
 export function save<T>(values: T): Promise<T> {
   return new Promise((resolve) => setTimeout(() => resolve(values), 500));
 }

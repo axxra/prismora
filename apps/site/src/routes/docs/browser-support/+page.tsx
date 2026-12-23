@@ -38,13 +38,16 @@ The automated suites (behaviour, accessibility, right-to-left, phone layouts, te
 <tr><td>Scroll-driven animations</td><td>Reveals and progress follow the scroll</td><td>Content is shown without the effect</td></tr>
 <tr><td><code>interpolate-size</code>,{' '}<code>::details-content</code></td><td>Accordions animate their height</td><td>They open at once</td></tr>
 <tr><td><code>field-sizing</code></td><td>Text areas grow with their text</td><td>They keep their rows and scroll</td></tr>
-<tr><td><code>corner-shape</code>,{' '}<code>sibling-index()</code></td><td>Squircle corners; lists of any length stagger</td><td>Round corners; the first items stagger</td></tr>
+<tr><td><code>corner-shape</code></td><td>Corners take the shape an app chooses with <a href="/docs/theming#corner-shape"><code>--pm-corner-shape</code></a></td><td>Round corners, the default everywhere</td></tr>
+<tr><td><code>sibling-index()</code></td><td>Lists of any length stagger</td><td>The first items stagger</td></tr>
+<tr><td>Relative colours (<code>oklch(from …)</code>)</td><td>On glass, a very dark or very bright brand colour shines through as a softer one</td><td>It shines through as it is</td></tr>
 <tr><td><code>CloseWatcher</code></td><td>The Android back gesture closes overlays</td><td>Esc and the close button do</td></tr>
 <tr><td><code>ariaNotify()</code></td><td>Toasts are announced directly</td><td>A live region announces them</td></tr>
 <tr><td><code>EyeDropper</code></td><td>The colour picker can pick from the screen</td><td>The button is not shown</td></tr></tbody></table>
 <h2 id="preferences">User and device settings</h2>
 <ul><li><strong>Reduced motion</strong>: movement stops; loading indicators slow down instead.</li>
-<li><strong>More contrast</strong>{' '}and{' '}<strong>forced colours</strong>{' '}(Windows high contrast): borders and focus rings get stronger; tokens map to system colours.</li>
+<li><strong>More contrast</strong>: muted text, links, tone text, the lines of cards and fields, marks and focus rings get stronger, in every theme (<a href="/docs/accessibility#colour-contrast">how much</a>).</li>
+<li><strong>Forced colours</strong>{' '}(Windows high contrast): tokens map to system colours, and so do dots, ticks and bars, which are nothing but a coloured ground. What is on or chosen is filled with the system's highlight colour, and the current row or link has a bar in it.</li>
 <li><strong>Reduced transparency</strong>: glass surfaces become opaque.</li>
 <li><strong>Touch</strong>: targets are at least 44 px, and text fields are 16 px on touch screens so iOS does not zoom.</li>
 <li><strong>Right-to-left</strong>: every component uses logical properties; all templates are tested with{' '}<code>dir="rtl"</code>.</li>

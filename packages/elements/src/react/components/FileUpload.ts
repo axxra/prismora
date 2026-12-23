@@ -16,7 +16,7 @@ export interface FileUploadProps extends Omit<React.HTMLAttributes<HTMLElement>,
   label?: string;
   /** Help text under the drop zone, linked to it for screen readers. */
   hint?: string;
-  /** Custom error message (e.g. a server-side rejection). Setting it marks the field invalid. */
+  /** Custom error message (such as the server's refusal). It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back. */
   error?: string;
   /** Allowed types, like the native attribute: ".pdf,image/*". */
   accept?: string;

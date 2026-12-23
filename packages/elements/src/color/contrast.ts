@@ -11,11 +11,9 @@ export function luminance(color: Oklch): number {
 
 /** WCAG 2.x contrast ratio (1..21). */
 export function contrastRatio(a: Oklch, b: Oklch): number {
-  const la = luminance(a);
-  const lb = luminance(b);
-  const [hi, lo] = la > lb ? [la, lb] : [lb, la];
-  return (hi + 0.05) / (lo + 0.05);
+  return ratioOf(luminance(a), luminance(b));
 }
+const ratioOf = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 
 /**
  * APCA (Accessible Perceptual Contrast Algorithm, 0.0.98G-4g constants) lightness contrast Lc.
@@ -60,12 +58,14 @@ export function solveLightness(
   direction: 'darker' | 'lighter',
 ): Oklch | null {
   const end = direction === 'darker' ? 0 : 1;
-  const ok = (l: number) => contrastRatio({ ...base, l }, against) >= target;
+  const ground = luminance(against);
+  const ok = (l: number) => ratioOf(luminance({ ...base, l }), ground) >= target;
   if (ok(base.l)) return base;
   if (!ok(end)) return null;
   let lo = base.l;
   let hi = end;
-  for (let i = 0; i < 40; i++) {
+  // 24 halvings leave less than a ten-millionth: far below what a display, or the CSS value, can show.
+  for (let i = 0; i < 24; i++) {
     const mid = (lo + hi) / 2;
     if (ok(mid)) hi = mid;
     else lo = mid;

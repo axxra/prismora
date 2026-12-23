@@ -9,6 +9,8 @@ export { APPLE_KEYS_SCRIPT, isMac } from '../is-mac';
 export * from './download';
 export * from './format';
 export * from './names';
+export * from './nearest';
+export * from './request';
 export * from './storage';
 export * from './timing';
 export * from './validate';

@@ -5,6 +5,7 @@ import { css, html, nothing, type PropertyDeclarations, type PropertyValues } fr
 import { PmElement, defineElement, nextId } from '../base';
 import buttonCss from '../styles/button';
 import wizardCss from '../styles/wizard';
+import { isSentence, slotState } from '../slot';
 import './steps';
 import { claimEnter } from '../enter-submit';
 
@@ -242,19 +243,23 @@ export class PmWizard extends PmElement<PmWizardEvents> {
  */
 export class PmWizardStep extends PmElement {
   static override componentName = 'wizard-step';
-  static override styles = [...PmElement.styles, css`:host { display: grid; gap: var(--pm-space-4); min-inline-size: 0; }`];
+  static override styles = [...PmElement.styles, css`:host { display: grid; gap: var(--pm-space-4); min-inline-size: 0; } slot[data-text] { display: block; }`];
   static override properties: PropertyDeclarations = { label: {}, description: {} };
   /** Title of the step, in the indicator and above its fields. */
   declare label?: string | undefined;
   /** A line under the title in the indicator. */
   declare description?: string | undefined;
 
-  protected override updated() {
-    // The wizard draws the indicator from its steps' titles.
-    (this.parentElement as PmWizard | null)?.requestUpdate?.();
+  protected override willUpdate(changed: PropertyValues<this>) {
+    super.willUpdate(changed);
+    // The wizard draws the indicator from its steps' titles, and has read them as they start.
+    if (this.hasUpdated && this.parentElement instanceof PmWizard) this.parentElement.requestUpdate();
   }
 
-  override render() { return html`<slot></slot>`; }
+  override render() {
+    const text = slotState(this, () => !this.blind && isSentence(this));
+    return html`<slot ?data-text=${text.value} @slotchange=${text.changed}></slot>`;
+  }
 }
 
 defineElement('pm-wizard', PmWizard);

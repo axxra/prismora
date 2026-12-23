@@ -18,7 +18,7 @@ export class PmAvatar extends PmElement {
     .pm-avatar-status[data-status='online'] { background: var(--pm-color-success-solid); }
     .pm-avatar-status[data-status='away'] { background: var(--pm-color-warning-solid); }
     .pm-avatar-status[data-status='busy'] { background: var(--pm-color-danger-solid); }
-    .pm-avatar-status[data-status='offline'] { background: var(--pm-sf-opaque); box-shadow: inset 0 0 0 var(--pm-border-width-strong) var(--pm-color-border-strong); }
+    .pm-avatar-status[data-status='offline'] { background: var(--pm-sf-opaque); box-shadow: inset 0 0 0 var(--pm-border-width-strong) var(--pm-sf-control-border); }
     @media (forced-colors: active) { .pm-avatar-status { forced-color-adjust: none; } }`];
   static override properties: PropertyDeclarations = { src: {}, name: {}, size: { reflect: true }, shape: { reflect: true }, status: { reflect: true }, _failed: { state: true } };
   /** Presence dot: online, away, busy or offline (included in the accessible name). */

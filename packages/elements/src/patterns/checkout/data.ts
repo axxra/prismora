@@ -8,6 +8,7 @@ import { formatCurrency } from '../../utils/format';
 export const lines = [
   { id: 'backpack', name: 'Field backpack', variant: 'Violet, 24 L, 1 piece', price: 129, quantity: 1, icon: 'backpack', tone: 'accent' },
   { id: 'pouches', name: 'Travel pouch set', variant: 'Sand, 2 sets', price: 39, quantity: 2, icon: 'package', tone: 'warning' },
+  { id: 'tag', name: 'Leather luggage tag', variant: 'Teal, 1 piece', price: 14, quantity: 1, icon: 'tag', tone: 'info' },
 ];
 export const deliveries = [
   { value: 'standard', label: 'Standard', description: 'Arrives in 3 to 5 working days', price: 6 },
@@ -32,14 +33,21 @@ export function totals(delivery: string): { subtotal: string; delivery: string; 
   return { subtotal: money(subtotal), delivery: price ? money(price) : 'Free', total: money(subtotal + price) };
 }
 
-/** The demo's payment: it waits a moment and returns an order number. Your provider does this in a real store. */
-export function pay(): Promise<{ order: string }> {
-  return new Promise((resolve) => setTimeout(() => resolve({ order: 'FN-48213' }), 900));
+/** What the first two steps ask. The card is not in it: that goes from your payment provider's own fields to them. */
+export interface Order { email: string; name: string; address: string; city: string; postcode: string; country: string; delivery: string; neighbour: boolean }
+/**
+ * The demo's payment: it waits a moment and returns an order number. Your provider does this in a real store. Throw
+ * when the payment is refused or gets no answer: the page says so and lets the person try again.
+ */
+export function pay(_order: Order): Promise<{ order: string }> {
+  return new Promise((resolve) => setTimeout(() => resolve({ order: 'FN-4821' }), 900));
 }
 
 const start = totals('standard');
 
 export const data = {
+  /** Tells a visitor of the demo which card works. Leave it empty in your app. */
+  demo: 'A demo: any number that passes the card check is accepted. Try 4111 1111 1111 1111.',
   lines: lines.map((line) => ({ ...line, total: money(line.price * line.quantity) })),
   items: lines.reduce((sum, line) => sum + line.quantity, 0),
   deliveries: deliveries.map((d) => ({ ...d, description: `${d.description} · ${d.price ? money(d.price) : 'free'}` })),

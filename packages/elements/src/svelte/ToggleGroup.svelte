@@ -4,6 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmToggleGroup } from '@prismora/elements/toggle-group';
   import '@prismora/elements/toggle-group';
+  import { followReset, split } from './props';
 
   interface Props {
     hint?: string;
@@ -25,7 +26,7 @@
     motion?: 'none' | 'reduced' | 'full';
     elevation?: '0' | '1' | '2' | '3' | '4' | '5';
     /** The pressed values as a list, each exactly as its toggle has it. Setting it sets `value` (joined with commas);
-read `values` when a toggle's value can hold a comma. */
+read `values` when a toggle's value can hold a comma. The list also holds a value that no toggle has now. */
     values?: PmToggleGroup['values'];
     onPmChange?: (event: CustomEvent<EventDetail<PmToggleGroup, 'pm-change'>>) => void;
 
@@ -33,11 +34,15 @@ read `values` when a toggle's value can hold a comma. */
     [key: string]: unknown;
   }
 
-  let { value = $bindable(), children, onPmChange, ...rest }: Props = $props();
+  let { value = $bindable(), value: given, children, onPmChange, ...rest }: Props = $props();
   function sync(e: Event) { if (e.target !== e.currentTarget) return; value = (e.target as unknown as Record<string, Props['value']>)['value']; }
   const handlePmChange = (e: Event) => { sync(e); onPmChange?.(e as CustomEvent); };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { multiple: 'multiple', required: 'required', disabled: 'disabled', readonly: 'readonly' };
+  let element: HTMLElement | undefined = $state();
+  $effect(() => followReset(element, rest, 'value', () => given, (v) => { value = v; }));
 </script>
 
-<pm-toggle-group {...rest} value={value}
+<pm-toggle-group bind:this={element} {...split(rest, ATTR).attrs} {...given === undefined ? {} : { value }}
   onpm-change={handlePmChange}
 >{@render children?.()}</pm-toggle-group>

@@ -14,7 +14,7 @@ export const heatFill = (level: number) => `color-mix(in oklab, var(--pm-tone-so
 
 /** The lowest and highest value a heat map shades between. */
 export function heatRange(c: Pick<ChartContext, 'data' | 'min' | 'max'>): [number, number] {
-  const all = c.data.flatMap((s) => s.values.filter((v) => Number.isFinite(v)));
+  const all = c.data.flatMap((s) => s.values.filter((v) => v !== undefined));
   return [c.min ?? Math.min(...all, Infinity), c.max ?? Math.max(...all, -Infinity)];
 }
 
@@ -48,7 +48,7 @@ export function heatmap(c: ChartContext): Drawn {
       ${Array.from({ length: n }, (_, i) => (i % every === 0 || i === acol ? svg`<text x=${x(i) + cw / 2} y=${H - 6} text-anchor="middle" ?data-active=${i === acol}>${c.labelAt(i)}</text>` : nothing))}
       <g class="pm-chart-marks">${data.map((s, r) => Array.from({ length: n }, (_, i) => {
         const v = s.values[i];
-        const empty = v === undefined || v === null || !Number.isFinite(v);
+        const empty = v === undefined;
         return svg`<rect class="pm-chart-mark pm-chart-cell" x=${x(i) + gap / 2} y=${y(r) + gap / 2} width=${cw - gap} height=${ch - gap} rx=${Math.min(3, (cw - gap) / 3)}
           fill=${empty ? 'none' : heatFill(heatLevel(v, lo, hi, HEAT_STEPS))} ?data-empty=${empty} ?data-active=${r * n + i === active}></rect>`;
       }))}</g>

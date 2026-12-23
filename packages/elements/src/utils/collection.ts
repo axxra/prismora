@@ -3,6 +3,7 @@
  * All of them return new arrays and leave the input alone.
  */
 import { localeOf } from '../locale';
+import { fold } from '../option-text';
 
 type Key<T> = keyof T | ((item: T) => unknown);
 const read = <T>(item: T, key: Key<T>): unknown => (typeof key === 'function' ? key(item) : item[key]);
@@ -66,8 +67,6 @@ export function chunk<T>(items: readonly T[], size: number): T[][] {
   for (let i = 0; i < items.length; i += width) out.push(items.slice(i, i + width));
   return out;
 }
-
-const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 /**
  * How well `query` matches `text`: 0 for no match, higher is better. Letters must appear in order ("ordt" finds

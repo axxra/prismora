@@ -13,7 +13,7 @@ import type { PmSelect } from '../../components/select';
 import type { PmAlert } from '../../components/alert';
 import type { PmDrawer } from '../../components/drawer';
 import { toast } from '../../toast';
-import { closestTarget, followHeadings, refs } from '../../utils/dom';
+import { closestTarget, followHeadings, keepFocus, refs } from '../../utils/dom';
 import type { DocsData } from './data';
 
 type Field = HTMLElement & { value: string; error?: string; focus(): void };
@@ -67,12 +67,12 @@ export function setup(root: HTMLElement, data: DocsData): () => void {
 
   /* ---- Was this page helpful? ---- */
   const reason = ref<PmTextarea>('reason');
-  const thanks = (text: string) => {
+  const thanks = (text: string) => keepFocus(() => {
     ref('ask').hidden = true;
     ref('why').hidden = true;
     ref('thanks').hidden = false;
     ref('thanks').textContent = text;
-  };
+  }, () => ref('thanks'));
   const actions: Record<string, () => void> = {
     'old-latest': () => { version.value = data.versions[0] ?? version.value; ref<PmAlert>('old-version').hidden = true; },
     yes: () => thanks('Thank you. Glad it helped.'),
@@ -87,7 +87,7 @@ export function setup(root: HTMLElement, data: DocsData): () => void {
   reason.addEventListener('pm-input', () => { if (reason.error) reason.error = ''; }, on);
   root.addEventListener('click', (e) => {
     const button = closestTarget<HTMLElement>(e, '[data-action]');
-    if (button) actions[button.dataset['action'] ?? '']?.();
+    if (button) keepFocus(() => actions[button.dataset['action'] ?? '']?.());
   }, on);
 
   return () => { stopFollowing(); off.abort(); };

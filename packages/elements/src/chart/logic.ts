@@ -2,6 +2,7 @@
  * DOM-free arithmetic of `<pm-chart>`: axis ticks, scales, heat levels, bubble sizes, funnel shares, gauge and radar
  * geometry, and the order the keyboard reads items in. Pure functions, unit-tested without a browser.
  */
+import { numberOf } from './numbers';
 import type { ChartPoint, ChartType, Series } from './types';
 
 /**
@@ -77,11 +78,11 @@ export function bubbleRadius(size: number, maxSize: number, maxR: number, minR =
   return Math.max(minR, maxR * Math.sqrt(Math.max(size, 0) / maxSize));
 }
 
-/** Each funnel stage with its share of the first stage and of the stage before (0 to 1). */
-export function funnelRows(values: readonly (number | undefined)[]): { value: number; ofFirst: number; ofPrevious: number }[] {
-  const v = values.map((x) => Math.max(Number(x) || 0, 0));
-  const first = v[0] ?? 0;
-  return v.map((value, i) => ({ value, ofFirst: first ? value / first : 0, ofPrevious: i === 0 ? 1 : v[i - 1] ? value / v[i - 1]! : 0 }));
+/** Each funnel stage with its share of the first stage and of the stage before (0 to 1); no share where one of the two is missing. */
+export function funnelRows(values: readonly (number | undefined)[]): { value: number | undefined; ofFirst: number | undefined; ofPrevious: number | undefined }[] {
+  const v = values.map((x) => (x === undefined ? x : Math.max(x, 0)));
+  const share = (a: number | undefined, b: number | undefined) => (a === undefined || b === undefined ? undefined : b ? a / b : 0);
+  return v.map((value, i) => ({ value, ofFirst: share(value, v[0]), ofPrevious: i ? share(value, v[i - 1]) : 1 }));
 }
 
 /** A gauge sweeps 240 degrees, from lower left through the top to lower right. */
@@ -124,10 +125,13 @@ export function nearestSpoke(dx: number, dy: number, n: number, dir = 1): number
  */
 export function scatterPoints(data: readonly Series[], labelAt: (i: number) => string): { points: ChartPoint[][]; categorical: boolean } {
   const categorical = !data.some((s) => s.points?.length);
+  const given = (s: Series): readonly { [K in keyof ChartPoint]?: ChartPoint[K] | undefined }[] => (categorical ? s.values.map((y, x) => ({ x, y, label: labelAt(x) })) : s.points ?? []);
   return {
     categorical,
-    points: data.map((s) => (categorical ? s.values.map((y, i) => ({ x: i, y, label: labelAt(i) })) : (s.points ?? []))
-      .map((p) => (Number.isFinite(p?.x) && Number.isFinite(p?.y) ? p : undefined)).filter((p): p is ChartPoint => !!p)),
+    points: data.map((s) => given(s).flatMap((p) => {
+      const x = numberOf(p?.x); const y = numberOf(p?.y);
+      return x === undefined || y === undefined ? [] : [{ ...p, x, y, size: numberOf(p.size) }];
+    })),
   };
 }
 
@@ -139,11 +143,12 @@ export function scatterOrder(points: readonly ChartPoint[][]): [number, number][
 
 /** How many items the arrow keys step through: categories, cells of a heat map, scatter points, a gauge's one value. */
 export function itemCount(type: ChartType, data: readonly Series[], n: number, labelAt: (i: number) => string): number {
-  if (!data.length) return 0;
-  if (type === 'gauge') return data[0]!.values.length ? 1 : 0;
-  if (type === 'heatmap') return n ? data.length * n : 0;
   if (type === 'scatter') return scatterPoints(data, labelAt).points.reduce((a, p) => a + p.length, 0);
-  return n;
+  if (type === 'gauge') return data[0]?.values[0] === undefined ? 0 : 1;
+  // Nothing to read when every value is missing: the chart says "No data" instead of drawing an empty plot.
+  const drawn = type === 'donut' || type === 'funnel' ? data.slice(0, 1) : data;
+  if (!drawn.some((s) => s.values.some((v) => v !== undefined))) return 0;
+  return type === 'heatmap' ? data.length * n : n;
 }
 
 /** `text` cut to `max` characters with an ellipsis. */

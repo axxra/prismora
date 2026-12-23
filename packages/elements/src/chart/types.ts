@@ -17,8 +17,8 @@ export interface ChartPoint {
 
 export interface ChartSeries {
   name: string;
-  /** One value per label (bar, line, area, combo, radar, funnel, donut; a row of a heat map; the first is a gauge's value). */
-  values?: number[] | undefined;
+  /** One value per label (bar, line, area, combo, radar, funnel, donut; a row of a heat map; the first is a gauge's value). `null` is a gap at its label. */
+  values?: (number | null | undefined)[] | undefined;
   /** Colour role; defaults cycle through accent, secondary, info, success, warning, danger. */
   tone?: Tone | undefined;
   /** In a combo chart, how this series is drawn (default: the first series bars, the others lines). */
@@ -33,8 +33,8 @@ export interface ChartSeries {
   suffix?: string | undefined;
 }
 
-/** A series as the drawing modules see it: `values` always there. */
-export type Series = ChartSeries & { values: number[] };
+/** A series as the drawing modules see it: `values` always there, `undefined` where one is missing. */
+export type Series = Omit<ChartSeries, 'values'> & { values: (number | undefined)[] };
 
 /** One row of the tooltip and of what is read aloud. */
 export interface Reading { name: string; value: string; color?: string | undefined; line?: boolean }
@@ -49,8 +49,8 @@ export interface ChartContext {
   n: number;
   labels: string[];
   labelAt(i: number): string;
-  /** A value with the series' (or the chart's) prefix and suffix; `compact` for axis ticks. */
-  fmt(v: number, compact?: boolean, s?: Series): string;
+  /** A value with the series' (or the chart's) prefix and suffix ("No data" for a missing one); `compact` for axis ticks. */
+  fmt(v: number | undefined, compact?: boolean, s?: Series): string;
   /** A plain number (scatter x values, bubble sizes). */
   num(v: number): string;
   /** Colour of series `si`. */

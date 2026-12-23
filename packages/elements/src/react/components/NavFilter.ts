@@ -18,7 +18,7 @@ export interface NavFilterProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   shortcut?: string;
   /** The status while filtering, with `{count}` and `{total}` (default "{count} of {total}"). */
   countLabel?: string;
-  /** The status when no link matches (default "No matches"). */
+  /** The status when no link matches (default "No results"). */
   emptyLabel?: string;
   /** Colour role. Inherited by descendants unless they set their own. */
   tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';

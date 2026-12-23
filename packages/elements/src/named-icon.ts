@@ -5,5 +5,12 @@
  * so this helper does not import it, and components that never show a named icon do not bundle the icon element.
  */
 import { html, nothing } from 'lit';
+import { DOWN } from './shapes';
+
+/** An icon the elements draw themselves (a path of shapes.ts): as large as the icons of the control it stands in, and decorative. */
+export const lineIcon = (path: string) => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${path}></path></svg>`;
+
+/** The arrow of what opens something: as large as the text it stands beside (recipes.css, Arrows). */
+export const arrowIcon = (path = DOWN, name = '') => html`<svg class=${name || nothing} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${path}></path></svg>`;
 
 export const namedIcon = (name: string | undefined) => (name ? html`<pm-icon name=${name}></pm-icon>` : nothing);

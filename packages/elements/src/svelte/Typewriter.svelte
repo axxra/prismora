@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmTypewriter } from '@prismora/elements/typewriter';
   import '@prismora/elements/typewriter';
-  import { split } from './props';
+  import { give, split } from './props';
 
   interface Props {
     words?: NonNullable<PmTypewriter['words']>;
@@ -31,11 +31,12 @@
   let {  children, onPmChange, onPmFinish, ...rest }: Props = $props();
   const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
   const handlePmFinish = (e: Event) => { onPmFinish?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { deleteSpeed: 'delete-speed', noCursor: 'no-cursor' };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { deleteSpeed: 'delete-speed', once: 'once', paused: 'paused', noCursor: 'no-cursor' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
 </script>
 
 <pm-typewriter bind:this={element} {...out.attrs}

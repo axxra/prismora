@@ -3,8 +3,9 @@
  * colours, saved here), applied to the page, and written out as CSS and as a theme config to take into an app.
  */
 import { signal } from 'fyrqo'
-import { STYLE_COLORS, STYLE_CONTROLS } from '@prismora/elements/theme'
-import { SITE_THEME } from '#lib/themes.ts'
+import { STYLE_COLORS, STYLE_CONTROLS, controlValue, type ThemeState } from '@prismora/elements/theme'
+import { isKey } from '@prismora/elements/utils/validate'
+import { SITE_CORNERS, SITE_SURFACE, SITE_THEME } from '#lib/themes.ts'
 
 /** The colours of the page, from any seed: a number each, left out where the theme's own applies. */
 export interface Colour {
@@ -91,32 +92,50 @@ function replacePalette(css: string): void {
   sheet.replaceSync(css)
 }
 
-/** The style controls a tuning sets, by group and key, as numbers. */
-function groups(tune: Record<string, string> | null | undefined): Record<string, Record<string, number>> {
-  const out: Record<string, Record<string, number>> = {}
-  for (const c of STYLE_CONTROLS) {
-    const v = tune?.[c.token]
-    if (v === undefined) continue
-    const n = Number.parseFloat(v)
-    if (Number.isFinite(n)) (out[c.group] ??= {})[c.key] = n
-  }
-  return out
+/** The visitor's choices in Display settings that change the look, as the theme controller keeps them. */
+export type Choices = Partial<Pick<ThemeState, 'theme' | 'surface' | 'font' | 'textSize' | 'motion' | 'tune'>>
+
+/** The parameters the page is drawn with: the site's own corners, and what the visitor tuned. */
+const parameters = (tune: Choices['tune']): Record<string, string> => ({
+  ...Object.fromEntries(STYLE_CONTROLS.filter((c) => c.group === 'radius' && isKey(SITE_CORNERS, c.key)).map((c) => [c.token, controlValue(c, isKey(SITE_CORNERS, c.key) && SITE_CORNERS[c.key]) ?? ''])),
+  ...tune,
+})
+
+const chosen = (values: Record<string, unknown>) => Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined && v !== null && v !== ''))
+
+/** What an app writes on `<html>` for the choices that are no part of a theme. */
+function attributes(values: Record<string, string | null | undefined>): string {
+  return Object.entries(chosen(values)).map(([name, value]) => `${name}="${value}"`).join(' ')
 }
 
-/** The tuning as CSS: the parameters and surface colours on `:root`, for an app's own stylesheet (the seed needs the theme config). */
-export function exportCss(tune: Record<string, string> | null | undefined, colour: Colour = {}): string {
-  const lines = STYLE_CONTROLS.filter((c) => tune?.[c.token] !== undefined).map((c) => `  ${c.token}: ${tune?.[c.token]};`)
+/** The look of the page as CSS for an app's own stylesheet: the parameters and surface colours on `:root` (the colours need the theme config). */
+export function exportCss(prefs: Choices, colour: Colour = {}): string {
+  const values = parameters(prefs.tune)
+  const lines = STYLE_CONTROLS.filter((c) => values[c.token] !== undefined).map((c) => `  ${c.token}: ${values[c.token]};`)
   for (const c of STYLE_COLORS) if (colour.tokens?.[c.token]) lines.push(`  ${c.token}: ${colour.tokens[c.token]};`)
-  return lines.length ? `:root {\n${lines.join('\n')}\n}\n` : '/* Nothing tuned: the defaults apply. */\n'
+  const html = attributes({
+    'data-surface': prefs.surface ?? SITE_SURFACE, 'data-font': prefs.font, 'data-text-size': prefs.textSize, 'data-motion': prefs.motion,
+    'data-current-mark': SITE_THEME.currentMark,
+  })
+  return `/* <html ${html}>. The colours are in the theme config. */\n:root {\n${lines.join('\n')}\n}\n`
 }
 
-/** The tuning as a theme config (prismora.theme.ts), colours included. */
-export function exportConfig(tune: Record<string, string> | null | undefined, colour: Colour): string {
-  const config: Record<string, unknown> = { seed: colour.seed ?? SITE_THEME.seed }
-  if (colour.neutralChroma !== undefined) config.neutralChroma = colour.neutralChroma
-  if (colour.contrast) config.contrast = colour.contrast
-  const tuned: Record<string, Record<string, number | string>> = groups(tune)
-  for (const c of STYLE_COLORS) { const v = colour.tokens?.[c.token]; if (v) (tuned[c.group] ??= {})[c.key] = v }
-  Object.assign(config, tuned)
-  return `import { defineTheme } from '@prismora/elements/theme';\n\nexport default defineTheme(${JSON.stringify(config, null, 2)});\n`
+/** The look of the page as a theme config (prismora.theme.ts): the site's theme, or the one that was chosen, with every change to it. */
+export function exportConfig(prefs: Choices, colour: Colour): string {
+  const named = prefs.theme ? SITE_THEME.themes?.[prefs.theme] : undefined
+  const { scheme, ...own } = named ?? {}
+  // The colours of the panel draw the site's own theme, as on the page (colour-css.ts). A named theme has its own.
+  const { tokens = {}, ...panel } = colour
+  const palette = named ? { harmony: SITE_THEME.harmony, ...own } : { seed: SITE_THEME.seed, secondary: SITE_THEME.secondary, harmony: SITE_THEME.harmony, ...panel }
+  const groups: Record<string, Record<string, number | string>> = {}
+  const values = parameters(prefs.tune)
+  for (const c of STYLE_CONTROLS) {
+    const n = Number.parseFloat(values[c.token] ?? '')
+    if (Number.isFinite(n)) (groups[c.group] ??= {})[c.key] = n
+  }
+  for (const c of STYLE_COLORS) { const v = tokens[c.token]; if (v) (groups[c.group] ??= {})[c.key] = v }
+  if (prefs.font) groups.typography = { font: prefs.font, ...groups.typography }
+  const config = chosen({ ...palette, surface: prefs.surface ?? SITE_SURFACE, currentMark: SITE_THEME.currentMark, ...groups })
+  const html = attributes({ 'data-mode': scheme === 'both' ? undefined : scheme, 'data-text-size': prefs.textSize, 'data-motion': prefs.motion })
+  return `import { defineTheme } from '@prismora/elements/theme';\n\n${html && `// And on the page: <html ${html}>\n`}export default defineTheme(${JSON.stringify(config, null, 2)});\n`
 }

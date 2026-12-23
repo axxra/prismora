@@ -22,20 +22,22 @@ const page = `<div class="pm-stack pm-gap-3">
       <pm-description-item label="Sent to">{{invite.email}}</pm-description-item>
     </pm-description-list>
     <p class="pm-cluster pm-gap-1 pm-text-sm pm-muted"><pm-icon name="clock"></pm-icon>{{invite.expires}}</p>
-    <form class="pm-stack" novalidate data-ref="form">
-      <pm-segmented label="Account" value="new" data-ref="account">
+    <form class="pm-stack" method="post" novalidate data-ref="form">
+      <input type="email" name="email" autocomplete="username" value="{{invite.email}}" readonly hidden>
+      <pm-segmented name="account" label="Account" value="new" data-ref="account">
         <pm-segment value="new">I am new to Lumen</pm-segment>
         <pm-segment value="signed-in">I have an account</pm-segment>
       </pm-segmented>
       <div class="pm-stack" data-ref="new">
         <pm-input name="name" label="Your name" autocomplete="name" required data-ref="name"></pm-input>
-        <pm-input name="password" type="password" label="Choose a password" autocomplete="new-password" minlength="8" hint="At least 8 characters." required data-ref="password"></pm-input>
+        <pm-input name="password" type="password" label="Choose a password" autocomplete="new-password" password-toggle strength minlength="12" hint="At least 12 characters. A sentence is easiest to remember." required data-ref="password"></pm-input>
       </div>
       <div class="pm-cluster" data-ref="signed-in" hidden>
         <pm-avatar name="{{me.name}}" size="sm"></pm-avatar>
         <span class="pm-stack pm-gap-0 pm-grow"><span>Signed in as <strong>{{me.name}}</strong></span><span class="pm-text-sm pm-muted">{{me.email}}</span></span>
         <pm-button variant="link" size="sm" href="/sign-in">Not you?</pm-button>
       </div>
+      <pm-alert live tone="danger" heading="Your answer was not sent" data-ref="failed" hidden>Nothing you typed is lost. Check your connection and try again.</pm-alert>
       <pm-button type="submit" size="lg" icon-end="arrow-right" data-ref="accept">Accept and join</pm-button>
       <pm-button variant="ghost" tone="neutral" data-action="decline" data-ref="decline">Decline</pm-button>
     </form>
@@ -45,7 +47,7 @@ const page = `<div class="pm-stack pm-gap-3">
     <pm-skeleton shape="text" lines="3"></pm-skeleton>
     <pm-skeleton height="10rem"></pm-skeleton>
   </div>
-  <pm-result data-show="error" status="warning" heading="This invitation has expired" heading-level="2" description="Invitations work for 7 days. Ask {{invite.from}} to send a new one.">
+  <pm-result data-show="error" status="warning" heading="This invitation has expired" heading-level="2" description="Invitations work for 7 days. Ask {{invite.from}} to send a new one." data-ref="expired">
     <pm-button data-action="ask" data-ref="ask">Ask for a new invitation</pm-button>
   </pm-result>
   <pm-result status="success" heading="Welcome to {{invite.workspace}}" heading-level="2" description="You joined as {{invite.role}}. {{invite.from}} has been told." data-ref="joined" hidden>

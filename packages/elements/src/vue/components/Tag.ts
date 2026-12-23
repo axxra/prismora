@@ -36,7 +36,7 @@ export const Tag = /* @__PURE__ */ defineComponent({
     const instance = getCurrentInstance();
     return () => {
       const p: Record<string, unknown> = { ...attrs, onVnodeUpdated: restoreDefaults };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = (v as unknown) === false ? undefined : v;
+      for (const [k, v] of Object.entries(props)) if (v != null && k !== 'modelValue' && ((v as unknown) !== false)) p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = (v as unknown) === true ? '' : v;
       p['onPm-remove'] = (ev: CustomEvent<EventDetail<PmTag, 'pm-remove'>>) => { if (ev.target === ev.currentTarget && (instance?.vnode.props?.['onPmRemove'] || instance?.vnode.props?.['onPm-remove'])) ev.preventDefault(); emit('pm-remove', ev); };
       p['onPm-change'] = (ev: CustomEvent<EventDetail<PmTag, 'pm-change'>>) => { emit('pm-change', ev); };
       return h('pm-tag', p, slots.default?.());

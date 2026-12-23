@@ -11,8 +11,9 @@ import type { PmSelect } from '../../components/select';
 import type { PmPagination } from '../../components/pagination';
 import type { PmFilterBar } from '../../components/filter-bar';
 import type { PmDrawer } from '../../components/drawer';
-import { type CatalogueData, PRICE, type Query, START, card, query } from './data';
-import { closestTarget, part, refs } from '../../utils/dom';
+import { type CatalogueData, PRICE, type Query, START, card, loadProducts, query } from './data';
+import { closestTarget, keepFocus, part, refs } from '../../utils/dom';
+import { request } from '../../utils/request';
 
 type Control = HTMLElement & { value: string; checked?: boolean; values?: string[] };
 
@@ -27,8 +28,8 @@ export function setup(root: HTMLElement, data: CatalogueData): () => void {
   const pages = ref<PmPagination>('pages');
   const region = ref('region');
   const grid = ref('grid');
+  let products = data.products;
   let q: Query = { ...START, price: [...START.price] };
-  let timer: ReturnType<typeof setTimeout> | undefined;
 
   /* ---- Facets: read from and written to one set of controls (the side column, or the sheet) ---- */
   const facet = (box: HTMLElement, name: string) => part<Control>(box, `[data-facet="${name}"]`);
@@ -83,10 +84,10 @@ export function setup(root: HTMLElement, data: CatalogueData): () => void {
   /* ---- Apply: count, tags, cards, pages and the state ---- */
   const apply = (resetPage = true) => {
     if (resetPage) q.page = 1;
-    const result = query(data.products, q);
+    const result = query(products, q);
     q.page = result.page;
     bar.active = chips();
-    ref('count').textContent = result.total === data.products.length ? `${result.total} bags` : `${result.total} of ${data.products.length} bags`;
+    ref('count').textContent = result.total === products.length ? `${result.total} bags` : `${result.total} of ${products.length} bags`;
     grid.replaceChildren(...result.items.map(cardOf));
     pages.total = result.total;
     pages.page = result.page;
@@ -119,13 +120,13 @@ export function setup(root: HTMLElement, data: CatalogueData): () => void {
     if (kind === 'price') q.price = [...PRICE];
     if (kind === 'stock') q.inStock = false;
     write(side, q);
-    apply();
+    keepFocus(() => apply());
   }, on);
 
   /* ---- The sheet on phones: starts from the filters in use, counts as you choose, applies on "Show" ---- */
   const sheetFacets = part<HTMLElement>(sheet, '[data-ref="sheet-facets"]');
   const showCount = () => {
-    const n = query(data.products, { ...q, ...read(sheetFacets) }).total;
+    const n = query(products, { ...q, ...read(sheetFacets) }).total;
     const button = part<HTMLElement>(sheet, '[data-ref="apply"]');
     button.textContent = n ? `Show ${n} ${n === 1 ? 'bag' : 'bags'}` : 'No bags match';
   };
@@ -133,16 +134,17 @@ export function setup(root: HTMLElement, data: CatalogueData): () => void {
   sheetFacets.addEventListener('pm-change', showCount, on);
   sheetFacets.addEventListener('pm-input', showCount, on);
 
-  /* ---- Loading and error: "Try again" shows the skeleton, then the cards ---- */
-  const retry = () => {
-    region.dataset['state'] = 'loading';
-    clearTimeout(timer);
-    timer = setTimeout(() => { region.dataset['state'] = 'ready'; apply(false); }, 700);
+  /* ---- "Try again" asks for the bags again ---- */
+  const retry = async () => {
+    const answer = await request(loadProducts, { region, signal: off.signal });
+    if (!answer.ok) return;
+    products = answer.value;
+    apply(false);
   };
 
   const actions: Record<string, () => void> = {
     clear,
-    retry,
+    retry: () => void retry(),
     apply: () => {
       Object.assign(q, read(sheetFacets));
       write(side, q);
@@ -152,10 +154,10 @@ export function setup(root: HTMLElement, data: CatalogueData): () => void {
   };
   const onClick = (e: Event) => {
     const button = closestTarget<HTMLElement>(e, '[data-action]');
-    if (button) actions[button.dataset['action'] ?? '']?.();
+    if (button) keepFocus(() => actions[button.dataset['action'] ?? '']?.());
   };
   root.addEventListener('click', onClick, on);
   if (!root.contains(sheet)) sheet.addEventListener('click', onClick, on);
 
-  return () => { clearTimeout(timer); off.abort(); };
+  return () => off.abort();
 }

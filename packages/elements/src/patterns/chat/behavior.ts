@@ -17,7 +17,7 @@ import type { PmAvatar } from '../../components/avatar';
 import { toast } from '../../toast';
 import type { ChatData, Message } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
-import { closestTarget, part, refs } from '../../utils/dom';
+import { closestTarget, keepFocus, part, refs } from '../../utils/dom';
 import { isRecord } from '../../utils/validate';
 
 export function setup(root: HTMLElement, data: ChatData): () => void {
@@ -31,9 +31,10 @@ export function setup(root: HTMLElement, data: ChatData): () => void {
   const panes = ref('panes');
   const timers = new Set<ReturnType<typeof setTimeout>>();
   const later = (ms: number, run: () => void) => { const t = setTimeout(() => { timers.delete(t); run(); }, ms); timers.add(t); };
-  const state = data.conversations.map((c) => ({ ...c, messages: [...c.messages], replies: [...c.replies], muted: false }));
+  const state = data.conversations.map((c) => ({ ...c, messages: [...c.messages], replies: [...c.replies], muted: false, draft: '' }));
   type Conversation = (typeof state)[number];
   const item = (id: string) => part<PmListItem>(list, `[data-id="${id}"]`);
+  const composer = ref<PmComposer>('composer');
   let openId = '';
 
   const bubble = (m: Partial<Message> & { typing?: boolean }) => {
@@ -55,6 +56,9 @@ export function setup(root: HTMLElement, data: ChatData): () => void {
   const open = (id: string) => {
     const c = state.find((x) => x.id === id);
     if (!c) return;
+    // What is not sent yet waits in its own conversation.
+    const left = state.find((x) => x.id === openId);
+    if (left) left.draft = composer.value;
     openId = id;
     c.unread = 0;
     preview(c);
@@ -63,11 +67,11 @@ export function setup(root: HTMLElement, data: ChatData): () => void {
     ref('name').textContent = c.name;
     ref('about').textContent = c.about;
     ref<PmToggle>('mute').pressed = c.muted;
-    ref<PmComposer>('composer').label = `Message ${c.name}`;
+    Object.assign(composer, { label: `Message ${c.name}`, value: c.draft });
     thread.replaceChildren(...c.messages.map(bubble));
     panes.dataset['view'] = 'detail';
   };
-  list.addEventListener('pm-select', (e) => { const value = e instanceof CustomEvent && isRecord(e.detail) && typeof e.detail['value'] === 'string' ? e.detail['value'] : undefined; if (value) open(value); }, on);
+  list.addEventListener('pm-select', (e) => { const value = e instanceof CustomEvent && isRecord(e.detail) && typeof e.detail['value'] === 'string' ? e.detail['value'] : undefined; if (value) keepFocus(() => open(value), () => ref('name')); }, on);
 
   /* ---- Search: by name or by a word in the messages ---- */
   const search = ref<PmInput>('search');
@@ -83,7 +87,7 @@ export function setup(root: HTMLElement, data: ChatData): () => void {
   }, on);
 
   /* ---- Send, and the answer that follows ---- */
-  ref<PmComposer>('composer').addEventListener('pm-send', (e) => {
+  composer.addEventListener('pm-send', (e) => {
     const c = state.find((x) => x.id === openId);
     const text = e.detail.value.trim();
     if (!c || !text) return;
@@ -120,7 +124,7 @@ export function setup(root: HTMLElement, data: ChatData): () => void {
     toast({ title: c.muted ? `${c.name} is muted` : `${c.name} is no longer muted`, id: 'mute' });
   }, on);
   root.addEventListener('click', (e) => {
-    if (closestTarget(e, '[data-action="back"]')) panes.dataset['view'] = 'list';
+    if (closestTarget(e, '[data-action="back"]')) keepFocus(() => { panes.dataset['view'] = 'list'; }, () => item(openId));
   }, on);
 
   // A wide screen starts with the first conversation open; a phone starts on the list.

@@ -62,6 +62,6 @@ export const data = {
   reviews,
   average: start.average,
   reviewText: start.text,
-  cart: 2,
+  cart: 4,
 };
 export type ProductData = typeof data;

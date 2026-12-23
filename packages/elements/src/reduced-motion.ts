@@ -1,9 +1,5 @@
+import { builtIn, parentScope } from './locale';
 import { watchAncestors } from './watch-ancestors';
-
-/** A step on the way up: an element, or the shadow root between a component's inside and the component. */
-export type Step = { dataset?: DOMStringMap | undefined; assignedSlot?: Step | null; parentNode?: Step | null | undefined; host?: Step };
-
-export const composedParent = (n: Step) => n.assignedSlot ?? n.parentNode ?? n.host;
 
 /** The motion levels `data-motion` takes (`MotionLevel` of `@prismora/elements/motion` and the theme). */
 export type MotionChoice = 'none' | 'reduced' | 'full';
@@ -14,9 +10,10 @@ export type MotionChoice = 'none' | 'reduced' | 'full';
  * set, `reduced` or `full` by the reader's system setting (`full` on a server).
  */
 export function motionChoice(el?: Element | null): MotionChoice {
+  const page = globalThis.document?.documentElement;
   // Up the tree as it is drawn: out of a slot into the shadow tree that holds it, and out of a shadow root to its host.
-  for (let n: Step | null | undefined = el ?? globalThis.document?.documentElement; n; n = composedParent(n)) {
-    const motion = n.dataset?.['motion'];
+  for (let n: Element | null = page ? el ?? page : null; n; n = parentScope(n)) {
+    const motion = builtIn(n, 'getAttribute').call(n, 'data-motion');
     if (motion === 'none' || motion === 'reduced' || motion === 'full') return motion;
   }
   return globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'full';

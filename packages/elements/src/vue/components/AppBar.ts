@@ -35,7 +35,7 @@ export const AppBar = /* @__PURE__ */ defineComponent({
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs, onVnodeUpdated: restoreDefaults };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : undefined) : (v as unknown) === false && k !== 'mobile' ? undefined : v;
+      for (const [k, v] of Object.entries(props)) if (v != null && k !== 'modelValue' && ((v as unknown) !== false || k === 'mobile')) p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : 'false') : (v as unknown) === true ? '' : v;
       p['onPm-back'] = (ev: CustomEvent<EventDetail<PmAppBar, 'pm-back'>>) => { emit('pm-back', ev); };
       p['onPm-nav-toggle'] = (ev: CustomEvent<EventDetail<PmAppBar, 'pm-nav-toggle'>>) => { emit('pm-nav-toggle', ev); };
       return h('pm-app-bar', p, slots.default?.());

@@ -38,9 +38,9 @@ export const Calendar = /* @__PURE__ */ defineComponent({
     return () => {
       const p: Record<string, unknown> = { ...attrs, onVnodeUpdated: restoreDefaults };
       for (const [k, v] of Object.entries(props)) {
-        if (v === undefined || k === 'modelValue') continue;
+        if (!(v != null && k !== 'modelValue' && ((v as unknown) !== false))) continue;
         if (/^(?:isDateDisabled)$/.test(k)) p[`.${k}`] = v;
-        else p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = (v as unknown) === false ? undefined : v;
+        else p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = (v as unknown) === true ? '' : v;
       }
       p['onPm-change'] = (ev: CustomEvent<EventDetail<PmCalendar, 'pm-change'>>) => { emit('pm-change', ev); };
       return h('pm-calendar', p, slots.default?.());

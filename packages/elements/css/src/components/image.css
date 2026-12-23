@@ -10,7 +10,7 @@
     &:where([data-state="loading"]) :where(img) { opacity: 0; }
     &:where([data-state="loading"]) { @media (prefers-reduced-motion: no-preference) { animation: pm-image-pulse var(--pm-loop-pulse) ease-in-out infinite; } }
     & :where(.pm-image-fallback) { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: var(--pm-space-1); padding: var(--pm-space-3); text-align: center; }
-    & :where(.pm-image-zoom) { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; padding: 0; border: 0; background: none; border-radius: inherit; }
+    & :where(.pm-image-zoom) { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; padding: 0; border: 0; background: none; }
   }
   :where(.pm-lightbox) {
     inline-size: 100vw; block-size: 100dvh; max-inline-size: none; max-block-size: none; margin: 0; padding: var(--pm-space-4); border: 0;
@@ -19,7 +19,7 @@
     &::backdrop { background: rgb(0 0 0 / 0.85); }
     & :where(img) { max-inline-size: 100%; max-block-size: calc(100dvh - var(--pm-space-8)); object-fit: contain; }
     & :where(pm-zoom) { cursor: auto; --pm-zoom-radius: var(--pm-radius-surface); }
-    & :where(.pm-lightbox-close) { position: fixed; inset-block-start: var(--pm-space-3); inset-inline-end: var(--pm-space-3); color: #fff; }
+    & :where(.pm-lightbox-close) { position: fixed; inset-block-start: var(--pm-space-3); inset-inline-end: max(var(--pm-space-3), var(--pm-safe-x, 0px)); color: #fff; --_ink: currentColor; --_hover: rgb(255 255 255 / 0.2); --pm-ring: var(--pm-ring-width, 2px) solid #fff; }
   }
   @keyframes pm-image-pulse { 50% { opacity: 0.55; } }
 }

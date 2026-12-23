@@ -93,7 +93,7 @@ export function SideMenu(props: {
     <>
 <div class="side-menu-inline s-side-menu site-from-52" id={`${props.id}-inline`}><nav class="pm-nav site-doc-nav s-side-menu" aria-label={props.label} id={props.id} ref={refTo(navEl)}>{props.head?.()}{props.children}</nav></div>
 <pm-fab class="doc-menu-btn s-side-menu site-below-52" label={props.button} extended ref={attach(press(() => openSheet(`${props.id}-sheet`)))}><span slot="icon" innerHTML={icon(menu)} /></pm-fab>{' '}
-<pm-drawer data-defer-elements class="side-menu s-side-menu site-below-52" id={`${props.id}-sheet`} data-inline={`${props.id}-inline`} side={chrome.native ? 'bottom' : 'start'} heading={props.heading} onPm-open={onOpen} onPm-close={putBackSheet} ref={attach(choose)}><div class="panel-body"></div>
+<pm-drawer data-defer-elements class="side-menu s-side-menu site-below-52" id={`${props.id}-sheet`} data-inline={`${props.id}-inline`} side={chrome.native ? 'bottom' : 'start'} heading={props.heading} onPm-open={onOpen} onPm-close={putBackSheet} ref={attach(choose)}><div></div>
 {(props.foot) ? (<><div class="side-menu-foot" slot="footer">{props.foot()}</div></>) : null}</pm-drawer></>
   )
 }

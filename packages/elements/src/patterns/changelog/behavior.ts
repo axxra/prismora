@@ -10,10 +10,11 @@ import { isEmailAddress } from '../../utils/validate';
 import type { PmSegmented } from '../../components/segmented';
 import type { PmInput } from '../../components/input';
 import type { PmEmptyState } from '../../components/empty-state';
+import type { PmButton } from '../../components/button';
 import type { PmAlert } from '../../components/alert';
-import { closestTarget, prefersReducedMotion, refs } from '../../utils/dom';
-import type { ChangelogData } from './data';
-
+import { closestTarget, keepFocus, prefersReducedMotion, refs } from '../../utils/dom';
+import { request } from '../../utils/request';
+import { type ChangelogData, subscribe } from './data';
 
 export function setup(root: HTMLElement, data: ChangelogData): () => void {
   const off = new AbortController();
@@ -21,6 +22,7 @@ export function setup(root: HTMLElement, data: ChangelogData): () => void {
   const ref = refs(root);
   const kind = ref<PmSegmented>('kind');
   const search = ref<PmInput>('search');
+  const articleOf = (version = '') => root.querySelector<HTMLElement>(`[data-version="${version}"]`);
   let older = false;
 
   const show = () => {
@@ -29,7 +31,7 @@ export function setup(root: HTMLElement, data: ChangelogData): () => void {
     const filtering = want !== 'all' || q !== '';
     let shown = 0;
     data.releases.forEach((release) => {
-      const article = root.querySelector<HTMLElement>(`[data-version="${release.version}"]`);
+      const article = articleOf(release.version);
       if (!article) return;
       let changes = 0;
       article.querySelectorAll<HTMLElement>('[data-kind]').forEach((row, i) => {
@@ -51,32 +53,36 @@ export function setup(root: HTMLElement, data: ChangelogData): () => void {
   /* ---- Subscribe ---- */
   const email = ref<PmInput>('email');
   const form = ref<HTMLFormElement>('form');
-  form.addEventListener('submit', (e) => {
+  const subscribed = ref<PmAlert>('subscribed');
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const address = email.value.trim();
     email.error = !address ? 'Enter your email.' : isEmailAddress(address) ? '' : 'Enter a full email address, like you@company.com.';
     if (email.error) { email.focus(); return; }
+    const sent = await request(() => subscribe(address), { button: ref<PmButton>('submit'), failed: ref('failed'), signal: off.signal });
+    if (!sent.ok) return;
     ref('subscribed-text').textContent = `Release notes go to ${address}.`;
-    form.hidden = true;
-    ref<PmAlert>('subscribed').hidden = false;
+    keepFocus(() => { form.hidden = true; subscribed.hidden = false; }, () => subscribed);
   }, on);
   email.addEventListener('pm-input', () => { if (email.error) email.error = ''; }, on);
 
   root.addEventListener('click', (e) => {
     const action = closestTarget(e, '[data-action]')?.dataset['action'];
-    if (action === 'older') { older = true; show(); }
-    if (action === 'clear') { kind.value = 'all'; search.value = ''; show(); }
-    if (action === 'unsubscribe') { ref<PmAlert>('subscribed').hidden = true; form.hidden = false; email.focus(); }
+    const all = () => { kind.value = 'all'; search.value = ''; show(); };
+    // The button gives way to the releases it brought: the first of them has the focus then.
+    if (action === 'older') keepFocus(() => { older = true; show(); }, () => articleOf(data.releases.find((release) => release.older)?.version));
+    if (action === 'clear') keepFocus(all, () => search);
+    if (action === 'unsubscribe') { subscribed.hidden = true; form.hidden = false; email.focus(); }
     // A link to a release that is not shown yet shows the older releases first.
     const jump = closestTarget(e, '[data-jump]');
-    if (jump) {
+    const release = jump && articleOf(jump.dataset['jump']);
+    if (release) {
       e.preventDefault();
       older = true;
-      kind.value = 'all';
-      search.value = '';
-      show();
-      const heading = root.querySelector<HTMLElement>(`[data-version="${jump.dataset['jump']}"]`);
-      heading?.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+      all();
+      release.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+      release.tabIndex = -1;
+      release.focus({ preventScroll: true });
     }
   }, on);
 

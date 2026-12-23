@@ -1,4 +1,4 @@
-import { html, isServer, nothing, type PropertyDeclarations } from 'lit';
+import { css, html, isServer, nothing, type PropertyDeclarations } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { defineElement } from '../base';
@@ -16,7 +16,9 @@ export interface PmCheckboxEvents extends PmFormControlEvents { 'pm-input': neve
  * @example <pm-checkbox name="terms" required>I agree</pm-checkbox>
  */
 export class PmCheckbox extends PmFormControl<PmCheckboxEvents> {
-  static override styles = [...PmFormControl.styles, checkboxCss];
+  // At least a line of the page high, with the label in the middle of it: on a line of text of its own, a box would stand
+  // lower and a switch higher than what is beside it.
+  static override styles = [...PmFormControl.styles, checkboxCss, css`:host { display: grid; grid-template-rows: minmax(1lh, auto); align-content: start; } .pm-check-label { place-self: center start; }`];
   static override componentName = 'checkbox';
   static override properties: PropertyDeclarations = {
     checked: { type: Boolean, reflect: true },
@@ -40,23 +42,21 @@ export class PmCheckbox extends PmFormControl<PmCheckboxEvents> {
     this.#defaultChecked ??= this.hasAttribute('checked');
   }
 
-  override formResetCallback() {
-    this.checked = this.#defaultChecked ?? false;
-    this.settle();
-  }
+  protected override toDefault() { this.checked = this.#defaultChecked ?? false; }
 
-  override formStateRestoreCallback(state: string) {
-    this.checked = state === this.value;
+  protected override restore(text: string) {
     this.indeterminate = false;
+    this.checked = text !== 'off';
     this.settle();
   }
 
+  // An unchecked box sends nothing, and that is to be kept too: a box that is on by default would be on again after Back.
   protected override syncFormValue() {
-    this.internals.setFormValue(this.checked ? this.value : null);
+    this.setFormValue(this.checked ? this.value : null, this.checked ? 'on' : 'off');
   }
 
   override render() {
-    const message = this.error || (this.showInvalid ? this.internals.validationMessage : '');
+    const message = this.fieldMessage;
     const isSwitch = this.kind === 'switch';
     return html`<label class="pm-check-label" part="label" data-size=${ifDefined(this.size)}>
         <input
@@ -76,8 +76,8 @@ export class PmCheckbox extends PmFormControl<PmCheckboxEvents> {
           aria-readonly=${this.readonly ? 'true' : nothing}
           @click=${(e: Event) => { if (this.readonly) e.preventDefault(); }}
           @change=${(e: Event) => {
-            this.checked = (e.target as HTMLInputElement).checked;
             this.indeterminate = false;
+            this.checked = (e.target as HTMLInputElement).checked;
             this.emit('pm-change', { checked: this.checked, value: this.value });
           }}
         />

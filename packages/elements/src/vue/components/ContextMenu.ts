@@ -27,7 +27,7 @@ export const ContextMenu = /* @__PURE__ */ defineComponent({
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs, onVnodeUpdated: restoreDefaults };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[k] = (v as unknown) === false && k !== 'mobile' ? undefined : v;
+      for (const [k, v] of Object.entries(props)) if (v != null && k !== 'modelValue' && ((v as unknown) !== false || k === 'mobile')) p[k] = (v as unknown) === true ? '' : v;
       p['onPm-close'] = (ev: CustomEvent<EventDetail<PmContextMenu, 'pm-close'>>) => { emit('pm-close', ev); };
       p['onPm-open'] = (ev: CustomEvent<EventDetail<PmContextMenu, 'pm-open'>>) => { emit('pm-open', ev); };
       return h('pm-context-menu', p, slots.default?.());

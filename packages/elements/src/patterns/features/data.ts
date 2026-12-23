@@ -1,6 +1,7 @@
 /**
  * Content of the features page. Replace the texts with your own: the page renders every list from here, and
- * `behavior.ts` reads `features` (for the job switch), `integrations` (for their search) and nothing else.
+ * `behavior.ts` reads `features` (for the job switch) and `integrations` (for their search). Replace `signUp` with a
+ * request to your server.
  */
 
 export type Job = 'plan' | 'build' | 'measure' | 'admin';
@@ -29,7 +30,7 @@ export const features: Feature[] = [
   { job: 'measure', icon: 'file-text', tone: 'accent', title: 'Reports that write themselves', text: 'A weekly summary of what shipped and what slipped, in every inbox on Monday.' },
   { job: 'admin', icon: 'shield-check', tone: 'warning', title: 'Single sign-on', text: 'SAML and SCIM, so people join and leave with your directory.' },
   { job: 'admin', icon: 'key', tone: 'secondary', title: 'Roles and permissions', text: 'Who can see, edit and share, per workspace and per project.' },
-  { job: 'admin', icon: 'eye', tone: 'info', title: 'Audit log', text: 'Every change, who made it and when, kept for a year and exportable.' },
+  { job: 'admin', icon: 'eye', tone: 'info', title: 'Audit log', text: 'Every change, who made it and when, kept for 90 days and exportable.' },
 ];
 
 export const integrations: Integration[] = [
@@ -41,6 +42,11 @@ export const integrations: Integration[] = [
   { name: 'Webhooks', icon: 'webhook', text: 'Send any change to your own service.', kind: 'Engineering' },
 ];
 
+/** Sends a sign-up link to the address, after a moment. In your app ask your server, and throw when it did not work: the page says so and lets the person try again. */
+export function signUp(_email: string): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 700));
+}
+
 export const data = {
   jobs,
   features,
@@ -49,7 +55,7 @@ export const data = {
   spotlight: [
     { icon: 'check-circle', title: 'One plan, three views', text: 'The same items as a roadmap, a board and a list.' },
     { icon: 'check-circle', title: 'Numbers next to the work', text: 'Each goal shows its metric and the tasks behind it.' },
-    { icon: 'check-circle', title: 'Nothing to maintain', text: 'Updates arrive every week without anyone installing them.' },
+    { icon: 'check-circle', title: 'Nothing to maintain', text: 'Updates arrive every two weeks without anyone installing them.' },
   ],
   integrations,
   compareColumns: [

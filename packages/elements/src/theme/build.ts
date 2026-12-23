@@ -8,12 +8,13 @@ import {
   parseColor,
   toOklchString,
 } from '../color/index';
-import { DENSITY_PRESETS, FONT_PAIRINGS, type FontPairingId, RADIUS_ALIASES, fontStack, pairingDeclarations, primitiveDeclarations, shadowDeclarations, tunedDeclarations } from '../tokens/index';
-import { DEFAULT_THEME, type MotionLevel, type NamedTheme, type PaletteOptions, type ThemeConfig } from './config';
+import { DENSITY_PRESETS, FONT_PAIRINGS, type FontPairing, type FontPairingId, RADIUS_ALIASES, fontStack, pairingDeclarations, primitiveDeclarations, rootSize, shadowDeclarations, tunedDeclarations } from '../tokens/index';
+import { DEFAULT_THEME, type MotionLevel, type NamedTheme, type PaletteOptions, type ThemeConfig, type Typography } from './config';
 import { STYLE_COLORS, STYLE_CONTROLS, type StyleGroup, type StyleOptions, type TuningOptions, controlValue } from './controls';
-import { CURRENT_MARK_NAMES, currentColorDeclarations, currentDerivedDeclarations, currentMarkDeclarations, currentSwitchDeclarations } from './current';
+import { CURRENT_MARK_NAMES, currentColorDeclarations, currentDerivedDeclarations, currentMarkDeclarations, currentSwitchDeclarations, currentWidthDeclarations } from './current';
+import { commentText, themeAttribute } from './names';
 import { type Surface, shadowColorDeclarations, surfaceDeclarations, surfacesCss } from './surfaces';
-import { parseThemeConfig } from './validate';
+import { isNumber, parseThemeConfig } from './validate';
 import { toneColorDeclarations } from './tone';
 export { TONE_KEYS, toneColorDeclarations } from './tone';
 
@@ -49,28 +50,30 @@ function pickPalette(o: PaletteOptions): PaletteOptions {
 
 /**
  * `--pm-tone-*` declarations pointing at a colour role. `written`: a tone set on the element or an area (data-tone), not
- * the page's default. The quiet pair (`--pm-tone-quiet`, `--pm-tone-quiet-hover`) is what the quietest action (a ghost
- * button) is drawn in: the page's text unless a tone is written, then that tone. The accent is for solid, soft and
- * link actions; a toolbar of ghost buttons does not compete with them.
+ * the page's default. The quiet colours (`--pm-tone-quiet`, and its fills `-hover` and `-active`) are what the quietest
+ * action (a ghost button) is drawn in: the page's text unless a tone is written, then that tone. The accent is for
+ * solid, soft and link actions; a toolbar of ghost buttons does not compete with them.
  */
 export function toneDeclarations(role = 'accent', written = false): string[] {
   return [...toneColorDeclarations(role), ...toneDerivedDeclarations(written)];
 }
 
 /**
- * What is worked out from the tone where it is declared, the same for every role: the quiet pair and the current
+ * What is worked out from the tone where it is declared, the same for every role: the quiet colours and the current
  * item's colours. A sheet that declares several tones writes them once, for all of them (`[data-tone]`).
  */
 export function toneDerivedDeclarations(written = false): string[] {
   return [
     `--pm-tone-quiet: ${written ? 'var(--pm-tone-text)' : 'var(--pm-color-fg)'};`,
     `--pm-tone-quiet-hover: ${written ? 'var(--pm-tone-soft)' : 'var(--pm-sf-hover)'};`,
+    `--pm-tone-quiet-active: ${written ? 'var(--pm-tone-soft-hover)' : 'var(--pm-sf-active)'};`,
     ...currentColorDeclarations(),
   ];
 }
 
 /** Resolve the root theme and every named theme into light & dark palettes. */
-export function resolveThemes(config: ThemeConfig): ResolvedTheme[] {
+export function resolveThemes(input: ThemeConfig): ResolvedTheme[] {
+  const config = parseThemeConfig(input);
   const root = pickPalette(config);
   const out: ResolvedTheme[] = [
     {
@@ -109,11 +112,8 @@ function colorPairs(t: ResolvedTheme): [string, string, string][] {
 }
 
 function colorDeclarations(t: ResolvedTheme): string[] {
-  const d = colorPairs(t).map(([name, l, dk]) => {
-    if (t.scheme === 'light') return `${name}: ${l};`;
-    if (t.scheme === 'dark') return `${name}: ${dk};`;
-    return l === dk ? `${name}: ${l};` : `${name}: light-dark(${l}, ${dk});`;
-  });
+  // A theme for dark mode alone has the light colours as well: paper is white (printCss).
+  const d = colorPairs(t).map(([name, l, dk]) => (t.scheme === 'light' || l === dk ? `${name}: ${l};` : `${name}: light-dark(${l}, ${dk});`));
   const hue = Math.round(t.light.scales.neutral[8].h);
   d.push(`--pm-neutral-hue: ${hue};`);
   // What shadows are made of. `shadow.color` in a config, or this property in CSS, replaces it.
@@ -185,11 +185,13 @@ export function buildThemeCss(input: ThemeConfig, opts: BuildOptions = {}): stri
       ...(typo.mono !== undefined && { fontMono: typo.mono }),
       ...(typo.body !== undefined && { fontBody: typo.body }),
     }),
-    ...currentMarkDeclarations(config.currentMark),
+    ...currentSwitchDeclarations(config.currentMark),
+    ...currentColorDeclarations(),
+    ...colorDeclarations(root),
+    // After the palette: a surface may need a colour of its own (muted text on glass).
     `--pm-surface: ${config.surface ?? 'flat'};`,
     ...surfaceDeclarations(config.surface ?? 'flat'),
-    ...colorDeclarations(root),
-    // After the colours: a shadow colour from the config replaces the one worked out from the palette.
+    // After both: a shadow colour from the config replaces the one worked out from the palette.
     ...styleDeclarations({ ...config, ...tuningOptions(config) }),
     // var() resolves where declared: element-scoped themes must re-point the tone context at their own colours.
     ...(selector === ':root' ? [] : toneDeclarations('accent')),
@@ -207,7 +209,7 @@ export function buildThemeCss(input: ThemeConfig, opts: BuildOptions = {}): stri
   // Group their selectors without inheriting the resolved colours of a parent theme.
   const groups = new Map<Surface, string[]>();
   const surfaceOf = (t: ResolvedTheme) => input.themes?.[t.name]?.surface ?? config.surface ?? 'flat';
-  const scope = (t: ResolvedTheme) => attrSelector(`[data-theme="${t.name}"]`);
+  const scope = (t: ResolvedTheme) => attrSelector(themeAttribute(t.name));
   const formulas = (sf: Surface) => [...shadowDeclarations(), `--pm-surface: ${sf};`, ...surfaceDeclarations(sf)];
   for (const t of named) {
     const sf = surfaceOf(t);
@@ -217,10 +219,18 @@ export function buildThemeCss(input: ThemeConfig, opts: BuildOptions = {}): stri
   }
   for (const t of named) {
     // A theme made for one scheme has no colours for the other: its scheme wins over a mode set on the same element,
-    // in whatever order stylesheets come (the attribute twice is one step more specific than [data-mode]).
-    if (t.scheme !== 'both') blocks.push(`${attrSelector(`[data-theme="${t.name}"][data-theme]`)} { color-scheme: ${t.scheme}; }`);
+    // in whatever order stylesheets come (the attribute twice is one step more specific than [data-mode]). The second
+    // declaration tells a script (theme-options.ts, fixedMode) that no mode changes this one.
+    if (t.scheme !== 'both') blocks.push(`${attrSelector(`${themeAttribute(t.name)}[data-theme]`)} { color-scheme: ${t.scheme}; --pm-scheme: ${t.scheme}; }`);
     const sf = surfaceOf(t);
-    const own = [...colorDeclarations(t), ...styleDeclarations(input.themes?.[t.name] ?? {})];
+    const set: NamedTheme = input.themes?.[t.name] ?? {};
+    const own = [
+      ...colorDeclarations(t),
+      ...styleDeclarations({ ...set, ...tuningOptions(set) }),
+      ...fontDeclarations(set.typography, typo),
+      ...(set.currentMark ? currentMarkDeclarations(set.currentMark) : []),
+      ...componentDefaultDeclarations(set),
+    ];
     if (groups.get(sf)?.length === 1) own.push(...formulas(sf));
     blocks.push(`${scope(t)} {\n  ${own.join('\n  ')}\n}`);
   }
@@ -229,7 +239,7 @@ export function buildThemeCss(input: ThemeConfig, opts: BuildOptions = {}): stri
   }
 
   // Share the formulas across the root and scopes that can override their inputs.
-  blocks.push(`${selector}, ${TUNED_SCOPES} {\n  ${tunedDeclarations().join('\n  ')}\n}`);
+  blocks.push(`${selector}, ${TUNED_SCOPES} {\n  ${[...tunedDeclarations(), ...currentWidthDeclarations()].join('\n  ')}\n}`);
 
   if (includeSurfaces) {
     const fixed = named.filter((t) => input.themes?.[t.name]?.surface).map((t) => t.name);
@@ -237,19 +247,43 @@ export function buildThemeCss(input: ThemeConfig, opts: BuildOptions = {}): stri
     blocks.push(presetAttributesCss());
   }
 
-  blocks.push(forcedColorsCss());
+  blocks.push(forcedColorsCss(), printCss(selector));
 
   const body = blocks.join('\n\n');
-  const header = `/* Prismora theme: ${config.name ?? 'custom'} — generated by @prismora/elements/theme. Do not edit by hand. */`;
+  const header = `/* Prismora theme: ${commentText(config.name ?? 'custom')} — generated by @prismora/elements/theme. Do not edit by hand. */`;
   return layer ? `${header}\n@layer pm.themes {\n${indent(body)}\n}\n` : `${header}\n${body}\n`;
 }
 
 /** Theme-level pairing (`typography.font`) as primitive options; explicit sans/display/serif/mono still win. */
-function pairingOptions(id?: string) {
-  if (!id || !(id in FONT_PAIRINGS)) return {};
-  const p = FONT_PAIRINGS[id as FontPairingId] as (typeof FONT_PAIRINGS)[FontPairingId] & { body?: 'sans' | 'serif' | undefined };
+function pairingOptions(id: FontPairingId | undefined) {
+  if (!id) return {};
+  const p: FontPairing = FONT_PAIRINGS[id];
   const f = p.families;
   return { fontSans: fontStack(f.sans, 'sans'), fontDisplay: fontStack(f.display, 'sans'), fontSerif: fontStack(f.serif, 'serif'), fontMono: fontStack(f.mono, 'mono'), fontBody: p.body ?? 'sans' };
+}
+
+/** The family of long reading text: the config's choice, else its pairing's. */
+const readingRole = (t: Typography = {}, otherwise: 'sans' | 'serif' = 'sans'): 'sans' | 'serif' => {
+  const pairing: FontPairing | undefined = t.font && FONT_PAIRINGS[t.font];
+  return t.body ?? (pairing ? pairing.body ?? 'sans' : otherwise);
+};
+
+/**
+ * The fonts a named theme changes. Text has the family that the page set on `<html>`, so where the theme has another
+ * one its element sets that. `growth` is the page's font size: it follows when the theme is on `<html>`.
+ */
+function fontDeclarations(set: Typography = {}, page?: Typography): string[] {
+  const pairing: FontPairing | undefined = set.font && FONT_PAIRINGS[set.font];
+  const out = (['sans', 'display', 'serif', 'mono'] as const).flatMap((role) => {
+    const family = set[role] ?? (pairing && fontStack(pairing.families[role], role));
+    return family === undefined ? [] : [`--pm-font-${role}: ${family};`];
+  });
+  const sans = !!pairing || set.sans !== undefined;
+  // A custom property is worked out where it is declared: the page's reads the page's families.
+  if (sans || set.serif !== undefined || set.body) out.push(`--pm-font-body: var(--pm-font-${readingRole(set, readingRole(page))});`);
+  if (sans) out.push('font-family: var(--pm-font-sans);');
+  if (set.growth !== undefined) out.push(`--pm-root-size: ${rootSize(set.growth)};`);
+  return out;
 }
 
 /**
@@ -258,12 +292,10 @@ function pairingOptions(id?: string) {
  */
 export const TUNED_SCOPES = '[data-theme], [data-surface], [data-tune], [data-radius], [data-density], [data-motion]';
 
-const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-
 /**
  * A config's parameters, with the older names read as the numbers they stand for: `radius: 'soft'` is
- * `{ base: 12 }`, `radius: 12` is `{ base: 12 }`, `density: 'compact'` is `{ density: 0.85 }`, `motion: 'reduced'` is
- * `{ speed: 0.5 }`.
+ * `{ base: 12, control: 1 }`, `radius: 12` is `{ base: 12 }`, `density: 'compact'` is `{ density: 0.85 }`,
+ * `motion: 'reduced'` is `{ speed: 0.5 }`.
  */
 export function tuningOptions(config: Pick<ThemeConfig, 'radius' | 'density' | 'motion' | 'space' | 'typography' | 'icon'>): TuningOptions {
   const { radius, density, motion } = config;
@@ -320,7 +352,17 @@ function forcedColorsCss(): string {
 }`;
 }
 
-function componentDefaultDeclarations(config: ThemeConfig): string[] {
+/**
+ * Paper is white, and a browser leaves the grounds out unless the person asks for them: whatever the screen shows, a page
+ * is printed in its light colours. It wins over the scheme of a mode and of a theme (:not(#_) is one step above both).
+ * A theme for one part of a page leaves the page itself alone.
+ */
+function printCss(selector: string): string {
+  const page = selector === ':root' || selector === ':host' ? ':root, ' : '';
+  return `@media print { :is(${page}[data-mode], [data-theme]):not(#_) { color-scheme: light; } }`;
+}
+
+function componentDefaultDeclarations(config: Pick<ThemeConfig, 'components'>): string[] {
   const out: string[] = [];
   for (const [comp, props] of Object.entries(config.components ?? {})) {
     for (const [prop, value] of Object.entries(props ?? {})) if (value !== undefined && value !== null) out.push(`--pm-default-${comp}-${prop}: ${value};`);

@@ -9,20 +9,13 @@
     min-block-size: var(--_h);
     padding: 0 var(--_px);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border);
-    border-radius: var(--pm-radius-control);
     background: var(--pm-sf-control-bg);
     box-shadow: var(--pm-sf-control-shadow);
     color: var(--pm-color-fg);
     font: inherit;
     font-size: var(--pm-font-size-sm);
-    corner-shape: var(--pm-corner-control, squircle);
-    transition: var(--pm-transition-state);
 
     &::placeholder { color: var(--pm-color-fg-muted); opacity: 1; }
-    @media (hover: hover) { &:hover:not(:disabled, :focus-visible) { border-color: var(--pm-color-accent-border-strong); } }
-    &:focus-visible { border-color: var(--pm-color-ring); }
-    &:is(:user-invalid, [aria-invalid="true"]) { border-color: var(--pm-color-danger-border-strong); }
-    &[readonly] { background: var(--pm-sf-neutral); }
   }
   :where(textarea.pm-input) {
     padding-block: calc(var(--pm-space-2) * var(--pm-density, 1));
@@ -31,14 +24,11 @@
     field-sizing: content;
     min-block-size: 5lh;
   }
-  :where(.pm-input, .pm-select)[data-size="sm"] { --_h: var(--pm-control-height-sm); --_px: var(--pm-space-2); }
-  :where(.pm-input, .pm-select)[data-size="lg"] { --_h: var(--pm-control-height-lg); --_px: var(--pm-space-4); }
-  /* The ends of the scale, the same heights as a button of that size. */
-  :where(.pm-input, .pm-select)[data-size="xs"] { --_h: var(--pm-control-height-xs); --_px: var(--pm-space-1-5); }
-  :where(.pm-input, .pm-select)[data-size="xl"] { --_h: var(--pm-control-height-xl); --_px: var(--pm-space-5); }
 
-  /* Input group with leading/trailing adornments */
+  /* Input group with leading/trailing adornments: it has its field's size (recipes.css). */
   :where(.pm-input-group) {
+    --_h: var(--pm-control-height-md);
+    --_px: calc(var(--pm-space-3) * var(--pm-density, 1));
     position: relative;
     display: flex;
     align-items: center;
@@ -47,14 +37,16 @@
       position: absolute;
       display: grid;
       place-items: center;
+      box-sizing: border-box;
       color: var(--pm-color-fg-muted);
       pointer-events: none;
-      min-inline-size: var(--pm-control-height-md);
-      padding-inline: var(--pm-space-2-5);
+      min-inline-size: var(--_h);
+      padding-inline: var(--_px);
       white-space: nowrap;
     }
-    & > :where([data-slot="start"]) { inset-inline-start: 0; }
-    & > :where([data-slot="end"]) { inset-inline-end: 0; }
+    /* Inside the field's line, where the text of a field without them is. */
+    & > :where([data-slot="start"]) { inset-inline-start: var(--pm-border-width, 1px); }
+    & > :where([data-slot="end"]) { inset-inline-end: var(--pm-border-width, 1px); }
     /* Adornment widths are measured into --_start / --_end (falls back to one control height). */
     &:has([data-slot="start"]:not([hidden])) > .pm-input { padding-inline-start: var(--_start, var(--_h)); }
     &:has([data-slot="end"]:not([hidden]), .pm-input-actions) > .pm-input { padding-inline-end: var(--_end, var(--_h)); }
@@ -64,21 +56,36 @@
       display: flex;
       align-items: center;
       gap: var(--pm-space-0-5);
-      padding-inline-end: var(--pm-space-1);
+      padding-inline-end: calc(-1 * var(--_reach));
     }
   }
+  /* What is pressed in a field, a button or a swatch: at every size as far from the field's edge above, below and at the
+     end (--_reach, less than nothing), and at least the smallest target of WCAG 2.5.8 where the field is as high as that. */
+  :where(button.pm-input-action, .pm-input-group) {
+    --_target: max(var(--_h, var(--pm-control-height-md)) * 0.7, min(24px, var(--_h, var(--pm-control-height-md))));
+    --_reach: calc((var(--_target) - var(--_h, var(--pm-control-height-md))) / 2);
+  }
+  /* A button is pressed over the field's whole height, and its ground stays inside the field's line. */
   :where(.pm-input-action) {
+    --_round: max(0px, var(--pm-border-width, 1px) + var(--_reach));
+    position: relative;
     display: inline-grid;
     place-items: center;
-    inline-size: max(1.75rem, var(--pm-touch-min-sm, 0px));
-    block-size: calc((var(--pm-control-height-xs) + var(--pm-control-height-sm)) / 2);
-    padding: 0;
+    inline-size: max(var(--_target), var(--pm-touch-min-sm, 0px));
+    block-size: var(--_target);
+    &::after { content: ""; position: absolute; inset-block: var(--_reach); inset-inline: 0 var(--_reach); }
+    padding: var(--_round);
     border: 0;
-    background: transparent;
+    background: transparent content-box;
     color: var(--pm-color-fg-muted);
     font: inherit;
-    &:where(:active:not(:disabled, [aria-disabled="true"])) { scale: var(--pm-press-scale); }
-    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); color: var(--pm-color-fg); } }
+  }
+  /* A value in the text that becomes a field when it is pressed (pm-inline-edit): the cursor of a field. */
+  :where(.pm-input-text) {
+    --_hand: text;
+    min-inline-size: 2ch; padding: 0.15em 0.35em; margin-inline: -0.35em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    @media (pointer: coarse) { min-block-size: var(--pm-touch-min); align-content: center; }
+    &:where([data-empty]) { color: var(--pm-color-fg-muted); font-style: italic; }
   }
   :where(.pm-input-counter) {
     justify-self: end;
@@ -87,11 +94,10 @@
     font-variant-numeric: tabular-nums;
     &[data-over] { color: var(--pm-color-danger-text); font-weight: var(--pm-font-weight-semibold); }
   }
-  /* Touch screens: 16 px text stops iOS from zooming into the field. */
-  @media (pointer: coarse) { :where(.pm-input, .pm-select) { font-size: max(1rem, var(--pm-font-size-sm)); } }
   /* Hide native number spinners and search clear (Prismora renders its own) */
   :where(.pm-input[data-custom-controls])::-webkit-inner-spin-button,
   :where(.pm-input[data-custom-controls])::-webkit-outer-spin-button,
   :where(.pm-input[data-custom-controls])::-webkit-search-cancel-button { -webkit-appearance: none; margin: 0; }
   :where(.pm-input[data-custom-controls]) { -moz-appearance: textfield; appearance: textfield; }
+  :where(:root, :host) { --_cross: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E"); }
 }

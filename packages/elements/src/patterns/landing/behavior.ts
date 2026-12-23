@@ -8,9 +8,10 @@
 import { isEmailAddress } from '../../utils/validate';
 import type { PmResult } from '../../components/result';
 import type { PmInput } from '../../components/input';
-import type { LandingData } from './data';
-import { closestTarget, refs } from '../../utils/dom';
-
+import type { PmButton } from '../../components/button';
+import { type LandingData, signUp } from './data';
+import { closestTarget, keepFocus, refs } from '../../utils/dom';
+import { request } from '../../utils/request';
 
 export function setup(root: HTMLElement, _data: LandingData): () => void {
   const off = new AbortController();
@@ -20,8 +21,8 @@ export function setup(root: HTMLElement, _data: LandingData): () => void {
   const email = ref<PmInput>('email');
   const done = ref<PmResult>('done');
 
-  /* ---- Sign-up: replace this with a request to your API ---- */
-  form.addEventListener('submit', (e) => {
+  /* ---- Sign-up ---- */
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const address = email.value.trim();
     if (!isEmailAddress(address)) {
@@ -30,9 +31,10 @@ export function setup(root: HTMLElement, _data: LandingData): () => void {
       return;
     }
     email.error = '';
+    const sent = await request(() => signUp(address), { button: ref<PmButton>('submit'), failed: ref('failed'), signal: off.signal });
+    if (!sent.ok) return;
     done.description = `We sent a link to ${address}. It is good for one hour.`;
-    form.hidden = true;
-    done.hidden = false;
+    keepFocus(() => { form.hidden = true; done.hidden = false; }, () => done);
   }, on);
   email.addEventListener('pm-input', () => { if (email.error) email.error = ''; }, on);
   root.addEventListener('click', (e) => {

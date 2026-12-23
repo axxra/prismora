@@ -13,21 +13,28 @@
       vertical-align: middle;
     }
     & :where(th) { color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-semibold); }
-    & :where(th[data-align="end"], td[data-align="end"]) { text-align: end; }
-    & :where(th[data-align="center"], td[data-align="center"]) { text-align: center; }
+    & :where(:is(th, td)[data-align="end"]) { text-align: end; }
+    & :where(:is(th, td)[data-align="center"]) { text-align: center; }
     & :where(td[data-nowrap]) { white-space: nowrap; }
-    & :where(td[data-align="end"]) { font-variant-numeric: tabular-nums; }
     & :where(tbody tr:last-child) :where(td) { border-block-end: 0; }
     /* Engraved rows on neumorphic: a lit line just under the divider above (transparent on other surfaces). A
        background line, so a row's own hover and selected shadows stay as they are. */
     & :where(tbody td) { background-image: linear-gradient(var(--pm-sf-groove-lit) 0 0); background-size: 100% 1px; background-repeat: no-repeat; }
     & :where(tbody tr) { --_row: transparent; background: var(--_row); }
-    &:where([data-striped]) :where(tbody tr:nth-child(even)) { --_row: var(--pm-sf-subtle); }
+    /* A trace of the text's colour, so it is seen on every surface, light and dark. */
+    &:where([data-striped]) :where(tbody tr:nth-child(even)) { --_row: color-mix(in oklab, var(--pm-color-fg) 4%, transparent); }
     @media (hover: hover) { /* Not while the rows scroll: a browser moves :hover only when the scroll pauses, so the hovered row would ride
        along with the content and then jump (most visible where the hover rises, on neumorphic). */
     &:where([data-hover]):not(:where([data-scrolling]) *) :where(tbody tr:hover) { --_row: var(--pm-sf-hover); } }
-    & :where(tbody tr[aria-selected="true"]) { --_row: var(--pm-tone-soft); }
-    & :where(.pm-table-empty) { padding: var(--pm-space-10) var(--pm-space-4); text-align: center; color: var(--pm-color-fg-muted); }
+    & :where(tbody tr[aria-selected="true"]) {
+      --_row: var(--pm-tone-soft);
+      /* Forced colours take the tint away: a frame instead, over the frozen cells too (they would cover an outline). */
+      @media (forced-colors: active) {
+        position: relative; z-index: 0;
+        &::after { content: ""; position: absolute; inset: 0; z-index: 4; border: var(--pm-border-width-strong) solid Highlight; pointer-events: none; }
+      }
+    }
+    & :where(.pm-table-empty) { /* its look: recipes.css */ }
   }
 
   /* ---------- Frame: border, scroll area, sticky header ---------- */
@@ -38,8 +45,13 @@
     overflow: hidden;
     /* A table straight in the frame (no .pm-table-scroll) scrolls sideways in it rather than being cut on a phone. */
     &:has(> :where(table)) { overflow: auto hidden; }
+    /* The ring of the box that scrolls (recipes.css): around that box where one part can be placed by another, around the
+       frame elsewhere. */
+    anchor-scope: --pm-table-scroll;
+    &::after { inset: anchor(--pm-table-scroll top) anchor(--pm-table-scroll right) anchor(--pm-table-scroll bottom) anchor(--pm-table-scroll left); }
   }
   :where(.pm-table-scroll) {
+    anchor-name: --pm-table-scroll;
     overflow: auto;
     /* Scrolled by the GPU. Its background is see-through (the surface shows through), and on a 1x screen Chrome then
        scrolls it on the main thread, repainting every frame, to keep subpixel text: the scroll lags and stutters. */
@@ -69,6 +81,7 @@
   :where(.pm-sort) {
     min-block-size: var(--pm-control-height-xs); /* WCAG 2.5.8 target size; the touch size on touch screens */
     display: inline-flex;
+    vertical-align: top; /* its label on one line with those of the columns that do not sort */
     align-items: center;
     gap: var(--pm-space-1);
     margin-inline: calc(var(--pm-space-1) * -1);
@@ -77,10 +90,11 @@
     background: none;
     color: inherit;
     font: inherit;
-    @media (hover: hover) { &:hover { color: var(--pm-color-fg); background: var(--pm-sf-hover); } }
-    & :where(svg) { opacity: 0.35; }
+    & :where(svg) { flex: none; opacity: 0.35; margin-inline: calc(var(--pm-space-0-5) * -1); } /* with the gap before it, its own size in all */
     &[data-dir] :where(svg) { opacity: 1; color: var(--pm-tone-text); }
   }
+  /* A head at the end of its column: the label ends where the values under it end, and its arrow stands before it. */
+  :where(th[data-align="end"]) :where(.pm-sort) { flex-direction: row-reverse; }
 
   /* ---------- Narrow containers (phones, side panels): rows become labelled cards ---------- */
   :where(.pm-table-wrap[data-stack="auto"]) { container: pm-table / inline-size; }
@@ -94,15 +108,15 @@
       & :where(thead) { display: block; position: static; border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border); }
       /* One line of sort buttons that scrolls sideways, not a wrapped copy of the column row. */
       & :where(thead tr) { display: flex; align-items: center; gap: var(--pm-space-3); padding: var(--pm-space-2) var(--pm-space-3); overflow-x: auto; scrollbar-width: none; }
-      & :where(thead th) { flex: none; }
-      & :where(thead th) { position: static; padding: 0; border: 0; background: none; inline-size: auto !important; }
+      & :where(thead th) { flex: none; position: static; padding: 0; border: 0; background: none; inline-size: auto !important; }
+      & :where(thead) :where(th, td) { --_line: 0 0 #0000; } /* one line, the head's own */
+      & :where(thead .pm-sort) { flex-direction: row; } /* no column to stand over: every arrow after its label */
       /* The cells carry their own labels: only what can be used stays in the header (sort buttons, select all). */
-      & :where(thead th:not(:has(.pm-sort, input, select, pm-checkbox))) { display: none; }
-      & :where(thead:not(:has(.pm-sort, input, select, pm-checkbox))) { display: none; }
+      & :where(:is(thead, thead th):not(:has(.pm-sort, input, select, pm-checkbox))) { display: none; }
       & :where(tbody, tfoot) { display: grid; }
-      & :where(tbody tr, tfoot tr) { display: grid; gap: var(--pm-space-1); padding: var(--pm-space-3); border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border); position: relative; background: var(--_row); }
+      & :where(:is(tbody, tfoot) tr) { display: grid; gap: var(--pm-space-1); padding: var(--pm-space-3); border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border); position: relative; background: var(--_row); }
       & :where(tbody tr:last-child) { border-block-end: 0; }
-      & :where(tbody td, tfoot td) {
+      & :where(tbody td:not(.pm-table-empty), tfoot td) {
         display: grid;
         /* Sized from the table, not the row, so every card (and the total) lines its values up. */
         grid-template-columns: minmax(6rem, 30cqi) 1fr;
@@ -117,8 +131,7 @@
       /* Column option `stack`: the card's heading, or a cell the card leaves out. */
       & :where(td[data-stack="hide"]) { display: none; }
       & :where(td[data-stack="title"]) { order: -1; grid-template-columns: 1fr; font-weight: var(--pm-font-weight-semibold); &::before { content: none; } }
-      & :where(tbody td.pm-table-empty) { display: block; }
-      & :where(tbody td) > :where(.pm-badge, pm-badge, .pm-tag, pm-tag) { justify-self: start; }
+      & :where(tbody td) > :where(pm-badge, .pm-badge, pm-tag, .pm-tag) { justify-self: start; }
     }
   }
 }

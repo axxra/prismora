@@ -5,7 +5,7 @@
 import { formatNumber } from '../../utils/format';
 
 export const platforms = [
-  { value: 'ios', label: 'iPhone' },
+  { value: 'ios', label: 'iPad' },
   { value: 'android', label: 'Android' },
   { value: 'both', label: 'Both' },
 ];
@@ -14,10 +14,14 @@ export const platforms = [
 const WAITING = 1284;
 const taken = ['ada@lumen.example'];
 
-/** The demo's "join the list": an address that is already on it is refused, others get their place. */
-export function join(email: string): Promise<{ ok: boolean; place: number }> {
-  const ok = !taken.includes(email.toLowerCase());
-  if (ok) taken.push(email.toLowerCase());
+/**
+ * The demo's "join the list": an address that is already on it is refused, others get their place. It gets every
+ * field of the form. Throw when the request fails: the page then says so.
+ */
+export function join(person: FormData): Promise<{ ok: boolean; place: number }> {
+  const email = String(person.get('email')).trim().toLowerCase();
+  const ok = !taken.includes(email);
+  if (ok) taken.push(email);
   return new Promise((resolve) => setTimeout(() => resolve({ ok, place: WAITING + taken.length - 1 }), 600));
 }
 

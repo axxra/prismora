@@ -6,7 +6,8 @@ import { data } from './data';
 const page = `<header class="pm-page-header">
   <div>
     <pm-breadcrumb label="Breadcrumb" data-print="hide">
-      <pm-breadcrumb-item href="/billing">Billing</pm-breadcrumb-item>
+      <pm-breadcrumb-item href="/dashboard">Overview</pm-breadcrumb-item>
+      <pm-breadcrumb-item href="/orders">Orders</pm-breadcrumb-item>
       <pm-breadcrumb-item current>{{invoice.number}}</pm-breadcrumb-item>
     </pm-breadcrumb>
     <div class="pm-cluster">
@@ -21,7 +22,7 @@ const page = `<header class="pm-page-header">
     <pm-button icon-start="printer" data-action="print">Print</pm-button>
   </div>
 </header>
-<pm-alert tone="success" icon="check" heading="Paid" data-ref="paid" data-print="hide" hidden>Payment recorded. The amount due is now zero.</pm-alert>
+<pm-alert live tone="success" icon="check" heading="Paid" data-ref="paid" data-print="hide" hidden>Payment recorded. The amount due is now zero.</pm-alert>
 <pm-card>
   <div class="pm-stack pm-gap-6">
     <div class="pm-cluster pm-justify-between">
@@ -88,7 +89,7 @@ const page = `<header class="pm-page-header">
 </pm-card>`;
 
 const after = `<pm-dialog heading="Send invoice" description="The invoice goes as a PDF attachment, with a link to pay online." data-ref="send-dialog">
-  <form class="pm-stack" novalidate data-ref="send-form">
+  <form class="pm-stack" method="post" novalidate data-ref="send-form">
     <pm-input name="to" type="email" label="To" value="{{to.email}}" required data-ref="send-to"></pm-input>
     <pm-textarea name="message" label="Message" rows="3" value="Hello, please find invoice {{invoice.number}} attached. Thank you!" data-ref="send-message"></pm-textarea>
     <pm-checkbox name="copy" label="Send me a copy" data-ref="send-copy"></pm-checkbox>
@@ -104,7 +105,7 @@ export const invoice = definePattern({
   app: true,
   tags: ['invoice', 'print', 'table', 'billing', 'form'],
   description: 'An invoice that prints as a clean sheet in light colours without the app around it, with lines and tax, payment details, download, send and mark as paid.',
-  source: shell('billing', page, { back: '/billing', after }),
+  source: shell('orders', page, { back: '/orders', after }),
   data,
   behavior: setup,
 });

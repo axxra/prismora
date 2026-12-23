@@ -17,10 +17,14 @@ function managedTag(tag: HTMLElement | null) {
 function App() {
   const [visible, show] = useState(true);
   const [step, setStep] = useState(0);
+  const [, draw] = useState(0);
   // What is in the DOM after the first commit, before any element is defined (the wrappers load them in an effect).
   useLayoutEffect(() => {
     const defined = ['pm-input', 'pm-button', 'pm-switch', 'pm-data-table'].filter((t) => customElements.get(t));
     (window as unknown as { __early: unknown }).__early = { defined, html: document.getElementById('root')!.innerHTML };
+    // What the script of a page template does at its start: it hides a part that the first render shows. Drawn again, it stays so.
+    document.getElementById('taken')?.setAttribute('hidden', '');
+    draw(1);
   }, []);
   return (
     <>
@@ -29,6 +33,7 @@ function App() {
       <Input id="input"  label="Search" hideLabel={step < 2} iconStart="search" showCount={step === 1} minlength={2} placeholder="Find" />
       <Button id="button" iconStart="plus" variant="soft" disabled={false} onClick={() => setStep((s) => s + 1)}>Next</Button>
       <Switch id="switch" label="Email" checked={step === 1} />
+      <Button id="taken" hidden={false}>New</Button>
       <DataTable id="table" label="Orders" pageSize={5} rows={step === 0 ? rowsA : rowsB} columns={step < 2 ? columns : undefined} />
     </>
   );

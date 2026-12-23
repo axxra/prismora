@@ -1,10 +1,10 @@
 /**
  * Sample API keys of the API keys page. Replace `keys` with the keys your API returns: a key's secret is never in
  * this list, only its first characters (`prefix`), because a server shows the whole key once, when it is made.
- * The page and `behavior.ts` read nothing else.
+ * Replace `createKey` with the request that makes one. The page and `behavior.ts` read nothing else.
  */
 import type { DataTableColumn } from '../../data-table/types';
-import { formatDate } from '../../utils/format';
+import { formatDate, localDay } from '../../utils/format';
 
 export type Scope = 'read' | 'write' | 'admin';
 export type KeyStatus = 'Active' | 'Expires soon' | 'Expired';
@@ -65,11 +65,26 @@ export function keyRow(k: { id: string; name: string; prefix: string; scopes: Sc
 
 export const keys: ApiKey[] = [
   keyRow({ id: 'k1', name: 'Production server', prefix: 'lm_live_8f3a', scopes: ['read', 'write'], created: '2026-03-14', lastUsed: '2026-12-09', expires: '2027-03-14' }),
-  keyRow({ id: 'k2', name: 'CI deploys', prefix: 'lm_live_2c91', scopes: ['read', 'write'], created: '2026-06-02', lastUsed: '2026-12-08', expires: '2026-12-30' }),
+  keyRow({ id: 'k2', name: 'CI deploys', prefix: 'lm_live_2c91', scopes: ['read', 'write'], created: '2026-11-22', lastUsed: '2026-12-08', expires: '2026-12-22' }),
   keyRow({ id: 'k3', name: 'Analytics export', prefix: 'lm_live_d47e', scopes: ['read'], created: '2025-11-20', lastUsed: '2026-10-01' }),
   keyRow({ id: 'k4', name: 'Zapier (old)', prefix: 'lm_test_51b0', scopes: ['read'], created: '2026-01-11', lastUsed: '2026-06-30', expires: '2026-07-11' }),
   keyRow({ id: 'k5', name: 'Admin scripts', prefix: 'lm_live_a06c', scopes: ['read', 'write', 'admin'], created: '2026-09-18', lastUsed: '2026-11-27', expires: '2027-09-18' }),
 ];
+
+/**
+ * The demo's new key, after a moment. In your app your server makes the key and answers with its row and with the whole
+ * secret, this once. Throw when it made none: the dialog says so and keeps what was entered. `days` is 0 for a key
+ * without an end.
+ */
+export async function createKey(wanted: { name: string; scopes: Scope[]; days: number }): Promise<{ key: ApiKey; secret: string }> {
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  const secret = `lm_live_${[...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
+  const today = localDay(new Date());
+  const end = new Date();
+  end.setDate(end.getDate() + wanted.days);
+  const expires = wanted.days ? { expires: localDay(end) } : {};
+  return { key: keyRow({ id: `k${Date.now()}`, name: wanted.name, prefix: secret.slice(0, 12), scopes: wanted.scopes, created: today, lastUsed: today, ...expires }, today), secret };
+}
 
 const columns: DataTableColumn<ApiKey>[] = [
   { key: 'name', label: 'Name', sortable: true, stack: 'title' },

@@ -1,14 +1,18 @@
 import { language, type MessageKey } from './messages';
 import { nextId } from './id';
-import { adoptDocumentStyles } from './register';
+import { adoptShared } from './register';
 import { transitionSheet } from './transition-sheet';
 import buttonCss from './styles/button';
 import overlayCss from './styles/overlay';
 import toastCss from './styles/toast';
 import { ControlledPresence, transitionName, type TransitionName } from './transition';
+import { focused } from './focused';
+import { builtIn, parentScope } from './locale';
 import { isPhone } from './sheet';
 import { shared } from './shared';
-import { composedParent, type Step } from './reduced-motion';
+import { drawIcon } from './draw-icon';
+import { CLOSE, toneShape } from './shapes';
+import { announce, modalAround } from './announce';
 
 /* ------------------------------------------------------------------ */
 /* Toasts                                                              */
@@ -40,22 +44,11 @@ export interface ToastOptions {
   transition?: TransitionName | undefined;
 }
 
-const SVG = (d: string, circle = true) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${circle ? '<circle cx="12" cy="12" r="9"/>' : ''}<path d="${d}"/></svg>`;
-const TOAST_ICONS: Record<ToastTone, string> = {
-  success: SVG('m8 12.5 2.5 2.5 5.5-5.5'),
-  warning: SVG('M12 3.5L2.5 20h19zM12 10v4M12 17h.01', false),
-  danger: SVG('M15 9l-6 6M9 9l6 6'),
-  info: SVG('M12 11v5M12 8h.01'),
-  accent: SVG('M12 3l2 5.5 5.5 1.5-5.5 2-2 5.5-2-5.5-5.5-2L10 8.5z', false),
-  neutral: SVG('M12 8v4l2.5 2'),
-};
-const SPINNER = '<span class="pm-toast-spinner"></span>';
-const CLOSE = SVG('M18 6L6 18M6 6l12 12', false);
 const sheets = [transitionSheet, overlayCss, buttonCss, toastCss];
 
 /** Region that holds toasts (created on demand; a `<pm-toaster>` element configures it). */
 function toaster(): HTMLElement {
-  adoptDocumentStyles(sheets);
+  adoptShared(sheets);
   let region = document.querySelector<HTMLElement>('pm-toaster, [data-pm-toaster]');
   if (!region) {
     region = document.createElement('div');
@@ -70,31 +63,7 @@ const positionOf = (region: HTMLElement) => region.getAttribute('position') ?? '
 // A top-layer popover is still inert if its DOM parent lies outside the active modal.
 // Follow focus through nested shadow trees and slots, including controls supplied by the app.
 function activeModal(): Element | undefined {
-  let node: Element | null = document.activeElement;
-  while (node?.shadowRoot?.activeElement) node = node.shadowRoot.activeElement;
-  for (let n: Step | null | undefined = node; n; n = composedParent(n)) {
-    if (n instanceof Element && n.matches('dialog:modal')) return n;
-  }
-  return undefined;
-}
-
-function announce(region: HTMLElement, text: string, urgent = false) {
-  const doc = document as Document & { ariaNotify?: ((t: string, o?: { priority?: string | undefined }) => void) | undefined };
-  if (doc.ariaNotify) {
-    doc.ariaNotify(text, urgent ? { priority: 'high' } : undefined);
-    return;
-  }
-  const id = urgent ? 'pm-live-assertive' : 'pm-live';
-  let live = region.querySelector<HTMLElement>(`#${id}`);
-  if (!live) {
-    live = document.createElement('div');
-    live.id = id;
-    live.className = 'pm-visually-hidden';
-    live.ariaLive = urgent ? 'assertive' : 'polite';
-    region.append(live);
-  }
-  live.textContent = '';
-  setTimeout(() => { live!.textContent = text; }, 50);
+  return modalAround(focused());
 }
 
 function restack(region: HTMLElement) {
@@ -115,6 +84,28 @@ interface Live { el: HTMLElement; dismiss: () => Promise<void>; update: (o: Toas
 // Page-wide, so toast.dismiss() from one copy of this package closes toasts another copy opened.
 const LIVE = shared('toasts', () => new Map<string, Live>());
 
+/** What gave the focus to the messages. It has it again when the last of them goes. */
+let before: HTMLElement | undefined;
+const inToast = (at: EventTarget | null | undefined) => at instanceof Element && !!at.closest('.pm-toast');
+/** Heard in the tree the messages are in. There a control inside an element (a button in a table's row) is seen too. */
+function noteFocus(e: Event) {
+  const [from] = e.composedPath();
+  if (!(e instanceof FocusEvent) || inToast(from)) return;
+  before = inToast(e.relatedTarget) && from instanceof HTMLElement ? from : undefined;
+}
+
+const part = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string) => Object.assign(document.createElement(tag), { className });
+/** What a toast is made of. The nodes stay for its lifetime, including progress updates. */
+function parts() {
+  const icon = part('span', 'pm-toast-icon');
+  const close = part('button', 'pm-button pm-toast-close');
+  icon.ariaHidden = 'true';
+  close.type = 'button';
+  Object.assign(close.dataset, { variant: 'ghost', tone: 'neutral', size: 'xs', icon: '' });
+  close.append(drawIcon(`<path d="${CLOSE}"/>`));
+  return [icon, part('div', 'pm-toast-title'), part('div', 'pm-toast-body'), close] as const;
+}
+
 /**
  * Show a toast. Returns a function that dismisses it. Toasts stack at the toaster's `position` (bottom-end by
  * default; centred and full-width on phones), pause on hover/focus, and can be swiped away.
@@ -129,15 +120,11 @@ export function toast(opts: ToastOptions | string): () => void {
   el.className = 'pm-toast';
   el.popover = 'manual';
   const id = o.id ?? nextId('toast');
-  el.innerHTML = `<span class="pm-toast-icon" aria-hidden="true"></span>
-    <div class="pm-toast-title"></div>
-    <div class="pm-toast-body"></div>
-    <button type="button" class="pm-button pm-toast-close" data-variant="ghost" data-tone="neutral" data-size="xs" data-icon>${CLOSE}</button>`;
   let timer = 0;
   let current: ToastOptions = {};
   const region = toaster();
-  // These four nodes are stable for the lifetime of the notification, including progress updates.
-  const [icon, title, body, close] = el.children as HTMLCollection & [Element, Element, HTMLElement, HTMLButtonElement];
+  const [icon, title, body, close] = parts();
+  el.append(icon, title, body, close);
   const text = (key: MessageKey) => language.read?.(el, key) ?? key;
   const chosen = o.transition ?? transitionName(region.getAttribute('transition'));
   if (chosen) el.dataset['transition'] = chosen;
@@ -148,7 +135,7 @@ export function toast(opts: ToastOptions | string): () => void {
     if (n.tone || n.title) current.loading = n.loading;
     const tone = current.tone ?? 'neutral';
     el.dataset['tone'] = tone;
-    icon.innerHTML = current.loading ? SPINNER : TOAST_ICONS[tone] ?? '';
+    icon.replaceChildren(current.loading ? part('span', 'pm-toast-spinner') : drawIcon(`<path d="${toneShape(tone)}"/>`));
     title.textContent = current.title ?? '';
     body.textContent = current.description ?? '';
     body.hidden = !current.description;
@@ -162,7 +149,13 @@ export function toast(opts: ToastOptions | string): () => void {
       btn.dataset['variant'] = 'soft';
       btn.dataset['size'] = 'xs';
       btn.textContent = action.label;
-      btn.onclick = () => { action.onClick(); void dismiss(); };
+      btn.onclick = () => {
+        // On its way out already: a double press counts once.
+        if (LIVE.get(id)?.el !== el) return;
+        // The page has its focus again when the action changes it, so that sees it and can move it.
+        void dismiss();
+        action.onClick();
+      };
       el.append(btn);
     }
     el.ariaBusy = String(!!current.loading);
@@ -184,13 +177,17 @@ export function toast(opts: ToastOptions | string): () => void {
     LIVE.delete(id);
     unwatch?.();
     placement?.disconnect();
-    const hadFocus = el.contains(document.activeElement);
+    const at = el.querySelector(':focus');
+    if (at) {
+      // Who uses the keyboard goes on with the next message. After a press that one would wait for the focus to leave it.
+      const next = at.matches(':focus-visible') ? [...LIVE.values()].map((live) => live.el.querySelector<HTMLElement>('button:not([hidden])')).find((button) => button) : undefined;
+      (next ?? before)?.focus({ preventScroll: true });
+    }
     // Out of the stack at once (the others make room), on screen until its exit has run, then gone.
     restack(region);
     await presence.close(() => { try { el.hidePopover(); } catch { /* closed */ } });
     el.remove();
     current.onDismiss?.();
-    if (hadFocus) region.querySelector<HTMLElement>('.pm-toast-close')?.focus();
   }
 
   let placement: MutationObserver | undefined;
@@ -201,13 +198,16 @@ export function toast(opts: ToastOptions | string): () => void {
     // attributes and direct child changes on its ancestor path, never the full document subtree.
     if (modal) {
       const root = modal.getRootNode();
-      if (root instanceof ShadowRoot) adoptDocumentStyles(sheets, root);
+      if (root instanceof ShadowRoot) adoptShared(sheets, root);
       placement = new MutationObserver(() => { if (!modal.matches(':modal')) place(); });
-      for (let n: Step | null | undefined = modal; n instanceof Node; n = composedParent(n)) {
+      for (let n: Element | null = modal; n; n = parentScope(n)) {
         placement.observe(n, { childList: n !== modal, attributes: n === modal });
+        const above = builtIn(n, 'parentNode');
+        if (above && !(above instanceof Element)) placement.observe(above, { childList: true });
       }
     }
     (modal ?? region).append(el);
+    el.getRootNode().addEventListener('focusout', noteFocus, true);
     el.showPopover();
   }
   const label = () => {

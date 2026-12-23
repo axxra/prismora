@@ -7,18 +7,21 @@ import { GalleryEmpty } from '#lib/components/GalleryEmpty.tsx'
 import { LiveDemo } from '#lib/components/LiveDemo.tsx'
 import { COLUMN_VIEW, COLUMN } from '#lib/gallery.ts'
 import { GalleryFilter, hasWords, wordsOf } from '#lib/components/GalleryFilter.tsx'
+import { keepInAddress } from '#lib/gallery-address.ts'
 import { PreviewDialog, openPreview, plainPress } from '#lib/components/PreviewDialog.tsx'
 import { icon } from '@prismora/icons'
 import { maximize2 } from '#lib/site-icons.ts'
 
 import { CATEGORIES, TOP_LEVEL, catalogEntry, component, pascalName } from '#lib/api.ts';
 import { FOUNDATION_DEMOS, stageOf } from '#lib/gallery.ts';
+import { spellings } from '#lib/names.ts';
 export const loader = () => ({
   categories: [...CATEGORIES] as string[],
   components: TOP_LEVEL.map((e) => ({
     tag: e.tag,
     title: pascalName(e.tag),
     category: e.category as string,
+    aka: spellings(e.aka).join(' '),
     about: component(e.tag)?.description.split('\n')[0] ?? '',
     demo: catalogEntry(e.tag)?.demo ?? '',
     stage: stageOf(e.tag),
@@ -42,8 +45,9 @@ export default function ComponentsPage(props: { data: PageData }) {
     // Search and category filter, the same as on the templates page. The server-rendered page shows everything.
     const query = state('');
     const category = state('All');
+    keepInAddress('/components', { q: { state: query, none: '' }, cat: { state: category, none: 'All', known: props.data.categories } });
     const words = computed(() => wordsOf(query.value));
-    const found = computed(() => props.data.components.filter((e) => hasWords(`${e.tag} ${e.title} ${e.about} ${e.category}`, words.value)));
+    const found = computed(() => props.data.components.filter((e) => hasWords(`${e.tag} ${e.title} ${e.aka} ${e.about} ${e.category}`, words.value)));
     const count = (cat: string) => (cat === 'All' ? found.value : found.value.filter((e) => e.category === cat)).length;
     const shown = computed(() => props.data.categories.filter((c) => category.value === 'All' || category.value === c).map((c) => ({ c, items: found.value.filter((e) => e.category === c) })).filter((g) => g.items.length));
     const total = computed(() => shown.value.reduce((n, g) => n + g.items.length, 0));

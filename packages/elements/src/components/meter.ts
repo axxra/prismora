@@ -1,6 +1,7 @@
 import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
+import { isSentence, slotState } from '../slot';
 import meterCss from '../styles/meter';
 
 /**
@@ -15,7 +16,7 @@ import meterCss from '../styles/meter';
  */
 export class PmMeter extends PmElement {
   static override componentName = 'meter';
-  static override styles = [...PmElement.styles, meterCss, css`:host { display: block; min-inline-size: 0; }`];
+  static override styles = [...PmElement.styles, meterCss, css`:host { display: block; min-inline-size: 0; } slot[data-text] { display: block; }`];
   static override properties: PropertyDeclarations = {
     value: { type: Number }, min: { type: Number }, max: { type: Number }, low: { type: Number }, high: { type: Number }, optimum: { type: Number },
     label: {}, valueText: { attribute: 'value-text' }, size: { reflect: true }, segments: { type: Number }, hideValue: { type: Boolean, attribute: 'hide-value' },
@@ -54,13 +55,14 @@ export class PmMeter extends PmElement {
     const v = Math.min(Math.max(this.value, this.min), this.max);
     const pct = ((v - this.min) / span) * 100;
     const text = this.valueText ?? `${Math.round(pct)}%`;
+    const under = slotState(this, () => !this.blind && isSentence(this));
     return html`<div class="pm-meter" part="base" data-size=${this.size ?? nothing} data-level=${this.level ?? nothing} ?data-segments=${!!this.segments}
       style=${`--_pct:${pct}%;${this.segments ? `--_n:${this.segments}` : ''}`}>
       ${this.label || !this.hideValue ? html`<div class="pm-meter-head"><span part="label">${this.label}</span>${this.hideValue ? nothing : html`<span class="pm-meter-value" part="value">${text}</span>`}</div>` : nothing}
       <div class="pm-meter-track" part="track" role="meter" aria-label=${this.label ?? translate(this, 'Meter')} aria-valuemin=${this.min} aria-valuemax=${this.max} aria-valuenow=${v} aria-valuetext=${text}>
         <div class="pm-meter-fill" part="fill"></div>
       </div>
-      <slot></slot>
+      <slot ?data-text=${under.value} @slotchange=${under.changed}></slot>
     </div>`;
   }
 }

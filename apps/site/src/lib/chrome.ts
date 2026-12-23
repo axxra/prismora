@@ -1,4 +1,4 @@
-import { navigating, page } from '#lib/app-state.ts';
+import { navigating, page, pathOf } from '#lib/app-state.ts';
 import { deep, started } from '#lib/reactive.ts';
 
 /**
@@ -31,9 +31,6 @@ export function fitted(): Readonly<typeof chrome> {
     get native() { return on() && chrome.native; },
   };
 }
-
-/** A path as the navs compare it: without the slash a folder's address ends with. */
-export const pathOf = (url: URL): string => url.pathname.replace(/(.)\/$/, '$1');
 
 /**
  * The page the navs mark as current: the one being opened while the next page loads, so a tab or link lights up

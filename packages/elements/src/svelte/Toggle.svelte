@@ -4,6 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmToggle } from '@prismora/elements/toggle-group';
   import '@prismora/elements/toggle-group';
+  import { split } from './props';
 
   interface Props {
     value?: string;
@@ -26,8 +27,10 @@
 
   let {  children, onPmChange, ...rest }: Props = $props();
   const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { pressed: 'pressed', disabled: 'disabled' };
 </script>
 
-<pm-toggle {...rest}
+<pm-toggle {...split(rest, ATTR).attrs}
   onpm-change={handlePmChange}
 >{@render children?.()}</pm-toggle>

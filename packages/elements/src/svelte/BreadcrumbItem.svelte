@@ -2,6 +2,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import '@prismora/elements/breadcrumb';
+  import { split } from './props';
 
   interface Props {
     href?: string;
@@ -19,8 +20,10 @@
   }
 
   let {  children, ...rest }: Props = $props();
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { current: 'current' };
 </script>
 
-<pm-breadcrumb-item {...rest}
+<pm-breadcrumb-item {...split(rest, ATTR).attrs}
   
 >{@render children?.()}</pm-breadcrumb-item>

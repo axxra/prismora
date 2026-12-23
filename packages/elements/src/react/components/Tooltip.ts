@@ -30,4 +30,4 @@ export interface TooltipProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
   onPmCloseEnd?: (event: CustomEvent<EventDetail<PmTooltip, 'pm-close-end'>>) => void;
   children?: React.ReactNode;
 }
-export const Tooltip = /* @__PURE__ */ createComponent<PmTooltip, TooltipProps>('pm-tooltip', { onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end' }, () => import('@prismora/elements/tooltip'));
+export const Tooltip = /* @__PURE__ */ createComponent<PmTooltip, TooltipProps>('pm-tooltip', { onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end' }, () => import('@prismora/elements/tooltip'), '', '', '', false, 'pm-tooltip');

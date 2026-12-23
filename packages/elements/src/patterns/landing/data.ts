@@ -1,6 +1,6 @@
 /**
  * Content of the landing page. Replace the texts with your own: the page renders every list from here, and
- * `behavior.ts` only handles the sign-up form.
+ * `behavior.ts` only handles the sign-up form, which calls `signUp`: replace it with a request to your server.
  */
 
 export interface Feature { icon: string; title: string; text: string; tone: 'accent' | 'secondary' | 'success' | 'info' | 'warning' }
@@ -8,6 +8,11 @@ export interface Step { number: string; title: string; text: string }
 export interface Figure { value: number; suffix: string; label: string }
 export interface Quote { text: string; name: string; role: string }
 export interface Faq { question: string; answer: string }
+
+/** Sends a sign-up link to the address, after a moment. In your app ask your server, and throw when it did not work: the page says so and lets the person try again. */
+export function signUp(_email: string): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 700));
+}
 
 export const data = {
   /** Words the headline types one after another. */
@@ -36,9 +41,9 @@ export const data = {
     { value: 99.99, suffix: '%', label: 'uptime over the last year' },
   ] as Figure[],
   quotes: [
-    { text: 'We replaced three tools, and the planning meeting got thirty minutes shorter.', name: 'Grace Hopper', role: 'VP Product, Northwind' },
-    { text: 'The phone app is the first one my team opens without being asked.', name: 'Alan Turing', role: 'Engineering Lead, Globex' },
-    { text: 'Metrics next to the roadmap changed how we decide what to build.', name: 'Katherine Johnson', role: 'Head of Data, Initech' },
+    { text: 'We replaced three tools, and the planning meeting got thirty minutes shorter.', name: 'Edith Clarke', role: 'VP Product, Northwind' },
+    { text: 'The phone app is the first one my team opens without being asked.', name: 'Kurt Gödel', role: 'Engineering Lead, Globex' },
+    { text: 'Metrics next to the roadmap changed how we decide what to build.', name: 'Gertrude Cox', role: 'Head of Data, Initech' },
   ] as Quote[],
   faqs: [
     { question: 'Is there a free plan?', answer: 'Yes. Teams of up to five people use every core feature for free, for as long as they like.' },

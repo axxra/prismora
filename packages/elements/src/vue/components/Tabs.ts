@@ -31,7 +31,7 @@ export const Tabs = /* @__PURE__ */ defineComponent({
     const instance = getCurrentInstance();
     return () => {
       const p: Record<string, unknown> = { ...attrs, onVnodeUpdated: restoreDefaults };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[k] = (v as unknown) === false ? undefined : v;
+      for (const [k, v] of Object.entries(props)) if (v != null && k !== 'modelValue' && ((v as unknown) !== false)) p[k] = (v as unknown) === true ? '' : v;
       p['onPm-change'] = (ev: CustomEvent<EventDetail<PmTabs, 'pm-change'>>) => { emit('pm-change', ev); };
       p['onPm-close'] = (ev: CustomEvent<EventDetail<PmTabs, 'pm-close'>>) => { if (ev.target === ev.currentTarget && (instance?.vnode.props?.['onPmClose'] || instance?.vnode.props?.['onPm-close'])) ev.preventDefault(); emit('pm-close', ev); };
       return h('pm-tabs', p, slots.default?.());

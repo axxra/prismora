@@ -1,5 +1,6 @@
 import './UtilitiesPage.css'
 import { each } from '#lib/reactive.ts'
+import { snippetSheets } from '@prismora/elements/catalog'
 import { Code } from '#lib/components/Code.tsx'
 import { ComponentNav } from '#lib/components/ComponentNav.tsx'
 import '@prismora/elements/css/utilities.css'
@@ -13,14 +14,18 @@ const HELPERS: { file: string; title: string; note: string; names: string[] }[] 
       names: ['ar'] },
     { file: 'fr', title: 'French', note: 'French component messages for provideMessages.',
       names: ['fr'] },
-    { file: 'dom', title: 'Browser', note: 'Keyboard shortcuts (`mod+k`, sequences like `g o`), copying, media queries and breakpoints, visibility, the section a table of contents marks, scroll lock, focus trap, long press and swipe; the parts of markup a script must find (it throws, naming the selector, when one is missing) and the element a delegated event came from. Each returns the function that undoes it, for your framework\'s cleanup hook.',
-      names: ['hotkey', 'hotkeyLabel', 'copyText', 'watchMedia', 'breakpoint', 'watchBreakpoint', 'prefersReducedMotion', 'inView', 'followHeadings', 'lockScroll', 'focusable', 'trapFocus', 'longPress', 'swipe', 'part', 'refs', 'closestTarget'] },
+    { file: 'dom', title: 'Browser', note: 'Keyboard shortcuts (`mod+k`, sequences like `g o`), copying, media queries and breakpoints, visibility, the section a table of contents marks, scroll lock, focus trap, long press and swipe; the parts of markup a script must find (it throws, naming the selector, when one is missing), the element a delegated event came from, and a focus that stays where the person works when a change hides, removes or disables what had it (`keepFocus`: at what you name, or else at the same button of the next row). What listens returns the function that undoes it, for your framework\'s cleanup hook.',
+      names: ['hotkey', 'hotkeyLabel', 'copyText', 'watchMedia', 'breakpoint', 'watchBreakpoint', 'prefersReducedMotion', 'inView', 'followHeadings', 'lockScroll', 'focusable', 'trapFocus', 'longPress', 'swipe', 'part', 'refs', 'closestTarget', 'keepFocus'] },
+    { file: 'request', title: 'Requests', note: 'A request that a person waits for. The button turns until it has ended and works again however it ends, your message shows when it failed, and a part of the page can show that it loads, then its content or its error. A second press sends nothing, and an answer that comes too late is dropped.',
+      names: ['request'] },
     { file: 'storage', title: 'Stored state', note: 'A value that survives a reload, follows other tabs and can be subscribed to: table density, a dismissed tip, the last filter.',
       names: ['persisted'] },
-    { file: 'format', title: 'Formatters', note: 'Numbers, money, sizes, durations, dates, relative time and lists in the reader\'s language, on top of `Intl`.',
-      names: ['formatNumber', 'formatCurrency', 'formatPercent', 'formatCompact', 'formatBytes', 'formatDuration', 'formatDate', 'formatRelative', 'formatList', 'initials', 'pluralize'] },
+    { file: 'format', title: 'Formatters', note: 'Numbers, money, sizes, durations, dates, relative time and lists in the reader\'s language, on top of `Intl`; and the day a moment has where the reader is, as `2026-12-09` (`localDay`: `toISOString` gives the day in Greenwich).',
+      names: ['formatNumber', 'formatCurrency', 'formatPercent', 'formatCompact', 'formatBytes', 'formatDuration', 'formatDate', 'localDay', 'formatRelative', 'formatList', 'initials', 'pluralize'] },
     { file: 'collection', title: 'Lists', note: 'Sort the way people read ("item 2" before "item 10"), group, total, split into pages and search with typos forgiven; and the option a control stands for, with a fallback while it reports nothing.',
       names: ['optionOf', 'sortBy', 'groupBy', 'uniqueBy', 'sumBy', 'chunk', 'fuzzyScore', 'fuzzyFilter'] },
+    { file: 'nearest', title: 'Did you mean', note: 'The name that a mistyped one most likely stands for, for a message about an unknown option, command or page.',
+      names: ['nearest'] },
     { file: 'download', title: 'Files', note: 'Save rows, or CSV text you made, as CSV (quoted properly, and safe against spreadsheet formulas in user input), JSON or any text.',
       names: ['toCsv', 'downloadCsv', 'downloadJson', 'downloadFile'] },
     { file: 'validate', title: 'Checks', note: 'Check the shape of a single email address, the Luhn digit on a card number, keys on a parsed object and values from a known list.',
@@ -39,7 +44,8 @@ export default function UtilitiesPage(props: { url: URL }) {
   /** Class names of a group, without the helper selectors (`.pm-snap-x > *`). */
     const classes = (g: (typeof UTILITY_GROUPS)[number]) => [...new Set([...g.rules.map(([sel]) => sel), g.extra ?? ''].join(' ').match(/\.pm-[a-z0-9-]+/g) ?? [])].map((c) => c.slice(1));
     
-    const HELPER_CODE = `import { hotkey, persisted, formatCurrency, fuzzyFilter, downloadCsv, debounce } from '@prismora/elements/utils';
+    const HELPER_CODE = `import { hotkey, persisted, formatCurrency, fuzzyFilter, downloadCsv, debounce, request } from '@prismora/elements/utils';
+  import { toast } from '@prismora/elements/toast';
 
   // Open search with Cmd+K or Ctrl+K. Call the returned function to remove the shortcut.
   const off = hotkey('mod+k', () => palette.show());
@@ -52,6 +58,10 @@ export default function UtilitiesPage(props: { url: URL }) {
   search.addEventListener('pm-input', debounce((e) => {
     table.rows = fuzzyFilter(orders, e.detail.value, ['customer', 'email']);
   }, 200));
+
+  // Send a form: the button turns, the alert says when it failed, and both are ready for the next try.
+  const sent = await request(() => save(new FormData(form)), { button, failed });
+  if (sent.ok) toast('Saved');
 
   formatCurrency(1234.5, 'EUR');      // "€1,234.50"
   downloadCsv('orders', table.rows);  // orders.csv`;
@@ -88,7 +98,7 @@ export default function UtilitiesPage(props: { url: URL }) {
         code: `<div class="pm-scroll-area pm-stack" data-fade tabindex="0" role="region" aria-label="Activity" style="--pm-scroll-height: 9rem; --pm-gap: var(--pm-space-2)">\n  ${['Ada signed in', 'Invoice 1042 paid', 'Grace joined the team', 'Plan changed to Pro', 'Export finished', 'Password updated', 'New comment on Roadmap', 'Backup completed'].map(box).join('\n  ')}\n</div>` },
       { group: 'Helpers', id: 'details', title: 'Disclosure', note: 'The native `<details>` element, styled: keyboard and screen-reader support come from the browser. For a group where one opens at a time, use Accordion.',
         code: `<details class="pm-details">\n  <summary>Shipping and returns</summary>\n  <p>Orders ship within two working days. Returns are free for 30 days.</p>\n</details>` },
-      { group: 'Helpers', id: 'choice', title: 'Choice cards', note: 'Any radio or checkbox label becomes a selectable card with `data-card`. In components: `variant="card"` on a radio or checkbox group. On `.pm-choice-grid`, `data-columns="2"` to `"4"` caps the columns so the cards fill even rows, and `data-panels` puts the element after each card under all of them, shown while that card is checked, with no script (a config per host, a form per plan).',
+      { group: 'Helpers', id: 'choice', title: 'Choice cards', note: 'Any radio or checkbox label becomes a selectable card with `data-card`. In components: `variant="card"` on a radio or checkbox group. Three cards stand side by side or below each other, never two and one. On `.pm-choice-grid`, `data-columns="2"` to `"4"` caps the columns so the cards fill even rows, and `data-panels` puts the element after each card under all of them, shown while that card is checked, with no script (a config per host, a form per plan).',
         code: `<div class="pm-choice-grid">\n  <label class="pm-check-label" data-card><input type="radio" class="pm-radio" name="u-plan" checked><span class="pm-check-text"><span>Monthly</span><span class="pm-check-desc">$12 per seat</span></span></label>\n  <label class="pm-check-label" data-card><input type="radio" class="pm-radio" name="u-plan"><span class="pm-check-text"><span>Yearly</span><span class="pm-check-desc">$10 per seat, billed once</span></span></label>\n</div>` },
       { group: 'Helpers', id: 'dl', title: 'Description list', note: 'Label and value pairs on a native `<dl>`. Add `data-divided` for lines and `data-layout="vertical"` to stack.',
         code: `<dl class="pm-dl" data-divided>\n  <div><dt>Order</dt><dd>#1042</dd></div>\n  <div><dt>Status</dt><dd>Shipped</dd></div>\n  <div><dt>Total</dt><dd>$128.00</dd></div>\n</dl>` },
@@ -120,7 +130,7 @@ export default function UtilitiesPage(props: { url: URL }) {
         code: `<a class="pm-skip-link" href="#main">Skip to content</a>\n<p class="pm-muted">Tab to the link above to see it.</p>` },
       { group: 'Helpers', id: 'loading-shapes', title: 'Loading shapes', note: 'An article or a card while its content loads, with no sizes of your own. `.pm-skeleton` with `data-shape="heading"` (the title size, about half the width), `"eyebrow"` (the label size), `"lead"` (the large size), `"text"` (a line of body text), `"block"` (an image, a chart or code, with a surface\'s corner) or `"circle"`; `data-width="short|half|long"` varies the length of a line.',
         code: `<div class="pm-stack" role="status" aria-busy="true" aria-label="Loading the article">\n  <span class="pm-skeleton" data-shape="eyebrow"></span>\n  <span class="pm-skeleton" data-shape="heading"></span>\n  <span class="pm-skeleton" data-shape="lead" data-width="long"></span>\n  <span class="pm-skeleton" data-shape="block"></span>\n  <span class="pm-skeleton" data-shape="text"></span>\n  <span class="pm-skeleton" data-shape="text" data-width="half"></span>\n</div>` },
-      { group: 'Helpers', id: 'art', title: 'Placeholder art', note: 'A tinted box with an icon where a product photo or illustration will go, so a page looks finished before the images exist. `data-tone` picks the colour, `data-size="sm"` makes a thumbnail.',
+      { group: 'Helpers', id: 'art', title: 'Placeholder art', note: 'A tinted box with an icon where a product photo or illustration will go, so a page looks finished before the images exist. The icon grows with the box. `data-tone` picks the colour, `data-size="sm"` makes a thumbnail, `data-size="cover"` the wide and low picture above an article or in a post.',
         code: `<div class="pm-cluster">\n  <div class="pm-art" data-tone="accent" style="inline-size: 9rem">▲</div>\n  <div class="pm-art" data-tone="success" style="inline-size: 9rem">●</div>\n  <div class="pm-art" data-size="sm" data-tone="warning">■</div>\n</div>` },
       { group: 'Helpers', id: 'marquee', title: 'Marquee', note: 'A slowly moving row (logos, quotes). It pauses on hover and focus, and becomes a row you scroll yourself when reduced motion is on. Repeat the items once so the loop is seamless, and hide the copy from screen readers.',
         code: `<div class="pm-marquee" tabindex="0" role="group" aria-label="Customers">\n  <div class="pm-marquee-track">\n    ${['Northwind', 'Contoso', 'Fabrikam', 'Tailspin', 'Adatum'].map(box).join('')}\n    <span aria-hidden="true" style="display: contents">${['Northwind', 'Contoso', 'Fabrikam', 'Tailspin', 'Adatum'].map(box).join('')}</span>\n  </div>\n</div>` },
@@ -135,10 +145,12 @@ export default function UtilitiesPage(props: { url: URL }) {
 <article class="site-prose" data-wide><div class="pm-cluster"><span class="pm-eyebrow">Foundations</span><span class="pm-badge" data-tone="info" data-size="md">CSS classes</span></div>
 <h1>Layout and utilities</h1>
 <p class="pm-lead">Small CSS classes for the layout work every screen needs: stacks, rows, responsive grids, sidebars, fixed ratios, scroll areas and a few page helpers. They respond to the space they are given, so most screens need no media queries.</p>
+<p>All of them are in <code>@prismora/elements/css</code>. If your app loads the foundation alone, as <code>prismora init</code> sets it up, also import the sheet that is named above a sample.</p>
 <nav class="pm-cluster jump" aria-label="Utilities">{each(SECTIONS, (s) => (<><a class="pm-badge" data-variant="outline" data-size="md" href={`#${s.id}`}>{s.title}</a></>))}</nav>
 {each(SECTIONS, (s, i) => (<>{(i === 0 || SECTIONS[i - 1]!.group !== s.group) ? (<><p class="pm-eyebrow group">{s.group}</p></>) : null}
 <h2 id={s.id}>{s.title}</h2>
 <p class="pm-muted" innerHTML={md(s.note)} />
+{(snippetSheets(s.code).length) ? (<p class="pm-text-sm pm-muted">Styles:{' '}{each(snippetSheets(s.code), (sheet, n) => (<>{n ? ', ' : ''}<code>{sheet}</code></>))}</p>) : null}
 <div class="site-demo-box u-demo" innerHTML={s.code} />
 <Code code={s.code.replaceAll(' class="u-box"', '').replace(' u-fill', '').replace(' u-static', '')} lang="markup" label={s.title} /></>))}
 <p class="pm-eyebrow group">Utility classes</p>

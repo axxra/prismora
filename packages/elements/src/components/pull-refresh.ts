@@ -1,6 +1,8 @@
 import { defaultMessage } from '../messages';
 import { css, html, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
+import { afterTask } from '../look';
+import { FALL } from '../shapes';
 import pullRefreshCss from '../styles/pull-refresh';
 
 /** `pm-refresh` detail: call `waitUntil(promise)` to keep the spinner until your data has loaded. */
@@ -24,7 +26,7 @@ export interface PmPullRefreshEvents { 'pm-refresh': PullRefreshDetail }
  */
 export class PmPullRefresh extends PmElement<PmPullRefreshEvents> {
   static override componentName = 'pull-refresh';
-  static override styles = [...PmElement.styles, pullRefreshCss, css`:host { display: block; position: relative; overscroll-behavior-y: contain; } :host([style*="block-size"]), :host([style*="height"]) { overflow-y: auto; }`];
+  static override styles = [...PmElement.styles, pullRefreshCss, css`:host { display: block; position: relative; } :host([style*="block-size"]), :host([style*="height"]) { overflow-y: auto; }`];
   static override properties: PropertyDeclarations = {
     refreshing: { type: Boolean, reflect: true }, threshold: { type: Number }, disabled: { type: Boolean, reflect: true }, label: {}, _pull: { state: true },
   };
@@ -49,13 +51,16 @@ export class PmPullRefresh extends PmElement<PmPullRefreshEvents> {
     this.addEventListener('touchcancel', this.#onEnd);
     // Invoker buttons: <pm-button commandfor="id" command="--refresh">.
     this.addEventListener('command', (e) => { if ((e as Event & { command?: string }).command === '--refresh') this.refresh(); });
+    if (!this.hasUpdated) afterTask(this.#reachable);
   }
+  /** A region that scrolls itself must be reachable by keyboard to scroll it (WCAG 2.1.1). */
+  #reachable = () => (!this.hasAttribute('tabindex') && /auto|scroll/.test(getComputedStyle(this).overflowY) ? () => { this.tabIndex = 0; } : undefined);
 
   /** Scrolled to the very top (its own scroll, or the page's when it does not scroll itself). */
   get #atTop() { return this.scrollHeight > this.clientHeight && getComputedStyle(this).overflowY !== 'visible' ? this.scrollTop <= 0 : (document.scrollingElement?.scrollTop ?? 0) <= 0; }
 
   #onStart = (e: TouchEvent) => {
-    if (this.disabled || this.refreshing || e.touches.length !== 1 || !this.#atTop) { this.#from = undefined; return; }
+    if (this.disabled || e.touches.length !== 1 || !this.#atTop) { this.#from = undefined; return; }
     this.#from = { y: e.touches[0]!.clientY, x: e.touches[0]!.clientX, pulling: false };
   };
   #onMove = (e: TouchEvent) => {
@@ -68,8 +73,9 @@ export class PmPullRefresh extends PmElement<PmPullRefreshEvents> {
       f.pulling = true;
     }
     e.preventDefault();
+    // While it refreshes, another pull does nothing (nor does it reach the browser's own pull to refresh).
     // Resistance: the indicator moves less the further you pull.
-    this._pull = Math.max(0, Math.min(this.threshold * 1.6, dy * 0.5));
+    if (!this.refreshing) this._pull = Math.max(0, Math.min(this.threshold * 1.6, dy * 0.5));
   };
   #onEnd = () => {
     const pulled = this.#from?.pulling && this._pull >= this.threshold;
@@ -77,11 +83,6 @@ export class PmPullRefresh extends PmElement<PmPullRefreshEvents> {
     this._pull = 0;
     if (pulled) this.refresh();
   };
-
-  protected override firstUpdated() {
-    // A region that scrolls itself must be reachable by keyboard to scroll it (WCAG 2.1.1).
-    if (!this.hasAttribute('tabindex') && /auto|scroll/.test(getComputedStyle(this).overflowY)) this.tabIndex = 0;
-  }
 
   /** Refresh as if pulled: fires `pm-refresh` and shows the spinner until the work passed to `waitUntil` settles. */
   refresh() {
@@ -101,8 +102,8 @@ export class PmPullRefresh extends PmElement<PmPullRefreshEvents> {
         style="--_pull: ${shown}px; --_progress: ${progress}">
       <div class="pm-pull-indicator" part="indicator" aria-hidden="true">
         ${this.refreshing
-          ? html`<svg class="pm-pull-spin" viewBox="0 0 24 24" width="1.25em" height="1.25em" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.2-8.56"/></svg>`
-          : html`<svg class="pm-pull-arrow" viewBox="0 0 24 24" width="1.25em" height="1.25em" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>`}
+          ? html`<svg class="pm-pull-spin" viewBox="0 0 24 24" width="1.25em" height="1.25em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.2-8.56"/></svg>`
+          : html`<svg class="pm-pull-arrow" viewBox="0 0 24 24" width="1.25em" height="1.25em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d=${FALL}></path></svg>`}
       </div>
       <div class="pm-pull-content"><slot></slot></div>
     </div>

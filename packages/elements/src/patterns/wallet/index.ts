@@ -35,7 +35,7 @@ const page = `<div class="pm-page-header">
             <span class="pm-spacer"></span>
             <pm-badge tone="{{card.tone}}" data-status="{{card.id}}">{{card.status}}</pm-badge>
           </div>
-          <p class="pm-text-xl pm-font-mono pm-tabular"><span aria-hidden="true">•••• •••• •••• </span><span class="pm-visually-hidden">Card ending in </span>{{card.last4}}</p>
+          <p class="pm-text-xl pm-font-mono pm-tabular"><span aria-hidden="true">•••• •••• ••••</span> <span class="pm-visually-hidden">Card ending in</span> {{card.last4}}</p>
           <div class="pm-cluster">
             <span class="pm-text-sm pm-muted">{{card.network}} · Expires {{card.expires}}</span>
             <span class="pm-spacer"></span>
@@ -49,22 +49,22 @@ const page = `<div class="pm-page-header">
 <pm-card heading="Spending in December">
   <div class="pm-stack">
     <pm-meter label="Monthly budget" value="{{spent}}" max="{{budget}}" low="1200" high="1600" optimum="0" value-text="{{spentText}}" data-ref="budget"></pm-meter>
-    <pm-chart type="donut" label="Spending by category, last few days" height="200" labels="{{categories}}" values="{{amounts}}" value-prefix="$" data-ref="chart"></pm-chart>
+    <pm-chart type="donut" label="Spending by category this month" height="200" labels="{{categories}}" values="{{amounts}}" value-prefix="$" data-ref="chart"></pm-chart>
   </div>
 </pm-card>
-<section class="pm-section" aria-labelledby="activity-title">
+<section class="pm-section" aria-labelledby="activity-title" data-state="ready" data-ref="region">
   <div class="pm-section-header">
     <h2 class="pm-section-title" id="activity-title">Transactions</h2>
-    <span class="pm-text-sm pm-muted" role="status" data-ref="summary">8 recent transactions</span>
+    <span class="pm-text-sm pm-muted" role="status" data-show="ready empty" data-ref="summary">{{summary}}</span>
   </div>
   <pm-filter-bar label="Search transactions" placeholder="Shop, person or category" data-ref="filter">
-    <pm-segmented label="Show" value="all" size="sm" data-ref="kind">
+    <pm-segmented label="Show" value="all" data-ref="kind">
       <pm-segment value="all">All</pm-segment>
       <pm-segment value="in">Money in</pm-segment>
       <pm-segment value="out">Money out</pm-segment>
     </pm-segmented>
   </pm-filter-bar>
-  <div class="pm-stack" data-state="ready" data-ref="region">
+  <div class="pm-stack">
     <div class="pm-stack pm-gap-5" data-show="ready" data-ref="days">
       <template each="days" as="day">
         <section class="pm-stack pm-gap-2" data-day="{{day.label}}" aria-label="{{day.label}}">
@@ -90,13 +90,22 @@ const page = `<div class="pm-page-header">
 </section>`;
 
 const after = `<pm-dialog mobile heading="Send money" description="It arrives in seconds, at no cost." data-ref="send">
-  <form class="pm-stack" novalidate data-ref="send-form">
-    <pm-select label="To" placeholder="Choose a person" options="{{contacts}}" required data-ref="to"></pm-select>
-    <pm-number-input label="Amount (USD)" min="0.01" step="0.01" required data-ref="amount"></pm-number-input>
-    <pm-input label="Note" placeholder="What is it for?" maxlength="60" data-ref="note"></pm-input>
+  <form class="pm-stack" method="post" novalidate data-ref="send-form">
+    <pm-alert live tone="danger" heading="The money was not sent" data-ref="send-failed" hidden>Your balance is as it was. Check your connection and try again.</pm-alert>
+    <pm-select name="to" label="To" placeholder="Choose a person" options="{{contacts}}" required data-ref="to"></pm-select>
+    <pm-number-input name="amount" label="Amount (USD)" min="0.01" step="0.01" required data-ref="amount"></pm-number-input>
+    <pm-input name="note" label="Note" placeholder="What is it for?" maxlength="60" data-ref="note"></pm-input>
   </form>
   <pm-button slot="footer" variant="outline" tone="neutral" data-action="cancel-send">Cancel</pm-button>
-  <pm-button slot="footer" icon-start="send" data-action="pay">Send</pm-button>
+  <pm-button slot="footer" icon-start="send" data-action="pay" data-ref="pay">Send</pm-button>
+</pm-dialog>
+<pm-dialog mobile heading="Top up" description="From {{bank}}. It is there at once." data-ref="top-up">
+  <form class="pm-stack" method="post" novalidate data-ref="top-up-form">
+    <pm-alert live tone="danger" heading="The money was not added" data-ref="top-up-failed" hidden>Your balance is as it was. Check your connection and try again.</pm-alert>
+    <pm-number-input name="amount" label="Amount (USD)" value="100" min="1" step="1" required data-ref="top-up-amount"></pm-number-input>
+  </form>
+  <pm-button slot="footer" variant="outline" tone="neutral" data-action="cancel-top-up">Cancel</pm-button>
+  <pm-button slot="footer" icon-start="plus" data-action="add" data-ref="add">Top up</pm-button>
 </pm-dialog>
 <pm-dialog mobile heading="Transaction" data-ref="detail">
   <div class="pm-stack">
@@ -108,7 +117,7 @@ const after = `<pm-dialog mobile heading="Send money" description="It arrives in
       <pm-description-item label="Paid with"><span data-ref="detail-card"></span></pm-description-item>
     </pm-description-list>
   </div>
-  <pm-button slot="footer" variant="outline" tone="neutral" icon-start="receipt" data-action="receipt">Email receipt</pm-button>
+  <pm-button slot="footer" variant="outline" tone="neutral" icon-start="receipt" data-action="receipt">Save receipt</pm-button>
   <pm-button slot="footer" data-action="close-detail">Done</pm-button>
 </pm-dialog>`;
 

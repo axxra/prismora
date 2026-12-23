@@ -4,7 +4,7 @@
  *
  * It uses only the DOM and the elements' own properties, methods and events, so the same file works in React, Vue,
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`, rows by `data-id`.
- * When you load mail from your server, replace `all` and the bodies of `move`, `send` and `check`.
+ * When your server keeps the mail, send it what `move`, `remove` and `send` change here.
  */
 import type { PmToggle } from '../../components/toggle-group';
 import type { PmTextarea } from '../../components/textarea';
@@ -21,10 +21,11 @@ import type { PmAvatar } from '../../components/avatar';
 import type { PmDialog } from '../../components/dialog';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
-import { type Folder, type InboxData, type Message, incoming } from './data';
+import { type Folder, type InboxData, type Message, loadNew } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
-import { closestTarget, part, refs } from '../../utils/dom';
+import { closestTarget, keepFocus, part, refs } from '../../utils/dom';
 import { isEmailAddress, isRecord } from '../../utils/validate';
+import { request } from '../../utils/request';
 
 type Props = Record<string, unknown>;
 
@@ -48,11 +49,12 @@ export function setup(root: HTMLElement, data: InboxData): () => void {
 
   let all: Message[] = data.messages.map((m) => ({ ...m }));
   const replies = new Map<string, string[]>();
+  /** The replies that are not sent yet: each waits at its message. */
+  const drafts = new Map<string, string>();
   let folder: Folder | 'starred' = 'inbox';
   let query = '';
   let onlyUnread = false;
   let openId = data.open.id;
-  let arrived = false;
   let serial = 0;
 
   const find = (id: string) => all.find((m) => m.id === id);
@@ -82,8 +84,10 @@ export function setup(root: HTMLElement, data: InboxData): () => void {
   };
 
   /* ---- The reading pane ---- */
+  const reply = ref<PmTextarea>('reply');
   const read = (id: string) => {
     const m = find(id);
+    if (openId) drafts.set(openId, reply.value);
     openId = m ? id : '';
     if (m) {
       m.read = true;
@@ -94,7 +98,7 @@ export function setup(root: HTMLElement, data: InboxData): () => void {
       ref('email').textContent = m.email;
       ref<PmAvatar>('avatar').name = m.from;
       ref<PmToggle>('star').pressed = m.starred;
-      ref<PmTextarea>('reply').value = '';
+      Object.assign(reply, { value: drafts.get(id) ?? '', error: '' });
       const sent = (replies.get(id) ?? []).flatMap((text) => [make('hr'), make('p', {}, {}, [make('strong', { textContent: `${data.me.name} replied` })]), make('p', { textContent: text })]);
       ref('body').replaceChildren(...m.body.map((line) => make('p', { textContent: line })), ...sent);
       ref('files').replaceChildren(...m.files.map((file) => make('pm-tag', { iconStart: 'paperclip', textContent: file })));
@@ -145,18 +149,20 @@ export function setup(root: HTMLElement, data: InboxData): () => void {
     else paint();
   };
 
-  /* ---- New mail: one message arrives the first time ---- */
+  /* ---- New mail ---- */
   const check = async () => {
-    const button = ref<PmButton>('refresh');
-    button.loading = true;
-    await new Promise((done) => setTimeout(done, 700));
-    if (off.signal.aborted) return;
-    button.loading = false;
-    if (arrived) { toast({ title: 'No new mail', tone: 'neutral' }); return; }
-    arrived = true;
-    add({ ...incoming });
+    const answer = await request(loadNew, { button: ref<PmButton>('refresh'), signal: off.signal });
+    if (!answer.ok) {
+      // Without an error it looks for new mail already (the button, then a pull), or the page is gone.
+      if ('error' in answer) toast({ title: 'New mail could not be loaded', description: 'Check your connection and try again.', tone: 'danger' });
+      return;
+    }
+    const found = answer.value.filter((m) => !all.some((known) => known.id === m.id));
+    const [first, ...others] = found;
+    if (!first) { toast({ title: 'No new mail', tone: 'neutral' }); return; }
+    for (const m of [...found].reverse()) add({ ...m });
     paint();
-    toast({ title: 'New message', description: `${incoming.from}: ${incoming.subject}`, tone: 'info' });
+    toast({ title: others.length ? `${others.length + 1} new messages` : 'New message', description: `${first.from}: ${first.subject}`, tone: 'info' });
   };
   ref<PmPullRefresh>('pull').addEventListener('pm-refresh', (e) => e.detail.waitUntil(check()), on);
 
@@ -167,11 +173,12 @@ export function setup(root: HTMLElement, data: InboxData): () => void {
   };
   ref<HTMLFormElement>('reply-form').addEventListener('submit', (e) => {
     e.preventDefault();
-    const field = ref<PmTextarea>('reply');
-    const text = field.value.trim();
+    const text = reply.value.trim();
     const m = find(openId);
-    field.error = text ? '' : 'Write a reply first.';
+    reply.error = text ? '' : 'Write a reply first.';
+    if (!text) reply.focus();
     if (!text || !m) return;
+    reply.value = '';
     replies.set(m.id, [...(replies.get(m.id) ?? []), text]);
     send(m.from, m.email, `Re: ${m.subject.replace(/^Re: /, '')}`, text);
     read(m.id);
@@ -187,7 +194,8 @@ export function setup(root: HTMLElement, data: InboxData): () => void {
     to.error = isEmailAddress(address) ? '' : 'Enter a full email address.';
     subject.error = subject.value.trim() ? '' : 'Add a subject.';
     body.error = body.value.trim() ? '' : 'Write a message.';
-    if (to.error || subject.error || body.error) return;
+    const wrong = [to, subject, body].find((field) => field.error);
+    if (wrong) { wrong.focus(); return; }
     send(address.split('@')[0] ?? address, address, subject.value.trim(), body.value.trim());
     void dialog.close();
     toast({ title: 'Message sent', description: `To ${address}`, tone: 'success' });
@@ -203,16 +211,16 @@ export function setup(root: HTMLElement, data: InboxData): () => void {
   unreadSwitch.addEventListener('pm-change', () => { onlyUnread = unreadSwitch.checked; paint(); }, on);
 
   /* ---- Rows and buttons ---- */
-  list.addEventListener('pm-select', (e) => { const value = e instanceof CustomEvent && isRecord(e.detail) && typeof e.detail['value'] === 'string' ? e.detail['value'] : undefined; if (value) read(value); }, on);
+  list.addEventListener('pm-select', (e) => { const value = e instanceof CustomEvent && isRecord(e.detail) && typeof e.detail['value'] === 'string' ? e.detail['value'] : undefined; if (value) keepFocus(() => read(value), () => ref('subject')); }, on);
   ref<PmToggle>('star').addEventListener('pm-change', () => {
     const m = find(openId);
     if (m) { m.starred = ref<PmToggle>('star').pressed; paint(); }
   }, on);
-  const actions: Record<string, (m?: Message) => void> = {
+  const actions: Record<string, (m?: Message) => unknown> = {
     archive: (m) => m && move(m, m.folder === 'archive' ? 'inbox' : 'archive'),
-    delete: (m) => m && (m.folder === 'trash' ? void remove(m) : move(m, 'trash')),
+    delete: (m) => m && (m.folder === 'trash' ? remove(m) : move(m, 'trash')),
     unread: (m) => { if (m) { m.read = false; read(''); } },
-    back: () => { panes.dataset['view'] = 'list'; },
+    back: () => keepFocus(() => { panes.dataset['view'] = 'list'; }, () => row(openId)),
     refresh: () => void check(),
     compose: () => { ref<HTMLFormElement>('compose-form').reset(); void dialog.show(); },
     'cancel-compose': () => void dialog.close(),
@@ -227,7 +235,7 @@ export function setup(root: HTMLElement, data: InboxData): () => void {
     const button = closestTarget<HTMLElement>(e, '[data-action]');
     if (!button) return;
     const id = button.closest<HTMLElement>('[data-id]')?.dataset['id'] ?? openId;
-    actions[button.dataset['action'] ?? '']?.(find(id));
+    keepFocus(() => actions[button.dataset['action'] ?? '']?.(find(id)));
   }, on);
 
   // Side by side, the first message is open at the start; one pane at a time, the page starts on the list.

@@ -6,7 +6,7 @@ import { data } from './data';
 const page = `<div class="pm-page-header">
   <div>
     <h1 class="pm-page-title">Settings</h1>
-    <p class="pm-muted">Your profile, preferences, notifications and security.</p>
+    <p class="pm-text-sm pm-muted">Your profile, preferences, notifications and security.</p>
   </div>
 </div>
 <pm-tabs label="Settings" orientation="vertical" data-ref="tabs">
@@ -18,20 +18,21 @@ const page = `<div class="pm-page-header">
 
   <pm-tab-panel>
     <pm-card class="pm-measure" heading="Profile" description="How you appear to the people you work with.">
-      <form class="pm-stack" novalidate data-ref="profile-form">
+      <form class="pm-stack" method="post" novalidate data-ref="profile-form">
         <div class="pm-cluster pm-gap-4">
           <pm-avatar name="{{profile.name}}" size="lg" data-ref="avatar"></pm-avatar>
           <span class="pm-stack pm-gap-0 pm-grow">
             <strong data-ref="shown-name">{{profile.name}}</strong>
-            <span class="pm-text-sm pm-muted" data-ref="shown-address">lumen.app/{{profile.username}}</span>
+            <span class="pm-text-sm pm-muted" data-ref="shown-address">lumen.example/{{profile.username}}</span>
           </span>
         </div>
         <div class="pm-field-row">
           <pm-input label="Display name" name="name" value="{{profile.name}}" autocomplete="name" required data-field="name"></pm-input>
-          <pm-input label="Username" name="username" value="{{profile.username}}" icon-start="at-sign" autocomplete="username" required hint="Small letters, digits and hyphens." data-field="username"></pm-input>
+          <pm-input label="Username" name="username" value="{{profile.username}}" icon-start="at-sign" autocomplete="nickname" required hint="Small letters, digits and hyphens." data-field="username"></pm-input>
         </div>
         <pm-input label="Email" type="email" name="email" value="{{profile.email}}" icon-start="mail" autocomplete="email" required data-field="email"></pm-input>
         <pm-textarea label="About you" name="bio" rows="3" maxlength="160" show-count value="{{profile.bio}}" data-field="bio"></pm-textarea>
+        <pm-alert live tone="danger" heading="Your changes were not saved" data-ref="profile-failed" hidden>They are still here. Check your connection and try again.</pm-alert>
         <div class="pm-cluster">
           <pm-button type="submit" disabled data-ref="save">Save changes</pm-button>
           <pm-button variant="ghost" tone="neutral" disabled data-action="discard" data-ref="discard">Discard</pm-button>
@@ -80,12 +81,14 @@ const page = `<div class="pm-page-header">
   <pm-tab-panel>
     <div class="pm-stack pm-measure">
       <pm-card heading="Password" description="Use at least 12 characters. A sentence is easiest to remember.">
-        <form class="pm-stack" novalidate data-ref="password-form">
-          <pm-input label="Current password" type="password" autocomplete="current-password" password-toggle required data-ref="current"></pm-input>
+        <form class="pm-stack" method="post" novalidate data-ref="password-form">
+          <input type="email" name="email" autocomplete="username" value="{{profile.email}}" readonly hidden data-ref="account">
+          <pm-input name="current" label="Current password" type="password" autocomplete="current-password" password-toggle required data-ref="current"></pm-input>
           <div class="pm-field-row">
-            <pm-input label="New password" type="password" autocomplete="new-password" password-toggle strength required data-ref="new"></pm-input>
-            <pm-input label="Repeat the new password" type="password" autocomplete="new-password" password-toggle required data-ref="repeat"></pm-input>
+            <pm-input name="new" label="New password" type="password" autocomplete="new-password" password-toggle strength required data-ref="new"></pm-input>
+            <pm-input name="repeat" label="Repeat the new password" type="password" autocomplete="new-password" password-toggle required data-ref="repeat"></pm-input>
           </div>
+          <pm-alert live tone="danger" heading="The password was not changed" data-ref="password-failed" hidden>Check your connection and try again.</pm-alert>
           <div class="pm-cluster">
             <pm-button type="submit" data-ref="change">Change password</pm-button>
             <span class="pm-text-sm pm-muted" role="status" data-ref="password-status">Changed 3 months ago</span>
@@ -114,11 +117,14 @@ const page = `<div class="pm-page-header">
         <div class="pm-stack">
           <pm-list divided bordered label="Sessions" data-ref="sessions">
             <template each="sessions" as="session">
-              <pm-list-item icon-start="{{session.icon}}" heading="{{session.device}}" description="{{session.place}} · {{session.seen}}" data-id="{{session.id}}">
-                <template if="session.current">
-                  <pm-badge slot="end" tone="success">This device</pm-badge>
-                </template>
-                <pm-button slot="end" size="sm" variant="ghost" tone="neutral" data-action="sign-out" hidden="{{session.current}}">Sign out</pm-button>
+              <pm-list-item icon-start="{{session.icon}}" heading="{{session.device}}" data-id="{{session.id}}">
+                <span class="pm-text-sm pm-muted">{{session.place}} · {{session.seen}}</span>
+                <span slot="end" class="pm-cluster">
+                  <template if="session.current">
+                    <pm-badge tone="success">This device</pm-badge>
+                  </template>
+                  <pm-button size="sm" variant="ghost" tone="neutral" data-action="sign-out" hidden="{{session.current}}">Sign out</pm-button>
+                </span>
               </pm-list-item>
             </template>
           </pm-list>
@@ -135,7 +141,7 @@ const page = `<div class="pm-page-header">
       </pm-card>
       <pm-card tone="danger" heading="Delete this workspace" description="Projects, files and members are removed after 30 days. Until then you can change your mind.">
         <div class="pm-stack">
-          <pm-alert tone="warning" heading="This workspace is set to be deleted" data-ref="deleting" hidden>
+          <pm-alert live tone="warning" heading="This workspace is set to be deleted" data-ref="deleting" hidden>
             It is removed in 30 days.
             <pm-button slot="actions" size="sm" variant="outline" tone="neutral" data-action="keep">Keep the workspace</pm-button>
           </pm-alert>
@@ -147,8 +153,8 @@ const page = `<div class="pm-page-header">
 </pm-tabs>`;
 
 const dialogs = `<pm-dialog heading="Delete the workspace?" description="Type the name of the workspace to confirm." tone="danger" data-ref="delete-dialog">
-  <form class="pm-stack" novalidate data-ref="delete-form">
-    <pm-input label="Workspace name" placeholder="{{workspace}}" autocomplete="off" data-ref="delete-name"></pm-input>
+  <form class="pm-stack" method="post" novalidate data-ref="delete-form">
+    <pm-input name="workspace" label="Workspace name" placeholder="{{workspace}}" autocomplete="off" data-ref="delete-name"></pm-input>
   </form>
   <pm-button slot="footer" variant="outline" tone="neutral" data-action="cancel-delete">Cancel</pm-button>
   <pm-button slot="footer" tone="danger" disabled data-action="confirm-delete" data-ref="confirm-delete">Delete workspace</pm-button>

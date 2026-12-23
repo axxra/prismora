@@ -1,10 +1,12 @@
-import { localDate } from '../local-date';
 /**
  * Formatters on top of `Intl`: numbers, money, sizes, durations, dates and lists in the reader's language.
  * Each takes an optional locale (default: the page's `lang`, else the browser's). No dependencies, safe on a server.
  */
 import { byteSize } from '../byte-size';
+import { isDay, localDate } from '../local-date';
 import { localeOf } from '../locale';
+
+export { localDay } from '../local-date';
 
 const pageLocale = (): string | undefined =>
   (typeof document !== 'undefined' && document.documentElement.lang) || undefined;
@@ -39,14 +41,14 @@ export function formatDuration(seconds: number): string {
   return parts.slice(first, first + 2).filter(([n]) => n > 0).map(([n, u]) => `${n}${u}`).join(' ');
 }
 /**
- * A date as "Dec 4, 2026" (`style`: `short`, `medium`, `long` or `full`; `time` adds the time). `options` go to
- * `Intl.DateTimeFormat` as well: `{ timeZone: 'UTC' }` writes a date-only ISO string (`'2026-12-04'`) as that day
- * wherever the reader is.
+ * A date as "Dec 4, 2026" (`style`: `short`, `medium`, `long` or `full`; `time` adds the time). A date-only ISO string
+ * (`'2026-12-04'`) is that calendar day wherever the reader is. `options` go to `Intl.DateTimeFormat` as well:
+ * `{ timeZone: 'UTC' }` writes a moment in that time zone, and leaves a date-only string the day it names.
  */
 export function formatDate(date: Date | string | number, style: 'short' | 'medium' | 'long' | 'full' = 'medium', locale?: string, time = false, options: Intl.DateTimeFormatOptions = {}): string {
-  const d = localDate(date);
+  const d = new Date(date);
   if (Number.isNaN(d.getTime())) return '';
-  return new Intl.DateTimeFormat(loc(locale), { ...options, dateStyle: style, ...(time ? { timeStyle: 'short' } : {}) }).format(d);
+  return new Intl.DateTimeFormat(loc(locale), { ...options, ...(isDay(date) ? { timeZone: 'UTC' } : {}), dateStyle: style, ...(time ? { timeStyle: 'short' } : {}) }).format(d);
 }
 /**
  * A moment as "3 minutes ago", "in 2 days", "yesterday" (`numeric: 'always'` says "1 day ago"). An invalid date

@@ -1,14 +1,15 @@
 /**
  * Hint, error message and required validation for form-associated elements that build their own field markup
  * (the `PmFieldElement` controls: rating, segmented, toggle group, range slider, file upload, transfer, …). Matches `FormControl`: the same `pm-hint` /
- * `pm-error` markup and ids for `aria-describedby`, a custom `error` that always shows, and a required/invalid
+ * `pm-error` markup and ids for `aria-describedby`, the app's `error` (field-error.ts), and a required/invalid
  * message that appears only after the user has tried to submit (the form's `invalid` event) or interacted.
  */
 import { html, nothing, type ReactiveController, type ReactiveControllerHost } from 'lit';
+import { type FieldError, fieldError } from './field-error';
 
 export interface FieldValidityOptions {
   hint: () => string | undefined;
-  /** Custom error message; while set, the field is invalid and the message shows. */
+  /** The app's `error`. How long it counts: field-error.ts. */
   error: () => string | undefined;
   /** Required but empty. */
   missing: () => boolean;
@@ -22,15 +23,18 @@ export class FieldValidity implements ReactiveController {
   readonly id = 'fld';
   readonly hintId = `${this.id}-hint`;
   readonly errorId = `${this.id}-err`;
+  /** The app's `error`, and whether it is still about the value the field holds. */
+  readonly error: FieldError;
   #touched = false;
   /** A quiet `checkValidity()` is running: its `invalid` event does not reveal the message. */
   #quiet = false;
 
   constructor(
-    private readonly host: ReactiveControllerHost & HTMLElement,
+    private readonly host: ReactiveControllerHost & HTMLElement & { readonly form: HTMLFormElement | null },
     private readonly internals: ElementInternals,
     private readonly opts: FieldValidityOptions,
   ) {
+    this.error = fieldError(host, opts.error);
     host.addController(this);
   }
 
@@ -40,17 +44,16 @@ export class FieldValidity implements ReactiveController {
 
   /** Write the current problem (or none) to the element's validity now. */
   sync() {
-    const msg = this.#problem();
+    const error = this.error.holds();
+    const msg = error || this.#problem();
     const anchor = this.opts.anchor() ?? undefined;
     if (!msg) this.internals.setValidity({});
-    else if (this.opts.error()) this.internals.setValidity({ customError: true }, msg, anchor);
-    else this.internals.setValidity({ valueMissing: true }, msg, anchor);
+    else this.internals.setValidity(error ? { customError: true } : { valueMissing: true }, msg, anchor);
   }
 
   #onInvalid = () => { if (!this.#quiet) this.touch(); };
   #problem() {
-    const error = this.opts.error();
-    if (error || !this.opts.missing()) return error ?? '';
+    if (!this.opts.missing()) return '';
     const message = this.opts.missingMessage;
     return typeof message === 'string' ? message : message();
   }
@@ -68,10 +71,10 @@ export class FieldValidity implements ReactiveController {
   /** `reportValidity()`: check, show the message and let the browser report it. */
   report(): boolean { this.sync(); this.touch(); return this.internals.reportValidity(); }
   /** Form reset: hide problems again until the next submit or interaction. */
-  reset() { this.#touched = false; this.host.requestUpdate(); }
+  reset() { this.#touched = false; this.error.reset(); this.host.requestUpdate(); }
 
-  /** Message currently shown (custom errors always; required only after submit/interaction). */
-  get message(): string { return this.opts.error() || (this.#touched ? this.#problem() : ''); }
+  /** Message currently shown: the app's `error`, or `missing` after a submit or an interaction. */
+  get message(): string { return this.error.holds() || (this.#touched && this.#problem()) || this.error.said(); }
   get invalid(): boolean { return !!this.message; }
   /** The same focus target as native validation uses. */
   focus(options?: FocusOptions) { this.opts.anchor()?.focus(options); }

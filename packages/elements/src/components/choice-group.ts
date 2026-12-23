@@ -8,7 +8,7 @@ import { PmFormControl, type PmFormControlEvents } from './form-control';
 export class PmChoiceGroup<E extends PmFormControlEvents = PmFormControlEvents> extends PmFormControl<E> {
   /** The chrome of the group: a fieldset whose legend is the label, then the hint and the problem. */
   protected group(choices: unknown, layout: string) {
-    const message = this.error || (this.showInvalid ? this.internals.validationMessage : '');
+    const message = this.fieldMessage;
     return html`<fieldset class="pm-field" part="field" ?data-readonly=${this.readonly} aria-describedby=${this.describedBy() ?? nothing}>
       ${this.label ? html`<legend class=${this.hideLabel ? 'pm-visually-hidden' : 'pm-label'} part="label" ?data-required=${this.required}>${this.label}</legend>` : nothing}
       <div class=${layout} style="--pm-gap:var(--pm-space-2)">${choices}</div>

@@ -4,6 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmContextMenu } from '@prismora/elements/context-menu';
   import '@prismora/elements/context-menu';
+  import { split } from './props';
 
   interface Props {
     mobile?: boolean;
@@ -25,9 +26,11 @@
   let {  children, onPmClose, onPmOpen, ...rest }: Props = $props();
   const handlePmClose = (e: Event) => { onPmClose?.(e as CustomEvent); };
   const handlePmOpen = (e: Event) => { onPmOpen?.(e as CustomEvent); };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { disabled: 'disabled' };
 </script>
 
-<pm-context-menu {...rest}
+<pm-context-menu {...split(rest, ATTR).attrs}
   onpm-close={handlePmClose}
   onpm-open={handlePmOpen}
 >{@render children?.()}</pm-context-menu>

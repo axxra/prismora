@@ -17,8 +17,9 @@ import type { PmButton } from '../../components/button';
 import type { PmAlert } from '../../components/alert';
 import type { PmDrawer } from '../../components/drawer';
 import { toast } from '../../toast';
-import { closestTarget, part, prefersReducedMotion, refs } from '../../utils/dom';
-import { type FoodData, dishById, fees, money, totals } from './data';
+import { closestTarget, keepFocus, part, prefersReducedMotion, refs } from '../../utils/dom';
+import { request } from '../../utils/request';
+import { type FoodData, dishById, fees, money, reload, totals } from './data';
 
 type Field = HTMLElement & { value: string };
 
@@ -89,7 +90,7 @@ export function setup(root: HTMLElement, data: FoodData): () => void {
     const quantity = Math.max(0, Math.min(20, Math.round(Number(input.value)) || 0));
     if (quantity) cart.set(id, quantity);
     else cart.delete(id);
-    paint();
+    keepFocus(paint);
   }, on);
 
   /* ---- Delivery or pick-up: the fee and the time follow ---- */
@@ -127,7 +128,7 @@ export function setup(root: HTMLElement, data: FoodData): () => void {
   search.addEventListener('pm-clear', narrow, on);
 
   /* ---- Placing the order ---- */
-  const checkout = () => {
+  const checkout = async () => {
     const sum = totals(cart, mode());
     if (!sum.items) return;
     if (sum.short) {
@@ -135,34 +136,29 @@ export function setup(root: HTMLElement, data: FoodData): () => void {
       return;
     }
     const time = mode() === 'pickup' ? `Ready to collect in ${fees.pickupTime}` : `Arriving in ${fees.deliveryTime}`;
+    // The bar with "View order" gets the focus back, then it goes with the order.
+    await sheet.close();
     cart.clear();
     ref<PmTextarea>('note').value = '';
-    paint();
-    void sheet.close();
+    keepFocus(paint);
     toast({ title: 'Order placed', description: `${sum.itemsText}, ${sum.total}. ${time}.`, tone: 'success' });
   };
 
-  /* ---- Loading again after an error ---- */
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const reload = () => {
-    region.dataset['state'] = 'loading';
-    clearTimeout(timer);
-    timer = setTimeout(() => { region.dataset['state'] = 'ready'; narrow(); }, 600);
-  };
+  const retry = async () => { if ((await request(reload, { region, signal: off.signal })).ok) narrow(); };
 
-  const actions: Record<string, (button: HTMLElement) => void> = {
+  const actions: Record<string, (button: HTMLElement) => void | Promise<void>> = {
     add: (button) => add(button.dataset['id'] ?? '', 1),
     'open-cart': () => void sheet.show(),
     'close-cart': () => void sheet.close(),
     checkout,
     'clear-search': () => { search.value = ''; narrow(); search.focus(); },
-    retry: reload,
+    retry: () => void retry(),
   };
   root.addEventListener('click', (e) => {
     const button = closestTarget<HTMLElement>(e, '[data-action]');
-    if (button && root.contains(button)) actions[button.dataset['action'] ?? '']?.(button);
+    if (button && root.contains(button)) keepFocus(() => actions[button.dataset['action'] ?? '']?.(button));
   }, on);
 
   paint();
-  return () => { clearTimeout(timer); off.abort(); };
+  return () => off.abort();
 }

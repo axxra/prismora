@@ -1,6 +1,6 @@
 /**
- * Sample data for the Overview dashboard. Replace `periods` with numbers from your API: one entry per choice of the
- * period switch. The page and `behavior.ts` read nothing else.
+ * Sample data for the Overview dashboard. Replace `periods` with numbers from your API, one entry per choice of the
+ * period switch, and `loadPeriods` with the request that brings them again. The page and `behavior.ts` read nothing else.
  */
 import type { DataTableColumn } from '../../data-table/types';
 
@@ -55,22 +55,29 @@ const kpi = (id: Kpi['id'], value: string, delta: string, trend: Kpi['trend'], n
   inverse: id === 'refunds',
 });
 
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** Revenue and orders of each day, of every two days and of each month, up to 2 December 2026. */
+const WEEK = { revenue: [1780, 1940, 1670, 1380, 1540, 1650, 1520], orders: [48, 53, 46, 37, 42, 45, 41] };
+const MONTH = {
+  revenue: [2980, 3220, 2760, 3440, 3050, 3310, 2890, 3420, 3330, 3090, 3460, 3560, 3610, 2920, 3170],
+  orders: [78, 85, 73, 91, 81, 88, 77, 90, 88, 82, 91, 96, 99, 79, 86],
+};
+const YEAR = {
+  revenue: [21700, 23600, 25400, 28200, 30100, 32700, 37200, 39700, 41100, 41800, 43000, 48400],
+  orders: [590, 640, 690, 760, 820, 890, 990, 1050, 1080, 1098, 1179, 1275],
+};
 
 export const periods: Record<PeriodId, Period> = {
   '7d': {
     label: 'Last 7 days',
     summary: 'A steady week: revenue is up 4.2% on the week before.',
     kpis: [
-      kpi('revenue', '$11,480', '+4.2%', 'up', 'vs. the week before', series(7, 1420, 1790, 260, 1.3)),
-      kpi('orders', '312', '+2.6%', 'up', 'vs. the week before', series(7, 38, 49, 9, 2.1)),
+      kpi('revenue', '$11,480', '+4.2%', 'up', 'vs. prior week', WEEK.revenue),
+      kpi('orders', '312', '+2.6%', 'up', 'vs. prior week', WEEK.orders),
       kpi('conversion', '3.4%', '−0.1 pt', 'down', 'visits that bought', series(7, 35, 34, 4, 3.7)),
       kpi('refunds', '1.5%', '−0.2 pt', 'down', 'of all orders', series(7, 18, 15, 4, 4.4)),
     ],
-    labels: DAYS,
-    revenue: series(7, 1420, 1790, 260, 1.3),
-    orders: series(7, 38, 49, 9, 2.1),
+    labels: ['Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue', 'Wed'],
+    ...WEEK,
     channels: { labels: ['Web', 'App', 'Store'], values: [6420, 3560, 1500] },
     products: [
       { name: 'Aurora desk lamp', category: 'Lighting', sold: '84 sold', revenue: '$3,360', share: 29 },
@@ -83,14 +90,13 @@ export const periods: Record<PeriodId, Period> = {
     label: 'Last 30 days',
     summary: 'Revenue grew 12.4% on the 30 days before, led by the app.',
     kpis: [
-      kpi('revenue', '$48,210', '+12.4%', 'up', 'vs. the 30 days before', series(15, 1180, 1960, 320, 1.7)),
-      kpi('orders', '1,284', '+8.1%', 'up', 'vs. the 30 days before', series(15, 34, 51, 10, 2.9)),
+      kpi('revenue', '$48,210', '+12.4%', 'up', 'vs. prior 30 days', MONTH.revenue),
+      kpi('orders', '1,284', '+8.1%', 'up', 'vs. prior 30 days', MONTH.orders),
       kpi('conversion', '3.6%', '+0.4 pt', 'up', 'visits that bought', series(15, 31, 37, 4, 3.3)),
       kpi('refunds', '1.8%', '+0.3 pt', 'up', 'of all orders', series(15, 14, 19, 4, 4.9)),
     ],
-    labels: Array.from({ length: 15 }, (_, i) => { const day = 5 + i * 2; return day <= 30 ? `Nov ${day}` : `Dec ${day - 30}`; }),
-    revenue: series(15, 2360, 3920, 640, 1.7),
-    orders: series(15, 68, 102, 20, 2.9),
+    labels: Array.from({ length: 15 }, (_, i) => { const day = 3 + i * 2; return day <= 30 ? `Nov ${day}` : `Dec ${day - 30}`; }),
+    ...MONTH,
     channels: { labels: ['Web', 'App', 'Store'], values: [24100, 17360, 6750] },
     products: [
       { name: 'Aurora desk lamp', category: 'Lighting', sold: '312 sold', revenue: '$12,480', share: 26 },
@@ -103,14 +109,13 @@ export const periods: Record<PeriodId, Period> = {
     label: 'Last 12 months',
     summary: 'The best year so far: revenue more than doubled since January.',
     kpis: [
-      kpi('revenue', '$412,900', '+38.0%', 'up', 'vs. the year before', series(12, 21000, 48200, 4200, 1.1)),
-      kpi('orders', '11,062', '+29.5%', 'up', 'vs. the year before', series(12, 610, 1284, 120, 2.3)),
+      kpi('revenue', '$412,900', '+38.0%', 'up', 'vs. prior year', YEAR.revenue),
+      kpi('orders', '11,062', '+29.5%', 'up', 'vs. prior year', YEAR.orders),
       kpi('conversion', '3.2%', '+0.6 pt', 'up', 'visits that bought', series(12, 26, 36, 4, 3.9)),
       kpi('refunds', '2.1%', '−0.4 pt', 'down', 'of all orders', series(12, 25, 18, 4, 4.1)),
     ],
-    labels: MONTHS,
-    revenue: series(12, 21000, 48200, 4200, 1.1),
-    orders: series(12, 610, 1284, 120, 2.3),
+    labels: ['Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'],
+    ...YEAR,
     channels: { labels: ['Web', 'App', 'Store'], values: [221400, 128600, 62900] },
     products: [
       { name: 'Aurora desk lamp', category: 'Lighting', sold: '2,480 sold', revenue: '$99,200', share: 24 },
@@ -121,9 +126,14 @@ export const periods: Record<PeriodId, Period> = {
   },
 };
 
+/** The numbers again, after a moment. In your app ask your API, and throw when no answer comes: the page says so and offers another try. */
+export function loadPeriods(): Promise<Record<PeriodId, Period>> {
+  return new Promise((resolve) => setTimeout(() => resolve(periods), 700));
+}
+
 export const recentOrders: RecentOrder[] = [
   { id: '#4862', customer: 'Grace Hopper', status: 'Paid', total: 240, when: '2 min ago' },
-  { id: '#4861', customer: 'Alan Turing', status: 'Pending', total: 89, when: '18 min ago' },
+  { id: '#4861', customer: 'Alan Turing', status: 'Pending', total: 1980, when: '18 min ago' },
   { id: '#4860', customer: 'Katherine Johnson', status: 'Shipped', total: 1200, when: '1 h ago' },
   { id: '#4859', customer: 'Margaret Hamilton', status: 'Paid', total: 356, when: '3 h ago' },
   { id: '#4858', customer: 'Tim Berners-Lee', status: 'Refunded', total: 49, when: 'Yesterday' },
@@ -141,21 +151,21 @@ export const orderColumns: DataTableColumn<RecentOrder>[] = [
 
 export const tasks: Task[] = [
   { id: 'payout', title: 'A payout failed', note: 'The bank rejected $2,140 on Dec 2. Check the account details.', tone: 'danger', icon: 'alert-triangle', href: '/billing' },
-  { id: 'stock', title: '3 products are almost out of stock', note: 'Aurora desk lamp has 6 left at the current pace: about two days.', tone: 'warning', icon: 'package', href: '/orders' },
+  { id: 'stock', title: '3 products are almost out of stock', note: 'Aurora desk lamp has 21 left: about two days at the current pace.', tone: 'warning', icon: 'package', href: '/orders' },
   { id: 'reviews', title: '5 reviews wait for a reply', note: 'The oldest is four days old.', tone: 'info', icon: 'message-circle', href: '/inbox' },
 ];
 
 export const goals: Goal[] = [
-  { label: 'Revenue', value: 72, target: '$48.2k of $67k', tone: 'accent' },
+  { label: 'Revenue', value: 73, target: '$94.6k of $130k', tone: 'accent' },
   { label: 'New customers', value: 45, target: '270 of 600', tone: 'secondary' },
   { label: 'Replies within 4 hours', value: 93, target: '93% of 95%', tone: 'success' },
 ];
 
 export const activity: Activity[] = [
+  { heading: 'Invoice INV-4862 paid', text: '$240.00 by Visa ending in 4242.', time: '10:15', icon: 'credit-card', tone: 'success' },
   { heading: 'Payout sent', text: '$12,400 to the account ending 0142.', time: '9:41', icon: 'check', tone: 'success' },
-  { heading: 'Grace Hopper joined', text: 'Added to the Design team by Ada.', time: 'Yesterday', icon: 'user-plus', tone: 'info' },
+  { heading: 'Tim Berners-Lee joined', text: 'Added to the Engineering team by Ada.', time: 'Yesterday', icon: 'user-plus', tone: 'info' },
   { heading: 'Price changed', text: 'Walnut monitor stand: $84 to $89.', time: 'Mon', icon: 'tag', tone: 'neutral' },
-  { heading: 'Plan renewed', text: 'Business plan, billed yearly.', time: 'Dec 1', icon: 'credit-card', tone: 'neutral' },
 ];
 
 const start = periods['30d'];

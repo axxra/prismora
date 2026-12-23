@@ -1,6 +1,6 @@
 /**
- * Sample releases of the changelog page. Replace `releases` with your own (newest first): the page and
- * `behavior.ts` read nothing else.
+ * Sample releases of the changelog page. Replace `releases` with your own (newest first), and `subscribe` with a
+ * request to your server: the page and `behavior.ts` read nothing else.
  */
 
 type Kind = 'new' | 'improved' | 'fixed';
@@ -55,6 +55,11 @@ export const releases = rows.map(([version, date, title, changes], i) => ({
   version, date, title, older: i >= 4,
   changes: changes.map(([kind, text]) => ({ kind, text, label: KIND[kind][0], tone: KIND[kind][1] })),
 }));
+
+/** Adds the address to your list, after a moment. In your app ask your server, and throw when it did not work: the page says so and lets the person try again. */
+export function subscribe(_email: string): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 700));
+}
 
 export const data = {
   releases,

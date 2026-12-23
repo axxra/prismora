@@ -16,7 +16,7 @@ const navigation = (prefix: string, label: string) => `<pm-input type="search" l
     </pm-nav>
     <p class="pm-text-sm pm-muted" data-ref="${prefix}none" hidden>No page matches.</p>`;
 
-const page = `<div class="pm-stack pm-gap-0">
+const page = `<div class="pm-shell">
 ${siteHeader()}
 <main class="pm-site-section" data-space="sm">
   <div class="pm-split" style="--pm-side: 15rem; --pm-sticky-top: 5rem">
@@ -43,7 +43,7 @@ ${siteHeader()}
             <span class="pm-text-sm pm-muted pm-grow">Updated {{doc.updated}} · {{doc.minutes}}</span>
             <pm-button variant="ghost" tone="neutral" size="sm" icon-start="edit" href="{{doc.edit}}">Edit this page</pm-button>
           </div>
-          <pm-alert tone="warning" heading="An older version" data-ref="old-version" hidden>
+          <pm-alert live tone="warning" heading="An older version" data-ref="old-version" hidden>
             <span data-ref="old-version-text"></span>
             <pm-button slot="actions" size="sm" variant="outline" tone="neutral" data-action="old-latest">Go to the latest</pm-button>
           </pm-alert>
@@ -57,6 +57,7 @@ ${siteHeader()}
               </template>
               <template if="section.rows">
                 <table>
+                  <caption class="pm-visually-hidden">{{section.title}}</caption>
                   <thead><tr><th scope="col">Token</th><th scope="col">What it colours</th><th scope="col">For example</th></tr></thead>
                   <tbody>
                     <template each="section.rows" as="row">
@@ -81,8 +82,8 @@ ${siteHeader()}
               <pm-button size="sm" variant="outline" tone="neutral" icon-start="thumbs-up" data-action="yes">Yes</pm-button>
               <pm-button size="sm" variant="outline" tone="neutral" icon-start="thumbs-down" data-action="no">No</pm-button>
             </div>
-            <form class="pm-stack pm-gap-3" novalidate data-ref="why" hidden>
-              <pm-textarea label="What was missing?" rows="3" maxlength="500" show-count data-ref="reason"></pm-textarea>
+            <form class="pm-stack pm-gap-3" method="post" novalidate data-ref="why" hidden>
+              <pm-textarea name="reason" label="What was missing?" rows="3" maxlength="500" show-count data-ref="reason"></pm-textarea>
               <div><pm-button type="submit" size="sm">Send</pm-button></div>
             </form>
             <p class="pm-text-sm pm-muted" role="status" data-ref="thanks" hidden></p>

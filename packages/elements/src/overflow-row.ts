@@ -1,5 +1,7 @@
-import { css, html, nothing, type TemplateResult } from 'lit';
+import { css, html, type TemplateResult } from 'lit';
 import { reducedMotion } from './reduced-motion';
+import { lineIcon } from './named-icon';
+import { AFTER, BEFORE } from './shapes';
 
 /**
  * A row that scrolls sideways when its items do not fit (segmented controls, tabs): with a mouse, arrow buttons at
@@ -29,20 +31,25 @@ export function stepRow(row: HTMLElement, side: 'left' | 'right'): void {
   row.scrollBy({ left: (side === 'left' ? -1 : 1) * row.clientWidth * 0.75, behavior: behavior(row, true) });
 }
 
-/** Bring an item of the row to its middle (only the row scrolls, never the page). */
-export function revealInRow(row: HTMLElement | null | undefined, item: Element | null | undefined, smooth = true): void {
+/**
+ * Bring an item of the row to its middle (only the row scrolls, never the page). It only looks where the item is, and
+ * gives back what scrolls the row there. Its mark is placed before that: a browser drops the end of a scroll when the
+ * row's indicator appears after it has begun.
+ */
+export function revealInRow(row: HTMLElement | null | undefined, item: Element | null | undefined, smooth = true): VoidFunction | undefined {
   if (!row || !item || row.scrollWidth - row.clientWidth <= 1) return;
   const r = row.getBoundingClientRect(), i = item.getBoundingClientRect();
   if (!r.width || !i.width) return;
-  const delta = i.left + i.width / 2 - (r.left + r.width / 2);
-  if (Math.abs(delta) > 1) row.scrollBy({ left: delta, behavior: behavior(row, smooth) });
+  const left = i.left + i.width / 2 - (r.left + r.width / 2);
+  if (Math.abs(left) <= 1) return;
+  const how = behavior(row, smooth);
+  return () => row.scrollBy({ left, behavior: how });
 }
 
 /** The arrow for one side: shown only while that side has more, and only where there is a mouse (see the styles). */
 export function rowArrow(side: 'left' | 'right', over: Overflow, onClick: () => void): TemplateResult {
   return html`<button type="button" class="pm-row-arrow" part="scroll-button" data-side=${side} tabindex="-1" aria-hidden="true"
-    ?hidden=${!over[side]} @click=${onClick}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
-    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style=${side === 'right' ? 'scale:-1 1' : nothing}><path d="M15 6l-6 6 6 6"/></svg></button>`;
+    ?hidden=${!over[side]} @click=${onClick}>${lineIcon(side === 'left' ? BEFORE : AFTER)}</button>`;
 }
 
 /**
@@ -58,18 +65,4 @@ export const overflowRowCss = css`
   }
   [data-over-left] { --_fl: 1.75rem; }
   [data-over-right] { --_fr: 1.75rem; }
-  .pm-row-arrow {
-    position: absolute; z-index: 2; inset-block: 0; margin-block: auto; block-size: 1.75rem; inline-size: 1.75rem;
-    display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%;
-    background: var(--pm-sf-raise-bg); color: var(--pm-color-fg);
-    box-shadow: var(--pm-sf-raise), 0 0 0 1px var(--pm-sf-border);
-    cursor: pointer; font-size: var(--pm-font-size-sm);
-    transition: opacity var(--pm-duration-fast) var(--pm-ease-standard), scale var(--pm-duration-fast) var(--pm-ease-standard);
-  }
-  .pm-row-arrow[data-side='left'] { left: 2px; }
-  .pm-row-arrow[data-side='right'] { right: 2px; }
-  .pm-row-arrow[hidden] { display: none; }
-  .pm-row-arrow:active { scale: 0.92; }
-  .pm-row-arrow:focus-visible { outline: 2px solid var(--pm-color-ring); outline-offset: 2px; }
-  @media not ((hover: hover) and (pointer: fine)) { .pm-row-arrow { display: none; } }
 `;

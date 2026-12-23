@@ -5,6 +5,8 @@ import { PmElement, defineElement } from '../base';
 import buttonCss from '../styles/button';
 import imageCss from '../styles/image';
 import './zoom';
+import { lineIcon } from '../named-icon';
+import { CLOSE } from '../shapes';
 
 export interface PmImageEvents {
   'pm-load': void;
@@ -84,7 +86,7 @@ export class PmImage extends PmElement<PmImageEvents> {
       ${this.zoomable && this._state === 'loaded' ? html`<button type="button" class="pm-image-zoom" part="zoom" aria-label=${translate(this, 'View larger: {label}', { label: this.alt || translate(this, 'image') })} @click=${this.#zoom}></button>
         <dialog class="pm-lightbox" aria-label=${this.alt || translate(this, 'Image')} @click=${this.#lightboxClick}>
           <pm-zoom label=${this.alt || translate(this, 'Image')} max="6"><img src=${ifDefined(this.src)} alt=${this.alt ?? ''} /></pm-zoom>
-          <button type="button" class="pm-button pm-lightbox-close" data-variant="ghost" data-icon aria-label=${translate(this, 'Close')}>✕</button>
+          <button type="button" class="pm-button pm-lightbox-close" data-variant="ghost" data-icon aria-label=${translate(this, 'Close')}>${lineIcon(CLOSE)}</button>
         </dialog>` : nothing}
     </div>`;
   }

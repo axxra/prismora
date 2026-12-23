@@ -2,9 +2,8 @@ import { expect, test } from 'bun:test';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildThemeCss, DEFAULT_THEME, defineTheme, STYLE_CONTROLS, toFigmaVariables } from '@prismora/elements/theme';
+import { buildThemeCss, DEFAULT_THEME, defineTheme, EXPORT_FORMATS, exportFiles, figmaLibrary, type FigmaMode, STYLE_CONTROLS, type ThemeConfig, toFigmaVariables } from '@prismora/elements/theme';
 import { buildFigma } from './build';
-import { figmaLibrary, type FigmaMode } from './library';
 
 const theme = defineTheme({
   seed: '#2b6ad3',
@@ -111,6 +110,21 @@ test('custom controls use the framework scales, px lengths, single font families
   expect(resolve(light, 'duration/normal')).toEqual({ value: 0.1, unit: 's' });
 });
 
+test('a named theme has the numbers and fonts it says itself, in the short forms too, and the others of the page', () => {
+  const page = { ...DEFAULT_THEME, radius: { base: 10, chip: 0.6 }, density: 0.9, typography: { font: 'figtree', mono: 'Mine Mono, monospace', scale: 1.3 } } as const;
+  const sizes = (config: ThemeConfig, mode: string) => ['controls', 'radius', 'duration', 'font', 'font-size', 'font-weight', 'space', 'icon', 'control-height'].map((group) => figmaLibrary(config).get(mode)?.[group]);
+  for (const [own, same] of [
+    [{}, {}],
+    [{ radius: 2, density: 1.2, motion: 0.5 }, { radius: { base: 2, chip: 0.6 }, density: 1.2, motion: { speed: 0.5 } }],
+    [{ surface: 'neumorphic', radius: 'pill', density: 'compact', motion: 'reduced' }, { surface: 'neumorphic', radius: { base: 8, control: 10, chip: 0.6 }, density: 0.85, motion: 0.5 }],
+    [{ typography: { font: 'editorial', base: 1.1 } }, { typography: { font: 'editorial', base: 1.1, scale: 1.3 } }],
+    [{ typography: { font: 'system' } }, { typography: { font: 'system', scale: 1.3 } }],
+    [{ typography: { sans: 'Own Sans', body: 'serif' } }, { typography: { ...page.typography, sans: 'Own Sans', body: 'serif' } }],
+  ] as const) {
+    expect(sizes({ ...page, themes: { own } }, 'own-light.tokens.json'), JSON.stringify(own)).toEqual(sizes({ ...page, ...same }, 'default-light.tokens.json'));
+  }
+});
+
 test('offline rebuilds are byte-identical, remove stale generated modes and preserve local work', () => {
   const dir = mkdtempSync(join(tmpdir(), 'prismora-figma-'));
   const file = join(dir, 'theme.json');
@@ -136,9 +150,29 @@ test('offline rebuilds are byte-identical, remove stale generated modes and pres
   }
 });
 
-test('ambiguous mode names, paths and invalid dimensions fail before writing', () => {
-  for (const name of ['default', 'DEFAULT', 'a/b', '..', 'a\\b', '']) {
-    expect(() => figmaLibrary({ ...DEFAULT_THEME, themes: { [name]: {} } })).toThrow('theme name');
+test('a theme of any name has a file of its own, which is a name and no path', () => {
+  const files = (...names: string[]) => [...figmaLibrary({ ...DEFAULT_THEME, themes: Object.fromEntries(names.map((name) => [name, { scheme: 'light' as const }])) }).keys()].slice(2);
+  expect(files('DEFAULT', 'a/b', 'a b', '..', '../../etc', "Ocean's «blue» [2]", 'गहरा')).toEqual([
+    'DEFAULT-2-light.tokens.json', 'a-b-light.tokens.json', 'a-b-2-light.tokens.json', 'theme-light.tokens.json', 'etc-light.tokens.json',
+    'Ocean-s-blue-2-light.tokens.json', 'गहरा-light.tokens.json',
+  ]);
+});
+
+test('a font that no Figma variable can hold is the default one', () => {
+  const sans = (family: string) => resolve(figmaLibrary({ ...DEFAULT_THEME, typography: { sans: family } }).get('default-light.tokens.json') ?? {}, 'font/sans');
+  expect(sans('Inter, var(--other)')).toBe('Inter');
+  expect(resolve(figmaLibrary(DEFAULT_THEME).get('default-light.tokens.json') ?? {}, 'font/sans')).toBe(sans('var(--font-app), sans-serif'));
+});
+
+test('the files to save are named by format, and Figma gets one per mode', () => {
+  for (const { id, filename } of EXPORT_FORMATS) {
+    const files = exportFiles(theme, id);
+    if (id === 'figma') expect(files.map((f) => f.name)).toEqual([...figmaLibrary(theme).keys()]);
+    else expect(files.map((f) => f.name)).toEqual([filename]);
+    expect(files.every((f) => f.content.length > 100)).toBe(true);
   }
+});
+
+test('invalid dimensions fail before writing', () => {
   for (const n of [0, -1, Infinity, NaN]) expect(() => figmaLibrary(DEFAULT_THEME, n)).toThrow('Root size');
 });

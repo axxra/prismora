@@ -12,7 +12,6 @@
     & :where(a) {
       position: relative;
       padding-inline: var(--pm-space-3) var(--pm-space-2); color: var(--pm-color-fg-muted); text-decoration: none;
-      @media (hover: hover) { &:hover { color: var(--pm-color-fg); } }
       &[aria-current] {
         background-color: var(--pm-current-bg); --_press: var(--pm-current-press) var(--pm-sf-line-press); box-shadow: var(--_press, inset 0 0 0 var(--pm-current-edge-width, 0px) var(--pm-sf-border));
         color: var(--pm-current-fg); font-weight: var(--pm-font-weight-medium);
@@ -26,7 +25,6 @@
       /* A subsection (an h3 under an h2): further in, a step smaller. */
       &:where([data-level="3"]) { padding-inline-start: var(--pm-space-6); }
     }
-    @media (prefers-reduced-motion: no-preference) { & :where(a) { transition: color var(--pm-duration-fast), background-color var(--pm-duration-fast); } }
   }
   /* The element's parts (its shadow root). The list holds the links; the indicator is the list's ::before, placed
      over the chosen link (src/indicator.ts) and slid to the next with the indicator word of the motion vocabulary:
@@ -54,7 +52,7 @@
   :where(pm-toc:defined) :where(a[aria-current]) { background-color: transparent; box-shadow: none; &::before { display: none; } }
   @media (forced-colors: active) {
     :where(.pm-toc-list)::before { display: none; }
-    :where(pm-toc:defined) :where(a[aria-current])::before { display: block; background: Highlight; }
+    :where(pm-toc:defined) :where(a[aria-current])::before { display: block; background: var(--pm-current-mark); }
   }
   /* The disclosure: one row naming the list and the section being read, the list under it while it is open. */
   :where(.pm-toc-toggle) {
@@ -62,8 +60,7 @@
     padding-inline: var(--pm-space-3);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border);
     background: var(--pm-sf-control-bg); color: var(--pm-color-fg); font: inherit; font-size: var(--pm-font-size-sm); text-align: start;
-    & > :where(svg) { flex: none; margin-inline-start: auto; color: var(--pm-color-fg-muted); }
-    &[aria-expanded="true"] > :where(svg) { rotate: 180deg; }
+    & > :where(svg) { margin-inline-start: auto; }
   }
   :where(.pm-toc-toggle-label) { flex: none; font-weight: var(--pm-font-weight-semibold); }
   /* The section being read takes the row's room and is cut with an ellipsis: it never widens the row (contained, its

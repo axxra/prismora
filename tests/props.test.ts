@@ -73,9 +73,8 @@ const NEEDS: Record<string, Record<string, string | null>> = {
   'pm-tree-item.checked': { '^selection': 'checkbox' },
   'pm-tree-item.indeterminate': { '^selection': 'checkbox' },
   'pm-tree-select.value': { multiple: null, values: null },
+  'pm-combobox.clearable': { value: 'jp' },
   'pm-slider.locale': { max: '100000', value: '50000' },
-  // Replacing all options intentionally drops a selection. Probe the list independently of the value.
-  'pm-transfer.options': { value: '' },
   'pm-table.manual': { sort: '{"key":"seats","direction":"desc"}' },
   'pm-chart.values': { series: null },
   'pm-ai-response.images': { value: 'Text ![A picture](data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==)' },
@@ -89,11 +88,14 @@ const NEEDS: Record<string, Record<string, string | null>> = {
  * a column to sort by, a list of the right shape. For unsupported inputs, assert the actual fallback too.
  */
 const TRY: Record<string, (string | { input: string; expected: string })[]> = {
-  'pm-radio-group.value': [{ input: 'Probe text', expected: '' }, 'team'],
+  // A value that no option has shows an empty field, as these two are in their demos.
+  'pm-select.value': ['jp'],
+  'pm-combobox.value': ['jp'],
+  'pm-radio-group.value': ['Probe text', 'team'],
   'pm-checkbox-group.value': ['Probe text', 'replies,billing'],
-  'pm-segmented.value': [{ input: 'Probe text', expected: 'list' }, 'calendar'],
-  'pm-toggle-group.value': [{ input: 'Probe text', expected: '' }, 'bold,italic'],
-  'pm-transfer.value': [{ input: 'Probe text', expected: '' }, 'email,role'],
+  'pm-segmented.value': ['Probe text', 'calendar'],
+  'pm-toggle-group.value': ['Probe text', 'bold,italic'],
+  'pm-transfer.value': ['Probe text', 'email,role'],
   'pm-slider.value': [{ input: 'Probe text', expected: '0' }, { input: '120', expected: '100' }, '65'],
   'pm-slider.marks': ['[25, 50, 75]'],
   'pm-toc.collapse': [''], // a media query: the probe text is none, so it matches nowhere; empty collapses everywhere
@@ -131,6 +133,7 @@ const KEEPS: Record<string, string> = {
   'pm-calendar.value': 'the calendar stays on the month it was showing',
   'pm-nav.auto-current': 'the page it marked stays marked: `current` belongs to the items',
   'pm-notification-center.open': 'closing the panel hands focus back to the bell it was in, which then shows its focus ring',
+  'pm-tab.count': 'the badge goes, and the shadow root it was drawn in stays: an element cannot give one back',
   'pm-tree.value': 'without a value the tree leaves the selection as it is: items can carry `selected` themselves',
   'pm-zoom.min': 'a scale that a higher `min` raised stays where it is when the limit goes: the view does not zoom out on its own',
 };
@@ -223,12 +226,10 @@ async function probe(args: { tag: string; selector?: string | undefined; parent?
   if (!el) return null;
   // A child element shows in its parent: a radio in its group, a tab in its tabs.
   const root = (args.parent && el.closest<HTMLElement & Record<string, unknown>>(args.parent)) || el;
-  // Removing the current choice moves the selection. Restoring that option must not select it again.
+  // Taking the current tab away moves the selection. Restoring that tab must not select it again.
   // Assert the parent's new state, then replay the original selection before comparing the full rendering.
   const selections: Record<string, { key: string; after: string | number }> = {
     'pm-tab.disabled': { key: 'selected', after: 1 },
-    'pm-choice.value': { key: 'value', after: 'billing' },
-    'pm-toggle.value': { key: 'value', after: '' },
   };
   const setups = args.setup.split('+');
   if (setups.includes('native')) document.documentElement.setAttribute('mobile', '');
@@ -583,7 +584,8 @@ describe('every attribute of every element', () => {
         if (await sent()) return '';
         // An empty or unchecked control sends nothing: give it something to send.
         if ('checked' in el) { el.checked = true; if (await sent()) return ''; }
-        for (const value of ['Probe text', '2', '2031-03-14', '14:30', '#336699', ['Probe text']]) {
+        const offered = el.querySelector('option')?.value;
+        for (const value of [...(offered ? [offered] : []), 'Probe text', '2', '2031-03-14', '14:30', '#336699', ['Probe text']]) {
           try { el.value = value; } catch { continue; }
           if (await sent()) return '';
         }

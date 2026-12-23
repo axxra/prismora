@@ -1,11 +1,14 @@
 import { css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
+import { ownClass } from '../own-class';
 import type { UiPolicy } from '../ai/catalog';
 import type { MdBlock } from '../ai/markdown';
 import { parseMarkdown } from '../ai/markdown';
 import { need } from '../ai/load';
 import { type UiActionDetail, type UiRenderOptions, renderBlock, watchActions } from '../ai/render';
+import { writesChildren } from '../own-children';
 import aiCss from '../styles/ai-response';
+import answerCss from '../styles/answer';
 
 interface Part { key: string; node: Node; prose: boolean; built: Map<string, HTMLElement>; problems: string[] }
 
@@ -25,7 +28,8 @@ export interface PmAiResponseEvents { 'pm-action': UiActionDetail }
  * drawn, and links and images must be http(s) (links also mailto, tel and this site). Buttons, suggestions and
  * forms do nothing themselves: they fire `pm-action` and the app decides.
  *
- * The content is in the light DOM, so the page's Prismora styles and theme apply to it.
+ * The content is in the light DOM, so the page's Prismora styles and theme apply to it. The element brings the rules
+ * for its text and layout, for a page that loads only `base.css`.
  * @tag pm-ai-response
  * @fires pm-action - A button, a suggestion or a form of the answer was used. `detail.text` is a message to send to the model as the user's next turn. A sent form is then locked, unless the event is cancelled.
  * @example <pm-ai-response value="**Revenue** grew 12% this quarter."></pm-ai-response>
@@ -34,7 +38,7 @@ export class PmAiResponse extends PmElement<PmAiResponseEvents> {
   static override componentName = 'ai-response';
   static override styles = [...PmElement.styles, css`:host { display: block; min-inline-size: 0; }`];
   static override properties: PropertyDeclarations = {
-    value: {}, ui: { type: Object }, streaming: { type: Boolean, reflect: true }, images: { reflect: true },
+    value: {}, ui: { type: Object, converter: (text: string | null) => text }, streaming: { type: Boolean, reflect: true }, images: { reflect: true },
     headingLevel: { type: Number, attribute: 'heading-level' }, allowUrl: { attribute: false },
     types: { attribute: false }, actions: { attribute: false },
   };
@@ -58,7 +62,7 @@ export class PmAiResponse extends PmElement<PmAiResponseEvents> {
   #parts: Part[] = [];
   #stop?: (() => void) | undefined;
 
-  /** What was left out of the answer's components and why (an unknown component, a prop of the wrong kind). */
+  /** What was left out of the answer and why (an unknown component, a prop of the wrong kind, an address that is not allowed). */
   get problems(): string[] { return this.#parts.flatMap((p) => p.problems); }
 
   /** Add text to the answer, as it streams in. */
@@ -94,7 +98,6 @@ export class PmAiResponse extends PmElement<PmAiResponseEvents> {
   override connectedCallback() {
     this.#takeText();
     super.connectedCallback();
-    this.classList.add('pm-ai-response');
     this.#stop = watchActions(this, (detail, source) => this.#report(detail, source));
   }
   override disconnectedCallback() { super.disconnectedCallback(); this.#stop?.(); }
@@ -156,7 +159,9 @@ export class PmAiResponse extends PmElement<PmAiResponseEvents> {
   override render() { return html`<slot @slotchange=${this.#takeText}></slot>`; }
 }
 
-defineElement('pm-ai-response', PmAiResponse, [aiCss]);
+ownClass(PmAiResponse, 'pm-ai-response');
+writesChildren(PmAiResponse);
+defineElement('pm-ai-response', PmAiResponse, [aiCss], [answerCss]);
 
 declare global {
   interface HTMLElementTagNameMap {

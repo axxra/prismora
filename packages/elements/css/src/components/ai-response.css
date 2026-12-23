@@ -11,7 +11,7 @@
     & :where(.pm-scroll-x) { border-radius: var(--pm-radius-surface); }
   }
   /* The caret after the text that is still being written. */
-  :where(pm-ai-response[streaming], .pm-ai-response[streaming]) > :where(.pm-prose:last-child) > :where(p, h3, h4, h5, h6):last-child::after {
+  :where(.pm-ai-response[streaming]) > :where(.pm-prose:last-child) > :where(p, h3, h4, h5, h6):last-child::after {
     content: "";
     display: inline-block;
     inline-size: 0.5em;
@@ -21,28 +21,28 @@
     border-radius: 1px;
     background: currentColor;
     opacity: 0.6;
-    animation: pm-ai-caret var(--pm-loop-blink) steps(2, jump-none) infinite;
+    @media (prefers-reduced-motion: no-preference) { animation: pm-ai-caret var(--pm-loop-blink) steps(2, jump-none) infinite; }
   }
   :where(.pm-ai-ui) {
     display: grid;
     gap: var(--pm-space-3);
     min-inline-size: 0;
+    overflow-wrap: break-word;
     & > :where(*) { min-inline-size: 0; }
     & :where(p) { margin: 0; }
     & :where(form[data-sent]) { opacity: 0.75; }
   }
-  :where(.pm-ai-figure) { margin: 0; display: grid; gap: var(--pm-space-2); }
-  :where(.pm-ai-figure > figcaption) { color: var(--pm-color-fg-muted); }
+  :where(.pm-ai-figure) { margin: 0; }
+  :where(.pm-ai-figure > figcaption) { margin-block-start: var(--pm-space-2); color: var(--pm-color-fg-muted); }
+  /* A part that could not be drawn, as it was written. */
+  :where(.pm-ai-plain) { white-space: pre-wrap; }
   /* Components that are still arriving. */
   :where(.pm-ai-pending) {
     block-size: 0.5rem;
     inline-size: min(12rem, 40%);
     background: linear-gradient(90deg, var(--pm-sf-neutral) 25%, var(--pm-color-border) 50%, var(--pm-sf-neutral) 75%) 0 0 / 200% 100%;
-    animation: pm-ai-pending var(--pm-loop-sweep) linear infinite;
+    @media (prefers-reduced-motion: no-preference) { animation: pm-ai-pending var(--pm-loop-sweep) linear infinite; }
   }
-  @keyframes pm-ai-caret { from { opacity: 0.6; } to { opacity: 0; } }
+  @keyframes pm-ai-caret { to { opacity: 0; } }
   @keyframes pm-ai-pending { to { background-position: -200% 0; } }
-  @media (prefers-reduced-motion: reduce) {
-    :where(.pm-ai-pending), :where(pm-ai-response[streaming], .pm-ai-response[streaming]) > :where(.pm-prose:last-child) > :where(*)::after { animation: none; }
-  }
 }

@@ -39,7 +39,7 @@ export const CodeBlock = /* @__PURE__ */ defineComponent({
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs, onVnodeUpdated: restoreDefaults };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : undefined) : (v as unknown) === false ? undefined : v;
+      for (const [k, v] of Object.entries(props)) if (v != null && k !== 'modelValue' && ((v as unknown) !== false)) p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : 'false') : (v as unknown) === true ? '' : v;
       p['onPm-copy'] = (ev: CustomEvent<EventDetail<PmCodeBlock, 'pm-copy'>>) => { emit('pm-copy', ev); };
       p['onPm-change'] = (ev: CustomEvent<EventDetail<PmCodeBlock, 'pm-change'>>) => { emit('pm-change', ev); };
       return h('pm-code-block', p, slots.default?.());

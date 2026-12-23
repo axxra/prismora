@@ -6,7 +6,9 @@
 import { afterAll, beforeAll, describe, expect, test, setDefaultTimeout } from 'bun:test';
 import { type Browser } from 'playwright-core';
 import { PATTERNS } from '../packages/elements/src/patterns';
-import { collectGarbage, serve, launch } from './serve';
+import { join } from 'node:path';
+import { DEMOS, openLooks } from './looks';
+import { collectGarbage, launch, serve, until, updated } from './serve';
 import { SITE_BUILD } from '../tools/browser';
 
 // Starting a browser and the server can take more than the default 5 s on a busy CI machine.
@@ -64,4 +66,66 @@ describe('right-to-left templates', () => {
       expect(problems).toEqual([]);
     }, 240000);
   }
+});
+
+describe('right-to-left elements', () => {
+  test('every part of every element is mirrored: its padding, its margins, its lines and its corners', async () => {
+    const repo = serve(join(import.meta.dir, '..'));
+    // All parts of all demos, by name, in the order they stand in the page.
+    const parts = async (dir: 'ltr' | 'rtl') => {
+      const { page } = await openLooks(browser, repo.port, DEMOS);
+      await page.evaluate((dir) => { document.documentElement.dir = dir; }, dir);
+      await updated(page);
+      const read = () => page.evaluate(() => {
+        const { looks } = window;
+        const px = (value: string) => Math.round(parseFloat(value) * 10) / 10 || 0;
+        const seen = new Map<string, number>();
+        return looks.inside(document.body).filter((el) => !el.closest('svg, canvas')).map((el): [name: string, sides: Record<string, [left: number, right: number]>] => {
+          const s = getComputedStyle(el);
+          const name = looks.name(el);
+          seen.set(name, (seen.get(name) ?? 0) + 1);
+          return [`${name} (${seen.get(name)})`, {
+            padding: [px(s.paddingLeft), px(s.paddingRight)], margin: [px(s.marginLeft), px(s.marginRight)], line: [px(s.borderLeftWidth), px(s.borderRightWidth)],
+            'corner above': [px(s.borderTopLeftRadius), px(s.borderTopRightRadius)], 'corner below': [px(s.borderBottomLeftRadius), px(s.borderBottomRightRadius)],
+          }];
+        });
+      });
+      // What measures itself (a table, tabs that scroll) has done so once two readings are alike.
+      let last = '';
+      const drawn = await until(read, (now) => { const same = JSON.stringify(now) === last; last = JSON.stringify(now); return same; });
+      await page.context().close();
+      return new Map(drawn);
+    };
+    try {
+      const [ltr, rtl] = [await parts('ltr'), await parts('rtl')];
+      expect(ltr.size).toBeGreaterThan(2000);
+      const wrong = new Set<string>();
+      for (const [name, sides] of ltr) for (const [side, [left, right]] of Object.entries(sides)) {
+        const now = rtl.get(name)?.[side];
+        // The margin at the end is, in one browser, all the room that is left beside a narrow box.
+        if (now && (Math.abs(now[1] - left) > 1 || (side !== 'margin' && Math.abs(now[0] - right) > 1))) wrong.add(`${name.replace(/ \(\d+\)$/, '')}: ${side} ${left} and ${right}, right to left ${now[0]} and ${now[1]}`);
+      }
+      expect([...wrong]).toEqual([]);
+    } finally { repo.stop(true); }
+  }, 120_000);
+
+  test('a calling code has its plus before the digits, in the field and in the list of countries', async () => {
+    const repo = serve(join(import.meta.dir, '..'));
+    try {
+      const { page } = await openLooks(browser, repo.port, '<pm-phone-input label="Phone" value="+442071234567" countries="GB,DE"></pm-phone-input>');
+      await page.evaluate(() => { document.documentElement.dir = 'rtl'; });
+      await page.locator('.pm-phone-country').click();
+      await page.locator('.pm-option').first().waitFor();
+      const codes = await page.evaluate(() => window.looks.all().filter((el) => !el.childElementCount && /^\+\d+$/.test(el.textContent!.trim())).map((el) => {
+        const letters = [...el.childNodes].flatMap((node) => (node instanceof Text ? [...node.data].map((letter, i) => ({ node, letter, i })) : [])).filter(({ letter }) => letter.trim());
+        return letters.map(({ node, letter, i }) => {
+          const range = document.createRange();
+          range.setStart(node, i);
+          range.setEnd(node, i + 1);
+          return { letter, left: range.getBoundingClientRect().left };
+        }).sort((a, b) => a.left - b.left).map(({ letter }) => letter).join('');
+      }));
+      expect(codes).toEqual(['+44', '+44', '+49']);
+    } finally { repo.stop(true); }
+  });
 });

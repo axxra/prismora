@@ -2,6 +2,8 @@ import { msg as translate } from '../messages';
 import { css, html, nothing, svg, type PropertyDeclarations, type PropertyValues, type SVGTemplateResult } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { reducedMotion } from '../reduced-motion';
+import { lineIcon } from '../named-icon';
+import { MINUS, PLUS } from '../shapes';
 import zoomCss from '../styles/zoom';
 
 export interface PmZoomEvents {
@@ -10,8 +12,6 @@ export interface PmZoomEvents {
 
 // The paths are `svg` templates: an `html` one would make them HTML elements, which draw nothing inside an <svg>.
 const icon = (body: SVGTemplateResult) => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
-const MINUS = icon(svg`<path d="M5 12h14"/>`);
-const PLUS = icon(svg`<path d="M5 12h14"/><path d="M12 5v14"/>`);
 const RESET = icon(svg`<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>`);
 
 /** How far a drag goes before it pans: less is a click on what is inside. */
@@ -320,9 +320,9 @@ export class PmZoom extends PmElement<PmZoomEvents> {
         @dragstart=${(e: DragEvent) => e.preventDefault()}>
       <div class="pm-zoom-content" part="content" style=${`transform: translate(${this._x}px, ${this._y}px) scale(${this.scale})`}><slot></slot></div>
       ${this.hideControls ? nothing : html`<div class="pm-zoom-bar" part="controls" role="toolbar" aria-label=${this.label ? translate(this, 'Zoom {label}', { label: this.label }) : translate(this, 'Zoom')}>
-        <button type="button" class="pm-zoom-btn" aria-label=${this.zoomOutLabel ?? translate(this, 'Zoom out')} ?disabled=${!zoomed} @click=${() => this.zoomOut()}>${MINUS}</button>
+        <button type="button" class="pm-zoom-btn" aria-label=${this.zoomOutLabel ?? translate(this, 'Zoom out')} ?disabled=${!zoomed} @click=${() => this.zoomOut()}>${lineIcon(MINUS)}</button>
         <output class="pm-zoom-level" aria-live="polite">${percent}</output>
-        <button type="button" class="pm-zoom-btn" aria-label=${this.zoomInLabel ?? translate(this, 'Zoom in')} ?disabled=${atMax} @click=${() => this.zoomIn()}>${PLUS}</button>
+        <button type="button" class="pm-zoom-btn" aria-label=${this.zoomInLabel ?? translate(this, 'Zoom in')} ?disabled=${atMax} @click=${() => this.zoomIn()}>${lineIcon(PLUS)}</button>
         <button type="button" class="pm-zoom-btn" aria-label=${this.resetLabel ?? translate(this, 'Reset zoom')} ?disabled=${!zoomed} @click=${() => this.reset()}>${RESET}</button>
       </div>`}
     </div>`;

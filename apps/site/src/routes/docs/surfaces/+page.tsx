@@ -6,6 +6,16 @@ import { StyleControls } from '#lib/components/StyleControls.tsx'
 import { STYLE_COLORS, STYLE_CONTROLS, SURFACES, SURFACE_TOKENS, type StyleColor, type StyleControl, type Surface, controlDefault } from '@prismora/elements/theme'
 import { inlineMd } from '#lib/md.ts'
 
+/** The states every element shows (the last part of recipes.css): what it does and the declaration for your own parts. */
+const STATES: [state: string, does: string, ...css: string[]][] = [
+  ['Under the mouse', 'A quiet part has a grey fill and its text comes forward. The line of a field takes the accent, a link is underlined, a small mark grows.', 'background: var(--pm-sf-hover)', 'box-shadow: var(--pm-sf-hover-shadow)'],
+  ['Pressed', 'The next grey, and the part gives a little.', 'background: var(--pm-sf-active)', 'scale: var(--pm-press-scale)'],
+  ['Open', 'The line of a field has the colour of the focus ring, and its arrow points up. What opens a menu keeps its grey fill.', 'border-color: var(--pm-color-ring)'],
+  ['Chosen', 'Filled with the tone (a day, a page, an hour), or raised out of the well it stands in (a segment, a pill tab).', 'background: var(--pm-sf-solid-image), var(--pm-tone-solid)', 'color: var(--pm-tone-on-solid)'],
+  ['Off', '55 % of its strength, the "not allowed" cursor and no answer to the mouse.', 'opacity: 0.55', 'cursor: not-allowed'],
+  ['Only to be read', 'A field has a grey ground, no hand and no answer.', 'background: var(--pm-sf-neutral)'],
+];
+
 export default function SurfacesPage() {
   'use island';
   // The playground: one surface, and the controls it has. What is set goes on the box as custom properties.
@@ -32,7 +42,7 @@ export default function SurfacesPage() {
     const ABOUT: Record<Surface, string> = {
       flat: 'Solid surfaces, hairline borders, soft elevation. The default.',
       outline: 'Transparent fills with strong 3:1 borders. Great for dense tools.',
-      gradient: 'OKLCH gradients from the accent and secondary hues, with a sheen on solid controls.',
+      gradient: 'OKLCH gradients from the accent and secondary hues, with a sheen on whatever is filled with a solid colour, but for messages and counts, which are full of text.',
       glass: 'Backdrop blur, translucent tint and a specular edge. Falls back to opaque with prefers-reduced-transparency or without blur support.',
       neumorphic: 'Dual light/dark shadows from the canvas colour. Always keeps a visible boundary for WCAG 1.4.11.',
     };
@@ -105,6 +115,12 @@ theme.tune({ '--pm-shadow-depth': null });                          // back to t
 }
 .my-toolbar { background: var(--pm-sf-region-bg); backdrop-filter: var(--pm-sf-region-backdrop); }
 .my-row:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }`} />
+<h2 class="s-surfaces-page" id="states">States</h2>
+<p class="s-surfaces-page">Every element answers in the same few ways, on every surface. With these tokens your own parts do too:</p>
+<div class="pm-table-wrap s-surfaces-page" data-size="sm"><table class="pm-table"><thead><tr><th scope="col">State</th><th scope="col">What an element does</th><th scope="col">In your own CSS</th></tr></thead>
+<tbody>{each(STATES, ([state, does, ...css]) => (<><tr><td>{state}</td><td>{does}</td><td>{each(css, (line) => (<><div><code>{line}</code></div></>))}</td></tr></>))}</tbody></table></div>
+<p class="s-surfaces-page">A part of your own that has a class of ours, such as <code>{'<a class="pm-button">'}</code> or <code>{'<div class="pm-list-item">'}</code>, is off with <code>aria-disabled="true"</code>. A link has no <code>disabled</code>.</p>
+<h2 class="s-surfaces-page" id="your-own">A surface of your own</h2>
 <p class="s-surfaces-page">To create your own surface, define every token of the table under a selector such as{' '}<code>[data-surface="paper"]</code>. In TypeScript,{' '}<code>Record&lt;SurfaceToken, string&gt;</code>{' '}from{' '}<code>@prismora/elements/theme</code>{' '}tells you when one is missing.</p></>
   )
 }

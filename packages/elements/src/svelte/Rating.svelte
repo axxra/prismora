@@ -4,6 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmRating } from '@prismora/elements/rating';
   import '@prismora/elements/rating';
+  import { followReset, split } from './props';
 
   interface Props {
     value?: number;
@@ -29,11 +30,15 @@
     [key: string]: unknown;
   }
 
-  let { value = $bindable(), children, onPmChange, ...rest }: Props = $props();
+  let { value = $bindable(), value: given, children, onPmChange, ...rest }: Props = $props();
   function sync(e: Event) { if (e.target !== e.currentTarget) return; value = (e.target as unknown as Record<string, Props['value']>)['value']; }
   const handlePmChange = (e: Event) => { sync(e); onPmChange?.(e as CustomEvent); };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { readonly: 'readonly', disabled: 'disabled', clearable: 'clearable', required: 'required' };
+  let element: HTMLElement | undefined = $state();
+  $effect(() => followReset(element, rest, 'value', () => given, (v) => { value = v; }));
 </script>
 
-<pm-rating {...rest} value={value}
+<pm-rating bind:this={element} {...split(rest, ATTR).attrs} {...given === undefined ? {} : { value }}
   onpm-change={handlePmChange}
 >{@render children?.()}</pm-rating>

@@ -6,10 +6,13 @@
  * text the list was written as.
  */
 
-/** A list of values from an array, a JSON array (`'["a","b"]'`) or comma-separated text. */
+import { givenText } from './attribute-properties';
+import { textOf } from './choices';
+
+/** A list of values from an array, a JSON array (`'["a","b"]'`), comma-separated text or one number. */
 export function toList(v: unknown): string[] {
   if (Array.isArray(v)) return v.map(String);
-  const text = typeof v === 'string' ? v.trim() : '';
+  const text = givenText(v).trim();
   if (text.startsWith('[')) {
     try { const list: unknown = JSON.parse(text); if (Array.isArray(list)) return list.map(String); } catch { /* not JSON: commas */ }
   }
@@ -22,9 +25,14 @@ export class ValueList {
   /** The text `#list` was read from or written as. */
   #text = '';
 
-  /** The list `text` stands for: the kept one when `text` is what it was written as, otherwise `text` read as a list. */
-  read(text: string | undefined): string[] {
-    if ((text ?? '') !== this.#text) { this.#text = text ?? ''; this.#list = toList(this.#text); }
+  /**
+   * The list `value` stands for: the kept one when it is the text that one was written as, otherwise `value` read as
+   * a list. Without `many` (a control that holds one value) it is that value, commas included, or none.
+   */
+  read(value: unknown, many = true): string[] {
+    const text = textOf(value);
+    if (!many) return text ? [text] : [];
+    if (text !== this.#text) { this.#text = text; this.#list = toList(text); }
     return [...this.#list];
   }
 
@@ -35,5 +43,5 @@ export class ValueList {
   }
 
   /** The list as form state: text that reads back as the same list (`value` alone would split at a comma). */
-  state(text: string | undefined): string { return JSON.stringify(this.read(text)); }
+  state(value: unknown): string { return JSON.stringify(this.read(value)); }
 }

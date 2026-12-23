@@ -2,7 +2,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import '@prismora/elements/nav';
-  import { split } from './props';
+  import { give, split } from './props';
 
   interface Props {
     mobile?: boolean;
@@ -26,11 +26,12 @@
   }
 
   let {  children, ...rest }: Props = $props();
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { autoCurrent: 'auto-current', mobileVariant: 'mobile-variant', maxTabs: 'max-tabs', moreLabel: 'more-label' };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { collapsed: 'collapsed', autoCurrent: 'auto-current', mobileVariant: 'mobile-variant', maxTabs: 'max-tabs', moreLabel: 'more-label' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
 </script>
 
 <pm-nav bind:this={element} {...out.attrs}

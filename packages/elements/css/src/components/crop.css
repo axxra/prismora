@@ -13,7 +13,7 @@
   :where(.pm-crop-img) { position: absolute; left: 0; top: 0; max-inline-size: none; max-block-size: none; transform-origin: 0 0; pointer-events: none; }
   /* Thirds, and the frame's edge, in the colour of a raised piece: visible over any picture, in every theme. */
   :where(.pm-crop-grid) {
-    position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+    position: absolute; inset: 0; pointer-events: none;
     --_line: color-mix(in oklab, var(--pm-sf-raise-bg) 65%, transparent);
     background:
       linear-gradient(to right, transparent calc(100% / 3 - 0.5px), var(--_line) calc(100% / 3 - 0.5px), var(--_line) calc(100% / 3 + 0.5px), transparent calc(100% / 3 + 0.5px), transparent calc(200% / 3 - 0.5px), var(--_line) calc(200% / 3 - 0.5px), var(--_line) calc(200% / 3 + 0.5px), transparent calc(200% / 3 + 0.5px)),

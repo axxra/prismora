@@ -95,7 +95,7 @@ export default function TransitionsPage() {
 <pm-accordion transition="fade">…</pm-accordion>        <!-- its items, unless one sets its own -->
 <pm-toaster transition="scale"></pm-toaster>          <!-- every toast; toast({ transition }) for one -->
 <details class="pm-details" data-transition="slide-down">…</details>`} />
-<p class="s-transitions-page">The choices are in <code>prismora.css</code> and <code>core.css</code>, and each element that opens and closes carries them. A page that loads <code>foundation.css</code> or <code>foundation-core.css</code> with single component sheets adds <code>components/transition.css</code> for plain markup.</p>
+<p class="s-transitions-page">The choices are in <code>prismora.css</code> and <code>core.css</code>, and each element that opens and closes carries them. A page that loads <code>foundation.css</code> or <code>foundation-core.css</code> with single component sheets adds <code>components/transition.css</code> for plain markup, and <code>components/helpers.css</code> for <code>.pm-details</code>.</p>
 <h2 class="s-transitions-page" id="tuning">Tuning one instance</h2>
 <table class="pm-table s-transitions-page"><thead><tr><th>Custom property</th><th>What it sets</th></tr></thead>
 <tbody>{each(PROPS, ([p, d]) => (<><tr><td><code>{p}</code></td><td>{d}</td></tr></>))}</tbody></table>
@@ -128,6 +128,9 @@ await viewTransition(() => render(next), 'push', {
 <h2 class="s-transitions-page" id="router">Following a router</h2>
 <p class="s-transitions-page">A router that runs its own view transitions and fires events when a navigation starts and ends needs no wrapper: <code>followNavigation()</code>{' '}listens to them. While a page change is under way <code>&lt;html&gt;</code>{' '}has <code>data-page-transition</code>{' '}(main fades out and the new page rises in; the header and the docs' or app's side list stay) and <code>data-busy</code>{' '}(after a short wait a bar runs along the top edge and main dims, so a quick page shows nothing). Busy ends with the navigation; the transition marker once the browser has finished the animations, however long the theme's durations make them: they are awaited, never read from CSS. Where reduced motion is asked for nothing moves.</p>
 <Code code={`import { followNavigation } from '@prismora/elements/app-transition';
+// The busy bar (prismora.css and core.css have it):
+import '@prismora/elements/css/components/site.css';
+
 const stop = followNavigation({
   start: 'router:start',
   end: ['router:end', 'router:cancel', 'router:error'],

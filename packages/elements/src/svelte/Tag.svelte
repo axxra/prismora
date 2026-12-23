@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmTag } from '@prismora/elements/tag';
   import '@prismora/elements/tag';
-  import { split } from './props';
+  import { give, split } from './props';
 
   interface Props {
     iconStart?: string;
@@ -32,11 +32,12 @@
   let {  children, onPmRemove, onPmChange, start, ...rest }: Props = $props();
   const handlePmRemove = (e: Event) => { if (onPmRemove && e.target === e.currentTarget) e.preventDefault(); onPmRemove?.(e as CustomEvent); };
   const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { iconStart: 'icon-start' };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { iconStart: 'icon-start', removable: 'removable', selectable: 'selectable', selected: 'selected', disabled: 'disabled' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
 </script>
 
 <pm-tag bind:this={element} {...out.attrs}

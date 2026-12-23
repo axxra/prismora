@@ -1,4 +1,6 @@
 /* Icons of <pm-block-editor> and <pm-editor>: drawings by Lucide (https://lucide.dev), ISC licence, copied from @prismora/icons. */
+import { drawIcon } from '../draw-icon';
+
 export const ICON: Record<string, string> = {
   bold: '<path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8"/>',
   italic: '<path d="M19 4L10 4"/><path d="M14 20L5 20"/><path d="M15 4L9 20"/>',
@@ -37,5 +39,5 @@ export const ICON: Record<string, string> = {
   removeFormatting: '<path d="M4 7V4h16v3"/><path d="M5 20h6"/><path d="M13 4 8 20"/><path d="m15 15 5 5"/><path d="m20 15-5 5"/>',
   type: '<path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/>',
 };
-/** An icon as inline SVG (decorative: the button around it has the name). */
-export const svg = (name: string) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name] ?? ''}</svg>`;
+/** An icon by its name (decorative: the button around it has the name). */
+export const svg = (name: string): SVGElement => drawIcon(ICON[name] ?? '');

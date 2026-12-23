@@ -14,7 +14,7 @@ const page = `<header class="pm-page-header">
 </header>
 <pm-filter-bar label="Search integrations" placeholder="Search integrations" data-ref="filters">
   <pm-select label="Category" hide-label value="all" options="{{categories}}" data-ref="category"></pm-select>
-  <pm-segmented label="Show" value="all" size="sm" data-ref="show">
+  <pm-segmented label="Show" value="all" data-ref="show">
     <pm-segment value="all">All</pm-segment>
     <pm-segment value="connected">Connected</pm-segment>
     <pm-segment value="available">Available</pm-segment>
@@ -33,7 +33,7 @@ const page = `<header class="pm-page-header">
           <pm-badge tone="success" data-connected hidden="{{app.available}}">Connected</pm-badge>
         </div>
         <p class="pm-text-sm pm-muted">{{app.description}}</p>
-        <p class="pm-text-xs pm-muted pm-truncate" data-account hidden="{{app.available}}">{{app.account}}</p>
+        <p class="pm-text-xs pm-muted" data-account hidden="{{app.available}}">{{app.account}}</p>
       </div>
       <pm-button slot="footer" size="sm" icon-start="plug" data-action="connect" data-id="{{app.id}}" hidden="{{app.connected}}">Connect</pm-button>
       <pm-button slot="footer" size="sm" variant="outline" tone="neutral" icon-start="settings" data-action="configure" data-id="{{app.id}}" hidden="{{app.available}}">Configure</pm-button>
@@ -45,10 +45,10 @@ const page = `<header class="pm-page-header">
 </pm-empty-state>`;
 
 const overlays = `<pm-dialog heading="Connect" data-ref="connect-dialog">
-  <form class="pm-stack" novalidate data-ref="connect-form">
+  <form class="pm-stack" method="post" novalidate data-ref="connect-form">
     <p class="pm-text-sm pm-muted" data-ref="connect-text"></p>
-    <pm-input label="Account or workspace" placeholder="your-team" required data-ref="connect-account"></pm-input>
-    <pm-checkbox-group label="Lumen may" required data-ref="connect-permissions"></pm-checkbox-group>
+    <pm-input name="account" label="Account or workspace" placeholder="your-team" required data-ref="connect-account"></pm-input>
+    <pm-checkbox-group name="permissions" label="Lumen may" required data-ref="connect-permissions"></pm-checkbox-group>
   </form>
   <pm-button slot="footer" variant="outline" tone="neutral" data-action="cancel-connect">Cancel</pm-button>
   <pm-button slot="footer" icon-start="plug" data-action="confirm-connect">Connect</pm-button>

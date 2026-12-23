@@ -3,22 +3,23 @@ import { definePattern } from '../types';
 import { setup } from './behavior';
 import { data } from './data';
 
-const page = `<header class="pm-page-header">
-  <div>
-    <h1 class="pm-page-title">Good morning, Ada</h1>
-    <p class="pm-text-sm pm-muted" data-ref="summary">{{summary}}</p>
-  </div>
-  <div class="pm-page-actions">
-    <pm-segmented label="Period" value="{{period}}" size="sm" data-ref="period">
-      <template each="periodOptions" as="option">
-        <pm-segment value="{{option.value}}">{{option.label}}</pm-segment>
-      </template>
-    </pm-segmented>
-    <pm-button variant="ghost" tone="neutral" size="sm" icon icon-start="refresh" label="Refresh" data-action="refresh"></pm-button>
-    <pm-button variant="outline" tone="neutral" size="sm" icon-start="download" data-action="export">Export</pm-button>
-  </div>
-</header>
-<div class="pm-stack pm-gap-4" data-state="ready" data-ref="region">
+const page = `<div class="pm-stack pm-gap-6" data-state="ready" data-ref="region">
+  <header class="pm-page-header">
+    <div>
+      <h1 class="pm-page-title">Welcome back, Ada</h1>
+      <p class="pm-text-sm pm-muted" data-show="ready" data-ref="summary">{{summary}}</p>
+      <pm-skeleton data-show="loading" shape="text" width="18rem"></pm-skeleton>
+    </div>
+    <div class="pm-page-actions">
+      <pm-segmented label="Period" value="{{period}}" size="sm" data-ref="period">
+        <template each="periodOptions" as="option">
+          <pm-segment value="{{option.value}}">{{option.label}}</pm-segment>
+        </template>
+      </pm-segmented>
+      <pm-button variant="ghost" tone="neutral" size="sm" icon icon-start="refresh" label="Refresh" data-action="refresh"></pm-button>
+      <pm-button data-show="ready loading" variant="outline" tone="neutral" size="sm" icon-start="download" data-action="export">Export</pm-button>
+    </div>
+  </header>
   <div class="pm-bento pm-gap-4" data-show="ready">
     <template each="kpis" as="kpi">
       <pm-card size="sm" data-span="3" data-kpi="{{kpi.id}}">
@@ -52,7 +53,7 @@ const page = `<header class="pm-page-header">
         <template each="products" as="product">
           <li class="pm-stack pm-gap-1">
             <div class="pm-cluster">
-              <span class="pm-weight-medium pm-truncate pm-grow">{{product.name}}</span>
+              <span class="pm-weight-medium pm-grow">{{product.name}}</span>
               <span class="pm-tabular pm-weight-medium">{{product.revenue}}</span>
             </div>
             <pm-progress label="{{product.name}}: share of revenue" hide-label size="sm" value="{{product.share}}" max="30"></pm-progress>
@@ -110,7 +111,7 @@ const page = `<header class="pm-page-header">
     <pm-button href="/orders" icon-start="plus">Create an order</pm-button>
     <pm-button variant="outline" tone="neutral" data-action="longer">Show 12 months</pm-button>
   </pm-empty-state>
-  <pm-alert data-show="error" tone="danger" heading="The overview could not be loaded">
+  <pm-alert live data-show="error" tone="danger" heading="The overview could not be loaded">
     The server did not answer. Nothing was changed.
     <pm-button slot="actions" size="sm" tone="danger" variant="outline" data-action="refresh">Try again</pm-button>
   </pm-alert>

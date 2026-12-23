@@ -3,8 +3,12 @@
  * scroll locking, focus trapping and touch gestures. Each returns a function that undoes it, so they fit any
  * framework's cleanup hook. Nothing runs on import, and each is a no-op where there is no document.
  */
+import { focused } from '../focused';
 import { isMac } from '../is-mac';
+import { parentScope } from '../locale';
+import { beforePaint } from '../look';
 import { reducedMotion } from '../reduced-motion';
+import { shortcutKey } from '../shortcut-key';
 
 const hasDom = () => typeof document !== 'undefined';
 const noop = () => {};
@@ -40,7 +44,7 @@ export function hotkey(keys: string, handler: (e: KeyboardEvent) => void, option
   const onKey = (ev: Event) => {
     const e = ev as KeyboardEvent;
     if (e.key === undefined) return;   // autofill dispatches keydown without a key
-    const key = e.key.toLowerCase();
+    const key = shortcutKey(e);
     if (['shift', 'control', 'alt', 'meta'].includes(key)) return;
     combos.forEach((steps, i) => {
       const step = steps[progress[i]!]!;
@@ -172,7 +176,8 @@ export interface FollowHeadingsOptions {
  * `a[href="#id"]` of the last heading scrolled up to where a link to it lands (the page's `scroll-padding-top` plus
  * the heading's `scroll-margin-top`), the first one
  * before that, and the last one the page can show once it can scroll no further. Links to ids the page lacks are
- * left alone. It follows the page and any scrolling container the page sits in.
+ * left alone. It follows the page and any scrolling container the page sits in. The first mark comes with the next
+ * frame, before it is painted.
  */
 export function followHeadings(toc: ParentNode, options: FollowHeadingsOptions = {}): () => void {
   if (!hasDom()) return noop;
@@ -183,25 +188,28 @@ export function followHeadings(toc: ParentNode, options: FollowHeadingsOptions =
     const target = id ? document.getElementById(id) : null;
     if (target) pairs.push({ link, target, margin: 0 });
   }
-  if (!pairs.length) return noop;
+  const [first] = pairs;
+  if (!first) return noop;
   // A link lands its heading below the page's scroll-padding-top (a sticky header's room) plus the heading's own
   // scroll-margin-top: a heading scrolled there is the one being read.
   const measure = () => {
     const padding = Number.parseFloat(getComputedStyle(document.scrollingElement ?? document.documentElement).scrollPaddingTop) || 0;
     for (const p of pairs) p.margin = padding + (Number.parseFloat(getComputedStyle(p.target).scrollMarginTop) || 0) + (options.offset ?? 0);
   };
-  let shown: Element | undefined;
-  const mark = () => {
-    frame = 0;
+  const reading = () => {
     const root = document.scrollingElement ?? document.documentElement;
     const end = root.scrollTop + innerHeight >= root.scrollHeight - 2;
-    let current = pairs[0];
+    let current = first;
     for (const p of pairs) {
       const top = p.target.getBoundingClientRect().top;
       // One pixel of slack: a link scrolls its heading to a fraction of a pixel below the margin.
       if (top <= p.margin + 1 || (end && root.scrollTop > 0 && top < innerHeight)) current = p;
     }
-    if (!current || current.link === shown) return;
+    return current;
+  };
+  let shown: Element | undefined;
+  const mark = (current = reading()) => {
+    if (current.link === shown) return;
     shown = current.link;
     if (options.onChange) { options.onChange(current.target.id); return; }
     for (const p of pairs) {
@@ -210,15 +218,21 @@ export function followHeadings(toc: ParentNode, options: FollowHeadingsOptions =
     }
   };
   let frame = 0;
-  const later = () => { if (!frame) frame = requestAnimationFrame(mark); };
+  const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; mark(); }); };
   const resized = () => { measure(); later(); };
-  measure();
-  mark();
+  let following = true;
+  beforePaint(first.link, () => {
+    if (!following) return;
+    measure();
+    const current = reading();
+    return () => mark(current);
+  });
   // In the capture phase: a scroll of the page reaches the document, and so does one of a container it sits in.
   document.addEventListener('scroll', later, { passive: true, capture: true });
   addEventListener('resize', resized, { passive: true });
   addEventListener('hashchange', later);
   return () => {
+    following = false;
     cancelAnimationFrame(frame);
     document.removeEventListener('scroll', later, { capture: true });
     removeEventListener('resize', resized);
@@ -252,13 +266,119 @@ export function focusable(root: ParentNode): HTMLElement[] {
     return (custom || el.matches(FOCUSABLE)) && !el.closest('[inert]') && el.getClientRects().length > 0;
   });
 }
+/** Whether `el` still holds the focus: on the page, drawn, in no part that is inert, and neither it nor the element it is a part of disabled. */
+function holdsFocus(el: Element): boolean {
+  if (!el.isConnected || !el.getClientRects().length) return false;
+  for (let at: Element | undefined = el; at;) {
+    if (at.matches(':disabled') || at.closest('[inert]') || Reflect.get(at, 'disabled') === true) return false;
+    const root = at.getRootNode();
+    at = root instanceof ShadowRoot ? root.host : undefined;
+  }
+  return true;
+}
+/** The dialog that `el` is drawn in: a `pm-dialog` has its `<dialog>` inside, around the slot that `el` is in. */
+function dialogOf(el: Element): HTMLDialogElement | undefined {
+  for (let at: Element | null = el; at; at = parentScope(at)) if (at instanceof HTMLDialogElement) return at;
+  return undefined;
+}
+/**
+ * What takes the place of `el` once it is gone: the same control of the row that is there now, the next one or else the
+ * one before, or the nearest part of the page that was around it and still is. In an open dialog that is the dialog at
+ * most, as nothing outside it takes the focus.
+ */
+function inPlaceOf(el: Element): () => Element | undefined {
+  const action = el.getAttribute('data-action');
+  // Another button beside it does something else, so a button needs the same action. Any field or tag of its kind will do.
+  const same = action ? `[data-action="${CSS.escape(action)}"]` : /^(a|button|pm-button)$/.test(el.localName) ? '' : el.localName;
+  const around: { part: Element; rows: ParentNode; at: number }[] = [];
+  for (let at = el, rows; (rows = at.parentNode); ) {
+    const part = rows instanceof ShadowRoot ? rows.host : at.parentElement;
+    if (!part) break;
+    around.push({ part, rows, at: [...rows.children].indexOf(at) });
+    at = part;
+  }
+  const dialog = dialogOf(el);
+  const place = () => {
+    const here = around.find(({ part }) => part.isConnected && part.getClientRects().length);
+    if (!here || !same) return here?.part;
+    const rows = [...here.rows.children];
+    const control = [...rows.slice(here.at), ...rows.slice(0, here.at).reverse()]
+      .flatMap((row) => [row, ...row.querySelectorAll(same)]).find((c) => c.matches(same) && holdsFocus(c));
+    const root = control?.shadowRoot;
+    return (root && !root.delegatesFocus ? focusable(root)[0] : undefined) ?? control ?? here.part;
+  };
+  return () => {
+    const found = place();
+    return dialog?.open && (!found || dialogOf(found) !== dialog) ? dialog : found;
+  };
+}
+/** The control that has the focus: an element of this library is one, and any that gives its focus on. In another component it is what has the focus in there. */
+function activeControl(): Element | null {
+  let el = document.activeElement;
+  while (el?.shadowRoot?.activeElement && !el.shadowRoot.delegatesFocus && !el.localName.startsWith('pm-')) el = el.shadowRoot.activeElement;
+  return el === document.body ? null : el;
+}
+/** Whether `el`, or a part of the page around it, was taken out since the last question. Put in again elsewhere it is on the page as before, without the focus. */
+function movesOf(el: Element | null): { moved: () => boolean; stop: () => void } {
+  const around = new Set<Node>();
+  let out = false;
+  const note = (records: MutationRecord[]) => { out ||= records.some((r) => [...r.removedNodes].some((node) => around.has(node))); };
+  const watch = new MutationObserver(note);
+  for (let at = el; at; at = parentScope(at)) {
+    around.add(at);
+    if (!at.parentElement) watch.observe(at.getRootNode(), { childList: true, subtree: true });
+  }
+  return { moved: () => { note(watch.takeRecords()); const was = out; out = false; return was; }, stop: () => watch.disconnect() };
+}
+/**
+ * Make a change that may take away what has the focus (a form gives way to its result, a row is deleted, a button
+ * hides itself) and keep the focus where the person works. Focus that is still on the page stays where it is, also on a
+ * row that moves up or down. When what had it is hidden, removed or disabled by the change, it goes to what `next`
+ * gives; without `next`, to the same control of the next row (one with the same `data-action`, or a field or tag of its
+ * kind), or to the nearest part of the page around it, which in a dialog is the dialog.
+ *
+ * The focus is looked after once more in the next frame, when the elements have drawn the change. A change that takes
+ * time (it asks first, sends a request or closes a dialog) gives its promise: then again when that is done.
+ *
+ * `next` is asked after the change, so it can name something the change made, and also when nothing had the focus (a
+ * tap, or a press in Safari, gives a button none). An element that takes no focus by itself (a result, a heading, a
+ * list) takes it with a `tabindex="-1"` that goes when the focus does.
+ */
+export function keepFocus(change: () => unknown, next?: () => HTMLElement | null | undefined): void {
+  if (!hasDom()) { change(); return; }
+  const pressed = activeControl();
+  const before = pressed && focused();
+  const other = !next && pressed ? inPlaceOf(pressed) : undefined;
+  const moves = movesOf(before);
+  const look = (first: boolean) => {
+    const holds = !!before && holdsFocus(before);
+    const moved = moves.moved() && holds;
+    // Later the person may have gone somewhere else by a tap: only what the change took away is given back.
+    if (!first && (!before || (holds && !moved))) return;
+    const now = focused();
+    if (now && now !== document.body && holdsFocus(now)) return;
+    const found = moved ? before : (next ?? other)?.();
+    const el = found instanceof HTMLElement ? found : undefined;
+    el?.focus();
+    // What had the focus is still named as the active element until the next frame, also when it is inside `el`.
+    if (!el || el.hasAttribute('tabindex') || (focused() !== before && el.matches(':focus-within'))) return;
+    el.tabIndex = -1;
+    el.addEventListener('blur', () => el.removeAttribute('tabindex'), { once: true });
+    el.focus();
+  };
+  // An element draws what changed in it a moment later.
+  const drawn = (last: boolean) => requestAnimationFrame(() => { look(false); if (last) moves.stop(); });
+  let done: unknown;
+  try { done = change(); } finally { look(true); drawn(!(done instanceof Promise)); }
+  if (done instanceof Promise) void done.finally(() => { look(false); drawn(true); });
+}
 /**
  * Keep Tab inside `el` (for your own popups; `<pm-dialog>` and `<pm-drawer>` already do this). Focus moves in,
  * and goes back to where it was when you release it.
  */
 export function trapFocus(el: HTMLElement, options: { initial?: HTMLElement | null } = {}): () => void {
   if (!hasDom()) return noop;
-  const before = document.activeElement as HTMLElement | null;
+  const before = focused();
   const onKey = (e: KeyboardEvent) => {
     if (e.key !== 'Tab') return;
     const items = focusable(el);
@@ -270,7 +390,7 @@ export function trapFocus(el: HTMLElement, options: { initial?: HTMLElement | nu
   };
   el.addEventListener('keydown', onKey);
   (options.initial ?? focusable(el)[0] ?? el).focus();
-  return () => { el.removeEventListener('keydown', onKey); before?.focus?.(); };
+  return () => { el.removeEventListener('keydown', onKey); if (before instanceof HTMLElement) before.focus(); };
 }
 
 // ---- Gestures ----

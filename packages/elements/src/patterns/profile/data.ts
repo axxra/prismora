@@ -49,7 +49,7 @@ export const activity = rows.map(([kind, time, heading, text], i) => ({ id: `a${
 
 export const projects: { name: string; text: string; progress: number; status: string; tone: Tone }[] = [
   { name: 'Search service', text: '14 of 18 tasks · due 12 December', progress: 78, status: 'On track', tone: 'success' },
-  { name: 'Website relaunch', text: '8 of 21 tasks · due 20 December', progress: 38, status: 'At risk', tone: 'warning' },
+  { name: 'Website relaunch', text: '6 of 18 tasks · due 18 December', progress: 33, status: 'At risk', tone: 'warning' },
   { name: 'Mobile app', text: '3 of 34 tasks · due in February', progress: 9, status: 'Planned', tone: 'neutral' },
   { name: 'Audit log', text: '11 of 11 tasks · shipped 2 December', progress: 100, status: 'Done', tone: 'accent' },
 ];

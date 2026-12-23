@@ -24,8 +24,7 @@ import { confirm } from '../../confirm';
 import { toast } from '../../toast';
 import { type Invitation, type Member, type TeamData, counts } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
-import { closestTarget, refs } from '../../utils/dom';
-
+import { closestTarget, keepFocus, refs } from '../../utils/dom';
 
 export function setup(root: HTMLElement, data: TeamData): () => void {
   // The shell around the page: workspace switcher and command palette.
@@ -98,7 +97,7 @@ export function setup(root: HTMLElement, data: TeamData): () => void {
       : known ? `${known} is already a member or invited.`
       : list.length > free ? (free ? `Only ${free} ${free === 1 ? 'seat is' : 'seats are'} left. Remove ${list.length - free} or add seats in Billing.` : 'No seats are left. Add seats in Billing.')
       : '';
-    if (field.error) return;
+    if (field.error) { field.focus(); return; }
     for (const email of list) {
       const invite: Invitation = { id: `i${++serial}`, email, role, sent: 'Invited just now' };
       open = [invite, ...open];
@@ -137,32 +136,35 @@ export function setup(root: HTMLElement, data: TeamData): () => void {
       toast({ title: 'Invitation withdrawn', description: invite.email });
     },
     'cancel-member': () => void memberDialog.close(),
-    'save-member': () => {
-      if (!current) return;
+    'save-member': async () => {
+      const member = current;
+      if (!member) return;
       const picked = ref<PmSelect>('member-role').value;
       const role = data.roles.find((r) => r.value === picked)?.value;
       const suspended = ref<PmSwitch>('member-suspended').checked;
-      if (current.role !== 'Owner') {
-        if (role) current.role = role;
-        current.status = suspended ? 'Suspended' : current.status === 'Suspended' ? 'Active' : current.status;
+      if (member.role !== 'Owner') {
+        if (role) member.role = role;
+        member.status = suspended ? 'Suspended' : member.status === 'Suspended' ? 'Active' : member.status;
       }
       people = [...people];
-      void memberDialog.close();
-      paint();
-      toast({ title: `${current.name} updated`, description: `${current.role}${suspended ? ', suspended' : ''}`, tone: 'success' });
+      // The dialog gives the focus back to the member's row, which the filter may take away only then.
+      await memberDialog.close();
+      keepFocus(paint);
+      toast({ title: `${member.name} updated`, description: `${member.role}${suspended ? ', suspended' : ''}`, tone: 'success' });
     },
     'remove-member': async () => {
       const member = current;
       if (!member || !(await confirm({ title: `Remove ${member.name} from the team?`, description: 'They lose access at once. Their work stays.', confirmLabel: 'Remove', tone: 'danger' }))) return;
       people = people.filter((m) => m !== member);
-      void memberDialog.close();
-      paint();
+      // The dialog gives the focus back to the member's row, which goes only then.
+      await memberDialog.close();
+      keepFocus(paint);
       toast({ title: `${member.name} removed`, description: 'One seat is free again.' });
     },
   };
   root.addEventListener('click', (e) => {
     const button = closestTarget<HTMLElement>(e, '[data-action]');
-    if (button) void actions[button.dataset['action'] ?? '']?.(button);
+    if (button) keepFocus(() => actions[button.dataset['action'] ?? '']?.(button));
   }, on);
 
   return () => { off.abort(); stopShell(); };

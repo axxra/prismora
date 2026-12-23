@@ -1,5 +1,5 @@
-import type { ColorInput, Harmony, StatusRole } from '../color/index';
-import type { Density, RadiusPreset } from '../tokens/index';
+import { type ColorInput, type Harmony, ROLES, type Role, type StatusRole } from '../color/index';
+import type { Density, FontPairingId, RadiusPreset } from '../tokens/index';
 import type { Surface } from './surfaces';
 import type { ComponentDefaults } from './component-defaults';
 import type { CurrentMark } from './current';
@@ -10,6 +10,12 @@ import type { MotionLevel } from '../motion/index';
 export type { MotionLevel };
 export type Scheme = 'both' | 'light' | 'dark';
 
+const STEPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
+/** One step of a colour scale: `accent-9`. */
+export type ScaleStep = `${Role}-${(typeof STEPS)[number]}`;
+/** Every step of every colour scale, by name: what `pins` takes. */
+export const SCALE_STEPS: readonly ScaleStep[] = ROLES.flatMap((role) => STEPS.map((step) => `${role}-${step}` as const));
+
 /** Colour options that can be set globally, per mode, or per named theme. */
 export interface PaletteOptions {
   seed?: ColorInput | undefined;
@@ -19,20 +25,12 @@ export interface PaletteOptions {
   contrast?: 'normal' | 'more' | undefined;
   status?: Partial<Record<StatusRole, ColorInput>> | undefined;
   /** Pin individual scale steps, e.g. `{ 'accent-9': '#7c5cff' }`. */
-  pins?: Record<string, ColorInput> | undefined;
-}
-
-export interface NamedTheme extends PaletteOptions, StyleOptions {
-  /** `both` follows light/dark mode; `light`/`dark` force a fixed scheme (e.g. "midnight"). */
-  scheme?: Scheme | undefined;
-  light?: PaletteOptions | undefined;
-  dark?: PaletteOptions | undefined;
-  surface?: Surface | undefined;
+  pins?: Partial<Record<ScaleStep, ColorInput>> | undefined;
 }
 
 export interface Typography extends TypeOptions {
   /** Font pairing id from FONT_PAIRINGS (system, inter, figtree, jakarta, manrope, grotesk, friendly, editorial). */
-  font?: string | undefined;
+  font?: FontPairingId | undefined;
   /** Explicit CSS font-family values (override the pairing). */
   sans?: string | undefined;
   display?: string | undefined;
@@ -48,14 +46,11 @@ export interface Typography extends TypeOptions {
 
 export type { ComponentDefaults };
 
-export interface ThemeConfig extends PaletteOptions, StyleOptions {
-  name?: string | undefined;
-  seed: ColorInput;
-  /** Per-mode overrides of the root theme. */
+/** What the whole page and a named theme both take. */
+interface ThemeOptions extends PaletteOptions, StyleOptions {
+  /** Per-mode overrides of the colours. */
   light?: PaletteOptions | undefined;
   dark?: PaletteOptions | undefined;
-  /** Extra named themes selectable with `data-theme="<name>"`. They inherit the root options. */
-  themes?: Record<string, NamedTheme> | undefined;
   /** The surface style. Its shadows, borders and make-up are the style options: `shadow`, `border`, `glass`, `gradient`, `neumorphic`. */
   surface?: Surface | undefined;
   /**
@@ -82,6 +77,18 @@ export interface ThemeConfig extends PaletteOptions, StyleOptions {
   components?: ComponentDefaults | undefined;
 }
 
+export interface NamedTheme extends ThemeOptions {
+  /** `both` follows light/dark mode; `light`/`dark` force a fixed scheme (e.g. "midnight"). */
+  scheme?: Scheme | undefined;
+}
+
+export interface ThemeConfig extends ThemeOptions {
+  name?: string | undefined;
+  seed: ColorInput;
+  /** Extra named themes selectable with `data-theme="<name>"`. They inherit the root options, and take the same ones. */
+  themes?: Record<string, NamedTheme> | undefined;
+}
+
 export const DEFAULT_THEME: ThemeConfig = {
   name: 'prismora',
   seed: '#7c5cff',
@@ -92,6 +99,6 @@ export const DEFAULT_THEME: ThemeConfig = {
 };
 
 /** Identity helper that gives editors full type-checking & autocomplete. */
-export function defineTheme<T extends ThemeConfig>(config: T): T {
+export function defineTheme(config: ThemeConfig): ThemeConfig {
   return config;
 }

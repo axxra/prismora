@@ -10,8 +10,10 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { type Browser, type Page } from 'playwright-core';
-import { serverHtml } from '../packages/elements/test/react/hydrate-server';
-import { serve, launch } from './serve';
+import { onInHtml } from '../packages/elements/test/forms/booleans';
+import { CONTROLS } from '../packages/elements/test/forms/controls';
+import { booleansHtml, formsHtml, serverHtml } from '../packages/elements/test/react/hydrate-server';
+import { serve, launch, updated } from './serve';
 
 setDefaultTimeout(60_000);
 const dir = mkdtempSync(join(tmpdir(), 'prismora-react-'));
@@ -22,7 +24,7 @@ const errors: string[] = [];
 
 beforeAll(async () => {
   const built = await Bun.build({
-    entrypoints: ['first-render.tsx', 'records.tsx', 'hydrate.ts'].map((name) => join(import.meta.dir, `../packages/elements/test/react/${name}`)), outdir: dir, target: 'browser', splitting: true, minify: false,
+    entrypoints: ['first-render.tsx', 'records.tsx', 'hydrate.ts', 'forms.tsx'].map((name) => join(import.meta.dir, `../packages/elements/test/react/${name}`)), outdir: dir, target: 'browser', splitting: true, minify: false,
     define: { 'process.env.NODE_ENV': '"production"' },
   });
   if (!built.success) throw new Error(built.logs.map(String).join('\n'));
@@ -31,6 +33,7 @@ beforeAll(async () => {
   writeFileSync(join(dir, 'records.html'), html('records'));
   // What a server sends: the app as React's server renderer writes it, hydrated by the same module in the browser.
   writeFileSync(join(dir, 'hydrate.html'), html('hydrate').replace('<div id="root"></div>', `<div id="root">${serverHtml()}</div>`));
+  writeFileSync(join(dir, 'forms.html'), html('forms').replace('<div id="root"></div>', `<div id="root">${formsHtml()}</div>`));
   server = serve(dir);
   browser = await launch();
   page = await browser.newPage();
@@ -76,6 +79,10 @@ test('objects and arrays are set as properties, false as false', async () => {
   expect(await prop('button', 'disabled')).toBe(false);
   expect(await prop('switch', 'checked')).toBe(false);
   expect(await attr('button', 'disabled')).toBeNull();
+});
+
+test('a part that a script of the page hid before the element was defined stays hidden', async () => {
+  expect(await prop('taken', 'hidden')).toBe(true);
 });
 
 test('a controlled removal unmounts once, releases the callback ref, and resets a dropped numeric prop', async () => {
@@ -177,6 +184,133 @@ describe('server-rendered HTML with the elements already registered', () => {
     await page.waitForFunction(() => (document.getElementById('table') as unknown as { rows: unknown[] }).rows.length === 1);
     expect(await read()).toEqual({ menu: ['false', false], dialog: ['false', false], table: ['false', false, 0, 1] });
     // React found the HTML it expected.
+    expect(await page.evaluate(() => (window as unknown as { recoverable: string[] }).recoverable)).toEqual([]);
+  });
+});
+
+test('every boolean prop of every element is what it is on the plain element: off, on, off again', async () => {
+  // In the HTML of a server first, where a page is drawn from its attributes.
+  expect(onInHtml(booleansHtml())).toEqual([]);
+  await page.goto(`http://localhost:${server.port}/forms.html`);
+  await page.waitForFunction(() => 'booleans' in window);
+  for (const value of [false, true, false]) {
+    await page.evaluate((v) => window.booleans(v), value);
+    await page.waitForFunction(() => document.querySelector('pm-zoom') && !document.querySelector(':not(:defined)'));
+    await updated(page);
+    expect({ value, wrong: await page.evaluate((v) => window.wrongBooleans(v), value) }).toEqual({ value, wrong: [] });
+  }
+});
+
+/**
+ * A form reset, the app's own or the one React 19 does after a form action, does to a wrapper what it does to a native
+ * field: a value the app gives stays, and what a person entered without the app taking it goes.
+ */
+describe('a form and its reset', () => {
+  const screen = (form: string) => page.evaluate((id) => window.forms.screen(id), form);
+  const native = (form: string) => page.locator(`#${form} [name="native"]`).inputValue();
+  const enter = async (form: string) => {
+    await page.evaluate((id) => window.forms.enter(id), form);
+    await page.locator(`#${form} [name="native"]`).fill('Ada Lovelace');
+    await updated(page);
+  };
+  /** The page as it first arrives: the server's HTML, hydrated before the elements are defined. `again`: made anew, when they are. */
+  const open = async (again: boolean) => {
+    await page.goto(`http://localhost:${server.port}/forms.html`);
+    await page.waitForFunction((tags) => tags.every((t) => customElements.get(t)), CONTROLS.map((c) => c.tag));
+    if (again) {
+      await page.evaluate(() => { document.getElementById('record')!.dataset['old'] = ''; });
+      await page.locator('#again').click();
+      await page.waitForFunction(() => document.querySelector('#record:not([data-old])'));
+    }
+    await updated(page);
+  };
+  /** Press Save, until the answer is there and React has reset the form. */
+  const save = async (form: string) => {
+    const before = await page.evaluate(() => window.forms.resets);
+    await page.locator(`#${form} [type="submit"]`).click();
+    await page.waitForFunction((n) => window.forms.resets > n, before);
+    await updated(page);
+  };
+
+  for (const again of [false, true]) {
+    const when = again ? 'made after the first page load' : 'on the first page load';
+    for (const [form, what] of [['record', 'fields that show a record'], ['state', "fields that show the app's state"]] as const) {
+      test(`${what}, ${when}: a form action saved twice sends and shows what was entered`, async () => {
+        await open(again);
+        const start = await screen(form);
+        await enter(form);
+        const typed = await screen(form);
+        // Every control has really changed.
+        for (const c of CONTROLS) expect({ [c.name]: typed[c.name] }).not.toEqual({ [c.name]: start[c.name] });
+        const sent = await page.evaluate((id) => window.forms.sent(id), form);
+        for (const time of ['first', 'second']) {
+          await save(form);
+          expect({ time, screen: await screen(form), native: await native(form) }).toEqual({ time, screen: typed, native: 'Ada Lovelace' });
+        }
+        expect(await page.evaluate(() => window.saves)).toEqual([sent, sent]);
+      });
+
+      test(`${what}, ${when}: form.reset() and a reset button`, async () => {
+        await open(again);
+        const start = { screen: await screen(form), sent: await page.evaluate((id) => window.forms.sent(id), form), native: 'Ada' };
+        await enter(form);
+        // The app's state has what was entered, the record has not: the first stays, the second comes back.
+        const after = form === 'state' ? { screen: await screen(form), sent: await page.evaluate((id) => window.forms.sent(id), form), native: 'Ada Lovelace' } : start;
+        // In the same step: what a handler that resets and saves in one go sends.
+        expect(await page.evaluate((id) => { document.querySelector<HTMLFormElement>(`#${id}`)!.reset(); return { screen: window.forms.screen(id), sent: window.forms.sent(id) }; }, form))
+          .toEqual({ screen: after.screen, sent: after.sent });
+        expect(await native(form)).toBe(after.native);
+        await enter(form);
+        await page.locator(`#${form} [type="reset"]`).click();
+        await updated(page);
+        expect({ screen: await screen(form), sent: await page.evaluate((id) => window.forms.sent(id), form), native: await native(form) }).toEqual(after);
+      });
+    }
+
+    test(`a field that comes with the answer to a form action keeps its value (${when})`, async () => {
+      await open(again);
+      await save('steps');
+      expect(await page.evaluate(() => {
+        const field = <T,>(name: string) => document.querySelector(`#steps [name="${name}"]`) as unknown as T;
+        return [field<{ value: string }>('second').value, field<{ checked: boolean }>('news').checked, window.forms.sent('steps')];
+      })).toEqual(['1 Main Street', true, ['second=1 Main Street', 'news=on']]);
+    });
+
+    test(`a field whose record has no value resets to empty, not to the record before (${when})`, async () => {
+      await open(again);
+      const sent = () => page.evaluate(() => window.forms.sent('note'));
+      expect(await sent()).toEqual(['note=one', 'nothing=']);
+      await page.locator('#note button').click();
+      await page.waitForFunction(() => (document.querySelector('#note [name="note"]') as unknown as { value: string }).value === '');
+      await page.locator('#note [name="note"] input').fill('two');
+      await page.locator('#note [name="nothing"] input').fill('three');
+      expect(await sent()).toEqual(['note=two', 'nothing=three']);
+      await page.evaluate(() => document.querySelector<HTMLFormElement>('#note')!.reset());
+      expect(await sent()).toEqual(['note=', 'nothing=']);
+    });
+  }
+
+  test('while a transition waits, the field on the screen keeps its handler and its value', async () => {
+    await open(false);
+    const notes = () => page.locator('#customers output').textContent();
+    const field = page.locator('#customers [name="customer"]');
+    await page.locator('#customers button').click();
+    await page.waitForFunction(() => document.querySelector('#customers[data-waiting="true"]'));
+    await field.locator('input').press('End');
+    for (const key of ['1', '2', '3']) { await page.keyboard.press(key); await updated(page); }
+    expect({ waiting: await page.locator('#customers').getAttribute('data-waiting'), notes: await notes() }).toEqual({ waiting: 'true', notes: '{"Ada":"Ada123"}' });
+    expect(await page.evaluate(() => { document.querySelector<HTMLFormElement>('#customers')!.reset(); return window.forms.sent('customers'); })).toEqual(['customer=Ada123']);
+    await page.evaluate(() => window.answer());
+    await page.waitForFunction(() => document.querySelector('#customers[data-waiting="false"]'));
+    expect(await page.evaluate(() => window.forms.sent('customers'))).toEqual(['customer=Bob']);
+    await field.locator('input').press('End');
+    await page.keyboard.press('4');
+    await page.waitForFunction(() => document.querySelector('#customers output')!.textContent!.includes('Bob'));
+    expect(await notes()).toBe('{"Ada":"Ada123","Bob":"Bob4"}');
+  });
+
+  test('React found the HTML it expected', async () => {
+    await open(false);
     expect(await page.evaluate(() => (window as unknown as { recoverable: string[] }).recoverable)).toEqual([]);
   });
 });

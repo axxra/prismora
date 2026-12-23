@@ -1,5 +1,5 @@
 import { HARMONIES as ALL_HARMONIES, ROLES, STATUS_SEEDS, parseColor, toHex, type Harmony, type Oklch, type StatusRole } from '@prismora/elements/color';
-import { DEFAULT_THEME, SURFACES, parseThemeConfig, auditTheme, buildThemeCss, tuningOptions, type ThemeConfig } from '@prismora/elements/theme';
+import { DEFAULT_THEME, STYLE_COLORS, STYLE_CONTROLS, SURFACES, parseThemeConfig, auditTheme, buildThemeCss, tuningOptions, type ThemeConfig } from '@prismora/elements/theme';
 import { isRecord } from '@prismora/elements/utils/validate';
 import { SITE_URL } from '@prismora/elements/version';
 import { SITE_TEXT } from '../themes.ts';
@@ -28,8 +28,8 @@ export const FONT_STACKS: { id: string; label: string; stack: string }[] = [
   { id: 'industrial', label: 'Industrial', stack: "Bahnschrift, 'DIN Alternate', 'Franklin Gothic Medium', 'Nimbus Sans Narrow', sans-serif-condensed, sans-serif" },
 ];
 
-/** The system's default theme, with the two palette options the generator shows a value for. */
-export const DEFAULT_CONFIG: ThemeConfig = { ...DEFAULT_THEME, name: 'my-theme', neutralChroma: 0.012, contrast: 'normal', typography: { ...DEFAULT_THEME.typography } };
+/** The system's default theme, under a name of the visitor's own. */
+export const DEFAULT_CONFIG: ThemeConfig = { ...DEFAULT_THEME, name: 'my-theme' };
 
 export const PRESETS: { name: string; config: ThemeConfig }[] = [
   { name: 'Prismora', config: DEFAULT_CONFIG },
@@ -54,18 +54,30 @@ export interface SavedTheme { name: string; config: ThemeConfig }
 /** A theme a change replaced, and when (History). */
 export interface PastTheme { at: number; config: ThemeConfig }
 
-// Check the required seed before handing stored data or a decoded link to the palette builder.
-export function isThemeConfig(v: unknown): v is ThemeConfig {
-  if (!isRecord(v)) return false;
-  try {
-    parseThemeConfig(v);
-    return true;
-  } catch {
-    return false;
+/** A stored entry this version cannot read, why, and the entry itself: it is written back as it was. */
+export interface UnreadTheme { name: string; reason: string; entry: unknown }
+
+/**
+ * A stored list: the themes this version reads, with the entry's own fields (`fields`), and the entries it cannot
+ * read. Nothing is left out: what a person kept is theirs to delete.
+ */
+export function readThemes<T extends object>(list: unknown, fields: (entry: Record<string, unknown>) => T | undefined) {
+  const themes: (T & { config: ThemeConfig })[] = [];
+  const unread: UnreadTheme[] = [];
+  const entries: unknown[] = Array.isArray(list) ? list : [];
+  for (const entry of entries) {
+    const own = isRecord(entry) ? entry : {};
+    const kept = fields(own);
+    try {
+      if (!kept) throw new Error('It is not an entry of this list.');
+      themes.push({ ...kept, config: parseThemeConfig(own.config) });
+    } catch (e) {
+      const names = [own.name, isRecord(own.config) ? own.config.name : undefined];
+      unread.push({ name: names.find((name) => typeof name === 'string') ?? 'A theme without a name', reason: e instanceof Error ? e.message : String(e), entry });
+    }
   }
+  return { themes, unread };
 }
-export const isSavedTheme = (v: unknown): v is SavedTheme => isRecord(v) && typeof v.name === 'string' && isThemeConfig(v.config);
-export const isPastTheme = (v: unknown): v is PastTheme => isRecord(v) && typeof v.at === 'number' && isThemeConfig(v.config);
 
 // The editor and share links still work with private or full storage.
 export function saveJson(key: string, value: unknown): boolean {
@@ -133,16 +145,39 @@ export function clean(cfg: ThemeConfig): ThemeConfig {
   return walk(cfg) as ThemeConfig;
 }
 
-/** Theme CSS scoped to the preview container (named themes too), so the site chrome is unaffected. */
+/** The name, or the first of "name 2", "name 3" and so on that is not taken. */
+export function freeName(name: string, taken: readonly string[]): string {
+  let free = name;
+  for (let n = 2; taken.includes(free); n++) free = `${name} ${n}`;
+  return free;
+}
+
+/** A theme's name as a file name: letters and digits of any script, and "-" for the rest. */
+export const themeFileName = (name = '') => name.replace(/[^\p{L}\p{M}\p{N}_]+/gu, '-').replace(/^-+|-+$/g, '') || 'prismora-theme';
+
+/** What a named theme is called in the preview. The site has themes of its own, and one may have the same name. */
+export const previewTheme = (name: string) => `preview ${name}`;
+
+/**
+ * No parameter is set, as on the page of an app. The site's theme and the visitor's own settings set some on `<html>`,
+ * and the preview would inherit them. The speed of motion stays: a visitor who asked for less gets less here, too.
+ */
+const UNSET = [...STYLE_CONTROLS.filter((c) => !(c.group === 'motion' && c.key === 'speed')), ...STYLE_COLORS].map((c) => `${c.token}: initial;`).join(' ');
+
+/**
+ * The theme's CSS for the preview: what an app gets that loads the exported file, and nothing outside `scope` changes.
+ * The names of its themes are those of `previewTheme`.
+ */
 export function previewCss(cfg: ThemeConfig, scope = '.gen-scope'): string {
-  // The initial preview uses the same local fallback as its server-rendered
-  // parent. The exported theme and explicit font choices stay untouched.
-  const preview = cfg.typography?.font ? cfg : { ...cfg, typography: { ...SITE_TEXT, ...cfg.typography } };
-  const css = buildThemeCss(preview, { includeSurfaces: false, selector: scope });
-  return css
-    .replace(/^(\s*)\[data-theme="([^"]+)"\] \{/gm, `$1${scope}[data-theme="$2"], ${scope} [data-theme="$2"] {`)
-    .replace(/^(\s*):root, \[data-theme\] \{/gm, `$1${scope}, ${scope} [data-theme] {`)
-    .replace(/^\s*\[data-mode="(light|dark)"\] \{ color-scheme: \w+; \}$/gm, '');
+  const theme: ThemeConfig = {
+    ...cfg,
+    themes: Object.fromEntries(Object.entries(cfg.themes ?? {}).map(([name, own]) => [previewTheme(name), own])),
+    // The initial preview uses the same local fallback as its server-rendered
+    // parent. The exported theme and explicit font choices stay untouched.
+    ...(!cfg.typography?.font && { typography: { ...SITE_TEXT, ...cfg.typography } }),
+  };
+  const css = buildThemeCss(theme, { includeSurfaces: false, layer: false, selector: ':scope' }).replaceAll(':root', ':scope');
+  return `@layer pm.themes {\n@scope (${scope}) {\n:scope { ${UNSET} }\n${css}}\n}\n`;
 }
 
 export interface AuditSummary {

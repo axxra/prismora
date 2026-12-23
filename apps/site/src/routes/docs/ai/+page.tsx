@@ -22,12 +22,12 @@ export default function AiPage() {
 { "mcpServers": { "prismora": { "command": "bunx", "args": ["@prismora/mcp"] } } }`} />
 <table class="pm-table"><thead><tr><th>Tool</th><th>Does</th></tr></thead>
 <tbody><tr><td><code>list_components</code></td><td>Lists every component with a one-line summary.</td></tr>
-<tr><td><code>get_component</code></td><td>Returns the full API plus a usage snippet for a framework ({FRAMEWORKS.join(', ')}).</td></tr>
+<tr><td><code>get_component</code></td><td>Returns the full API plus a usage snippet for a framework ({FRAMEWORKS.join(', ')}). <code>styles</code> lists the style sheets that the classes in the snippet need.</td></tr>
 <tr><td><code>search_tokens</code></td><td>Finds design tokens by name or purpose.</td></tr>
 <tr><td><code>generate_theme</code></td><td>Returns the config, contrast report, share link and a CLI command that writes the CSS. Set <code>includeCss</code> to <code>true</code> for the full stylesheet.</td></tr>
 <tr><td><code>import_theme_url</code></td><td>Reads a shared config and checks contrast. Ask for <code>includeCss</code> to include the stylesheet.</td></tr>
 <tr><td><code>validate_markup</code></td><td>Flags unknown tags, invalid attribute values and missing labels.</td></tr>
-<tr><td><code>scaffold_page</code></td><td>A whole page from any template (see{' '}<a href="/examples">Templates</a>), in your framework. Large templates list their data and behaviour files and provide a <code>next</code> call. Request <code>part="files"</code> for those files or <code>part="all"</code> for the full result.</td></tr>
+<tr><td><code>scaffold_page</code></td><td>A whole page from any template (see{' '}<a href="/examples">Templates</a>), in your framework. The code imports the style sheets of its classes, and <code>styles</code> lists them. Large templates list their data and behaviour files and provide a <code>next</code> call. Request <code>part="files"</code> for those files or <code>part="all"</code> for the full result.</td></tr>
 <tr><td><code>scaffold_app_shell</code></td><td>The app shell as a layout component: sidebar, app bar and the place for your pages.</td></tr>
 <tr><td><code>ai_ui_kit</code></td><td>Get a prompt and tool for <a href="/docs/ai-responses">component responses</a>. Pass <code>compact</code> for shorter instructions and <code>types</code> and <code>actions</code> to limit the catalogue.</td></tr>
 <tr><td><code>validate_ai_ui</code></td><td>Check the answer with the same <code>types</code> and <code>actions</code>. An empty list permits none.</td></tr></tbody></table>

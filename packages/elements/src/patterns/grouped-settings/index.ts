@@ -10,8 +10,9 @@ const page = `<header class="pm-page-header">
 </header>
 <pm-input type="search" label="Search settings" hide-label placeholder="Search settings" icon-start="search" clearable data-ref="search"></pm-input>
 <pm-list label="Your account" bordered data-ref="profile">
-  <pm-list-item heading="{{person.name}}" description="{{person.email}} · profile, password and sign-in" icon-end="chevron-right" href="/profile">
+  <pm-list-item heading="{{person.name}}" icon-end="chevron-right" href="/profile">
     <pm-avatar slot="start" name="{{person.name}}" size="lg"></pm-avatar>
+    <span class="pm-text-sm pm-muted">{{person.email}} · profile, password and sign-in</span>
   </pm-list-item>
 </pm-list>
 <template each="groups" as="group">
@@ -19,12 +20,14 @@ const page = `<header class="pm-page-header">
     <h2 class="pm-text-xs pm-uppercase pm-tracking-wide pm-muted pm-weight-medium" id="group-{{group.id}}">{{group.title}}</h2>
     <pm-list label="{{group.title}}" bordered divided>
       <template each="group.toggles" as="row">
-        <pm-list-item heading="{{row.heading}}" description="{{row.description}}" icon-start="{{row.icon}}" data-row="{{row.id}}">
+        <pm-list-item heading="{{row.heading}}" icon-start="{{row.icon}}" data-row="{{row.id}}">
+          <template if="row.description"><span class="pm-text-sm pm-muted">{{row.description}}</span></template>
           <pm-switch slot="end" label="{{row.heading}}" hide-label checked="{{row.on}}" data-setting="{{row.id}}"></pm-switch>
         </pm-list-item>
       </template>
       <template each="group.choices" as="row">
-        <pm-list-item interactive heading="{{row.heading}}" description="{{row.description}}" icon-start="{{row.icon}}" icon-end="chevron-right" data-row="{{row.id}}" data-action="choose" data-id="{{row.id}}">
+        <pm-list-item interactive heading="{{row.heading}}" icon-start="{{row.icon}}" icon-end="chevron-right" data-row="{{row.id}}" data-action="choose" data-id="{{row.id}}">
+          <template if="row.description"><span class="pm-text-sm pm-muted">{{row.description}}</span></template>
           <span slot="end" class="pm-text-sm pm-muted" data-value="{{row.id}}">{{row.value}}</span>
         </pm-list-item>
       </template>

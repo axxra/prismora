@@ -53,7 +53,7 @@ export class PmRangeSlider extends PmFieldElement<PmRangeSliderEvents> {
   declare disabled: boolean;
   /** Text after values in the output, e.g. "€" or " km". */
   declare unit?: string | undefined;
-  /** Custom error message. Setting it marks the field invalid. */
+  /** Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back. */
   declare error?: string | undefined;
   /** Thumb and track size. */
   declare size?: 'sm' | 'md' | 'lg' | undefined;
@@ -78,12 +78,12 @@ export class PmRangeSlider extends PmFieldElement<PmRangeSliderEvents> {
   }
   override connectedCallback() { super.connectedCallback(); this.#default ??= this.getAttribute('value') ?? ''; }
   formResetCallback() { this.value = this.#default ?? ''; this.resetDone(); }
-  formStateRestoreCallback(v: string) { this.value = v; }
+  protected override restore(text: string) { this.value = text; }
 
-  protected override updated() {
+  protected override syncFormValue() {
     const [lo, hi] = this.#pair();
-    if (this.name) { const fd = new FormData(); fd.append(this.name, String(lo)); fd.append(this.name, String(hi)); this.internals.setFormValue(fd, `${lo},${hi}`); }
-    else this.internals.setFormValue(`${lo},${hi}`);
+    if (this.name) { const fd = new FormData(); fd.append(this.name, String(lo)); fd.append(this.name, String(hi)); this.setFormValue(fd, `${lo},${hi}`); }
+    else this.setFormValue(`${lo},${hi}`, `${lo},${hi}`);
   }
 
   #on(which: 0 | 1, e: Event, commit: boolean) {
@@ -91,6 +91,9 @@ export class PmRangeSlider extends PmFieldElement<PmRangeSliderEvents> {
     // A range input has no `readonly` of its own: the value is put back.
     if (this.readonly) { (e.target as HTMLInputElement).value = String(which === 0 ? lo : hi); return; }
     const v = Number((e.target as HTMLInputElement).value);
+    // Each thumb stops at the other, where that one stands: both may have been moved before the script was here.
+    const other = Number(this.renderRoot.querySelectorAll('input')[1 - which]?.value);
+    if (Math.abs(other - (which === 0 ? hi : lo)) >= this.step) { if (which === 0) hi = other; else lo = other; }
     if (which === 0) lo = Math.min(v, hi - this.minGap); else hi = Math.max(v, lo + this.minGap);
     (e.target as HTMLInputElement).value = String(which === 0 ? lo : hi);
     const value = `${lo},${hi}`;

@@ -12,15 +12,16 @@
     list-style: none;
     color: var(--pm-color-fg-muted);
     & > :where(li) { display: inline-flex; align-items: center; gap: var(--pm-space-1-5); }
+    /* One line as long as the parts before it leave the page's own name some room: that is cut, its title says all of it. */
+    & > :where(li:last-child), & ::slotted(:last-child) { flex: 1 1 8rem; min-inline-size: 0; max-inline-size: max-content; }
     & > :where(li + li)::before { content: var(--pm-breadcrumb-separator, "/"); content: var(--pm-breadcrumb-separator, "/") / ""; color: var(--pm-color-border-strong); }
   }
   :where(.pm-breadcrumb-link) {
     color: var(--pm-color-fg-muted);
     text-decoration: none;
     /* A finger's height on a touch screen: the trail is a row of targets, not a sentence. */
-    @media (pointer: coarse) { display: inline-flex; align-items: center; justify-content: center; min-block-size: var(--pm-touch-min); min-inline-size: var(--pm-touch-min); }
-    @media (hover: hover) { &:is(a):hover { color: var(--pm-color-fg); text-decoration: underline; } }
-    &[aria-current="page"] { color: var(--pm-color-fg); font-weight: var(--pm-font-weight-medium); }
+    @media (pointer: coarse) { &:not([aria-current]) { display: inline-flex; align-items: center; justify-content: center; min-block-size: var(--pm-touch-min); min-inline-size: var(--pm-touch-min); } }
+    &[aria-current="page"] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--pm-color-fg); font-weight: var(--pm-font-weight-medium); }
   }
   :where(.pm-breadcrumb-more) {
     padding: 0.1em 0.4em;
@@ -29,6 +30,5 @@
     background: transparent;
     color: inherit;
     font: inherit;
-    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); color: var(--pm-color-fg); } }
   }
 }

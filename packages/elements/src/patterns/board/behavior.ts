@@ -22,8 +22,8 @@ import { confirm } from '../../confirm';
 import { toast } from '../../toast';
 import { type BoardData, PRIORITY_TONE, STAGE_LABEL, type Stage, type TaskRow, rows, task } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
-import { formatDate } from '../../utils/format';
-import { closestTarget, refs } from '../../utils/dom';
+import { formatDate, localDay } from '../../utils/format';
+import { closestTarget, keepFocus, refs } from '../../utils/dom';
 import { isKey } from '../../utils/validate';
 
 type Task = BoardData['tasks'][number];
@@ -95,7 +95,7 @@ export function setup(root: HTMLElement, data: BoardData): () => void {
       tasks = [next, ...tasks.filter((t) => t.id !== id)];
     }
     apply();
-    if (open === id) show(id);
+    if (open === id) fill(id);
   };
   board.addEventListener('pm-move', (e) => {
     const move = e.detail;
@@ -110,7 +110,7 @@ export function setup(root: HTMLElement, data: BoardData): () => void {
   }, on);
 
   /* ---- Task pane: a card or a row opens it ---- */
-  const show = (id: string) => {
+  const fill = (id: string) => {
     const t = tasks.find((x) => x.id === id);
     if (!t) return;
     open = id;
@@ -138,7 +138,6 @@ export function setup(root: HTMLElement, data: BoardData): () => void {
     const bar = ref<PmProgress>('detail-progress');
     bar.max = t.steps.length || 1;
     bar.value = t.done;
-    app?.showDetail();
   };
   ref('detail-steps').addEventListener('pm-change', () => {
     const ticked = [...ref('detail-steps').querySelectorAll<PmCheckbox>('pm-checkbox')].filter((b) => b.checked).length;
@@ -150,8 +149,8 @@ export function setup(root: HTMLElement, data: BoardData): () => void {
     const t = tasks.find((x) => x.id === open);
     if (t && isKey(STAGE_LABEL, stage) && t.column !== stage) { place(t.id, stage); toast({ title: `${t.id} moved to ${STAGE_LABEL[stage]}` }); }
   }, on);
-  board.addEventListener('pm-select', (e) => show(e.detail.id), on);
-  list.addEventListener('pm-row-click', (e) => show(e.detail.row.id), on);
+  board.addEventListener('pm-select', (e) => { fill(e.detail.id); app?.showDetail(); }, on);
+  list.addEventListener('pm-row-click', (e) => { fill(e.detail.row.id); app?.showDetail(); }, on);
 
   /* ---- Add dialog: the + of a column opens it with that stage chosen ---- */
   const dialog = ref<PmDialog>('new-task');
@@ -165,13 +164,15 @@ export function setup(root: HTMLElement, data: BoardData): () => void {
     e.stopPropagation();
     const f = new FormData(form);
     const text = (name: string, fallback = '') => String(f.get(name) ?? fallback).trim();
-    const number = Math.max(...tasks.map((t) => Number(t.id.split('-')[1]))) + 1;
+    const number = Math.max(0, ...tasks.map((t) => Number(t.id.split('-')[1]))) + 1;
     const stageOf = text('column', 'backlog');
     const column = isKey(STAGE_LABEL, stageOf) ? stageOf : 'backlog';
     const priority = text('priority', 'Medium');
+    const due = new Date();
+    due.setDate(due.getDate() + 7);
     const added = task({
       id: `WEB-${number}`, column, title: text('title'), text: text('text'), label: text('label', 'Engineering'), assignee: text('assignee', 'Ada Lovelace'),
-      priority: isKey(PRIORITY_TONE, priority) ? priority : 'Medium', due: new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10), points: 3, steps: [], done: 0,
+      priority: isKey(PRIORITY_TONE, priority) ? priority : 'Medium', due: localDay(due), points: 3, steps: [], done: 0,
     });
     tasks = [added, ...tasks];
     form.reset();
@@ -194,15 +195,15 @@ export function setup(root: HTMLElement, data: BoardData): () => void {
       if (!ok) return;
       tasks = tasks.filter((x) => x.id !== t.id);
       open = undefined;
-      app?.hideDetail();
-      apply();
+      // The pane and the card that opened it are gone: the focus goes on to the tasks.
+      keepFocus(() => { app?.hideDetail(); apply(); }, () => (list.hidden ? board : list));
       toast({ title: `${t.id} deleted` });
     },
   };
   root.addEventListener('click', (e) => {
     const button = closestTarget<HTMLElement>(e, '[data-action]');
     const run = button && actions[button.dataset['action'] ?? ''];
-    if (run) void run();
+    if (run) keepFocus(() => run());
   }, on);
 
   return () => { off.abort(); stopShell(); };

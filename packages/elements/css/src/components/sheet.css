@@ -26,7 +26,7 @@
       translate: -50% 0;
       inline-size: 2.5rem;
       block-size: 0.3125rem;
-      background: var(--pm-color-border-strong);
+      background: var(--pm-sf-control-border);
     }
     /* Role on a phone: slides up from the bottom edge, the whole of its height (only a fade where motion is
        reduced). overlay.css draws it; a transition chosen on the element still wins. */

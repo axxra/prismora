@@ -1,7 +1,6 @@
 /**
- * Sample posts of the neighbourhood feed. Replace `people`, `posts`, `incoming` and `older` with what your API returns:
- * `posts` is the first page, `incoming` what a refresh finds and `older` the next page. The page and `behavior.ts`
- * read nothing else. Times are text as your API would send them ("2 h"); replace the `.pm-art` placeholders with photos.
+ * Sample posts of the neighbourhood feed. Replace `people` and `posts` (the first page) with what your API returns, and
+ * `loadPosts`, `loadNewer` and `loadOlder` with requests to it. The page and `behavior.ts` read nothing else. Times are text as your API would send them ("2 h"); replace the `.pm-art` placeholders with photos.
  */
 
 /** "following": by someone the reader follows; "nearby": suggested from the neighbourhood. */
@@ -91,6 +90,19 @@ export const older: Post[] = [
   },
 ];
 
+/** The first page again, after a moment. In your app ask your API, and throw when no answer comes: the page says so and offers another try. */
+export function loadPosts(): Promise<Post[]> {
+  return new Promise((resolve) => setTimeout(() => resolve(posts), 600));
+}
+/** The newest posts. The page leaves out those it has. */
+export function loadNewer(): Promise<Post[]> {
+  return new Promise((resolve) => setTimeout(() => resolve(incoming), 600));
+}
+/** The posts after the last one on the page (its id), and whether there are more. */
+export function loadOlder(_last: string): Promise<{ posts: Post[]; more: boolean }> {
+  return new Promise((resolve) => setTimeout(() => resolve({ posts: older, more: false }), 500));
+}
+
 /** The words under a post's comment button. */
 export const commentText = (n: number) => `${n} ${n === 1 ? 'comment' : 'comments'}`;
 
@@ -101,7 +113,5 @@ export const data = {
   me: 'Ada Lovelace',
   people,
   posts: posts.map(view),
-  incoming,
-  older,
 };
 export type FeedData = typeof data;

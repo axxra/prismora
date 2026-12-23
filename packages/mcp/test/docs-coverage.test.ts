@@ -7,9 +7,11 @@
  * "The docs" are what a reader sees: the site's pages (apps/site/src/routes, without each file's own imports),
  * llms.txt (apps/site/src/lib/llms.ts) and the READMEs (the repo's and each package's, shown on npm).
  */
+import { noFlashScript } from '@prismora/elements/theme';
 import { describe, expect, test } from 'bun:test';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { scriptHash } from '../../../tools/script-hash';
 
 const ROOT = join(import.meta.dir, '../../..');
 const read = (file: string) => readFileSync(join(ROOT, file), 'utf8');
@@ -65,8 +67,8 @@ describe('import paths', () => {
     const listed = new Map([...page.matchAll(/\{ file: '([a-z-]+)'[^]*?names: \[([^\]]*)\]/g)].map((m) => [m[1]!, sorted([...m[2]!.matchAll(/'([^']+)'/g)].map((n) => n[1]!))]));
     const dir = 'packages/elements/src/utils';
     const modules = readdirSync(join(ROOT, dir)).filter((f) => f.endsWith('.ts') && f !== 'index.ts').map((f) => f.slice(0, -3));
-    // An overloaded function is written once per signature: one name.
-    const actual = new Map(modules.map((m) => [m, sorted([...new Set([...read(`${dir}/${m}.ts`).matchAll(/^export (?:async )?(?:function|const) (\w+)/gm)].map((n) => n[1]!))])]));
+    // Written there, or handed on by name from a shared module. An overloaded function is written once per signature: one name.
+    const actual = new Map(modules.map((m) => [m, sorted([...new Set([...read(`${dir}/${m}.ts`).matchAll(/^export (?:(?:async )?(?:function|const) (\w+)|\{ ([\w, ]+) \} from)/gm)].flatMap(([, own, others = '']) => own ?? others.split(', ')))])]));
     expect(Object.fromEntries([...listed].sort()), `Edit HELPERS in apps/site/src/routes/components/utilities/+page.tsx: one entry per module of ${dir}, with the functions it exports.`).toEqual(Object.fromEntries([...actual].sort()));
   });
 });
@@ -110,11 +112,24 @@ describe('command line', () => {
 });
 
 describe('upgrade guide', () => {
+  const guide = read('apps/site/src/routes/docs/upgrading/+page.tsx');
+
+  test('the newest release line has its section, also when it asks for nothing: a reader who finds none cannot tell', () => {
+    const [, major, minor] = /^## (\d+)\.(\d+)\.\d+/m.exec(read('CHANGELOG.md')) ?? [];
+    expect(guide).toContain(`<h2 id="v${major}-${minor}">`);
+  });
+
+  test('a new text of the no-flash script is in the guide: the hash of the old one may stand in a Content-Security-Policy', () => {
+    // tools/version.ts writes what a release goes out with.
+    const { version, noFlash }: { version: string; noFlash: string } = JSON.parse(read('tools/released.json'));
+    const minor = Number(version.split('.')[1]);
+    if (scriptHash(noFlashScript) !== noFlash) expect(guide, `Say in the section of the next version (0.${minor + 1}) that the script has a new hash.`).toContain(`id="v0-${minor + 1}-no-flash"`);
+  });
+
   test('every release with a migration note has its section in the upgrade guide', () => {
     // A minor line's section: "0.3 to 0.4" is <h2 id="v0-4">. The changelog page tells readers the guide collects them.
     const releases = read('CHANGELOG.md').split(/^## /m).slice(1).map((s) => ({ version: s.split(/\s/)[0]!, body: s }));
     const needed = releases.filter((r) => /^\d+\.\d+\.\d+$/.test(r.version) && /\bMigration\b/.test(r.body)).map((r) => `v${r.version.split('.').slice(0, 2).join('-')}`);
-    const guide = read('apps/site/src/routes/docs/upgrading/+page.tsx');
     expect(needed.length).toBeGreaterThan(0);
     expect(sorted(new Set(needed)).filter((id) => !guide.includes(`<h2 id="${id}">`)), 'Add a section to apps/site/src/routes/docs/upgrading/+page.tsx for each of these lines (<h2 id="v0-4">0.3 to 0.4</h2>), with what the changelog\'s Migration notes ask of an app.').toEqual([]);
   });

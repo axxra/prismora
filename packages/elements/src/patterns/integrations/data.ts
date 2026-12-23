@@ -25,7 +25,7 @@ const I = (id: string, name: string, category: Category, description: string, pe
   ({ id, name, category, description, permissions: permissions.map(([value, label]) => ({ value, label })), connected: !!account, available: !account, account });
 
 export const integrations: Integration[] = [
-  I('slack', 'Slack', 'Communication', 'Post new orders and replies to tickets in a channel.', [['post', 'Post messages'], ['read', 'Read channel names']], 'lumen-works.slack.com'),
+  I('slack', 'Slack', 'Communication', 'Post new orders and replies to tickets in a channel.', [['post', 'Post messages'], ['read', 'Read channel names']], 'Lumen Works'),
   I('teams', 'Microsoft Teams', 'Communication', 'Send alerts and daily summaries to a team.', [['post', 'Post messages']]),
   I('mail', 'Mailgun', 'Communication', 'Send receipts and notifications from your own domain.', [['send', 'Send email'], ['events', 'Read delivery events']]),
   I('github', 'GitHub', 'Developer', 'Link issues to tickets and see deploys on the timeline.', [['issues', 'Read and create issues'], ['deploys', 'Read deployments']], 'lumen-works'),

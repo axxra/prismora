@@ -1,6 +1,6 @@
 /**
- * Sample mail of the inbox page. Replace `messages` with your own (or load them from your API): the page and
- * `behavior.ts` read nothing else.
+ * Sample mail of the inbox page. Replace `messages` with your own and `loadNew` with a request to your server: the page
+ * and `behavior.ts` read nothing else.
  */
 
 export type Folder = 'inbox' | 'sent' | 'archive' | 'trash';
@@ -23,7 +23,11 @@ export interface Message {
 }
 
 type Row = [from: string, subject: string, body: string, time: string, label: string, flags?: string, files?: string[]];
-const address = (name: string) => `${name.toLowerCase().replace(/[^a-z]+/g, '.')}@lumen.example`;
+/** A customer writes from its own domain, a colleague and what Lumen itself sends from ours. */
+const address = (name: string, label: string) => {
+  const word = name.replace('Lumen ', '').replace(/ .*/, '').toLowerCase();
+  return label === 'Customer' ? `office@${word}.example` : `${word}@lumen.example`;
+};
 
 /** Flags: u = unread, s = starred, a = archived, o = sent by you. */
 const rows: Row[] = [
@@ -31,15 +35,15 @@ const rows: Row[] = [
   ['Alan Turing', 'Re: the test results look promising', 'I ran the suite again on the new build. All but two cases pass, and both failures are in the importer.\nI can pair on them tomorrow morning if that helps.', '8:12', 'Team', 'u'],
   ['Northwind Traders', 'Question about our renewal', 'We would like to move from Pro to Business before the renewal in January. Can you tell us what changes for our 40 seats?\nA short call this week would be ideal.', '7:55', 'Customer', 'u'],
   ['Katherine Johnson', 'Trajectory figures attached', 'The figures for the Q1 forecast are attached, with the assumptions on the first sheet.\nTell me if you want the pessimistic case as well.', 'Mon', 'Team', '', ['forecast-q1.xlsx', 'assumptions.pdf', 'chart.png']],
-  ['Billing', 'Your invoice for November is ready', 'Invoice INV-2048 for $2,160.00 is ready. It will be charged to the card ending in 4242 on December 5.\nYou can download it from Billing at any time.', 'Mon', 'Billing', 'u', ['INV-2048.pdf']],
+  ['Billing', 'Your invoice for December is ready', 'Invoice INV-2061 for $120.00 is ready. It will be charged to the card ending in 4242 on December 15.\nYou can download it from Billing at any time.', 'Mon', 'Billing', 'u', ['INV-2061.pdf']],
   ['Margaret Hamilton', 'Launch checklist, final version', 'This is the final checklist for the launch on the 12th. Every item has an owner now.\nThe only open risk is the data migration; I added a rollback step for it.', 'Sun', 'Team', 's', ['launch-checklist.pdf']],
-  ['Ada Lovelace', 'Notes from the roadmap session', 'Thanks for joining. The three themes we agreed on are speed, sharing and reporting.\nI will turn them into goals by Friday.', 'Sun', 'Team'],
+  ['Emmy Noether', 'Notes from the roadmap session', 'Thanks for joining. The three themes we agreed on are speed, sharing and reporting.\nI will turn them into goals by Friday.', 'Sun', 'Team'],
   ['Globex', 'Single sign-on is not working for two people', 'Two of our people get sent back to the sign-in page after they authenticate. Everyone else is fine.\nTheir addresses are in the attached file.', 'Sat', 'Customer', 's', ['affected-users.csv']],
   ['Lumen updates', 'New: metrics beside your roadmap', 'You can now pin a metric to any roadmap item and see whether the work moved the number.\nIt is available on every paid plan from today.', 'Sat', 'Updates'],
   ['Tim Berners-Lee', 'Link to the design review', 'The recording and the slides are in the shared folder. The main change is the new navigation.\nComments are open until Wednesday.', 'Fri', 'Team'],
   ['Initech', 'Can we get a quote for 120 seats?', 'We are comparing tools for next year and need a quote for 120 seats on a yearly plan.\nA reply by the end of the week would help us a lot.', 'Fri', 'Customer'],
   ['Hedy Lamarr', 'Wi-Fi in the new office', 'The access points on the second floor are being replaced on Tuesday night.\nExpect a short outage between 10 and 11 pm.', 'Thu', 'Team'],
-  ['Billing', 'Payment received, thank you', 'We received your payment of $2,160.00 for invoice INV-2031.\nNothing more is needed from you.', 'Thu', 'Billing'],
+  ['Billing', 'Payment received, thank you', 'We received your payment of $120.00 for invoice INV-2059.\nNothing more is needed from you.', 'Thu', 'Billing'],
   ['Linus Torvalds', 'Patch for the importer', 'I sent a patch that fixes the two failing cases. It also removes a copy that slowed large files down.\nPlease have a look when you can.', 'Wed', 'Team', 's'],
   ['Umbrella Health', 'Security questionnaire', 'Our security team needs the attached questionnaire filled in before we can sign.\nMost answers should be in your trust page.', 'Wed', 'Customer', '', ['questionnaire.docx']],
   ['Lumen updates', 'Your weekly summary', '34 tasks shipped, 5 more than the week before. Cycle time went down to 2.1 days.\nOpen the dashboard to see the details.', 'Tue', 'Updates'],
@@ -55,7 +59,7 @@ const rows: Row[] = [
 export const messages: Message[] = rows.map(([from, subject, body, time, label, flags = '', files = []], i) => ({
   id: `m${i + 1}`,
   from,
-  email: address(from),
+  email: address(from, label),
   subject,
   body: body.split('\n'),
   time,
@@ -66,12 +70,17 @@ export const messages: Message[] = rows.map(([from, subject, body, time, label, 
   files,
 }));
 
-/** The message that arrives the first time the list is refreshed. */
-export const incoming: Message = {
-  id: 'm-new', from: 'Dorothy Vaughan', email: address('Dorothy Vaughan'), subject: 'Capacity plan for January',
+/** The message that arrives when the list is refreshed. */
+const incoming: Message = {
+  id: 'm-new', from: 'Dorothy Vaughan', email: address('Dorothy Vaughan', 'Team'), subject: 'Capacity plan for January',
   body: ['The capacity plan for January is ready for review. We need two more people on the platform team to keep the dates.', 'Can we talk about it on Monday?'],
   time: 'Now', folder: 'inbox', read: false, starred: false, label: 'Team', files: ['capacity-january.pdf'],
 };
+
+/** The newest messages, after a moment; the page leaves out those it has. In your app ask your server, and throw when no answer comes: the page says so. */
+export function loadNew(): Promise<Message[]> {
+  return new Promise((resolve) => setTimeout(() => resolve([incoming]), 700));
+}
 
 export const folders: { id: Folder | 'starred'; label: string }[] = [
   { id: 'inbox', label: 'Inbox' },

@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmCombobox } from '@prismora/elements/combobox';
   import '@prismora/elements/combobox';
-  import { split } from './props';
+  import { followReset, give, split } from './props';
 
   interface Props {
     transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
@@ -39,10 +39,11 @@
     density?: 'compact' | 'comfortable' | 'spacious';
     motion?: 'none' | 'reduced' | 'full';
     elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-    /** Options (alternative to child `<option>` elements). */
+    /** Options (alternative to child `<option>` elements). Values are compared as text: `1` is the same as `"1"`. */
     options?: PmCombobox['options'];
     /** The selected values as a list: the tags with `multiple`, otherwise the one choice (or none). Setting it sets
-`value` (joined with commas); read `values` when an option's value can hold a comma. */
+`value` (joined with commas); read `values` when an option's value can hold a comma. The list also holds a
+value that no option has now. */
     values?: PmCombobox['values'];
     /** Your own search function (takes precedence over `src`): `async (query, { signal }) => items`. */
     loader?: PmCombobox['loader'];
@@ -62,7 +63,7 @@
     [key: string]: unknown;
   }
 
-  let { value = $bindable(), children, onPmChange, onPmSearch, onPmCreate, onPmLoad, onPmLoadError, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, ...rest }: Props = $props();
+  let { value = $bindable(), value: given, children, onPmChange, onPmSearch, onPmCreate, onPmLoad, onPmLoadError, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, ...rest }: Props = $props();
   function sync(e: Event) { if (e.target !== e.currentTarget) return; value = (e.target as unknown as Record<string, Props['value']>)['value']; }
   const handlePmChange = (e: Event) => { sync(e); onPmChange?.(e as CustomEvent); };
   const handlePmSearch = (e: Event) => { onPmSearch?.(e as CustomEvent); };
@@ -73,14 +74,16 @@
   const handlePmOpenEnd = (e: Event) => { onPmOpenEnd?.(e as CustomEvent); };
   const handlePmCloseStart = (e: Event) => { onPmCloseStart?.(e as CustomEvent); };
   const handlePmCloseEnd = (e: Event) => { onPmCloseEnd?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { emptyText: 'empty-text', optionsPath: 'options-path', valueKey: 'value-key', labelKey: 'label-key', descriptionKey: 'description-key', groupKey: 'group-key', minChars: 'min-chars', hideLabel: 'hide-label' };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { multiple: 'multiple', creatable: 'creatable', clearable: 'clearable', loading: 'loading', emptyText: 'empty-text', optionsPath: 'options-path', valueKey: 'value-key', labelKey: 'label-key', descriptionKey: 'description-key', groupKey: 'group-key', minChars: 'min-chars', required: 'required', disabled: 'disabled', readonly: 'readonly', hideLabel: 'hide-label' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
+  $effect(() => followReset(element, rest, 'value', () => given, (v) => { value = v; }));
 </script>
 
-<pm-combobox bind:this={element} {...out.attrs} value={value}
+<pm-combobox bind:this={element} {...out.attrs} {...given === undefined ? {} : { value }}
   onpm-change={handlePmChange}
   onpm-search={handlePmSearch}
   onpm-create={handlePmCreate}

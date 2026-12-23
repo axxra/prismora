@@ -10,7 +10,7 @@ import { createComponent } from '../create-component';
 export interface NavItemProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** Registered icon name (see `registerIcons`); an `icon` slot overrides it. */
   icon?: string;
-  /** Link target: renders a link instead of a button. */
+  /** Where the item leads. Any address but one that runs script (`javascript:`). */
   href?: string;
   /** Accessible name (and visible label where the component shows one). */
   label?: string;

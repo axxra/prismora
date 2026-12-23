@@ -10,7 +10,7 @@ import { createComponent } from '../create-component';
 export interface SegmentedProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** Help text under the field, linked to it for screen readers. */
   hint?: string;
-  /** Custom error message. Setting it marks the field invalid. */
+  /** Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back. */
   error?: string;
   /** The form cannot be submitted until a value is chosen. */
   required?: boolean;

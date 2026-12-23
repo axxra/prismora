@@ -16,8 +16,9 @@ export interface DataTableProps<R extends object = object> extends Omit<React.HT
   rows?: NonNullable<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['rows']>;
   /** Accessible name (caption). */
   label?: string;
-  /** Field that identifies a row (default "id"). A row without it is known by its position, and a selection made that
-way is dropped when `rows` is replaced. With a row type, a field of it; `Row` (or `YourRow & Row`) takes any name. */
+  /** Field that identifies a row (default "id"), so the focus, an edit and a selection stay with their row when `rows` is
+replaced. A row without it is known by its position, and a selection made that way is dropped then. With a row type,
+a field of it; `Row` (or `YourRow & Row`) takes any name. */
   rowKey?: NonNullable<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['rowKey']>;
   /** Narrow containers (< 36rem): `auto` shows rows as labelled cards; `never` keeps a horizontally scrolling table. */
   stack?: 'auto' | 'never';
@@ -27,7 +28,7 @@ way is dropped when `rows` is replaced. With a row type, a field of it; `Row` (o
   selection?: 'single' | 'multiple';
   /** Global search text (matches any visible column, raw or formatted). */
   filter?: string;
-  /** Rows per page (0 = no paging). */
+  /** Rows per page (0 = no paging: every row is drawn, so give a list of more than some hundred rows pages). */
   pageSize?: number;
   /** Current page, starting at 1. */
   page?: number;
@@ -39,9 +40,9 @@ way is dropped when `rows` is replaced. With a row type, a field of it; `Row` (o
   loading?: boolean;
   /** Shade alternate rows. */
   striped?: boolean;
-  /** Text shown when there is nothing to list. */
+  /** Shown when there are no rows, instead of "No results" (after a search or a filter) and "Nothing here". */
   emptyText?: string;
-  /** Emit pm-row-click and show a pointer on rows. */
+  /** A click or Enter on a row fires `pm-row-click`; rows show a pointer. */
   rowClickable?: boolean;
   /** Show a search box in the toolbar. */
   searchable?: boolean;
@@ -87,7 +88,7 @@ card layout, where cards flow with the page. */
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  /** Selected row keys. */
+  /** Selected row keys. A key without a row is kept, and not counted until its row is there. */
   selected?: PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['selected'];
   /** Sort levels, first wins. */
   sorts?: PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['sorts'];

@@ -11,7 +11,7 @@ process.on('unhandledRejection', onUnhandled);
 function browser(outcome: 'played' | 'skipped' | 'no-types') {
   g.matchMedia = () => ({ matches: false });
   g.document = {
-    documentElement: { closest: () => null },
+    documentElement: { getAttribute: () => null },
     startViewTransition(arg: unknown) {
       if (outcome === 'no-types' && typeof arg === 'object') throw new TypeError('not a function');
       const update = (typeof arg === 'function' ? arg : (arg as { update: () => unknown }).update) as () => unknown;

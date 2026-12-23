@@ -12,10 +12,11 @@ import type { PmResult } from '../../components/result';
 import type { PmProgress } from '../../components/progress';
 import type { PmInput } from '../../components/input';
 import type { PmCopyButton } from '../../components/copy-button';
+import type { PmButton } from '../../components/button';
 import { toast } from '../../toast';
-import { followHeadings, refs } from '../../utils/dom';
-import type { ArticleData } from './data';
-
+import { followHeadings, keepFocus, refs } from '../../utils/dom';
+import { request } from '../../utils/request';
+import { type ArticleData, subscribe } from './data';
 
 export function setup(root: HTMLElement, data: ArticleData): () => void {
   const off = new AbortController();
@@ -47,14 +48,16 @@ export function setup(root: HTMLElement, data: ArticleData): () => void {
   /* ---- Subscribe ---- */
   const email = ref<PmInput>('email');
   const form = ref<HTMLFormElement>('form');
-  form.addEventListener('submit', (e) => {
+  const done = ref<PmResult>('done');
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const address = email.value.trim();
     email.error = !address ? 'Enter your email.' : isEmailAddress(address) ? '' : 'Enter a full email address, like you@company.com.';
     if (email.error) { email.focus(); return; }
-    ref<PmResult>('done').description = `The next post goes to ${address}.`;
-    form.hidden = true;
-    ref<PmResult>('done').hidden = false;
+    const sent = await request(() => subscribe(address), { button: ref<PmButton>('submit'), failed: ref('failed'), signal: off.signal });
+    if (!sent.ok) return;
+    done.description = `The next post goes to ${address}.`;
+    keepFocus(() => { form.hidden = true; done.hidden = false; }, () => done);
   }, on);
   email.addEventListener('pm-input', () => { if (email.error) email.error = ''; }, on);
 

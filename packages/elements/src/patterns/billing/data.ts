@@ -18,7 +18,7 @@ export const plans: Plan[] = [
   { value: 'business', label: 'Business', description: 'Single sign-on, roles, audit log', monthly: 39, yearly: 31 },
 ];
 
-export const subscription = { plan: 'business', period: 'yearly' as Period, seats: 20, used: 17, renews: '1 January 2027' };
+export const subscription = { plan: 'business', period: 'yearly' as Period, seats: 20, used: 19, renews: '1 January 2027' };
 
 export const money = (n: number, digits = 0) => formatCurrency(n, 'USD', 'en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
@@ -41,7 +41,9 @@ export type Invoice = { id: string; date: string; period: string; status: 'Paid'
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 /** Monthly invoices before the move to yearly billing in January 2026, and the yearly one since. */
 export const invoices: Invoice[] = [
-  { id: 'INV-2061', date: '2026-12-01', period: 'Extra seats, December 2026', status: 'Due', amount: 93 },
+  { id: 'INV-2061', date: '2026-12-01', period: 'Team training, December 2026', status: 'Due', amount: 120 },
+  { id: 'INV-2059', date: '2026-11-01', period: 'Team training, November 2026', status: 'Paid', amount: 120 },
+  { id: 'INV-2057', date: '2026-10-01', period: 'Team training, October 2026', status: 'Paid', amount: 120 },
   { id: 'INV-2048', date: '2026-07-14', period: '3 extra seats, July to December 2026', status: 'Paid', amount: 558 },
   { id: 'INV-2031', date: '2026-01-01', period: 'Business, yearly, 2026', status: 'Paid', amount: 6324 },
   ...Array.from({ length: 12 }, (_, i): Invoice => {
@@ -59,8 +61,7 @@ export const invoiceColumns: DataTableColumn<Invoice>[] = [
 
 /** An invoice as a text file, for the download. Your provider gives you a PDF in a real app. */
 export function invoiceText(invoice: Invoice, to: typeof details): string {
-  const net = invoice.amount / 1.2;
-  return [`Invoice ${invoice.id}`, `Date: ${invoice.date}`, `To: ${to.company} (${to.taxId})`, '', invoice.period, `Net: ${money(net, 2)}`, `VAT 20%: ${money(invoice.amount - net, 2)}`, `Total: ${money(invoice.amount, 2)}`, `Status: ${invoice.status}`].join('\n');
+  return [`Invoice ${invoice.id}`, `Date: ${invoice.date}`, `To: ${to.company} (${to.taxId})`, '', invoice.period, `Total: ${money(invoice.amount, 2)}`, `Status: ${invoice.status}`].join('\n');
 }
 
 const current = plans.find((p) => p.value === subscription.plan)!;
@@ -76,9 +77,9 @@ export const data = {
   seatsMin: subscription.used,
   usage: [
     { id: 'seats', label: 'Seats', value: subscription.used, max: subscription.seats, text: `${subscription.used} of ${subscription.seats}` },
-    { id: 'projects', label: 'Projects', value: 34, max: 100, text: '34 of 100' },
-    { id: 'storage', label: 'Storage', value: 412, max: 1000, text: '412 GB of 1 TB' },
-    { id: 'api', label: 'API calls this month', value: 912, max: 1000, text: '912K of 1M' },
+    { id: 'storage', label: 'Storage', value: 214, max: 250, text: '214 of 250 GB' },
+    { id: 'requests', label: 'API requests this month', value: 1.3, max: 5, text: '1.3M of 5M' },
+    { id: 'runs', label: 'Automation runs this month', value: 21.3, max: 20, text: '21,300 of 20,000' },
   ],
   card,
   cardText: `${card.brand} ending in ${card.last4}`,

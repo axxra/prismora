@@ -1,6 +1,6 @@
 /**
- * Sample data for the order page. Replace `order` with the order from your API: the totals, the statistics in the
- * header and the history are worked out from it, and the page and `behavior.ts` read nothing else.
+ * Sample data for the order page. Replace `order`, `items`, `totals` and `history` with the order from your API: the page
+ * and `behavior.ts` read nothing else. Amounts are shown as they are given: your server works them out.
  */
 import type { TableColumn } from '../../table-core';
 import { formatCurrency } from '../../utils/format';
@@ -15,17 +15,10 @@ export type Item = { sku: string; name: string; variant: string; quantity: numbe
 export interface HistoryEntry { heading: string; time: string; icon: string; tone: 'success' | 'info' | 'neutral' | 'accent'; text: string }
 
 const items: Item[] = [
-  ['LMN-204', 'Desk lamp, brass', 'Warm white', 1, 189],
-  ['LMN-118', 'Linen cushion cover', 'Sand, 50 × 50 cm', 2, 34],
-  ['LMN-332', 'Ceramic mug', 'Glazed blue', 4, 18],
-].map(([sku, name, variant, quantity, price]) => ({ sku: String(sku), name: String(name), variant: String(variant), quantity: Number(quantity), price: Number(price), total: Number(quantity) * Number(price) }));
-
-const subtotal = items.reduce((sum, i) => sum + i.total, 0);
-const discount = 25;
-const shipping = 12;
-const taxRate = 0.08;
-const tax = Math.round((subtotal - discount) * taxRate * 100) / 100;
-const total = subtotal - discount + shipping + tax;
+  { sku: 'LMN-204', name: 'Desk lamp, brass', variant: 'Warm white', quantity: 1, price: 189, total: 189 },
+  { sku: 'LMN-332', name: 'Ceramic mug', variant: 'Glazed blue', quantity: 2, price: 18, total: 36 },
+];
+const total = 240;
 
 export const money = (n: number) => formatCurrency(n, 'USD', 'en-US');
 
@@ -43,20 +36,27 @@ const history: HistoryEntry[] = [
   { heading: 'Order placed', time: '2 Dec, 10:14', icon: 'shopping-cart', tone: 'neutral', text: 'On the web store, by Grace Hopper.' },
 ];
 
+/**
+ * What "Try again" waits for, after a moment. In your app load the data of this page again (your framework has a way),
+ * and throw when no answer comes: the page says so and offers another try.
+ */
+export function reload(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 700));
+}
+
 export const data = {
   order: {
-    id: '#4821',
-    number: 4821,
+    id: '#4862',
     placed: 'Placed on 2 December 2026 at 10:14 · Web store',
     payment: 'Paid' as Payment,
     fulfilment: 'Unfulfilled' as Fulfilment,
-    invoice: 'INV-2061',
+    invoice: 'INV-4862',
   },
   customer: {
     name: 'Grace Hopper',
     email: 'grace.hopper@example.com',
     phone: '+1 212 555 0142',
-    orders: '14 orders since 2023',
+    orders: '16 orders since March 2024',
   },
   shipping: {
     name: 'Grace Hopper',
@@ -67,10 +67,10 @@ export const data = {
   items,
   columns,
   totals: [
-    { label: 'Subtotal', value: money(subtotal), key: 'subtotal' },
-    { label: 'Discount (WINTER25)', value: `−${money(discount)}`, key: 'discount' },
-    { label: 'Shipping', value: money(shipping), key: 'shipping' },
-    { label: `Tax (${taxRate * 100}%)`, value: money(tax), key: 'tax' },
+    { label: 'Subtotal', value: money(225) },
+    { label: 'Discount (WINTER25)', value: `−${money(25)}` },
+    { label: 'Express delivery', value: money(24) },
+    { label: 'Tax (8%)', value: money(16) },
   ],
   total: money(total),
   /** The amount a full refund returns. */

@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmRangeSlider } from '@prismora/elements/range-slider';
   import '@prismora/elements/range-slider';
-  import { split } from './props';
+  import { followReset, give, split } from './props';
 
   interface Props {
     value?: string;
@@ -35,18 +35,20 @@
     [key: string]: unknown;
   }
 
-  let { value = $bindable(), children, onPmInput, onPmChange, ...rest }: Props = $props();
+  let { value = $bindable(), value: given, children, onPmInput, onPmChange, ...rest }: Props = $props();
   function sync(e: Event) { if (e.target !== e.currentTarget) return; value = (e.target as unknown as Record<string, Props['value']>)['value']; }
   const handlePmInput = (e: Event) => { sync(e); onPmInput?.(e as CustomEvent); };
   const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { minGap: 'min-gap', showValue: 'show-value', hideLabel: 'hide-label' };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { minGap: 'min-gap', showValue: 'show-value', disabled: 'disabled', hideLabel: 'hide-label', readonly: 'readonly' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
+  $effect(() => followReset(element, rest, 'value', () => given, (v) => { value = v; }));
 </script>
 
-<pm-range-slider bind:this={element} {...out.attrs} value={value}
+<pm-range-slider bind:this={element} {...out.attrs} {...given === undefined ? {} : { value }}
   onpm-input={handlePmInput}
   onpm-change={handlePmChange}
 >{@render children?.()}</pm-range-slider>

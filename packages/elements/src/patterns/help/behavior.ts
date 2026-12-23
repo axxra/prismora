@@ -10,7 +10,7 @@ import type { PmList } from '../../components/list';
 import type { PmInput } from '../../components/input';
 import type { PmEmptyState } from '../../components/empty-state';
 import type { HelpData } from './data';
-import { closestTarget, part, refs } from '../../utils/dom';
+import { closestTarget, keepFocus, part, refs } from '../../utils/dom';
 
 export function setup(root: HTMLElement, data: HelpData): () => void {
   const off = new AbortController();
@@ -62,7 +62,7 @@ export function setup(root: HTMLElement, data: HelpData): () => void {
   };
   root.addEventListener('click', (e) => {
     const button = closestTarget<HTMLElement>(e, '[data-action]');
-    if (button) actions[button.dataset['action'] ?? '']?.(button);
+    if (button) keepFocus(() => actions[button.dataset['action'] ?? '']?.(button));
   }, on);
 
   return () => off.abort();

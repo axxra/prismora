@@ -4,16 +4,17 @@
  *
  * It uses only the DOM and the elements' own properties, methods and events, so the same file works in React, Vue,
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
- * In a real store, adding to the cart and subscribing are requests to your server.
+ * In a real store, adding to the cart is a request to your server too.
  */
 import { isEmailAddress } from '../../utils/validate';
 import type { PmSegmented } from '../../components/segmented';
 import type { PmResult } from '../../components/result';
 import type { PmInput } from '../../components/input';
+import type { PmButton } from '../../components/button';
 import { toast } from '../../toast';
-import type { StorefrontData } from './data';
-import { closestTarget, refs } from '../../utils/dom';
-
+import { type StorefrontData, subscribe } from './data';
+import { closestTarget, keepFocus, refs } from '../../utils/dom';
+import { request } from '../../utils/request';
 
 export function setup(root: HTMLElement, data: StorefrontData): () => void {
   const off = new AbortController();
@@ -57,11 +58,11 @@ export function setup(root: HTMLElement, data: StorefrontData): () => void {
     toast({ title: toggle.pressed ? 'Saved for later' : 'Removed from saved', description: item?.name, id: 'saved' });
   }, on);
 
-  /* ---- Newsletter: replace this with a request to your API ---- */
+  /* ---- Newsletter ---- */
   const form = ref<HTMLFormElement>('signup');
   const email = ref<PmInput>('email');
   const done = ref<PmResult>('done');
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const address = email.value.trim();
     if (!isEmailAddress(address)) {
@@ -70,9 +71,10 @@ export function setup(root: HTMLElement, data: StorefrontData): () => void {
       return;
     }
     email.error = '';
+    const sent = await request(() => subscribe(address), { button: ref<PmButton>('submit'), failed: ref('failed'), signal: off.signal });
+    if (!sent.ok) return;
     done.description = `Your code for 10% off is on its way to ${address}.`;
-    form.hidden = true;
-    done.hidden = false;
+    keepFocus(() => { form.hidden = true; done.hidden = false; }, () => done);
   }, on);
   email.addEventListener('pm-input', () => { if (email.error) email.error = ''; }, on);
   const again = () => {

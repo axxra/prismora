@@ -5,8 +5,10 @@
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { noFlashScript } from '../packages/elements/src/theme/runtime';
 import { publicPackages } from './pack';
 import { type ArchivedLine, archiveOutgoing } from './release-check';
+import { scriptHash } from './script-hash';
 
 const version = process.argv[2];
 const keepDocs = process.argv.includes('--keep-docs');
@@ -36,6 +38,8 @@ const changelogFile = join(import.meta.dir, '../CHANGELOG.md');
 const changelog = readFileSync(changelogFile, 'utf8');
 const dated = changelog.replace(/^## Unreleased.*$/m, `## ${version} (${new Date().toISOString().slice(0, 10)})`);
 if (dated !== changelog) { writeFileSync(changelogFile, dated); console.log(`CHANGELOG.md: "Unreleased" is now ${version}`); }
+// What an app may have written down of this version. The upgrade guide has to say when the next one changes it (docs-coverage.test.ts).
+writeFileSync(join(import.meta.dir, 'released.json'), `{ "version": "${version}", "noFlash": "${scriptHash(noFlashScript)}" }\n`);
 // bun.lock records workspace versions; refresh it so CI's `bun install --frozen-lockfile` passes.
 const r = Bun.spawnSync(['bun', 'install'], { cwd: join(import.meta.dir, '..'), stdout: 'inherit', stderr: 'inherit' });
 if (r.exitCode !== 0) process.exit(r.exitCode ?? 1);

@@ -9,7 +9,7 @@
     background:
       linear-gradient(#0000, #000),
       linear-gradient(to right, #fff, hsl(var(--_hue) 100% 50%));
-    box-shadow: inset 0 0 0 var(--pm-border-width, 1px) color-mix(in oklab, var(--pm-color-fg) 15%, transparent);
+    box-shadow: inset 0 0 0 var(--pm-border-width, 1px) color-mix(in oklab, var(--pm-color-fg) var(--_line-share, 15%), transparent);
     touch-action: none;
   }
   :where(.pm-color-area-thumb) {
@@ -19,7 +19,8 @@
     border: var(--pm-border-width-strong) solid #fff;
     box-shadow: 0 0 0 var(--pm-border-width, 1px) rgb(0 0 0 / 0.45), 0 var(--pm-space-px) var(--pm-space-1) rgb(0 0 0 / 0.4);
     translate: -50% -50%;
-    &:focus-visible { box-shadow: 0 0 0 var(--pm-border-width, 1px) rgb(0 0 0 / 0.45), 0 0 0 calc(var(--pm-ring-width) * 2) var(--pm-color-ring); }
+    /* The ring lies over the colours: a line in the surface's colour goes along with it. */
+    &:focus-visible { box-shadow: 0 0 0 var(--pm-border-width, 1px) rgb(0 0 0 / 0.45), var(--pm-ring-band, 0 0 transparent); }
   }
   :where(.pm-color-sliders) { display: flex; align-items: center; gap: var(--pm-space-2); }
   :where(.pm-color-tracks) { flex: 1; display: grid; gap: var(--pm-space-2); }
@@ -29,8 +30,7 @@
     block-size: 0.875rem;
     margin: 0;
     border-radius: var(--pm-radius-control);
-    box-shadow: inset 0 0 0 var(--pm-border-width, 1px) color-mix(in oklab, var(--pm-color-fg) 15%, transparent);
-    cursor: pointer;
+    box-shadow: inset 0 0 0 var(--pm-border-width, 1px) color-mix(in oklab, var(--pm-color-fg) var(--_line-share, 15%), transparent);
     &::-webkit-slider-thumb { appearance: none; inline-size: 1.125rem; block-size: 1.125rem; border: var(--pm-border-width-strong) solid #fff; background: transparent; box-shadow: 0 0 0 var(--pm-border-width, 1px) rgb(0 0 0 / 0.45), 0 var(--pm-space-px) var(--pm-space-1) rgb(0 0 0 / 0.35); }
     &::-moz-range-thumb { inline-size: 0.875rem; block-size: 0.875rem; border: var(--pm-border-width-strong) solid #fff; background: transparent; box-shadow: 0 0 0 var(--pm-border-width, 1px) rgb(0 0 0 / 0.45); }
   }
@@ -50,7 +50,7 @@
     /* document only */ --_c: transparent; /* end document only */
     flex: none;
     background: linear-gradient(var(--_c), var(--_c)), repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 8px 8px;
-    box-shadow: inset 0 0 0 var(--pm-border-width, 1px) color-mix(in oklab, var(--pm-color-fg) 20%, transparent);
+    box-shadow: inset 0 0 0 var(--pm-border-width, 1px) color-mix(in oklab, var(--pm-color-fg) var(--_line-share, 20%), transparent);
   }
   :where(.pm-color-preview) { inline-size: calc(var(--pm-space-8) + var(--pm-space-1)); block-size: calc(var(--pm-space-8) + var(--pm-space-1)); border-radius: var(--pm-radius-control); }
   :where(.pm-color-swatches) { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(1.75rem, var(--pm-touch-min-sm, 0px)), 1fr)); gap: var(--pm-space-1-5); }
@@ -61,12 +61,9 @@
     padding: 0;
     border: 0;
     border-radius: var(--pm-radius-chip);
-    cursor: pointer;
-    @media (hover: hover) { &:hover:not(:disabled) { scale: 1.08; } }
     &[aria-pressed="true"] { outline: var(--pm-border-width-strong) solid var(--pm-color-fg); outline-offset: var(--pm-border-width-strong); }
-    @media (prefers-reduced-motion: no-preference) { transition: scale var(--pm-duration-move-fast) var(--pm-ease-standard); }
   }
   @media (forced-colors: active) {
-    :where(.pm-color-swatch, .pm-color-preview, .pm-color-area) { forced-color-adjust: none; border: var(--pm-border-width, 1px) solid CanvasText; }
+    :where(.pm-color-alpha, .pm-color-area, .pm-color-hue, .pm-color-preview, .pm-color-swatch) { forced-color-adjust: none; --_line-share: 100%; } /* what shows a colour keeps it, and has a line in the colour of the text */
   }
 }

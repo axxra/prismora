@@ -4,7 +4,8 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { PmElement, defineElement } from '../base';
 import buttonCss from '../styles/button';
 import alertCss from '../styles/alert';
-import { namedIcon } from '../named-icon';
+import { lineIcon, namedIcon } from '../named-icon';
+import { CLOSE, toneShape } from '../shapes';
 
 export interface PmAlertEvents { 'pm-dismiss': void }
 
@@ -20,7 +21,7 @@ export interface PmAlertEvents { 'pm-dismiss': void }
  */
 export class PmAlert extends PmElement<PmAlertEvents> {
   static override componentName = 'alert';
-  static override styles = [...PmElement.styles, buttonCss, alertCss, css`:host { display: block; }`];
+  static override styles = [...PmElement.styles, buttonCss, alertCss, css`:host { display: block; } :host([variant="solid"]) { --pm-sf-neutral: var(--pm-color-neutral-soft); }`]; // surface: fixed, a soft button on the solid colour is not see-through
   static override properties: PropertyDeclarations = { icon: { reflect: true }, heading: {}, variant: { reflect: true }, dismissible: { type: Boolean }, live: { type: Boolean }, dismissLabel: { attribute: 'dismiss-label' } };
   /** Registered icon name (see `registerIcons`); an `icon` slot overrides it. */
   declare icon?: string | undefined;
@@ -37,18 +38,19 @@ export class PmAlert extends PmElement<PmAlertEvents> {
 
   constructor() { super(); this.dismissLabel = 'Dismiss'; }
 
-  static icons: Record<string, string> = { success: '✓', warning: '⚠', danger: '⨯', info: 'ℹ', accent: '✦', neutral: '•', secondary: '✦' };
+  /** Text of your own in place of a tone's icon, by tone. */
+  static icons: Record<string, string> = {};
 
   override render() {
     const tone = this.themedValue('tone') ?? 'info';
     return html`<div part="base" class="pm-alert" data-variant=${ifDefined(this.variant)} role=${this.live ? (tone === 'danger' ? 'alert' : 'status') : nothing}>
-      <span class="pm-alert-icon" aria-hidden="true"><slot name="icon">${this.icon ? namedIcon(this.icon) : PmAlert.icons[tone]}</slot></span>
+      <span class="pm-alert-icon" aria-hidden="true"><slot name="icon">${this.icon ? namedIcon(this.icon) : PmAlert.icons[tone] ?? lineIcon(toneShape(tone))}</slot></span>
       ${this.heading ? html`<div class="pm-alert-title" part="title">${this.heading}</div>` : nothing}
       <div class="pm-alert-body" part="body"><slot></slot></div>
       <div class="pm-alert-actions">
         <slot name="actions"></slot>
         ${this.dismissible
-          ? html`<button class="pm-button" data-variant="ghost" data-size="xs" data-icon aria-label=${defaultMessage(this, 'dismiss-label', this.dismissLabel, 'Dismiss')} @click=${this.#dismiss}>✕</button>`
+          ? html`<button class="pm-button" data-variant="ghost" data-size="xs" data-icon aria-label=${defaultMessage(this, 'dismiss-label', this.dismissLabel, 'Dismiss')} @click=${this.#dismiss}>${lineIcon(CLOSE)}</button>`
           : nothing}
       </div>
     </div>`;

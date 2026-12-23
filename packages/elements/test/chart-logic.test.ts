@@ -3,6 +3,7 @@ import { affixes, alignedTicks, arcPath, bubbleRadius, clip, funnelRows, gaugeAn
 import { axesOf, kindsOf } from '../src/chart/cartesian';
 import { heatFill, heatRange } from '../src/chart/heatmap';
 import { gaugeRange } from '../src/chart/gauge';
+import { numberList, numberOf, runsOf } from '../src/chart/numbers';
 import type { Series } from '../src/chart/types';
 
 const label = (i: number) => `L${i}`;
@@ -59,11 +60,34 @@ describe('chart logic', () => {
     expect(bubbleRadius(5, 0, 20)).toBe(3);
   });
 
-  test('funnelRows: share of the first and of the previous stage', () => {
-    expect(funnelRows([200, 100, 25, undefined])).toEqual([
+  test('funnelRows: share of the first and of the previous stage, none where one of the two is missing', () => {
+    expect(funnelRows([200, 100, 25, undefined, 10, -5, 8])).toEqual([
       { value: 200, ofFirst: 1, ofPrevious: 1 }, { value: 100, ofFirst: 0.5, ofPrevious: 0.5 },
-      { value: 25, ofFirst: 0.125, ofPrevious: 0.25 }, { value: 0, ofFirst: 0, ofPrevious: 0 },
+      { value: 25, ofFirst: 0.125, ofPrevious: 0.25 }, { value: undefined, ofFirst: undefined, ofPrevious: undefined },
+      { value: 10, ofFirst: 0.05, ofPrevious: undefined }, { value: 0, ofFirst: 0, ofPrevious: 0 }, { value: 8, ofFirst: 0.04, ofPrevious: 0 },
     ]);
+    expect(funnelRows([undefined, 5])[1]).toEqual({ value: 5, ofFirst: undefined, ofPrevious: undefined });
+  });
+
+  test('numberList: a list in an attribute has a place for every value, also for one that is missing', () => {
+    const read = numberList.fromAttribute;
+    for (const text of ['[4,null,6]', '4,,6', '4,-,6', '4 - 6', ' 4 , , 6 ', '[4, , 6]', '["4",null,"6"]', '[4,"n/a",6]', '4,NaN,6', '4,,6,']) expect([text, read(text)]).toEqual([text, [4, null, 6]]);
+    expect(read('3, 5 8')).toEqual([3, 5, 8]);
+    expect(read('[1.5, -2e3]')).toEqual([1.5, -2000]);
+    expect(read('4,5,')).toEqual([4, 5]);
+    expect(read(',4')).toEqual([null, 4]);
+    for (const none of [null, '', '  ', '[]']) expect(read(none)).toEqual([]);
+  });
+
+  test('numberOf: a number, a number written as text, or nothing', () => {
+    expect([4, '4', ' 1.5 ', 0, -0.5].map(numberOf)).toEqual([4, 4, 1.5, 0, -0.5]);
+    for (const none of [null, undefined, NaN, Infinity, '', ' ', 'n/a', true, [], {}]) expect(numberOf(none)).toBeUndefined();
+  });
+
+  test('runsOf: what is there, split where something is missing', () => {
+    expect(runsOf([undefined, 1, 2, undefined, undefined, 3, undefined])).toEqual([[1, 2], [3]]);
+    expect(runsOf([1, 2])).toEqual([[1, 2]]);
+    expect(runsOf([undefined])).toEqual([]);
   });
 
   test('gauge: angle over 240 degrees, default top and range', () => {
@@ -105,6 +129,12 @@ describe('chart logic', () => {
     expect(itemCount('scatter', data, 3, label)).toBe(6);
     expect(itemCount('gauge', data, 3, label)).toBe(1);
     expect(itemCount('radar', [], 3, label)).toBe(0);
+    // Nothing to read where every value is missing, or every value of the one series a type draws.
+    const none: Series[] = [{ name: 'A', values: [undefined, undefined] }];
+    for (const type of ['bar', 'line', 'area', 'combo', 'donut', 'scatter', 'radar', 'funnel', 'heatmap', 'gauge'] as const) expect([type, itemCount(type, none, 2, label)]).toEqual([type, 0]);
+    expect(itemCount('donut', [...none, ...data], 3, label)).toBe(0);
+    expect(itemCount('gauge', [{ name: 'A', values: [undefined, 5] }], 2, label)).toBe(0);
+    expect(itemCount('bar', [...none, ...data], 3, label)).toBe(3);
   });
 
   test('combo: first series bars, the others lines on the secondary axis unless they say otherwise', () => {
@@ -119,7 +149,7 @@ describe('chart logic', () => {
   });
 
   test('heatRange: data extent unless min or max are set; clip cuts long names', () => {
-    const data: Series[] = [{ name: 'A', values: [3, 9] }, { name: 'B', values: [1, Number.NaN] }];
+    const data: Series[] = [{ name: 'A', values: [3, 9] }, { name: 'B', values: [1, undefined] }];
     expect(heatRange({ data, min: undefined, max: undefined })).toEqual([1, 9]);
     expect(heatRange({ data, min: 0, max: 20 })).toEqual([0, 20]);
     expect(clip('Conversions', 6)).toBe('Conve…');

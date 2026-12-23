@@ -50,7 +50,7 @@
     }
     & :where(.pm-chart-gauge[data-zero]) { opacity: 0; }
     & :where(.pm-chart-total) { fill: var(--pm-color-fg); font-family: var(--pm-font-display); font-weight: var(--pm-font-weight-bold); }
-    & :where(.pm-chart-empty) { display: grid; place-items: center; color: var(--pm-color-fg-muted); border: var(--pm-border-width, 1px) dashed var(--pm-color-border); }
+    & :where(.pm-chart-empty) { display: grid; place-items: center; border: var(--pm-border-width, 1px) dashed var(--pm-color-border); }
     & :where(.pm-chart-loading) { background: var(--pm-sf-well); @media (prefers-reduced-motion: no-preference) { animation: pm-chart-pulse var(--pm-loop-pulse) ease-in-out infinite; } }
     @media (forced-colors: active) {
       & :where(.pm-chart-grid, .pm-chart-guide) { stroke: CanvasText; }
@@ -86,7 +86,7 @@
 
   /* ---------- Sparkline: <pm-sparkline values="3,5,4,8"> ---------- */
   :where(.pm-sparkline) {
-    display: block; inline-size: var(--pm-sparkline-width, 6rem); block-size: var(--pm-sparkline-height, 1.75rem); overflow: visible; color: var(--pm-tone-solid);
+    display: block; inline-size: var(--pm-sparkline-width, 6rem); block-size: var(--pm-sparkline-height, 1.75rem); overflow: visible; color: var(--pm-tone-mark, var(--pm-tone-solid));
     filter: var(--pm-sf-mark-filter);
     & :where(.pm-sparkline-line) { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
     & :where(.pm-sparkline-area) { fill: currentColor; opacity: 0.16; }

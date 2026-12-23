@@ -1,5 +1,8 @@
 import './Showcase.css'
+import { Raw } from '#lib/components/Raw.tsx'
 import { each } from '#lib/reactive.ts'
+import { chevronDown } from '#lib/site-icons.ts'
+import { icon } from '@prismora/icons'
 import { ROLES } from '@prismora/elements/color'
 
 export function Showcase(props: { uid?: string }) {
@@ -33,7 +36,7 @@ export function Showcase(props: { uid?: string }) {
 <pm-accordion single><pm-accordion-item heading="What is a seed colour?" open>The one colour every scale is generated from.</pm-accordion-item><pm-accordion-item heading="Is it accessible?">Yes — contrast is tested.</pm-accordion-item></pm-accordion></section>
 <section data-defer-elements="preview"><h2>Overlays</h2>
 <div class="pm-cluster"><pm-button commandfor={`${(props.uid ?? 'sc')}-dlg`} command="--open" variant="soft">Dialog</pm-button>{' '}
-<pm-button popovertarget={`${(props.uid ?? 'sc')}-menu`} variant="outline" tone="neutral">Menu ▾</pm-button>{' '}
+<pm-button popovertarget={`${(props.uid ?? 'sc')}-menu`} variant="outline" tone="neutral">Menu<Raw html={icon(chevronDown).replace('<svg', '<svg slot="end"')} /></pm-button>{' '}
 <pm-button id={`${(props.uid ?? 'sc')}-tipbtn`} variant="ghost" label="Help">?</pm-button></div>
 <pm-tooltip for={`${(props.uid ?? 'sc')}-tipbtn`}>Keyboard shortcuts</pm-tooltip>{' '}
 <pm-menu id={`${(props.uid ?? 'sc')}-menu`}><button role="menuitem">Rename</button><button role="menuitem">Duplicate</button><hr /><button role="menuitem" data-tone="danger">Delete</button></pm-menu>{' '}

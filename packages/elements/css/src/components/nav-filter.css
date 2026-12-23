@@ -7,8 +7,7 @@
   :where(.pm-nav-filter) {
     display: grid; gap: var(--pm-space-2);
     & :where(.pm-filter-field) { max-inline-size: none; }
-    & :where(.pm-filter-field) > :where(svg) { inline-size: 1em; block-size: 1em; }
-    & :where(.pm-input) { padding-inline: calc(var(--pm-space-3) + var(--pm-space-2) + 1em) calc(var(--pm-space-3) + 1.6em); }
+    & :where(.pm-input) { padding-inline-end: calc(var(--pm-space-3) + 1.6em); }
   }
   :where(.pm-nav-filter-key) {
     position: absolute; inset-inline-end: var(--pm-space-2); inset-block-start: 50%; translate: 0 -50%; pointer-events: none;

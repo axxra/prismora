@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmScheduler } from '@prismora/elements/scheduler';
   import '@prismora/elements/scheduler';
-  import { split } from './props';
+  import { give, split } from './props';
 
   interface Props {
     events?: NonNullable<PmScheduler['events']>;
@@ -35,11 +35,12 @@
   const handlePmEventClick = (e: Event) => { onPmEventClick?.(e as CustomEvent); };
   const handlePmSlotClick = (e: Event) => { onPmSlotClick?.(e as CustomEvent); };
   const handlePmNavigate = (e: Event) => { onPmNavigate?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { startHour: 'start-hour', endHour: 'end-hour', weekStart: 'week-start', hideWeekends: 'hide-weekends' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
 </script>
 
 <pm-scheduler bind:this={element} {...out.attrs}

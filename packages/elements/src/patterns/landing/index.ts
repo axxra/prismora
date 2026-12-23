@@ -5,7 +5,7 @@ import { data } from './data';
 
 /** The product inside the hero's window: real components, so it follows the theme, the mode and the surface. */
 const product = `<div class="pm-hero-media" aria-label="Lumen, the product" role="img">
-      <div class="pm-window-bar">lumen.app / overview</div>
+      <div class="pm-window-bar">lumen.example / overview</div>
       <div class="pm-window-body pm-bento pm-gap-3" inert>
         <pm-card size="sm" data-span="4"><pm-stat label="Shipped this sprint" value="34 tasks" delta="+12%" trend="up" icon="check-circle"></pm-stat></pm-card>
         <pm-card size="sm" data-span="4"><pm-stat label="Cycle time" value="2.1 days" delta="−0.6 d" trend="down" inverse icon="clock"></pm-stat></pm-card>
@@ -30,7 +30,7 @@ const product = `<div class="pm-hero-media" aria-label="Lumen, the product" role
       </div>
     </div>`;
 
-const page = `<div class="pm-stack pm-gap-0">
+const page = `<div class="pm-shell">
 ${siteHeader('product')}
 <main>
   <section class="pm-hero">
@@ -130,10 +130,11 @@ ${siteHeader('product')}
     <div class="pm-cta">
       <h2 id="cta-title">Ready when you are</h2>
       <p class="pm-lead">Set up in two minutes. Bring your team when you like.</p>
-      <form class="pm-cluster pm-justify-center pm-items-start" data-ref="signup" novalidate>
+      <form class="pm-cluster pm-justify-center pm-items-start" method="post" data-ref="signup" novalidate>
         <pm-input type="email" name="email" label="Work email" hide-label placeholder="you@company.com" autocomplete="email" required data-ref="email"></pm-input>
-        <pm-button type="submit" icon-end="arrow-right">Start free</pm-button>
+        <pm-button type="submit" icon-end="arrow-right" data-ref="submit">Start free</pm-button>
       </form>
+      <pm-alert live tone="danger" heading="We could not sign you up" data-ref="failed" hidden>Check your connection and try again.</pm-alert>
       <pm-result status="success" heading="Check your inbox" heading-level="3" data-ref="done" hidden>
         <pm-button variant="link" data-action="again">Use another address</pm-button>
       </pm-result>

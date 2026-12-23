@@ -130,9 +130,33 @@ describe('palette contrast guarantees', () => {
     }
   }
 
+  test('hold for any brand colour, with every way to choose its second one', () => {
+    let state = 20;
+    const random = () => (state = (state * 48271) % 2147483647) / 2147483647;
+    const harmonies = ['mono', 'analogous', 'complementary', 'triadic', 'split'] as const;
+    const failures: string[] = [];
+    for (let i = 0; i < 60; i++) {
+      const seed = `#${Math.floor(random() * 0xffffff).toString(16).padStart(6, '0')}`;
+      const harmony = harmonies[i % harmonies.length] ?? 'mono';
+      for (const mode of ['light', 'dark'] as const) {
+        for (const { fg, bg, pass, ratio, required } of auditPalette(generatePalette({ seed, mode, harmony, contrast: i % 4 ? 'normal' : 'more' }))) if (!pass) failures.push(`${seed} ${harmony} ${mode}: ${fg} on ${bg} ${ratio.toFixed(2)} < ${required}`);
+      }
+    }
+    expect(failures).toEqual([]);
+  });
+
   test('pins override individual steps', () => {
     const p = generatePalette({ seed: '#7c5cff', mode: 'light', pins: { 'accent-9': '#ff0000' } });
     expect(toHex(p.scales.accent[8])).toBe('#ff0000');
+  });
+
+  test('text in a step that an app pins is drawn as it is written, and the check names where it is hard to read', () => {
+    for (const [pin, token] of [['accent-11', 'accent-text'], ['danger-11', 'danger-text'], ['accent-12', 'accent-text-strong'], ['neutral-11', 'fg-muted']] as const) {
+      const p = generatePalette({ seed: '#0a7f3f', mode: 'light', pins: { [pin]: '#ffff00' } });
+      const drawn = p.semantic[token];
+      expect(drawn && toHex(drawn), pin).toBe('#ffff00');
+      expect(auditPalette(p).filter(({ fg, pass }) => fg === token && !pass).length, pin).toBeGreaterThan(2);
+    }
   });
 });
 

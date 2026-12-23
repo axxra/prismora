@@ -1,7 +1,7 @@
 import { msg } from './messages';
 import { watchLanguage } from './watch-ancestors';
 import { nextId } from './id';
-import { adoptDocumentStyles } from './register';
+import { adoptShared } from './register';
 import { transitionSheet } from './transition-sheet';
 import buttonCss from './styles/button';
 import dialogCss from './styles/dialog';
@@ -30,7 +30,7 @@ export interface ConfirmOptions {
  */
 export function confirm(opts: ConfirmOptions | string): Promise<boolean> {
   const o: ConfirmOptions = typeof opts === 'string' ? { title: opts } : opts;
-  adoptDocumentStyles([transitionSheet, overlayCss, buttonCss, dialogCss]);
+  adoptShared([transitionSheet, overlayCss, buttonCss, dialogCss]);
   const d = document.createElement('dialog');
   const id = nextId('confirm');
   d.className = 'pm-dialog';

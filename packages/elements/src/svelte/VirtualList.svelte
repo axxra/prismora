@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmVirtualList } from '@prismora/elements/virtual-list';
   import '@prismora/elements/virtual-list';
-  import { split } from './props';
+  import { give, split } from './props';
 
   interface Props {
     items?: NonNullable<PmVirtualList['items']>;
@@ -31,11 +31,12 @@
   let {  children, onPmEnd, onPmSelect, ...rest }: Props = $props();
   const handlePmEnd = (e: Event) => { onPmEnd?.(e as CustomEvent); };
   const handlePmSelect = (e: Event) => { onPmSelect?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { itemHeight: 'item-height', emptyText: 'empty-text' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
 </script>
 
 <pm-virtual-list bind:this={element} {...out.attrs}
