@@ -153,6 +153,7 @@ describe('tools', () => {
     'a property without an attribute': '<Command items={items} loader={(q) => find(q)} />\n<pm-command [items]="items" [renderItem]="row"></pm-command>\n<pm-command .items=${items}></pm-command>',
     'words of Angular, Alpine and htmx': '<pm-button routerLink="/a" i18n="@@save" x-show="open" hx-post="/save">Save</pm-button><pm-input label="Name" i18n-label></pm-input>',
     'components of the app': "import { Button } from '@/components/ui/button';\nimport Card, { type CardProps } from './Card';\nconst Input = styled.input``;\nfunction Tabs() {}\n<Card variant=\"big\"><Button variant=\"default\" size=\"icon\" /><Input type=\"text\" /><Tabs kind=\"x\" /></Card>",
+    'names beside a type, over lines': "import type { Button } from '@prismora/elements/react';\nimport Card, {\n  type CardProps,\n  Tabs as Rooms,\n} from './own';\nimport './app.css';\nconst page = await import('./Input');\n<><Card variant=\"big\" /><Rooms size={16} /></>",
     'components of another library': "import { Img, Select as Menu } from 'other';\n<><Img src=\"/a.png\" /><Menu size={16} /></>",
   }))('correct code has no issue: %s', (_, code) => {
     expect(validateMarkup(code).issues).toEqual([]);

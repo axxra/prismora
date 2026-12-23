@@ -76,7 +76,14 @@ describe('importing an element', () => {
       await updated(maker);
       html.push(await maker.evaluate(() => {
         const trees = (root: Element | ShadowRoot): ShadowRoot[] => [...root.querySelectorAll('*')].flatMap((el) => (el.shadowRoot ? [el.shadowRoot, ...trees(el.shadowRoot)] : []));
-        return trees(document.body).map((tree) => `<section>${tree.innerHTML.replace(/<!--.*?-->/gs, '').replace(/<(\/?)pm-/g, '<$1x-').replace(/<style.*?<\/style>/gs, '')}</section>`).join('');
+        return trees(document.body).map((tree) => {
+          const copy = document.createElement('template');
+          copy.innerHTML = tree.innerHTML;
+          for (const style of copy.content.querySelectorAll('style')) style.remove();
+          const comments = document.createNodeIterator(copy.content, NodeFilter.SHOW_COMMENT);
+          for (let node = comments.nextNode(); node; node = comments.nextNode()) (node as Comment).remove();
+          return `<section>${copy.innerHTML.replace(/<(\/?)pm-/g, '<$1x-')}</section>`;
+        }).join('');
       }));
     }
     await maker.close();

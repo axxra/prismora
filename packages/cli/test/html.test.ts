@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 import { PATTERN_IDS, scaffoldPage, scaffoldShell } from '@prismora/mcp/tools';
-import { browserModule, htmlDocument } from '../src/html';
+import { browserModule, htmlDocument, withoutHtmlComments } from '../src/html';
+
+test('a page without its comments: over lines, two on a line, and one that nothing closes', () => {
+  expect(withoutHtmlComments('<a><!-- one\n<b> --><c><!----><d><!-- two --><e>')).toBe('<a><c><d><e>');
+  expect(withoutHtmlComments("<!-- a -->const mark = '<!--'; <b>")).toBe("const mark = '<!--'; <b>");
+  expect(withoutHtmlComments('<a>')).toBe('<a>');
+});
 
 describe('standalone HTML', () => {
   const js = new Bun.Transpiler({ loader: 'js' });

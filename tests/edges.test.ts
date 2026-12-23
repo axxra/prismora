@@ -268,7 +268,17 @@ describe('edge cases', () => {
       const [boxes, off] = await page.evaluate(() => {
         const boxes = window.looks.all().filter((el) => window.looks.visible(el) && /auto|scroll/.test(getComputedStyle(el).overflow));
         const by = (more: number) => more > 0 && more <= 4;
-        return [boxes.length, boxes.filter((el) => by(el.scrollHeight - el.clientHeight) || by(el.scrollWidth - el.clientWidth)).map((el) => window.looks.name(el))] as const;
+        const hair = (el: Element) => by(el.scrollHeight - el.clientHeight) || by(el.scrollWidth - el.clientWidth);
+        // A box with a height of its own can hold a text that is as long as that by chance: it counts with the height its content asks for.
+        const cut = (el: HTMLElement) => {
+          if (!hair(el)) return false;
+          const own = el.getAttribute('style');
+          for (const name of ['block-size', 'max-block-size']) el.style.setProperty(name, name === 'block-size' ? 'auto' : 'none', 'important');
+          const still = hair(el);
+          if (own === null) el.removeAttribute('style'); else el.setAttribute('style', own);
+          return still;
+        };
+        return [boxes.length, boxes.filter((el) => el instanceof HTMLElement && cut(el)).map((el) => window.looks.name(el))] as const;
       });
       expect(off).toEqual([]);
       expect(boxes).toBeGreaterThan(20);

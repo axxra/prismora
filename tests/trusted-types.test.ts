@@ -73,8 +73,8 @@ test('a toast and a closable tab have their icons', async () => {
       el.querySelector('.pm-toast-title')?.textContent, el.querySelector('.pm-toast-icon')?.firstElementChild?.childElementCount, el.querySelectorAll('.pm-toast-close path').length,
     ]);
   });
-  // A spinner is one empty box; the drawings have one or two shapes.
-  expect(toasts).toEqual([['accent', 1, 1], ['success', 2, 1], ['warning', 1, 1], ['danger', 2, 1], ['info', 2, 1], ['neutral', 2, 1], ['loading', 0, 1]]);
+  // A drawing is one path; a spinner is an empty box.
+  expect(toasts).toEqual([['accent', 1, 1], ['success', 1, 1], ['warning', 1, 1], ['danger', 1, 1], ['info', 1, 1], ['neutral', 1, 1], ['loading', 0, 1]]);
   expect(await page.locator('pm-tab-panel').evaluateAll((panels) => panels.map((el) => el.hasAttribute('hidden')))).toEqual([false, true]);
   await page.locator('pm-tab .pm-tab-close').click();
   await eventually(async () => expect(await page.locator('pm-tab').allTextContents()).toEqual(['Two']));

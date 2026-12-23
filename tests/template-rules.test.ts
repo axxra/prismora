@@ -52,6 +52,8 @@ const titles = (page: Page) => page.getByRole('heading', { level: 1 }).allInnerT
 /** Press the element that `ref` names. */
 const press = (ref: string) => async (page: Page) => { await page.locator(at(ref)).first().click(); };
 const action = (name: string) => press(`[data-action="${name}"]`);
+/** A message is there. Where a screen reader cannot be told directly (Safari), its words are in the page a second time. */
+const said = (page: Page, text: string, how?: { exact: boolean }) => page.locator('.pm-toast').getByText(text, how).waitFor();
 
 describe('a form before its script has come', () => {
   // That every form has the method: packages/mcp/test/patterns.test.ts.
@@ -265,7 +267,7 @@ describe('an answer that comes late', () => {
     await hold(page, press('save'));
     await fill(page, { '[data-field="bio"]': 'Typed while it was saved.' });
     await answer(page);
-    await page.getByText('Profile saved').waitFor();
+    await said(page, 'Profile saved');
     expect(await field(page, '[data-field="bio"]').inputValue()).toBe('Typed while it was saved.');
     expect(await text(page, 'profile-status')).toBe('Unsaved changes');
     quiet();
@@ -275,10 +277,10 @@ describe('an answer that comes late', () => {
     const page = await show('settings');
     await fill(page, { '[data-field="name"]': 'Ada King' });
     await press('save')(page);
-    await page.getByText('Profile saved').waitFor();
+    await said(page, 'Profile saved');
     await page.getByRole('tab', { name: 'Preferences' }).click();
     await press('[data-pref="hour"] pm-segment[value="12"]')(page);
-    await page.getByText('Preferences saved').waitFor();
+    await said(page, 'Preferences saved');
     expect(await page.evaluate(() => window.asked?.map(({ args: [values] }) => Object.keys(values ?? {})))).toEqual([['name', 'username', 'email', 'bio'], ['language', 'zone', 'hour']]);
     quiet();
   });
@@ -295,7 +297,7 @@ describe('an answer that comes late', () => {
     const language = '[data-pref="language"]';
     await hold(page, pick(language, 'fr-FR'), pick(language, 'de-DE'));
     for (const turn of order) await ends[turn](page, turn);
-    await page.getByText(says, { exact: true }).waitFor();
+    await said(page, says, { exact: true });
     expect(await holds(page, language)).toBe(shown);
     quiet();
   });
@@ -395,7 +397,7 @@ describe('an answer that comes late', () => {
     await hold(page, turn, turn);
     await refuse(page);
     await refuse(page, 1);
-    await page.getByText('That was not saved').waitFor();
+    await said(page, 'That was not saved');
     expect(await box.isChecked()).toBe(true);
     quiet();
   });
@@ -543,10 +545,10 @@ describe('a pane that was closed', () => {
     ['board', 'pm-kanban .pm-kanban-card[data-id="WEB-126"]', async (page: Page) => {
       await page.locator('pm-kanban .pm-kanban-card[data-id="WEB-126"]').focus();
       for (const key of ['Space', 'ArrowRight', 'Space']) await page.keyboard.press(key);
-      await page.getByText('WEB-126 moved to Done').waitFor();
+      await said(page, 'WEB-126 moved to Done');
     }],
-    ['tickets', `${inTable} >> nth=0`, async (page: Page) => { await pick(page); await action('assign-me')(page); await page.getByText('1 ticket assigned to you').waitFor(); }],
-    ['orders', `${inTable} >> nth=0`, async (page: Page) => { await pick(page); await action('bulk-paid')(page); await page.getByText('1 marked as paid').waitFor(); }],
+    ['tickets', `${inTable} >> nth=0`, async (page: Page) => { await pick(page); await action('assign-me')(page); await said(page, '1 ticket assigned to you'); }],
+    ['orders', `${inTable} >> nth=0`, async (page: Page) => { await pick(page); await action('bulk-paid')(page); await said(page, '1 marked as paid'); }],
   ])('%s: stays closed when what it showed is changed in the list', async (id, opener, change) => {
     const page = await show(id);
     const open = () => page.evaluate(() => document.querySelector('pm-app')?.detailOpen);
@@ -728,14 +730,16 @@ describe('a sheet of choices', () => {
     await press('[data-action="choose"][data-id="language"]')(page);
     await choices.first().focus();
     const names = await choices.evaluateAll((list) => list.map((el) => (el instanceof HTMLInputElement ? el.value : '')));
-    for (const name of [...names.slice(1), names[0]]) {
-      await page.keyboard.press('ArrowDown');
+    // Down to the last one and up again: from there on to the first is not everywhere (Safari stays where it is).
+    const way = [...names.slice(1).map((name) => ({ key: 'ArrowDown', name })), ...names.slice(0, -1).reverse().map((name) => ({ key: 'ArrowUp', name }))];
+    for (const { key, name } of way) {
+      await page.keyboard.press(key);
       await updated(page);
       expect([await page.locator(at('choice')).evaluate((el) => Reflect.get(el, 'open')), await row.innerText()]).toEqual([true, name]);
     }
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
-    await page.getByText(`Language: ${names[1]}`).waitFor();
+    await said(page, `Language: ${names[1]}`);
     await choices.first().waitFor({ state: 'hidden' });
     expect(await row.innerText()).toBe(names[1] ?? '');
     quiet();

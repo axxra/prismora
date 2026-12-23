@@ -4,6 +4,7 @@ import utilityCss from '../styles/utilities';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { LISTED, MODES, type ModePreference, THEME_ATTRS, THEME_SETTINGS, THEME_TUNES, authored, choose, fixedMode, pageTune, saveTheme, savedTheme, sameSettings, writeTune, type ThemeSettingKey, type ThemeSettingsState } from '../theme-options';
+import { afterTask, type Look } from '../look';
 import { transitionSheet } from '../transition-sheet';
 import buttonCss from '../styles/button';
 import fieldCss from '../styles/field';
@@ -102,14 +103,16 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
   override connectedCallback() {
     super.connectedCallback();
     this.#follow();
-    this.#readTheme();
+    afterTask(this.#theme);
     this.#mo.observe(document.documentElement, { attributes: true, attributeFilter: Object.values(THEME_ATTRS) });
   }
-  #readTheme() {
+  #theme: Look = () => {
     const controller = this.#controller;
-    this._fixed = (controller && 'fixedMode' in controller ? controller.fixedMode : fixedMode(document.documentElement)) ?? null;
-    this._page = THEME_TUNES.map(({ token }) => (this._s.tune?.[token] ? undefined : pageTune(token)));
-  }
+    const fixed = (controller && 'fixedMode' in controller ? controller.fixedMode : fixedMode(document.documentElement)) ?? null;
+    const page = THEME_TUNES.map(({ token }) => (this._s.tune?.[token] ? undefined : pageTune(token)));
+    return () => { this._fixed = fixed; this._page = page; };
+  };
+  #readTheme() { this.#theme()?.(); }
   override disconnectedCallback() { super.disconnectedCallback(); this.#off?.(); this.#off = undefined; this.#mo.disconnect(); }
   /**
    * Shows the controller's choices while the element is in the page, else the page's own. Being handed a controller
@@ -128,7 +131,8 @@ export class PmThemeSettings extends PmElement<PmThemeSettingsEvents> {
   #show(next: State) {
     if (sameSettings(this._s, next)) return;
     this._s = next;
-    this.#readTheme();
+    // Before the first draw it is read with what else was put in.
+    if (this.hasUpdated) this.#readTheme();
   }
 
   /** The choices now on the page. */

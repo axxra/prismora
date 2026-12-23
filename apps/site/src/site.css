@@ -75,7 +75,7 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 :root[data-manager="yarn"] .s-install-tabs pm-code-block:not(:defined) [data-variant="yarn"] {
   &:is(pre) { display: block; }
   &:is(button) {
-    background: var(--pm-sf-raise-bg); color: var(--pm-color-accent-text);
+    background: var(--pm-sf-raise-bg); color: var(--pm-color-fg);
     box-shadow: var(--pm-sf-raise), 0 0 0 var(--pm-border-width, 1px) var(--pm-sf-border);
   }
 }

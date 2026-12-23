@@ -76,6 +76,7 @@ describe('chart logic', () => {
     expect(read('[1.5, -2e3]')).toEqual([1.5, -2000]);
     expect(read('4,5,')).toEqual([4, 5]);
     expect(read(',4')).toEqual([null, 4]);
+    expect(read('1  2 ,3,   4\t5')).toEqual([1, 2, 3, 4, 5]);
     for (const none of [null, '', '  ', '[]']) expect(read(none)).toEqual([]);
   });
 

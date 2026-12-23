@@ -60,8 +60,8 @@
   }
   :where(.pm-workspace-name) { flex: 1 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; font-weight: var(--pm-font-weight-semibold); }
   :where(.pm-workspace-chevron) { flex: none; color: var(--pm-color-fg-muted); }
-  /* Its menu: each workspace on two lines (name, then plan and members). */
-  :where(.pm-workspace-menu) :where([role="menuitemradio"]) { padding-block: var(--pm-space-1-5); }
+  /* Its menu: each workspace on two lines (name, then plan and members), with room above and below. */
+  :where(.pm-workspace-menu) { --_row-pad: var(--pm-space-1-5); }
   /* Shown only while the sidebar is a tab bar (native phones), where the sidebar itself is not drawn: the
      workspace switcher's avatar in the bar's start. */
   :where(.pm-tab-bar-only) { display: none; }

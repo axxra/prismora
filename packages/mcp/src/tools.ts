@@ -350,11 +350,16 @@ const WRAPPERS = /^@prismora\/(?:elements\/)?(?:react|vue|svelte|solid)$/;
 function namesIn(code: string): Map<string, string | undefined> {
   const names = new Map<string, string | undefined>();
   for (const [, name = ''] of code.matchAll(/\b(?:function|class|const|let|var)\s+([A-Z][\w$]*)/g)) names.set(name, undefined);
-  for (const [, clause = '', from = ''] of code.matchAll(/\bimport\b(?!\s+type\b)((?:(?!\bimport\b)[^'"();])*?)\bfrom\s*["']([^"'\n]+)/g)) {
-    for (const part of clause.split(/[{},]/)) {
-      const [name = '', local = name] = part.trim().split(/\s+as\s+/);
-      names.set(local, WRAPPERS.test(from) ? name : undefined);
+  // One walk over the file: what is imported stands between `import` and `from`, with none of these marks in it.
+  let clause: number | undefined;
+  for (const { 0: text, 1: type, 2: from, index } of code.matchAll(/\bimport\b(\s+type\b)?|\bfrom\s*["']([^"'\n]+)|['"();]/g)) {
+    if (from !== undefined && clause !== undefined) {
+      for (const part of code.slice(clause, index).split(/[{},]/)) {
+        const [name = '', local = name] = part.trim().split(/\s+as\s+/);
+        names.set(local, WRAPPERS.test(from) ? name : undefined);
+      }
     }
+    clause = text === 'import' && !type ? index + text.length : undefined;
   }
   return names;
 }

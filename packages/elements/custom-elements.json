@@ -79581,6 +79581,14 @@
               "default": "new MutationObserver(() => { if (!this.#controller) this.#show(this.#read()); this.#readTheme(); })"
             },
             {
+              "kind": "field",
+              "name": "#theme",
+              "privacy": "private",
+              "type": {
+                "text": "Look"
+              }
+            },
+            {
               "kind": "method",
               "name": "#readTheme",
               "privacy": "private"

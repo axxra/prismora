@@ -9,7 +9,7 @@ import { noFlashScript } from '@prismora/elements/theme';
 import type { Changes } from './changes';
 import { indentOf } from './files';
 import { fyrqoSetup } from './fyrqo';
-import { rel } from './html';
+import { rel, withoutHtmlComments } from './html';
 import { SHEET_CLASSES } from '../../elements/src/sheet-classes';
 import type { InitOptions, Kind, Project } from './init';
 import { codeOf } from './sources';
@@ -36,7 +36,7 @@ function nextLayouts(cwd: string, dir: string): string[] {
 /** The module that index.html starts: the entry of a Vite app, whatever it is called. A classic script takes no imports. */
 function pageEntry(cwd: string): string | undefined {
   const html = first(cwd, ['index.html']);
-  const tags = html && readFileSync(join(cwd, html), 'utf8').replace(/<!--[\s\S]*?-->/g, '').match(/<script\b[^>]*\btype=["']?module\b[^>]*>/gi);
+  const tags = html && withoutHtmlComments(readFileSync(join(cwd, html), 'utf8')).match(/<script\b[^>]*\btype=["']?module\b[^>]*>/gi);
   return (tags || []).map((tag) => /\bsrc=["'](?:\.?\/)?([^"':]+\.[cm]?[jt]sx?)["']/.exec(tag)?.[1]).find((src) => src && existsSync(join(cwd, src)));
 }
 /** Pages Router folder, when the project has no app/ folder. */

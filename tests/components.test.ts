@@ -3371,13 +3371,21 @@ describe('components', () => {
       charts.forEach(([type, [first]]) => { first!.id = `gap-${type}`; });
       const all = charts.flatMap(([, list]) => list);
       for (let i = 0; i < 120 && all.some((el) => !el.shadowRoot!.querySelector('svg')); i++) await new Promise(requestAnimationFrame);
+      /** A drawing as text, without Lit's own comments. */
+      const drawing = (svg: Element | null) => {
+        const copy = document.createElement('div');
+        if (svg) copy.append(svg.cloneNode(true));
+        const comments = document.createNodeIterator(copy, NodeFilter.SHOW_COMMENT);
+        for (let node = comments.nextNode(); node; node = comments.nextNode()) (node as Comment).remove();
+        return copy.innerHTML.replace(/pm-chart-well-\d+/g, '');
+      };
       return charts.map(([type, list]) => [type, list.map((el) => {
         const root = el.shadowRoot!;
         const count = (selector: string) => root.querySelectorAll(selector).length;
         return {
           rows: [...root.querySelectorAll('tbody tr')].map((tr) => [...tr.children].map((cell) => cell.textContent!.trim()).join('|')),
           marks: count('.pm-chart-mark:not([data-empty])'), dots: count('.pm-chart-dot'), lines: count('.pm-chart-line'), areas: count('.pm-chart-area'),
-          svg: (root.querySelector('.pm-chart-plot svg')?.outerHTML ?? '').replace(/pm-chart-well-\d+|<!--.*?-->/g, ''),
+          svg: drawing(root.querySelector('.pm-chart-plot svg')),
           odd: root.innerHTML.match(/NaN|Infinity|undefined|null|∞/g) ?? [],
         };
       })] as const);

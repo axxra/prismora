@@ -6,6 +6,9 @@
  * - the edge of each control with the pixels beside it, and
  * - the focus ring each control would get with the pixels it is drawn over (both 3:1).
  *
+ * A pixel and a computed colour are whole steps of 255, and each browser rounds a gradient in its own way: two colours
+ * count as half a step further apart than they are read, which is about 1 % of a ratio.
+ *
  * `contrastKit` runs in the page (`page.addInitScript`), so it holds no reference to anything outside its own body.
  */
 import type { Page } from 'playwright-core';
@@ -103,14 +106,14 @@ export function contrastKit(): void {
     const top = root.elementsFromPoint(x, y).find((el) => !unseen(el));
     return top?.shadowRoot && top.shadowRoot !== root ? seenAt(top.shadowRoot, x, y) ?? top : top;
   };
-  /** Whether something else lies over the middle of a box. */
-  const covered = (el: Element, r: DOMRect) => {
+  /** Whether something else lies over a box, at one of these shares of its width: over its middle, if nothing else is asked. */
+  const covered = (el: Element, r: DOMRect, at = [0.5]) => {
     // What the pointer goes through (a label on a picture) is found only while it takes the pointer.
     const through = (el instanceof HTMLElement || el instanceof SVGElement) && getComputedStyle(el).pointerEvents === 'none' ? el.style : undefined;
     through?.setProperty('pointer-events', 'auto', 'important');
-    const top = seenAt(document, r.left + r.width / 2, r.top + r.height / 2);
+    const tops = at.map((share) => seenAt(document, r.left + 1 + (r.width - 2) * share, r.top + r.height / 2));
     through?.removeProperty('pointer-events');
-    return !top || !(up(top, (at) => at === el) || up(el, (at) => at === top));
+    return tops.some((top) => !top || !(up(top, (at) => at === el) || up(el, (at) => at === top)));
   };
   /** Where the letters of a line are: the middle of its box, clear of a line drawn along its top or bottom. */
   const letters = ({ left, top, width, height }: DOMRect): Strip[] => [[left, top + height * 0.2, width, height * 0.6]];
@@ -137,7 +140,8 @@ export function contrastKit(): void {
     const push = (el: Element, style: CSSStyleDeclaration, value: string, words: string, rects: DOMRect[]) => {
       const drawn = rects.filter((r) => r.width > 2 && r.height > 2 && inside(r));
       const [first] = drawn;
-      if (!first || off(el) || unseen(el) || covered(el, first)) return;
+      // Not a text that something open covers in part: the rest of it lies in the shade of that.
+      if (!first || off(el) || unseen(el) || covered(el, first, [0, 0.5, 1])) return;
       const [r, g, b, a] = rgba(value);
       items.push({ kind: 'text', where: where(el), words: words.trim().replace(/\s+/g, ' ').slice(0, 32), color: [r, g, b, a * opacity(el)], needs: large(style) ? needs.large : needs.text, strips: drawn.map(letters) });
     };
@@ -307,8 +311,10 @@ export function contrastKit(): void {
           const under = ground ?? [data[at] ?? 0, data[at + 1] ?? 0, data[at + 2] ?? 0];
           const over = (own: number, below: number) => own * a + below * (1 - a);
           const [ur = 0, ug = 0, ub = 0] = under;
-          const one = luminance(over(r, ur), over(g, ug), over(b, ub)), two = luminance(ur, ug, ub);
-          return { ratio: (Math.max(one, two) + 0.05) / (Math.min(one, two) + 0.05), under: [ur, ug, ub].join(' ') };
+          const own: [number, number, number] = [over(r, ur), over(g, ug), over(b, ub)], page: [number, number, number] = [ur, ug, ub];
+          const [light, dark] = luminance(...own) > luminance(...page) ? [own, page] : [page, own];
+          const [lr, lg, lb] = light, [dr, dg, db] = dark;
+          return { ratio: (luminance(lr + 0.5, lg + 0.5, lb + 0.5) + 0.05) / (luminance(Math.max(0, dr - 0.5), Math.max(0, dg - 0.5), Math.max(0, db - 0.5)) + 0.05), under: page.join(' ') };
         };
         const found: ReturnType<typeof against>[] = [];
         for (const beside of strips) {

@@ -2,6 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { posix } from 'node:path';
 import { withoutComments } from '../../../tools/css-rules';
+import { withoutHtmlComments } from './html';
 
 const FILES = /\.(?:[cm]?[jt]sx?|vue|svelte|astro|html|css|scss|sass|less)$/;
 /** The folders of a project that hold an app's own code. */
@@ -20,7 +21,7 @@ export function* sources(dir = '.'): Generator<string> {
 }
 
 /** A text without what loads nothing: its comments (an Angular page names its sheets in one) and its type imports. */
-export const codeOf = (text: string) => withoutComments(text).replace(/^\s*\/\/.*$/gm, '').replace(/<!--[\s\S]*?-->/g, '')
+export const codeOf = (text: string) => withoutHtmlComments(withoutComments(text).replace(/^\s*\/\/.*$/gm, ''))
   .replace(/\bimport\s+type\b[^;'"]*from\s*['"][^'"]*['"]/g, '').replaceAll('\\"', '"');
 /** The code of a file. */
 export const codeIn = (file: string) => codeOf(readFileSync(file, 'utf8'));

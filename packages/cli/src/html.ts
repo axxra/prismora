@@ -10,6 +10,19 @@ export function rel(fromFile: string, toFile: string): string {
   return path.startsWith('.') ? path : `./${path}`;
 }
 
+/** A page without its comments. A `<!--` that nothing closes stays: in a script it is a text. */
+export function withoutHtmlComments(html: string): string {
+  let out = '';
+  let at = 0;
+  for (let start = html.indexOf('<!--'); start >= 0; start = html.indexOf('<!--', at)) {
+    const end = html.indexOf('-->', start + 4);
+    if (end < 0) break;
+    out += html.slice(at, start);
+    at = end + 3;
+  }
+  return out + html.slice(at);
+}
+
 /** `<html …>` as a page of the project has it, so that a new page has its language, colour mode and phone layout too. */
 export const htmlTag = (page: string | undefined): string =>
   (page && existsSync(page) ? readFileSync(page, 'utf8').match(/<html\b[^>{]*>/i)?.[0] : undefined) ?? '<html lang="en">';

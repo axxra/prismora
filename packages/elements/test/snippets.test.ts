@@ -148,7 +148,7 @@ function angular(code: string, data: Data): Tree {
 }
 
 const read: Record<Framework, (code: string, data: Data) => Tree | Promise<Tree>> = {
-  html: (code) => tree(code.replace(/^<script[\s\S]*?<\/script>/, '')), react, solid, vue, svelte: svelteTree, angular,
+  html: (code) => tree(code.startsWith('<script') ? code.slice(code.indexOf('</script>') + '</script>'.length) : code), react, solid, vue, svelte: svelteTree, angular,
 };
 
 /** The elements of a tree in the order of the page. */

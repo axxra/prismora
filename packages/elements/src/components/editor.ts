@@ -3,6 +3,7 @@ import { watchLanguage } from '../watch-ancestors';
 import { svg } from '../block-editor/icons';
 import { trustedHtml } from '../trusted-html';
 import { composing } from '../composing';
+import { escapeHtml } from '../escape-html';
 import { shortcutKey } from '../shortcut-key';
 import { carry, closest, contentOf, isCaret, lineHolder, type Places, placesOf, type Points, pointsAt, pointUnder, sanitizeRichText, savedForm, savedFormOf, selectionIn, setList, textOf } from '../editor/content';
 import { linkAddress } from '../link-address';
@@ -542,12 +543,8 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
     const at = this.#save();
     const caret = !at || isCaret(at);
     const link = caret && this.#around('a');
-    if (href && caret && !link) {
-      const added = document.createElement('a');
-      added.setAttribute('href', href);
-      added.textContent = href.replace(/^mailto:/i, '');
-      this.#insert(added.outerHTML);
-    } else this.#change(() => {
+    if (href && caret && !link) this.#insert(`<a href="${escapeHtml(href)}">${escapeHtml(href.replace(/^mailto:/i, ''))}</a>`);
+    else this.#change(() => {
       // With only a caret in a link the browsers change nothing, or write the address into its text.
       if (link && href) link.setAttribute('href', href);
       else if (link) { link.replaceWith(...link.childNodes); this.#select(this.#before); }

@@ -107,7 +107,8 @@ function cellMd(cell: Element): string {
     lines.push(escapeMd(linesOf(n, n.nodeName !== 'PRE').text.trim()).replace(/\n/g, '<br>'));
   }
   line();
-  return lines.filter(Boolean).join('<br>').replace(/\|/g, '\\|');
+  // (A backslash of the text has its own before it already.)
+  return lines.filter(Boolean).join('<br>').split('|').join('\\|');
 }
 
 function tableMd(table: HTMLTableElement): string {

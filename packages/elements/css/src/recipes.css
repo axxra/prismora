@@ -505,7 +505,7 @@
   /* A row of a list that opens, whatever opens it: an option to choose, an item of a menu. */
   :where(.pm-dt-check, .pm-dt-menuitem, .pm-menu [role^="menuitem"], .pm-menu-item, .pm-option, .pm-select option) {
     display: flex; align-items: center; gap: var(--pm-space-2);
-    min-block-size: calc(var(--pm-control-height-sm) + 2px); padding: 0 var(--pm-space-2-5); border-radius: var(--pm-radius-control);
+    min-block-size: calc(var(--pm-control-height-sm) + 2px); padding: var(--_row-pad, 0px) var(--pm-space-2-5); border-radius: var(--pm-radius-control);
     font: inherit; font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-regular); text-align: start;
   }
   /* The name of a group of them. A select's group is a box around its rows: they keep their own width in it. */
@@ -668,7 +668,7 @@
   :where(:root) :where(
     .pm-accordion-item > summary, .pm-code-switch > button, .pm-scheduler-views button, .pm-select option, .pm-time-col [role="option"]
   ):is(:disabled, [aria-disabled="true"], [data-disabled]),
-  :where(.pm-editor-toolbar > button, .pm-menu [role^="menuitem"], .pm-menubar > button, .pm-tab, .pm-tablist [role="tab"]):is(:disabled, [aria-disabled="true"], [data-disabled]),
+  :where(.pm-be-tool, .pm-editor-toolbar > button, .pm-menu [role^="menuitem"], .pm-menubar > button, .pm-tab, .pm-tablist [role="tab"]):is(:disabled, [aria-disabled="true"], [data-disabled]),
   :where(.pm-check-label[data-card]):has(:disabled), :where(.pm-phone-country):has(.pm-phone-select:disabled),
   :where(.pm-input-group):has(> .pm-input:disabled) > :where([data-slot]) {
     opacity: var(--_off, 0.55); cursor: not-allowed; & > * { --_off: 1; cursor: inherit; }

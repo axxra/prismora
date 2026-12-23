@@ -55,9 +55,9 @@ export function iconElement(data: IconData, opts: IconOptions = {}): SVGSVGEleme
     return t.content.firstElementChild as SVGSVGElement;
   }
   const svg = document.createElementNS(SVG, 'svg');
-  for (const [, tag = '', attributes = ''] of markup.matchAll(/<(\w+)([^>]*)>/g)) {
+  for (const [, tag = '', attributes = ''] of markup.matchAll(/<(\w+)\b([^<>]*)>/g)) {
     const el = tag === 'svg' ? svg : svg.appendChild(document.createElementNS(SVG, tag));
-    for (const [, name = '', value = ''] of attributes.matchAll(/([\w-]+)="([^"]*)"/g)) {
+    for (const [, name = '', value = ''] of attributes.matchAll(/ ([\w-]+)="([^"]*)"/g)) {
       el.setAttributeNS(name === 'xmlns' ? 'http://www.w3.org/2000/xmlns/' : null, name, value.replace(/&\w+;/g, (c) => PLAIN[c] ?? c));
     }
   }

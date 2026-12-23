@@ -1804,7 +1804,7 @@ describe('what a script sets counts at once, as on a native field', () => {
         return found;
       }, tag);
       expect(now).toEqual(states.map((state) => ({ ...state, submitted: state.valid ? state.entries : null, draws: 1 })));
-      if (tag === 'pm-file-upload') await firefoxUnfocusable('f');
+      if (tag === 'pm-file-upload' || tag === 'pm-signature') await firefoxUnfocusable('f');
     });
 
     test(`${tag}: its name, disabled, readonly, required and error`, async () => {

@@ -1,3 +1,4 @@
+import { escapeHtml } from '../escape-html';
 import { parse, sanitizeBlocks, TONES } from './content';
 import { isList } from './tags';
 
@@ -96,8 +97,7 @@ export function toBlocks(html: string): DocBlock[] {
   });
 }
 
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const attrs = (list: Record<string, string | number | undefined>) => Object.entries(list).map(([name, v]) => (v === undefined ? '' : ` ${name}="${esc(String(v))}"`)).join('');
+const attrs = (list: Record<string, string | number | undefined>) => Object.entries(list).map(([name, v]) => (v === undefined ? '' : ` ${name}="${escapeHtml(String(v))}"`)).join('');
 const style = (of: { align?: Align }) => (of.align ? `text-align: ${of.align}` : undefined);
 
 function tableHtml({ rows = [], header, head = 0, cells }: DocBlock): string {
@@ -123,7 +123,7 @@ export function fromBlocks(blocks: DocBlock[]): string {
       case 'callout': return `<aside${attrs({ 'data-tone': b.tone, style: style(b) })}>${text}</aside>`;
       case 'list': return b.ordered ? `<ol${attrs({ start: b.start })}>${items()}</ol>` : `<ul>${items()}</ul>`;
       case 'checklist': return `<ul data-checklist>${items()}</ul>`;
-      case 'code': return `<pre${attrs({ 'data-lang': b.lang })}><code>${esc(b.text ?? '')}</code></pre>`;
+      case 'code': return `<pre${attrs({ 'data-lang': b.lang })}><code>${escapeHtml(b.text ?? '')}</code></pre>`;
       case 'divider': return '<hr>';
       case 'image': { const img = `<img${attrs({ src: b.src, alt: b.alt })}>`; return figure(b.href ? `<a${attrs({ href: b.href })}>${img}</a>` : img); }
       case 'embed': return figure(`<iframe${attrs({ src: b.src, title: b.alt })}></iframe>`);

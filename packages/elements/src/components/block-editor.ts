@@ -222,6 +222,8 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     const copied = this.querySelector('.pm-be-doc');
     this.#initial = this.getAttribute('value') ?? (copied ? writeHtml(copied) : this.innerHTML);
     this.#grip.append(svg('gripVertical'));
+    // The tools, the text and the count are one group: off, all of it is.
+    this.#shell.setAttribute('role', 'group');
     this.#shell.append(this.#bar, this.#root, this.#grip, this.#line, this.#anchor, this.#foot);
     const field = make('div', 'pm-field');
     field.append(this.#label, this.#shell, this.#hint, this.#error, this.#keys, this.#live);
@@ -304,6 +306,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     state('aria-readonly', this.hasAttribute('readonly'));
     state('aria-disabled', this.#off);
     if (locked) root.removeAttribute('aria-keyshortcuts'); else root.setAttribute('aria-keyshortcuts', `${isMac() ? 'Meta' : 'Control'}+/ Alt+F10`);
+    if (this.#off) this.#shell.setAttribute('aria-disabled', 'true'); else this.#shell.removeAttribute('aria-disabled');
     this.#shell.toggleAttribute('data-disabled', this.#off);
     this.#shell.toggleAttribute('data-readonly', this.hasAttribute('readonly'));
     this.#shell.toggleAttribute('data-locked', locked);

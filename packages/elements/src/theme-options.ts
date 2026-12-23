@@ -157,7 +157,7 @@ export function recolour(change: VoidFunction): void {
 type Scheme = 'light' | 'dark';
 const scheme = (value: string | null | undefined): Scheme | null => (value === 'light' || value === 'dark' ? value : null);
 /** The one scheme the styles of an element allow, or null where they allow both or name none. */
-const only = (style: CSSStyleDeclaration) => scheme(style.colorScheme.replace(/\bonly\b/, '').trim());
+const only = (style: CSSStyleDeclaration) => scheme(/^(?:only )?(\w+)(?: only)?$/.exec(style.colorScheme)?.[1]);
 /** The scheme the theme of an element was made for alone (theme/build.ts writes it), or nothing. */
 const madeFor = (el: Element | null) => el && getComputedStyle(el).getPropertyValue('--pm-scheme').trim();
 

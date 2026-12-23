@@ -50,7 +50,7 @@ describe('markdown', () => {
     const links = (text: string) => parseInline(text).flatMap((n) => (typeof n === 'object' && n.t === 'a' ? [n.href] : []));
     for (const text of ['https://', 'http://', 'It starts with https:// and', 'Is it https://?', '(https://)', '"http://"', 'http://<your-server>:8080', 'https://\nnext', '[https://', '**https://**', 'https://.']) {
       expect(links(text)).toEqual([]);
-      expect(inlineText(parseInline(text))).toBe(text.replaceAll('**', '').replace('\n', ' '));
+      expect(inlineText(parseInline(text))).toBe(text.replaceAll('**', '').replaceAll('\n', ' '));
     }
     expect(links('https://a.example/b_(c) (https://b.example/d) https://c.example/e?f=1, "https://d.example"! https://e.example/)).')).toEqual(['https://a.example/b_(c)', 'https://b.example/d', 'https://c.example/e?f=1', 'https://d.example', 'https://e.example/']);
   });

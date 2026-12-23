@@ -50,11 +50,11 @@ export const layoutProblems = (page: Page): Promise<string[]> => page.evaluate((
   }
 
   // Text: every line that is drawn, cut to what the boxes around it show. Not drawn: what is there for a screen reader
-  // only (a box of one pixel), a closed answer, and the actions that lie under a row until it is swiped.
+  // only (a box of one pixel, or a title drawn as a line), a closed answer, and the actions that lie under a row until it is swiped.
   const HIDDEN = 'svg, canvas, [aria-hidden="true"], pm-chart, pm-map, pm-sparkline, dialog:not([open]), [popover]:not(:popover-open), details:not([open]) > :not(summary), [slot^="swipe-"]';
   const lines: { of: Element; text: string; box: { left: number; top: number; right: number; bottom: number } }[] = [];
   const within = (e: Element, test: (x: Element) => boolean) => { for (let x: Element | null = e; x !== layer; x = up(x)) if (!x || test(x)) return true; return false; };
-  const unseen = (e: Element) => within(e, (x) => x.matches(HIDDEN) || x.clientWidth === 1);
+  const unseen = (e: Element) => within(e, (x) => x.matches(HIDDEN) || x.clientWidth === 1 || x.clientHeight === 1);
   /** A bar that stays while the page scrolls under it. */
   const stays = (e: Element) => within(e, (x) => /fixed|sticky/.test(getComputedStyle(x).position));
   for (const e of everything) {

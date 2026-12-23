@@ -512,7 +512,7 @@ describe('pm-cascader: three levels with a finger', () => {
       } else {
         expect(await field.evaluate((el) => {
           const panel = el.shadowRoot!.querySelector('.pm-cascader-panel')!;
-          return [getComputedStyle(panel).touchAction, ...[...panel.children].map((c) => getComputedStyle(c).getPropertyValue('overscroll-behavior-x'))];
+          return [getComputedStyle(panel).touchAction, ...[...panel.querySelectorAll(':scope > .pm-listbox')].map((c) => getComputedStyle(c).getPropertyValue('overscroll-behavior-x'))];
         })).toEqual(['auto', 'auto', 'auto', 'auto']);
       }
       await ctx.close();

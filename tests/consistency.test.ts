@@ -712,7 +712,8 @@ describe('one size on every control', () => {
       }));
       const wrong = got.filter(({ size, start, line }) => {
         const input = got.find((g) => g.control === '.pm-input' && g.size === size)!;
-        return Math.abs(start - input.start) > 0.6 || Math.abs(line - input.line) > 0.6;
+        // The browser puts the letters of a line on a whole pixel: with some fonts they are up to one off its middle.
+        return Math.abs(start - input.start) > 0.6 || Math.abs(line - input.line) >= 1;
       });
       expect(wrong.map((g) => ({ ...g, density, input: got.find((i) => i.control === '.pm-input' && i.size === g.size) }))).toEqual([]);
       // A denser field has less room beside its text at every size.
@@ -2137,14 +2138,16 @@ describe('what is filled with a colour', () => {
     <pm-indicator count="8"><pm-avatar name="Ada Lovelace"></pm-avatar></pm-indicator><pm-chat-message from="me" name="Ada">Hello</pm-chat-message><pm-scheduler label="This month" view="month"></pm-scheduler>
     <pm-tree label="Files" selection="checkbox"><pm-tree-item label="A" checked></pm-tree-item></pm-tree></section>`;
 
-  test('it has the sheen of its surface over the colour; a dot or a line has its colour alone', async () => {
+  test('it has the sheen of its surface over the colour; a dot, a line and what is full of text have their colour alone', async () => {
     const { page, errors } = await openLooks(browser, repo.port, `${DEMOS}${MORE}`);
     for (const surface of ['gradient', 'glass']) {
       await page.evaluate((surface) => Object.assign(document.documentElement.dataset, { surface }), surface);
       await updated(page);
-      const { filled, flat } = await page.evaluate((tones) => {
+      const { filled, odd } = await page.evaluate((tones) => {
         const { all, colours, look, name, visible } = window.looks;
         const MARKS = '.pm-chart-swatch'; // the colour of a line in the chart, as the line has it
+        // A message or a count: any light under the text would take from its contrast.
+        const WORDS = '.pm-alert, .pm-banner, .pm-message-bubble, .pm-dt-count, .pm-indicator-badge, .pm-nav-count';
         const probe = document.body.appendChild(document.createElement('i'));
         probe.style.backgroundImage = 'var(--pm-sf-solid-image)';
         const sheen = getComputedStyle(probe).backgroundImage;
@@ -2154,10 +2157,10 @@ describe('what is filled with a colour', () => {
           const { width, height } = el.getBoundingClientRect();
           return Math.min(width, height) >= 12 && !el.matches(MARKS) && visible(el) && look(el).fill.endsWith(' 255') && colours(el, solids).includes(look(el).fill);
         });
-        return { filled: parts.length, flat: [...new Set(parts.filter((el) => !getComputedStyle(el).backgroundImage.startsWith(sheen)).map((el) => name(el)))] };
+        return { filled: parts.length, odd: [...new Set(parts.filter((el) => getComputedStyle(el).backgroundImage.startsWith(sheen) === el.matches(WORDS)).map((el) => name(el)))] };
       }, TONES);
       expect(filled, surface).toBeGreaterThan(30);
-      expect(flat, surface).toEqual([]);
+      expect(odd, surface).toEqual([]);
     }
     expect(errors).toEqual([]);
   });

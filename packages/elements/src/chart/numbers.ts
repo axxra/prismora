@@ -13,7 +13,7 @@ function placesOf(text: string): unknown[] {
     if (Array.isArray(list)) return list;
   } catch { /* a plain list */ }
   const plain = text.replace(/[[\]]/g, '').trim().replace(/,$/, '');
-  return plain ? plain.split(/\s*,\s*|\s+/) : [];
+  return plain ? plain.split(',').flatMap((part) => part.trim().split(/\s+/)) : [];
 }
 
 /** "3, 5 8" or a JSON array → numbers. An empty place, or one that holds no number, is a gap: "4,,6", "4,-,6", "[4,null,6]". */

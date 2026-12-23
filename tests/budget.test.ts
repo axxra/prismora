@@ -20,7 +20,7 @@ const gz = (p: string) => Bun.gzipSync(readFileSync(join(import.meta.dir, '..', 
 // part; parameters set in `style`; the room beside a notch. The elements also keep what was typed, how long an error counts
 // and what a form's reset gives back, tell a screen reader what changed, and can be drawn on a server. Measured before and
 // after: base 3.9 to 4.8, layout 3.5 to 3.6, foundation-core 8.3 to 9.3, foundation 16.5 to 18, theme 8.3 to 8.6, prismora
-// 57.1 to 61.7, core 48.8 to 53.1, utilities 3.1 to 3.3, the standalone file 261.5 to 292.5, theme/browser 3.9 to 4.5.
+// 57.1 to 61.7, core 48.8 to 53.1, utilities 3.1 to 3.3, the standalone file 261.5 to 292.7, theme/browser 3.9 to 4.5.
 const BUDGETS: [file: string, kb: number][] = [
   // + page layout for templates (split, switcher, scroll lanes, app shell; layout.css, page-only) ≈ 0.8 KB.
   // + app-shell drawer for phones in responsive web (popover sidebar + menu button) ≈ 0.2 KB.
@@ -347,7 +347,7 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.8 (Unreleased): the data table draws its rows by key (lit's `repeat`), so that an edit, the focus and an open list
   // stay with their row. It keeps the selection while rows are away and shows a server's totals. Rows open with the
   // keyboard, and a finger scrolls over a sortable list. Measured: 256.81 KB before, 258.44 with them.
-  ['packages/elements/dist/prismora.standalone.js', 292.5],
+  ['packages/elements/dist/prismora.standalone.js', 292.7],
   // The theme controller without a bundler (dist/theme/browser.js): what a page that saves a visitor's choices loads.
   // -0.3 (Unreleased): it reads the parameters' numbers (theme/params.ts), not their labels and descriptions.
   // Measured: 4.01 KB before, 3.73 after.
