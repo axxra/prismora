@@ -195,6 +195,8 @@
       column-gap: var(--pm-space-3); padding: calc(var(--pm-space-2-5) * var(--pm-density, 1)) var(--pm-space-3);
       &:where([icon-start]) { padding-inline-start: calc(2 * var(--pm-space-3) + var(--pm-icon-sm)); }
       &:where([icon-end]) { padding-inline-end: calc(2 * var(--pm-space-3) + var(--pm-icon-sm)); }
+      /* The button that opens what is under the row. */
+      &:where(:has(> [slot^="swipe"])) { padding-inline-end: calc(3 * var(--pm-space-3) + var(--pm-space-6)); }
       /* The heading, the description and the text under each other, between what stands at the start and at the end. */
       &:where([heading]) {
         display: grid; grid-template: auto auto auto / minmax(0, 1fr) fit-content(50%); grid-auto-flow: column dense;
@@ -260,12 +262,12 @@
     &:where(pm-alert)::before { content: attr(heading); display: block; margin-block-end: var(--pm-space-1); font-weight: var(--pm-font-weight-semibold); }
     &:where(pm-banner) {
       --_hb: calc((var(--pm-control-height-md) + var(--pm-control-height-lg)) / 2); padding: var(--pm-space-2) var(--pm-space-4); border-block-end: var(--pm-border-width, 1px) solid transparent; text-align: center;
-      &:where([icon]) { padding-inline-start: calc(var(--pm-space-4) + var(--pm-icon-sm) + var(--pm-space-3)); }
+      &:where([icon], :has(> [slot="icon"])) { padding-inline-start: calc(var(--pm-space-4) + var(--pm-icon-sm) + var(--pm-space-3)); }
       &:where([dismissible]) { --_hb: max((var(--pm-control-height-md) + var(--pm-control-height-lg)) / 2, var(--pm-control-height-xs) + var(--pm-space-4) + 1px); }
       @media (width < 40rem) { text-align: start; & > :where([slot="actions"]) { display: flex; margin-block-start: var(--pm-space-2); } }
     }
     &:where(pm-alert[dismissible], pm-banner[dismissible]) { padding-inline-end: calc(var(--pm-space-4) + var(--pm-space-3) + var(--pm-control-height-xs)); }
-    &:where(pm-alert:has(> [slot="actions"])) { padding-inline-end: calc(2 * var(--pm-space-16)); & > :where([slot="actions"]) { position: absolute; inset-block-start: var(--_pad); inset-inline-end: var(--pm-space-4); } }
+    &:where(pm-alert:has(> [slot="actions"])) { padding-inline-end: calc(var(--pm-space-16) + var(--pm-space-8)); & > :where([slot="actions"]) { position: absolute; inset-block-start: var(--_pad); inset-inline-end: var(--pm-space-4); } }
     /* What opens under a heading of its own; shut ones are below. */
     &:where(pm-accordion) { border: var(--pm-border-width, 1px) solid transparent; }
     &:where(pm-accordion-item) { --_pad: calc(var(--pm-space-4) * var(--pm-density, 1)); padding: 0 var(--_pad) var(--_pad); &:where(:not(:last-child)) { border-block-end: var(--pm-border-width, 1px) solid transparent; } }
@@ -283,7 +285,11 @@
       &::after { content: attr(description); order: -1; flex: 0 0 100%; margin-block-end: var(--pm-space-3); }
       &:where(:empty)::after { margin-block-end: 0; }
     }
-    &:where(pm-empty-state) { font-size: var(--pm-font-size-sm); &:where(:not([icon], :has(> [slot="icon"]))) { --_pic: 0px; } }
+    &:where(pm-empty-state) {
+      font-size: var(--pm-font-size-sm); padding-inline: var(--pm-space-6);
+      &::after { padding-inline: max(0px, 50% - var(--_half)); }
+      &:where(:not([icon], :has(> [slot="icon"]))) { --_pic: 0px; }
+    }
     &:where(pm-result) {
       --_pic: calc(4rem + var(--pm-space-5)); --_half: 16rem; row-gap: var(--pm-space-3);
       &::before { font-size: var(--pm-font-size-2xl); line-height: 1.2; }

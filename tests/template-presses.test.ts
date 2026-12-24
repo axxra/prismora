@@ -32,7 +32,8 @@ interface Look { done: string[]; leave: string }
 const pressNext = async ({ done, leave }: Look) => {
   /** What one of several is chosen with: only the chosen one is in the tab order, and a press brings up other parts of the page. */
   const CHOICES = '[role="tab"], [role="radio"], input[type="radio"]';
-  const PRESSED = `a[href], button, summary, [tabindex="0"], [role="button"], [role^="menuitem"], input[type="checkbox"], ${CHOICES}`;
+  // (The button in a `<select>` is a part of how that is drawn.)
+  const PRESSED = `a[href], button:not(select > button), summary, [tabindex="0"], [role="button"], [role^="menuitem"], input[type="checkbox"], ${CHOICES}`;
   const every = (root: ParentNode): Element[] => [...root.querySelectorAll('*')].flatMap((el) => [el, ...(el.shadowRoot ? every(el.shadowRoot) : [])]);
   const hostOf = (el: Element) => { const root = el.getRootNode(); return root instanceof ShadowRoot ? root.host : undefined; };
   // As it is drawn: from the footer's button of a dialog through its slot to the `<dialog>` inside the element.

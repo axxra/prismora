@@ -100,7 +100,8 @@ export function createComponent<E extends HTMLElement, P extends object>(
           if (k in el && ownProperty(k)) el[k] = Reflect.get((blank ??= document.createElement(tag)), k);
         }
         const listens = Object.values(s.handlers).some(Boolean);
-        for (const k in s.late) if (el[k] !== s.late[k] && (listens || !same(s.written[k], s.late[k]))) el[k] = s.late[k];
+        // An attribute without a property (the `form` of a button) is not there: that is its `false`.
+        for (const k in s.late) if (el[k] !== s.late[k] && (s.late[k] !== false || k in el) && (listens || !same(s.written[k], s.late[k]))) el[k] = s.late[k];
         s.written = s.late;
         s.set = s.props;
       };

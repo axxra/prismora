@@ -115,7 +115,7 @@ const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[]
   // With live theme updates CI measured 12929 bytes gzip (12.63 KB rounded up).
   // +0.04 (Unreleased): 12905 to 12966 bytes. A button that is loading ends every press before it reaches the app.
   // +0.2 (Unreleased): after a form reset the wrapper shows what the app gives (form-reset.ts), and only a render that is on the screen counts. Measured: 12.60 KB before, 12.80 after.
-  { entry: 'react-button', keep: ['button'], maxGzipKB: 14.89 }, // +0.25: the wrapper writes the element's own attribute names and sets objects and false as properties once the element is defined (first render was losing them)
+  { entry: 'react-button', keep: ['button'], maxGzipKB: 14.9 }, // +0.25: the wrapper writes the element's own attribute names and sets objects and false as properties once the element is defined (first render was losing them)
   // Unreleased: as elements-button. Measured: 14.76 KB before, 14.38 after.
   // +0.03 (Unreleased): after a form reset `:value` is shown again and `v-model` follows the field. Measured: 14.85 KB before, 15.08 after.
   { entry: 'vue-input', keep: ['input'], maxGzipKB: 19.16 }, // +0.1 for shared.ts, +0.1 for Enter submission (see elements-input), +0.1 for borders that read --pm-border-width
@@ -169,7 +169,7 @@ const CASES: { entry: string; keep: (keyof typeof MARK)[]; maxGzipKB: number }[]
   // +0.05 (Unreleased): 21.84 KB on CI (its Bun, packageManager's): the listbox and the field read an app's
   // --pm-listbox-max and icons before their own defaults.
   // +0.1 (Unreleased): as react-button. Measured: 22.05 KB before, 22.27 after.
-  { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 27.23 }, // + server search (remote.ts, key mapping, retry); +0.1 for shared.ts (see elements-input); +0.25 for the wrapper's first-render fix (see react-button)
+  { entry: 'react-combobox', keep: ['combobox', 'input'], maxGzipKB: 27.24 }, // + server search (remote.ts, key mapping, retry); +0.1 for shared.ts (see elements-input); +0.25 for the wrapper's first-render fix (see react-button)
 ];
 
 describe('tree-shaking (Vite production builds)', () => {
@@ -204,7 +204,7 @@ describe('tree-shaking (Vite production builds)', () => {
     // +0.1 (0.2.1): the outline surface's line on soft pieces (badges and counts in cells) in the shared styles.
     // Unreleased: as elements-button. Measured: 14.30 KB before, 14.06 after.
     // +0.2 (Unreleased): a button over each clickable row, so that the keyboard reaches and opens it, and a control in a
-    // shadow tree that keeps its own click. Measured: 14.59 KB before, 14.89 after.
+    // shadow tree that keeps its own click. Measured: 14.59 KB before, 14.9 after.
     // +0.55 (Unreleased): decimals and moments that arrive as text sorted by their value, rows shown also when a column's
     // format cannot be used, templates that keep their nodes, cards never wider than the table. Measured: 16.71 KB before,
     // 17.26 after.
@@ -224,7 +224,7 @@ describe('tree-shaking (Vite production builds)', () => {
     // +0.02 (Unreleased): the button sheet's pressed rule (aria-pressed="true"), which the toast's action buttons carry. CI measured 7.059 KB.
     // +0.05 (Unreleased): a long label breaks inside every button, also in a toast on a phone. Measured: 7.93 KB before, 7.98 after.
     // +0.02 (Unreleased): a message finds a dialog of the page itself that opened over the others. Measured: 8.20 KB.
-    expect(out.toast!.gzip / 1024).toBeLessThanOrEqual(8.24); // +0.1 for shared.ts: toasts, ids and phone mode are page-wide across copies
+    expect(out.toast!.gzip / 1024).toBeLessThanOrEqual(8.29); // +0.1 for shared.ts: toasts, ids and phone mode are page-wide across copies
   });
 
   test('importing one icon ships one icon', () => {

@@ -1,4 +1,4 @@
-import { rangeNear, selectionIn as pointsIn } from '../selection';
+import { lengthOf, rangeNear, selectionIn as pointsIn } from '../selection';
 import { linesOf } from './code';
 import { LINES } from './tags';
 
@@ -7,7 +7,6 @@ import { LINES } from './tags';
 export interface Saved { a: Node; ao: number; f: Node; fo: number }
 type Point = [node: Node, offset: number];
 
-const lengthOf = (n: Node) => (n instanceof CharacterData ? n.length : n.childNodes.length);
 export const elementAt = (n: Node | null | undefined): Element | null | undefined => (n instanceof Element ? n : n?.parentElement);
 
 /** Documents being built: nothing in them is selected yet, and asking has the browser lay the page out. */

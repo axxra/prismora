@@ -45,7 +45,7 @@
       color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.04em;
     }
     & > :where(pre) { margin: 0; padding: var(--pm-space-4); overflow: auto; tab-size: 2; font-family: var(--pm-font-mono); font-size: var(--pm-font-size-sm); line-height: 1.6; }
-    & > :where([slot]) { display: none !important; }
+    & > :where([slot="actions"]) { display: none !important; }
     /* The switch between versions is higher than the other buttons of the bar, on a touch screen higher than the bar. */
     &:where(:has(> pre[data-variant] ~ pre[data-variant])) { --_room: max((var(--pm-control-height-sm) + var(--pm-control-height-md)) / 2, var(--pm-control-height-xs) + 2 * var(--pm-space-0-5) + var(--pm-border-width, 1px)); }
     /* Compact: no bar, and less room around the lines. */

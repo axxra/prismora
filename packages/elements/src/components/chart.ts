@@ -6,6 +6,7 @@ import chartCss from '../styles/chart';
 // A page that loads only the chart has `<pm-sparkline>` too.
 import './sparkline';
 import { elementLocale } from '../locale';
+import { afterTask, beforePaint } from '../look';
 import { axesOf, cartesian, kindsOf } from '../chart/cartesian';
 import { donut } from '../chart/donut';
 import { funnel, share } from '../chart/funnel';
@@ -129,6 +130,8 @@ export class PmChart extends PmElement<PmChartEvents> {
   #k = 1;
   #width = ruler('');
   #faces = 0;
+  /** It is drawn again for what was read just now. */
+  #read = false;
   /** Read how the drawing is to look: its direction and the font of its labels. False when nothing changed. */
   #readLook(): boolean {
     this.#rtl = getComputedStyle(this).direction === 'rtl';
@@ -145,7 +148,7 @@ export class PmChart extends PmElement<PmChartEvents> {
     return true;
   }
   /** A web font that comes after the drawing has other widths than the one that stood in for it. Not every browser tells when it is there, only when it is on its way. */
-  #fonts = () => {
+  #fonts = (): undefined => {
     void document.fonts?.ready.then(() => {
       if (!this.isConnected || facesOf(this.#font) === this.#faces) return;
       this.#font = '';
@@ -167,7 +170,8 @@ export class PmChart extends PmElement<PmChartEvents> {
     });
     this.#ro.observe(this);
     document.fonts?.addEventListener('loading', this.#fonts);
-    this.#fonts();
+    // Whoever asks for `document.fonts.ready` has the browser work out the styles of the page: all charts ask together.
+    afterTask(this.#fonts);
   }
   override disconnectedCallback() {
     super.disconnectedCallback();
@@ -183,13 +187,14 @@ export class PmChart extends PmElement<PmChartEvents> {
   protected override updated(changed: PropertyValues<this>) {
     super.updated(changed);
     // After "loading" and "nothing here" the first label has just been drawn: now its font is known.
-    if (this._w && !this.#font && this.#readLook()) this.requestUpdate();
+    if (this._w && !this.#font) beforePaint(this, () => (this.#readLook() ? () => { this.#read = true; this.requestUpdate(); } : undefined));
   }
   protected override willUpdate(changed: PropertyValues<this>) {
     super.willUpdate(changed);
     this.#type = oneOf('type', this.type, TYPES) ?? 'bar';
     // With its width comes how it looks, read when that costs nothing.
-    if (this._w && !changed.has('_w')) this.#readLook();
+    if (this._w && !changed.has('_w') && !this.#read) this.#readLook();
+    this.#read = false;
     const series: ChartSeries[] = this.series?.length ? this.series : this.values?.length ? [{ name: this.label ?? translate(this, 'Value'), values: this.values }] : [];
     this.#data = series.filter((s) => Array.isArray(s?.values) || Array.isArray(s?.points)).map((s) => {
       const values = Array.isArray(s.values) ? Array.from(s.values, numberOf) : [];

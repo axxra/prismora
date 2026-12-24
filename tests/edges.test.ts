@@ -39,7 +39,8 @@ async function ringAt(page: Page, key: string, seen: Set<string>, wrong: string[
   seen.add(`${key} ${got.focus}`);
   const { focus, on, sides, corner } = got;
   if (on.length > 1) wrong.push(`${key}: ${focus}: ${on.length} rings (${on.join(', ')})`);
-  if (sides.some((side) => side < 0.95)) wrong.push(`${key}: ${focus}: of the ring on ${on[0]}, its top, right, bottom and left side are drawn by ${sides.join(', ')}`);
+  // A row that is slid aside for its actions is drawn between two pixels: a tenth lighter at most.
+  if (sides.some((side) => side < 0.9)) wrong.push(`${key}: ${focus}: of the ring on ${on[0]}, its top, right, bottom and left side are drawn by ${sides.join(', ')}`);
   if (on.length && corner < 1 && !SQUARE.some(([part]) => part.test(focus))) wrong.push(`${key}: ${focus}: the ring on ${on[0]} has straight corners`);
   return true;
 }

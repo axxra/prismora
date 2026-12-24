@@ -237,7 +237,7 @@ export class PmListItem extends PmElement<PmListItemEvents> {
     // Its actions are in the Tab order themselves.
     const more = swipe.value ? html`<button type="button" class="pm-list-more" part="more" tabindex="-1" aria-label=${translate(this, 'Actions')} aria-expanded=${!!this.open} ?disabled=${this.disabled}>${lineIcon(MORE)}</button>` : nothing;
     const row = html`<div class="pm-list-item" part="base" data-tone=${this.themedValue('tone') ?? nothing} ?data-selected=${this.selected} ?data-disabled=${this.disabled}
-      ?data-interactive=${!!this.href || this.interactive}>${main}${end}${more}</div>`;
+      ?data-interactive=${!!this.href || this.interactive}>${swipe.value ? html`<div class="pm-list-line">${main}${end}</div>${more}` : html`${main}${end}`}</div>`;
     if (!swipe.value) return html`${row}<slot name="swipe-start" hidden @slotchange=${swipe.changed}></slot><slot name="swipe-end" hidden @slotchange=${swipe.changed}></slot>`;
     return html`<div class="pm-list-swipe" part="swipe" ?data-dragging=${this._drag !== undefined}
         style="--_x: 0px" @pointerdown=${this.#onDown} @pointermove=${this.#onMove} @pointerup=${this.#onUp} @pointercancel=${this.#onUp} @click=${this.#onClick}>

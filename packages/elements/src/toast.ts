@@ -150,6 +150,7 @@ export function toast(opts: ToastOptions | string): () => void {
         action.onClick();
       };
       el.append(btn);
+      place();
     }
     el.ariaBusy = String(!!current.loading);
     start();
@@ -183,17 +184,27 @@ export function toast(opts: ToastOptions | string): () => void {
     current.onDismiss?.();
   }
 
-  const unfollow = followModal((modal) => {
-    const root = modal?.getRootNode();
-    if (root instanceof ShadowRoot) adoptShared(sheets, root);
+  /** The modal dialog on top, and the one this is in. */
+  let top: Element | undefined;
+  let home: Element | undefined;
+  const place = () => {
     // One that is there already does not come in a second time.
     const moved = el.isConnected;
+    // It goes into a dialog that opens after it for its action alone. Without one it waits under it: over it, it would
+    // cover the buttons that such a dialog ends with.
+    if (moved && (home === top || (!current.action && (!home || home.matches(':modal'))))) return;
+    // It goes with the page that it is on.
+    if (!(top ?? region).isConnected) return;
+    const modal = home = top;
+    const root = modal?.getRootNode();
+    if (root instanceof ShadowRoot) adoptShared(sheets, root);
     el.toggleAttribute('data-settled', moved);
     (modal ?? region).append(el);
     el.getRootNode().addEventListener('focusout', noteFocus, true);
     el.showPopover();
     if (moved) { void getComputedStyle(el).display; el.removeAttribute('data-settled'); }
-  });
+  };
+  const unfollow = followModal((modal) => { top = modal; place(); });
   const label = () => {
     if ('pmToaster' in region.dataset) region.ariaLabel = text('Notifications');
     close.ariaLabel = text('Close');

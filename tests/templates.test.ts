@@ -23,7 +23,7 @@ let server: ReturnType<typeof serve>;
 const errors: string[] = [];
 let fixture: ReturnType<typeof buildTemplates> | undefined;
 /** Dialogs that closed and left the focus on nothing, for each page. */
-declare global { interface Window { focusLost?: Promise<string>[]; shifts?: number[] } }
+declare global { interface Window { focusLost?: Promise<string>[]; shifts?: number[]; shifted?: string[] } }
 const route = (id: string) => Object.entries(PATTERN_ROUTES).find(([, value]) => value === id)?.[0];
 const link = (id: string) => {
   if (!templateTarget) return `/examples/${id}/preview`;
@@ -193,13 +193,21 @@ test.if(BROWSER === 'chromium')('a page stays where it is while its elements sta
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await page.addInitScript(() => {
       window.shifts = [];
-      new PerformanceObserver((list) => { for (const entry of list.getEntries()) window.shifts?.push(Number(Reflect.get(entry, 'value'))); }).observe({ type: 'layout-shift', buffered: true });
+      window.shifted = [];
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          window.shifts?.push(Number(Reflect.get(entry, 'value')));
+          const sources: { node: Node | null; previousRect: DOMRect; currentRect: DOMRect }[] = Reflect.get(entry, 'sources');
+          const names = sources.map(({ node, previousRect: was, currentRect: is }) => `${node instanceof Element ? `${node.localName}.${node.className}` : node?.textContent?.slice(0, 30)} ${was.y}+${was.height} -> ${is.y}+${is.height}`);
+          window.shifted?.push(`${Reflect.get(entry, 'value')}: ${names.join(', ')}`);
+        }
+      }).observe({ type: 'layout-shift', buffered: true });
     });
     await page.goto(`http://localhost:${server.port}/examples/${id}/preview`);
     await waitForTemplate(page);
     await updated(page);
     const moved = await page.evaluate(() => window.shifts?.reduce((sum, value) => sum + value, 0));
-    expect(moved, id).toBeLessThanOrEqual(0.1);
+    expect(moved, `${id}: ${await page.evaluate(() => window.shifted?.join('; '))}`).toBeLessThanOrEqual(0.1);
     await page.close();
   }
 });
@@ -721,7 +729,8 @@ describe('board: every control works', () => {
     expect(await page.locator('[data-action="finish"]').isVisible()).toBe(false);
     expect(await page.evaluate(() => (document.querySelector('[data-ref="detail-stage"]') as HTMLElement & { value: string }).value)).toBe('done');
 
-    await page.locator('[data-action="delete"]').click();
+    // With the keyboard: the message about it lies over the end of the pane for a while.
+    await page.locator('[data-action="delete"]').press('Enter');
     await page.locator('dialog[role="alertdialog"]').getByRole('button', { name: 'Delete', exact: true }).click();
     await page.waitForFunction(() => !document.querySelector('pm-app')!.hasAttribute('detail-open'));
     expect(await counts(page)).toEqual([5, 3, 3, 6]);

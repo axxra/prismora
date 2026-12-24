@@ -52,8 +52,10 @@
     display: grid;
     overflow: hidden;
     touch-action: pan-y;
-    /* However narrow the row is, its button stands beside the text and not alone under it. */
-    & :where(.pm-list-main) { flex-basis: min(12rem, 100% - 2 * var(--pm-space-8)); }
+    /* However narrow the row is, its button stands beside the text and what follows it, and not alone under them. */
+    & > :where(.pm-list-item) { flex-wrap: nowrap; }
+    & :where(.pm-list-line) { flex: 1; min-inline-size: 0; display: flex; flex-wrap: wrap; align-items: center; gap: inherit; }
+    & :where(.pm-list-main) { flex-basis: calc(2 * var(--pm-space-16) + var(--pm-space-4)); }
     & > :where(.pm-list-item) {
       position: relative;
       z-index: 1;

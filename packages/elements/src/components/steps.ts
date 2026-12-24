@@ -2,6 +2,7 @@ import { defaultMessage, msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { beforePaint } from '../look';
+import { childrenState } from '../slot';
 import stepsCss from '../styles/steps';
 import { lineIcon, namedIcon } from '../named-icon';
 import { CHECK } from '../shapes';
@@ -71,8 +72,9 @@ export class PmSteps extends PmElement<PmStepsEvents> {
   get #compact() { return this._narrow && this.orientation !== 'vertical'; }
 
   override render() {
+    const children = childrenState(this);
     return html`<div class="pm-steps" part="base" data-orientation=${this.orientation} ?data-compact=${this.#compact} role="list" aria-label=${defaultMessage(this, 'label', this.label, 'Progress')}>
-      <slot @slotchange=${() => this.requestUpdate()} @pm-step-click=${this.#onStep}></slot>
+      <slot @slotchange=${children.changed} @pm-step-click=${this.#onStep}></slot>
     </div>`;
   }
 

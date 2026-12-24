@@ -123,7 +123,7 @@ const AT: Record<string, string> = {
   'pm-toc.label': 'pm-toc[collapse]',
 };
 
-const NORMALISES = new Set(['pm-phone-input.value', 'pm-tree-select.values', 'pm-block-editor.value']); // values: the 0.2.0 attribute, read as a list; the block editor's value is its document (loose text becomes a paragraph)
+const NORMALISES = new Set(['pm-button.form', 'pm-phone-input.value', 'pm-tree-select.values', 'pm-block-editor.value']); // form: an id in the markup only, as on the browser's own button; values: the 0.2.0 attribute, read as a list; the block editor's value is its document (loose text becomes a paragraph)
 /** Elements that move by themselves (a clock, a spinner turning): two looks a moment apart differ whatever is set. */
 const TICKING = new Set(['pm-countdown', 'pm-spinner']);
 /**

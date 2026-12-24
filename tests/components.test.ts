@@ -239,6 +239,37 @@ test('removing an open modal moves its pending notification and action back to t
   }
 });
 
+test('a message that is there goes over a drawer that opens after it for its action only, and does not cover the buttons of the drawer without one', async () => {
+  await page.evaluate(async () => {
+    const api = (window as unknown as { Prismora: typeof import('@prismora/elements') }).Prismora;
+    const drawer = document.createElement('pm-drawer');
+    drawer.id = 'after-message';
+    drawer.heading = 'Settings';
+    document.body.append(drawer);
+    api.toast({ id: 'plain', title: 'Connected' });
+    api.toast({ id: 'undo', title: 'Deleted', action: { label: 'Undo', onClick: () => { document.body.dataset['undone'] = 'yes'; } } });
+    drawer.open = true;
+    await drawer.updateComplete;
+  });
+  const inDrawer = () => page.evaluate(() => [...document.getElementById('after-message')!.shadowRoot!.querySelectorAll('.pm-toast-title')].map((title) => title.textContent));
+  try {
+    await eventually(async () => expect(await inDrawer()).toEqual(['Deleted']));
+    // It gets something to press: now it is needed there.
+    await page.evaluate(() => { (window as unknown as { Prismora: typeof import('@prismora/elements') }).Prismora.toast({ id: 'plain', title: 'Connected', action: { label: 'Open', onClick: () => {} } }); });
+    await eventually(async () => expect((await inDrawer()).sort()).toEqual(['Connected', 'Deleted']));
+    await page.locator('#after-message .pm-toast-action', { hasText: 'Undo' }).click();
+    expect(await page.locator('body').getAttribute('data-undone')).toBe('yes');
+    await page.evaluate(() => { (document.getElementById('after-message') as HTMLElement & { open: boolean }).open = false; });
+    await eventually(async () => expect(await page.locator('pm-toaster, [data-pm-toaster]').locator('.pm-toast-title').allTextContents()).toEqual(['Connected']));
+  } finally {
+    await page.evaluate(() => {
+      (window as unknown as { Prismora: typeof import('@prismora/elements') }).Prismora.toast.dismiss();
+      document.getElementById('after-message')?.remove();
+      delete document.body.dataset['undone'];
+    });
+  }
+});
+
 test('the first tap after touch panning zooms and an app can own refresh completion', async () => {
   const actual = await page.evaluate(async () => {
     const el = document.createElement('pm-zoom');
@@ -2200,6 +2231,8 @@ describe('components', () => {
     expect(r.valid2).toBe(true);
     expect(r.fixed).toEqual({ rating: '', toggle: '', seg: '' });
     expect(r.afterReset).toBe('');
+    // Firefox logs "The invalid form control … is not focusable" about each host. Its focus went to the control inside.
+    if (BROWSER === 'firefox') errors.splice(0, errors.length, ...errors.filter((e) => !/invalid form control with name=‘[rstgf]’ is not focusable/.test(e)));
   });
 
   test('disabled: copy button, accordion item and pagination block interaction', async () => {

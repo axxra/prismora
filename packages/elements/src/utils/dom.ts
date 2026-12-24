@@ -185,7 +185,8 @@ export function followHeadings(toc: ParentNode, options: FollowHeadingsOptions =
   const pairs = [...toc.querySelectorAll('a[href*="#"]')].map((link): { link: Element; target?: HTMLElement | null; margin: number } => ({ link, margin: 0 }));
   const [first] = pairs;
   if (!first) return noop;
-  const heading = (p: { link: Element }) => document.getElementById(sectionOf(p.link));
+  // Firefox warns about a search for no id at all (a link to the top of the page).
+  const heading = (p: { link: Element }) => { const id = sectionOf(p.link); return id ? document.getElementById(id) : null; };
   /** There is a heading for a link that has none, or one that is gone. */
   const came = () => pairs.some((p) => !p.target?.isConnected && heading(p));
   // A link lands its heading below the page's scroll-padding-top (a sticky header's room) plus the heading's own

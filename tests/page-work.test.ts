@@ -213,8 +213,8 @@ describe.if(BROWSER === 'chromium')('putting elements in a page', () => {
 
 test('an element draws once when it starts, but for what it learns from the page', () => open('<div id="stage"></div>', async (page) => {
   // The width it has, a picture that came, a disabled group around it, the slot it ends in, text that is typed or told to
-  // a screen reader, a number that counts up.
-  const LEARN = ['pm-bulk-bar', 'pm-chart', 'pm-checkbox', 'pm-format-number', 'pm-icon', 'pm-image', 'pm-marquee', 'pm-scroll-area', 'pm-typewriter'];
+  // a screen reader, a number that counts up, a control that can carry its words.
+  const LEARN = ['pm-bulk-bar', 'pm-chart', 'pm-checkbox', 'pm-format-number', 'pm-icon', 'pm-image', 'pm-indicator', 'pm-marquee', 'pm-scroll-area', 'pm-typewriter'];
   const more = await page.evaluate(async (demos) => {
     // The base class of the elements, where each update passes.
     let base: object | null = customElements.get('pm-button')?.prototype ?? null;

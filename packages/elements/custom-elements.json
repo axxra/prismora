@@ -13365,6 +13365,16 @@
               "default": "0"
             },
             {
+              "kind": "field",
+              "name": "#read",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "It is drawn again for what was read just now."
+            },
+            {
               "kind": "method",
               "name": "#readLook",
               "privacy": "private",

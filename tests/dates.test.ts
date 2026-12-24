@@ -161,12 +161,13 @@ describe('a time', () => {
   }));
 
   test('is typed as the language writes it, and an empty field shows how that is', async () => {
-    // (WebKit has no Korean words for the parts of a day.)
-    const EMPTY = { 'es-CO': 'h:mm a. m.', 'fr-CA': 'hh h mm', 'en-US': 'h:mm AM', ko: BROWSER === 'webkit' ? 'AM h:mm' : '오전 h:mm', de: 'hh:mm' };
+    // (Korean words for the parts of a day: not every build of WebKit has them.)
+    const EMPTY = { 'es-CO': 'h:mm a. m.', 'fr-CA': 'hh h mm', 'en-US': 'h:mm AM', ko: 'MORNING h:mm', de: 'hh:mm' };
     for (const [lang, empty] of Object.entries(EMPTY)) await on('<pm-time-picker label="A" value="14:45"></pm-time-picker>', async (page) => {
       const shown = await page.evaluate((lang) => new Intl.DateTimeFormat(lang, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(Date.UTC(2000, 0, 1, 14, 45)).replace(/\s/g, ' '), lang);
       expect(await field(page, 'pm-time-picker'), lang).toMatchObject({ shown, wrong: '' });
-      expect((await page.locator('pm-time-picker input').getAttribute('placeholder')), lang).toBe(empty);
+      const morning = await page.evaluate((lang) => new Intl.DateTimeFormat(lang, { hour: 'numeric', hour12: true }).formatToParts(new Date(2000, 0, 1, 9)).find(({ type }) => type === 'dayPeriod')?.value ?? '', lang);
+      expect((await page.locator('pm-time-picker input').getAttribute('placeholder')), lang).toBe(empty.replace('MORNING', morning));
       // An hour later, written like that.
       await type(page, 'pm-time-picker', shown.replace(/14|2/, (hour) => String(Number(hour) + 1)));
       expect(await field(page, 'pm-time-picker'), lang).toMatchObject({ value: '15:45', wrong: '' });
@@ -205,7 +206,7 @@ describe('pm-countdown', () => {
   test('has the words, the plural and the digits of the language', async () => {
     const LANGUAGES = {
       en: { left: 'Left 1 day, 1 hour', words: ['day', 'hour', 'min', 'sec'], first: '01', inline: '1d 1h 0m 0s' },
-      de: { left: 'Left 1 Tag, 1 Stunde', words: ['Tag', 'Stunde', 'Min.', 'Sek.'], first: '01', inline: '1 T 1h 0 Min. 0 Sek.' },
+      de: { left: 'Left 1 Tag, 1 Stunde', words: ['Tag', 'Stunde', 'Min.', 'Sek.'], first: '01', inline: '1 T HOUR 0 Min. 0 Sek.' },
     };
     const read = (page: Page) => page.locator('pm-countdown').evaluateAll(([blocks, inline]) => {
       const parts = (selector: string) => [...(blocks?.shadowRoot?.querySelectorAll(selector) ?? [])].map((part) => part.textContent);
@@ -215,7 +216,11 @@ describe('pm-countdown', () => {
       };
     });
     const html = `<pm-countdown to="90000" label="Left"></pm-countdown><pm-countdown to="90000" variant="inline"></pm-countdown>`;
-    for (const [lang, is] of Object.entries(LANGUAGES)) await on(html, async (page) => { expect(await read(page), lang).toEqual(is); }, { lang });
+    for (const [lang, is] of Object.entries(LANGUAGES)) await on(html, async (page) => {
+      // The short form of an hour is another one in another release of the browser's language data.
+      const hour = await page.evaluate((lang) => new Intl.NumberFormat(lang, { style: 'unit', unit: 'hour', unitDisplay: 'narrow' }).format(1).replace(/\s/g, ' '), lang);
+      expect(await read(page), lang).toEqual({ ...is, inline: is.inline.replace('HOUR', hour) });
+    }, { lang });
     await on(html, async (page) => {
       const { left, words, first } = await read(page);
       expect([first, left?.replace(/[^a-z]/gi, ''), words.join().replace(/[^a-z]/gi, '')]).toEqual(['٠١', 'Left', '']);
