@@ -10,10 +10,12 @@ export default defineConfig({
   // element is drawn in one way, also in forced colours and with more contrast (measured: 45.5). 46 → 47: a dialog asks
   // before each close and closes with its page, and what is written on a button for a screen reader reaches the control
   // in it (measured: 46.9). 47 → 47.2: a dialog knows the address that the app writes for it, and is not asked while a
-  // router takes a step back (measured: 47.12).
+  // router takes a step back (measured: 47.12). 47.2 → 50.3: a field says what is missing when its form is sent, takes
+  // its name from the page's own label and reads the digits of every script (measured: 48.7), and with 0.24.0 of the
+  // framework a click sends what a page needs and keeps the place of the reader (measured: 50.1).
   // The styles, 20 → 24: every element has its box before its script has run, as high as the finished one, so a page does
   // not jump (measured: 19.1 before, 23.6 after).
-  budgets: { clientJs: 47.2, css: 24 },
+  budgets: { clientJs: 50.3, css: 24 },
   css: { split: true, shared: 1 },
   app: {
     lang: 'en',

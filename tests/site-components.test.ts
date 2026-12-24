@@ -54,7 +54,7 @@ test('a component page lists everything the element has, with the type of each p
     const api = COMPONENTS.find((c) => c.tag === tag);
     if (!api) continue;
     const html = await (await fetch(`http://localhost:${server.port}/components/${(childOf ?? tag).slice(3)}`)).text();
-    const text = (code: string) => code.replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&amp;/g, '&');
+    const text = (code: string) => code.split(/<[^>]*>/).join('').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&amp;/g, '&');
     const listed = new Set([...html.matchAll(/<code[^>]*>(.*?)<\/code>/gs)].map((m) => text(m[1] ?? '')));
     const own = [
       ...api.attributes.map((a) => a.name),

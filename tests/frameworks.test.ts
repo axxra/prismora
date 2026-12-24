@@ -91,7 +91,7 @@ test('the printed start of each framework brings every name that it uses', () =>
   const missing = ['react-next-js', 'vue-3-nuxt', 'svelte-5-sveltekit', 'solid', 'angular'].map((id) => {
     const section = docs.split(`<h2 id="${id}">`)[1]?.split('<h2 ')[0] ?? '';
     const starts = [...section.matchAll(/<Code(?: \w+="[^"]*")* code=\{`((?:\\.|[^`\\])*)`\}/g)].map(([, code = '']) => code.replace(/\\([`$/])/g, '$1'))
-      .map((code) => /<script[^>]*>([^]*?)<\/script>/.exec(code)?.[1] ?? code).filter((code) => /^\s*(?:\/\/.*\n)?import /.test(code));
+      .map((code) => { const at = code.indexOf('<script'); return at < 0 ? code : code.slice(code.indexOf('>', at) + 1, code.indexOf('</script', at)); }).filter((code) => /^\s*(?:\/\/.*\n)?import /.test(code));
     return [id, starts.length > 0, ...starts.flatMap((start) => {
       const host = ts.createCompilerHost(options);
       const read = host.getSourceFile.bind(host);
