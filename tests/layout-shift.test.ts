@@ -85,7 +85,7 @@ test('a split view lays its two panes out by its own attributes before its scrip
   await page.evaluate(() => {
     const panes = '<p slot="start">One</p><p slot="end">Two</p>';
     document.body.insertAdjacentHTML('beforeend', `<style>pm-splitter { inline-size: 40rem; block-size: 10rem } pm-splitter > p { margin: 0 }</style>
-      <pm-splitter label="Sides" position="30">${panes}</pm-splitter><pm-splitter label="Rows" orientation="vertical" position="70">${panes}</pm-splitter>`);
+      <pm-splitter label="Sides" position="30">${panes}</pm-splitter><pm-splitter label="Rows" orientation="vertical" position="70">${panes}</pm-splitter><pm-splitter label="No frame" flush>${panes}</pm-splitter>`);
   });
   const places = () => page.evaluate(() => [...document.querySelectorAll('pm-splitter')].flatMap((view) => {
     const box = view.getBoundingClientRect();

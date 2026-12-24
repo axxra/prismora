@@ -587,8 +587,9 @@ describe('the app shell', () => {
 
   test('what has the focus, or a link leads to, is seen between the bars', async () => {
     const rows = Array.from({ length: 40 }, (_, i) => `<p style="block-size: 3.3rem; margin: 0"><a id="l${i}" href="#l${i}">Link ${i}</a></p>`).join('');
-    /** The middle of what has the focus is what a mouse would hit there. */
-    const covered = () => page.evaluate(() => {
+    /** The middle of what has the focus is what a mouse would hit there. (WebKit scrolls to it in the frame after the key.) */
+    const covered = () => page.evaluate(async () => {
+      for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
       const el = document.activeElement;
       const at = el?.getBoundingClientRect();
       if (!el || !at || !/^l\d+$/.test(el.id)) return [];

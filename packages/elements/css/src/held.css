@@ -91,7 +91,11 @@
     &:where(pm-app-bar) {
       --_hb: calc(var(--pm-control-height-xl) + var(--pm-safe-top, 0px)); block-size: var(--_hb); gap: 0 var(--pm-space-2); padding-inline: var(--pm-space-4);
       @media (width < 30rem) {
-        &:where(:has(> [slot="search"])) { --_hb: calc(var(--pm-control-height-md) + var(--pm-control-height-xl) + var(--pm-space-1) + 1px + var(--pm-safe-top, 0px)); flex-wrap: wrap; }
+        &:where(:has(> [slot="search"])) {
+          --_hb: calc(2 * var(--pm-control-height-md) + var(--pm-space-4) + 1px + var(--pm-safe-top, 0px)); flex-wrap: wrap;
+          /* The bar's own back button is a little higher under a finger. */
+          @media (pointer: coarse) { &:where([back]) { --_hb: calc(1.5 * var(--pm-control-height-md) + 0.5 * var(--pm-control-height-lg) + var(--pm-space-4) + 1px + var(--pm-safe-top, 0px)); } }
+        }
         & > :where([slot="search"]) { order: 1; flex: 1 1 100%; }
       }
       @media (width >= 30rem) { & > :where([slot="search"]) { flex: 0 1 22rem; } }
@@ -314,6 +318,7 @@
     &:where(pm-splitter) {
       --_hb: 12rem; display: grid; gap: var(--pm-space-3); border: var(--pm-border-width, 1px) solid transparent; grid: 100% / 50% minmax(0, 1fr);
       &:where([orientation="vertical"]) { grid: 50% minmax(0, 1fr) / 100%; }
+      &:where([flush]) { border: 0; }
     }
     &:where(pm-compare) { display: grid; & > :where([slot]) { grid-area: 1 / 1; } }
 

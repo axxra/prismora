@@ -58,7 +58,7 @@ const gz = (p: string) => Bun.gzipSync(readFileSync(join(import.meta.dir, '..', 
 // labels (+1.3), an answer of an assistant grows in place (+1.2), both editors (+0.5), images, avatars and moving text (+0.4).
 // 297 to 297.6: a chart measures again when a web font has come and tells close values apart in its table, and a conversation
 // leaves the end with the first step up (+0.4 together); both editors, the zoom view and the Pause button (+0.1).
-// Unreleased, all the parts above in one tree: base 10.1, foundation-core 14.6, foundation 23.3, prismora 68, core 59.5, the
+// Unreleased, all the parts above in one tree: base 10.1, foundation-core 14.7, foundation 23.4, prismora 68, core 59.5, the
 // standalone file 311.5. (Each part was measured without the others.)
 const BUDGETS: [file: string, kb: number][] = [
   // + page layout for templates (split, switcher, scroll lanes, app shell; layout.css, page-only) ≈ 0.8 KB.
@@ -103,8 +103,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // Measured: 16.36 KB before, 16.47 with them.
   ['packages/elements/css/dist/base.css', 10.1],
   ['packages/elements/css/dist/layout.css', 3.6],
-  ['packages/elements/css/dist/foundation-core.css', 14.6], // 8.27 KiB with a theme supplied separately.
-  ['packages/elements/css/dist/foundation.css', 23.3], // -0.2 (Unreleased): Lightning CSS minifies what ships. +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
+  ['packages/elements/css/dist/foundation-core.css', 14.7], // 8.27 KiB with a theme supplied separately.
+  ['packages/elements/css/dist/foundation.css', 23.4], // -0.2 (Unreleased): Lightning CSS minifies what ships. +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
   // +0.4 KB (0.2.0): style controls. Shadows, glass, gradient and neumorphic surfaces are no longer fixed values: each
   // is worked out from the light direction, shadow depth, softness, strength and colour, and the surface's own
   // controls (packages/elements/src/theme/controls.ts), and worked out again wherever a surface is set.

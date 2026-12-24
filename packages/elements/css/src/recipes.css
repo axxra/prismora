@@ -334,7 +334,7 @@
   /* What covers its box, fills it or goes out from it is as round as the box is, in the same shape. */
   :where(
     .pm-crop-grid, :where(.pm-details) > :where(summary), :where(.pm-file-progress) > :where(span),
-    :where(.pm-image) :where(.pm-image-zoom), .pm-list-main, :where(.pm-meter) :where(.pm-meter-fill), .pm-range-fill
+    :where(.pm-image) :where(.pm-image-zoom), .pm-list-line, .pm-list-main, :where(.pm-meter) :where(.pm-meter-fill), .pm-range-fill
   ) { border-radius: inherit; corner-shape: inherit; }
   :where(.pm-card-link)::after { border-radius: inherit; corner-shape: inherit; }
   :where(.pm-indicator-badge)[data-pulse]::after { border-radius: inherit; corner-shape: inherit; }
@@ -877,6 +877,6 @@
     .pm-range-input, .pm-select, .pm-slider, .pm-step-hit, .pm-switch, .pm-toc a
   ) { --_give: none; }
   /* A row or a card that holds its own link gives with that one alone, not with a button beside it. */
-  :where(.pm-list-item[data-interactive]) { transition: var(--pm-transition-state), var(--pm-transition-press); &:has(> .pm-list-main:active) { scale: var(--pm-press-scale-sm); } }
+  :where(.pm-list-item[data-interactive]) { transition: var(--pm-transition-state), var(--pm-transition-press); &:has(.pm-list-main:active) { scale: var(--pm-press-scale-sm); } }
   :where(.pm-card:has(.pm-card-link)) { transition: var(--pm-transition-state), var(--pm-transition-press); &:has(.pm-card-link:active) { scale: var(--pm-press-scale-sm); } }
 }
