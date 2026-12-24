@@ -185,7 +185,8 @@ export class PmDialog extends PmElement<PmDialogEvents> {
   async hide(returnValue = '') {
     const d = this.dialog;
     if (!d?.open) { this.open = false; return; }
-    if (this.#presence.closing) return;
+    // Closing already (Escape came first): done when that is, so what the caller does next finds it closed.
+    if (this.#presence.closing) { await this.#presence.left; return; }
     await this.#presence.close(() => d.close(returnValue));
   }
   /** Open it when closed, close it when open. */

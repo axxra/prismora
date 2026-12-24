@@ -154,7 +154,7 @@ Navigation and overlays
 - `pm-toolbar` is one Tab stop, and the arrow keys reach every control that is shown. Escape closes what is open inside a bulk bar, a detail pane, a table cell or a dialog first.
 - On phones in native mode, a press beside a sheet closes it and reaches nothing on the page. A finger swipes a sheet down to close it, but signing, picking a colour or cropping in it does not drag it.
 - `pm-cookie-consent` keeps switches that are not saved yet. An open notification centre no longer takes the focus when the page starts.
-- A message that goes gives the focus back to where it was, and its action runs once, also after a double press. A dialog that is closing takes no second press.
+- A message that goes gives the focus back to where it was, also to a list or a result that `keepFocus` had given it to, and its action runs once, also after a double press. A dialog that is closing takes no second press, and `close()` on one (or `hide()` on a banner) waits until it has closed.
 - Escape gives the focus back to the button that opened a menu in a table row, a column menu, the column picker or the flyout of a compact navigation.
 - The arrows of `pm-tabs` raise no "ResizeObserver loop" error any more.
 

@@ -14,7 +14,7 @@
     "@prismora/elements": "workspace:*",
     "@prismora/fonts": "workspace:*",
     "@prismora/icons": "workspace:*",
-    "fyrqo": "^0.24.0"
+    "fyrqo": "^0.24.1"
   },
   "devDependencies": {
     "@fontsource/inter": "^5.3.2",

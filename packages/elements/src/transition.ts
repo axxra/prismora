@@ -83,6 +83,8 @@ export class ControlledPresence {
 
   /** True while a close of this element is under way. */
   closing = false;
+  /** The close under way, or the last one: a second caller waits for the same end. */
+  left?: Promise<boolean> | undefined;
 
   #emit(name: keyof TransitionEvents, waits?: PromiseLike<unknown>[]) {
     const transition = this.o.name();
@@ -100,7 +102,7 @@ export class ControlledPresence {
    * it (closes the dialog, hides the popover, removes the toast) and the end fires. Resolves false, and hides
    * nothing, when it was opened again first.
    */
-  close(hide: () => void): Promise<boolean> { return this.run(false, hide); }
+  close(hide: () => void): Promise<boolean> { return (this.left = this.run(false, hide)); }
 
   protected async run(opening: boolean, hide?: () => void, finish?: (animation: Animation) => Promise<unknown>): Promise<boolean> {
     const gen = ++this.#gen;

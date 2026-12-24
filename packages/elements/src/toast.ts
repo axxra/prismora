@@ -12,6 +12,7 @@ import { drawIcon } from './draw-icon';
 import { CLOSE, toneShape } from './shapes';
 import { announce } from './announce';
 import { followModal } from './top-layer';
+import { focusOn } from './focused';
 
 /* ------------------------------------------------------------------ */
 /* Toasts                                                              */
@@ -175,7 +176,9 @@ export function toast(opts: ToastOptions | string): () => void {
     if (at) {
       // Who uses the keyboard goes on with the next message. After a press that one would wait for the focus to leave it.
       const next = at.matches(':focus-visible') ? [...LIVE.values()].map((live) => live.el.querySelector<HTMLElement>('button:not([hidden])')).find((button) => button) : undefined;
-      (next ?? before)?.focus({ preventScroll: true });
+      const to = next ?? before;
+      // A list that had the focus for the moment only (`keepFocus`) takes it again the same way.
+      if (to) focusOn(to, at, { preventScroll: true });
     }
     // Out of the stack at once (the others make room), on screen until its exit has run, then gone.
     restack(region);

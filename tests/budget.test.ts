@@ -59,7 +59,8 @@ const gz = (p: string) => Bun.gzipSync(readFileSync(join(import.meta.dir, '..', 
 // 297 to 297.6: a chart measures again when a web font has come and tells close values apart in its table, and a conversation
 // leaves the end with the first step up (+0.4 together); both editors, the zoom view and the Pause button (+0.1).
 // Unreleased, all the parts above in one tree: base 10.1, foundation-core 14.7, foundation 23.4, prismora 68, core 59.5, the
-// standalone file 311.5. (Each part was measured without the others.)
+// standalone file 311.5. (Each part was measured without the others.) To 311.6: a message gives the focus back to a list
+// that takes it for the moment only, and close() waits for a close that runs already.
 const BUDGETS: [file: string, kb: number][] = [
   // + page layout for templates (split, switcher, scroll lanes, app shell; layout.css, page-only) ≈ 0.8 KB.
   // + app-shell drawer for phones in responsive web (popover sidebar + menu button) ≈ 0.2 KB.
@@ -394,7 +395,7 @@ const BUDGETS: [file: string, kb: number][] = [
   // move with single presses, a virtual list that keeps the row with the focus, and the end of a list told again.
   // Measured: 293.57 KB before, 297.14 with them.
   // +0.9 (Unreleased): the data table (as tests/treeshake.test.ts). Measured: 297.14 KB before, 298.0 with it.
-  ['packages/elements/dist/prismora.standalone.js', 311.5],
+  ['packages/elements/dist/prismora.standalone.js', 311.6],
   // The theme controller without a bundler (dist/theme/browser.js): what a page that saves a visitor's choices loads.
   // -0.3 (Unreleased): it reads the parameters' numbers (theme/params.ts), not their labels and descriptions.
   // Measured: 4.01 KB before, 3.73 after.

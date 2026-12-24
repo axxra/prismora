@@ -838,6 +838,32 @@ describe('a message that goes', () => {
     quiet();
   });
 
+  test('gives it back to a list that had it for the moment, and leaves a button that is switched off as it was', async () => {
+    await messages();
+    await page.evaluate(() => {
+      const list = Object.assign(document.createElement('div'), { id: 'list', tabIndex: -1, textContent: 'Three rows' });
+      // As `keepFocus` leaves it: the list has the focus until the person goes on.
+      list.addEventListener('blur', () => list.removeAttribute('tabindex'), { once: true });
+      document.body.append(list);
+      list.focus();
+    });
+    await undo().click();
+    expect(await did()).toEqual(['list']);
+    await gone('Deleted');
+    expect(await focusOn()).toBe('list');
+    await page.locator('#delete').focus();
+    expect(await page.locator('#list').getAttribute('tabindex')).toBeNull();
+
+    await messages();
+    await page.locator('#delete').focus();
+    await undo().focus();
+    await page.locator('#delete').evaluate((button) => { button.toggleAttribute('disabled', true); });
+    await undo().click();
+    await gone('Deleted');
+    expect(await page.locator('#delete').getAttribute('tabindex')).toBeNull();
+    quiet();
+  });
+
   test('leaves the others their time after a press, and hands the focus on to them with the keyboard', async () => {
     await messages({ title: 'Saved', duration: 600 });
     await page.locator('#delete').click();

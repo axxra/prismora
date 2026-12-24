@@ -1898,7 +1898,9 @@ describe('the bar of a selection, over the list it is for', () => {
     const hidden: string[] = [];
     for (let i = 1; i < 40; i++) {
       await page.keyboard.press('Tab');
-      hidden.push(...await page.evaluate(() => {
+      hidden.push(...await page.evaluate(async () => {
+        // WebKit scrolls to the focus with the next picture, or the one after it.
+        for (let frame = 0; frame < 3; frame++) await new Promise((done) => requestAnimationFrame(done));
         const el = document.activeElement;
         const { x, y, width, height } = el?.getBoundingClientRect() ?? new DOMRect();
         return el && document.elementFromPoint(x + width / 2, y + height / 2) !== el ? [el.id] : [];

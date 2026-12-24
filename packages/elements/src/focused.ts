@@ -17,6 +17,22 @@ export const holdsFocus = (el: Element): boolean => {
   return el.contains(root instanceof ShadowRoot ? root.activeElement : document.activeElement);
 };
 
+/**
+ * Focus an element, also one that takes no focus by itself (a result, a list): with a `tabindex="-1"` that goes when
+ * the focus does. `was` is what had the focus: the browser still names it until the next frame, also when it is inside
+ * `el` and just went.
+ */
+export function focusOn(el: HTMLElement, was?: Element | null, options?: FocusOptions): void {
+  el.focus(options);
+  if (el.hasAttribute('tabindex') || (focused() !== was && el.matches(':focus-within'))) return;
+  el.tabIndex = -1;
+  const undo = () => el.removeAttribute('tabindex');
+  el.addEventListener('blur', undo, { once: true });
+  el.focus(options);
+  // Hidden or switched off, it takes none: a button would stay out of the Tab order when it is back.
+  if (!el.matches(':focus-within')) undo();
+}
+
 /** What had the focus when a popover opened. */
 const before = new WeakMap<EventTarget, Element | null>();
 

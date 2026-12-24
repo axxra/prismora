@@ -176,6 +176,25 @@ describe('a dialog that is asked to close', () => {
     quiet();
   });
 
+  test('close() of a dialog or a banner that is closing already is done when that is', async () => {
+    await mount(`${BOXES['pm-dialog']}<pm-banner id="bar">Maintenance tonight</pm-banner>`);
+    expect(await page.evaluate(async () => {
+      const box = document.querySelector<HTMLElementTagNameMap['pm-dialog']>('#box'), bar = document.querySelector<HTMLElementTagNameMap['pm-banner']>('#bar');
+      if (!box || !bar) return undefined;
+      box.show();
+      await box.updateComplete;
+      const shown = () => [!!box.dialog?.open, !bar.hidden];
+      const before = shown();
+      void box.close();
+      void bar.hide();
+      await box.close();
+      const [dialog] = shown();
+      await bar.hide();
+      return { before, after: [dialog, !bar.hidden] };
+    })).toEqual({ before: [true, true], after: [false, false] });
+    quiet();
+  });
+
   test('a dialog that opens over another one with an address of its own does not close that one', async () => {
     await mount(`<pm-dialog id="box" heading="Order"><p>Order 7</p><pm-dialog id="over" heading="Edit"><p>Edit order 7</p></pm-dialog></pm-dialog>`);
     await goTo('/orders/7');

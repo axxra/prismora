@@ -3,7 +3,7 @@
  * scroll locking, focus trapping and touch gestures. Each returns a function that undoes it, so they fit any
  * framework's cleanup hook. Nothing runs on import, and each is a no-op where there is no document.
  */
-import { focused } from '../focused';
+import { focused, focusOn } from '../focused';
 import { sectionOf } from '../id-ref';
 import { isMac } from '../is-mac';
 import { parentScope } from '../locale';
@@ -373,12 +373,7 @@ export function keepFocus(change: () => unknown, next?: () => HTMLElement | null
     if (now && now !== document.body && holdsFocus(now)) return;
     const found = moved ? before : (next ?? other)?.();
     const el = found instanceof HTMLElement ? found : undefined;
-    el?.focus();
-    // What had the focus is still named as the active element until the next frame, also when it is inside `el`.
-    if (!el || el.hasAttribute('tabindex') || (focused() !== before && el.matches(':focus-within'))) return;
-    el.tabIndex = -1;
-    el.addEventListener('blur', () => el.removeAttribute('tabindex'), { once: true });
-    el.focus();
+    if (el) focusOn(el, before);
   };
   // An element draws what changed in it a moment later.
   const drawn = (last: boolean) => requestAnimationFrame(() => { look(false); if (last) moves.stop(); });
