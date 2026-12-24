@@ -13,7 +13,7 @@
     "./lazy": "./src/lazy.ts"
   },
   "devDependencies": {
-    "lucide-static": "^1.94.0",
+    "lucide-static": "^1.95.0",
     "simple-icons": "^16.41.0"
   }
 }
