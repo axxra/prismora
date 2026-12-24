@@ -1484,13 +1484,11 @@ describe('site', () => {
       const { page, errors, close } = await open('/generator', phone);
       try {
         const shown = () => page.locator('.pane').evaluateAll((panes) => panes.map((pane) => [pane.getAttribute('data-mode'), pane.querySelectorAll('.ex-show > section > h2').length, pane.querySelectorAll('pm-alert').length]));
-        const pick = async (name: string) => {
-          await page.locator('pm-select[label="Preview screen"]').click();
-          await page.getByRole('option', { name, exact: true }).click();
-        };
+        const pick = (label: string) => page.locator('pm-select[label="Preview screen"] select').selectOption({ label });
+        // A wide screen gets its second pane when the page starts: the server's HTML holds the light one.
+        await eventually(async () => expect((await shown()).map(([mode]) => mode)).toEqual(phone ? ['light'] : ['light', 'dark']));
         const both = await shown();
         const [light] = both;
-        expect(both.map(([mode]) => mode)).toEqual(phone ? ['light'] : ['light', 'dark']);
         expect(light![1]).toBeGreaterThan(5);
         for (let round = 0; round < 2; round++) {
           await pick('Pricing');
