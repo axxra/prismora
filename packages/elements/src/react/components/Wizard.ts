@@ -5,10 +5,11 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmWizard } from '@prismora/elements/wizard';
 import { createComponent } from '../create-component';
+import '#element/wizard';
 
 /** Wizard: a form in steps, with a step indicator, Back / Next / Finish and each step checked before the next. — `<pm-wizard>` */
-export interface WizardProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
-  /** Index (0-based) of the step on show. */
+export interface WizardProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
+  /** Index (0-based) of the step on show. It follows that step when others are added or taken out. */
   current?: number;
   /** Accessible name of the wizard, e.g. "New project". */
   label?: string;
@@ -31,4 +32,4 @@ export interface WizardProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   onPmFinish?: (event: CustomEvent<EventDetail<PmWizard, 'pm-finish'>>) => void;
   children?: React.ReactNode;
 }
-export const Wizard = /* @__PURE__ */ createComponent<PmWizard, WizardProps>('pm-wizard', { onPmChange: 'pm-change', onPmInvalid: 'pm-invalid', onPmFinish: 'pm-finish' }, () => import('@prismora/elements/wizard'), '', 'strings');
+export const Wizard = /* @__PURE__ */ createComponent<PmWizard, WizardProps>('pm-wizard', { onPmChange: 'pm-change', onPmInvalid: 'pm-invalid', onPmFinish: 'pm-finish' }, '', 'strings');

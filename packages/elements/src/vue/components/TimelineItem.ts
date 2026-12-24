@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/timeline';
+import '#element/timeline';
 /** One entry in a `<pm-timeline>`: a heading, time and details. — `<pm-timeline-item>` */
 export const TimelineItem = /* @__PURE__ */ defineComponent({
   name: 'PmTimelineItem',

@@ -7,8 +7,15 @@ export default defineConfig({
   // Across both pages, including client navigation and the deferred dialog. 41 → 42: fields keep what was typed before
   // their script arrived, and follow a form's reset, `disabled` and `readonly` (measured: 41.5). 42 → 44: with 0.23.0 of
   // the framework the elements of a layout stay in place from page to page (measured: 43.3). 44 → 46: every state of an
-  // element is drawn in one way, also in forced colours and with more contrast (measured: 45.5).
-  budgets: { clientJs: 46 },
+  // element is drawn in one way, also in forced colours and with more contrast (measured: 45.5). 46 → 47: a dialog asks
+  // before each close and closes with its page, and what is written on a button for a screen reader reaches the control
+  // in it (measured: 46.9). 47 → 47.2: a dialog knows the address that the app writes for it, and is not asked while a
+  // router takes a step back (measured: 47.12). 47.2 → 50.3: a field says what is missing when its form is sent, takes
+  // its name from the page's own label and reads the digits of every script (measured: 48.7), and with 0.24.0 of the
+  // framework a click sends what a page needs and keeps the place of the reader (measured: 50.1).
+  // The styles, 20 → 24: every element has its box before its script has run, as high as the finished one, so a page does
+  // not jump (measured: 19.1 before, 23.6 after).
+  budgets: { clientJs: 50.3, css: 24 },
   css: { split: true, shared: 1 },
   app: {
     lang: 'en',

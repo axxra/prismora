@@ -4,6 +4,21 @@ import { PmElement, defineElement } from '../base';
 import statCss from '../styles/stat';
 import { namedIcon } from '../named-icon';
 
+/** The digits of a script follow one another from its zero on. */
+const isZero = (digit: string) => !/\p{Nd}/u.test(String.fromCodePoint((digit.codePointAt(0) ?? 1) - 1));
+
+/**
+ * The trend a change such as "+12%" names. Languages write it in digits of their own, put marks that nobody sees around
+ * it ("\u061c-٥٪"), or have the minus between the currency and the number ("€ -5,00"); accounts have brackets instead.
+ * A dash alone stands for "no figure".
+ */
+function trendOf(delta: string): 'up' | 'down' | 'neutral' {
+  const text = delta.replace(/\p{Cf}/gu, '').trim();
+  const digits = text.match(/\p{Nd}/gu);
+  if (/^[-−–—]*$/.test(text) || digits?.every(isZero)) return 'neutral';
+  return /^(?:[-−–]|\([^+]*\)$|\P{Nd}*[-−–][^-−–\p{L}\p{Nd}]*\p{Nd})/u.test(text) ? 'down' : 'up';
+}
+
 /**
  * Stat / KPI: a labelled number with an optional change indicator.
  * Trend is inferred from the sign of `delta` unless set; `inverse` flips colours (e.g. costs, latency).
@@ -36,8 +51,7 @@ export class PmStat extends PmElement {
   declare align?: 'start' | 'center' | undefined;
 
   override render() {
-    const delta = this.delta?.trim();
-    const trend = this.trend ?? (!delta || /^[+−-]?0+(?:[.,]0+)?\s*%?$/.test(delta) ? 'neutral' : /^[-−]/.test(delta) ? 'down' : 'up');
+    const trend = this.trend ?? trendOf(this.delta ?? '');
     const words = { up: 'increase of', down: 'decrease of', neutral: 'no change of' } as const;
     // A number keeps its own order on a right-to-left page: "+12.5%" was drawn as "12.5%+", "$48.2k" as "48.2k$".
     return html`<div class="pm-stat" part="base" data-size=${this.size ?? nothing} data-align=${this.align ?? nothing}>

@@ -47,6 +47,7 @@ export interface PmSelectEvents extends PmFormControlEvents, TransitionEvents {
  * missing when `required`. With no `value` and no `placeholder` it starts as a native select does: at the option
  * marked `selected`, else at the first one, and stays there while that one is offered. An option with an empty value
  * (`<option value="">Choose…</option>`) is a prompt: it can be on show, and a `required` select still needs a choice.
+ * A `disabled` prompt sends nothing, as in a native select.
  * @tag pm-select
  * @fires pm-load - Options arrived from the server.
  * @fires pm-load-error - Loading options failed.
@@ -61,7 +62,6 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
   // The sheet's trigger: a button that looks like the select. Its arrow is every trigger's (recipes.css).
   static override styles = [...PmFormControl.styles, transitionSheet, inputCss, selectCss, listboxCss, sheetCss, css`
     .pm-select[data-trigger] { display: flex; align-items: center; gap: var(--pm-space-2); inline-size: 100%; text-align: start; }
-    .pm-select[data-trigger] > span { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .pm-select[data-trigger][data-empty] > span { color: var(--pm-color-fg-muted); }
   `];
   static override componentName = 'select';
@@ -172,11 +172,14 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
     if (!this.hasAttribute('value')) this.#held.value = undefined;
   }
 
-  /** A held value that is not offered is not sent; as the form's state it still comes back with the page. */
+  /**
+   * What is on show is sent. An empty field and a prompt that cannot be chosen are not, as in a native select. A held
+   * value that is not offered still comes back with the page, as the form's state.
+   */
   protected override syncFormValue() {
     this.#show();
-    const held = textOf(this.value);
-    this.setFormValue(held && !this.#shown ? null : held, held);
+    const shown = this.#shown;
+    this.setFormValue(shown && (shown.value || !shown.disabled) ? shown.value : null, textOf(this.value));
   }
 
   /** Missing is an empty field and a prompt, wherever it is in the list. A sheet's trigger, a button, knows of neither. */
@@ -262,6 +265,9 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
     const status = this.#options.length ? '' : this.#remote.loading ? msg(this, 'Loading…') : this.#remote.error ? msg(this, "Couldn't load options") : '';
     // Exactly one option is marked, or none: a placeholder stays while the options load, unless a value waits for them.
     const told = !!status && (!this.placeholder || !!this.value);
+    // The button is the browser's own way to draw what is chosen, and lets it be cut short. It only draws: the select
+    // is what is pressed, and `inert` says so to what reads the page. A browser that has no such way leaves the button
+    // out: so none of its attributes has a value of ours, which Lit would look for.
     return this.field(html`<select
       data-control
       lang=${chosen?.lang || nothing} dir=${chosen?.dir || nothing}
@@ -281,7 +287,7 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
       @input=${this.onInput}
       @change=${() => this.onChange()}
       @pointermove=${this.#point}
-    >
+    ><button inert>${chosen?.label ?? (told ? status : this.placeholder)}</button>
       ${status ? html`<option value="" ?selected=${told} disabled>${status}</option>` : nothing}
       ${this.placeholder ? html`<option value="" ?selected=${!chosen && !told} disabled hidden>${this.placeholder}</option>` : nothing}
       ${this.#groups().map(([g, list]) => {

@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmStat } from '@prismora/elements/stat';
 import { createComponent } from '../create-component';
+import '#element/stat';
 
 /** Stat / KPI: a labelled number with an optional change indicator. — `<pm-stat>` */
-export interface StatProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface StatProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Registered icon name (see `registerIcons`); an `icon` slot overrides it. */
   icon?: string;
   /** Accessible name (and visible label where the component shows one). */
@@ -40,4 +41,4 @@ export interface StatProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCh
 
   children?: React.ReactNode;
 }
-export const Stat = /* @__PURE__ */ createComponent<PmStat, StatProps>('pm-stat', { }, () => import('@prismora/elements/stat'));
+export const Stat = /* @__PURE__ */ createComponent<PmStat, StatProps>('pm-stat', { });

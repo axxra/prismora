@@ -5,9 +5,11 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmSegmented } from '@prismora/elements/segmented';
 import { createComponent } from '../create-component';
+import { field } from '../field';
+import '#element/segmented';
 
 /** Segmented control: pick one of a few options (view switchers, filters). Radio-group semantics, form-associated. — `<pm-segmented>` */
-export interface SegmentedProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface SegmentedProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Help text under the field, linked to it for screen readers. */
   hint?: string;
   /** Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back. */
@@ -21,7 +23,7 @@ export interface SegmentedProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   /** Accessible name of the group. */
   label?: string;
   /** Control size. */
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   /** Stretch to the container width. */
   full?: boolean;
   /** Not interactive and not submitted. */
@@ -40,7 +42,9 @@ export interface SegmentedProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  /** What the field starts with. From then on it holds its own value, and a form reset goes back to this one. */
+  defaultValue?: string;
   onPmChange?: (event: CustomEvent<EventDetail<PmSegmented, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Segmented = /* @__PURE__ */ createComponent<PmSegmented, SegmentedProps>('pm-segmented', { onPmChange: 'pm-change' }, () => import('@prismora/elements/segmented'));
+export const Segmented = /* @__PURE__ */ createComponent<PmSegmented, SegmentedProps>('pm-segmented', { onPmChange: 'pm-change' }, '', '', '', false, '', field);

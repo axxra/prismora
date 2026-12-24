@@ -4,10 +4,11 @@
 import type * as React from 'react';
 import type { PmRelativeTime } from '@prismora/elements/relative-time';
 import { createComponent } from '../create-component';
+import '#element/relative-time';
 
 /** Relative time ("5 minutes ago", "in 2 days") that keeps itself up to date. Renders a `<time>` with the full date — `<pm-relative-time>` */
-export interface RelativeTimeProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
-  /** ISO date/time. */
+export interface RelativeTimeProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
+  /** ISO date and time, or a date alone ("2026-12-04"): that is a day of the reader's calendar ("today", "in 3 days"). */
   datetime?: string;
   /** BCP 47 locale for formatting (default: the page language). */
   locale?: string;
@@ -34,4 +35,4 @@ export interface RelativeTimeProps extends Omit<React.HTMLAttributes<HTMLElement
 
   children?: React.ReactNode;
 }
-export const RelativeTime = /* @__PURE__ */ createComponent<PmRelativeTime, RelativeTimeProps>('pm-relative-time', { }, () => import('@prismora/elements/relative-time'), 'dateStyle timeStyle');
+export const RelativeTime = /* @__PURE__ */ createComponent<PmRelativeTime, RelativeTimeProps>('pm-relative-time', { }, 'dateStyle:date-style timeStyle:time-style');

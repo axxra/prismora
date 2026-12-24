@@ -1,7 +1,7 @@
 import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../light-element';
 import { ownClass } from '../own-class';
 import { byId, invokerOf } from '../id-ref';
-import { fallbackPosition } from '../position';
+import { fallbackPosition, isPlaced, unplace } from '../position';
 import { transitionSheet } from '../transition-sheet';
 import overlayCss from '../styles/overlay';
 import popoverCss from '../styles/popover';
@@ -45,6 +45,7 @@ export class PmMenu extends SafeHTMLElement<PmMenuEvents> {
   connectedCallback() {
     this.setAttribute('role', 'menu');
     if (!this.hasAttribute('popover')) this.setAttribute('popover', 'auto');
+    // On the element itself, so they go with it. Moved in the page, it gets the same functions again: none is added twice.
     this.addEventListener('toggle', this.#onToggle);
     this.addEventListener('keydown', this.#onKey);
     this.addEventListener('click', this.#onClick);
@@ -52,28 +53,25 @@ export class PmMenu extends SafeHTMLElement<PmMenuEvents> {
     this.addEventListener('pointerover', this.#onOver);
     this.toggleAttribute('data-submenu', !!this.parentElement?.closest('pm-menu'));
     this.#undrag ??= enableSheetDrag(this, () => { try { this.hidePopover(); } catch { /* closed */ } });
-    this.#unfollow ??= followPopover(this, 'scale', () => invokerOf(this));
+    this.#unfollow ??= followPopover(this, 'scale', () => this.#invoker);
   }
   #undrag?: (() => void) | undefined;
   #unfollow?: (() => void) | undefined;
+  /** What it was opened with, the last time: that button shows it is open, and has the focus again after a choice. */
+  #invoker: HTMLElement | null = null;
   /** Decide sheet vs anchored before the first frame, so the menu never jumps. */
   #onBefore = (e: ToggleEvent) => {
     if (e.newState !== 'open') return;
-    if (isCompact(this)) {
-      this.setAttribute('data-sheet', '');
-      for (const k of ['top', 'left', 'right', 'bottom', 'inset', 'position'] as const) this.style[k] = '';
-    } else this.removeAttribute('data-sheet');
+    this.#invoker = 'source' in e && e.source instanceof HTMLElement ? e.source : invokerOf(this);
+    // Where it was put the last time, at the pointer or beside its button, is not where it opens now.
+    unplace(this);
+    this.toggleAttribute('data-sheet', isCompact(this));
   };
   disconnectedCallback() {
     this.#undrag?.();
     this.#undrag = undefined;
     this.#unfollow?.();
     this.#unfollow = undefined;
-    this.removeEventListener('toggle', this.#onToggle);
-    this.removeEventListener('beforetoggle', this.#onBefore);
-    this.removeEventListener('keydown', this.#onKey);
-    this.removeEventListener('click', this.#onClick);
-    this.removeEventListener('pointerover', this.#onOver);
   }
   /** Own items only: a submenu's items belong to the submenu. */
   get items(): HTMLElement[] {
@@ -81,14 +79,11 @@ export class PmMenu extends SafeHTMLElement<PmMenuEvents> {
       (el) => el.closest('pm-menu') === this && !isOff(el),
     );
   }
-  #invoker(): HTMLElement | null {
-    return invokerOf(this);
-  }
   #onToggle = (e: ToggleEvent) => {
-    const inv = this.#invoker();
+    const inv = this.#invoker;
     inv?.setAttribute('aria-expanded', String(e.newState === 'open'));
     if (e.newState === 'open') {
-      if (!this.hasAttribute('data-sheet') && inv) fallbackPosition(this, inv, this.hasAttribute('data-submenu') ? 'end' : 'bottom');
+      if (!this.hasAttribute('data-sheet') && inv && !isPlaced(this)) fallbackPosition(this, inv, this.hasAttribute('data-submenu') ? 'end' : 'bottom');
       // Every item leaves the Tab order, the disabled ones too: a disabled link would otherwise be a stop for Tab.
       for (const it of this.querySelectorAll<HTMLElement>('[role^="menuitem"]')) if (it.closest('pm-menu') === this) it.tabIndex = -1;
       this.items[0]?.focus();
@@ -100,9 +95,18 @@ export class PmMenu extends SafeHTMLElement<PmMenuEvents> {
     const sub = byId(this, id);
     return sub instanceof PmMenu && sub !== this && this.contains(sub) ? sub : null;
   }
-  /** Opens a submenu from script; `source` makes its item the anchor it is positioned against. */
-  #open(el: HTMLElement, source: HTMLElement) { try { if (!el.matches(':popover-open')) (el.showPopover as (o?: { source: HTMLElement }) => void)({ source }); } catch { /* not connected */ } }
+  /** Opens a submenu from script; `source` makes its item the anchor it is positioned against, and gets the focus back. */
+  #open(el: HTMLElement, source: HTMLElement) {
+    if (el.matches(':popover-open')) return;
+    source.focus();
+    try { (el.showPopover as (o?: { source: HTMLElement }) => void)({ source }); } catch { /* not connected */ }
+  }
+  /** Closes a menu; the focus that was in it goes back to where it was (followPopover). */
   #close(el: HTMLElement) { try { if (el.matches(':popover-open')) el.hidePopover(); } catch { /* already closed */ } }
+  /** Closes the whole chain: this menu and the menus it was opened from. */
+  #closeAll() {
+    for (let m: PmMenu | null = this; m; m = m.parentElement?.closest<PmMenu>('pm-menu') ?? null) this.#close(m);
+  }
   /** Fine pointers: hovering a submenu item opens it; hovering another item of this menu closes open submenus. */
   #onOver = (e: PointerEvent) => {
     if (e.pointerType !== 'mouse') return;
@@ -120,7 +124,7 @@ export class PmMenu extends SafeHTMLElement<PmMenuEvents> {
     const forward = getComputedStyle(this).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
     const back = forward === 'ArrowRight' ? 'ArrowLeft' : 'ArrowRight';
     if (sub && (e.key === forward || e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); this.#open(sub, active as HTMLElement); return; }
-    if (this.hasAttribute('data-submenu') && e.key === back) { e.preventDefault(); e.stopPropagation(); this.#close(this); this.#invoker()?.focus(); return; }
+    if (this.hasAttribute('data-submenu') && e.key === back) { e.preventDefault(); e.stopPropagation(); this.#close(this); return; }
     const items = this.items;
     const i = items.indexOf(active as HTMLElement);
     const go = (n: number) => { e.preventDefault(); items[(n + items.length) % items.length]?.focus(); };
@@ -128,13 +132,12 @@ export class PmMenu extends SafeHTMLElement<PmMenuEvents> {
     else if (e.key === 'ArrowUp') go(i - 1);
     else if (e.key === 'Home') go(0);
     else if (e.key === 'End') go(items.length - 1);
-    else if (e.key === 'Tab') this.hidePopover();
+    // The key goes on from the button of the first menu.
+    else if (e.key === 'Tab') this.#closeAll();
     else if (e.key.length === 1 && /\S/.test(e.key)) {
       const k = e.key.toLowerCase();
-      const next = items.findIndex((it, j) => j > i && it.textContent?.trim().toLowerCase().startsWith(k));
-      const wrap = items.findIndex((it) => it.textContent?.trim().toLowerCase().startsWith(k));
-      const target = next >= 0 ? next : wrap;
-      if (target >= 0) go(target);
+      const next = [...items.slice(i + 1), ...items].find((it) => it.textContent?.trim().toLowerCase().startsWith(k));
+      if (next) go(items.indexOf(next));
     }
   };
   #onClick = (e: Event) => {
@@ -157,10 +160,7 @@ export class PmMenu extends SafeHTMLElement<PmMenuEvents> {
       for (const r of group.querySelectorAll('[role="menuitemradio"]')) if (r.closest('pm-menu') === this) r.setAttribute('aria-checked', String(r === item));
     }
     this.dispatchEvent(new CustomEvent<PmMenuEvents['pm-select']>('pm-select', { detail: role === 'menuitemradio' ? { item, checked: true } : { item }, bubbles: true, composed: true }));
-    // Close the whole chain: this menu and the menus it was opened from.
-    let root: PmMenu = this;
-    for (let m: PmMenu | null = this; m; m = m.parentElement?.closest<PmMenu>('pm-menu') ?? null) { root = m; this.#close(m); }
-    root.#invoker()?.focus();
+    this.#closeAll();
   };
 }
 

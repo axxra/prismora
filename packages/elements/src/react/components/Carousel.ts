@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmCarousel } from '@prismora/elements/carousel';
 import { createComponent } from '../create-component';
+import '#element/carousel';
 
 /** Carousel built on native scroll-snap (swipe, trackpad and keyboard scrolling just work). — `<pm-carousel>` */
-export interface CarouselProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface CarouselProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Name of the previous button (default "Previous slide"), for another language. */
   prevLabel?: string;
   /** Name of the next button (default "Next slide"). */
@@ -49,4 +50,4 @@ show more on a wider screen (`@media (width >= 48rem) { pm-carousel { --pm-carou
   onPmToggle?: (event: CustomEvent<EventDetail<PmCarousel, 'pm-toggle'>>) => void;
   children?: React.ReactNode;
 }
-export const Carousel = /* @__PURE__ */ createComponent<PmCarousel, CarouselProps>('pm-carousel', { onPmChange: 'pm-change', onPmToggle: 'pm-toggle' }, () => import('@prismora/elements/carousel'), 'prevLabel nextLabel perView hideControls hideDots pauseLabel playLabel');
+export const Carousel = /* @__PURE__ */ createComponent<PmCarousel, CarouselProps>('pm-carousel', { onPmChange: 'pm-change', onPmToggle: 'pm-toggle' }, 'prevLabel:prev-label nextLabel:next-label perView:per-view hideControls:hide-controls hideDots:hide-dots pauseLabel:pause-label playLabel:play-label');

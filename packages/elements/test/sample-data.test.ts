@@ -65,9 +65,9 @@ describe('orders', () => {
   test('the dashboard and the customer show the orders of the list', () => {
     const pick = (o: { id: string; status: string; total: number }) => ({ id: o.id, status: o.status, total: o.total });
     expect(dashboard.recentOrders.map((o) => ({ ...pick(o), customer: o.customer }))).toEqual(orders.orders.slice(0, dashboard.recentOrders.length).map((o) => ({ ...pick(o), customer: o.customer })));
-    const hers = orders.orders.filter((o) => o.customer === customer.customer.name);
-    expect(hers.length).toBeGreaterThan(0);
-    for (const o of hers) expect(customer.orders.find((x) => x.id === o.id)).toMatchObject({ date: o.date, status: o.status, items: o.items, total: o.total });
+    const theirs = orders.orders.filter((o) => o.customer === customer.customer.name);
+    expect(theirs.length).toBeGreaterThan(0);
+    for (const o of theirs) expect(customer.orders.find((x) => x.id === o.id)).toMatchObject({ date: o.date, status: o.status, items: o.items, total: o.total });
   });
 
   test('the order page is the newest of them, and its amounts add up', () => {

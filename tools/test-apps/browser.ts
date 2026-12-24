@@ -107,6 +107,12 @@ export async function browserTest(app: App, dir: string) {
         await page.waitForFunction(() => document.querySelector('my-element')?.shadowRoot?.querySelector('pm-button')?.textContent?.includes('Lit clicks 1'), null, { timeout: 5000 });
       });
     }
+    if (await page.locator('#qwik').count()) {
+      await step('state of a Qwik component', async () => {
+        await page.locator('#qwik pm-input input').fill('Prismora');
+        await page.locator('#qwik').getByText('Hello Prismora').waitFor({ timeout: 5000 });
+      });
+    }
     await step('dark mode + persisted', async () => {
       await page.locator('#mode').click();
       await page.waitForFunction(() => document.documentElement.dataset.mode === 'dark', null, { timeout: 5000 });

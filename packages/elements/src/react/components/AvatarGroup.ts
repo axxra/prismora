@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmAvatarGroup } from '@prismora/elements/avatar-group';
 import { createComponent } from '../create-component';
+import '#element/avatar-group';
 
 /** Overlapping avatars with an overflow count. — `<pm-avatar-group>` */
-export interface AvatarGroupProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface AvatarGroupProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Show at most this many avatars, then "+N". */
   max?: number;
   /** Size: xs, sm, md, lg or xl (md when not set). */
@@ -28,4 +29,4 @@ export interface AvatarGroupProps extends Omit<React.HTMLAttributes<HTMLElement>
 
   children?: React.ReactNode;
 }
-export const AvatarGroup = /* @__PURE__ */ createComponent<PmAvatarGroup, AvatarGroupProps>('pm-avatar-group', { }, () => import('@prismora/elements/avatar-group'));
+export const AvatarGroup = /* @__PURE__ */ createComponent<PmAvatarGroup, AvatarGroupProps>('pm-avatar-group', { });

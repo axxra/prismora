@@ -1,7 +1,8 @@
-import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { html, nothing, type PropertyDeclarations } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { PmElement, defineElement } from '../base';
 import badgeCss from '../styles/badge';
+import { wholeLabel } from '../whole-label';
 
 /**
  * Small label for status, counts or categories.
@@ -11,7 +12,7 @@ import badgeCss from '../styles/badge';
 export class PmBadge extends PmElement {
   static override componentName = 'badge';
   static override themed = ['variant'];
-  static override styles = [...PmElement.styles, badgeCss, css`:host { display: inline-flex; vertical-align: middle; }`];
+  static override styles = [...PmElement.styles, badgeCss, wholeLabel];
   static override properties: PropertyDeclarations = { variant: { reflect: true }, size: { reflect: true }, dot: { type: Boolean } };
   declare variant?: 'soft' | 'solid' | 'outline' | undefined;
   declare size?: 'md' | 'lg' | undefined;

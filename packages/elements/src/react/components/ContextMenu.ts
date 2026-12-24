@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmContextMenu } from '@prismora/elements/context-menu';
 import { createComponent } from '../create-component';
+import '#element/context-menu';
 
 /** Context menu: right-click (or long-press, Shift+F10, the Menu key) inside this element opens the `pm-menu` — `<pm-context-menu>` */
-export interface ContextMenuProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface ContextMenuProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Native mobile pattern on phones: opens as a swipeable bottom sheet (inherits from ancestors such as `<html mobile>`; `mobile="false"` opts out). */
   mobile?: boolean;
   /** id of the `pm-menu` to open. */
@@ -30,4 +31,4 @@ export interface ContextMenuProps extends Omit<React.HTMLAttributes<HTMLElement>
   onPmOpen?: (event: CustomEvent<EventDetail<PmContextMenu, 'pm-open'>>) => void;
   children?: React.ReactNode;
 }
-export const ContextMenu = /* @__PURE__ */ createComponent<PmContextMenu, ContextMenuProps>('pm-context-menu', { onPmClose: 'pm-close', onPmOpen: 'pm-open' }, () => import('@prismora/elements/context-menu'), '', '', 'mobile');
+export const ContextMenu = /* @__PURE__ */ createComponent<PmContextMenu, ContextMenuProps>('pm-context-menu', { onPmClose: 'pm-close', onPmOpen: 'pm-open' }, '', '', 'mobile');

@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmZoom } from '@prismora/elements/zoom';
-  import '@prismora/elements/zoom';
-  import { give, split } from './props';
+  import '#element/zoom';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmZoom | undefined;
     label?: string;
     scale?: number;
     min?: number;
@@ -29,14 +31,15 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmZoomChange, ...rest }: Props = $props();
-  const handlePmZoomChange = (e: Event) => { onPmZoomChange?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmZoomChange, ...rest }: Props = $props();
+  const handlePmZoomChange = (e: Event) => { if (!ownEvent(e)) return; onPmZoomChange?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { hideControls: 'hide-controls', zoomInLabel: 'zoom-in-label', zoomOutLabel: 'zoom-out-label', resetLabel: 'reset-label' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmZoom | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
 </script>
 
 <pm-zoom bind:this={element} {...out.attrs}

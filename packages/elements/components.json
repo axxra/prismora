@@ -207,7 +207,9 @@
       "types": [
         "PmAccordionItemEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-accordion single><pm-accordion-item heading=\"Shipping\">…</pm-accordion-item></pm-accordion>"
+      ],
       "themed": {
         "name": "accordion",
         "props": [
@@ -354,8 +356,9 @@
       "events": [
         {
           "name": "pm-toggle",
-          "description": "The item opened or closed.",
-          "detail": "{ open: boolean }"
+          "description": "Before the item opens or closes (cancelable). `detail.open` is the new state. A search in the page opens it without asking.",
+          "detail": "{ open: boolean }",
+          "cancelable": true
         },
         {
           "name": "pm-open-start",
@@ -557,7 +560,8 @@
         {
           "name": "pm-action",
           "description": "A button, a suggestion or a form of the answer was used. `detail.text` is a message to send to the model as the user's next turn. A sent form is then locked, unless the event is cancelled.",
-          "detail": "UiActionDetail"
+          "detail": "UiActionDetail",
+          "cancelable": true
         }
       ],
       "slots": [],
@@ -570,7 +574,9 @@
         "UiActionDetail",
         "UiPolicy"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-ai-response value=\"**Revenue** grew 12% this quarter.\"></pm-ai-response>"
+      ],
       "themed": {
         "name": "ai-response",
         "props": [
@@ -723,7 +729,8 @@
         {
           "name": "pm-dismiss",
           "description": "When the close button is pressed (cancelable).",
-          "detail": "void"
+          "detail": "void",
+          "cancelable": true
         }
       ],
       "slots": [
@@ -745,7 +752,10 @@
       "types": [
         "PmAlertEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-alert tone=\"warning\" heading=\"Heads up\">Your trial ends in 3 days.</pm-alert>",
+        "<pm-alert tone=\"info\" heading=\"Before you import\"><ul><li>Export your contacts as CSV.</li><li>Keep the header row.</li><li>Use one row per contact.</li></ul></pm-alert>"
+      ],
       "themed": {
         "name": "alert",
         "props": [
@@ -977,7 +987,9 @@
         "AppLayoutDetail",
         "PmAppEvents"
       ],
-      "examples": []
+      "examples": [
+        "<pm-app mobile><aside class=\"pm-app-side\" aria-label=\"Workspace\"><pm-nav label=\"Main\"><pm-nav-item href=\"/\" label=\"Home\" icon=\"home\" current></pm-nav-item></pm-nav></aside><div class=\"pm-app-main\"><pm-app-bar nav-toggle></pm-app-bar><main class=\"pm-app-content\"><h1>Home</h1></main></div></pm-app>"
+      ]
     },
     {
       "tag": "pm-app-bar",
@@ -1138,7 +1150,8 @@
         {
           "name": "pm-back",
           "description": "The back button was used. Cancel it to handle navigation yourself.",
-          "detail": "void"
+          "detail": "void",
+          "cancelable": true
         },
         {
           "name": "pm-nav-toggle",
@@ -1186,7 +1199,9 @@
       "types": [
         "PmAppBarEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-app-bar heading=\"Orders\" back=\"/dashboard\" nav-toggle><pm-button slot=\"end\" variant=\"ghost\" icon icon-start=\"bell\" label=\"Notifications\"></pm-button></pm-app-bar>"
+      ],
       "themed": {
         "name": "app-bar",
         "props": [
@@ -1343,7 +1358,9 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": [],
+      "examples": [
+        "<pm-avatar name=\"Ada Lovelace\" src=\"/ada.jpg\"></pm-avatar>"
+      ],
       "themed": {
         "name": "avatar",
         "props": [
@@ -1484,7 +1501,9 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": [],
+      "examples": [
+        "<pm-avatar-group max=\"3\"><pm-avatar name=\"Ada Lovelace\"></pm-avatar><pm-avatar name=\"Alan Turing\"></pm-avatar><pm-avatar name=\"Grace Hopper\"></pm-avatar><pm-avatar name=\"Linus Torvalds\"></pm-avatar></pm-avatar-group>"
+      ],
       "themed": {
         "name": "avatar-group",
         "props": [
@@ -1630,7 +1649,9 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": [],
+      "examples": [
+        "<pm-back-to-top></pm-back-to-top>"
+      ],
       "themed": {
         "name": "back-to-top",
         "props": [
@@ -1767,7 +1788,9 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": [],
+      "examples": [
+        "<pm-badge tone=\"success\" dot>Active</pm-badge>"
+      ],
       "themed": {
         "name": "badge",
         "props": [
@@ -1934,7 +1957,8 @@
         {
           "name": "pm-dismiss",
           "description": "The close button was pressed (cancelable).",
-          "detail": "void"
+          "detail": "void",
+          "cancelable": true
         },
         {
           "name": "pm-open-start",
@@ -1979,7 +2003,9 @@
       "types": [
         "PmBannerEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-banner tone=\"info\" icon=\"sparkles\" dismissible>Version 2 is here. <a href=\"/changelog\">See what changed</a></pm-banner>"
+      ],
       "themed": {
         "name": "banner",
         "props": [
@@ -2181,6 +2207,11 @@
           "name": "blocks",
           "tsType": "DocBlock[]",
           "description": "The document as blocks (JSON): for storing, or for a renderer of your own."
+        },
+        {
+          "name": "upload",
+          "tsType": "(file: File) => Promise<string>",
+          "description": "Uploads a picture and gives its address. The default keeps it in the document as a data URL, which is fine for\na demo and small pictures; give your own to store pictures on your server."
         }
       ],
       "events": [
@@ -2205,6 +2236,7 @@
       "methods": [
         "checkValidity",
         "reportValidity",
+        "validate",
         "focus",
         "undo",
         "redo"
@@ -2213,7 +2245,9 @@
         "PmBlockEditorEvents",
         "DocBlock"
       ],
-      "examples": []
+      "examples": [
+        "<pm-block-editor label=\"Article\" name=\"body\" stats></pm-block-editor>"
+      ]
     },
     {
       "tag": "pm-breadcrumb",
@@ -2337,7 +2371,9 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": [],
+      "examples": [
+        "<pm-breadcrumb><pm-breadcrumb-item href=\"/\">Home</pm-breadcrumb-item><pm-breadcrumb-item href=\"/projects\">Projects</pm-breadcrumb-item><pm-breadcrumb-item>Prismora</pm-breadcrumb-item></pm-breadcrumb>"
+      ],
       "themed": {
         "name": "breadcrumb",
         "props": [
@@ -2361,7 +2397,7 @@
           "name": "href",
           "property": "href",
           "type": "string",
-          "description": "Where the step leads. Any address but one that runs script (`javascript:`)."
+          "description": "Where the step leads. Any address but one that runs script (`javascript:`). Without one the step is plain text."
         },
         {
           "name": "current",
@@ -2465,7 +2501,9 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": [],
+      "examples": [
+        "<pm-breadcrumb-item href=\"/projects\">Projects</pm-breadcrumb-item>"
+      ],
       "themed": {
         "name": "breadcrumb-item",
         "props": [
@@ -2482,7 +2520,7 @@
       "tag": "pm-bulk-bar",
       "className": "PmBulkBar",
       "module": "@prismora/elements/bulk-bar",
-      "description": "Bulk bar: what can be done with the rows picked in a list or table, shown while at least one is picked.\n\nIt is the `.pm-bulk-bar` block as an element. Set `count` to the number of picked rows: the bar shows above 0 and\ngoes away at 0, and screen readers hear the new count (\"3 selected\") without moving focus. Put the actions\n(buttons) in it. The clear button, or Escape inside the bar, fires `pm-clear` and sets `count` to 0: clear your\nselection there (cancel the event to keep the bar). A menu or a dialog that is open in the bar has its Escape first.\n`sticky` keeps it at the bottom of the list while the rows scroll under it.",
+      "description": "Bulk bar: what can be done with the rows picked in a list or table, shown while at least one is picked.\n\nIt is the `.pm-bulk-bar` block as an element. Set `count` to the number of picked rows: the bar shows above 0 and\ngoes away at 0, and screen readers hear the new count (\"3 selected\") without moving focus. Put the actions\n(buttons) in it. The clear button, or Escape inside the bar, fires `pm-clear` and sets `count` to 0: clear your\nselection there (cancel the event to keep the bar). A menu or a dialog that is open in the bar has its Escape first.\n`sticky` keeps it at the bottom of the list while the rows scroll under it, above a tab bar and the on-screen keyboard.",
       "formAssociated": false,
       "attributes": [
         {
@@ -2602,7 +2640,8 @@
         {
           "name": "pm-clear",
           "description": "The selection is to be cleared (the clear button, or Escape in the bar). Cancel it to keep it.",
-          "detail": "void"
+          "detail": "void",
+          "cancelable": true
         }
       ],
       "slots": [
@@ -2631,7 +2670,9 @@
       "types": [
         "PmBulkBarEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-bulk-bar count=\"3\"><pm-button size=\"sm\" variant=\"soft\">Archive</pm-button><pm-button size=\"sm\" variant=\"soft\" tone=\"danger\">Delete</pm-button></pm-bulk-bar>"
+      ],
       "themed": {
         "name": "bulk-bar",
         "props": [
@@ -2648,9 +2689,15 @@
       "tag": "pm-button",
       "className": "PmButton",
       "module": "@prismora/elements/button",
-      "description": "Button for actions, or a link styled as a button when `href` is set.",
+      "description": "Button for actions, or a link styled as a button when `href` is set.\n\nInvokes other elements like a native button: `commandfor` + `command`\n(`--open`, `--close`, `--toggle`, `show-modal`, `close`, `toggle-popover`, …) or `popovertarget`.\n\n`aria-label`, `aria-labelledby`, `aria-describedby`, `aria-haspopup`, `aria-expanded`, `aria-pressed` (it stays\npressed) and `aria-current` on it go to the button inside, which is what a screen reader reads. Whether the popover\nit opens is open it says by itself.",
       "formAssociated": true,
       "attributes": [
+        {
+          "name": "form",
+          "property": "form",
+          "type": "string",
+          "description": "`id` of the form that it sends or resets, when it stands outside of it: in the footer of a dialog."
+        },
         {
           "name": "icon-start",
           "property": "iconStart",
@@ -2874,12 +2921,14 @@
       "parts": [
         {
           "name": "base",
-          "description": "The native button / anchor. Invokes other elements like a native button: `commandfor` + `command` (`--open`, `--close`, `--toggle`, `show-modal`, `close`, `toggle-popover`, …) or `popovertarget`."
+          "description": "The native button / anchor."
         }
       ],
       "methods": [],
       "types": [],
-      "examples": [],
+      "examples": [
+        "<pm-button variant=\"soft\" tone=\"danger\">Delete</pm-button>"
+      ],
       "themed": {
         "name": "button",
         "props": [
@@ -3009,7 +3058,7 @@
       "tag": "pm-calendar",
       "className": "PmCalendar",
       "module": "@prismora/elements/calendar",
-      "description": "Calendar (WAI-ARIA date grid) with month and year views: click the title to jump to a month, then to a year.\n\nSingle date or `range` selection, `months=\"2\"` side by side, min/max, disabled dates, locale-aware week start and\nnames. Keys: arrows move by day/week, PgUp/PgDn month (+Shift year), Home/End week edges, Enter/Space select; in\nmonth/year views arrows move, Enter picks, Esc goes back.",
+      "description": "Calendar (WAI-ARIA date grid) with month and year views: click the title to jump to a month, then to a year.\n\nSingle date or `range` selection, `months=\"2\"` side by side, min/max, disabled dates, locale-aware week start and\nnames. Keys: arrows move by day/week, PgUp/PgDn month (+Shift year), Home/End week edges, Enter/Space select; in\nmonth/year views arrows move, Enter picks, Esc goes back. A setting that it cannot use (`first-day=\"9\"`, a `min` that\nis no date) is its default, and the console says so.",
       "formAssociated": false,
       "attributes": [
         {
@@ -3037,13 +3086,13 @@
           "name": "min",
           "property": "min",
           "type": "string",
-          "description": "Lowest allowed value."
+          "description": "Earliest day, \"YYYY-MM-DD\". A date and time (`new Date().toISOString()`) is the day it has where the reader is."
         },
         {
           "name": "max",
           "property": "max",
           "type": "string",
-          "description": "Highest allowed value."
+          "description": "Latest day, as `min`."
         },
         {
           "name": "locale",
@@ -3062,7 +3111,7 @@
           "name": "first-day",
           "property": "firstDay",
           "type": "number",
-          "description": "Override the locale's first day of the week (0 = Sunday)."
+          "description": "Override the locale's first day of the week (0 = Sunday to 6 = Saturday)."
         },
         {
           "name": "months",
@@ -3189,7 +3238,9 @@
       "types": [
         "PmCalendarEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-calendar value=\"2026-12-02\"></pm-calendar>"
+      ],
       "themed": {
         "name": "calendar",
         "props": [
@@ -3215,6 +3266,12 @@
           "property": "heading",
           "type": "string",
           "description": "Title text."
+        },
+        {
+          "name": "heading-level",
+          "property": "headingLevel",
+          "type": "number",
+          "description": "Level of the heading in the outline of the page, 1 to 6 (default 2). `0` for a card that is an item of a list: its heading is text then."
         },
         {
           "name": "description",
@@ -3375,7 +3432,9 @@
       ],
       "methods": [],
       "types": [],
-      "examples": [],
+      "examples": [
+        "<pm-card heading=\"Usage\" description=\"Last 30 days\" surface=\"glass\">…</pm-card>"
+      ],
       "themed": {
         "name": "card",
         "props": [
@@ -3592,7 +3651,9 @@
       "types": [
         "PmCarouselEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-carousel label=\"Featured\" per-view=\"1\"><img src=\"a.jpg\" alt=\"…\"><img src=\"b.jpg\" alt=\"…\"></pm-carousel>"
+      ],
       "themed": {
         "name": "carousel",
         "props": [
@@ -3685,9 +3746,11 @@
           "property": "size",
           "type": "enum",
           "values": [
+            "xs",
             "sm",
             "md",
-            "lg"
+            "lg",
+            "xl"
           ],
           "description": "Field size."
         },
@@ -3838,7 +3901,9 @@
         "CascaderOption",
         "PmCascaderEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-cascader label=\"Location\" name=\"city\" options='[{\"value\":\"de\",\"label\":\"Germany\",\"children\":[{\"value\":\"ber\",\"label\":\"Berlin\"}]}]'></pm-cascader>"
+      ],
       "themed": {
         "name": "cascader",
         "props": [
@@ -4062,7 +4127,9 @@
         "ChartSeries",
         "ChartType"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-chart type=\"bar\" label=\"Orders per day\" labels=\"Mon,Tue,Wed,Thu,Fri\" values=\"32,45,38,51,60\"></pm-chart>"
+      ],
       "themed": {
         "name": "chart",
         "props": [
@@ -4189,7 +4256,9 @@
         "PmComposerEvents",
         "MentionCandidate"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-chat label=\"Conversation with Ada\"><pm-chat-message name=\"Ada\" time=\"09:41\">Is the invoice ready?</pm-chat-message><pm-chat-message from=\"me\" time=\"09:42\" status=\"Read\">Sending it now.</pm-chat-message></pm-chat>"
+      ],
       "themed": {
         "name": "chat",
         "props": [
@@ -4365,7 +4434,9 @@
         "PmComposerEvents",
         "MentionCandidate"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-chat-message name=\"Ada\" time=\"09:41\">Is the invoice ready?</pm-chat-message>"
+      ],
       "themed": {
         "name": "chat-message",
         "props": [
@@ -4417,7 +4488,7 @@
           "translatable": true,
           "property": "label",
           "type": "string",
-          "description": "Visible label (required for accessibility; use `hide-label` to visually hide it)."
+          "description": "Visible label (use `hide-label` to visually hide it). Without one the field is called what the page calls it: by `aria-labelledby` or `aria-label` on it, or by a `<label>` for it."
         },
         {
           "name": "hint",
@@ -4582,7 +4653,9 @@
       "types": [
         "PmCheckboxEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-checkbox name=\"terms\" required>I agree</pm-checkbox>"
+      ],
       "themed": {
         "name": "checkbox",
         "props": [
@@ -4653,7 +4726,7 @@
           "translatable": true,
           "property": "label",
           "type": "string",
-          "description": "Visible label (required for accessibility; use `hide-label` to visually hide it)."
+          "description": "Visible label (use `hide-label` to visually hide it). Without one the field is called what the page calls it: by `aria-labelledby` or `aria-label` on it, or by a `<label>` for it."
         },
         {
           "name": "hint",
@@ -4819,7 +4892,9 @@
       "types": [
         "PmCheckboxGroupEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-checkbox-group label=\"Notify me about\" name=\"topics\" value=\"mentions\"><pm-choice value=\"mentions\">Mentions</pm-choice><pm-choice value=\"replies\">Replies</pm-choice></pm-checkbox-group>"
+      ],
       "themed": {
         "name": "checkbox-group",
         "props": [
@@ -5082,7 +5157,11 @@
       "types": [
         "PmCodeBlockEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-code-block label=\"install\" language=\"shell\">npm install",
+        "<pm-code-block compact prompt=\"$\" language=\"shell\">npm create acme@latest</pm-code-block>",
+        "<pm-code-block sync=\"pm\"><pre data-variant=\"npm\">npm install"
+      ],
       "themed": {
         "name": "code-block",
         "props": [
@@ -5269,7 +5348,8 @@
         {
           "name": "pm-toggle",
           "description": "Before it opens or closes (cancelable). `detail.open` is the new state.",
-          "detail": "{ open: boolean }"
+          "detail": "{ open: boolean }",
+          "cancelable": true
         },
         {
           "name": "pm-open",
@@ -5310,7 +5390,9 @@
       "types": [
         "PmCollapsibleEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-collapsible heading=\"Advanced options\"><pm-switch label=\"Use a proxy\"></pm-switch></pm-collapsible>"
+      ],
       "themed": {
         "name": "collapsible",
         "props": [
@@ -5407,7 +5489,7 @@
           "translatable": true,
           "property": "label",
           "type": "string",
-          "description": "Visible label (required for accessibility; use `hide-label` to visually hide it)."
+          "description": "Visible label (use `hide-label` to visually hide it). Without one the field is called what the page calls it: by `aria-labelledby` or `aria-label` on it, or by a `<label>` for it."
         },
         {
           "name": "hint",
@@ -5587,7 +5669,9 @@
         "Hsva",
         "PmColorPickerEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-color-picker label=\"Brand colour\" value=\"#7c5cff\" swatches=\"#7c5cff,#0ea5e9,#22c55e,#f59e0b,#ef4444\"></pm-color-picker>"
+      ],
       "themed": {
         "name": "color-picker",
         "props": [
@@ -5669,7 +5753,7 @@
           "property": "loading",
           "type": "boolean",
           "default": "false",
-          "description": "Show a loading row (async search)."
+          "description": "Show a loading row (async search). Set it at once in `pm-search`: until it is off again, Enter waits for the new\noptions and takes none of those before."
         },
         {
           "name": "empty-text",
@@ -5747,7 +5831,7 @@
           "translatable": true,
           "property": "label",
           "type": "string",
-          "description": "Visible label (required for accessibility; use `hide-label` to visually hide it)."
+          "description": "Visible label (use `hide-label` to visually hide it). Without one the field is called what the page calls it: by `aria-labelledby` or `aria-label` on it, or by a `<label>` for it."
         },
         {
           "name": "hint",
@@ -5914,7 +5998,8 @@
         {
           "name": "pm-change",
           "description": "An option was chosen (or the value cleared). Cancel it to keep a link option from opening.",
-          "detail": "{ value: string; values: string[] }"
+          "detail": "{ value: string; values: string[] }",
+          "cancelable": true
         },
         {
           "name": "pm-search",
@@ -5971,7 +6056,9 @@
         "ComboboxLoader",
         "PmComboboxEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-combobox label=\"Country\" placeholder=\"Search…\"><option value=\"de\">Germany</option><option value=\"fr\">France</option><option value=\"jp\">Japan</option></pm-combobox>"
+      ],
       "themed": {
         "name": "combobox",
         "props": [
@@ -5988,7 +6075,7 @@
       "tag": "pm-command",
       "className": "PmCommand",
       "module": "@prismora/elements/command",
-      "description": "Command palette (⌘K / Ctrl+K): a modal search over actions and pages, grouped, fuzzy-matched, keyboard driven.\n\nItems come from child `<pm-command-item>` elements or the `items` property. Open with the shortcut, `el.show()`,\nor an invoker: `<pm-button commandfor=\"cmd\" command=\"--open\">`.\n\nEach item is a row: an icon (`icon`, a registered icon's name, or its own `<svg slot=\"icon\">`) or an image or avatar\n(`image`) before the text; the label, with a description under it (and its group over it with\n`group-display=\"inline\"`); then a badge (`badge`), muted text (`meta`: a section, a path), a shortcut and an icon at\nthe end (`icon-end`). Anything else is drawn two ways: a `<pm-command-item>` with markup of its own inside is shown\nas written (any markup; its `label`, or its text, is what the search matches), and items given as data are drawn by\nthe `renderItem` property, `(item, { active, query, index }) => template | Node | string`, which returns\n`undefined` for the palette's own layout. Keyboard, filtering, `aria-activedescendant` and links work the same\nwith custom content; the content must not hold links or buttons of its own.\n\nServer search: set `src` (`src=\"/api/search?q={query}\"`, with `items-path`, `value-key`, `label-key`,\n`description-key`, `group-key`, `href-key`, `icon-key`, `image-key`, `meta-key`) or the `loader` property\n(`async (query, { signal }) => items`, `mapItem` to format).\nLocal commands still match instantly; server results follow under their own group (`results-group`), debounced,\nwith loading and error (Retry) states.",
+      "description": "Command palette (⌘K / Ctrl+K): a modal search over actions and pages, grouped, fuzzy-matched, keyboard driven.\n\nItems come from child `<pm-command-item>` elements or the `items` property. Open with the shortcut, `el.show()`,\nor an invoker: `<pm-button commandfor=\"cmd\" command=\"--open\">`.\n\nEach item is a row: an icon (`icon`, a registered icon's name, or its own `<svg slot=\"icon\">`) or an image or avatar\n(`image`) before the text; the label, with a description under it (and its group over it with\n`group-display=\"inline\"`); then a badge (`badge`), muted text (`meta`: a section, a path), a shortcut and an icon at\nthe end (`icon-end`). Anything else is drawn two ways: a `<pm-command-item>` with markup of its own inside is shown\nas written (any markup; its `label`, or its text, is what the search matches), and items given as data are drawn by\nthe `renderItem` property, `(item, { active, query, index }) => template | Node | string`, which returns\n`undefined` for the palette's own layout. Keyboard, filtering, `aria-activedescendant` and links work the same\nwith custom content; the content must not hold links or buttons of its own.\n\nServer search: set `src` (`src=\"/api/search?q={query}\"`, with `items-path`, `value-key`, `label-key`,\n`description-key`, `group-key`, `href-key`, `icon-key`, `image-key`, `meta-key`) or the `loader` property\n(`async (query, { signal }) => items`, `mapItem` to format).\nLocal commands still match instantly; server results follow under their own group (`results-group`), debounced,\nwith loading and error (Retry) states.\n\nAn item with `href` is followed as a click on a link (`<a href>`), so a client router that handles link clicks\ntakes it without a full page load. The palette of a page that stays closes when the address becomes that of another\npage, unless it has `keep-open`. An address that the app writes for the palette as it opens is its own.",
       "formAssociated": false,
       "attributes": [
         {
@@ -5997,6 +6084,13 @@
           "type": "boolean",
           "default": "false",
           "description": "Whether it is open. Set to open or close it; changes when the user opens or closes it."
+        },
+        {
+          "name": "keep-open",
+          "property": "keepOpen",
+          "type": "boolean",
+          "default": "false",
+          "description": "Stay open when the address becomes that of another page."
         },
         {
           "name": "placeholder",
@@ -6225,7 +6319,8 @@
       "properties": [
         {
           "name": "items",
-          "tsType": "CommandItem[]"
+          "tsType": "CommandItem[]",
+          "description": "The commands, instead of or next to `<pm-command-item>` children."
         },
         {
           "name": "loader",
@@ -6247,7 +6342,8 @@
         {
           "name": "pm-select",
           "description": "An item was chosen. Cancel it to keep an item with `href` from opening.",
-          "detail": "{ value: string; item: CommandItem }"
+          "detail": "{ value: string; item: CommandItem }",
+          "cancelable": true
         },
         {
           "name": "pm-open",
@@ -6255,8 +6351,14 @@
           "detail": "void"
         },
         {
+          "name": "pm-request-close",
+          "description": "The user asked to close it (Escape, a press outside), or went on to another page (cancelable: `preventDefault()` keeps it open). `detail.reason` says how.",
+          "detail": "{ reason: CloseReason }",
+          "cancelable": true
+        },
+        {
           "name": "pm-close",
-          "description": "Closed.",
+          "description": "Closed, and the focus is back where it was. A command that moves the focus does it here.",
           "detail": "void"
         },
         {
@@ -6338,7 +6440,9 @@
         "CommandLoader",
         "PmCommandEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-command><pm-command-item value=\"new\" group=\"Actions\" shortcut=\"⌘ N\" icon=\"plus\">New project</pm-command-item><pm-command-item value=\"settings\" group=\"Pages\" href=\"/settings\" description=\"Profile and devices\" meta=\"Page\">Settings</pm-command-item></pm-command>"
+      ],
       "themed": {
         "name": "command",
         "props": [
@@ -6461,7 +6565,9 @@
         "CommandLoader",
         "PmCommandEvents"
       ],
-      "examples": []
+      "examples": [
+        "<pm-command-item value=\"logout\" group=\"Account\" keywords=\"sign out\" icon=\"log-out\">Log out</pm-command-item>"
+      ]
     },
     {
       "tag": "pm-compare",
@@ -6626,7 +6732,9 @@
       "types": [
         "PmCompareEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-compare label=\"Before and after the redesign\" before-label=\"Before\" after-label=\"After\"><img slot=\"before\" src=\"before.jpg\" alt=\"The old dashboard\"><img slot=\"after\" src=\"after.jpg\" alt=\"The new dashboard\"></pm-compare>"
+      ],
       "themed": {
         "name": "compare",
         "props": [
@@ -6813,7 +6921,8 @@
         {
           "name": "pm-send",
           "description": "A message was submitted (`value`, and the ids of the people it `mentions`). The box clears unless the event is cancelled.",
-          "detail": "{ value: string; mentions: string[] }"
+          "detail": "{ value: string; mentions: string[] }",
+          "cancelable": true
         },
         {
           "name": "pm-stop",
@@ -6852,7 +6961,9 @@
         "PmComposerEvents",
         "MentionCandidate"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-composer label=\"Message Ada\" placeholder=\"Write a message\"></pm-composer>"
+      ],
       "themed": {
         "name": "composer",
         "props": [
@@ -7002,7 +7113,9 @@
       "types": [
         "PmContextMenuEvents"
       ],
-      "examples": []
+      "examples": [
+        "<pm-context-menu menu=\"file-menu\"><div>Right-click me</div></pm-context-menu>\n<pm-menu id=\"file-menu\"><button role=\"menuitem\">Rename</button><button role=\"menuitem\">Delete</button></pm-menu>"
+      ]
     },
     {
       "tag": "pm-cookie-consent",
@@ -7210,7 +7323,9 @@
         "Consent",
         "PmCookieConsentEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-cookie-consent heading=\"We use cookies\" description=\"We use cookies to keep you signed in and, if you agree, to measure how the site is used.\"></pm-cookie-consent>"
+      ],
       "themed": {
         "name": "cookie-consent",
         "props": [
@@ -7400,7 +7515,9 @@
       "types": [
         "PmCopyButtonEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-copy-button value=\"bun add"
+      ],
       "themed": {
         "name": "copy-button",
         "props": [
@@ -7417,14 +7534,14 @@
       "tag": "pm-countdown",
       "className": "PmCountdown",
       "module": "@prismora/elements/countdown",
-      "description": "Countdown to a date and time (a launch, an offer ending, a session expiring).\n\nShows days, hours, minutes and seconds, updates every second and fires `pm-complete` at zero. Screen readers get\nthe remaining time once a minute, not every second.",
+      "description": "Countdown to a date and time (a launch, an offer ending, a session expiring).\n\nShows days, hours, minutes and seconds, updates every second and fires `pm-complete` at zero, never before it has a\n`to`. The words and the digits are those of the language of the page. Screen readers get the remaining time once a\nminute, not every second.",
       "formAssociated": false,
       "attributes": [
         {
           "name": "to",
           "property": "to",
           "type": "string",
-          "description": "Target time: an ISO date-time (\"2027-01-01T00:00:00Z\"), or a number of seconds from now (\"90\")."
+          "description": "Target time: an ISO date-time (\"2027-01-01T00:00:00Z\"), a date (\"2027-01-01\": midnight where the reader is), or a number of seconds from now (\"90\")."
         },
         {
           "name": "label",
@@ -7562,7 +7679,9 @@
       "types": [
         "PmCountdownEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-countdown to=\"2027-01-01T00:00:00Z\" label=\"Launch in\"></pm-countdown>"
+      ],
       "themed": {
         "name": "countdown",
         "props": [
@@ -7582,7 +7701,7 @@
         "R"
       ],
       "module": "@prismora/elements/data-table",
-      "description": "Advanced data table for business apps: search, filters, sorting, frozen columns, selection, grouping, editing\nand export.\n\nEverything is optional and driven by column definitions:\n- **Find**: global search box (`searchable`), per-column filters (text, select, number ranges), multi-column sort\n  (Shift+click adds a sort level).\n- **Columns**: freeze (`pin: 'start' | 'end'`), resize (drag or keyboard), reorder (drag headers or the column\n  menu), show/hide (`column-picker`), header groups (`group`), and a per-column actions menu.\n- **Rows**: single or multi selection (Shift+click for ranges, \"select all N\" across pages), pinned rows that stay\n  on top (`pinned-rows`), expandable detail rows (`expandable` + `renderDetail`), grouping with counts\n  (`group-by`), merged cells (`merge` → rowspan, `colSpan` → colspan), inline editing.\n- **Data**: client-side paging or `manual` for server-side (events carry the full query), footer aggregates\n  (sum/avg/min/max/count), Intl formatting by `type`, CSV export (`exportable` / `toCsv()`), infinite loading\n  (`pm-end-reached`), saved views (`state`, `persist`).\n- **Use**: spreadsheet-style keyboard grid (arrows, Home/End, PageUp/Down, Enter/F2 to edit, Space to select, Enter\n  on a cell that is not edited to open the row with `row-clickable`), sticky header and footer, loading bar,\n  labelled cards in narrow containers, every UI string replaceable.\n- **Content**: per column `render(row)` (text, DOM node or Lit template), light-DOM `<template data-cell=\"key\">`\n  with escaped `{{field}}` placeholders, `format(value, row)`, or Intl formatting by `type` (number, currency,\n  percent, bytes, date, datetime, time, boolean) with `formatOptions` and `prefix`/`suffix`. Headers the same way:\n  `renderHeader(col)` or `<template data-header=\"key\">`; `label` stays the accessible and CSV name.\n\nServer-side data: set `src` to a URL (`src=\"/api/orders\"`; the query goes in as `q`, `page`, `pageSize`, `sort`,\n`order`, `sorts` and `filter[key]` parameters, or as `{placeholders}` in the URL) and say where the rows and the\ntotal are in the JSON (`rows-path=\"data\"`, `total-path=\"meta.total\"`), or set the `loader` property to your own\n`async (query, { signal }) => ({ rows, total })`. `mapRow` formats each server row. Searching, sorting, filtering\nand paging then reload from the server (search debounced by `debounce`), superseded requests are cancelled, and\nloading and error (with Retry) states show. `reload()` fetches the current page again. The total row can only add up\nthe page it has, and says \"Total of this page\": answer with `aggregates` next to `rows` and `total`\n(`{ amount: 1200 }`, by column key) and it shows the totals of all rows. Groups are made of the rows on the page, and\nthe sums in their headers say so too.\n\nSelection: `selected` is yours, and may name rows that are not there (yet). Such a key stays while the rows load, while\nthe list is empty and on another server page. The table counts and exports the selected rows it has, and says how many\nof them are not shown (another page, a search). It drops a key, with `pm-selection-change`, when a whole list arrives\nwithout a row that the list before it had. A row without its `row-key` field is known by its position, which another\npage or new data gives to another row: such a selection is dropped when `rows` is replaced. Give rows a key field to\nselect across pages.\n\nEditing: a double click, Enter or F2 opens a cell of an `editable` column. The edit belongs to its row (`row-key`). Rows\nmay arrive, leave and move meanwhile: the row being edited stays in sight, and what is typed stays as it is. Enter or\nleaving the field saves. An edit ends unsaved with Escape, when its row is gone from the whole list, and when you take\nthe table out of the page. While the table is hidden or `inert`, the edit waits. A saved value is written into the row\nobject after `pm-cell-edit`; a frozen object shows it when you give `rows` with the new value.\n\nWith `manual` (server pages) the table remembers the selected rows of each page it shows, so a selection made over\nseveral pages is counted and exported whole. It cannot export a selected key whose row it was never given (a selection\nset from code): `pm-export` lists those keys, and the toolbar says how many the file leaves out.\n\nColumns and rows can be properties or JSON attributes (`columns='[{\"key\":\"name\",\"label\":\"Name\",\"sortable\":true}]'`).\nFor a light table without these features use `<pm-table>`.",
+      "description": "Advanced data table for business apps: search, filters, sorting, frozen columns, selection, grouping, editing\nand export.\n\nEverything is optional and driven by column definitions:\n- **Find**: global search box (`searchable`), per-column filters (text, select, number ranges), multi-column sort\n  (Shift+click adds a sort level).\n- **Columns**: freeze (`pin: 'start' | 'end'`), resize (drag the edge of a header, or the column menu), reorder (drag\n  headers or the column menu), show/hide (`column-picker`), header groups (`group`), and a per-column actions menu.\n- **Rows**: single or multi selection (Shift+click for ranges, \"select all N\" across pages), pinned rows that stay\n  on top (`pinned-rows`), expandable detail rows (`expandable` + `renderDetail`), grouping with counts\n  (`group-by`), merged cells (`merge` → rowspan, `colSpan` → colspan), inline editing.\n- **Data**: client-side paging or `manual` for server-side (events carry the full query), footer aggregates\n  (sum/avg/min/max/count), Intl formatting by `type`, CSV export (`exportable` / `toCsv()`), infinite loading\n  (`pm-end-reached`), saved views (`state`, `persist`).\n- **Use**: spreadsheet-style keyboard grid (arrows, Home/End, PageUp/Down, Enter/F2 to edit, Space to select, Enter\n  on a cell that is not edited to open the row with `row-clickable`), sticky header and footer, loading bar,\n  labelled cards in narrow containers, every UI string replaceable.\n- **Content**: per column `render(row)` (text, DOM node or Lit template), light-DOM `<template data-cell=\"key\">`\n  with escaped `{{field}}` placeholders, `format(value, row)`, or Intl formatting by `type` (number, currency,\n  percent, bytes, date, datetime, time, boolean) with `formatOptions` and `prefix`/`suffix`. Headers the same way:\n  `renderHeader(col)` or `<template data-header=\"key\">`; `label` stays the accessible and CSV name.\n\nServer-side data: set `src` to a URL (`src=\"/api/orders\"`; the query goes in as `q`, `page`, `pageSize`, `sort`,\n`order`, `sorts` and `filter[key]` parameters, or as `{placeholders}` in the URL) and say where the rows and the\ntotal are in the JSON (`rows-path=\"data\"`, `total-path=\"meta.total\"`), or set the `loader` property to your own\n`async (query, { signal }) => ({ rows, total })`. `mapRow` formats each server row. Searching, sorting, filtering\nand paging then reload from the server (search debounced by `debounce`), superseded requests are cancelled, and\nloading and error (with Retry) states show. `reload()` fetches the current page again. The total row can only add up\nthe page it has, and says \"Total of this page\": answer with `aggregates` next to `rows` and `total`\n(`{ amount: 1200 }`, by column key) and it shows the totals of all rows. Groups are made of the rows on the page, and\nthe sums in their headers say so too.\n\nSelection: `selected` is yours, and may name rows that are not there (yet). Such a key stays while the rows load, while\nthe list is empty and on another server page. The table counts and exports the selected rows it has, and says how many\nof them are not shown (another page, a search). It drops a key, with `pm-selection-change`, when a whole list arrives\nwithout a row that the list before it had. A row without its `row-key` field is known by its position, which another\npage or new data gives to another row: such a selection is dropped when `rows` is replaced. Give rows a key field to\nselect across pages.\n\nEditing: a double click, Enter or F2 opens a cell of an `editable` column. The edit belongs to its row (`row-key`). Rows\nmay arrive, leave and move meanwhile: the row being edited stays in sight, and what is typed stays as it is. Enter or\nleaving the field saves. What the browser cannot read as a number or a date (\"5-\") is never saved: Enter says so and\nkeeps the field open, and leaving it keeps the value the cell had. An edit ends unsaved with Escape, when its row is\ngone from the whole list, and when you take the table out of the page. While the table is hidden or `inert`, the edit\nwaits. A saved value is written into the row object after `pm-cell-edit`; a frozen object shows it when you give `rows`\nwith the new value.\n\nWith `manual` (server pages) the table remembers the selected rows of each page it shows, so a selection made over\nseveral pages is counted and exported whole. It cannot export a selected key whose row it was never given (a selection\nset from code): `pm-export` lists those keys, and the toolbar says how many the file leaves out.\n\nColumns and rows can be properties or JSON attributes (`columns='[{\"key\":\"name\",\"label\":\"Name\",\"sortable\":true}]'`).\nFor a light table without these features use `<pm-table>`.",
       "formAssociated": false,
       "attributes": [
         {
@@ -7753,7 +7872,7 @@
           "name": "group-by",
           "property": "groupBy",
           "type": "string",
-          "description": "Group rows by this column key (collapsible group headers with counts)."
+          "description": "Group rows by this column key (collapsible group headers with counts), in the order that column is sorted."
         },
         {
           "name": "expandable",
@@ -7786,7 +7905,7 @@
           "name": "persist",
           "property": "persist",
           "type": "string",
-          "description": "Save the user's view (columns, sort, filters) in localStorage under this key."
+          "description": "Save the user's view (columns, sort, filters, groups, page size) in localStorage under this key. On the next visit it\ngoes before what the table starts with (`sorts`, `filters`…); what you set later stands."
         },
         {
           "name": "page-sizes",
@@ -7918,11 +8037,12 @@
         {
           "name": "filters",
           "tsType": "Record<string, string>",
-          "description": "Column filters by key."
+          "description": "Column filters by key. A number filter holds plain numbers in the unit of the data, whatever the page's language:\n`>=1000.5`, `0.2..0.3` for 20 to 30 percent."
         },
         {
           "name": "renderDetail",
-          "tsType": "((row: R) => unknown) | undefined"
+          "tsType": "((row: R) => unknown) | undefined",
+          "description": "What an open row shows under it (`expandable`): text, a node or a Lit template."
         },
         {
           "name": "strings",
@@ -7932,7 +8052,7 @@
         {
           "name": "loader",
           "tsType": "DataTableLoader | undefined",
-          "description": "Your own server loader (takes precedence over `src`). Implies `manual`."
+          "description": "Your own server loader (takes precedence over `src`). Implies `manual`. It is asked when the query changes, or when it\nis another function. The same function made anew (written inline in a framework) is used from the next request on:\ncall `reload()` when a value changes that it only closes over."
         },
         {
           "name": "mapRow",
@@ -7969,7 +8089,8 @@
         {
           "name": "pm-export",
           "description": "A CSV export is about to be made (`exportCsv()`, the toolbar's Export button). `detail.rows` is what the file will hold, and `detail.missing` the selected keys the table has no row for (with `manual`, rows of pages it never showed). Cancelable: call preventDefault to make the export yourself, from the server with every selected key.",
-          "detail": "{ selectedOnly: boolean; keys: string[]; rows: R[]; missing: string[] }"
+          "detail": "{ selectedOnly: boolean; keys: string[]; rows: R[]; missing: string[] }",
+          "cancelable": true
         },
         {
           "name": "pm-page",
@@ -7989,7 +8110,8 @@
         {
           "name": "pm-cell-edit",
           "description": "A cell was edited. Cancelable (call preventDefault to reject).",
-          "detail": "{ row: R; key: string; value: unknown; previous: unknown }"
+          "detail": "{ row: R; key: string; value: unknown; previous: unknown }",
+          "cancelable": true
         },
         {
           "name": "pm-state-change",
@@ -7998,7 +8120,7 @@
         },
         {
           "name": "pm-column-resize",
-          "description": "A column was resized by its handle (`key`, `width` in px), to save it.",
+          "description": "A column got another width by its handle or its menu (`key`, `width` in px), to save it.",
           "detail": "{ key: string; width: number | undefined }"
         },
         {
@@ -8013,7 +8135,7 @@
         },
         {
           "name": "pm-end-reached",
-          "description": "Scrolled near the bottom (load more rows). `detail.rows` is how many are loaded.",
+          "description": "The end of the rows is near, in a table with a `max-height`: load more. Once for the rows that are there, also when they do not fill the table, and again when the reader comes back to the end. `detail.rows` is how many are loaded.",
           "detail": "{ rows: number }"
         }
       ],
@@ -8053,7 +8175,9 @@
         "DataTableState",
         "DataTableStrings"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-data-table label=\"Invoices\" page-size=\"10\" selectable searchable column-picker exportable></pm-data-table>"
+      ],
       "themed": {
         "name": "data-table",
         "props": [
@@ -8101,13 +8225,13 @@
           "name": "min",
           "property": "min",
           "type": "string",
-          "description": "Lowest allowed value."
+          "description": "Earliest day, \"YYYY-MM-DD\". A date and time (`new Date().toISOString()`) is the day it has where the reader is."
         },
         {
           "name": "max",
           "property": "max",
           "type": "string",
-          "description": "Highest allowed value."
+          "description": "Latest day, as `min`."
         },
         {
           "name": "locale",
@@ -8197,7 +8321,7 @@
           "translatable": true,
           "property": "label",
           "type": "string",
-          "description": "Visible label (required for accessibility; use `hide-label` to visually hide it)."
+          "description": "Visible label (use `hide-label` to visually hide it). Without one the field is called what the page calls it: by `aria-labelledby` or `aria-label` on it, or by a `<label>` for it."
         },
         {
           "name": "hint",
@@ -8341,7 +8465,8 @@
       "properties": [
         {
           "name": "isDateDisabled",
-          "tsType": "((iso: string) => boolean) | undefined"
+          "tsType": "((iso: string) => boolean) | undefined",
+          "description": "Return true for a date (`2026-03-01`) that cannot be chosen, such as a weekend or a booked day."
         }
       ],
       "events": [
@@ -8376,7 +8501,9 @@
       "types": [
         "PmDatePickerEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-date-picker label=\"Due date\" min=\"2026-01-01\"></pm-date-picker>"
+      ],
       "themed": {
         "name": "date-picker",
         "props": [
@@ -8508,7 +8635,7 @@
       "tag": "pm-description-list",
       "className": "PmDescriptionList",
       "module": "@prismora/elements/description-list",
-      "description": "Description list: label and value pairs for detail views (an order, a profile, an invoice).\n\nLabels sit beside values, and stack above them on phones or with `layout=\"vertical\"`. Plain HTML alternative: `<dl\nclass=\"pm-dl\"><div><dt>Plan</dt><dd>Pro</dd></div></dl>`.",
+      "description": "Description list: label and value pairs for detail views (an order, a profile, an invoice).\n\nLabels sit beside values, and stand above them where a column is narrow (a phone, a side panel) or with\n`layout=\"vertical\"`. Plain HTML alternative: `<dl class=\"pm-dl\"><div><dt>Plan</dt><dd>Pro</dd></div></dl>`.",
       "formAssociated": false,
       "attributes": [
         {
@@ -8525,7 +8652,7 @@
           "name": "columns",
           "property": "columns",
           "type": "number",
-          "description": "Number of columns of pairs on wide screens (default 1)."
+          "description": "At most this many columns of pairs (default 1): as many as fit, each at least 16rem wide."
         },
         {
           "name": "divided",
@@ -8635,7 +8762,9 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": [],
+      "examples": [
+        "<pm-description-list divided><pm-description-item label=\"Plan\">Pro</pm-description-item><pm-description-item label=\"Renews\">1 March 2027</pm-description-item></pm-description-list>"
+      ],
       "themed": {
         "name": "description-list",
         "props": [
@@ -8652,7 +8781,7 @@
       "tag": "pm-dialog",
       "className": "PmDialog",
       "module": "@prismora/elements/dialog",
-      "description": "Modal dialog built on native `<dialog>` (focus containment, inert page, Esc, focus return).\n\nOpen with `el.show()`, the `open` attribute, or an invoker: `<button commandfor=\"id\" command=\"--open\">`. Before\nthe user closes it (Escape, a press outside, the close button, a swipe) it fires `pm-request-close`; cancel that\nto keep it open, for unsaved changes. `hide()` and `open = false` close it without asking.\nResponsive by default (fits narrow screens). With native mobile on (`mobile` here or on an ancestor such as `<html\nmobile>`, or `setMobile(true)`), phones get a bottom sheet you can swipe down; `mobile-variant=\"center\"` keeps it\ncentred and `mobile-variant=\"fullscreen\"` fills the screen. Same markup on every device.\nAn open dialog that is moved in the page (removed and attached again) stays open and is modal again.",
+      "description": "Modal dialog built on native `<dialog>` (focus containment, inert page, Esc, focus return).\n\nOpen with `el.show()`, the `open` attribute, or an invoker: `<button commandfor=\"id\" command=\"--open\">`. Before\nthe user closes it (Escape, a press outside, the close button, a swipe) it fires `pm-request-close`; cancel that\nto keep it open, for unsaved changes. `hide()` and `open = false` close it without asking. Android's Back gesture\nasks too, but the browser lets no page refuse a second one in a row.\n\nIn a page that stays while its router changes the address to another page's, it closes then, and asks first in the\nsame way. A change after the `?` leaves it open, and so does an address that the app writes for the dialog as it opens:\ngoing back from that one closes it. `keep-open` is for a dialog that stays from page to page.\nResponsive by default (fits narrow screens). With native mobile on (`mobile` here or on an ancestor such as `<html\nmobile>`, or `setMobile(true)`), phones get a bottom sheet you can swipe down; `mobile-variant=\"center\"` keeps it\ncentred and `mobile-variant=\"fullscreen\"` fills the screen. Same markup on every device.\nAn open dialog that is moved in the page (removed and attached again) stays open and is modal again.",
       "formAssociated": false,
       "attributes": [
         {
@@ -8706,6 +8835,13 @@
           ],
           "default": "closerequest",
           "description": "`any` = click outside or Esc · `closerequest` = Esc only · `none` = only explicit close."
+        },
+        {
+          "name": "keep-open",
+          "property": "keepOpen",
+          "type": "boolean",
+          "default": "false",
+          "description": "Stay open when the address becomes that of another page."
         },
         {
           "name": "mobile-variant",
@@ -8841,8 +8977,9 @@
         },
         {
           "name": "pm-request-close",
-          "description": "The user asked to close it (cancelable: `preventDefault()` keeps it open). `detail.reason` says how.",
-          "detail": "{ reason: CloseReason }"
+          "description": "The user asked to close it, or went on to another page (cancelable: `preventDefault()` keeps it open). `detail.reason` says how.",
+          "detail": "{ reason: CloseReason }",
+          "cancelable": true
         },
         {
           "name": "pm-open-start",
@@ -8907,7 +9044,9 @@
         "CloseReason",
         "PmDialogEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-dialog id=\"confirm\" heading=\"Delete project?\" description=\"This cannot be undone.\">…</pm-dialog>"
+      ],
       "themed": {
         "name": "dialog",
         "props": [
@@ -9033,7 +9172,9 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": [],
+      "examples": [
+        "<pm-divider>or continue with</pm-divider>"
+      ],
       "themed": {
         "name": "divider",
         "props": [
@@ -9117,6 +9258,13 @@
           ],
           "default": "closerequest",
           "description": "`any` = click outside or Esc · `closerequest` = Esc only · `none` = only explicit close."
+        },
+        {
+          "name": "keep-open",
+          "property": "keepOpen",
+          "type": "boolean",
+          "default": "false",
+          "description": "Stay open when the address becomes that of another page."
         },
         {
           "name": "mobile-variant",
@@ -9252,8 +9400,9 @@
         },
         {
           "name": "pm-request-close",
-          "description": "The user asked to close it (cancelable: `preventDefault()` keeps it open). `detail.reason` says how.",
-          "detail": "{ reason: CloseReason }"
+          "description": "The user asked to close it, or went on to another page (cancelable: `preventDefault()` keeps it open). `detail.reason` says how.",
+          "detail": "{ reason: CloseReason }",
+          "cancelable": true
         },
         {
           "name": "pm-open-start",
@@ -9317,7 +9466,9 @@
       "types": [
         "PmDialogEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-drawer heading=\"Filters\" side=\"end\">…</pm-drawer>"
+      ],
       "themed": {
         "name": "drawer",
         "props": [
@@ -9511,12 +9662,15 @@
       "methods": [
         "checkValidity",
         "reportValidity",
+        "validate",
         "focus"
       ],
       "types": [
         "PmEditorEvents"
       ],
-      "examples": []
+      "examples": [
+        "<pm-editor label=\"Description\" name=\"description\" placeholder=\"Describe the change…\"></pm-editor>"
+      ]
     },
     {
       "tag": "pm-empty-state",
@@ -9657,7 +9811,9 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": [],
+      "examples": [
+        "<pm-empty-state heading=\"No projects yet\" description=\"Create your first project to get started.\"><pm-button>New project</pm-button></pm-empty-state>"
+      ],
       "themed": {
         "name": "empty-state",
         "props": [
@@ -9837,8 +9993,9 @@
       "events": [
         {
           "name": "pm-toggle",
-          "description": "The speed dial opened or closed by the user. `detail.open` is the new state.",
-          "detail": "{ open: boolean }"
+          "description": "Before the user opens or closes the speed dial (cancelable). `detail.open` is the new state.",
+          "detail": "{ open: boolean }",
+          "cancelable": true
         },
         {
           "name": "pm-open",
@@ -9880,7 +10037,9 @@
       "types": [
         "PmFabEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-fab label=\"Create\" icon=\"plus\"><pm-button icon-start=\"file-text\">Document</pm-button><pm-button icon-start=\"folder\">Folder</pm-button></pm-fab>"
+      ],
       "themed": {
         "name": "fab",
         "props": [
@@ -9897,7 +10056,7 @@
       "tag": "pm-file-upload",
       "className": "PmFileUpload",
       "module": "@prismora/elements/file-upload",
-      "description": "File upload: drag-and-drop zone, file picker and paste (Ctrl/⌘+V on the focused zone), with type/size/count\nchecks, image previews and a removable file list.\n\nShow upload progress per file with `setProgress(file, %)` and `setStatus(file, 'done' | 'error', message)`.\n`capture` opens the camera on phones. Form-associated: submits the chosen files under `name`.\n\n`crop` adds a crop step for pictures: each one opens in a dialog with a frame of the shape asked for (`crop=\"1\"`\nsquare, `\"16/9\"`, `\"4:3\"`; empty for the picture's own shape). The picture is dragged, zoomed (slider, wheel,\npinch) and moved with the arrow keys under the frame; Apply keeps the cropped picture (drawn on a canvas, in the\npicture's own type) instead of the original, Cancel leaves it out. A cropped picture in the list can be cropped\nagain from the original. The dialog's text is in `strings` (`CROP_STRINGS`).",
+      "description": "File upload: drag-and-drop zone, file picker and paste (Ctrl/⌘+V on the focused zone), with type/size/count\nchecks, image previews and a removable file list.\n\nShow upload progress per file with `setProgress(file, %)` and `setStatus(file, 'done' | 'error', message)`.\n`capture` opens the camera on phones. Form-associated: submits the chosen files under `name`.\n\n`crop` adds a crop step for pictures: each one opens in a dialog with a frame of the shape asked for (`crop=\"1\"`\nsquare, `\"16/9\"`, `\"4:3\"`; empty for the picture's own shape). The picture is dragged, zoomed (slider, wheel,\npinch) and moved with the arrow keys under the frame; Apply keeps the cropped picture (drawn on a canvas, in the\npicture's own type) instead of the original, Cancel leaves it out. A cropped picture in the list can be cropped\nagain from the original. A picture that the browser cannot open (some formats of a camera, a damaged file, a policy\nwithout `blob:` in `img-src`) is refused, so no picture comes in uncropped. The dialog's text is in `strings`\n(`CROP_STRINGS`).",
       "formAssociated": true,
       "attributes": [
         {
@@ -10117,8 +10276,8 @@
         },
         {
           "name": "pm-reject",
-          "description": "A file was refused: wrong type, too large, or more files than allowed.",
-          "detail": "{ file: File; reason: 'type' | 'size' | 'count' }"
+          "description": "A file was refused: wrong type, too large, more files than allowed, or (`unreadable`) a picture for the crop step that the browser cannot open.",
+          "detail": "{ file: File; reason: 'type' | 'size' | 'count' | 'unreadable' }"
         },
         {
           "name": "pm-crop",
@@ -10152,7 +10311,9 @@
         "CropStrings",
         "PmFileUploadEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-file-upload label=\"Attachments\" accept=\"image/*,.pdf\" multiple max-size=\"5242880\"></pm-file-upload>"
+      ],
       "themed": {
         "name": "file-upload",
         "props": [
@@ -10315,7 +10476,8 @@
         {
           "name": "pm-clear",
           "description": "Clear all was pressed: reset your filters. Cancel it to keep the search text.",
-          "detail": "void"
+          "detail": "void",
+          "cancelable": true
         }
       ],
       "slots": [
@@ -10348,7 +10510,9 @@
       "types": [
         "PmFilterBarEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-filter-bar label=\"Search orders\" active=\"1\"><pm-select label=\"Status\" hide-label placeholder=\"Any status\"><option>Paid</option><option>Refunded</option></pm-select></pm-filter-bar>"
+      ],
       "themed": {
         "name": "filter-bar",
         "props": [
@@ -10372,7 +10536,7 @@
           "name": "no-summary",
           "property": "noSummary",
           "type": "boolean",
-          "description": "Do not show the error summary; focus the first invalid field instead."
+          "description": "Do not list the fields with a problem; focus the first of them instead. What is about no field is still said at the top of the form."
         },
         {
           "name": "summary-title",
@@ -10390,9 +10554,16 @@
           "detail": "{ fields: { name: string; label: string; message: string }[] }"
         },
         {
+          "name": "pm-error",
+          "description": "A save given to `waitUntil` failed without `errors` (the network is down): `detail.error` is the reason. The form says that nothing was saved, and the reason goes to the page's error reports. Cancel it to say so yourself.",
+          "detail": "{ error: unknown }",
+          "cancelable": true
+        },
+        {
           "name": "pm-submit",
-          "description": "The form is valid and was submitted.",
-          "detail": "FormSubmitDetail"
+          "description": "The form is valid and was submitted. Cancel it to keep the browser from sending it to its `action`.",
+          "detail": "FormSubmitDetail",
+          "cancelable": true
         }
       ],
       "slots": [
@@ -10410,7 +10581,9 @@
         "FormSubmitDetail",
         "PmFormEvents"
       ],
-      "examples": []
+      "examples": [
+        "<pm-form><form><pm-input label=\"Email\" name=\"email\" type=\"email\" required></pm-input><pm-button type=\"submit\">Subscribe</pm-button></form></pm-form>"
+      ]
     },
     {
       "tag": "pm-format-number",
@@ -10558,7 +10731,9 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": [],
+      "examples": [
+        "<pm-format-number value=\"48210\" format=\"currency\" currency=\"USD\" count-up></pm-format-number>"
+      ],
       "themed": {
         "name": "format-number",
         "props": [
@@ -10575,7 +10750,7 @@
       "tag": "pm-icon",
       "className": "PmIcon",
       "module": "@prismora/elements/icon",
-      "description": "Icon. Renders a registered stroke icon; decorative unless `label` is set.",
+      "description": "Icon. Renders a registered stroke icon; decorative unless `label` is set.\n\nOn a right-to-left page an icon that points along the line is mirrored: arrows and chevrons to the left and right,\nundo, redo, reply, forward, send, sign in and out. A check mark, a clock or a logo is not.",
       "formAssociated": false,
       "attributes": [
         {
@@ -10603,6 +10778,13 @@
             "xl"
           ],
           "description": "Size: xs, sm, md, lg or xl (md when not set)."
+        },
+        {
+          "name": "mirror",
+          "property": "mirror",
+          "type": "boolean",
+          "description": "Mirrored where the text runs from right to left: `mirror` for an icon of your own that points along the line, `mirror=\"false\"` for one that stays as it is drawn.",
+          "inherited": true
         },
         {
           "name": "stroke-width",
@@ -10708,7 +10890,9 @@
         "IconDefinition",
         "IconLoader"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-icon name=\"check\" label=\"Done\"></pm-icon>"
+      ],
       "themed": {
         "name": "icon",
         "props": [
@@ -10725,7 +10909,7 @@
       "tag": "pm-image",
       "className": "PmImage",
       "module": "@prismora/elements/image",
-      "description": "Image with a fixed ratio (no layout shift), a placeholder while it loads, a fallback when it fails, and optional\nclick-to-zoom.\n\n`zoomable` opens the image in a full-screen view where it zooms and pans (`pm-zoom`: pinch, wheel, buttons, keys).\n\nLazy by default; set `loading=\"eager\"` for images visible on first paint.",
+      "description": "Image with a fixed ratio (no layout shift), a placeholder while it loads, a fallback when it fails, and optional\nclick-to-zoom.\n\n`zoomable` opens the image in a full-screen view where it zooms and pans (`pm-zoom`: pinch, wheel, buttons, keys).\nWith `srcset` that view loads its widest file, once it is opened.\n\nLazy by default; set `loading=\"eager\"` for images visible on first paint.",
       "formAssociated": false,
       "attributes": [
         {
@@ -10885,12 +11069,12 @@
       "events": [
         {
           "name": "pm-load",
-          "description": "The image loaded.",
+          "description": "The image loaded. Like the `load` of an `<img>` it does not bubble: listen on the element.",
           "detail": "void"
         },
         {
           "name": "pm-error",
-          "description": "The image failed to load.",
+          "description": "The image failed to load. It does not bubble.",
           "detail": "void"
         }
       ],
@@ -10905,7 +11089,9 @@
       "types": [
         "PmImageEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-image src=\"/photos/desk.jpg\" alt=\"A desk with a laptop\" ratio=\"16/9\" zoomable></pm-image>"
+      ],
       "themed": {
         "name": "image",
         "props": [
@@ -10922,7 +11108,7 @@
       "tag": "pm-indicator",
       "className": "PmIndicator",
       "module": "@prismora/elements/indicator",
-      "description": "Count or dot on the corner of an icon, button or avatar: unread notifications, messages, cart items, status.\n\nWraps one element. `count` shows a number (`max` caps it: 120 → \"99+\"); `dot` shows a dot instead. Nothing shows\nat 0 unless `show-zero`. The badge is visual; its meaning reaches screen readers as the wrapped control's\ndescription, from `label` (`{count}` is filled in), e.g. \"Notifications, 3 unread\". `live` also announces changes.",
+      "description": "Count or dot on the corner of an icon, button or avatar: unread notifications, messages, cart items, status.\n\nWraps one element. `count` shows a number (`max` caps it: 120 → \"99+\"); `dot` shows a dot instead. Nothing shows\nat 0 unless `show-zero`. The badge is visual; its meaning reaches screen readers as the wrapped control's\ndescription (behind one of the control's own), or as text after an avatar or an icon, from `label` (`{count}` is\nfilled in), e.g. \"Notifications, 3 unread\". `live` also announces changes.",
       "formAssociated": false,
       "attributes": [
         {
@@ -11107,7 +11293,9 @@
       ],
       "methods": [],
       "types": [],
-      "examples": [],
+      "examples": [
+        "<pm-indicator count=\"3\" label=\"{count} unread\"><pm-button variant=\"ghost\" icon icon-start=\"bell\" label=\"Notifications\"></pm-button></pm-indicator>"
+      ],
       "themed": {
         "name": "indicator",
         "props": [
@@ -11278,7 +11466,7 @@
         },
         {
           "name": "pm-cancel",
-          "description": "Editing was cancelled.",
+          "description": "Editing ended without a new value: it was cancelled, or the text was left as it was.",
           "detail": "{ value: string }"
         }
       ],
@@ -11301,7 +11489,9 @@
       "types": [
         "PmInlineEditEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-inline-edit label=\"Project name\" value=\"Website redesign\"></pm-inline-edit>"
+      ],
       "themed": {
         "name": "inline-edit",
         "props": [
@@ -11447,7 +11637,7 @@
           "translatable": true,
           "property": "label",
           "type": "string",
-          "description": "Visible label (required for accessibility; use `hide-label` to visually hide it)."
+          "description": "Visible label (use `hide-label` to visually hide it). Without one the field is called what the page calls it: by `aria-labelledby` or `aria-label` on it, or by a `<label>` for it."
         },
         {
           "name": "hint",
@@ -11635,7 +11825,9 @@
       "types": [
         "PmInputEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-input label=\"Email\" type=\"email\" name=\"email\" required></pm-input>"
+      ],
       "themed": {
         "name": "input",
         "props": [
@@ -11652,7 +11844,7 @@
       "tag": "pm-kanban",
       "className": "PmKanban",
       "module": "@prismora/elements/kanban",
-      "description": "Kanban board: columns of cards that people move between stages, for a sales pipeline, tasks or hiring.\n\nGive it `columns` and `items`; it draws the cards, so it works the same in every framework. Drag a card with the\nmouse, or press and hold it on a touch screen. With the keyboard: Space picks a card up, the arrow keys move it\nwithin and between columns, Space drops it and Escape puts it back; every step is announced. Enter or a click\nopens a card (`pm-select`). A move fires `pm-move` first: call `preventDefault()` to refuse it (then nothing\nchanges), otherwise the board reorders itself and `detail.items` is the new list to save.",
+      "description": "Kanban board: columns of cards that people move between stages, for a sales pipeline, tasks or hiring.\n\nGive it `columns` and `items`; it draws the cards, so it works the same in every framework. Drag a card with the\nmouse, or press and hold it on a touch screen. Without a drag: press the card's button, then the column or the card\nwhose place it takes. With the keyboard: Space picks a card up, the arrow keys move it\nwithin and between columns, Space drops it and Escape puts it back; every step is announced. Enter or a click\nopens a card (`pm-select`). A move fires `pm-move` first: call `preventDefault()` to refuse it (then nothing\nchanges), otherwise the board reorders itself and `detail.items` is the new list to save. Until then `items` stays\nas it is, and new `items` may come at any time: a card that is held stays held.",
       "formAssociated": false,
       "attributes": [
         {
@@ -11794,7 +11986,8 @@
         {
           "name": "pm-move",
           "description": "A card was dropped in a new place (cancelable).",
-          "detail": "KanbanMove"
+          "detail": "KanbanMove",
+          "cancelable": true
         },
         {
           "name": "pm-select",
@@ -11831,7 +12024,9 @@
         "KanbanMove",
         "PmKanbanEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-kanban label=\"Tasks\" columns='[{\"id\":\"todo\",\"title\":\"To do\"},{\"id\":\"doing\",\"title\":\"In progress\",\"limit\":2},{\"id\":\"done\",\"title\":\"Done\",\"tone\":\"success\"}]' items='[{\"id\":\"1\",\"column\":\"todo\",\"title\":\"Write the brief\"},{\"id\":\"2\",\"column\":\"doing\",\"title\":\"Design the page\",\"assignee\":\"Ada Lovelace\"}]'></pm-kanban>"
+      ],
       "themed": {
         "name": "kanban",
         "props": [
@@ -11957,7 +12152,9 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": [],
+      "examples": [
+        "<pm-kbd>⌘</pm-kbd> <pm-kbd>K</pm-kbd>"
+      ],
       "themed": {
         "name": "kbd",
         "props": [
@@ -12095,7 +12292,9 @@
       "types": [
         "PmListItemEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-list bordered divided><pm-list-item heading=\"Ada Lovelace\" description=\"ada@example.com\"></pm-list-item></pm-list>"
+      ],
       "themed": {
         "name": "list",
         "props": [
@@ -12112,7 +12311,7 @@
       "tag": "pm-list-item",
       "className": "PmListItem",
       "module": "@prismora/elements/list",
-      "description": "One list row. With `href` the row is a link; with `interactive` it is a button that fires `pm-select`.\n\nThe description of such a row is one line, as a press shows the rest. Any other row shows all of its text.\n\n`tone` colours the row's text and leading icon (`tone=\"danger\"` for \"Sign out\" or \"Delete account\"); the\ndescription and the trailing meta stay muted.\n\nSwipe actions (mail, chat and task apps): put buttons in the `swipe-start` / `swipe-end` slots. On touch screens\nthe row slides sideways to reveal them (one open row per list; a tap elsewhere closes it). They never depend on\nswiping: moving keyboard or screen reader focus onto an action opens the row to that side, and `open` /\n`close()` control it from code.",
+      "description": "One list row. With `href` the row is a link; with `interactive` it is a button that fires `pm-select`.\n\nThe description of such a row is one line, as a press shows the rest. Any other row shows all of its text.\n\n`tone` colours the row's text and leading icon (`tone=\"danger\"` for \"Sign out\" or \"Delete account\"); the\ndescription and the trailing meta stay muted.\n\nSwipe actions (mail, chat and task apps): put buttons in the `swipe-start` / `swipe-end` slots. On touch screens\nthe row slides sideways to reveal them (one open row per list; a tap elsewhere closes it). They never depend on\nswiping: the \"…\" button at the end of the row opens it with a click (one side after the other), moving keyboard or\nscreen reader focus onto an action opens the row to that side, and `open` / `close()` control it from code.",
       "formAssociated": false,
       "attributes": [
         {
@@ -12313,14 +12512,21 @@
           "description": "Trailing meta, badge or actions."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "more",
+          "description": "The \"…\" button of a row with swipe actions."
+        }
+      ],
       "methods": [
         "close"
       ],
       "types": [
         "PmListItemEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-list-item heading=\"Notifications\" description=\"Email and push\"><pm-switch slot=\"end\" label=\"Notifications\" hide-label></pm-switch></pm-list-item>"
+      ],
       "themed": {
         "name": "list-item",
         "props": [
@@ -12515,7 +12721,9 @@
         "refresh"
       ],
       "types": [],
-      "examples": [],
+      "examples": [
+        "<pm-marquee label=\"Customers\" fade><span>Acme</span><span>Globex</span><span>Initech</span><span>Umbrella</span></pm-marquee>"
+      ],
       "themed": {
         "name": "marquee",
         "props": [
@@ -12683,7 +12891,9 @@
       "types": [
         "PmMenuEvents"
       ],
-      "examples": []
+      "examples": [
+        "<button popovertarget=\"m\" aria-haspopup=\"menu\">Actions</button>\n<pm-menu id=\"m\"><button role=\"menuitem\">Rename</button><button role=\"menuitem\" data-tone=\"danger\">Delete</button></pm-menu>"
+      ]
     },
     {
       "tag": "pm-menubar",
@@ -12795,7 +13005,9 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": []
+      "examples": [
+        "<pm-menubar label=\"Document\"><button popovertarget=\"mb-file\">File</button><pm-menu id=\"mb-file\"><button role=\"menuitem\">New</button></pm-menu></pm-menubar>"
+      ]
     },
     {
       "tag": "pm-meter",
@@ -12974,7 +13186,9 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": [],
+      "examples": [
+        "<pm-meter label=\"Storage\" value=\"72\" max=\"100\" low=\"60\" high=\"85\" optimum=\"20\" value-text=\"72 GB of 100 GB\"></pm-meter>"
+      ],
       "themed": {
         "name": "meter",
         "props": [
@@ -13159,7 +13373,9 @@
         "NavPresentation",
         "PmNavItemEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-nav label=\"Main\"><pm-nav-item href=\"/\" label=\"Home\" current></pm-nav-item><pm-nav-item href=\"/inbox\" label=\"Inbox\"></pm-nav-item></pm-nav>"
+      ],
       "themed": {
         "name": "nav",
         "props": [
@@ -13343,7 +13559,9 @@
       "types": [
         "PmNavFilterEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-nav-filter label=\"Filter pages\" shortcut=\"/\"><nav class=\"pm-nav\" aria-label=\"Guides\"><div class=\"pm-nav-group\" data-labelled><p class=\"pm-nav-heading\">Start</p><a class=\"pm-nav-link\" href=\"/docs\">Getting started</a><a class=\"pm-nav-link\" href=\"/docs/frameworks\">Frameworks</a></div><div class=\"pm-nav-group\" data-labelled><p class=\"pm-nav-heading\">Guides</p><a class=\"pm-nav-link\" href=\"/docs/theming\">Theming</a><a class=\"pm-nav-link\" href=\"/docs/accessibility\">Accessibility</a></div></nav></pm-nav-filter>"
+      ],
       "themed": {
         "name": "nav-filter",
         "props": [
@@ -13468,7 +13686,9 @@
         "NavPresentation",
         "PmNavItemEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-nav-group label=\"Workspace\"><pm-nav-item href=\"/projects\" label=\"Projects\"></pm-nav-item></pm-nav-group>"
+      ],
       "themed": {
         "name": "nav-group",
         "props": [
@@ -13498,7 +13718,7 @@
           "name": "href",
           "property": "href",
           "type": "string",
-          "description": "Where the item leads. Any address but one that runs script (`javascript:`)."
+          "description": "Where the item leads. Any address but one that runs script (`javascript:`). Without one the item is a button (\"Log out\"): listen for its `click`."
         },
         {
           "name": "label",
@@ -13642,8 +13862,9 @@
       "events": [
         {
           "name": "pm-toggle",
-          "description": "A parent opened or closed.",
-          "detail": "{ expanded: boolean }"
+          "description": "Before a parent opens or closes (cancelable). `detail.expanded` is the new state.",
+          "detail": "{ expanded: boolean }",
+          "cancelable": true
         }
       ],
       "slots": [
@@ -13662,13 +13883,16 @@
       ],
       "parts": [],
       "methods": [
+        "focus",
         "activate"
       ],
       "types": [
         "NavPresentation",
         "PmNavItemEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-nav-item href=\"/inbox\" label=\"Inbox\"><pm-icon slot=\"icon\" name=\"inbox\"></pm-icon><pm-badge slot=\"end\">4</pm-badge></pm-nav-item>"
+      ],
       "themed": {
         "name": "nav-item",
         "props": [
@@ -13889,7 +14113,9 @@
         "NotificationItem",
         "NotificationStrings"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-notification-center notifications='[{\"id\":\"1\",\"title\":\"Ada commented on Roadmap\",\"time\":\"2026-12-09T09:41:00\"}]'></pm-notification-center>"
+      ],
       "themed": {
         "name": "notification-center",
         "props": [
@@ -13941,7 +14167,7 @@
           "type": "number",
           "tsType": "number | 'any'",
           "default": "1",
-          "description": "Increment between allowed values. Use `any` for arbitrary decimal precision."
+          "description": "Increment between allowed values, counted from `min` (else 0). Use `any` for arbitrary decimal precision. Without `min`, a value that the app gave is allowed as it is."
         },
         {
           "name": "placeholder",
@@ -13975,7 +14201,7 @@
           "translatable": true,
           "property": "label",
           "type": "string",
-          "description": "Visible label (required for accessibility; use `hide-label` to visually hide it)."
+          "description": "Visible label (use `hide-label` to visually hide it). Without one the field is called what the page calls it: by `aria-labelledby` or `aria-label` on it, or by a `<label>` for it."
         },
         {
           "name": "hint",
@@ -14119,7 +14345,8 @@
       "properties": [
         {
           "name": "valueAsNumber",
-          "tsType": "number"
+          "tsType": "number",
+          "description": "The value as a number, `NaN` while the field is empty. Set it to write the value."
         }
       ],
       "events": [
@@ -14151,7 +14378,9 @@
       "types": [
         "PmFormControlEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-number-input label=\"Seats\" value=\"3\" min=\"1\" max=\"50\"></pm-number-input>"
+      ],
       "themed": {
         "name": "number-input",
         "props": [
@@ -14368,7 +14597,9 @@
       "types": [
         "PmPaginationEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-pagination page=\"4\" pages=\"12\"></pm-pagination>"
+      ],
       "themed": {
         "name": "pagination",
         "props": [
@@ -14455,7 +14686,7 @@
           "translatable": true,
           "property": "label",
           "type": "string",
-          "description": "Visible label (required for accessibility; use `hide-label` to visually hide it)."
+          "description": "Visible label (use `hide-label` to visually hide it). Without one the field is called what the page calls it: by `aria-labelledby` or `aria-label` on it, or by a `<label>` for it."
         },
         {
           "name": "hint",
@@ -14633,7 +14864,9 @@
       "types": [
         "PmPhoneInputEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-phone-input label=\"Mobile number\" name=\"phone\" country=\"GB\" required></pm-phone-input>"
+      ],
       "themed": {
         "name": "phone-input",
         "props": [
@@ -14709,7 +14942,7 @@
           "translatable": true,
           "property": "label",
           "type": "string",
-          "description": "Visible label (required for accessibility; use `hide-label` to visually hide it)."
+          "description": "Visible label (use `hide-label` to visually hide it). Without one the field is called what the page calls it: by `aria-labelledby` or `aria-label` on it, or by a `<label>` for it."
         },
         {
           "name": "hint",
@@ -14879,7 +15112,9 @@
       "types": [
         "PmPinInputEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-pin-input label=\"Verification code\" length=\"6\"></pm-pin-input>"
+      ],
       "themed": {
         "name": "pin-input",
         "props": [
@@ -15073,7 +15308,9 @@
       "types": [
         "PmPopoverEvents"
       ],
-      "examples": []
+      "examples": [
+        "<button popovertarget=\"share\">Share</button><pm-popover id=\"share\">…</pm-popover>"
+      ]
     },
     {
       "tag": "pm-progress",
@@ -15227,7 +15464,9 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": [],
+      "examples": [
+        "<pm-progress label=\"Uploading\" value=\"40\"></pm-progress>"
+      ],
       "themed": {
         "name": "progress",
         "props": [
@@ -15244,7 +15483,7 @@
       "tag": "pm-pull-refresh",
       "className": "PmPullRefresh",
       "module": "@prismora/elements/pull-refresh",
-      "description": "Pull down from the top of a list or page to reload it on touch screens, with a spinner while it refreshes.\n\nWrap the scrolling content: the element scrolls itself when it has a height (`style=\"block-size: 30rem\"`),\notherwise it follows the page scroll. Pulling past `threshold` and letting go fires `pm-refresh`; pass your\nreload to `event.detail.waitUntil(fetch(...))` and the spinner stays until it settles (or set `refreshing` yourself\nand clear it). It stops the browser's own pull-to-reload inside it. Pulling needs touch, so also offer another way\nto refresh for mouse and keyboard users: `<pm-button commandfor=\"feed\" command=\"--refresh\">` or `refresh()`.",
+      "description": "Pull down from the top of a list or page to reload it on touch screens, with a spinner while it refreshes.\n\nWrap the scrolling content: the element scrolls itself when it has a height (`style=\"block-size: 30rem\"`),\notherwise it follows what it stands in and scrolls (an app's main area, a drawer, a dialog), or the page. Pulling\npast `threshold` and letting go fires `pm-refresh`; pass your\nreload to `event.detail.waitUntil(fetch(...))` and the spinner stays until it settles (or set `refreshing` yourself\nand clear it). It stops the browser's own pull-to-reload inside it. Pulling needs touch, so also offer another way\nto refresh for mouse and keyboard users: `<pm-button commandfor=\"feed\" command=\"--refresh\">` or `refresh()`.",
       "formAssociated": false,
       "attributes": [
         {
@@ -15252,7 +15491,7 @@
           "property": "refreshing",
           "type": "boolean",
           "default": "false",
-          "description": "A refresh is running (spinner shown)."
+          "description": "A refresh is running (spinner shown). Set it and it is yours to clear, also while the element shows its own."
         },
         {
           "name": "threshold",
@@ -15387,7 +15626,9 @@
         "PullRefreshDetail",
         "PmPullRefreshEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-pull-refresh style=\"block-size: 20rem\"><pm-list divided>…</pm-list></pm-pull-refresh>"
+      ],
       "themed": {
         "name": "pull-refresh",
         "props": [
@@ -15544,7 +15785,9 @@
         "toSvg"
       ],
       "types": [],
-      "examples": [],
+      "examples": [
+        "<pm-qr-code value=\"https://example.com\" label=\"Open example.com\"></pm-qr-code>"
+      ],
       "themed": {
         "name": "qr-code",
         "props": [
@@ -15645,7 +15888,7 @@
           "translatable": true,
           "property": "label",
           "type": "string",
-          "description": "Visible label (required for accessibility; use `hide-label` to visually hide it)."
+          "description": "Visible label (use `hide-label` to visually hide it). Without one the field is called what the page calls it: by `aria-labelledby` or `aria-label` on it, or by a `<label>` for it."
         },
         {
           "name": "hint",
@@ -15805,7 +16048,9 @@
       "types": [
         "PmRadioGroupEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-radio-group label=\"Plan\" name=\"plan\" value=\"pro\"><pm-radio value=\"free\">Free</pm-radio><pm-radio value=\"pro\">Pro</pm-radio></pm-radio-group>"
+      ],
       "themed": {
         "name": "radio-group",
         "props": [
@@ -16040,7 +16285,9 @@
       "types": [
         "PmRangeSliderEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-range-slider label=\"Price\" min=\"0\" max=\"500\" value=\"100,350\" step=\"10\" show-value></pm-range-slider>"
+      ],
       "themed": {
         "name": "range-slider",
         "props": [
@@ -16244,7 +16491,9 @@
       "types": [
         "PmRatingEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-rating label=\"Rate this product\" value=\"4\"></pm-rating>"
+      ],
       "themed": {
         "name": "rating",
         "props": [
@@ -16269,7 +16518,7 @@
           "property": "datetime",
           "type": "string",
           "default": "",
-          "description": "ISO date/time."
+          "description": "ISO date and time, or a date alone (\"2026-12-04\"): that is a day of the reader's calendar (\"today\", \"in 3 days\")."
         },
         {
           "name": "locale",
@@ -16413,7 +16662,9 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": [],
+      "examples": [
+        "<pm-relative-time datetime=\"2026-12-01T09:30:00Z\"></pm-relative-time>"
+      ],
       "themed": {
         "name": "relative-time",
         "props": [
@@ -16597,7 +16848,9 @@
       ],
       "methods": [],
       "types": [],
-      "examples": [],
+      "examples": [
+        "<pm-result status=\"success\" heading=\"Payment received\" description=\"We emailed your receipt to ada@example.com.\"><pm-button href=\"/orders\">View order</pm-button></pm-result>"
+      ],
       "themed": {
         "name": "result",
         "props": [
@@ -16614,7 +16867,7 @@
       "tag": "pm-scheduler",
       "className": "PmScheduler",
       "module": "@prismora/elements/scheduler",
-      "description": "Scheduler: a month, week or day calendar with events on an hourly grid (bookings, shifts, meetings).\n\nOverlapping events sit side by side, all-day events get their own row and a line marks the current time. It\nswitches to one day when narrow (a month stays a month, with a count per day). In the month view each day's\nnumber opens that day, and a day with more events than fit has a \"more\" button that does the same. Every event is a button named with its title and times; each day has an \"Add\"\nbutton so new events do not depend on clicking the grid. The element shows events; your code stores them.\n\nDays the clocks change: the grid is the clock on the wall, in the time zone of the browser. An event at 10:00 is on\nthe 10:00 row and a click there says 10:00, on those days too. The hour skipped when the clocks go forward has its\nrow, and a click on it starts at the time the clock goes on to (03:00 for 02:00); an event in the hour that comes\ntwice when they go back is drawn in that hour's row either time, and a click there gives that clock time, which\n`new Date()` reads as the first of the two. Store an event as an instant (with its offset, or `Z`) when that matters.",
+      "description": "Scheduler: a month, week or day calendar with events on an hourly grid (bookings, shifts, meetings).\n\nOverlapping events sit side by side, all-day events get their own row and a line marks the current time. It\nswitches to one day when narrow (a month stays a month, with a count per day). In the month view each day's\nnumber opens that day, and a day with more events than fit has a \"more\" button that does the same. Every event is a button named with its title and times; each day has an \"Add\"\nbutton so new events do not depend on clicking the grid. The element shows events; your code stores them.\n\nOn paper it is as high as its hours and as wide as the sheet, and leaves its buttons out. A setting that it cannot\nuse (`week-start=\"8\"`) is its default, and the console says so.\n\nDays the clocks change: the grid is the clock on the wall, in the time zone of the browser. An event at 10:00 is on\nthe 10:00 row and a click there says 10:00, on those days too. The hour skipped when the clocks go forward has its\nrow, and a click on it starts at the time the clock goes on to (03:00 for 02:00); an event in the hour that comes\ntwice when they go back is drawn in that hour's row either time, and a click there gives that clock time, which\n`new Date()` reads as the first of the two. Store an event as an instant (with its offset, or `Z`) when that matters.",
       "formAssociated": false,
       "attributes": [
         {
@@ -16629,7 +16882,7 @@
           "name": "date",
           "property": "date",
           "type": "string",
-          "description": "A day in the period to show, as YYYY-MM-DD (default today)."
+          "description": "A day in the period to show, as YYYY-MM-DD (default today). A date and time is the day it has where the reader is."
         },
         {
           "name": "view",
@@ -16662,7 +16915,7 @@
           "property": "weekStart",
           "type": "number",
           "default": "1",
-          "description": "First day of the week: 0 Sunday, 1 Monday (default)."
+          "description": "First day of the week: 0 Sunday, 1 Monday (default) to 6 Saturday."
         },
         {
           "name": "label",
@@ -16821,7 +17074,9 @@
         "SchedulerView",
         "PmSchedulerEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-scheduler label=\"Team calendar\" date=\"2026-12-14\" events='[{\"title\":\"Stand-up\",\"start\":\"2026-12-14T09:30\",\"end\":\"2026-12-14T10:00\"}]'></pm-scheduler>"
+      ],
       "themed": {
         "name": "scheduler",
         "props": [
@@ -16838,7 +17093,7 @@
       "tag": "pm-scroll-area",
       "className": "PmScrollArea",
       "module": "@prismora/elements/scroll-area",
-      "description": "Scroll area: a box that scrolls, with thin themed scrollbars and edges that fade or shade where more is hidden.\n\nIt is the `.pm-scroll-area` block as an element. The edges follow the scroll position in every browser (the plain\nclass needs scroll-driven animations for its fade): an edge fades, or shows a shadow with `edges=\"shadow\"`, only\nwhile content is hidden past it, whether the reader scrolls with a pointer, a wheel or the keyboard. While its\ncontent overflows the box can be focused, so the arrow keys, Page Up / Page Down, Home and End scroll it; with a\n`label` it is a named region. `pm-scroll-end` fires when the reader reaches the end (load the next page there).\nSet the height with `--pm-scroll-height` (default 20rem).\n\nA row that swipes: `orientation=\"horizontal\"` keeps what is inside on one row (a wrapping row of chips, tabs or\ncards stays one) that the reader swipes or scrolls; `arrows` adds a button at each side while more is hidden past\nit, which moves the row by most of its width. `when` is a media query for when it is a scroll area at all\n(`when=\"(width < 40rem)\"`: a row that swipes on a phone and lays out as usual on a wider screen). Without `when`,\nand with the phone width Prismora's layouts use (`(width < 40rem)`), it is a row before its script runs, so nothing\nmoves when it starts; another query lays the row out once the script has read it.",
+      "description": "Scroll area: a box that scrolls, with thin themed scrollbars and edges that fade or shade where more is hidden.\n\nIt is the `.pm-scroll-area` block as an element. The edges follow the scroll position in every browser (the plain\nclass needs scroll-driven animations for its fade): an edge fades, or shows a shadow with `edges=\"shadow\"`, only\nwhile content is hidden past it, whether the reader scrolls with a pointer, a wheel or the keyboard. While its\ncontent overflows the box can be focused, so the arrow keys, Page Up / Page Down, Home and End scroll it; with a\n`label` it is a named region. `pm-scroll-end` fires when the end is in view (load the next page there).\nSet the height with `--pm-scroll-height` (default 20rem).\n\nA row that swipes: `orientation=\"horizontal\"` keeps what is inside on one row (a wrapping row of chips, tabs or\ncards stays one) that the reader swipes or scrolls; `arrows` adds a button at each side while more is hidden past\nit, which moves the row by most of its width. `when` is a media query for when it is a scroll area at all\n(`when=\"(width < 40rem)\"`: a row that swipes on a phone and lays out as usual on a wider screen). Without `when`,\nand with the phone width Prismora's layouts use (`(width < 40rem)`), it is a row before its script runs, so nothing\nmoves when it starts; another query lays the row out once the script has read it.",
       "formAssociated": false,
       "attributes": [
         {
@@ -16973,7 +17228,7 @@
       "events": [
         {
           "name": "pm-scroll-end",
-          "description": "The reader scrolled to the end of the content (once each time it is reached).",
+          "description": "The end of the content is in view: once each time that the reader scrolls there, and at the start when all of it fits.",
           "detail": "void"
         }
       ],
@@ -17004,7 +17259,9 @@
       "types": [
         "PmScrollAreaEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-scroll-area label=\"Activity\" style=\"--pm-scroll-height: 10rem\"><p>Ada signed in</p><p>Invoice 1042 paid</p><p>Grace joined the team</p></pm-scroll-area>"
+      ],
       "themed": {
         "name": "scroll-area",
         "props": [
@@ -17142,7 +17399,9 @@
       "types": [
         "PmSegmentedEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-segment value=\"grid\">Grid</pm-segment>"
+      ],
       "themed": {
         "name": "segment",
         "props": [
@@ -17207,9 +17466,11 @@
           "property": "size",
           "type": "enum",
           "values": [
+            "xs",
             "sm",
             "md",
-            "lg"
+            "lg",
+            "xl"
           ],
           "description": "Control size."
         },
@@ -17342,7 +17603,9 @@
       "types": [
         "PmSegmentedEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-segmented label=\"View\" value=\"grid\"><pm-segment value=\"list\">List</pm-segment><pm-segment value=\"grid\">Grid</pm-segment><pm-segment value=\"board\">Board</pm-segment></pm-segmented>"
+      ],
       "themed": {
         "name": "segmented",
         "props": [
@@ -17359,7 +17622,7 @@
       "tag": "pm-select",
       "className": "PmSelect",
       "module": "@prismora/elements/select",
-      "description": "Native-backed select for picking one option from a short list, with the platform picker on phones.\n\nOptions are light-DOM `<option>` / `<optgroup>` children (or the `options` property) mirrored into a native\n`<select>`, so it keeps the platform picker on phones and full keyboard/autofill support on desktop (customizable\nvia `appearance: base-select` where supported). Set `placeholder` for an empty first choice. For search,\nmulti-select or creating values use `<pm-combobox>`.\n\nNative mobile (`mobile` on it or an ancestor, such as `<html mobile>`) on a phone: the choices open as Prismora's\nbottom sheet (a themed list, swiped down to close, a search field for long lists) instead of the platform's menu.\n\nLanguage menus preserve each option's `lang` and `dir`. Add `data-keywords` to an option for aliases\nin a searchable sheet, or use `keywords` in the options array.\n\nOptions from an API: `src=\"/api/countries\"` with `options-path`, `value-key`, `label-key` and `group-key` (or the\n`loader` property and `mapOption`) loads them once on connect, showing a loading and an error state; `reload()`\nloads them again.\n\nA `value` is kept while the options change: before they arrive, while the list is empty for a moment, and when it\nlacks the value. Until an option has it the field is empty (the `placeholder`, or blank), sends nothing and is\nmissing when `required`. With no `value` and no `placeholder` it starts as a native select does: at the option\nmarked `selected`, else at the first one, and stays there while that one is offered. An option with an empty value\n(`<option value=\"\">Choose…</option>`) is a prompt: it can be on show, and a `required` select still needs a choice.",
+      "description": "Native-backed select for picking one option from a short list, with the platform picker on phones.\n\nOptions are light-DOM `<option>` / `<optgroup>` children (or the `options` property) mirrored into a native\n`<select>`, so it keeps the platform picker on phones and full keyboard/autofill support on desktop (customizable\nvia `appearance: base-select` where supported). Set `placeholder` for an empty first choice. For search,\nmulti-select or creating values use `<pm-combobox>`.\n\nNative mobile (`mobile` on it or an ancestor, such as `<html mobile>`) on a phone: the choices open as Prismora's\nbottom sheet (a themed list, swiped down to close, a search field for long lists) instead of the platform's menu.\n\nLanguage menus preserve each option's `lang` and `dir`. Add `data-keywords` to an option for aliases\nin a searchable sheet, or use `keywords` in the options array.\n\nOptions from an API: `src=\"/api/countries\"` with `options-path`, `value-key`, `label-key` and `group-key` (or the\n`loader` property and `mapOption`) loads them once on connect, showing a loading and an error state; `reload()`\nloads them again.\n\nA `value` is kept while the options change: before they arrive, while the list is empty for a moment, and when it\nlacks the value. Until an option has it the field is empty (the `placeholder`, or blank), sends nothing and is\nmissing when `required`. With no `value` and no `placeholder` it starts as a native select does: at the option\nmarked `selected`, else at the first one, and stays there while that one is offered. An option with an empty value\n(`<option value=\"\">Choose…</option>`) is a prompt: it can be on show, and a `required` select still needs a choice.\nA `disabled` prompt sends nothing, as in a native select.",
       "formAssociated": true,
       "attributes": [
         {
@@ -17447,7 +17710,7 @@
           "translatable": true,
           "property": "label",
           "type": "string",
-          "description": "Visible label (required for accessibility; use `hide-label` to visually hide it)."
+          "description": "Visible label (use `hide-label` to visually hide it). Without one the field is called what the page calls it: by `aria-labelledby` or `aria-label` on it, or by a `<label>` for it."
         },
         {
           "name": "hint",
@@ -17655,7 +17918,9 @@
         "SelectOption",
         "PmSelectEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-select label=\"Plan\"><option value=\"pro\">Pro</option><option value=\"team\">Team</option></pm-select>"
+      ],
       "themed": {
         "name": "select",
         "props": [
@@ -17851,7 +18116,9 @@
       "types": [
         "PmShareButtonEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-share-button share-title=\"Prismora\" text=\"One seed, every theme.\"></pm-share-button>"
+      ],
       "themed": {
         "name": "share-button",
         "props": [
@@ -18036,7 +18303,7 @@
         {
           "name": "strokes",
           "tsType": "Point[][]",
-          "description": "The strokes, as lists of points in CSS pixels (store these to redraw at any size)."
+          "description": "The strokes, as lists of points in CSS pixels (store these to redraw at any size: a smaller pad shows them smaller)."
         }
       ],
       "events": [
@@ -18059,7 +18326,9 @@
       "types": [
         "PmSignatureEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-signature label=\"Signature\" name=\"signature\" required></pm-signature>"
+      ],
       "themed": {
         "name": "signature",
         "props": [
@@ -18199,7 +18468,9 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": [],
+      "examples": [
+        "<pm-skeleton shape=\"text\" lines=\"3\"></pm-skeleton>"
+      ],
       "themed": {
         "name": "skeleton",
         "props": [
@@ -18284,7 +18555,7 @@
           "translatable": true,
           "property": "label",
           "type": "string",
-          "description": "Visible label (required for accessibility; use `hide-label` to visually hide it)."
+          "description": "Visible label (use `hide-label` to visually hide it). Without one the field is called what the page calls it: by `aria-labelledby` or `aria-label` on it, or by a `<label>` for it."
         },
         {
           "name": "hint",
@@ -18449,7 +18720,9 @@
       "types": [
         "PmFormControlEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-slider label=\"Volume\" min=\"0\" max=\"100\" value=\"40\" show-value unit=\"%\"></pm-slider>\n<pm-slider label=\"Size\" min=\"0\" max=\"4\" marks='[{\"value\":0,\"label\":\"XS\"},{\"value\":1,\"label\":\"S\"},{\"value\":2,\"label\":\"M\"},{\"value\":3,\"label\":\"L\"},{\"value\":4,\"label\":\"XL\"}]'></pm-slider>"
+      ],
       "themed": {
         "name": "slider",
         "props": [
@@ -18466,7 +18739,7 @@
       "tag": "pm-sortable",
       "className": "PmSortable",
       "module": "@prismora/elements/sortable",
-      "description": "List whose rows can be reordered by dragging or with the keyboard.\n\nDrag rows with a pointer (from a `[data-handle]` if present, else the whole row), or with the keyboard: focus a\nrow, Space to pick it up, ↑/↓ to move, Space to drop, Esc to cancel. A finger that swipes over the rows scrolls the\npage: it picks a row up by holding still for a moment, or at once by its `[data-handle]`. Moves are announced.\nChildren keep their own markup, and controls in a row their own clicks and keys; `value` lists their `data-value`s\nin order.",
+      "description": "List whose rows can be reordered by dragging or with the keyboard.\n\nDrag rows with a pointer (from a `[data-handle]` if present, else the whole row), or with the keyboard: focus a\nrow, Space to pick it up, ↑/↓ to move, Space to drop, Esc to cancel. A finger that swipes over the rows scrolls the\npage: it picks a row up by holding still for a moment, or at once by its `[data-handle]`. Give the rows a handle: a\npress on it, then on the row whose place it takes, moves a row without a drag. Moves are announced.\nChildren keep their own markup, and controls in a row their own clicks and keys; `value` lists their `data-value`s\nin order.",
       "formAssociated": false,
       "ownClass": "pm-sortable",
       "attributes": [
@@ -18503,7 +18776,9 @@
       "types": [
         "PmSortableEvents"
       ],
-      "examples": []
+      "examples": [
+        "<pm-sortable label=\"Priorities\"><div data-value=\"a\">Alpha</div><div data-value=\"b\">Beta</div><div data-value=\"c\">Gamma</div></pm-sortable>"
+      ]
     },
     {
       "tag": "pm-sparkline",
@@ -18628,7 +18903,9 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": [],
+      "examples": [
+        "<pm-sparkline values=\"4,6,5,8,7,11,12\" label=\"Revenue, last 7 days\" tone=\"success\"></pm-sparkline>"
+      ],
       "themed": {
         "name": "sparkline",
         "props": [
@@ -18757,7 +19034,9 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": [],
+      "examples": [
+        "<pm-spinner label=\"Loading results\"></pm-spinner>"
+      ],
       "themed": {
         "name": "spinner",
         "props": [
@@ -18774,7 +19053,7 @@
       "tag": "pm-splitter",
       "className": "PmSplitter",
       "module": "@prismora/elements/splitter",
-      "description": "Resizable split view (window splitter pattern). Two panes, a draggable separator with arrow-key support\n(±1%, Shift ±10%, Home/End to the limits, Enter to collapse/restore).\n\n`collapse=\"start\"` or `collapse=\"end\"` folds that pane away: the other fills the whole box and the separator goes,\nuntil the attribute is removed (a panel the reader closes, or one pane at a time on a narrow screen). The folded\npane stays in the document, so what it holds (a frame's page, an editor) keeps its state. `flush` draws no frame:\nfor a split view that fills a window, or one inside another's pane.",
+      "description": "Resizable split view (window splitter pattern). Two panes, a draggable separator with arrow-key support\n(±1%, Shift ±10%, Home/End to the limits, Enter to collapse/restore).\n\nWithout a drag, a press on the separator goes to `min`, the next to `max`, and one more back to where it was.\n\n`collapse=\"start\"` or `collapse=\"end\"` folds that pane away: the other fills the whole box and the separator goes,\nuntil the attribute is removed (a panel the reader closes, or one pane at a time on a narrow screen). The folded\npane stays in the document, so what it holds (a frame's page, an editor) keeps its state. `flush` draws no frame:\nfor a split view that fills a window, or one inside another's pane.",
       "formAssociated": false,
       "attributes": [
         {
@@ -18947,7 +19226,9 @@
       "types": [
         "PmSplitterEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-splitter position=\"30\" label=\"Sidebar\"><nav slot=\"start\">…</nav><main slot=\"end\">…</main></pm-splitter>"
+      ],
       "themed": {
         "name": "splitter",
         "props": [
@@ -19137,7 +19418,10 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": [],
+      "examples": [
+        "<pm-stat label=\"Revenue\" value=\"$48.2k\" delta=\"+12%\" description=\"vs last month\"></pm-stat>",
+        "<pm-stat align=\"center\" size=\"xl\" label=\"Uptime\" value=\"99.98%\" description=\"last 90 days\"></pm-stat>"
+      ],
       "themed": {
         "name": "stat",
         "props": [
@@ -19282,7 +19566,9 @@
       ],
       "methods": [],
       "types": [],
-      "examples": [],
+      "examples": [
+        "<pm-status tone=\"success\" pulse>Operational</pm-status>"
+      ],
       "themed": {
         "name": "status",
         "props": [
@@ -19438,7 +19724,9 @@
       "types": [
         "PmStepsEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-step label=\"Shipping\" description=\"Address and method\"></pm-step>"
+      ],
       "themed": {
         "name": "step",
         "props": [
@@ -19594,7 +19882,9 @@
       "types": [
         "PmStepsEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-steps current=\"1\"><pm-step label=\"Account\"></pm-step><pm-step label=\"Profile\" description=\"Tell us about you\"></pm-step><pm-step label=\"Done\"></pm-step></pm-steps>"
+      ],
       "themed": {
         "name": "steps",
         "props": [
@@ -19646,7 +19936,7 @@
           "translatable": true,
           "property": "label",
           "type": "string",
-          "description": "Visible label (required for accessibility; use `hide-label` to visually hide it)."
+          "description": "Visible label (use `hide-label` to visually hide it). Without one the field is called what the page calls it: by `aria-labelledby` or `aria-label` on it, or by a `<label>` for it."
         },
         {
           "name": "hint",
@@ -19811,7 +20101,9 @@
       "types": [
         "PmCheckboxEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-switch name=\"notifications\" checked>Notifications</pm-switch>"
+      ],
       "themed": {
         "name": "switch",
         "props": [
@@ -20127,7 +20419,9 @@
         "TableColumn",
         "SortState"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-table label=\"Plans\" columns='[{\"key\":\"name\",\"label\":\"Plan\",\"sortable\":true},{\"key\":\"price\",\"label\":\"Price\",\"type\":\"currency\"}]' rows='[{\"name\":\"Pro\",\"price\":12}]'></pm-table>"
+      ],
       "themed": {
         "name": "table",
         "props": [
@@ -20152,7 +20446,7 @@
           "property": "selected",
           "type": "number",
           "default": "0",
-          "description": "Whether this item is selected."
+          "description": "Index (0-based) of the tab on show. It follows that tab when others come or go; a number no tab has yet is kept until one has it."
         },
         {
           "name": "label",
@@ -20291,13 +20585,14 @@
       "events": [
         {
           "name": "pm-change",
-          "description": "Another tab was selected.",
+          "description": "Another tab was selected, also because the open one is gone, or the open one has another number because one before it was closed.",
           "detail": "{ index: number }"
         },
         {
           "name": "pm-close",
           "description": "A tab is about to close (its close button, the Delete key or `close()`). Cancelable; by default the tab and its panel are removed.",
-          "detail": "{ index: number; tab: HTMLElement }"
+          "detail": "{ index: number; tab: HTMLElement }",
+          "cancelable": true
         }
       ],
       "slots": [],
@@ -20310,7 +20605,9 @@
         "TabsAlign",
         "PmTabsEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-tabs label=\"Settings\"><pm-tab>Profile</pm-tab><pm-tab>Billing</pm-tab><pm-tab-panel>…</pm-tab-panel><pm-tab-panel>…</pm-tab-panel></pm-tabs>"
+      ],
       "themed": {
         "name": "tabs",
         "props": [
@@ -20482,7 +20779,8 @@
         {
           "name": "pm-remove",
           "description": "Remove button pressed (call `event.preventDefault()` to keep the tag).",
-          "detail": "{ value: string }"
+          "detail": "{ value: string }",
+          "cancelable": true
         },
         {
           "name": "pm-change",
@@ -20510,7 +20808,9 @@
       "types": [
         "PmTagEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-tag tone=\"success\" removable>Design</pm-tag>"
+      ],
       "themed": {
         "name": "tag",
         "props": [
@@ -20587,7 +20887,7 @@
           "translatable": true,
           "property": "label",
           "type": "string",
-          "description": "Visible label (required for accessibility; use `hide-label` to visually hide it)."
+          "description": "Visible label (use `hide-label` to visually hide it). Without one the field is called what the page calls it: by `aria-labelledby` or `aria-label` on it, or by a `<label>` for it."
         },
         {
           "name": "hint",
@@ -20752,7 +21052,9 @@
       "types": [
         "PmFormControlEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-textarea label=\"Message\" rows=\"4\"></pm-textarea>"
+      ],
       "themed": {
         "name": "textarea",
         "props": [
@@ -20892,7 +21194,9 @@
         "ThemeSettingsController",
         "PmThemeSettingsEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-theme-settings themes=\"ocean, forest\"></pm-theme-settings>"
+      ],
       "themed": {
         "name": "theme-settings",
         "props": [
@@ -20927,11 +21231,13 @@
           "property": "size",
           "type": "enum",
           "values": [
+            "xs",
             "sm",
             "md",
-            "lg"
+            "lg",
+            "xl"
           ],
-          "description": "sm, md (default) or lg: the height of every other control of the same size (a button, an input, a search trigger), in both variants."
+          "description": "xs, sm, md (default), lg or xl: the height of every other control of the same size (a button, an input, a search trigger), in both variants."
         },
         {
           "name": "label",
@@ -21057,7 +21363,9 @@
         "ThemeSwitchController",
         "PmThemeSwitchEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-theme-switch></pm-theme-switch>"
+      ],
       "themed": {
         "name": "theme-switch",
         "props": [
@@ -21074,7 +21382,7 @@
       "tag": "pm-time-picker",
       "className": "PmTimePicker",
       "module": "@prismora/elements/time-picker",
-      "description": "Time picker: type a time (\"14:30\", \"2:30 pm\") or pick hours and minutes from a popup.\n\n12/24-hour display follows the locale (override with `hour-cycle`).\nValue is always \"HH:MM\" (24 h) and is submitted with forms. Columns are listboxes: ↑/↓ move, Enter picks, ←/→\nswitch column, Esc closes.",
+      "description": "Time picker: type a time (\"14:30\", \"2:30 pm\") or pick hours and minutes from a popup.\n\n12/24-hour display follows the locale (override with `hour-cycle`), and a time can be typed as the field writes it in\nany language (\"2:30 p. m.\", \"14 h 30\", \"오후 2:30\").\nA chosen or typed value is always \"HH:MM\" (24 h) and is submitted with forms. A value with seconds (\"14:30:00\") is a\ntime too; one that is no time makes the field invalid, and it shows the text it was given, to be corrected. Columns\nare listboxes: ↑/↓ move, Enter picks, ←/→ switch column, Esc closes.",
       "formAssociated": true,
       "attributes": [
         {
@@ -21105,7 +21413,7 @@
           "name": "min",
           "property": "min",
           "type": "string",
-          "description": "Earliest time, \"HH:MM\"."
+          "description": "Earliest time, \"HH:MM\". Later than `max` it is a range over midnight: `min=\"22:00\" max=\"06:00\"` is a night."
         },
         {
           "name": "max",
@@ -21168,7 +21476,7 @@
           "translatable": true,
           "property": "label",
           "type": "string",
-          "description": "Visible label (required for accessibility; use `hide-label` to visually hide it)."
+          "description": "Visible label (use `hide-label` to visually hide it). Without one the field is called what the page calls it: by `aria-labelledby` or `aria-label` on it, or by a `<label>` for it."
         },
         {
           "name": "hint",
@@ -21342,7 +21650,9 @@
       "types": [
         "PmTimePickerEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-time-picker label=\"Start time\" value=\"09:30\" step=\"15\"></pm-time-picker>"
+      ],
       "themed": {
         "name": "time-picker",
         "props": [
@@ -21464,7 +21774,9 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": [],
+      "examples": [
+        "<pm-timeline><pm-timeline-item heading=\"Order placed\" time=\"09:12\" tone=\"success\"></pm-timeline-item><pm-timeline-item heading=\"Shipped\" time=\"14:30\">Tracking number sent by email.</pm-timeline-item></pm-timeline>"
+      ],
       "themed": {
         "name": "timeline",
         "props": [
@@ -21608,7 +21920,9 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": [],
+      "examples": [
+        "<pm-timeline-item heading=\"Deployed\" time=\"2 min ago\" tone=\"success\">Production is live.</pm-timeline-item>"
+      ],
       "themed": {
         "name": "timeline-item",
         "props": [
@@ -21770,13 +22084,15 @@
         "show"
       ],
       "types": [],
-      "examples": []
+      "examples": [
+        "<pm-toaster position=\"top-center\" max=\"3\"></pm-toaster>\n<pm-button data-toast='{\"title\":\"Saved\",\"tone\":\"success\"}'>Save</pm-button>"
+      ]
     },
     {
       "tag": "pm-toc",
       "className": "PmToc",
       "module": "@prismora/elements/toc",
-      "description": "On this page: the links to an article's sections, with the section being read marked as the page scrolls.\n\nIt wraps the plain-HTML list the server writes (`<nav class=\"pm-toc\">` of `<a href=\"#id\">` links), which works and\nis drawn without JavaScript. Once defined it marks the link of the section in view with `aria-current=\"location\"`,\nslides an indicator to it with the motion vocabulary, and scrolls the box it scrolls in (never the page) to keep\nthat link in sight in a long list. A subsection's link takes `data-level=\"3\"`.\n\n`collapse` makes it a disclosure: one button naming the list and the section being read, which opens the links\nunder it; choosing a link closes it. Give it a media query to collapse on narrow screens only\n(`collapse=\"(width < 72rem)\"`), or no value to collapse everywhere. A page that rewrites the links (a client\nrouter moving to the next article) is followed: the element marks the new links as soon as they are in.",
+      "description": "On this page: the links to an article's sections, with the section being read marked as the page scrolls.\n\nIt wraps the plain-HTML list the server writes (`<nav class=\"pm-toc\">` of `<a href=\"#id\">` links), which works and\nis drawn without JavaScript. Once defined it marks the link of the section in view with `aria-current=\"location\"`,\nslides an indicator to it with the motion vocabulary, and scrolls the box it scrolls in (never the page) to keep\nthat link in sight in a long list. A subsection's link takes `data-level=\"3\"`.\n\n`collapse` makes it a disclosure: one button naming the list and the section being read, which opens the links\nunder it; choosing a link closes it. Give it a media query to collapse on narrow screens only\n(`collapse=\"(width < 72rem)\"`), or no value to collapse everywhere. A page that rewrites the links (a client\nrouter moving to the next article) is followed: the element marks the new links as soon as they are in. So is an\narticle that comes after its links, or that gives way to another one with sections of the same names.",
       "formAssociated": false,
       "attributes": [
         {
@@ -21901,7 +22217,7 @@
       "slots": [
         {
           "name": "",
-          "description": "The list: a `<nav class=\"pm-toc\">` of `<a href=\"#id\">` links."
+          "description": "The list: a `<nav class=\"pm-toc\">` of `<a href=\"#id\">` links (or the page's own address with `#id`)."
         }
       ],
       "parts": [
@@ -21920,7 +22236,9 @@
       "types": [
         "PmTocEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-toc collapse=\"(width < 72rem)\"><nav class=\"pm-toc\" aria-label=\"On this page\"><a href=\"#install\">Install</a><a href=\"#usage\">Usage</a><a href=\"#options\" data-level=\"3\">Options</a></nav></pm-toc>"
+      ],
       "themed": {
         "name": "toc",
         "props": [
@@ -21973,11 +22291,13 @@
           "property": "size",
           "type": "enum",
           "values": [
+            "xs",
             "sm",
             "md",
-            "lg"
+            "lg",
+            "xl"
           ],
-          "description": "Size: sm, md or lg (md when not set)."
+          "description": "Size: xs, sm, md, lg or xl (md when not set)."
         },
         {
           "name": "variant",
@@ -22094,7 +22414,9 @@
         "PmToggleGroupEvents",
         "PmToggleEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-toggle label=\"Bold\"><pm-icon name=\"bold\"></pm-icon></pm-toggle>"
+      ],
       "themed": {
         "name": "toggle",
         "props": [
@@ -22167,9 +22489,11 @@
           "property": "size",
           "type": "enum",
           "values": [
+            "xs",
             "sm",
             "md",
-            "lg"
+            "lg",
+            "xl"
           ],
           "description": "Toggle size."
         },
@@ -22323,7 +22647,9 @@
         "PmToggleGroupEvents",
         "PmToggleEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-toggle-group label=\"Text style\" multiple value=\"bold\"><pm-toggle value=\"bold\">B</pm-toggle><pm-toggle value=\"italic\">I</pm-toggle></pm-toggle-group>"
+      ],
       "themed": {
         "name": "toggle-group",
         "props": [
@@ -22462,7 +22788,9 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": []
+      "examples": [
+        "<pm-toolbar label=\"Formatting\"><pm-button variant=\"ghost\">Bold</pm-button><pm-button variant=\"ghost\">Italic</pm-button></pm-toolbar>"
+      ]
     },
     {
       "tag": "pm-tooltip",
@@ -22613,13 +22941,15 @@
       "types": [
         "PmTooltipEvents"
       ],
-      "examples": []
+      "examples": [
+        "<button id=\"bold\" aria-label=\"Bold\">B</button><pm-tooltip for=\"bold\">Bold (⌘B)</pm-tooltip>"
+      ]
     },
     {
       "tag": "pm-tour",
       "className": "PmTour",
       "module": "@prismora/elements/tour",
-      "description": "Product tour: a card that points at one part of the page at a time, with Back, Next and Skip.\n\nGive it `steps` and call `start()`, or use a button: `<pm-button commandfor=\"tour\" command=\"--start\">`. The highlighted element is scrolled into view, the rest of the page is\ndimmed, focus moves into the card and returns to where it was when the tour ends. Escape skips the tour.",
+      "description": "Product tour: a card that points at one part of the page at a time, with Back, Next and Skip.\n\nGive it `steps` and call `start()`, or use a button: `<pm-button commandfor=\"tour\" command=\"--start\">`. The highlighted element is scrolled into view, the rest of the page is\ndimmed, focus moves into the card and returns to where it was when the tour ends. Escape skips the tour. A step can\npoint into a dialog, one that opens during the tour too.",
       "formAssociated": false,
       "attributes": [
         {
@@ -22634,7 +22964,7 @@
           "translatable": true,
           "property": "label",
           "type": "string",
-          "description": "Accessible name of the tour (default \"Tour\")."
+          "description": "Accessible name of the tour, before the title of its step (default \"Tour\")."
         },
         {
           "name": "tone",
@@ -22751,7 +23081,9 @@
         "TourStep",
         "PmTourEvents"
       ],
-      "examples": []
+      "examples": [
+        "<pm-tour id=\"tour\" steps='[{\"target\":\"#new\",\"title\":\"Create\",\"text\":\"Start a project here.\"}]'></pm-tour>"
+      ]
     },
     {
       "tag": "pm-transfer",
@@ -22970,7 +23302,9 @@
         "TransferOption",
         "PmTransferEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-transfer label=\"Columns\" name=\"columns\" options='[{\"value\":\"name\",\"label\":\"Name\"},{\"value\":\"email\",\"label\":\"Email\"}]' value=\"name\"></pm-transfer>"
+      ],
       "themed": {
         "name": "transfer",
         "props": [
@@ -22987,7 +23321,7 @@
       "tag": "pm-tree",
       "className": "PmTree",
       "module": "@prismora/elements/tree",
-      "description": "Tree view (file browsers, nested navigation).\n\nFull keyboard support per the WAI-ARIA tree pattern: ↑/↓ move, → expands or enters, ← collapses or goes to the\nparent, Home/End, Enter/Space select, type-ahead. `selection=\"checkbox\"`: tri-state checkboxes that cascade to\nchildren and parents (Space toggles; `values` lists checked leaves). `filter` shows matching items and their\nancestors, highlighted. `lazy` items load children on first expand (`pm-load`).\n\nChildren from an API: set `src` (`src=\"/api/folders/{value}/children\"`, `{value}` is the expanded item's value)\nor the `loader` property (`async (item, { signal }) => items`); the tree then builds the child items itself from\n`label-key`, `value-key`, `lazy-key` (has children to load), `icon-key` and `children-key` (nested items), or from\n`mapItem`. Failures collapse the item again and fire `pm-load-error`.\n\nThe tree is one Tab stop: the selected item, or the one that had the focus last. Controls inside an item (a button\nor an input in its `end` or `label` slot) keep their own clicks and keys: they neither select the item nor move\nthrough the tree. Tab goes on to the controls of the active item.",
+      "description": "Tree view (file browsers, nested navigation).\n\nFull keyboard support per the WAI-ARIA tree pattern: ↑/↓ move, → expands or enters, ← collapses or goes to the\nparent, Home/End, Enter/Space select, type-ahead. `selection=\"checkbox\"`: tri-state checkboxes that cascade to\nchildren and parents (Space toggles; `values` lists checked leaves). `filter` shows matching items and their\nancestors, highlighted. `lazy` items load children on first expand (`pm-load`); one that is checked before stands in\n`values` itself, and its children arrive checked.\n\nChildren from an API: set `src` (`src=\"/api/folders/{value}/children\"`, `{value}` is the expanded item's value)\nor the `loader` property (`async (item, { signal }) => items`); the tree then builds the child items itself from\n`label-key`, `value-key`, `lazy-key` (has children to load), `icon-key` and `children-key` (nested items), or from\n`mapItem`. Failures collapse the item again and fire `pm-load-error`.\n\nThe tree is one Tab stop: the selected item, or the one that had the focus last. Controls inside an item (a button\nor an input in its `end` or `label` slot) keep their own clicks and keys: they neither select the item nor move\nthrough the tree. Tab goes on to the controls of the active item.",
       "formAssociated": false,
       "attributes": [
         {
@@ -23166,7 +23500,7 @@
         {
           "name": "values",
           "tsType": "string[]",
-          "description": "Check the leaves with these values (checkbox mode)."
+          "description": "Check the items with these values, of those that have no children (checkbox mode). A `lazy` one whose children came since stands for all of them."
         }
       ],
       "events": [
@@ -23209,7 +23543,9 @@
         "PmTreeEvents",
         "PmTreeItemEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-tree label=\"Files\"><pm-tree-item label=\"src\" expanded><pm-tree-item label=\"index.ts\" value=\"src/index.ts\"></pm-tree-item></pm-tree-item><pm-tree-item label=\"README.md\"></pm-tree-item></pm-tree>"
+      ],
       "themed": {
         "name": "tree",
         "props": [
@@ -23385,8 +23721,9 @@
       "events": [
         {
           "name": "pm-toggle",
-          "description": "Branch expanded or collapsed.",
-          "detail": "{ expanded: boolean }"
+          "description": "Before a branch expands or collapses (cancelable). `detail.expanded` is the new state.",
+          "detail": "{ expanded: boolean }",
+          "cancelable": true
         }
       ],
       "slots": [
@@ -23418,7 +23755,9 @@
         "PmTreeEvents",
         "PmTreeItemEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-tree-item label=\"Documents\" expanded><pm-tree-item label=\"Report.pdf\"></pm-tree-item></pm-tree-item>"
+      ],
       "themed": {
         "name": "tree-item",
         "props": [
@@ -23435,7 +23774,7 @@
       "tag": "pm-tree-select",
       "className": "PmTreeSelect",
       "module": "@prismora/elements/tree-select",
-      "description": "Tree select: choose from a hierarchy shown as an expandable tree in a dropdown (folders, departments, categories).\n\nSingle choice by default; `multiple` adds tick boxes, and ticking a parent ticks everything under it. Up and\nDown move, Right opens a branch, Left closes it, Enter or Space chooses, typing in the search box filters.\n`value` is the choice, or the ticked items joined with commas when `multiple`; `values` is the same as a list.\nForm-associated: submits the value (one entry per ticked item when `multiple`).\n\nThe search shows each match with its parents and what is under it, and starts at the match: Enter takes it. A\nparent ticked during a search takes the items under it that are on screen.\n\nThe value is kept while `options` change. A value that no option has is not shown, submitted or counted; it stays\nin `values`, and is shown again when an option has it.",
+      "description": "Tree select: choose from a hierarchy shown as an expandable tree in a dropdown (folders, departments, categories).\n\nSingle choice by default; `multiple` adds tick boxes, and ticking a parent ticks everything under it. Up and\nDown move, Right opens a branch, Left closes it, Enter or Space chooses, typing in the search box filters (Left and\nRight then move in the text).\n`value` is the choice, or the ticked items joined with commas when `multiple`; `values` is the same as a list.\nForm-associated: submits the value (one entry per ticked item when `multiple`).\n\nThe search shows each match with its parents and what is under it, and starts at the match: Enter takes it. A\nparent ticked during a search takes the items under it that are on screen.\n\nThe value is kept while `options` change. A value that no option has is not shown, submitted or counted; it stays\nin `values`, and is shown again when an option has it.",
       "formAssociated": true,
       "attributes": [
         {
@@ -23524,9 +23863,11 @@
           "property": "size",
           "type": "enum",
           "values": [
+            "xs",
             "sm",
             "md",
-            "lg"
+            "lg",
+            "xl"
           ],
           "description": "Field size."
         },
@@ -23676,7 +24017,9 @@
         "TreeOption",
         "PmTreeSelectEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-tree-select label=\"Folder\" name=\"folder\" options='[{\"value\":\"docs\",\"label\":\"Documents\",\"children\":[{\"value\":\"inv\",\"label\":\"Invoices\"}]}]'></pm-tree-select>"
+      ],
       "themed": {
         "name": "tree-select",
         "props": [
@@ -23693,7 +24036,7 @@
       "tag": "pm-typewriter",
       "className": "PmTypewriter",
       "module": "@prismora/elements/typewriter",
-      "description": "Typewriter: types a phrase, holds it, deletes it and types the next one, for the changing word in a headline.\n\nIt is inline text: put it inside a heading or a sentence. Screen readers get all the phrases once, as plain text\n(or `label`), not letter by letter. It starts with the first phrase in full, waits offscreen or in a hidden tab, and\nwith reduced motion (the system setting, or `motion=\"none\"` / `\"reduced\"`) it shows the first phrase and stays\nstill. Between phrases only the letters that differ are retyped.",
+      "description": "Typewriter: types a phrase, holds it, deletes it and types the next one, for the changing word in a headline.\n\nIt is inline text: put it inside a heading or a sentence. Screen readers get all the phrases once, as plain text\n(or `label`), not letter by letter. It starts with the first phrase in full, waits offscreen or in a hidden tab, and\nwith reduced motion (the system setting, or `motion=\"none\"` / `\"reduced\"`) it shows the first phrase and stays\nstill. Between phrases only the letters that differ are retyped. A \"Pause\" button appears on keyboard focus, and after\nthe last letter the cursor stops blinking.",
       "formAssociated": false,
       "attributes": [
         {
@@ -23864,7 +24207,9 @@
       "types": [
         "PmTypewriterEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<h1>Build apps that are <pm-typewriter words=\"fast|accessible|yours\"></pm-typewriter></h1>"
+      ],
       "themed": {
         "name": "typewriter",
         "props": [
@@ -23881,7 +24226,7 @@
       "tag": "pm-virtual-list",
       "className": "PmVirtualList",
       "module": "@prismora/elements/virtual-list",
-      "description": "List for thousands of rows: only the rows in view exist in the page, so scrolling stays fast.\n\nGive it `items` and, for anything richer than text, a `renderItem` function. Every row has the same height\n(`item-height`). Rows carry their position (\"row 120 of 5,000\") for screen readers, and `pm-end` fires near the\nend so more rows can be loaded.",
+      "description": "List for thousands of rows: only the rows in view exist in the page, so scrolling stays fast.\n\nGive it `items` and, for anything richer than text, a `renderItem` function. Every row has the same height\n(`item-height`). Rows carry their position (\"row 120 of 5,000\") for screen readers, and `pm-end` fires near the\nend so more rows can be loaded.\n\nThe arrow keys, Page Up and Page Down, Home and End move from row to row, and Enter activates the row that has the\nfocus. That row stays in the page while the list is scrolled elsewhere. A button or a link in a row keeps its own\nclicks and keys.",
       "formAssociated": false,
       "attributes": [
         {
@@ -24021,7 +24366,7 @@
       "events": [
         {
           "name": "pm-end",
-          "description": "The end of the list is in view (load more here). `detail.count` is how many items there are.",
+          "description": "The end of the list is in view: load more. Once for the items that are there, also when they do not fill the list, and again when the reader comes back to the end. `detail.count` is how many items there are.",
           "detail": "{ count: number }"
         },
         {
@@ -24038,7 +24383,9 @@
       "types": [
         "PmVirtualListEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-virtual-list label=\"Log lines\" item-height=\"36\"></pm-virtual-list>"
+      ],
       "themed": {
         "name": "virtual-list",
         "props": [
@@ -24063,7 +24410,7 @@
           "property": "current",
           "type": "number",
           "default": "0",
-          "description": "Index (0-based) of the step on show."
+          "description": "Index (0-based) of the step on show. It follows that step when others are added or taken out."
         },
         {
           "name": "label",
@@ -24166,8 +24513,9 @@
       "events": [
         {
           "name": "pm-change",
-          "description": "The current step changed (`index`, and the `previous` one). Cancel it to stay.",
-          "detail": "{ index: number; previous: number }"
+          "description": "The current step changed (`index`, and the `previous` one). Cancel it to stay. When the current step itself is taken out, it tells which one is there now.",
+          "detail": "{ index: number; previous: number }",
+          "cancelable": true
         },
         {
           "name": "pm-invalid",
@@ -24177,7 +24525,8 @@
         {
           "name": "pm-finish",
           "description": "Finish was pressed and every step is valid. Cancel it to keep the form from being submitted.",
-          "detail": "void"
+          "detail": "void",
+          "cancelable": true
         }
       ],
       "slots": [
@@ -24219,7 +24568,9 @@
         "WizardStrings",
         "PmWizardEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-wizard label=\"New project\"><pm-wizard-step label=\"Project\"><pm-input label=\"Name\" required></pm-input></pm-wizard-step><pm-wizard-step label=\"Team\"><pm-input label=\"Invite by email\" type=\"email\"></pm-input></pm-wizard-step></pm-wizard>"
+      ],
       "themed": {
         "name": "wizard",
         "props": [
@@ -24351,7 +24702,9 @@
         "WizardStrings",
         "PmWizardEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-wizard-step label=\"Team\" description=\"Who works on it\"><pm-input label=\"Invite by email\" type=\"email\"></pm-input></pm-wizard-step>"
+      ],
       "themed": {
         "name": "wizard-step",
         "props": [
@@ -24566,7 +24919,9 @@
       "types": [
         "PmZoomEvents"
       ],
-      "examples": [],
+      "examples": [
+        "<pm-zoom label=\"Floor plan\" max=\"6\"><img src=\"/plans/floor-2.svg\" alt=\"Second floor plan\" width=\"800\" height=\"500\"></pm-zoom>"
+      ],
       "themed": {
         "name": "zoom",
         "props": [

@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmNav } from '@prismora/elements/nav';
 import { createComponent } from '../create-component';
+import '#element/nav';
 
 /** App sidebar navigation: a `<nav>` landmark with labelled groups, icons, badges, collapsible sub-menus and a — `<pm-nav>` */
-export interface NavProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface NavProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Native mobile patterns on phones (inherits from ancestors; `mobile="false"` opts out). */
   mobile?: boolean;
   /** Accessible name of the navigation landmark. */
@@ -38,4 +39,4 @@ export interface NavProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCha
 
   children?: React.ReactNode;
 }
-export const Nav = /* @__PURE__ */ createComponent<PmNav, NavProps>('pm-nav', { }, () => import('@prismora/elements/nav'), 'autoCurrent mobileVariant maxTabs moreLabel', '', 'mobile');
+export const Nav = /* @__PURE__ */ createComponent<PmNav, NavProps>('pm-nav', { }, 'autoCurrent:auto-current mobileVariant:mobile-variant maxTabs:max-tabs moreLabel:more-label', '', 'mobile');

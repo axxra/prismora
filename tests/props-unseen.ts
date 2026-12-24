@@ -19,12 +19,14 @@ export const UNSEEN: [reason: string, attributes: string][] = [
     'typewriter.speed typewriter.delete-speed typewriter.hold typewriter.once typewriter.paused marquee.speed format-number.duration format-number.count-up carousel.autoplay carousel.paused carousel.pause-label carousel.play-label'],
   ['The key something is remembered under in the browser: it shows on the next visit.',
     '*.storage-key *.persist cookie-consent.version'],
+  ['Whether it stays open when the page stays and its address becomes that of another one.',
+    '*.keep-open'],
   ['How the element answers a key, a pointer or typing: nothing looks different until someone does that.',
     `tabs.activation cascader.any-level rating.clearable combobox.filter toggle-group.multiple toggle-group.required accordion.single range-slider.min-gap file-upload.max-files
-     input.mask signature.line-width context-menu.disabled sortable.disabled pull-refresh.disabled back-to-top.threshold calendar.range list-item.open popover.trigger
+     signature.line-width context-menu.disabled sortable.disabled pull-refresh.disabled back-to-top.threshold calendar.range list-item.open popover.trigger
      tree-select.expand-all slider.required zoom.step zoom.wheel toc.offset`],
   ['What a click on the button does: submit or reset a form, run a command on another element, open a popover.',
-    'button.type button.command button.commandfor button.popovertarget'],
+    'button.type button.form button.command button.commandfor'],
   ['The id or address of something else the element works with.',
     'popover.for tooltip.for copy-button.for context-menu.menu back-to-top.target command-item.href'],
   ['Shown at another moment than the picture is taken: after a copy, once something is drawn, while editing, after a failed submit, when a search finds nothing or while it narrows a list, with the next toast, while the tour runs, while refreshing, before the choices are opened, in what is shared.',

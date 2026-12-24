@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmMarquee } from '@prismora/elements/marquee';
 import { createComponent } from '../create-component';
+import '#element/marquee';
 
 /** Marquee: a row of items that scrolls by without end, for customer logos, testimonials or a ticker. — `<pm-marquee>` */
-export interface MarqueeProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface MarqueeProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Accessible name of the group, e.g. "Customers". */
   label?: string;
   /** Speed in pixels per second (default 40). */
@@ -40,4 +41,4 @@ export interface MarqueeProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
 
   children?: React.ReactNode;
 }
-export const Marquee = /* @__PURE__ */ createComponent<PmMarquee, MarqueeProps>('pm-marquee', { }, () => import('@prismora/elements/marquee'), 'pauseLabel playLabel', '', '', true);
+export const Marquee = /* @__PURE__ */ createComponent<PmMarquee, MarqueeProps>('pm-marquee', { }, 'pauseLabel:pause-label playLabel:play-label', '', '', true);

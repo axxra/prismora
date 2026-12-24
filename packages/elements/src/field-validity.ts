@@ -6,6 +6,7 @@
  */
 import { html, nothing, type ReactiveController, type ReactiveControllerHost } from 'lit';
 import { type FieldError, fieldError } from './field-error';
+import { hearRefusal, quietly } from './quiet-check';
 
 export interface FieldValidityOptions {
   hint: () => string | undefined;
@@ -26,8 +27,6 @@ export class FieldValidity implements ReactiveController {
   /** The app's `error`, and whether it is still about the value the field holds. */
   readonly error: FieldError;
   #touched = false;
-  /** A quiet `checkValidity()` is running: its `invalid` event does not reveal the message. */
-  #quiet = false;
 
   constructor(
     private readonly host: ReactiveControllerHost & HTMLElement & { readonly form: HTMLFormElement | null },
@@ -36,22 +35,20 @@ export class FieldValidity implements ReactiveController {
   ) {
     this.error = fieldError(host, opts.error);
     host.addController(this);
+    hearRefusal(host, () => this.touch());
   }
 
-  hostConnected() { this.host.addEventListener('invalid', this.#onInvalid); }
-  hostDisconnected() { this.host.removeEventListener('invalid', this.#onInvalid); }
   hostUpdated() { this.sync(); }
 
   /** Write the current problem (or none) to the element's validity now. */
   sync() {
-    const error = this.error.holds();
+    const error = this.error.stops();
     const msg = error || this.#problem();
     const anchor = this.opts.anchor() ?? undefined;
     if (!msg) this.internals.setValidity({});
     else this.internals.setValidity(error ? { customError: true } : { valueMissing: true }, msg, anchor);
   }
 
-  #onInvalid = () => { if (!this.#quiet) this.touch(); };
   #problem() {
     if (!this.opts.missing()) return '';
     const message = this.opts.missingMessage;
@@ -61,11 +58,7 @@ export class FieldValidity implements ReactiveController {
   /** The user has interacted: show problems from now on. */
   touch() { if (!this.#touched) { this.#touched = true; this.host.requestUpdate(); } }
   /** `checkValidity()`: the validity of the current value, without showing a message. */
-  check(): boolean {
-    this.sync();
-    this.#quiet = true;
-    try { return this.internals.checkValidity(); } finally { this.#quiet = false; }
-  }
+  check(): boolean { this.sync(); return quietly(() => this.internals.checkValidity()); }
   /** `validate()`: check and show the message now (as after an interaction), without the browser's popup. */
   validate(): boolean { this.sync(); this.touch(); return this.internals.checkValidity(); }
   /** `reportValidity()`: check, show the message and let the browser report it. */
@@ -74,7 +67,7 @@ export class FieldValidity implements ReactiveController {
   reset() { this.#touched = false; this.error.reset(); this.host.requestUpdate(); }
 
   /** Message currently shown: the app's `error`, or `missing` after a submit or an interaction. */
-  get message(): string { return this.error.holds() || (this.#touched && this.#problem()) || this.error.said(); }
+  get message(): string { return this.error.shown(this.#touched && this.#problem()); }
   get invalid(): boolean { return !!this.message; }
   /** The same focus target as native validation uses. */
   focus(options?: FocusOptions) { this.opts.anchor()?.focus(options); }

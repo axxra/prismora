@@ -1,4 +1,6 @@
 import type { MessageKey } from '../messages';
+import { holdsFocus } from '../focused';
+import { rangeNear } from '../selection';
 import { trustedHtml } from '../trusted-html';
 import { atEdge, caretToEnd, caretToStart, elementAt, firstIn, fromPath, isSame, keepSelection, onEdgeLine, pathOf, pointIn, restore, type Saved, selectionIn, textBefore } from './caret';
 import { codeSelection, indentLines, writeCode } from './code';
@@ -66,7 +68,7 @@ export class EditedDocument {
     const clean = sanitizeBlocks(html);
     // A browser that runs waiting microtasks while it parses can load a newer document meanwhile: that one stays.
     if (load !== this.#loads || (this.root.firstChild && clean === this.html)) return false;
-    const block = this.root.contains(document.activeElement) ? this.block : undefined;
+    const block = holdsFocus(this.root) ? this.block : undefined;
     const place = block && ([[...this.root.children].indexOf(block), textBefore(block).length] as const);
     this.root.innerHTML = trustedHtml(clean);
     this.#chosen = undefined;
@@ -158,7 +160,7 @@ export class EditedDocument {
   /** All the blocks a command is for: the chosen one, or those the selection touches. */
   get blocks(): HTMLElement[] {
     if (this.#chosen) return [this.#chosen];
-    const range = selectionIn(this.root) && document.getSelection()?.getRangeAt(0);
+    const range = selectionIn(this.root) && rangeNear(this.root);
     if (!range) return [];
     if (range.collapsed) { const block = this.#blockAt(range.startContainer, range.startOffset); return block ? [block] : []; }
     const all = [...this.root.querySelectorAll<HTMLElement>(':scope > *')].filter((block) => range.intersectsNode(block));
@@ -178,7 +180,7 @@ export class EditedDocument {
   get chosen(): boolean { return !!this.#chosen; }
   /** What the selection begins in, by a selector: a link, a cell, a caption. */
   inside(selector: string): HTMLElement | undefined {
-    const range = selectionIn(this.root) && document.getSelection()?.getRangeAt(0);
+    const range = selectionIn(this.root) && rangeNear(this.root);
     const found = elementAt(range && firstIn(range))?.closest<HTMLElement>(selector);
     return found && found !== this.root && this.root.contains(found) ? found : undefined;
   }
@@ -248,7 +250,7 @@ export class EditedDocument {
   }
   /** What an alignment is for: the items of a list, the selected cells of a table, or the block. Code has none. */
   #aligned(blocks: HTMLElement[]): Element[] {
-    const range = selectionIn(this.root) && document.getSelection()?.getRangeAt(0);
+    const range = selectionIn(this.root) && rangeNear(this.root);
     return blocks.flatMap((block) => {
       if (isList(block)) return [...block.children];
       if (block.tagName !== 'TABLE') return /^(?:PRE|HR)$/.test(block.tagName) ? [] : [block];
@@ -282,33 +284,33 @@ export class EditedDocument {
   /** Mark the selected text, or take the mark off. */
   mark({ tag, selector, command }: Mark) {
     if (this.#around.locked() || !selectionIn(this.root)) return;
-    if (!command || !document.getSelection()?.isCollapsed) { this.change(() => this.#mark(selector, () => document.createElement(tag))); return; }
+    if (!command || !this.#isCaret) { this.change(() => this.#mark(selector, () => document.createElement(tag))); return; }
     // Nothing selected: the browser keeps the mark for what is typed next, until the caret goes elsewhere.
     this.#run(command);
     this.#waiting = true;
     this.#around.state();
   }
   #mark(selector: string, make: () => HTMLElement) {
-    const selection = document.getSelection();
-    if (!selection) return;
-    const range = toggleMark(this.root, selection.getRangeAt(0), selector, make);
-    selection.removeAllRanges();
-    selection.addRange(range);
+    const range = rangeNear(this.root);
+    if (!range) return;
+    const { startContainer, startOffset, endContainer, endOffset } = toggleMark(this.root, range, selector, make);
+    document.getSelection()?.setBaseAndExtent(startContainer, startOffset, endContainer, endOffset);
   }
+  /** Nothing is selected: the caret stands somewhere. */
+  get #isCaret(): boolean { return !!rangeNear(this.root)?.collapsed; }
   /** Whether a mark is on where the selection begins, or for what is typed next. */
   has({ selector, command }: Mark): boolean { return this.#waiting && command ? document.queryCommandState(command) : !!this.inside(selector); }
   /** Make the selected words a link, or change the one at the caret. Without an address the link goes and its words stay. */
   link(address: string | undefined, typed: string) {
     this.change(() => {
       const link = this.inside('a');
-      const selection = document.getSelection();
       const make = () => { const made = document.createElement('a'); made.setAttribute('href', address ?? ''); return made; };
       if (link && address) link.setAttribute('href', address);
       else if (link) link.replaceWith(...link.childNodes);
-      else if (address && selection?.isCollapsed) {
+      else if (address && this.#isCaret) {
         const made = make();
         made.textContent = typed;
-        selection.getRangeAt(0).insertNode(made);
+        rangeNear(this.root)?.insertNode(made);
         caretToEnd(made);
       } else if (address) this.#mark('a', make);
     });
@@ -335,7 +337,7 @@ export class EditedDocument {
   place(block: HTMLElement, near = this.block) {
     const at = near && this.root.contains(near) ? near : this.root.lastElementChild;
     // A picture that took its time to upload does not take the caret away from where the person has gone on.
-    const here = this.root.contains(document.activeElement) && (!this.block || this.block === at);
+    const here = holdsFocus(this.root) && (!this.block || this.block === at);
     this.change(() => {
       this.choose();
       if (at && isEmptyLine(at)) at.replaceWith(block); else if (at) at.after(block); else this.root.append(block);
@@ -376,7 +378,7 @@ export class EditedDocument {
     if (block?.tagName === 'PRE') { this.#type(block, text.replace(/\r\n?/g, '\n')); return; }
     this.change(() => {
       if (!html) { this.#run('insertText', text); return; }
-      if (!document.getSelection()?.isCollapsed) { this.#run('delete'); this.tidy(); }
+      if (!this.#isCaret) { this.#run('delete'); this.tidy(); }
       // With all of it deleted, the caret can be left beside the blocks.
       if (this.block && !this.inside('*')) caretToStart(this.block);
       insertHtml(this.root, html);
@@ -420,7 +422,7 @@ export class EditedDocument {
     const caption = this.inside('figcaption');
     const from = caption ?? block;
     const next = caption && !forward ? block : forward ? block.nextElementSibling : block.previousElementSibling;
-    if (!next || !(caption || isIsland(next)) || !document.getSelection()?.isCollapsed) return false;
+    if (!next || !(caption || isIsland(next)) || !this.#isCaret) return false;
     if (!(/Up|Down/.test(key) ? onEdgeLine(from, forward) : atEdge(from, forward))) return false;
     this.#go(next, !forward);
     return true;
@@ -430,7 +432,7 @@ export class EditedDocument {
     if (this.#around.locked()) return false;
     if (this.#chosen) { this.remove(this.#chosen); return true; }
     const { block } = this;
-    if (!block || block.tagName === 'TABLE' || !document.getSelection()?.isCollapsed) return false;
+    if (!block || block.tagName === 'TABLE' || !this.#isCaret) return false;
     // WebKit takes words out of a caption, or puts the next ones into it.
     if (block.tagName === 'FIGURE') return atEdge(this.inside('figcaption') ?? block, forward);
     const edge = atEdge(block, forward);
@@ -484,7 +486,7 @@ export class EditedDocument {
   }
   #enter(block: HTMLElement): boolean {
     if (block.tagName === 'PRE') { this.#enterCode(block); return true; }
-    if (!document.getSelection()?.isCollapsed) return false;
+    if (!this.#isCaret) return false;
     const item = this.inside('li, pre, table');
     if (item?.tagName === 'LI') {
       // Browsers differ on how an empty item leaves its list, and on the words of an item with others nested in it.
@@ -542,8 +544,8 @@ export class EditedDocument {
       if (next) caretToEnd(next); else this.change(() => caretToStart(addRow(block, cell)));
       return true;
     }
-    const selection = document.getSelection();
-    const items = selection ? itemsIn(selection.getRangeAt(0), block) : [];
+    const range = rangeNear(this.root);
+    const items = range ? itemsIn(range, block) : [];
     if (!items[0] || !canIndent(items[0], back)) return false;
     const at = selectionIn(this.root);
     this.change(() => { for (const li of items) indentItem(li, back); restore(this.root, at); });

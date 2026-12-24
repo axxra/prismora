@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmChart } from '@prismora/elements/chart';
-  import '@prismora/elements/chart';
-  import { give, split } from './props';
+  import '#element/chart';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmChart | undefined;
     type?: 'bar' | 'line' | 'area' | 'donut' | 'combo' | 'scatter' | 'radar' | 'funnel' | 'heatmap' | 'gauge';
     label?: string;
     labels?: NonNullable<PmChart['labels']>;
@@ -33,14 +35,15 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmSelect, ...rest }: Props = $props();
-  const handlePmSelect = (e: Event) => { onPmSelect?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmSelect, ...rest }: Props = $props();
+  const handlePmSelect = (e: Event) => { if (!ownEvent(e)) return; onPmSelect?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { stacked: 'stacked', hideLegend: 'hide-legend', valuePrefix: 'value-prefix', valueSuffix: 'value-suffix', loading: 'loading', emptyText: 'empty-text' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmChart | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
 </script>
 
 <pm-chart bind:this={element} {...out.attrs}

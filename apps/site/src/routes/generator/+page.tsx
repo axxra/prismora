@@ -31,23 +31,23 @@ import { Raw } from '#lib/components/Raw.tsx'
 
 export const loader = () => ({ defaults: COMPONENT_DEFAULTS })
 
-// The lower demos share a loading point. Start on keyboard entry too, before Tab reaches their controls.
+// The lower demos start together, when any of them comes near: a jump down the page passes the first ones. Start on
+// keyboard entry too, before Tab reaches their controls.
 function prepareDemos(root: Element): (() => void) | undefined {
-  const sections = root.querySelectorAll('[data-defer-elements="preview"]');
-  const first = sections[0];
-  if (!first) return;
+  const sections = [...root.querySelectorAll('[data-defer-elements="preview"]')];
+  if (!sections.length) return;
 
   function load() {
     stop();
     for (const section of sections) section.removeAttribute('data-defer-elements');
     void registerElements(root);
   }
-  const unwatch = inView(first, (near) => { if (near) load(); }, '80px');
+  const unwatch = sections.map((section) => inView(section, (near) => { if (near) load(); }, '80px'));
   root.addEventListener('focusin', load);
   // The visible editor may hydrate after keyboard focus has entered the server-rendered demo.
   if (root.matches(':focus-within')) load();
   function stop() {
-    unwatch();
+    for (const end of unwatch) end();
     root.removeEventListener('focusin', load);
   }
   return stop;

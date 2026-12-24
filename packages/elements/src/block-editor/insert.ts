@@ -1,3 +1,4 @@
+import { rangeNear } from '../selection';
 import { caretToEnd, caretToStart, elementAt } from './caret';
 import { parse, sanitizeBlocks, sanitizeLines } from './content';
 import { emptyLine, isBare, isBlock, isList, LINES, wordsOf } from './tags';
@@ -15,16 +16,16 @@ function cut(el: Element, at: Range): Element {
 }
 /** Enter in a line: what stands after the caret goes on in a line like it, and a part without words gets an empty line. */
 export function splitLine(line: HTMLElement): void {
-  const selection = document.getSelection();
-  if (!selection?.rangeCount) return;
-  const rest = cut(line, selection.getRangeAt(0));
+  const at = rangeNear(line);
+  if (!at) return;
+  const rest = cut(line, at);
   for (const part of [line, rest]) {
     if (wordsOf(part).some((n) => n.textContent?.trim() || (n instanceof Element && (n.matches('img, iframe') || n.querySelector('img, iframe'))))) continue;
     part.prepend(document.createElement('br'));
     // A new item of a checklist starts unticked.
     part.removeAttribute('data-checked');
   }
-  selection.collapse(rest, 0);
+  document.getSelection()?.collapse(rest, 0);
 }
 
 /** Blocks between the two parts of a line. A paragraph at either end goes on with the words it meets there. */
@@ -47,7 +48,7 @@ function insertBlocks(line: HTMLElement, at: Range, blocks: Element[], end: Text
 
 /** Put HTML at the caret, cleaned: words into the line, blocks between its two parts. An item, a cell and a caption hold lines, no blocks. */
 export function insertHtml(root: HTMLElement, html: string): void {
-  const at = document.getSelection()?.getRangeAt(0);
+  const at = rangeNear(root);
   const line = elementAt(at?.startContainer)?.closest<HTMLElement>(LINES);
   if (!at || !line || !root.contains(line)) return;
   const blocks = [...parse(sanitizeBlocks(html, true)).childNodes];

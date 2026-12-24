@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, test, setDefaultTimeout } from '
 import { join } from 'node:path';
 import { type Browser, type Page } from 'playwright-core';
 import { CATALOG } from '../packages/elements/src/catalog';
+import { COMPONENTS } from '../packages/elements/src/manifest';
 import { serve, launch } from './serve';
 // The page's own reading of a demo's attributes: the controls are checked against what the page starts them from.
 import { demoAttrs } from '../apps/site/src/lib/api';
@@ -46,6 +47,25 @@ const measure = (tag: string) => page.evaluate((t) => {
   const r = stage.getBoundingClientRect();
   return { own, stage: { w: Math.round(r.width), h: Math.round(r.height) }, text: (stage.textContent ?? '').trim().length + stage.querySelectorAll('*').length };
 }, tag);
+
+test('a component page lists everything the element has, with the type of each property and of each event\'s detail', async () => {
+  const missing: string[] = [];
+  for (const { tag, childOf } of CATALOG.filter((e) => chosen(e.childOf ?? e.tag))) {
+    const api = COMPONENTS.find((c) => c.tag === tag);
+    if (!api) continue;
+    const html = await (await fetch(`http://localhost:${server.port}/components/${(childOf ?? tag).slice(3)}`)).text();
+    const text = (code: string) => code.split(/<[^>]*>/).join('').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&amp;/g, '&');
+    const listed = new Set([...html.matchAll(/<code[^>]*>(.*?)<\/code>/gs)].map((m) => text(m[1] ?? '')));
+    const own = [
+      ...api.attributes.map((a) => a.name),
+      ...api.properties.flatMap((p) => [p.name, p.tsType ?? `the type of ${p.name}`]),
+      ...api.events.flatMap((e) => [e.name, ...(e.detail && e.detail !== 'void' ? [e.detail] : [])]),
+      ...api.slots.map((s) => s.name || '(default)'), ...api.parts.map((p) => `::part(${p.name})`), ...api.methods.map((m) => `${m}()`),
+    ];
+    missing.push(...own.filter((name) => !listed.has(name)).map((name) => `${tag}: ${name}`));
+  }
+  expect(missing).toEqual([]);
+});
 
 describe('every component page', () => {
   for (const entry of CATALOG.filter((e) => !e.childOf && chosen(e.tag))) {

@@ -19,6 +19,23 @@ export function dedent(text: string): string {
   return lines.map(line => line.startsWith(prefix) ? line.slice(prefix.length) : line).join('\n');
 }
 
+/**
+ * Highlighted code in groups of fifty lines, or more where a token goes on over the end of one. A group that stays the
+ * same is not drawn again: code that arrives in pieces, as in an answer that streams, draws its end and not the whole.
+ */
+function groups(marked: string): string[] {
+  const out: string[] = [];
+  let [from, at, lines, open] = [0, 0, 0, 0];
+  for (const line of marked.split('\n')) {
+    at += line.length + 1;
+    for (const [mark] of line.matchAll(/<\/?span/g)) open += mark === '<span' ? 1 : -1;
+    if (++lines < 50 || open) continue;
+    out.push(marked.slice(from, at));
+    [from, lines] = [at, 0];
+  }
+  return [...out, marked.slice(from)];
+}
+
 export interface PmCodeBlockEvents { 'pm-copy': { value: string }; 'pm-change': { variant: string } }
 
 /** One version of the snippet: a `<pre data-variant="…">` child. */
@@ -71,7 +88,7 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
   static override componentName = 'code-block';
   // A <pre> highlighted elsewhere sits in the block as its own <pre> would (the page's own rules for it still win).
   static override styles = [...PmElement.styles, codeCss, css`:host { display: block; min-inline-size: 0; }
-::slotted(pre) { margin: 0; padding: var(--pm-space-4); overflow: auto; tab-size: 2; font-family: var(--pm-font-mono); font-size: var(--pm-font-size-sm); line-height: 1.6; }
+::slotted(pre) { margin: 0; padding: var(--pm-space-4); overflow: auto; direction: ltr; tab-size: 2; font-family: var(--pm-font-mono); font-size: var(--pm-font-size-sm); line-height: 1.6; }
 ::slotted(pre:focus-visible) { outline: var(--pm-ring); outline-offset: var(--pm-ring-inset); }
 [data-wrap] ::slotted(pre) { white-space: pre-wrap; overflow-wrap: anywhere; }
 [data-compact] ::slotted(pre) { padding-block: var(--pm-space-3); }
@@ -248,7 +265,7 @@ export class PmCodeBlock extends PmElement<PmCodeBlockEvents> {
         ${this.hideWrap ? nothing : html`<button type="button" class="pm-code-btn" part="wrap" aria-pressed=${String(this.wrap)} title=${translate(this, 'Wrap long lines')} @click=${() => { this.wrap = !this.wrap; }}>${translate(this, 'Wrap')}</button>`}
         ${copy}</span>
       </div>`}
-      ${own ? html`<pre part="pre" tabindex="0" aria-label=${this.label ? translate(this, 'Code: {label}', { label: this.label }) : this.prompt ? translate(this, 'Command') : translate(this, 'Code')}><code>${unsafeHTML(body)}</code></pre>` : html`<slot></slot>`}
+      ${own ? html`<pre part="pre" tabindex="0" aria-label=${this.label ? translate(this, 'Code: {label}', { label: this.label }) : this.prompt ? translate(this, 'Command') : translate(this, 'Code')}><code>${groups(body).map((group) => unsafeHTML(group))}</code></pre>` : html`<slot></slot>`}
       ${this.compact ? copy : nothing}
       ${long ? html`<button type="button" class="pm-code-btn pm-code-more" aria-expanded=${String(this._open)} @click=${() => (this._open = !this._open)}>${this._open ? translate(this, 'Show less') : translate(this, 'Show all {n} lines', { n: lines.length })}</button>` : nothing}
       <span class="pm-visually-hidden" aria-live="polite">${this._copied ? translate(this, 'Copied') : ''}</span>

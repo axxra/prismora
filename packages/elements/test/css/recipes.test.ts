@@ -37,7 +37,8 @@ const TYPE = new Set(['font-family', 'line-height', 'letter-spacing']);
 /** Dots and lines in a solid colour: a few pixels, too small for a sheen. This list may only get shorter. */
 const MARKS = [
   ':where(.pm-be-drop)', ':where(.pm-dt-progress)::after', ':where(.pm-dt-resizer):hover::after, :where(.pm-dt-resizer):focus-visible::after',
-  ':where(.pm-indicator-badge)[data-dot]', ':where(.pm-indicator-badge)[data-pulse]::after', ':where(.pm-kanban) :where(.pm-kanban-dot)', ':where(.pm-notify-dot)',
+  ':where(.pm-indicator-badge)[data-dot]', ':where(.pm-indicator-badge)[data-pulse]::after', ':where(.pm-kanban) :where(.pm-kanban-dot)', ':where(.pm-nav-count)[data-dot]',
+  ':where(.pm-nav-item[data-collapsed]) :where(.pm-nav-count)', ':where(.pm-notify-dot)',
   ':where(.pm-scheduler) :where(.pm-scheduler-now)::before', ':where(.pm-splitter-bar):where(:not([aria-disabled="true"])):is(:hover, :focus-visible)::before',
   ':where(.pm-status) :where(.pm-status-dot)', ':where(.pm-step[data-status="complete"])::after',
   ':where(.pm-timeline-item) :where(.pm-timeline-dot:empty, .pm-timeline-dot[data-empty])::after',

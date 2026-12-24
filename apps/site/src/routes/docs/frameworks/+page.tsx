@@ -34,7 +34,7 @@ export default function FrameworksPage() {
 <p>Each of these is created with the framework's own starter, set up with{' '}<code>prismora init</code>, given a generated page with{' '}<code>prismora add dashboard --write</code>, built for production and driven in Chrome (inputs, switches, selects, dialogs, toasts, icons, dark mode kept after reload). The test lives in{' '}<code>tools/test-apps.ts</code>.</p>
 <table class="pm-table"><thead><tr><th>Framework</th><th>What init changes</th></tr></thead>
 <tbody>{each([
-      ['Fyrqo', 'src/routes/+layout.tsx: styles; fyrqo.config.ts: no-flash script in app.head'],
+      ['Fyrqo', 'src/routes/+layout.tsx: styles; fyrqo.config.ts: no-flash script in app.head, room for the styles in budgets'],
       ['Next.js App Router', 'app/layout.tsx: styles, no-flash script, suppressHydrationWarning'],
       ['Next.js Pages Router', 'pages/_app.tsx: styles; pages/_document.tsx: no-flash script'],
       ['React Router 7 / Remix', 'app/root.tsx: styles and no-flash script; add --write also registers the route in app/routes.ts'],
@@ -47,7 +47,7 @@ export default function FrameworksPage() {
       ['Astro, Qwik, Lit, plain HTML', 'styles, elements and the no-flash script in the layout, root or index.html'],
     ], ([name, what]) => (<><tr><td>{name}</td><td>{what}</td></tr></>))}</tbody></table>
 <h2 id="fyrqo">Fyrqo</h2>
-<p><a href="https://www.fyrqo.com" rel="noopener">Fyrqo</a>{' '}renders TSX on the server and ships JavaScript only for islands, so Prismora's CSS classes cost nothing and the elements load only where an island uses them.{' '}<code>prismora init</code>{' '}puts the styles in the root layout and the no-flash script in{' '}<code>app.head</code>.</p>
+<p><a href="https://www.fyrqo.com" rel="noopener">Fyrqo</a>{' '}renders TSX on the server and ships JavaScript only for islands, so Prismora's CSS classes cost nothing and the elements load only where an island uses them.{' '}<code>prismora init</code>{' '}puts the styles in the root layout and the no-flash script in{' '}<code>app.head</code>. A build stops at 20 KB of CSS, and the foundation, a font and a theme are 22, so it also sets a limit with room for your pages.</p>
 <p>With the stock strict preset, <code>prismora init</code> adds two Trusted Types policies: <code>lit-html</code> draws the elements, and <code>prismora</code> is for the text editors. If you manage your own CSP, allow both alongside your existing policy names (<a href="/docs/troubleshooting#trusted-types">Trusted Types</a>). Check the controls in a production build with the headers applied.</p>
 <Code code={`// fyrqo.config.ts
 import { defineConfig } from 'fyrqo/config';
@@ -56,6 +56,7 @@ import { noFlashScript } from '@prismora/elements/theme';
 export default defineConfig({
   plugins: [securityHeaders({ preset: 'strict', csp: { 'trusted-types': ['fyrqo', 'lit-html', 'prismora'] } })],
   app: { head: \`<script id="pm-no-flash" data-prismora>\${noFlashScript}<\/script>\` },
+  budgets: { css: 28 },
 });
 
 // src/components/Save.tsx
@@ -91,6 +92,7 @@ export default defineConfig({
 <h2 id="react-next-js">React / Next.js</h2>
 <Code code={`import '@prismora/elements/css/foundation.css';
 import { Button, Input, Switch, toast } from '@prismora/elements/react';
+import { useState } from 'react';
 
 export function Profile() {
   const [name, setName] = useState('');
@@ -102,15 +104,16 @@ export function Profile() {
     </>
   );
 }`} />
-<p>Wrappers are marked{' '}<code>'use client'</code>{' '}and register elements lazily on the client, so they are safe in Server Components trees. React 18.2 or later: the wrappers set arrays and objects on the element as properties and listen to its events themselves, so React 18 and 19 behave the same.</p>
-<p>A value that you give without a handler is where the element starts. What a person then opens, ticks or types stays until you give another value:{' '}<code>{'<Collapsible open={false}>'}</code>{' '}can be opened. When your state holds the value, listen to the element, as above. A text or a tick that your handler does not take stays on the screen: write the old value back to{' '}<code>e.target</code>.</p>
+<p>Wrappers are marked{' '}<code>'use client'</code>{' '}and are safe in Server Components trees. Each imports its element, so your bundle has the elements you use, and a page is drawn once, with its elements finished. The editors, the chart and the data table are larger: they are loaded when the first of them is on the page, and hold their place until then. In a page that comes from your server, the elements start when React has taken it over. A server of a worker or edge platform needs nothing of the browser for it: there the wrappers write the tags and leave the elements out. React 18.2 or later: the wrappers set arrays and objects on the element as properties and listen to its events themselves, so React 18 and 19 behave the same.</p>
+<p>A value that you give without a handler is where the element starts. What a person then opens, ticks or types stays until you give another value:{' '}<code>{'<Collapsible open={false}>'}</code>{' '}can be opened. When your state holds the value, listen to the element, as above. A field then works as React's own: after each{' '}<code>onPmInput</code>{' '}or{' '}<code>onPmChange</code>{' '}that you handle it shows your state again, and what your handler did not take is gone. To give a field a start and leave the rest to it, write{' '}<code>defaultValue</code>{' '}or{' '}<code>defaultChecked</code>. A form reset goes back to that.</p>
 <p>In Next.js, load the CSS and the no-flash script in the root layout.{' '}<code>suppressHydrationWarning</code>{' '}is needed because the script sets attributes on{' '}<code>&lt;html&gt;</code>{' '}before React hydrates:</p>
 <Code code={`// app/layout.tsx
 import '@prismora/elements/css/foundation-core.css';
 import './prismora.theme.css';
 import { noFlashScript } from '@prismora/elements/theme';
+import type { ReactNode } from 'react';
 
-export default function RootLayout({ children }) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: noFlashScript }} /></head>
@@ -138,7 +141,9 @@ vue({ template: { compilerOptions: { isCustomElement: (t) => t.startsWith('pm-')
 
 <!-- Component.vue -->
 <script setup>
+import '@prismora/elements/css/foundation.css';
 import { Input, Switch } from '@prismora/elements/vue';
+import { ref } from 'vue';
 const name = ref(''); const pub = ref(false);
 <\/script>
 <template>
@@ -179,6 +184,29 @@ view.addEventListener('pm-change', (e) => show(e.detail.value));   // e: CustomE
 
 const menu = document.querySelector('pm-menu')!;
 menu.addEventListener('pm-select', (e) => e.detail.item.focus());  // item: HTMLElement`} />
+<p>Every{' '}<code>pm-*</code>{' '}event bubbles, as the browser's own{' '}<code>change</code>{' '}does: a field in a tab panel passes its{' '}
+  <code>pm-change</code>{' '}on to the tabs. In React, Vue and Svelte the handler of a wrapper is called for the events of its own
+  element. On a plain tag, as in HTML, Solid and Angular, ask for that yourself:{' '}<code>{'if (e.target === e.currentTarget)'}</code>.
+  Only{' '}<code>pm-load</code>{' '}and{' '}<code>pm-error</code>{' '}of a picture stay on it, as those of an{' '}<code>&lt;img&gt;</code>{' '}do.</p>
+<p>Some events are questions: a tab that is about to close, an accordion item that is about to open. They come before the change, their
+  {' '}<code>event.cancelable</code>{' '}is{' '}<code>true</code>, and the text on the page of the element says so. Call{' '}<code>event.preventDefault()</code>{' '}in the
+  handler, before any{' '}<code>await</code>, and everything stays as it was. The others report what has happened.</p>
+<h2 id="element-methods">Methods of an element</h2>
+<p>A dialog that opens from your code, the focus in the first wrong field: these are methods of the element, and each framework has its way to it.</p>
+<Code code={`// React
+const dialog = useRef<PmDialog>(null);
+<Dialog ref={dialog} heading="Delete project?" />
+dialog.current?.show();
+
+// Vue: $el is the element of a component
+const dialog = useTemplateRef('dialog');
+<Dialog ref="dialog" heading="Delete project?" />
+dialog.value?.$el.show();
+
+// Svelte
+let dialog = $state<PmDialog>();
+<Dialog bind:ref={dialog} heading="Delete project?" />
+dialog?.show();`} />
 <h2 id="typed-table-rows">Typed table rows</h2>
 <p><code>&lt;pm-table&gt;</code>{' '}and{' '}<code>&lt;pm-data-table&gt;</code>{' '}are generic in their row, and so are their React and
   Svelte wrappers: the row type comes from{' '}<code>rows</code>, and the columns' callbacks, the events and the ref all
@@ -207,8 +235,12 @@ const Orders = dataTableOf<Order>();   // the same component as DataTable; nothi
 <Code code={`import '@prismora/elements/css/foundation.css';
 import type {} from '@prismora/elements/solid';  // JSX typings for <pm-*>
 import '@prismora/elements/input';      // register only what you use
+import { createSignal } from 'solid-js';
 
-<pm-input label="Name" prop:value={name()} onPm-input={(e) => setName(e.target.value)} />`} />
+export function Profile() {
+  const [name, setName] = createSignal('');
+  return <pm-input label="Name" prop:value={name()} onPm-input={(e) => setName(e.target.value)} />;
+}`} />
 <p>Solid 1 and Solid 2 are both typed. In SolidStart, register the elements in{' '}<code>src/entry-client.tsx</code>{' '}(they need a browser) and put{' '}<code>&lt;script innerHTML={'{'}noFlashScript{'}'}{' '}/&gt;</code>{' '}in the document in{' '}<code>src/entry-server.tsx</code>.</p>
 <h2 id="angular">Angular</h2>
 <Code code={`/* src/styles.css */
@@ -220,12 +252,35 @@ import { FormsModule } from '@angular/forms';
 import { PRISMORA_FORMS } from '@prismora/elements/angular';
 
 @Component({
+  selector: 'app-profile',
   standalone: true,
   imports: [FormsModule, ...PRISMORA_FORMS],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: \`<pm-input label="Name" [(ngModel)]="name"></pm-input>\`,
-})`} />
+})
+export class Profile {
+  name = '';
+}`} />
 <p>A new Angular project allows 1&nbsp;MB for its first bundle, and every element at once is larger than that. So{' '}<code>prismora init</code>{' '}ends{' '}<code>src/main.ts</code>{' '}with{' '}<code>void import('@prismora/elements/define')</code>, which loads the elements in a chunk of their own after the app starts. For the smallest app, replace that line with one import per element you use, as above.</p>
+<p>It works with{' '}<code>[(ngModel)]</code>,{' '}<code>[formControl]</code>,{' '}<code>formControlName</code>{' '}and the{' '}<code>[formField]</code>{' '}of Signal Forms (Angular 22):</p>
+<Code code={`import '@prismora/elements/checkbox';
+import '@prismora/elements/input';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, signal } from '@angular/core';
+import { FormField, form } from '@angular/forms/signals';
+import { PRISMORA_FORMS } from '@prismora/elements/angular';
+
+@Component({
+  selector: 'app-profile',
+  imports: [FormField, ...PRISMORA_FORMS],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  template: \`
+    <pm-input label="Name" required [formField]="profile.name"></pm-input>
+    <pm-checkbox required [formField]="profile.terms">I accept the terms</pm-checkbox>\`,
+})
+export class Profile {
+  profile = form(signal({ name: '', terms: false }));
+}`} />
+<p>The form knows what each element says of its value: a box that has to be ticked, a number over its{' '}<code>max</code>, half a phone number.{' '}<code>control.errors</code>{' '}then has{' '}<code>required</code>,{' '}<code>min</code>{' '}or{' '}<code>max</code>, as with a native field, or the name of the problem in{' '}<a href="https://developer.mozilla.org/docs/Web/API/ValidityState"><code>ValidityState</code></a>{' '}with the element’s message, such as{' '}<code>typeMismatch</code>. Your own text in{' '}<code>error</code>{' '}is shown under the field and does not make the form invalid.</p>
 <p><code>PRISMORA_FORMS</code>{' '}also makes{' '}<code>[readonly]="locked"</code>{' '}work. Angular renames that binding to the native{' '}<code>readOnly</code>, which the elements do not have. In a component without it, write{' '}<code>[attr.readonly]="locked ? '' : null"</code>.</p>
 <h2 id="astro-qwik-lit-plain-html-bun">Astro, Qwik, Lit, plain HTML, Bun</h2>
 <Code code={`---
@@ -233,7 +288,22 @@ import '@prismora/elements/css/foundation.css';
 ---
 <pm-button variant="soft">Works in Astro</pm-button>
 <script>import '@prismora/elements/button';<\/script>`} />
-<p>In Qwik, import{' '}<code>@prismora/elements/define</code>{' '}(or single elements) inside a{' '}<code>useVisibleTask$</code>{' '}in{' '}<code>src/root.tsx</code>{' '}so they load in the browser. Inside Lit components, Prismora elements work in the shadow root as they are; they bring their own styles and read the theme tokens, which inherit through shadow roots.</p>
+<p>In Qwik, import{' '}<code>@prismora/elements/define</code>{' '}(or single elements) inside a{' '}<code>useVisibleTask$</code>{' '}in{' '}<code>src/root.tsx</code>{' '}so they load in the browser. A handler such as{' '}<code>onPm-input$</code>{' '}is never called: Qwik writes a dash in the name of an event as a capital letter, and listens for{' '}<code>pmInput</code>. Listen on the element for its{' '}<code>pm-*</code>{' '}events; the browser's own (<code>onClick$</code>) work as always.</p>
+<Code lang="js" code={`import { component$, useSignal, useVisibleTask$ } from '@builder.io/qwik';
+import type { PmInput } from '@prismora/elements/input';
+
+export default component$(() => {
+  const name = useSignal('Ada');
+  const field = useSignal<PmInput>();
+  useVisibleTask$(({ cleanup }) => {
+    const el = field.value;
+    const typed = () => { name.value = el?.value ?? ''; };
+    el?.addEventListener('pm-input', typed);
+    cleanup(() => el?.removeEventListener('pm-input', typed));
+  });
+  return <section><pm-input ref={field} label="Name" value={name.value}></pm-input><p>Hello {name.value}</p></section>;
+});`} />
+<p>Inside Lit components, Prismora elements work in the shadow root as they are; they bring their own styles there and read the theme tokens, which inherit through shadow roots. A class on your own markup (<code>{'<button class="pm-button">'}</code>) needs{' '}<a href="/docs/theming#stylesheets">its sheet</a>{' '}in that root, too.</p>
 <p>Without a bundler, use the standalone build, which registers everything:{' '}<code>&lt;script type="module" src="…/prismora.standalone.js"&gt;</code>{' '}with{' '}<code>prismora.css</code>.</p>
 <h2 id="form-reset">Form resets</h2>
 <p>A reset button and{' '}<code>form.reset()</code>{' '}put every field of a form back. React 19 and SvelteKit also reset a form by themselves when its action has run. With the wrappers, the field, what the form sends and your state agree afterwards:</p>

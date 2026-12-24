@@ -75,8 +75,8 @@ export function isCompact(el?: Element | null): boolean {
 const NOT_THE_SHEET = 'input, textarea, select, [contenteditable], [role="slider"], [popover], dialog';
 
 /**
- * Drag a bottom sheet down to dismiss it (pointer/touch). Starts from the grab handle area (top 2.5rem), or
- * anywhere while the sheet's content is scrolled to the top, but not on a field nor on what follows the finger itself
+ * Drag a bottom sheet down to dismiss it (pointer/touch). Starts from the grab handle area (top 2.5rem), or, with a
+ * finger or a pen, anywhere while the sheet's content is scrolled to the top, but not on a field nor on what follows the finger itself
  * (`touch-action: none`: a signature, a colour area, a handle to sort by). Releasing past 30% of its height, or flicking
  * down quickly, calls `onDismiss`; otherwise it springs back. While a popover is open as a sheet, the page behind it is
  * held (`holdPage`): a press beside it calls `beside`, or `onDismiss` when there is none. Returns a cleanup function.
@@ -107,7 +107,8 @@ export function enableSheetDrag(sheet: HTMLElement, onDismiss: () => void, opts:
     if (path.slice(0, path.indexOf(sheet)).some((n) => n instanceof Element && (n.matches(NOT_THE_SHEET) || getComputedStyle(n).touchAction === 'none'))) return;
     const r = sheet.getBoundingClientRect();
     const onHandle = e.clientY - r.top < 40;
-    if (!onHandle && scrollTopOf(path) > 0) return;
+    // A mouse marks text with the same move.
+    if (!onHandle && (e.pointerType === 'mouse' || scrollTopOf(path) > 0)) return;
     startX = e.clientX;
     startY = lastY = e.clientY;
     lastT = e.timeStamp;

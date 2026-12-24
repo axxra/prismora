@@ -17,7 +17,7 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isRecord } from '../packages/elements/src/utils/validate';
-import { cached, RESULTS, type RunRecord, sha, type Store, loadStore } from './preflight-records';
+import { cached, RESULTS, type RunRecord, sha, STORE, type Store, loadStore } from './preflight-records';
 
 const ROOT = join(import.meta.dir, '..');
 /** The branch the passes are kept on. */
@@ -139,6 +139,10 @@ export function prune(dir: string, now: Date): void {
       if (!existsSync(join(dir, 'passes', unitDir, name))) rmSync(join(dir, 'results', unitDir, name));
 }
 
+/** The runs in a folder of downloaded artifacts: one folder each (`passes-<job>`), or the folder itself, where the download action puts a single one. */
+export const downloaded = (dir: string): string[] =>
+  [dir, ...files(dir).filter((name) => /^passes-[a-z0-9-]+$/.test(name)).map((name) => join(dir, name))].filter((run) => existsSync(join(run, STORE)));
+
 /** Runs git in `cwd`; its output, or `undefined` when it failed. */
 function git(cwd: string, ...args: string[]): string | undefined {
   const r = Bun.spawnSync(['git', ...args], { cwd, stdout: 'pipe', stderr: 'pipe' });
@@ -205,7 +209,7 @@ if (import.meta.main) {
   else if (mode === 'push') {
     try {
       const artifacts = process.argv[3];
-      const dirs = artifacts ? files(artifacts).filter((d) => /^passes-[a-z0-9-]+$/.test(d)).map((d) => join(artifacts, d)) : [ROOT];
+      const dirs = artifacts ? downloaded(artifacts) : [ROOT];
       console.log(`preflight-results: ${push(ROOT, undefined, new Date(), dirs)} new pass(es) onto ${BRANCH}`); }
     // A pass not kept only runs again: never a reason for CI to fail.
     catch (e) { console.log(`::warning::${e instanceof Error ? e.message : String(e)}`); }

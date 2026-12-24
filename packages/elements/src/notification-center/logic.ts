@@ -1,5 +1,6 @@
 /** What `<pm-notification-center>` lists. DOM-free: grouping and dates only. */
 import type { Tone } from '../base';
+import { dateFormat } from '../local-date';
 
 /** One notification. */
 export interface NotificationItem {
@@ -84,7 +85,7 @@ export function groupByDay(items: readonly NotificationItem[], opts: { now?: Dat
 
 function dayLabel(day: Date, days: number, now: Date, locale?: string): string {
   const fmt: Intl.DateTimeFormatOptions = days < 7 ? { weekday: 'long' } : { day: 'numeric', month: 'long', ...(day.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) };
-  try { return new Intl.DateTimeFormat(locale, fmt).format(day); } catch { return new Intl.DateTimeFormat(undefined, fmt).format(day); }
+  try { return dateFormat(locale, fmt).format(day); } catch { return dateFormat(undefined, fmt).format(day); }
 }
 
 /** The time of day, short ("09:41" or "9:41 AM" by the locale); empty without a time. */

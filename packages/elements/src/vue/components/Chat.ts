@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/chat';
+import '#element/chat';
 /** Chat message list for support chat, team messaging and AI assistants. — `<pm-chat>` */
 export const Chat = /* @__PURE__ */ defineComponent({
   name: 'PmChat',

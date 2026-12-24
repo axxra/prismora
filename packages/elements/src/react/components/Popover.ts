@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmPopover } from '@prismora/elements/popover';
 import { createComponent } from '../create-component';
+import '#element/popover';
 
 /** Non-modal popover panel. Trigger with native `popovertarget="id"` on any button. — `<pm-popover>` */
-export interface PopoverProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface PopoverProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** How it opens: by its `popovertarget` button (default), or on hover and focus of the `for` element. */
   trigger?: 'click' | 'hover';
   /** id of the element that opens a hover card. */
@@ -36,4 +37,4 @@ export interface PopoverProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
   onPmCloseEnd?: (event: CustomEvent<EventDetail<PmPopover, 'pm-close-end'>>) => void;
   children?: React.ReactNode;
 }
-export const Popover = /* @__PURE__ */ createComponent<PmPopover, PopoverProps>('pm-popover', { onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end' }, () => import('@prismora/elements/popover'), '', '', '', false, 'pm-popover');
+export const Popover = /* @__PURE__ */ createComponent<PmPopover, PopoverProps>('pm-popover', { onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end' }, '', '', '', false, 'pm-popover');

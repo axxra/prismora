@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmToc } from '@prismora/elements/toc';
 import { createComponent } from '../create-component';
+import '#element/toc';
 
 /** On this page: the links to an article's sections, with the section being read marked as the page scrolls. — `<pm-toc>` */
-export interface TocProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface TocProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Text of the disclosure's button, before the section being read (default "On this page"). */
   label?: string;
   /** A disclosure instead of a list: a media query to do so only where it matches, or empty for always. */
@@ -31,4 +32,4 @@ export interface TocProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCha
   onPmChange?: (event: CustomEvent<EventDetail<PmToc, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Toc = /* @__PURE__ */ createComponent<PmToc, TocProps>('pm-toc', { onPmChange: 'pm-change' }, () => import('@prismora/elements/toc'));
+export const Toc = /* @__PURE__ */ createComponent<PmToc, TocProps>('pm-toc', { onPmChange: 'pm-change' });

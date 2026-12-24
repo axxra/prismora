@@ -6,13 +6,13 @@ import buttonCss from './styles/button';
 import overlayCss from './styles/overlay';
 import toastCss from './styles/toast';
 import { ControlledPresence, transitionName, type TransitionName } from './transition';
-import { focused } from './focused';
-import { builtIn, parentScope } from './locale';
 import { isPhone } from './sheet';
 import { shared } from './shared';
 import { drawIcon } from './draw-icon';
 import { CLOSE, toneShape } from './shapes';
-import { announce, modalAround } from './announce';
+import { announce } from './announce';
+import { followModal } from './top-layer';
+import { focusOn } from './focused';
 
 /* ------------------------------------------------------------------ */
 /* Toasts                                                              */
@@ -59,12 +59,6 @@ function toaster(): HTMLElement {
   return region;
 }
 const positionOf = (region: HTMLElement) => region.getAttribute('position') ?? 'bottom-end';
-
-// A top-layer popover is still inert if its DOM parent lies outside the active modal.
-// Follow focus through nested shadow trees and slots, including controls supplied by the app.
-function activeModal(): Element | undefined {
-  return modalAround(focused());
-}
 
 function restack(region: HTMLElement) {
   const position = positionOf(region);
@@ -157,6 +151,7 @@ export function toast(opts: ToastOptions | string): () => void {
         action.onClick();
       };
       el.append(btn);
+      place();
     }
     el.ariaBusy = String(!!current.loading);
     start();
@@ -176,12 +171,14 @@ export function toast(opts: ToastOptions | string): () => void {
     if (LIVE.get(id)?.el !== el) return;
     LIVE.delete(id);
     unwatch?.();
-    placement?.disconnect();
+    unfollow();
     const at = el.querySelector(':focus');
     if (at) {
       // Who uses the keyboard goes on with the next message. After a press that one would wait for the focus to leave it.
       const next = at.matches(':focus-visible') ? [...LIVE.values()].map((live) => live.el.querySelector<HTMLElement>('button:not([hidden])')).find((button) => button) : undefined;
-      (next ?? before)?.focus({ preventScroll: true });
+      const to = next ?? before;
+      // A list that had the focus for the moment only (`keepFocus`) takes it again the same way.
+      if (to) focusOn(to, at, { preventScroll: true });
     }
     // Out of the stack at once (the others make room), on screen until its exit has run, then gone.
     restack(region);
@@ -190,31 +187,31 @@ export function toast(opts: ToastOptions | string): () => void {
     current.onDismiss?.();
   }
 
-  let placement: MutationObserver | undefined;
-  function place() {
-    placement?.disconnect();
-    const modal = activeModal();
-    // Removing a dialog or its host skips the native close event. Watch only the modal's own
-    // attributes and direct child changes on its ancestor path, never the full document subtree.
-    if (modal) {
-      const root = modal.getRootNode();
-      if (root instanceof ShadowRoot) adoptShared(sheets, root);
-      placement = new MutationObserver(() => { if (!modal.matches(':modal')) place(); });
-      for (let n: Element | null = modal; n; n = parentScope(n)) {
-        placement.observe(n, { childList: n !== modal, attributes: n === modal });
-        const above = builtIn(n, 'parentNode');
-        if (above && !(above instanceof Element)) placement.observe(above, { childList: true });
-      }
-    }
+  /** The modal dialog on top, and the one this is in. */
+  let top: Element | undefined;
+  let home: Element | undefined;
+  const place = () => {
+    // One that is there already does not come in a second time.
+    const moved = el.isConnected;
+    // It goes into a dialog that opens after it for its action alone. Without one it waits under it: over it, it would
+    // cover the buttons that such a dialog ends with.
+    if (moved && (home === top || (!current.action && (!home || home.matches(':modal'))))) return;
+    // It goes with the page that it is on.
+    if (!(top ?? region).isConnected) return;
+    const modal = home = top;
+    const root = modal?.getRootNode();
+    if (root instanceof ShadowRoot) adoptShared(sheets, root);
+    el.toggleAttribute('data-settled', moved);
     (modal ?? region).append(el);
     el.getRootNode().addEventListener('focusout', noteFocus, true);
     el.showPopover();
-  }
+    if (moved) { void getComputedStyle(el).display; el.removeAttribute('data-settled'); }
+  };
+  const unfollow = followModal((modal) => { top = modal; place(); });
   const label = () => {
     if ('pmToaster' in region.dataset) region.ariaLabel = text('Notifications');
     close.ariaLabel = text('Close');
   };
-  place();
   label();
   const unwatch = language.watch?.(el, label);
   LIVE.set(id, { el, dismiss, update: render });

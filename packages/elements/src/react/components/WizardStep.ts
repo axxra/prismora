@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmWizardStep } from '@prismora/elements/wizard';
 import { createComponent } from '../create-component';
+import '#element/wizard';
 
 /** One step of a `<pm-wizard>`: its title in the step indicator and the fields it holds. — `<pm-wizard-step>` */
-export interface WizardStepProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface WizardStepProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Title of the step, in the indicator and above its fields. */
   label?: string;
   /** A line under the title in the indicator. */
@@ -26,4 +27,4 @@ export interface WizardStepProps extends Omit<React.HTMLAttributes<HTMLElement>,
 
   children?: React.ReactNode;
 }
-export const WizardStep = /* @__PURE__ */ createComponent<PmWizardStep, WizardStepProps>('pm-wizard-step', { }, () => import('@prismora/elements/wizard'));
+export const WizardStep = /* @__PURE__ */ createComponent<PmWizardStep, WizardStepProps>('pm-wizard-step', { });

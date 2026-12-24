@@ -1,4 +1,4 @@
-import { defaultMessage, msg as translate } from '../messages';
+import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { defineElement } from '../base';
 import { FieldValidity } from '../field-validity';
@@ -58,14 +58,23 @@ export class PmRating extends PmFieldElement<PmRatingEvents> {
   override connectedCallback() { super.connectedCallback(); this.#default ??= Number(this.getAttribute('value') ?? 0); }
   formResetCallback() { this.value = this.#default ?? 0; this.resetDone(); }
   protected override restore(text: string) { this.value = Number(text); }
+  /** The value as it was set last. The `max` that goes with it may come later (with the data): the stars that are on are worked out from this each time. */
+  #given = 0;
+  #fitting = false;
+  override requestUpdate(...args: Parameters<PmFieldElement['requestUpdate']>): void {
+    if (args[0] === 'value' && #given in this && !this.#fitting) this.#given = this.value;
+    super.requestUpdate(...args);
+  }
   protected override willUpdate(changed: PropertyValues<this>) {
     super.willUpdate(changed);
+    this.#fitting = true;
     [this.value, this.max] = this.#fit();
+    this.#fitting = false;
   }
   /** `value` and `max` as the stars can show them. */
   #fit(): [number, number] {
     const max = Number.isFinite(this.max) ? Math.min(100, Math.max(1, Math.floor(this.max))) : 5;
-    return [Number.isFinite(this.value) ? Math.min(max, Math.max(0, this.value)) : 0, max];
+    return [Number.isFinite(this.#given) ? Math.min(max, Math.max(0, this.#given)) : 0, max];
   }
   protected override syncFormValue() { const [value] = this.#fit(); this.setFormValue(value ? String(value) : null, String(value)); }
 
@@ -85,7 +94,7 @@ export class PmRating extends PmFieldElement<PmRatingEvents> {
   }
 
   override render() {
-    const label = defaultMessage(this, 'label', this.label, 'Rating');
+    const [label] = this.named(this.label, 'Rating');
     const shown = this._hover || Math.round(this.value);
     if (this.readonly) {
       return html`<span class="pm-rating" part="base" data-readonly data-size=${this.size ?? nothing} role="img" aria-label=${translate(this, '{label}: {value} out of {max}', { label, value: this.value, max: this.max })}>
@@ -98,9 +107,10 @@ export class PmRating extends PmFieldElement<PmRatingEvents> {
         aria-disabled=${this.off ? 'true' : nothing} @keydown=${this.#onKey} @pointerleave=${() => (this._hover = 0)}>
       ${Array.from({ length: this.max }, (_, i) => html`<button type="button" class="pm-rating-star" part="star" role="radio"
         aria-checked=${i + 1 === Math.round(this.value) ? 'true' : 'false'} aria-label=${i ? translate(this, '{n} stars', { n: i + 1 }) : translate(this, '1 star')} tabindex=${i === focusIndex ? 0 : -1}
-        ?data-on=${i < shown} ?disabled=${this.off} @pointerenter=${() => (this._hover = i + 1)} @click=${() => this.#set(i + 1)}>${STAR}</button>`)}
+        ?data-on=${i < shown} ?disabled=${this.off} @pointerenter=${() => (this._hover = i + 1)} @click=${() => this.#set(i + 1, true)}>${STAR}</button>`)}
     </div>`;
-    return this.hint || this.field.message ? html`<div class="pm-field" part="field">${group}${this.field.messages()}</div>` : group;
+    // The field is there also without a message: the star that has the focus stays when one comes or goes.
+    return html`<div class="pm-field" part="field">${group}${this.field.messages()}</div>`;
   }
 }
 

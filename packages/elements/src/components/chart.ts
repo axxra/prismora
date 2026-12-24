@@ -6,14 +6,15 @@ import chartCss from '../styles/chart';
 // A page that loads only the chart has `<pm-sparkline>` too.
 import './sparkline';
 import { elementLocale } from '../locale';
+import { afterTask, beforePaint } from '../look';
 import { axesOf, cartesian, kindsOf } from '../chart/cartesian';
 import { donut } from '../chart/donut';
 import { funnel, share } from '../chart/funnel';
 import { gauge, gaugeRange } from '../chart/gauge';
 import { HEAT_STEPS, heatFill, heatRange, heatmap } from '../chart/heatmap';
-import { affixes, funnelRows, itemCount, scatterOrder, scatterPoints } from '../chart/logic';
+import { affixes, axisDigits, clip, decimals, funnelRows, itemCount, scatterOrder, scatterPoints, seriesDecimals } from '../chart/logic';
 import { numberList, numberOf } from '../chart/numbers';
-import { tip } from '../chart/parts';
+import { facesOf, ruler, tip } from '../chart/parts';
 import { radar } from '../chart/radar';
 import { scatter } from '../chart/scatter';
 import type { ChartContext, ChartSeries, ChartType, Drawn, Reading, Series } from '../chart/types';
@@ -31,6 +32,20 @@ const optionalNumber = { fromAttribute: (v: string | null) => (v === null || v.t
 const DRAW: Record<ChartType, (c: ChartContext) => Drawn> = {
   bar: cartesian, line: cartesian, area: cartesian, combo: cartesian, donut, scatter, radar, funnel, heatmap, gauge,
 };
+const TYPES: ChartType[] = ['bar', 'line', 'area', 'combo', 'donut', 'scatter', 'radar', 'funnel', 'heatmap', 'gauge'];
+const KINDS: NonNullable<ChartSeries['kind']>[] = ['bar', 'line', 'area'];
+const AXES: NonNullable<ChartSeries['axis']>[] = ['primary', 'secondary'];
+
+const told = new Set<string>();
+/** `value` where it is one of `words`. Any other is as good as none, and the console names it once. */
+function oneOf<T extends string>(setting: string, value: T | null | undefined, words: readonly T[]): T | undefined {
+  if (!value) return undefined;
+  if (words.includes(value)) return value;
+  const what = `<pm-chart> has no ${setting} "${value}"`;
+  if (!told.has(what)) console.warn(`Prismora: ${what}, so it draws the default. There is ${words.join(', ')}.`);
+  told.add(what);
+  return undefined;
+}
 
 export interface PmChartEvents {
   'pm-select': { index: number; label: string; values: (number | undefined)[]; series?: number | undefined };
@@ -110,34 +125,84 @@ export class PmChart extends PmElement<PmChartEvents> {
   #ro?: ResizeObserver | undefined;
   #frame = 0;
   #rtl = false;
-  #readRtl() { this.#rtl = getComputedStyle(this).direction === 'rtl'; }
+  /** The font of the labels, how much larger than 12 pixels it is, and what measures text in it. */
+  #font = '';
+  #k = 1;
+  #width = ruler('');
+  #faces = 0;
+  /** It is drawn again for what was read just now. */
+  #read = false;
+  /** Read how the drawing is to look: its direction and the font of its labels. False when nothing changed. */
+  #readLook(): boolean {
+    this.#rtl = getComputedStyle(this).direction === 'rtl';
+    // A chart in the HTML of a server has a size before it takes over its drawing.
+    const label = this.renderRoot?.querySelector('text:not([class], [data-active])');
+    if (!label) return false;
+    const { fontStyle, fontWeight, fontSize, fontFamily } = getComputedStyle(label);
+    const font = `${fontStyle} ${fontWeight} ${fontSize} ${fontFamily}`;
+    if (font === this.#font) return false;
+    this.#font = font;
+    this.#k = parseFloat(fontSize) / 12 || 1;
+    this.#width = ruler(font);
+    this.#faces = facesOf(font);
+    return true;
+  }
+  /** A web font that comes after the drawing has other widths than the one that stood in for it. Not every browser tells when it is there, only when it is on its way. */
+  #fonts = (): undefined => {
+    void document.fonts?.ready.then(() => {
+      if (!this.isConnected || facesOf(this.#font) === this.#faces) return;
+      this.#font = '';
+      if (this.#readLook()) this.requestUpdate();
+    });
+  };
   constructor() { super(); this.labels = []; this.series = []; this._w = 0; this._active = -1; }
 
   override connectedCallback() {
     super.connectedCallback();
     this.#ro = new ResizeObserver(([e]) => {
       const w = Math.round(e!.contentRect.width);
-      if (w === this._w) return;
+      // A width that went and came back within a frame: the one in between is not to be drawn.
+      cancelAnimationFrame(this.#frame);
+      if (!this.#readLook() && w === this._w) return;
       // Drawn in the next frame. Drawing changes the chart's own height, and doing that while sizes are being
       // reported makes the browser raise a "ResizeObserver loop" error, which error monitors record.
-      cancelAnimationFrame(this.#frame);
-      this.#frame = requestAnimationFrame(() => { this._w = w; });
-      this.#readRtl();
+      this.#frame = requestAnimationFrame(() => { this._w = w; this.requestUpdate(); });
     });
     this.#ro.observe(this);
+    document.fonts?.addEventListener('loading', this.#fonts);
+    // Whoever asks for `document.fonts.ready` has the browser work out the styles of the page: all charts ask together.
+    afterTask(this.#fonts);
   }
-  override disconnectedCallback() { super.disconnectedCallback(); this.#ro?.disconnect(); cancelAnimationFrame(this.#frame); }
+  override disconnectedCallback() {
+    super.disconnectedCallback();
+    this.#ro?.disconnect();
+    document.fonts?.removeEventListener('loading', this.#fonts);
+    cancelAnimationFrame(this.#frame);
+  }
 
-  get #type(): ChartType { return this.type ?? 'bar'; }
+  /** What it draws: `type`, or bars. */
+  #type: ChartType = 'bar';
   /** The series as they are drawn: a number or `undefined` (a gap) at every place. */
   #data: Series[] = [];
+  protected override updated(changed: PropertyValues<this>) {
+    super.updated(changed);
+    // After "loading" and "nothing here" the first label has just been drawn: now its font is known.
+    if (this._w && !this.#font) beforePaint(this, () => (this.#readLook() ? () => { this.#read = true; this.requestUpdate(); } : undefined));
+  }
   protected override willUpdate(changed: PropertyValues<this>) {
     super.willUpdate(changed);
-    // With its width comes its direction, read when that costs nothing.
-    if (this._w && !changed.has('_w')) this.#readRtl();
+    this.#type = oneOf('type', this.type, TYPES) ?? 'bar';
+    // With its width comes how it looks, read when that costs nothing.
+    if (this._w && !changed.has('_w') && !this.#read) this.#readLook();
+    this.#read = false;
     const series: ChartSeries[] = this.series?.length ? this.series : this.values?.length ? [{ name: this.label ?? translate(this, 'Value'), values: this.values }] : [];
-    this.#data = series.filter((s) => Array.isArray(s?.values) || Array.isArray(s?.points))
-      .map((s) => ({ ...s, name: String(s.name ?? ''), values: Array.isArray(s.values) ? Array.from(s.values, numberOf) : [] }));
+    this.#data = series.filter((s) => Array.isArray(s?.values) || Array.isArray(s?.points)).map((s) => {
+      const values = Array.isArray(s.values) ? Array.from(s.values, numberOf) : [];
+      return {
+        ...s, name: String(s.name ?? ''), values, decimals: seriesDecimals(values),
+        tone: oneOf('tone', s.tone, TONES), kind: oneOf('kind', s.kind, KINDS), axis: oneOf('axis', s.axis, AXES),
+      };
+    });
   }
   get #labels() { return this.labels ?? []; }
   /** Categories: labels, or the longest series. */
@@ -145,17 +210,22 @@ export class PmChart extends PmElement<PmChartEvents> {
   /** What the arrow keys step through. */
   get #items() { return itemCount(this.#type, this.#data, this.#count, (i) => this.#labelAt(i)); }
   #color(i: number, s?: Series) {
-    if (s?.tone && TONES.includes(s.tone)) return `var(--pm-color-${s.tone}-mark, var(--pm-color-${s.tone}-text))`;
+    if (s?.tone) return `var(--pm-color-${s.tone}-mark, var(--pm-color-${s.tone}-text))`;
     return this.#data.length === 1 && this.#type !== 'donut' ? 'var(--pm-tone-mark, var(--pm-tone-text))' : chartColor(i);
   }
   #slice = chartColor;
   #fmt(n: number | undefined, compact = false, s?: Series) {
     if (n === undefined) return translate(this, 'No data');
-    const f = new Intl.NumberFormat(elementLocale(this), compact ? { notation: 'compact', maximumFractionDigits: 1 } : { maximumFractionDigits: 2 });
-    const [before, after] = affixes(s, this.valuePrefix, this.valueSuffix);
-    return `${before}${f.format(n)}${after}`;
+    return this.#affixed(this.#num(n, compact ? { notation: 'compact', maximumFractionDigits: decimals(n, 1) } : { maximumFractionDigits: decimals(n, s?.decimals ?? 2) }), s);
   }
-  #num(n: number) { return new Intl.NumberFormat(elementLocale(this), { maximumFractionDigits: 2 }).format(n); }
+  #num(n: number, options: Intl.NumberFormatOptions = { maximumFractionDigits: decimals(n, 2) }) { return new Intl.NumberFormat(elementLocale(this), options).format(n); }
+  #affixed(text: string, s?: Series) { return affixes(s, this.valuePrefix, this.valueSuffix).join(text); }
+  /** The values of one axis, with as many digits as it takes to tell them apart. */
+  #axis(values: number[], options: Intl.NumberFormatOptions = {}) {
+    const maximumSignificantDigits = axisDigits(values);
+    return values.map((v) => this.#num(v, { ...options, maximumSignificantDigits }));
+  }
+  #ticks = (values: number[], s?: Series) => this.#axis(values, { notation: 'compact' }).map((text) => this.#affixed(text, s));
   #labelAt(i: number) { return String(this.#labels[i] ?? i + 1); }
 
   #setActive(i: number) { if (i !== this._active) this._active = i; }
@@ -239,7 +309,8 @@ export class PmChart extends PmElement<PmChartEvents> {
   #context(W = this._w, H = 0): ChartContext {
     return {
       W, H, type: this.#type, data: this.#data, n: this.#count, labels: this.#labels, labelAt: (i) => this.#labelAt(i),
-      fmt: (v, compact, s) => this.#fmt(v, compact, s), num: (v) => this.#num(v), color: (i, s) => this.#color(i, s), slice: this.#slice,
+      fmt: (v, compact, s) => this.#fmt(v, compact, s), axis: this.#ticks, plain: (values) => this.#axis(values), color: (i, s) => this.#color(i, s), slice: this.#slice,
+      k: this.#k, width: this.#width, clip: (text, room) => clip(text, room, this.#width), total: translate(this, 'Total'),
       active: this._active, setActive: (i) => this.#setActive(i), select: (i) => this.#select(i), stacked: !!this.stacked,
       min: this.min, max: this.max, well: this.#well, rtl: this.#rtl,
     };
@@ -249,14 +320,14 @@ export class PmChart extends PmElement<PmChartEvents> {
     const type = this.#type; const data = this.#data;
     if (this.hideLegend) return nothing;
     if (type === 'heatmap') {
-      const [lo, hi] = heatRange(this.#context());
-      return html`<div class="pm-chart-legend pm-chart-scale" part="legend" aria-hidden="true"><span>${this.#fmt(lo, true)}</span>${Array.from({ length: HEAT_STEPS }, (_, k) => html`<span class="pm-chart-swatch" style="--_c:${heatFill(k + 1)}"></span>`)}<span>${this.#fmt(hi, true)}</span></div>`;
+      const [lo, hi] = this.#ticks(heatRange(this.#context()));
+      return html`<div class="pm-chart-legend pm-chart-scale" part="legend" aria-hidden="true"><span>${lo}</span>${Array.from({ length: HEAT_STEPS }, (_, k) => html`<span class="pm-chart-swatch" style="--_c:${heatFill(k + 1)}"></span>`)}<span>${hi}</span></div>`;
     }
     let items: { name: string; color: string; value?: string | undefined; line?: boolean }[] = [];
-    if (type === 'donut') items = Array.from({ length: this.#count }, (_, i) => ({ name: this.#labelAt(i), color: this.#slice(i), value: this.#fmt(data[0]!.values[i]) }));
+    if (type === 'donut') items = Array.from({ length: this.#count }, (_, i) => ({ name: this.#labelAt(i), color: this.#slice(i), value: this.#fmt(data[0]!.values[i], false, data[0]) }));
     else if (type !== 'funnel' && type !== 'gauge' && data.length > 1) {
       const kinds = kindsOf({ type, data }); const axes = axesOf({ type, data }, kinds); const two = axes.includes('secondary');
-      items = data.map((s, i) => ({ name: two && axes[i] === 'secondary' ? `${s.name} (right axis)` : s.name, color: this.#color(i, s), line: (type === 'combo' || type === 'line' || type === 'area') && kinds[i] !== 'bar' }));
+      items = data.map((s, i) => ({ name: two && axes[i] === 'secondary' ? translate(this, '{name} (right axis)', { name: s.name }) : s.name, color: this.#color(i, s), line: (type === 'combo' || type === 'line' || type === 'area') && kinds[i] !== 'bar' }));
     }
     if (!items.length) return nothing;
     return html`<ul class="pm-chart-legend" part="legend">${items.map((l, i) => html`<li><span class="pm-chart-swatch" style="--_c:${l.color}" ?data-line=${l.line}>${l.line ? html`<svg viewBox="0 0 28 4" width="28" height="4" aria-hidden="true"><path d="M0 2H28" stroke="currentColor" stroke-width="2" stroke-dasharray=${seriesDash(i)} /></svg>` : nothing}</span>${l.name}${l.value ? html` <strong>${l.value}</strong>` : nothing}</li>`)}</ul>`;
@@ -313,10 +384,10 @@ export class PmChart extends PmElement<PmChartEvents> {
     // The data table sits in a hidden box: a table is never narrower than its cells, so hidden itself it can still
     // widen the page (large text on a phone).
     return html`<figure class="pm-chart" part="base" style="margin:0">
-      <div class="pm-chart-plot" part="plot" tabindex="0" role="group" aria-roledescription="chart"
+      <div class="pm-chart-plot" part="plot" tabindex="0" role="group" aria-roledescription=${translate(this, 'Chart')}
         aria-label=${translate(this, '{label}. Use the arrow keys to read values.', { label: this.label ?? translate(this, 'Chart') })}
         @keydown=${this.#onKey} @blur=${() => this.#setActive(-1)}>
-        ${drawn ? drawn.svg : html`<div style="block-size:${H}px"></div>`}
+        ${drawn ? drawn.svg : /* The font of the labels is read from an empty one, before the first is drawn. */ html`<div style="block-size:${H}px"><text></text></div>`}
         ${drawn?.at && reading ? tip(drawn.at.x, drawn.at.y, W, H, reading.title, reading.rows) : nothing}
       </div>
       ${this.#legend()}

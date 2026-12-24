@@ -14,7 +14,8 @@ export interface PmPullRefreshEvents { 'pm-refresh': PullRefreshDetail }
  * Pull down from the top of a list or page to reload it on touch screens, with a spinner while it refreshes.
  *
  * Wrap the scrolling content: the element scrolls itself when it has a height (`style="block-size: 30rem"`),
- * otherwise it follows the page scroll. Pulling past `threshold` and letting go fires `pm-refresh`; pass your
+ * otherwise it follows what it stands in and scrolls (an app's main area, a drawer, a dialog), or the page. Pulling
+ * past `threshold` and letting go fires `pm-refresh`; pass your
  * reload to `event.detail.waitUntil(fetch(...))` and the spinner stays until it settles (or set `refreshing` yourself
  * and clear it). It stops the browser's own pull-to-reload inside it. Pulling needs touch, so also offer another way
  * to refresh for mouse and keyboard users: `<pm-button commandfor="feed" command="--refresh">` or `refresh()`.
@@ -30,8 +31,12 @@ export class PmPullRefresh extends PmElement<PmPullRefreshEvents> {
   static override properties: PropertyDeclarations = {
     refreshing: { type: Boolean, reflect: true }, threshold: { type: Number }, disabled: { type: Boolean, reflect: true }, label: {}, _pull: { state: true },
   };
-  /** A refresh is running (spinner shown). */
-  declare refreshing: boolean;
+  /** A refresh is running (spinner shown). Set it and it is yours to clear, also while the element shows its own. */
+  get refreshing(): boolean { return this.#refreshing; }
+  set refreshing(on: boolean) { this.#refreshing = on; this.#own = undefined; }
+  #refreshing = false;
+  /** The spinner that the element shows by itself, until its work has settled or the app says that it is loading. */
+  #own: object | undefined;
   /** Pixels to pull before letting go refreshes. */
   declare threshold: number;
   /** Turn pulling off. */
@@ -56,11 +61,31 @@ export class PmPullRefresh extends PmElement<PmPullRefreshEvents> {
   /** A region that scrolls itself must be reachable by keyboard to scroll it (WCAG 2.1.1). */
   #reachable = () => (!this.hasAttribute('tabindex') && /auto|scroll/.test(getComputedStyle(this).overflowY) ? () => { this.tabIndex = 0; } : undefined);
 
-  /** Scrolled to the very top (its own scroll, or the page's when it does not scroll itself). */
-  get #atTop() { return this.scrollHeight > this.clientHeight && getComputedStyle(this).overflowY !== 'visible' ? this.scrollTop <= 0 : (document.scrollingElement?.scrollTop ?? 0) <= 0; }
+  /**
+   * Nothing is left to scroll back to where this finger is: not in a box of the content, nor in what this element
+   * stands in, nor in a page that is zoomed in. A part of the content that follows the finger itself
+   * (`touch-action: none`: a handle to sort by, a signature) keeps it.
+   */
+  #atTop(touch: TouchEvent): boolean {
+    let outside = false;
+    for (const el of touch.composedPath()) {
+      if (el === document.body) break;
+      if (!(el instanceof Element)) continue;
+      outside ||= el === this;
+      const { overflowY, overscrollBehaviorY, position, touchAction } = getComputedStyle(el);
+      if (!outside && touchAction === 'none') return false;
+      const scrolls = el.scrollHeight > el.clientHeight && /auto|scroll/.test(overflowY);
+      if (scrolls && el.scrollTop > 0) return false;
+      // Nothing behind this box scrolls with it: it is this element, keeps its scrolling to itself, or lies over the
+      // page. What the content opens over itself (a sheet, a menu) is not the content.
+      if ((scrolls && (el === this || overscrollBehaviorY !== 'auto')) || position === 'fixed') return outside;
+    }
+    const seen = window.visualViewport;
+    return document.body.scrollTop <= 0 && (document.scrollingElement?.scrollTop ?? 0) <= 0 && !(seen && seen.scale > 1 && seen.offsetTop > 0);
+  }
 
   #onStart = (e: TouchEvent) => {
-    if (this.disabled || e.touches.length !== 1 || !this.#atTop) { this.#from = undefined; return; }
+    if (this.disabled || e.touches.length !== 1 || !this.#atTop(e)) { this.#from = undefined; return; }
     this.#from = { y: e.touches[0]!.clientY, x: e.touches[0]!.clientX, pulling: false };
   };
   #onMove = (e: TouchEvent) => {
@@ -68,7 +93,7 @@ export class PmPullRefresh extends PmElement<PmPullRefreshEvents> {
     if (!f) return;
     const dy = e.touches[0]!.clientY - f.y, dx = e.touches[0]!.clientX - f.x;
     if (!f.pulling) {
-      if (dy <= 0 || Math.abs(dx) > Math.abs(dy) || !this.#atTop) { if (Math.abs(dy) > 6 || Math.abs(dx) > 6) this.#from = undefined; return; }
+      if (dy <= 0 || Math.abs(dx) > Math.abs(dy) || !this.#atTop(e)) { if (Math.abs(dy) > 6 || Math.abs(dx) > 6) this.#from = undefined; return; }
       if (dy < 6) return;
       f.pulling = true;
     }
@@ -92,7 +117,9 @@ export class PmPullRefresh extends PmElement<PmPullRefreshEvents> {
     // A listener may own the spinner instead of supplying a promise.
     if (this.refreshing) return;
     this.refreshing = true;
-    void Promise.allSettled(work.length ? work : [new Promise((r) => setTimeout(r, 600))]).then(() => { this.refreshing = false; });
+    const own = this.#own = {};
+    // Not when the app has set `refreshing` meanwhile: a framework writes it after the event.
+    void Promise.allSettled(work.length ? work : [new Promise((r) => setTimeout(r, 600))]).then(() => { if (this.#own === own) this.refreshing = false; });
   }
 
   override render() {

@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmSegment } from '@prismora/elements/segmented';
 import { createComponent } from '../create-component';
+import '#element/segmented';
 
 /** One option of a segmented control. — `<pm-segment>` */
-export interface SegmentProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface SegmentProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Current value. */
   value?: string;
   /** Not interactive (and not submitted, for form controls). */
@@ -28,4 +29,4 @@ export interface SegmentProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
 
   children?: React.ReactNode;
 }
-export const Segment = /* @__PURE__ */ createComponent<PmSegment, SegmentProps>('pm-segment', { }, () => import('@prismora/elements/segmented'));
+export const Segment = /* @__PURE__ */ createComponent<PmSegment, SegmentProps>('pm-segment', { });

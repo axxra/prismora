@@ -83,6 +83,8 @@ export class ControlledPresence {
 
   /** True while a close of this element is under way. */
   closing = false;
+  /** The close under way, or the last one: a second caller waits for the same end. */
+  left?: Promise<boolean> | undefined;
 
   #emit(name: keyof TransitionEvents, waits?: PromiseLike<unknown>[]) {
     const transition = this.o.name();
@@ -100,7 +102,7 @@ export class ControlledPresence {
    * it (closes the dialog, hides the popover, removes the toast) and the end fires. Resolves false, and hides
    * nothing, when it was opened again first.
    */
-  close(hide: () => void): Promise<boolean> { return this.run(false, hide); }
+  close(hide: () => void): Promise<boolean> { return (this.left = this.run(false, hide)); }
 
   protected async run(opening: boolean, hide?: () => void, finish?: (animation: Animation) => Promise<unknown>): Promise<boolean> {
     const gen = ++this.#gen;
@@ -165,12 +167,21 @@ export class Presence extends ControlledPresence {
  * events of `presence` around each toggle. Returns the cleanup.
  */
 export function watchPopover(presence: Presence, popover: HTMLElement, onShown?: () => void): () => void {
+  let turn = 0;
   const before = (e: Event) => {
+    const mine = ++turn;
     if ('newState' in e && e.newState === 'open') {
       presence.cancel();
       popover.removeAttribute('data-settled');
-      // Shown once showPopover() returns: the start fires then, so a custom animation can play on it.
-      queueMicrotask(() => { if (popover.matches(':popover-open')) { onShown?.(); void presence.opened(); } });
+      const start = () => {
+        if (mine !== turn || !popover.matches(':popover-open')) return false;
+        onShown?.();
+        void presence.opened();
+        return true;
+      };
+      // Shown once showPopover() returns: the start fires then, so a custom animation can play on it. A person's press
+      // on the button has no script to return to, and the browser shows the popover after this: before its first frame.
+      queueMicrotask(() => { if (!start()) void frame().then(start); });
     } else {
       // A close the presence runs itself (it hides the popover) is not a second one: hidden() knows it.
       void presence.hidden();

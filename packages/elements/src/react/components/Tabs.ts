@@ -5,10 +5,11 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmTabs } from '@prismora/elements/tabs';
 import { createComponent } from '../create-component';
+import '#element/tabs';
 
 /** Tabs that switch between panels of related content, with keyboard support, overflow scrolling and closable tabs. — `<pm-tabs>` */
-export interface TabsProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
-  /** Whether this item is selected. */
+export interface TabsProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
+  /** Index (0-based) of the tab on show. It follows that tab when others come or go; a number no tab has yet is kept until one has it. */
   selected?: number;
   /** Accessible name of the tab list. */
   label?: string;
@@ -36,4 +37,4 @@ export interface TabsProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCh
   onPmClose?: (event: CustomEvent<EventDetail<PmTabs, 'pm-close'>>) => void;
   children?: React.ReactNode;
 }
-export const Tabs = /* @__PURE__ */ createComponent<PmTabs, TabsProps>('pm-tabs', { onPmChange: 'pm-change', onPmClose: 'pm-close' }, () => import('@prismora/elements/tabs'));
+export const Tabs = /* @__PURE__ */ createComponent<PmTabs, TabsProps>('pm-tabs', { onPmChange: 'pm-change', onPmClose: 'pm-close' });

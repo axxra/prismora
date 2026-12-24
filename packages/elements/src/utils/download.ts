@@ -9,9 +9,10 @@ export interface CsvColumn<T> {
 }
 
 /**
- * Rows as CSV text (RFC 4180: quotes doubled, CRLF line ends). Cells that a spreadsheet would run as a formula
- * (starting with `=`, `+`, `-`, `@`, tab or return) get a leading apostrophe, so exported user input cannot
- * execute in Excel or Sheets. Numbers are left alone.
+ * Rows as CSV text (RFC 4180: quotes doubled, CRLF line ends). Text opens as text in Excel, Sheets and LibreOffice, also
+ * where they separate cells by a semicolon or a tab: what they would run as a formula (`=`, `+`, `-`, `@`, tab or return
+ * at the start of a cell, or a sign after a semicolon, a tab or a line break in one) gets an apostrophe before it. Numbers
+ * are left alone. A `Date` is written in UTC (`2026-01-02T03:04:05.000Z`); for the reader's day give a function as `key`: `(row) => localDay(row.due)`.
  */
 export function toCsv<T extends object>(rows: readonly T[], columns?: (keyof T | CsvColumn<T>)[]): string {
   const cols: CsvColumn<T>[] = (columns ?? (Object.keys(rows[0] ?? {}) as (keyof T)[])).map((c) => (typeof c === 'object' && c !== null ? c as CsvColumn<T> : { key: c as keyof T }));

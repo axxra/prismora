@@ -103,6 +103,7 @@ export function setup(root: HTMLElement, data: TeamData): () => void {
       open = [invite, ...open];
       invites.prepend(row(invite));
     }
+    ref<HTMLFormElement>('invite-form').reset();
     void inviteDialog.close();
     paint();
     toast({ title: list.length === 1 ? 'Invitation sent' : `${list.length} invitations sent`, description: list.join(', '), tone: 'success' });
@@ -111,11 +112,7 @@ export function setup(root: HTMLElement, data: TeamData): () => void {
 
   /* ---- Buttons ---- */
   const actions: Record<string, (button: HTMLElement) => void | Promise<void>> = {
-    invite: () => {
-      ref<HTMLFormElement>('invite-form').reset();
-      ref<PmTextarea>('emails').error = '';
-      void inviteDialog.show();
-    },
+    invite: () => void inviteDialog.show(),
     'cancel-invite': () => void inviteDialog.close(),
     'send-invite': send,
     resend: (button) => {

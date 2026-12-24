@@ -91,13 +91,13 @@ const page = `<div class="pm-page-header">
 </div>`;
 
 const dialogs = `<pm-dialog heading="New message" data-ref="compose">
-  <form class="pm-stack" method="post" novalidate data-ref="compose-form">
+  <form class="pm-stack" method="post" novalidate id="compose-form" data-ref="compose-form">
     <pm-input name="to" label="To" type="email" placeholder="name@company.com" required data-ref="to"></pm-input>
     <pm-input name="subject" label="Subject" required data-ref="new-subject"></pm-input>
     <pm-textarea name="body" label="Message" rows="6" required data-ref="new-body"></pm-textarea>
   </form>
   <pm-button slot="footer" variant="outline" tone="neutral" data-action="cancel-compose">Cancel</pm-button>
-  <pm-button slot="footer" icon-start="send" data-action="send">Send</pm-button>
+  <pm-button slot="footer" icon-start="send" type="submit" form="compose-form">Send</pm-button>
 </pm-dialog>`;
 
 export const inbox = definePattern({

@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmSwitch } from '@prismora/elements/switch';
-  import '@prismora/elements/switch';
-  import { followReset, give, split } from './props';
+  import '#element/switch';
+  import { followReset, give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmSwitch | undefined;
     checked?: boolean;
     indeterminate?: boolean;
     name?: string;
@@ -31,15 +33,16 @@
     [key: string]: unknown;
   }
 
-  let { checked = $bindable(), checked: given, children, onPmChange, ...rest }: Props = $props();
-  function sync(e: Event) { if (e.target !== e.currentTarget) return; checked = (e.target as unknown as Record<string, Props['checked']>)['checked']; }
-  const handlePmChange = (e: Event) => { sync(e); onPmChange?.(e as CustomEvent); };
+  let { ref = $bindable(), checked = $bindable(), checked: given, children, onPmChange, ...rest }: Props = $props();
+  function sync(e: Event) { checked = (e.target as unknown as Record<string, Props['checked']>)['checked']; }
+  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; sync(e); onPmChange?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { checked: 'checked', indeterminate: 'indeterminate', required: 'required', disabled: 'disabled', readonly: 'readonly', hideLabel: 'hide-label' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmSwitch | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
   $effect(() => followReset(element, rest, 'checked', () => given, (v) => { checked = v; }));
 </script>
 

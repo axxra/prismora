@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/nav';
+import '#element/nav';
 /** A labelled section of a `pm-nav`. — `<pm-nav-group>` */
 export const NavGroup = /* @__PURE__ */ defineComponent({
   name: 'PmNavGroup',

@@ -1,3 +1,4 @@
+import { lengthOf, rangeNear, selectionIn as pointsIn } from '../selection';
 import { linesOf } from './code';
 import { LINES } from './tags';
 
@@ -6,16 +7,14 @@ import { LINES } from './tags';
 export interface Saved { a: Node; ao: number; f: Node; fo: number }
 type Point = [node: Node, offset: number];
 
-const lengthOf = (n: Node) => (n instanceof CharacterData ? n.length : n.childNodes.length);
 export const elementAt = (n: Node | null | undefined): Element | null | undefined => (n instanceof Element ? n : n?.parentElement);
 
 /** Documents being built: nothing in them is selected yet, and asking has the browser lay the page out. */
 export const building = new WeakSet<Element>();
 /** The selection, when both its ends are in the document. */
 export function selectionIn(root: Element): Saved | null {
-  const s = building.has(root) ? null : document.getSelection();
-  if (!s?.anchorNode || !s.focusNode || !root.contains(s.anchorNode) || !root.contains(s.focusNode)) return null;
-  return { a: s.anchorNode, ao: s.anchorOffset, f: s.focusNode, fo: s.focusOffset };
+  const s = building.has(root) ? undefined : pointsIn(root);
+  return s ? { a: s.anchor, ao: s.anchorOffset, f: s.focus, fo: s.focusOffset } : null;
 }
 export const isSame = (s: Saved | null, t: Saved | null): boolean => !!s && !!t && s.a === t.a && s.ao === t.ao && s.f === t.f && s.fo === t.fo;
 /** Select the same again, where it is still in the document. False when it is not. */
@@ -87,7 +86,7 @@ export function fromPath(root: Element, path: number[][] | null): void {
 function upTo(block: Node, end: boolean): Range {
   const range = document.createRange();
   range.selectNodeContents(block);
-  const at = document.getSelection()?.getRangeAt(0);
+  const at = rangeNear(block);
   if (at && end) range.setStart(at.endContainer, at.endOffset); else if (at) range.setEnd(at.startContainer, at.startOffset);
   return range;
 }
@@ -113,8 +112,8 @@ function caretBox(range: Range): DOMRect | undefined {
 }
 /** The caret is on the first or on the last line of a block, as it is drawn. */
 export function onEdgeLine(block: Element, end: boolean): boolean {
-  const selection = document.getSelection();
-  const caret = selection?.rangeCount ? caretBox(selection.getRangeAt(0)) : undefined;
+  const range = rangeNear(block);
+  const caret = range && caretBox(range);
   if (!caret) return false;
   const all = document.createRange();
   all.selectNodeContents(block);

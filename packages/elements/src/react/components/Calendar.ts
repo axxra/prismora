@@ -5,24 +5,25 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmCalendar } from '@prismora/elements/calendar';
 import { createComponent } from '../create-component';
+import '#element/calendar';
 
 /** Calendar (WAI-ARIA date grid) with month and year views: click the title to jump to a month, then to a year. — `<pm-calendar>` */
-export interface CalendarProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface CalendarProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Name of the previous-month button (default "Previous month"), for another language. */
   prevLabel?: string;
   /** Name of the next-month button (default "Next month"). */
   nextLabel?: string;
   /** "YYYY-MM-DD", or "YYYY-MM-DD/YYYY-MM-DD" with `range`. */
   value?: string;
-  /** Lowest allowed value. */
+  /** Earliest day, "YYYY-MM-DD". A date and time (`new Date().toISOString()`) is the day it has where the reader is. */
   min?: string;
-  /** Highest allowed value. */
+  /** Latest day, as `min`. */
   max?: string;
   /** BCP 47 locale for names and week start (defaults to the document language). */
   locale?: string;
   /** Select a start and end date instead of one date. */
   range?: boolean;
-  /** Override the locale's first day of the week (0 = Sunday). */
+  /** Override the locale's first day of the week (0 = Sunday to 6 = Saturday). */
   firstDay?: number;
   /** Number of months shown side by side (1–3). */
   months?: number;
@@ -45,4 +46,4 @@ export interface CalendarProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   onPmChange?: (event: CustomEvent<EventDetail<PmCalendar, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Calendar = /* @__PURE__ */ createComponent<PmCalendar, CalendarProps>('pm-calendar', { onPmChange: 'pm-change' }, () => import('@prismora/elements/calendar'), 'prevLabel nextLabel firstDay', 'isDateDisabled');
+export const Calendar = /* @__PURE__ */ createComponent<PmCalendar, CalendarProps>('pm-calendar', { onPmChange: 'pm-change' }, 'prevLabel:prev-label nextLabel:next-label firstDay:first-day', 'isDateDisabled');

@@ -4,10 +4,11 @@
 import type * as React from 'react';
 import type { PmBreadcrumbItem } from '@prismora/elements/breadcrumb';
 import { createComponent } from '../create-component';
+import '#element/breadcrumb';
 
 /** Breadcrumb entry (a link, or plain text for the current page). — `<pm-breadcrumb-item>` */
-export interface BreadcrumbItemProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
-  /** Where the step leads. Any address but one that runs script (`javascript:`). */
+export interface BreadcrumbItemProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
+  /** Where the step leads. Any address but one that runs script (`javascript:`). Without one the step is plain text. */
   href?: string;
   /** Marks the current page (set automatically on the last item). */
   current?: boolean;
@@ -26,4 +27,4 @@ export interface BreadcrumbItemProps extends Omit<React.HTMLAttributes<HTMLEleme
 
   children?: React.ReactNode;
 }
-export const BreadcrumbItem = /* @__PURE__ */ createComponent<PmBreadcrumbItem, BreadcrumbItemProps>('pm-breadcrumb-item', { }, () => import('@prismora/elements/breadcrumb'));
+export const BreadcrumbItem = /* @__PURE__ */ createComponent<PmBreadcrumbItem, BreadcrumbItemProps>('pm-breadcrumb-item', { });

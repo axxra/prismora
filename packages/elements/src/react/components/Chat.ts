@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmChat } from '@prismora/elements/chat';
 import { createComponent } from '../create-component';
+import '#element/chat';
 
 /** Chat message list for support chat, team messaging and AI assistants. — `<pm-chat>` */
-export interface ChatProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface ChatProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Accessible name of the conversation. */
   label?: string;
   /** Colour role. Inherited by descendants unless they set their own. */
@@ -24,4 +25,4 @@ export interface ChatProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCh
 
   children?: React.ReactNode;
 }
-export const Chat = /* @__PURE__ */ createComponent<PmChat, ChatProps>('pm-chat', { }, () => import('@prismora/elements/chat'));
+export const Chat = /* @__PURE__ */ createComponent<PmChat, ChatProps>('pm-chat', { });

@@ -5,7 +5,7 @@
  */
 import { createElement, memo, useRef } from 'react';
 import type { PmDataTable, PmTable, Row } from '@prismora/elements';
-import { DataTable, Table, type DataTableColumn, type DataTableProps, type TableColumn, type TableProps } from '../../src/react';
+import { Button, Checkbox, DataTable, Input, Table, type DataTableColumn, type DataTableProps, type TableColumn, type TableProps } from '../../src/react';
 
 type Order = { id: string; total: number };
 const orders: Order[] = [{ id: 'a', total: 12 }];
@@ -142,3 +142,17 @@ export const elementKey = (table: PmDataTable<Placed>, dynamic: PmDataTable<Row>
   table.rowKey = 'orderID';
   dynamic.rowKey = keyFromSettings;
 };
+
+/** What a field starts with. An element that holds no value has no start either. */
+export const Starts = () => (
+  <>
+    <Input label="Name" defaultValue="Ada" />
+    <Checkbox defaultChecked>News</Checkbox>
+    {/* @ts-expect-error Type 'number' is not assignable to type 'string' */}
+    <Input label="Name" defaultValue={5} />
+    {/* @ts-expect-error Property 'defaultValue' does not exist on ButtonProps */}
+    <Button defaultValue="x">Save</Button>
+    {/* @ts-expect-error Property 'defaultChecked' does not exist on InputProps */}
+    <Input label="Name" defaultChecked />
+  </>
+);

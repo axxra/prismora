@@ -5,9 +5,11 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmToggleGroup } from '@prismora/elements/toggle-group';
 import { createComponent } from '../create-component';
+import { field } from '../field';
+import '#element/toggle-group';
 
 /** Toggle button group (text formatting, filters, view options). — `<pm-toggle-group>` */
-export interface ToggleGroupProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface ToggleGroupProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Help text under the field, linked to it for screen readers. */
   hint?: string;
   /** Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back. */
@@ -24,7 +26,7 @@ export interface ToggleGroupProps extends Omit<React.HTMLAttributes<HTMLElement>
 toggle also cannot be clicked off (another one can still be chosen). */
   required?: boolean;
   /** Toggle size. */
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   /** Look of the toggles. */
   variant?: 'outline' | 'ghost' | 'soft';
   /** Lay the toggles out in a row (default) or a column. */
@@ -45,10 +47,12 @@ toggle also cannot be clicked off (another one can still be chosen). */
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  /** What the field starts with. From then on it holds its own value, and a form reset goes back to this one. */
+  defaultValue?: string;
   /** The pressed values as a list, each exactly as its toggle has it. Setting it sets `value` (joined with commas);
 read `values` when a toggle's value can hold a comma. The list also holds a value that no toggle has now. */
   values?: PmToggleGroup['values'];
   onPmChange?: (event: CustomEvent<EventDetail<PmToggleGroup, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const ToggleGroup = /* @__PURE__ */ createComponent<PmToggleGroup, ToggleGroupProps>('pm-toggle-group', { onPmChange: 'pm-change' }, () => import('@prismora/elements/toggle-group'), '', 'values');
+export const ToggleGroup = /* @__PURE__ */ createComponent<PmToggleGroup, ToggleGroupProps>('pm-toggle-group', { onPmChange: 'pm-change' }, '', 'values', '', false, '', field);

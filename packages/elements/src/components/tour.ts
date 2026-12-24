@@ -1,10 +1,13 @@
 import { watchLanguage } from '../watch-ancestors';
 import { msg as translate } from '../messages';
 import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../light-element';
-import { focused } from '../focused';
+import { announce } from '../announce';
+import { focused, holdsFocus } from '../focused';
 import { reducedMotion } from '../reduced-motion';
+import { adoptShared } from '../register';
 import buttonCss from '../styles/button';
 import extrasCss from '../styles/extras';
+import { followModal, topModal } from '../top-layer';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
 
 export interface TourStep {
@@ -20,14 +23,18 @@ export interface PmTourEvents {
   'pm-skip': { index: number };
 }
 
+/** What can move the target: also the end of the transition of the dialog it is in. */
+const MOVES = ['resize', 'scroll', 'pm-open-end'];
+
 /**
  * Product tour: a card that points at one part of the page at a time, with Back, Next and Skip.
  *
  * Give it `steps` and call `start()`, or use a button: `<pm-button commandfor="tour" command="--start">`. The highlighted element is scrolled into view, the rest of the page is
- * dimmed, focus moves into the card and returns to where it was when the tour ends. Escape skips the tour.
+ * dimmed, focus moves into the card and returns to where it was when the tour ends. Escape skips the tour. A step can
+ * point into a dialog, one that opens during the tour too.
  * @tag pm-tour
  * @attr {TourStep[]} steps - JSON array of `{ target, title, text }` (also a property).
- * @attr {string} label - Accessible name of the tour (default "Tour").
+ * @attr {string} label - Accessible name of the tour, before the title of its step (default "Tour").
  * @fires pm-step - A step is shown.
  * @fires pm-finish - The last step was completed.
  * @fires pm-skip - The tour was closed early.
@@ -45,6 +52,7 @@ export class PmTour extends SafeHTMLElement<PmTourEvents> {
   #card?: HTMLElement | undefined;
   #ring?: HTMLElement | undefined;
   #returnTo: Element | null = null;
+  #unfollow?: VoidFunction | undefined;
   #raf = 0;
 
   /** The steps, in order. */
@@ -76,7 +84,6 @@ export class PmTour extends SafeHTMLElement<PmTourEvents> {
   /** Start the tour at a step (default the first). */
   start(index = 0) {
     if (!this.#steps.length) return;
-    if (!this.active) this.#returnTo = focused();
     this.#build();
     this.#show(Math.max(0, Math.min(index, this.#steps.length - 1)));
   }
@@ -93,24 +100,39 @@ export class PmTour extends SafeHTMLElement<PmTourEvents> {
     const ring = document.createElement('div');
     ring.className = 'pm-tour-ring';
     ring.setAttribute('aria-hidden', 'true');
+    ring.setAttribute('popover', 'manual');
     const card = document.createElement('div');
-    card.className = 'pm-tour-card';
+    card.className = card.id = 'pm-tour-card';
     card.setAttribute('popover', 'manual');
     card.setAttribute('role', 'dialog');
+    // The name of the tour (its aria-label), then the title of the step.
+    card.setAttribute('aria-labelledby', 'pm-tour-card pm-tour-title');
     card.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); this.skip(); } });
     card.addEventListener('click', (e) => {
       const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset['act'];
       if (act === 'next') this.next(); else if (act === 'back') this.back(); else if (act === 'skip') this.skip();
     });
-    this.append(ring, card);
     this.#ring = ring; this.#card = card;
-    addEventListener('resize', this.#place);
-    addEventListener('scroll', this.#place, true);
+    for (const name of MOVES) addEventListener(name, this.#place, true);
   }
+  /** Shown over all that is open, and in the modal dialog on top when there is one: beside it the card would be inert. */
+  #put = (modal: Element | undefined) => {
+    const card = this.#card, ring = this.#ring;
+    if (!card || !ring) return;
+    const root = modal?.getRootNode();
+    if (root instanceof ShadowRoot) adoptShared([buttonCss, extrasCss], root);
+    const had = holdsFocus(card);
+    (modal ?? this).append(ring, card);
+    try { ring.showPopover(); card.showPopover(); } catch { /* not connected */ }
+    if (had) card.querySelector<HTMLElement>('[data-act="next"]')?.focus({ preventScroll: true });
+    this.#target()?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: reducedMotion(this) ? 'auto' : 'smooth' });
+    this.#place();
+  };
   #end() {
     if (!this.#card) return;
-    removeEventListener('resize', this.#place);
-    removeEventListener('scroll', this.#place, true);
+    this.#unfollow?.();
+    this.#unfollow = undefined;
+    for (const name of MOVES) removeEventListener(name, this.#place, true);
     cancelAnimationFrame(this.#raf);
     try { this.#card.hidePopover(); } catch { /* not open */ }
     this.#card.remove(); this.#ring?.remove();
@@ -137,26 +159,32 @@ export class PmTour extends SafeHTMLElement<PmTourEvents> {
   #show(index: number) {
     const card = this.#card!;
     const step = this.#steps[index]!;
+    const first = !this.active;
     this.#index = index;
+    // Where the focus is before the card takes it: in a dialog that has opened since the tour began, too.
+    const at = focused();
+    if (at !== document.body && !card.contains(at)) this.#returnTo = at;
     const last = index === this.#steps.length - 1;
     const el = (tag: string, cls: string, text: string) => { const n = document.createElement(tag); n.className = cls; n.textContent = text; return n; };
     const button = (act: string, variant: string) => { const b = el('button', 'pm-button', '') as HTMLButtonElement; b.type = 'button'; b.dataset['act'] = act; b.dataset['size'] = 'sm'; b.dataset['variant'] = variant; if (variant !== 'solid') b.dataset['tone'] = 'neutral'; return b; };
     const foot = el('div', 'pm-tour-foot', '');
-    foot.append(el('span', 'pm-tour-count', ''));
+    const count = el('span', 'pm-tour-count', '');
+    foot.append(count);
     if (!last) foot.append(button('skip', 'ghost'));
     if (index > 0) foot.append(button('back', 'outline'));
     const primary = button('next', 'solid');
     foot.append(primary);
     const title = el('h2', 'pm-tour-title', step.title);
     title.id = 'pm-tour-title';
-    card.setAttribute('aria-labelledby', 'pm-tour-title');
-    card.replaceChildren(title, ...(step.text ? [el('p', 'pm-tour-text', step.text)] : []), foot, el('span', 'pm-visually-hidden', ''));
-    (card.lastElementChild as HTMLElement).setAttribute('aria-live', 'polite');
+    const text = el('p', 'pm-tour-text', step.text ?? '');
+    text.id = 'pm-tour-text';
+    if (step.text) card.setAttribute('aria-describedby', text.id); else card.removeAttribute('aria-describedby');
+    card.replaceChildren(title, ...(step.text ? [text] : []), foot);
     this.#labels();
-    this.#target()?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: reducedMotion(this) ? 'auto' : 'smooth' });
-    try { if (!card.matches(':popover-open')) card.showPopover(); } catch { /* not connected */ }
-    this.#place();
+    if (this.#unfollow) this.#put(topModal()); else this.#unfollow = followModal(this.#put);
     primary.focus({ preventScroll: true });
+    // A screen reader reads the card as the focus comes into it, not when the next step takes its place.
+    if (!first) announce(topModal() ?? document.body, `${count.textContent}: ${step.title}. ${step.text ?? ''}`);
     this.#notify('pm-step', { index, step });
   }
   /** Put the ring on the target and the card next to it (below, above, or centred when there is no target). */

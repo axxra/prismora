@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmAccordionItem } from '@prismora/elements/accordion';
-  import '@prismora/elements/accordion';
-  import { split } from './props';
+  import '#element/accordion';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmAccordionItem | undefined;
     heading?: string;
     open?: boolean;
     disabled?: boolean;
@@ -28,20 +30,24 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmToggle, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, headingSlot, ...rest }: Props = $props();
-  const handlePmToggle = (e: Event) => { onPmToggle?.(e as CustomEvent); };
-  const handlePmOpenStart = (e: Event) => { onPmOpenStart?.(e as CustomEvent); };
-  const handlePmOpenEnd = (e: Event) => { onPmOpenEnd?.(e as CustomEvent); };
-  const handlePmCloseStart = (e: Event) => { onPmCloseStart?.(e as CustomEvent); };
-  const handlePmCloseEnd = (e: Event) => { onPmCloseEnd?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmToggle, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, headingSlot, ...rest }: Props = $props();
+  const handlePmToggle = (e: Event) => { if (!ownEvent(e)) return; onPmToggle?.(e as CustomEvent); };
+  const handlePmOpenStart = (e: Event) => { if (!ownEvent(e)) return; onPmOpenStart?.(e as CustomEvent); };
+  const handlePmOpenEnd = (e: Event) => { if (!ownEvent(e)) return; onPmOpenEnd?.(e as CustomEvent); };
+  const handlePmCloseStart = (e: Event) => { if (!ownEvent(e)) return; onPmCloseStart?.(e as CustomEvent); };
+  const handlePmCloseEnd = (e: Event) => { if (!ownEvent(e)) return; onPmCloseEnd?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { open: 'open', disabled: 'disabled' };
+  let element: PmAccordionItem | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: {}, all: { ...rest } }, shown); });
 </script>
 
-<pm-accordion-item {...split(rest, ATTR).attrs}
+<pm-accordion-item bind:this={element} {...split(rest, ATTR).attrs}
   onpm-toggle={handlePmToggle}
   onpm-open-start={handlePmOpenStart}
   onpm-open-end={handlePmOpenEnd}
   onpm-close-start={handlePmCloseStart}
   onpm-close-end={handlePmCloseEnd}
->{@render children?.()}{#if headingSlot}<div slot="heading" style="display: contents">{@render headingSlot()}</div>{/if}</pm-accordion-item>
+>{@render children?.()}{#if headingSlot}<div slot="heading" class="pm-contents" style="display: contents">{@render headingSlot()}</div>{/if}</pm-accordion-item>

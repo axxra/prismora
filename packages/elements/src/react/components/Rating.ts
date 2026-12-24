@@ -5,9 +5,11 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmRating } from '@prismora/elements/rating';
 import { createComponent } from '../create-component';
+import { field } from '../field';
+import '#element/rating';
 
 /** Star rating. Radio-group keyboard behaviour; form-associated; `readonly` for display. — `<pm-rating>` */
-export interface RatingProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface RatingProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Number of stars chosen (0 = none). */
   value?: number;
   /** Number of stars shown. */
@@ -42,7 +44,9 @@ export interface RatingProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  /** What the field starts with. From then on it holds its own value, and a form reset goes back to this one. */
+  defaultValue?: number;
   onPmChange?: (event: CustomEvent<EventDetail<PmRating, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Rating = /* @__PURE__ */ createComponent<PmRating, RatingProps>('pm-rating', { onPmChange: 'pm-change' }, () => import('@prismora/elements/rating'));
+export const Rating = /* @__PURE__ */ createComponent<PmRating, RatingProps>('pm-rating', { onPmChange: 'pm-change' }, '', '', '', false, '', field);

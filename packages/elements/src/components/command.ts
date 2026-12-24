@@ -10,7 +10,8 @@ import { SEARCH } from '../shapes';
 import { isMac } from '../is-mac';
 import { RemoteRequest, buildUrl, fetchJson, field, pick, type Loader } from '../remote';
 import { shortcutKey } from '../shortcut-key';
-import { pressOutside, restoreModal } from '../top-layer';
+import { openModal, pressOutside, restoreModal, whileModal } from '../top-layer';
+import type { CloseReason } from './dialog';
 import { ControlledPresence, type TransitionEvents, type TransitionName } from '../transition';
 import { transitionSheet } from '../transition-sheet';
 import badgeCss from '../styles/badge';
@@ -20,6 +21,7 @@ import kbdCss from '../styles/kbd';
 import listboxCss from '../styles/listbox';
 import overlayCss from '../styles/overlay';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
+import { focused } from '../focused';
 
 /**
  * One entry of the palette. Laid out as a row: what stands before the text (`icon` or `image`), the text (`label`,
@@ -126,6 +128,7 @@ export interface PmCommandEvents extends TransitionEvents {
   'pm-select': { value: string; item: CommandItem };
   'pm-open': void;
   'pm-close': void;
+  'pm-request-close': { reason: CloseReason };
   'pm-load': { query: string; items: CommandItem[] };
   'pm-load-error': { query: string; error: unknown };
 }
@@ -150,12 +153,15 @@ export interface PmCommandEvents extends TransitionEvents {
  * (`async (query, { signal }) => items`, `mapItem` to format).
  * Local commands still match instantly; server results follow under their own group (`results-group`), debounced,
  * with loading and error (Retry) states.
- * @tag pm-command
+ *
  * An item with `href` is followed as a click on a link (`<a href>`), so a client router that handles link clicks
- * takes it without a full page load.
+ * takes it without a full page load. The palette of a page that stays closes when the address becomes that of another
+ * page, unless it has `keep-open`. An address that the app writes for the palette as it opens is its own.
+ * @tag pm-command
  * @fires pm-select - An item was chosen. Cancel it to keep an item with `href` from opening.
  * @fires pm-open - Opened.
- * @fires pm-close - Closed.
+ * @fires pm-request-close - The user asked to close it (Escape, a press outside), or went on to another page (cancelable: `preventDefault()` keeps it open). `detail.reason` says how.
+ * @fires pm-close - Closed, and the focus is back where it was. A command that moves the focus does it here.
  * @fires pm-open-start - It is opening (`detail.waitUntil(promise)` holds the end; see `transition`).
  * @fires pm-open-end - It has opened and its enter transition has finished.
  * @fires pm-close-start - It is closing: still on screen while its exit runs.
@@ -178,7 +184,7 @@ export class PmCommand extends PmElement<PmCommandEvents> {
   static override styles = [...PmElement.styles, transitionSheet, overlayCss, dialogCss, listboxCss, kbdCss, badgeCss, commandCss, css`:host { display: contents; }
     ::slotted(pm-command-item) { display: flex; flex: 1; align-items: center; gap: var(--pm-space-3); min-inline-size: 0; padding-block: var(--pm-space-1-5); }`];
   static override properties: PropertyDeclarations = {
-    open: { type: Boolean, reflect: true }, items: { type: Array, attribute: false }, placeholder: {}, label: {}, shortcut: {}, emptyText: { attribute: 'empty-text' },
+    open: { type: Boolean, reflect: true }, keepOpen: { type: Boolean, attribute: 'keep-open', reflect: true }, items: { type: Array, attribute: false }, placeholder: {}, label: {}, shortcut: {}, emptyText: { attribute: 'empty-text' },
     src: {}, loader: { attribute: false }, mapItem: { attribute: false }, itemsPath: { attribute: 'items-path' }, valueKey: { attribute: 'value-key' },
     labelKey: { attribute: 'label-key' }, descriptionKey: { attribute: 'description-key' }, groupKey: { attribute: 'group-key' }, hrefKey: { attribute: 'href-key' }, resultsGroup: { attribute: 'results-group' },
     iconKey: { attribute: 'icon-key' }, imageKey: { attribute: 'image-key' }, metaKey: { attribute: 'meta-key' },
@@ -188,6 +194,9 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     _query: { state: true }, _active: { state: true }, _remote: { state: true }, _rows: { state: true },
   };
   declare open: boolean;
+  /** Stay open when the address becomes that of another page. */
+  declare keepOpen: boolean;
+  /** The commands, instead of or next to `<pm-command-item>` children. */
   declare items: CommandItem[];
   declare placeholder: string;
   declare label: string;
@@ -239,7 +248,7 @@ export class PmCommand extends PmElement<PmCommandEvents> {
 
   constructor() {
     super();
-    this.open = false; this.items = []; this.placeholder = 'Type a command or search…'; this.label = 'Command palette';
+    this.open = false; this.keepOpen = false; this.items = []; this.placeholder = 'Type a command or search…'; this.label = 'Command palette';
     this.resultsGroup = 'Results'; this.debounce = 200; this.minChars = 1; this._remote = [];
     this.shortcut = 'mod+k'; this.emptyText = 'No results'; this._query = ''; this._rows = ROWS;
     // Invoker commands: <pm-button commandfor="cmd" command="--open|--close|--toggle">
@@ -259,12 +268,21 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     this.#mo.observe(this, { childList: true, subtree: true, attributes: true, characterData: true });
     document.addEventListener('keydown', this.#onGlobalKey);
     // Moved in the page while open: modal again (the browser dropped it from the top layer when it left).
-    if (this.open) restoreModal(this.#dialog);
+    if (this.open) this.#watch();
     // A queued update can finish after removal. Apply any pending change to the native dialog now.
     this.requestUpdate('open');
   }
 
-  override disconnectedCallback() { super.disconnectedCallback(); this.#mo?.disconnect(); document.removeEventListener('keydown', this.#onGlobalKey); }
+  override disconnectedCallback() { super.disconnectedCallback(); this.#mo?.disconnect(); this.#unwatch?.(); document.removeEventListener('keydown', this.#onGlobalKey); }
+  #unwatch?: VoidFunction | undefined;
+  /** What asks to close it while it is open: Escape, and another page's address. */
+  #watch() {
+    const d = this.#dialog;
+    if (!d?.open) return;
+    restoreModal(d);
+    this.#unwatch?.();
+    this.#unwatch = whileModal(d, this, (reason) => { if (reason === 'escape' || !this.keepOpen) this.#ask(reason); });
+  }
 
   #search = new RemoteRequest<string, CommandItem[]>(this, {
     debounce: () => this.debounce,
@@ -412,12 +430,13 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     const d = this.#dialog;
     if (!d?.isConnected) return;
     if (this.open && !d.open) {
-      this.#returnFocus = (document.activeElement as HTMLElement | null);
+      this.#returnFocus = (focused() as HTMLElement | null);
       this._query = '';
       this._active = undefined;
       this._rows = ROWS;
       this.#forget();
-      d.showModal();
+      openModal(d);
+      this.#watch();
       this.renderRoot.querySelector<HTMLInputElement>('input')?.focus();
       this.emit('pm-open');
       void this.#presence.opened();
@@ -430,14 +449,17 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     }
   }
 
-  #outside = pressOutside(() => true, () => this.hide());
+  #ask(reason: CloseReason) { if (this.open && this.emit('pm-request-close', { reason }, { cancelable: true })) this.hide(); }
+  #outside = pressOutside(() => true, () => this.#ask('backdrop'));
   /** Escape closes it as everything else does: with its exit, and the events around it. */
-  #onCancel = (e: Event) => { e.preventDefault(); this.hide(); };
+  #onCancel = (e: Event) => { e.preventDefault(); this.#ask('escape'); };
 
   #onClose = () => {
+    this.#unwatch?.();
     this.open = false;
+    // Given back before the app hears of the close, and not taken from where the app has put it.
+    if (!document.activeElement || document.activeElement === document.body) this.#returnFocus?.focus?.();
     this.emit('pm-close');
-    this.#returnFocus?.focus?.();
   };
 
   #choose(item: CommandItem) {

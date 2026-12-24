@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmToggle } from '@prismora/elements/toggle-group';
 import { createComponent } from '../create-component';
+import '#element/toggle-group';
 
 /** One toggle button (aria-pressed). Use inside `pm-toggle-group`, or standalone as an on/off button. — `<pm-toggle>` */
-export interface ToggleProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface ToggleProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Current value. */
   value?: string;
   /** Accessible name for icon-only toggles. */
@@ -16,8 +17,8 @@ export interface ToggleProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   pressed?: boolean;
   /** Not interactive (and not submitted, for form controls). */
   disabled?: boolean;
-  /** Size: sm, md or lg (md when not set). */
-  size?: 'sm' | 'md' | 'lg';
+  /** Size: xs, sm, md, lg or xl (md when not set). */
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   /** Visual style. */
   variant?: 'outline' | 'ghost' | 'soft';
   /** Colour role. Inherited by descendants unless they set their own. */
@@ -35,4 +36,4 @@ export interface ToggleProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   onPmChange?: (event: CustomEvent<EventDetail<PmToggle, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Toggle = /* @__PURE__ */ createComponent<PmToggle, ToggleProps>('pm-toggle', { onPmChange: 'pm-change' }, () => import('@prismora/elements/toggle-group'));
+export const Toggle = /* @__PURE__ */ createComponent<PmToggle, ToggleProps>('pm-toggle', { onPmChange: 'pm-change' });

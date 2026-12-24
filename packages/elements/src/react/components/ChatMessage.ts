@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmChatMessage } from '@prismora/elements/chat';
 import { createComponent } from '../create-component';
+import '#element/chat';
 
 /** One chat message: a bubble with optional sender name, time, avatar and delivery status. — `<pm-chat-message>` */
-export interface ChatMessageProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface ChatMessageProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** me (own message, end side) or them (default). */
   from?: 'me' | 'them';
   /** Sender name shown above the bubble. */
@@ -36,4 +37,4 @@ export interface ChatMessageProps extends Omit<React.HTMLAttributes<HTMLElement>
 
   children?: React.ReactNode;
 }
-export const ChatMessage = /* @__PURE__ */ createComponent<PmChatMessage, ChatMessageProps>('pm-chat-message', { }, () => import('@prismora/elements/chat'));
+export const ChatMessage = /* @__PURE__ */ createComponent<PmChatMessage, ChatMessageProps>('pm-chat-message', { });

@@ -6,6 +6,7 @@
     gap: var(--pm-space-2);
     padding: var(--pm-space-10) var(--pm-space-6);
     text-align: center;
+    overflow-wrap: anywhere; /* what was searched for can be one long word */
     color: var(--pm-color-fg);
     & :where(.pm-empty-state-icon) {
       display: grid;

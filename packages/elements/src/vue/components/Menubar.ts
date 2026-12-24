@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/menubar';
+import '#element/menubar';
 /** Menu bar (role="menubar"): a row of buttons that each open a `<pm-menu>`, as in desktop applications. — `<pm-menubar>` */
 export const Menubar = /* @__PURE__ */ defineComponent({
   name: 'PmMenubar',

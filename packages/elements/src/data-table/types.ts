@@ -2,7 +2,11 @@
 import type { Row, SortState, TableColumn } from '../table-core';
 
 export interface DataTableColumn<R extends Row = Row> extends TableColumn<R> {
-  /** Filter control in the header's filter row. `number` accepts `>10`, `<=5`, `10..20`, `!=0`. */
+  /**
+   * Filter control in the header's filter row. `number` accepts `>10`, `<=5`, `10..20`, `!=0`, with numbers as the cells
+   * show them (`>1,000.50`, `20%..30%`, `$1,200`, `>1 MB`, in the page's language). In `filters`, `state` and the query of
+   * a server they are plain numbers: `>1000.50`, `0.2..0.3`, `1200`, `>1000000`.
+   */
   filter?: 'text' | 'select' | 'number' | false | undefined;
   /** Choices for `filter: 'select'` and the cell editor (default: the column's distinct values). */
   options?: (string | { value: string; label: string })[];
@@ -20,7 +24,7 @@ export interface DataTableColumn<R extends Row = Row> extends TableColumn<R> {
   minWidth?: number | undefined;
   /** Header group: consecutive columns with the same group share a merged header cell. */
   group?: string | undefined;
-  /** Merge consecutive equal cells vertically (rowspan). Pass a function to decide what "equal" means. */
+  /** Merge consecutive cells with the same value vertically (rowspan). Pass a function to decide which belong together. */
   merge?: (boolean | ((a: R, b: R) => boolean)) | undefined;
   /** Merge this cell across the next N-1 columns for a row (colspan). */
   colSpan?: ((row: R) => number) | undefined;
@@ -32,7 +36,10 @@ export interface DataTableColumn<R extends Row = Row> extends TableColumn<R> {
   aggregate?: ('sum' | 'avg' | 'min' | 'max' | 'count' | ((rows: R[]) => unknown)) | undefined;
   /** Inline editing (double-click, Enter or F2). Commits fire a cancelable `pm-cell-edit`. */
   editable?: (boolean | ((row: R) => boolean)) | undefined;
-  /** Value written by `toCsv()` (default: the raw value). */
+  /**
+   * Value written by `toCsv()` (default: the raw value). A `Date` is written as the day or the time its cell shows:
+   * `2026-12-02` in a `date` column, `14:30:00` in a `time` column, else `2026-12-02 14:30:00`.
+   */
   exportValue?: ((row: R) => unknown) | undefined;
 }
 
@@ -44,7 +51,9 @@ export interface DataTableState {
   hidden: string[];
   pins: Record<string, 'start' | 'end' | null>;
   widths: Record<string, number>;
+  /** Every column, in the order they stand. One that is missing here is shown or hidden by its definition. */
   order: string[];
+  /** Key of the column the rows are grouped by; empty without groups. */
   groupBy?: string | undefined;
   pageSize: number;
 }

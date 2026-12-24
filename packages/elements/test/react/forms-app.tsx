@@ -13,7 +13,7 @@ declare global {
   interface Window { saves: string[][]; answer: () => void; booleans: (on: boolean) => void }
 }
 
-const { Checkbox, Input } = wrappers;
+const { Checkbox, Input, NumberInput, Textarea } = wrappers;
 const SAVED = saved();
 const wrapper = (tag: string) => Reflect.get(wrappers, componentName(tag)) as ComponentType<Record<string, unknown>>;
 /** The request and its answer. */
@@ -28,7 +28,7 @@ function Fields({ values, change }: { values: Values; change?: (name: string, va
     const listen = change ? { onPmChange: (e: Event) => change(name, Reflect.get(e.target as Element, prop)) } : {};
     return (
       <Field key={name} name={name} label={name} {...props} {...{ [prop]: values[name] }} {...listen}>
-        {choices?.values.map((value) => createElement(choices.tag, { key: value, value }, value))}
+        {choices?.values.map((value) => createElement(wrapper(choices.tag), { key: value, value }, value))}
       </Field>
     );
   });
@@ -89,6 +89,43 @@ function Note() {
   );
 }
 
+const STARTS = { value: 'defaultValue', checked: 'defaultChecked' } as const;
+/** Fields that are given a start and hold their value themselves. */
+function StartForm() {
+  const [title, setTitle] = useState('one');
+  return (
+    <form id="start">
+      {CONTROLS.map(({ name, tag, prop, props, choices }) => {
+        if (prop !== 'value' && prop !== 'checked') return null;
+        return createElement(wrapper(tag), { key: name, name, label: name, title, ...props, [STARTS[prop]]: SAVED[name] },
+          choices?.values.map((value) => createElement(wrapper(choices.tag), { key: value, value }, value)));
+      })}
+      <input name="native" aria-label="native" defaultValue="Ada" />
+      <button type="button" onClick={() => setTitle('two')}>Change</button>
+      <button type="reset">Undo</button>
+      <output>{title}</output>
+    </form>
+  );
+}
+
+/** An app that does not take everything a person enters. React's own fields stand beside ours. */
+function Refusing() {
+  const [digits, setDigits] = useState('123');
+  const [short, setShort] = useState('');
+  const [price, setPrice] = useState(1);
+  return (
+    <form id="refusing">
+      <Input name="digits" label="Digits" value={digits} onPmInput={(e) => setDigits(e.detail.value.replace(/\D/g, ''))} />
+      <input name="digits-native" aria-label="Digits" value={digits} onChange={(e) => setDigits(e.target.value.replace(/\D/g, ''))} />
+      <Textarea name="short" label="Up to five" value={short} onPmInput={(e) => setShort(e.detail.value.slice(0, 5))} />
+      <NumberInput name="price" label="Price" value={`${price}`} onPmInput={(e) => setPrice(Number(e.detail.value))} />
+      <Checkbox name="agree" checked={false} onPmChange={() => {}}>Agree</Checkbox>
+      <input type="checkbox" name="agree-native" aria-label="Agree" checked={false} onChange={() => {}} />
+      <output>{JSON.stringify({ digits, short, price })}</output>
+    </form>
+  );
+}
+
 const { promise: orders, resolve: answer } = Promise.withResolvers<string>();
 Object.assign(globalThis, { answer: () => answer('two orders') });
 const Orders = ({ of }: { of: string }) => <p>{of === 'Bob' ? use(orders) : 'one order'}</p>;
@@ -117,7 +154,7 @@ export function Forms() {
   return (
     <>
       <button id="again" type="button" onClick={() => setVisit((n) => n + 1)}>Open again</button>
-      <div key={visit}><RecordForm /><StateForm /><Steps /><Note /></div>
+      <div key={visit}><RecordForm /><StateForm /><StartForm /><Refusing /><Steps /><Note /></div>
       <Customers />
       {on !== undefined && <Booleans on={on} />}
     </>

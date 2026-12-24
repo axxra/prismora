@@ -2,6 +2,7 @@ import { defaultMessage, msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { beforePaint } from '../look';
+import { childrenState } from '../slot';
 import stepsCss from '../styles/steps';
 import { lineIcon, namedIcon } from '../named-icon';
 import { CHECK } from '../shapes';
@@ -9,6 +10,24 @@ import { CHECK } from '../shapes';
 type Status = 'complete' | 'current' | 'upcoming' | 'error';
 
 export interface PmStepsEvents { 'pm-change': { index: number } }
+
+/** The width a step lacks for the longest word of its label that breaks in it. */
+function lacks(step: PmStep): number {
+  // A step that still waits for the page to be read has what the server drew, or nothing.
+  const label = [...step.shadowRoot?.querySelector('.pm-step-label')?.childNodes ?? []].find((n): n is Text => n instanceof Text);
+  if (!label) return 0;
+  const range = document.createRange();
+  const words = /\S+/g;
+  let widest = 0;
+  for (let word = words.exec(label.data); word; word = words.exec(label.data)) {
+    range.setStart(label, word.index);
+    range.setEnd(label, words.lastIndex);
+    const lines = [...range.getClientRects()];
+    if (lines.length > 1) widest = Math.max(widest, lines.reduce((sum, line) => sum + line.width, 0));
+  }
+  // And the gap after the text, with what is rounded off.
+  return widest && widest + 16 - step.clientWidth;
+}
 
 /**
  * Steps (wizard / checkout progress). Steps before `current` are complete.
@@ -19,12 +38,24 @@ export interface PmStepsEvents { 'pm-change': { index: number } }
  */
 export class PmSteps extends PmElement<PmStepsEvents> {
   static override componentName = 'steps';
-  static override styles = [...PmElement.styles, stepsCss, css`:host { display: block; } .pm-steps[data-orientation='horizontal'] ::slotted(pm-step) { flex: 1; } .pm-steps ::slotted(pm-step:last-of-type) { flex: none; }`];
+  // The last step is as wide as its text, but never wider than the others. In the short form the markers (2rem) have
+  // their room first, then the text of the last step. A label before it goes on under the markers that follow
+  // (`--_after`: how many).
+  static override styles = [...PmElement.styles, stepsCss, css`
+    :host { display: block; min-inline-size: 0; }
+    .pm-steps[data-orientation='horizontal'] ::slotted(pm-step) { flex: 1; }
+    .pm-steps ::slotted(pm-step:last-of-type) { max-inline-size: max-content; }
+    .pm-steps[data-compact] ::slotted(pm-step) { flex: 1 1 2rem; --_after: 3; }
+    .pm-steps[data-compact] ::slotted(pm-step:nth-last-of-type(3)) { --_after: 2; }
+    .pm-steps[data-compact] ::slotted(pm-step:nth-last-of-type(2)) { --_after: 1; }
+    .pm-steps[data-compact] ::slotted(pm-step:last-of-type) { flex: 0 99 auto; min-inline-size: 2rem; --_after: 0; }
+  `];
   static override properties: PropertyDeclarations = {
     current: { type: Number, reflect: true },
     orientation: { reflect: true },
     clickable: { type: Boolean, reflect: true },
     label: {},
+    _narrow: { state: true },
   };
   /** Index (0-based) of the current step. */
   declare current: number;
@@ -32,18 +63,33 @@ export class PmSteps extends PmElement<PmStepsEvents> {
   /** Completed steps can be revisited (emits pm-change). */
   declare clickable: boolean;
   declare label: string;
-  constructor() { super(); this.current = 0; this.orientation = 'horizontal'; this.clickable = false; this.label = 'Progress'; }
+  /** Too narrow for every label (about 5.5rem a step in the reader's text size, or a word that would break): only the current step keeps its label on screen. */
+  declare _narrow: boolean;
+  /** The width at which no word breaks, as last seen with every label on screen. */
+  #need = 0;
+  constructor() { super(); this.current = 0; this.orientation = 'horizontal'; this.clickable = false; this.label = 'Progress'; this._narrow = false; }
+
+  get #compact() { return this._narrow && this.orientation !== 'vertical'; }
 
   override render() {
-    return html`<div class="pm-steps" part="base" data-orientation=${this.orientation} role="list" aria-label=${defaultMessage(this, 'label', this.label, 'Progress')}>
-      <slot @slotchange=${this.#sync} @pm-step-click=${this.#onStep}></slot>
+    const children = childrenState(this);
+    return html`<div class="pm-steps" part="base" data-orientation=${this.orientation} ?data-compact=${this.#compact} role="list" aria-label=${defaultMessage(this, 'label', this.label, 'Progress')}>
+      <slot @slotchange=${children.changed} @pm-step-click=${this.#onStep}></slot>
     </div>`;
   }
 
-  protected override updated() { this.#sync(); }
+  protected override willUpdate(changed: PropertyValues<this>) {
+    super.willUpdate(changed);
+    // Steps came or went, or one has said something new about itself (a longer label, it may be): is there room for
+    // every label now?
+    if (!changed.size) { this.#need = 0; this._narrow = false; }
+  }
+  protected override updated(changed: PropertyValues<this>) {
+    this.#sync();
+    // Narrow or not before the paint, so no frame is drawn the other way: each time that every label comes on screen.
+    if (!changed.size || (changed.has('_narrow') && !this._narrow)) beforePaint(this, this.#fit);
+  }
 
-  // Too narrow for every label (about 5.5rem a step): only the current step keeps its label on screen.
-  #narrow = false;
   #resize?: ResizeObserver | undefined;
   #frame = 0;
   override connectedCallback() {
@@ -57,14 +103,14 @@ export class PmSteps extends PmElement<PmStepsEvents> {
     });
     this.#resize.observe(this);
   }
-  /** Narrow or not before the first paint, so no frame is drawn the other way. */
-  protected override firstUpdated(changed: PropertyValues<this>): void {
-    super.firstUpdated(changed);
-    beforePaint(this, this.#fit);
-  }
   #fit = () => {
-    const narrow = this.clientWidth < this.#steps().length * 88;
-    return narrow === this.#narrow ? undefined : () => { this.#narrow = narrow; this.#sync(); };
+    const width = this.clientWidth;
+    const steps = this.#steps();
+    const n = steps.length;
+    // The last one has a share of the row at most; what the row gains otherwise goes to those before it.
+    if (width && !this.#compact) this.#need = width + Math.max(0, ...steps.map((s) => lacks(s) * (s.last ? n : n - 1)));
+    const narrow = width < Math.max(this.#need, n * 5.5 * Number.parseFloat(getComputedStyle(document.documentElement).fontSize));
+    return () => { this._narrow = narrow; };
   };
   override disconnectedCallback() { super.disconnectedCallback(); this.#resize?.disconnect(); cancelAnimationFrame(this.#frame); }
 
@@ -76,7 +122,7 @@ export class PmSteps extends PmElement<PmStepsEvents> {
       s.index = i;
       s.last = i === steps.length - 1;
       s.vertical = this.orientation === 'vertical';
-      s.compact = this.#narrow && !s.vertical;
+      s.compact = this.#compact;
       s.computedStatus = s.status ?? (i < this.current ? 'complete' : i === this.current ? 'current' : 'upcoming');
       s.interactive = this.clickable && !s.disabled && i !== this.current && (i < this.current || s.status === 'complete');
     });
@@ -107,6 +153,8 @@ export class PmStep extends PmElement<StepSignals> {
     :host([data-last]) .pm-step { padding-block-end: 0; }
     .pm-step[data-vertical] { padding-block-end: var(--pm-space-6); }
     :host([data-last]) .pm-step[data-vertical] { padding-block-end: 0; }
+    .pm-step[data-compact] { grid-template-columns: minmax(0, 1fr); }
+    .pm-step[data-compact] .pm-step-text:not(.pm-visually-hidden) { inline-size: max-content; max-inline-size: max(100%, 100% * var(--_after) + var(--_dot)); }
   `];
   static override properties: PropertyDeclarations = { icon: { reflect: true },
     label: {}, description: {}, status: { reflect: true }, disabled: { type: Boolean, reflect: true },
@@ -132,7 +180,8 @@ export class PmStep extends PmElement<StepSignals> {
   protected override willUpdate(changed: PropertyValues<this>) {
     super.willUpdate(changed);
     // The list works out what every step shows: it does so again when a step says something new about itself.
-    if (this.hasUpdated && (changed.has('status') || changed.has('disabled')) && this.parentElement instanceof PmSteps) this.parentElement.requestUpdate();
+    const news = changed.has('status') || changed.has('disabled') || changed.has('label') || changed.has('description');
+    if (this.hasUpdated && news && this.parentElement instanceof PmSteps) this.parentElement.requestUpdate();
   }
   protected override updated() {
     this.toggleAttribute('data-last', this.last);
@@ -143,12 +192,11 @@ export class PmStep extends PmElement<StepSignals> {
   override render() {
     const s = this.computedStatus;
     const words = { complete: 'completed', current: 'current', upcoming: 'not started', error: 'has an error' } as const;
-    const hasIcon = !!this.icon || !!this.querySelector('[slot="icon"]');
-    const marker = hasIcon ? html`<slot name="icon">${namedIcon(this.icon)}</slot>` : s === 'complete' ? lineIcon(CHECK) : s === 'error' ? '!' : String(this.index + 1);
-    return html`<div class="pm-step" part="base" data-status=${s} ?data-vertical=${this.vertical}>
+    const marker = this.icon ? namedIcon(this.icon) : s === 'complete' ? lineIcon(CHECK) : s === 'error' ? '!' : String(this.index + 1);
+    return html`<div class="pm-step" part="base" data-status=${s} ?data-vertical=${this.vertical} ?data-compact=${this.compact}>
       ${this.interactive ? html`<button type="button" class="pm-step-hit" aria-label=${translate(this, 'Go to step {n}: {label}', { n: this.index + 1, label: this.label ?? '' })}
         @click=${() => this.emit('pm-step-click', { index: this.index })}></button>` : nothing}
-      <span class="pm-step-marker" part="marker" aria-hidden="true">${marker}</span>
+      <span class="pm-step-marker" part="marker" aria-hidden="true"><slot name="icon">${marker}</slot></span>
       <span class=${this.compact && s !== 'current' ? 'pm-step-text pm-visually-hidden' : 'pm-step-text'}>
         <span class="pm-step-label" part="label">${this.label}<span class="pm-visually-hidden">, ${translate(this, words[s])}</span></span>
         ${this.description ? html`<span class="pm-step-description" part="description">${this.description}</span>` : nothing}

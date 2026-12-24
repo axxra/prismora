@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/segmented';
+import '#element/segmented';
 /** One option of a segmented control. — `<pm-segment>` */
 export const Segment = /* @__PURE__ */ defineComponent({
   name: 'PmSegment',

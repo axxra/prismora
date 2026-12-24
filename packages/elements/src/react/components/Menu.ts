@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmMenu } from '@prismora/elements/menu';
 import { createComponent } from '../create-component';
+import '#element/menu';
 
 /** Menu (role="menu") opened from a button with `popovertarget`. Arrow keys, Home/End and typeahead. — `<pm-menu>` */
-export interface MenuProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface MenuProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Native mobile pattern on phones: opens as a swipeable bottom sheet (inherits from ancestors such as `<html mobile>`; `mobile="false"` opts out). */
   mobile?: boolean;
   /** How it opens and closes (default scale, from its trigger; `custom`: the app animates in `pm-open-start` and `pm-close-start`). */
@@ -31,4 +32,4 @@ export interface MenuProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCh
   onPmSelect?: (event: CustomEvent<EventDetail<PmMenu, 'pm-select'>>) => void;
   children?: React.ReactNode;
 }
-export const Menu = /* @__PURE__ */ createComponent<PmMenu, MenuProps>('pm-menu', { onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end', onPmSelect: 'pm-select' }, () => import('@prismora/elements/menu'), '', '', 'mobile', false, 'pm-menu');
+export const Menu = /* @__PURE__ */ createComponent<PmMenu, MenuProps>('pm-menu', { onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end', onPmSelect: 'pm-select' }, '', '', 'mobile', false, 'pm-menu');

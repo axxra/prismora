@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmDescriptionItem } from '@prismora/elements/description-list';
 import { createComponent } from '../create-component';
+import '#element/description-list';
 
 /** One label and value pair in a `<pm-description-list>`. — `<pm-description-item>` */
-export interface DescriptionItemProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface DescriptionItemProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Accessible name (and visible label where the component shows one). */
   label?: string;
   /** Colour role. Inherited by descendants unless they set their own. */
@@ -24,4 +25,4 @@ export interface DescriptionItemProps extends Omit<React.HTMLAttributes<HTMLElem
 
   children?: React.ReactNode;
 }
-export const DescriptionItem = /* @__PURE__ */ createComponent<PmDescriptionItem, DescriptionItemProps>('pm-description-item', { }, () => import('@prismora/elements/description-list'));
+export const DescriptionItem = /* @__PURE__ */ createComponent<PmDescriptionItem, DescriptionItemProps>('pm-description-item', { });

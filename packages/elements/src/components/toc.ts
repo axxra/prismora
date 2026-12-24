@@ -1,6 +1,7 @@
 import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
+import { sectionOf } from '../id-ref';
 import { placeIndicator } from '../indicator';
 import { builtIn } from '../locale';
 import { beforePaint } from '../look';
@@ -14,12 +15,6 @@ export interface PmTocEvents {
   'pm-change': { id: string };
 }
 
-/** The id a link points to (`#a%20b` is the element with the id `a b`). */
-const target = (link: Element): string => {
-  const id = link.getAttribute('href')?.slice(1) ?? '';
-  try { return decodeURIComponent(id); } catch { return id; }
-};
-
 /**
  * On this page: the links to an article's sections, with the section being read marked as the page scrolls.
  *
@@ -31,9 +26,10 @@ const target = (link: Element): string => {
  * `collapse` makes it a disclosure: one button naming the list and the section being read, which opens the links
  * under it; choosing a link closes it. Give it a media query to collapse on narrow screens only
  * (`collapse="(width < 72rem)"`), or no value to collapse everywhere. A page that rewrites the links (a client
- * router moving to the next article) is followed: the element marks the new links as soon as they are in.
+ * router moving to the next article) is followed: the element marks the new links as soon as they are in. So is an
+ * article that comes after its links, or that gives way to another one with sections of the same names.
  * @tag pm-toc
- * @slot - The list: a `<nav class="pm-toc">` of `<a href="#id">` links.
+ * @slot - The list: a `<nav class="pm-toc">` of `<a href="#id">` links (or the page's own address with `#id`).
  * @csspart toggle - The disclosure's button (with `collapse`).
  * @csspart list - The box of the links, which draws the indicator.
  * @fires pm-change - The section being read changed. The first one is told with the frame that shows the list.
@@ -69,7 +65,7 @@ export class PmToc extends PmElement<PmTocEvents> {
   constructor() { super(); this.offset = 0; this.open = false; this._collapsed = false; this._current = ''; }
 
   /** The links, in order. */
-  get links(): HTMLAnchorElement[] { return [...this.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')]; }
+  get links(): HTMLAnchorElement[] { return [...this.querySelectorAll<HTMLAnchorElement>('a[href*="#"]')]; }
 
   override connectedCallback() {
     super.connectedCallback();
@@ -150,7 +146,7 @@ export class PmToc extends PmElement<PmTocEvents> {
     this.#currentId = id;
     let current: HTMLAnchorElement | undefined;
     for (const a of this.links) {
-      if (id && target(a) === id) {
+      if (id && sectionOf(a) === id) {
         current = a;
         if (a.getAttribute('aria-current') !== 'location') a.setAttribute('aria-current', 'location');
       } else if (a.hasAttribute('aria-current')) a.removeAttribute('aria-current');
@@ -159,7 +155,7 @@ export class PmToc extends PmElement<PmTocEvents> {
     // While the reader moves this runs in a frame. After a change of the links the place is known with the next one.
     if (moved || !current) this.#look()?.(); else beforePaint(this, this.#look);
     if (current && moved) this.#reveal(current);
-    if (changed && id) this.emit('pm-change', { id }, { cancelable: false });
+    if (changed && id) this.emit('pm-change', { id });
   }
 
   // The indicator is there from the start: once defined, the links give up their own mark to it (toc.css).

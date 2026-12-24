@@ -5,6 +5,7 @@ import { PmElement, defineElement } from '../base';
 import buttonCss from '../styles/button';
 import { lineIcon } from '../named-icon';
 import { CHECK } from '../shapes';
+import { wholeLabel } from '../whole-label';
 
 export interface PmShareButtonEvents {
   'pm-share': { url: string; method: 'share' | 'copy' };
@@ -24,7 +25,7 @@ export interface PmShareButtonEvents {
 export class PmShareButton extends PmElement<PmShareButtonEvents> {
   static override componentName = 'share-button';
   static override shadowRootOptions = { ...PmElement.shadowRootOptions, delegatesFocus: true };
-  static override styles = [...PmElement.styles, toneCss, buttonCss, css`:host { display: inline-flex; vertical-align: middle; } .pm-button { gap: 0.4em; }`];
+  static override styles = [...PmElement.styles, toneCss, buttonCss, wholeLabel, css`.pm-button { gap: 0.4em; }`];
   static override properties: PropertyDeclarations = {
     url: {}, shareTitle: { attribute: 'share-title' }, text: {}, label: {}, variant: { reflect: true }, size: { reflect: true }, iconOnly: { type: Boolean, attribute: 'icon-only' },
     disabled: { type: Boolean, reflect: true }, _copied: { state: true },

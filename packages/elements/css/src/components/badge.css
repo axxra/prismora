@@ -12,6 +12,7 @@
     font-weight: var(--pm-font-weight-semibold);
     line-height: 1.3;
     white-space: nowrap;
+    /* document only */ @media (width <= 22rem) { max-inline-size: 100%; white-space: normal; } /* as the label of a button (button.css) */ /* end document only */
     & > :where(.pm-badge-dot) { inline-size: 0.5em; block-size: 0.5em; background: currentColor; }
   }
   :where(.pm-badge[data-variant="solid"]) { border-color: transparent; }

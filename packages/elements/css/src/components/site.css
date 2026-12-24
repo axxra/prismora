@@ -179,7 +179,7 @@
     display: inline-flex; align-items: center; gap: var(--pm-space-3); max-inline-size: 100%; box-sizing: border-box;
     padding: var(--pm-space-1) var(--pm-space-1) var(--pm-space-1) var(--pm-space-4);
  background: var(--pm-sf-well);
-    font-family: var(--pm-font-mono);
+    font-family: var(--pm-font-mono); direction: ltr;
     &[data-prompt]::before { content: attr(data-prompt) / ""; color: var(--pm-color-accent-text); user-select: none; }
     & > :where(code) { flex: 1; min-inline-size: 0; overflow-x: auto; padding: 0; background: none; box-shadow: none; white-space: nowrap; scrollbar-width: none; }
   }

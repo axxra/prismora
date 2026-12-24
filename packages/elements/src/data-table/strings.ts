@@ -3,7 +3,10 @@ export const DATA_TABLE_STRINGS = {
   search: 'Search',
   /** For a table without rows; without one it is "No results" after a search or a filter and "Nothing here" otherwise. */
   empty: 'No results',
+  /** What a screen reader is told after a search or a filter. */
+  found: 'Results: {count}',
   selectAll: 'Select all rows on this page',
+  /** Followed by the text of the row's first column, as `expand`. */
   selectRow: 'Select row',
   selected: '{n} selected',
   /** After the count: selected rows on another page, or hidden by a search. */
@@ -25,6 +28,9 @@ export const DATA_TABLE_STRINGS = {
   hide: 'Hide column',
   moveLeft: 'Move left',
   moveRight: 'Move right',
+  wider: 'Make wider',
+  narrower: 'Make narrower',
+  fitWidth: 'Fit to content',
   groupBy: 'Group by this column',
   ungroup: 'Remove grouping',
   columnActions: '{label} column actions',

@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmTooltip } from '@prismora/elements/tooltip';
 import { createComponent } from '../create-component';
+import '#element/tooltip';
 
 /** Tooltip for a trigger referenced by `for`. — `<pm-tooltip>` */
-export interface TooltipProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface TooltipProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** id of the trigger element. */
   for?: string;
   /** How it opens and closes (default fade; `custom`: the app animates in `pm-open-start` and `pm-close-start`). */
@@ -30,4 +31,4 @@ export interface TooltipProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
   onPmCloseEnd?: (event: CustomEvent<EventDetail<PmTooltip, 'pm-close-end'>>) => void;
   children?: React.ReactNode;
 }
-export const Tooltip = /* @__PURE__ */ createComponent<PmTooltip, TooltipProps>('pm-tooltip', { onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end' }, () => import('@prismora/elements/tooltip'), '', '', '', false, 'pm-tooltip');
+export const Tooltip = /* @__PURE__ */ createComponent<PmTooltip, TooltipProps>('pm-tooltip', { onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end' }, '', '', '', false, 'pm-tooltip');

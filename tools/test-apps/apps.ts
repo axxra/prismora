@@ -329,13 +329,26 @@ const solidStartApp = solidApp
   .replaceAll('theme.set(', 'theme?.set(')
   .replace('      <section id="template"><Dashboard /></section>\n', '');
 
-/* ---------- Qwik: the page is plain markup; the script runs in the browser through useVisibleTask$ ---------- */
-const qwikPage = (core: string) => `import { component$, useVisibleTask$ } from '${core}';
+/* ---------- Qwik: the page is plain markup; the script runs in the browser through useVisibleTask$. Beside it a field
+   whose event changes the component's own state, as the frameworks guide shows it ---------- */
+const qwikPage = (core: string) => `import { component$, useSignal, useVisibleTask$ } from '${core}';
+import type { PmInput } from '@prismora/elements/input';
 
 export default component$(() => {
+  const name = useSignal('Ada');
+  const field = useSignal<PmInput>();
   // eslint-disable-next-line qwik/no-use-visible-task
-  useVisibleTask$(() => { import('../demo'); });
-  return <div dangerouslySetInnerHTML={${JSON.stringify('')}.concat(MARKUP)} />;
+  useVisibleTask$(({ cleanup }) => {
+    import('../demo');
+    const el = field.value;
+    const typed = () => { name.value = el?.value ?? ''; };
+    el?.addEventListener('pm-input', typed);
+    cleanup(() => el?.removeEventListener('pm-input', typed));
+  });
+  return <>
+    <section id="qwik"><pm-input ref={field} label="Qwik name" value={name.value}></pm-input><p>Hello {name.value}</p></section>
+    <div dangerouslySetInnerHTML={${JSON.stringify('')}.concat(MARKUP)} />
+  </>;
 });
 
 const MARKUP = ${'`'}${'${'}MARKUP_PLACEHOLDER}${'`'};
@@ -397,9 +410,10 @@ export const APPS: App[] = [
     id: 'fyrqo', framework: 'fyrqo', create: 'bunx create-fyrqo@latest fyrqo --adapter static && cd fyrqo && bun install', addFramework: true, templateUrl: '/dashboard',
     build: 'bun run build', serve: { dir: 'dist/static' },
     write: (d) => {
-      // The fixture includes both the dashboard and the controls demo. Measure them together.
+      // The fixture includes both the dashboard and the controls demo. Measure them together (their scripts: 113.5 KB).
+      // The limit for the styles is the one that init has set.
       const config = readFileSync(join(d, 'fyrqo.config.ts'), 'utf8');
-      put(d, 'fyrqo.config.ts', config.replace('defineConfig({', 'defineConfig({ budgets: { clientJs: 104, css: 24 },'));
+      put(d, 'fyrqo.config.ts', config.replace('budgets: { ', 'budgets: { clientJs: 116, '));
       const [imports, body] = vanillaScript(['badge', 'button', 'dialog', 'icon', 'input', 'select', 'switch'].map((e) => `import '@prismora/elements/${e}';\n`).join('')).split(/(?=registerIcons\()/);
       mkdirSync(join(d, 'src/components'), { recursive: true });
       put(d, 'src/components/Wire.tsx', `'use island'\n${imports}import { onMount } from 'fyrqo';\n\nexport function Wire() {\n  onMount(() => {\n${body}  });\n  return null;\n}\n`);

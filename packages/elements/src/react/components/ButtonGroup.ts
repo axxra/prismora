@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmButtonGroup } from '@prismora/elements/button-group';
 import { createComponent } from '../create-component';
+import '#element/button-group';
 
 /** Groups buttons with joined edges. — `<pm-button-group>` */
-export interface ButtonGroupProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface ButtonGroupProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Accessible name (and visible label where the component shows one). */
   label?: string;
   /** Colour role. Inherited by descendants unless they set their own. */
@@ -24,4 +25,4 @@ export interface ButtonGroupProps extends Omit<React.HTMLAttributes<HTMLElement>
 
   children?: React.ReactNode;
 }
-export const ButtonGroup = /* @__PURE__ */ createComponent<PmButtonGroup, ButtonGroupProps>('pm-button-group', { }, () => import('@prismora/elements/button-group'));
+export const ButtonGroup = /* @__PURE__ */ createComponent<PmButtonGroup, ButtonGroupProps>('pm-button-group', { });

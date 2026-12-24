@@ -72,12 +72,18 @@ export function setup(root: HTMLElement, data: CalendarData): () => void {
   let days = 0;
   last.addEventListener('pm-change', () => { days = Math.max(0, (Date.parse(last.value) - Date.parse(first.value)) / DAY) || 0; }, on);
   first.addEventListener('pm-change', () => { if (first.value) last.value = addDays(first.value, days); }, on);
+  // What was written for a new event that is not saved is there again in the next one.
+  let draft: Partial<CalendarEvent> = {};
+  let isNew = false;
   const open = (event: Partial<CalendarEvent> & { start: string; end: string }) => {
+    if (isNew) draft = { title: title.value, calendar: calendar.value, where: where.value };
+    isNew = !event.id;
+    const written = isNew ? draft : event;
     editing = event.id ? events.find((e) => e.id === event.id) : undefined;
     dialog.setAttribute('heading', editing ? 'Edit event' : 'New event');
     const { start, end } = event;
-    const fields = [[title, event.title ?? ''], [calendar, event.calendar ?? 'team'], [first, start.slice(0, 10)], [last, end.slice(0, 10)],
-      [from, event.allDay ? '09:00' : start.slice(11, 16)], [to, event.allDay ? '10:00' : end.slice(11, 16)], [where, event.where ?? '']] as const;
+    const fields = [[title, written.title ?? ''], [calendar, written.calendar ?? 'team'], [first, start.slice(0, 10)], [last, end.slice(0, 10)],
+      [from, event.allDay ? '09:00' : start.slice(11, 16)], [to, event.allDay ? '10:00' : end.slice(11, 16)], [where, written.where ?? '']] as const;
     for (const [field, value] of fields) Object.assign(field, { value, error: '' });
     days = (Date.parse(last.value) - Date.parse(first.value)) / DAY;
     allDay.checked = !!event.allDay;
@@ -113,6 +119,7 @@ export function setup(root: HTMLElement, data: CalendarData): () => void {
     };
     const done = !editing ? 'added' : editing.start === event.start ? 'saved' : 'moved';
     events = editing ? events.map((e) => (e.id === event.id ? event : e)) : [...events, event];
+    isNew = false; draft = {};
     shown.add(source);
     ref<PmCheckboxGroup>('calendars').value = [...shown].join(',');
     // The dialog gives the focus back to the event or the button that opened it. An event is drawn anew after that.
@@ -147,7 +154,6 @@ export function setup(root: HTMLElement, data: CalendarData): () => void {
   /* ---- Buttons ---- */
   const actions: Record<string, () => void | Promise<void>> = {
     new: () => open({ start: `${day()}T09:00`, end: `${day()}T10:00` }),
-    'save-event': save,
     'close-event': () => void dialog.close(),
     'delete-event': async () => {
       const event = editing;

@@ -1,12 +1,14 @@
 import toneCss from '../styles/tone';
 import utilityCss from '../styles/utilities';
+import { announce, modalAround } from '../announce';
 import { msg as translate } from '../messages';
-import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { defineElement } from '../base';
 import { byteSize } from '../byte-size';
 import { FieldValidity } from '../field-validity';
 import { PmFieldElement } from './field-element';
 import { elementLocale } from '../locale';
+import { pressInside } from '../page-label';
 import {
   centredView, cropRect, frameSize, moveBy, outputSize, outputType, parseRatio, scaleAt, zoomLevel, zoomTo,
   type CropView, type Size,
@@ -23,6 +25,7 @@ import sliderCss from '../styles/slider';
 import type { TransitionName } from '../transition';
 import { lineIcon } from '../named-icon';
 import { CLOSE } from '../shapes';
+import { openModal } from '../top-layer';
 
 /** Text of the crop step; override any of it with the `strings` property (e.g. for translations). `{name}` is filled in. */
 export const CROP_STRINGS = {
@@ -48,9 +51,11 @@ export function acceptsFile(file: File, accept?: string): boolean {
 
 export interface PmFileUploadEvents {
   'pm-change': { files: File[] };
-  'pm-reject': { file: File; reason: 'type' | 'size' | 'count' };
+  'pm-reject': { file: File; reason: 'type' | 'size' | 'count' | 'unreadable' };
   'pm-crop': { file: File; original: File };
 }
+
+interface UploadState { progress?: number | undefined; status: 'uploading' | 'done' | 'error'; message?: string | undefined }
 
 /** A picture a canvas can crop (an SVG is drawn at any size already, and may not be read back). */
 const croppable = (f: File) => f.type.startsWith('image/') && f.type !== 'image/svg+xml';
@@ -66,12 +71,14 @@ const croppable = (f: File) => f.type.startsWith('image/') && f.type !== 'image/
  * square, `"16/9"`, `"4:3"`; empty for the picture's own shape). The picture is dragged, zoomed (slider, wheel,
  * pinch) and moved with the arrow keys under the frame; Apply keeps the cropped picture (drawn on a canvas, in the
  * picture's own type) instead of the original, Cancel leaves it out. A cropped picture in the list can be cropped
- * again from the original. The dialog's text is in `strings` (`CROP_STRINGS`).
+ * again from the original. A picture that the browser cannot open (some formats of a camera, a damaged file, a policy
+ * without `blob:` in `img-src`) is refused, so no picture comes in uncropped. The dialog's text is in `strings`
+ * (`CROP_STRINGS`).
  * @tag pm-file-upload
  * @slot - Custom drop-zone text.
  * @csspart crop - The crop dialog.
  * @fires pm-change - Files added or removed.
- * @fires pm-reject - A file was refused: wrong type, too large, or more files than allowed.
+ * @fires pm-reject - A file was refused: wrong type, too large, more files than allowed, or (`unreadable`) a picture for the crop step that the browser cannot open.
  * @fires pm-crop - A picture was cropped: the cropped `file` and the `original`.
  * @example <pm-file-upload label="Attachments" accept="image/*,.pdf" multiple max-size="5242880"></pm-file-upload>
  * @attr {'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom'} transition - How its crop dialog opens and closes (default scale).
@@ -101,17 +108,29 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
   #image?: HTMLImageElement | undefined;
   /** Phones: open the camera directly (`user` front, `environment` back). */
   declare capture?: 'user' | 'environment' | undefined;
-  #state = new Map<File, { progress?: number | undefined; status?: 'uploading' | 'done' | 'error'; message?: string | undefined }>();
+  #state = new Map<File, UploadState>();
   /** Upload progress 0–100 for a file (shows a bar; 100 marks it done). */
   setProgress(file: File, percent: number) {
     const p = Math.max(0, Math.min(100, percent));
-    this.#state.set(file, { ...this.#state.get(file), progress: p, status: p >= 100 ? 'done' : 'uploading' });
-    this.requestUpdate();
+    this.#mark(file, { ...this.#state.get(file), progress: p, status: p >= 100 ? 'done' : 'uploading' });
   }
   /** Mark a file done or failed (with a message shown under it). */
   setStatus(file: File, status: 'uploading' | 'done' | 'error', message?: string) {
-    this.#state.set(file, { ...this.#state.get(file), status, message });
+    this.#mark(file, { ...this.#state.get(file), status, message });
+  }
+  /** How uploads ended since the last draw: a screen reader is told, once for each. */
+  #news: string[] = [];
+  #mark(file: File, state: UploadState) {
+    const before = this.#ended(this.#state.get(file));
+    this.#state.set(file, state);
+    const now = this.#ended(state);
+    if (now && now !== before && this.files.includes(file)) this.#news.push(`${file.name}: ${now}`);
     this.requestUpdate();
+  }
+  #ended(state?: UploadState) { return state?.status === 'done' ? translate(this, 'Uploaded') : state?.status === 'error' ? state.message ?? translate(this, 'Upload failed') : ''; }
+  protected override updated(changed: PropertyValues<this>) {
+    super.updated(changed);
+    if (this.#news.length) announce(modalAround(this) ?? document.body, this.#news.splice(0).join('. '));
   }
   #onPaste = (e: ClipboardEvent) => {
     const files = [...(e.clipboardData?.files ?? [])];
@@ -144,7 +163,7 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
   /** Selected files. */
   declare files: File[];
   declare _dragging: boolean;
-  declare _rejections: { name: string; reason: 'type' | 'size' | 'count'; limit: number }[];
+  declare _rejections: { name: string; reason: PmFileUploadEvents['pm-reject']['reason']; limit: number }[];
   protected override readonly field = new FieldValidity(this, this.internals, {
     hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.files.length && !this.off && !this.readonly,
     missingMessage: () => translate(this, 'Please choose a file.'), anchor: () => this.renderRoot.querySelector<HTMLElement>('.pm-dropzone'),
@@ -154,7 +173,7 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
   #size(n: number) { return byteSize(n, elementLocale(this)); }
   #urls = new Map<File, string>();
 
-  constructor() { super(); this.multiple = false; this.disabled = false; this.required = false; this.hideLabel = false; this.files = []; this._dragging = false; this._rejections = []; this.strings = {}; this._crop = null; }
+  constructor() { super(); pressInside(this, () => this.#browse()); this.multiple = false; this.disabled = false; this.required = false; this.hideLabel = false; this.files = []; this._dragging = false; this._rejections = []; this.strings = {}; this._crop = null; }
 
   formResetCallback() { this.files = []; this.resetDone(); }
   override disconnectedCallback() {
@@ -182,11 +201,12 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
     this.#image = img;
     img.src = url;
     try { await img.decode(); } catch {
-      // Not a picture the browser can draw: it is added as it is.
       URL.revokeObjectURL(url);
       if (this.#image !== img) return;
       this.#image = undefined;
-      if (!replaces) this.#add([file]);
+      // It cannot be cropped, so it does not come in as if it had been. One that is in the list stays as it is.
+      this._rejections = [...this._rejections, { name: file.name, reason: 'unreadable', limit: 0 }];
+      if (!replaces) this.emit('pm-reject', { file, reason: 'unreadable' });
       void this.#cropNext();
       return;
     }
@@ -197,7 +217,7 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
     const dialog = this.#dialog;
     if (!dialog?.isConnected || this.#image !== img) return;
     takeTransition(dialog);
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) openModal(dialog);
     this.#fit();
     dialog.querySelector<HTMLElement>('.pm-crop-frame')?.focus();
   }
@@ -231,7 +251,7 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
           this.files = this.files.map((f) => (f === c.replaces ? file : f));
           this.emit('pm-change', { files: this.files });
         } else this.#add([file]);
-        this.emit('pm-crop', { file, original: this.#originals.get(file)! }, { cancelable: false });
+        this.emit('pm-crop', { file, original: this.#originals.get(file)! });
       }
       if (this.#queue.length) void this.#cropNext();
       else this.renderRoot.querySelector<HTMLElement>('.pm-dropzone')?.focus();
@@ -399,11 +419,13 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
     const error = this.field.message || this._rejections.map(({ name, reason, limit }) => reason === 'type'
       ? translate(this, '{name}: file type not allowed', { name })
       : reason === 'size' ? translate(this, '{name}: larger than {size}', { name, size: this.#size(limit) })
+      : reason === 'unreadable' ? translate(this, '{name}: this picture cannot be opened', { name })
       : translate(this, '{name}: limit of {n} files', { name, n: limit })).join('. ');
+    const [label, own] = this.named(this.label);
     return html`<div class="pm-field" part="field">
-      ${this.label ? html`<span class=${this.hideLabel ? 'pm-visually-hidden' : 'pm-label'} id=${`${this.#id}-l`} ?data-required=${this.required}>${this.label}</span>` : nothing}
+      ${label ? html`<span class=${this.hideLabel || !own ? 'pm-visually-hidden' : 'pm-label'} id=${`${this.#id}-l`} ?data-required=${this.required}>${label}</span>` : nothing}
       <div class="pm-dropzone" part="dropzone" role="button" tabindex=${this.off ? -1 : 0} ?data-dragging=${this._dragging} ?data-disabled=${this.off} ?data-readonly=${this.readonly}
-        aria-labelledby=${[this.label ? `${this.#id}-l` : '', `${this.#id}-z`, this.accept || this.maxSize ? `${this.#id}-a` : ''].filter(Boolean).join(' ')} aria-describedby=${[this.hint ? this.field.hintId : '', error ? this.field.errorId : ''].filter(Boolean).join(' ') || nothing} aria-invalid=${this.field.invalid ? 'true' : nothing} aria-disabled=${this.off ? 'true' : nothing}
+        aria-labelledby=${[label ? `${this.#id}-l` : '', `${this.#id}-z`, this.accept || this.maxSize ? `${this.#id}-a` : ''].filter(Boolean).join(' ')} aria-describedby=${[this.hint ? this.field.hintId : '', error ? this.field.errorId : ''].filter(Boolean).join(' ') || nothing} aria-invalid=${this.field.invalid ? 'true' : nothing} aria-disabled=${this.off ? 'true' : nothing}
         @click=${this.#browse} @paste=${this.#onPaste} @keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.#browse(); } }}
         @dragenter=${(e: DragEvent) => this.#onDrag(e, true)} @dragover=${(e: DragEvent) => this.#onDrag(e, true)} @dragleave=${(e: DragEvent) => this.#onDrag(e, false)} @drop=${this.#onDrop}>
         <span class="pm-dropzone-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg></span>
@@ -416,7 +438,7 @@ export class PmFileUpload extends PmFieldElement<PmFileUploadEvents> {
       ${this.files.length ? html`<ul class="pm-file-list" part="list" aria-label=${translate(this, 'Selected files')}>
         ${this.files.map((f) => { const st = this.#state.get(f); return html`<li class="pm-file" part="file" data-status=${st?.status ?? nothing}>${this.#thumb(f)}
           <span style="min-inline-size: 0; display: grid; gap: var(--pm-space-0-5)"><span class="pm-file-name">${f.name}</span>
-            <span class="pm-file-meta">${this.#size(f.size)}${st?.status === 'done' ? ` · ${translate(this, 'Uploaded')}` : st?.status === 'error' ? html` · <span class="pm-file-error">${st.message ?? translate(this, 'Upload failed')}</span>` : st?.progress !== undefined ? ` · ${Math.round(st.progress)}%` : ''}</span>
+            <span class="pm-file-meta">${this.#size(f.size)}${st?.status === 'done' ? ` · ${this.#ended(st)}` : st?.status === 'error' ? html` · <span class="pm-file-error">${this.#ended(st)}</span>` : st?.progress !== undefined ? ` · ${Math.round(st.progress)}%` : ''}</span>
             ${st?.status === 'uploading' && st.progress !== undefined ? html`<span class="pm-file-progress" role="progressbar" aria-label=${translate(this, 'Uploading {name}', { name: f.name })} aria-valuenow=${Math.round(st.progress)} aria-valuemin="0" aria-valuemax="100"><span style=${`inline-size:${st.progress}%`}></span></span>` : nothing}</span>
           ${this.readonly ? nothing : html`${this.#cropping && croppable(f) ? html`<button type="button" class="pm-button pm-file-crop" ?disabled=${this.off} data-variant="ghost" data-tone="neutral" data-size="sm"
             aria-label=${this.#t('edit', f.name)} title=${this.#t('edit', f.name)} @click=${() => void this.#cropNext(f, this.#originals.get(f) ?? f)}>

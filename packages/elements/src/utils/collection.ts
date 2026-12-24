@@ -18,7 +18,10 @@ export function optionOf<T extends { value: string }>(options: readonly T[], val
   return option;
 }
 
-/** Sort by one or more keys. Text compares the way people read it ("item 2" before "item 10"); empty values go last. */
+/**
+ * Sort by one or more keys. Text compares the way people read it ("item 2" before "item 10", version "1.9" before
+ * "1.10"); empty values go last. For decimals that arrive as text give a function: `sortBy(rows, (r) => Number(r.price))`.
+ */
 export function sortBy<T>(items: readonly T[], keys: Key<T> | Key<T>[], direction: 'asc' | 'desc' | ('asc' | 'desc')[] = 'asc', locale?: string): T[] {
   const list = Array.isArray(keys) ? keys : [keys];
   const dirs = list.map((_, i) => ((Array.isArray(direction) ? direction[i] ?? 'asc' : direction) === 'desc' ? -1 : 1));

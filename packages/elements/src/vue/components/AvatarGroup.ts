@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/avatar-group';
+import '#element/avatar-group';
 /** Overlapping avatars with an overflow count. — `<pm-avatar-group>` */
 export const AvatarGroup = /* @__PURE__ */ defineComponent({
   name: 'PmAvatarGroup',

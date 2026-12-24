@@ -4,11 +4,14 @@
 import type * as React from 'react';
 import type { PmCard } from '@prismora/elements/card';
 import { createComponent } from '../create-component';
+import '#element/card';
 
 /** Card container that renders the active surface style. — `<pm-card>` */
-export interface CardProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface CardProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Title text. */
   heading?: string;
+  /** Level of the heading in the outline of the page, 1 to 6 (default 2). `0` for a card that is an item of a list: its heading is text then. */
+  headingLevel?: number;
   /** Supporting text under the title. */
   description?: string;
   /** Size: sm or md (md when not set). */
@@ -30,4 +33,4 @@ export interface CardProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCh
 
   children?: React.ReactNode;
 }
-export const Card = /* @__PURE__ */ createComponent<PmCard, CardProps>('pm-card', { }, () => import('@prismora/elements/card'));
+export const Card = /* @__PURE__ */ createComponent<PmCard, CardProps>('pm-card', { }, 'headingLevel:heading-level');

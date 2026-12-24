@@ -10,14 +10,14 @@ import { staticPage } from './fyrqo.mts';
 
 const heading = 'Ready <now> & "available"';
 const message = '</template><script>throw new Error("unsafe")</script>';
-const panel = () => renderFragment(html`
+const panel = (nonce?: string) => renderFragment(html`
   <pm-alert tone="success" heading=${heading} dismissible>${message}</pm-alert>
   <pm-progress label="Upload" value="40" show-value></pm-progress>
   <pm-progress label="Download" value="90" show-value></pm-progress>
   <pm-button commandfor="target" command="--save" variant="soft" size="lg">Save</pm-button>
   <div id="target"></div>
   <pm-card>Light DOM</pm-card>
-`);
+`, nonce);
 const markup = await panel();
 assert.equal(await panel(), markup, 'a new request must not inherit previous render state');
 assert.equal(markup.match(/shadowrootmode="open"/g)?.length, 4);
@@ -50,8 +50,13 @@ const css = Bun.file(new URL(import.meta.resolve('@prismora/elements/css/foundat
 const client = scripts.get('/client.js');
 assert.ok(client);
 const home = await staticPage(markup, client, css);
-const documentFor = (content: string) => new Response(content, { headers: { 'content-type': 'text/html' } });
-const demos = (content: string, url: URL, script = '') => documentFor(`<!doctype html><html lang="${url.searchParams.get('lang') ?? 'en'}"><meta charset="utf-8"><link rel="stylesheet" href="/foundation.css"><main>${content}</main>${script}</html>`);
+const NONCE = 'cHJpc21vcmE=';
+const signed = await panel(NONCE);
+await assert.rejects(async () => panel('"><script>'), TypeError);
+/** The policy that the guide gives (docs/troubleshooting#csp, docs/cdn#csp). */
+const policy = (styles = '') => ({ 'content-security-policy': `default-src 'self'; script-src 'self'; style-src 'self'${styles}; style-src-attr 'unsafe-inline'; img-src 'self' data:` });
+const documentFor = (content: string, headers: Record<string, string> = {}) => new Response(content, { headers: { 'content-type': 'text/html', ...headers } });
+const demos = (content: string, url: URL, script = '', headers = url.searchParams.has('policy') ? policy() : {}) => documentFor(`<!doctype html><html lang="${url.searchParams.get('lang') ?? 'en'}"><meta charset="utf-8"><link rel="stylesheet" href="/foundation.css"><main>${content}</main>${script}</html>`, headers);
 const server = Bun.serve({
   hostname: '127.0.0.1', port: 0,
   fetch(request) {
@@ -61,6 +66,7 @@ const server = Bun.serve({
       case '/': return documentFor(home);
       case '/catalog': return demos(catalog, url);
       case '/plain': return demos(plain, url);
+      case '/signed': return demos(signed, url, '', policy(` 'nonce-${NONCE}'`));
       case '/early': return demos(`<script src="/early-client.js"></script>${catalog}`, url, '<script type="module" src="/catalog-client.js"></script>');
       case '/visitor': return demos(visitor, url, '<script type="module" src="/visitor-client.js"></script>');
       case '/foundation.css': return new Response(css);
@@ -149,6 +155,15 @@ try {
     assert.equal(await progress.getAttribute('value'), '72');
     assert.equal(await before.evaluate(({ nodes }) => nodes.every((node) => node.isConnected)), true);
     assert.deepEqual(errors, []);
+    // A page with a policy, and no script at all: the nonce lets the styles of each shadow root in.
+    const strict = await browser.newPage();
+    await strict.goto(`${server.url.href}signed`);
+    assert.deepEqual(await strict.locator('main > :is(pm-alert, pm-progress, pm-button)').evaluateAll((all) => all.map((el) => {
+      const { width, height } = el.getBoundingClientRect();
+      const base = el.shadowRoot?.querySelector('[part="base"]');
+      return [width, height, base && getComputedStyle(base).backgroundColor];
+    })), result.initial);
+    await strict.close();
     console.log('Verified Fyrqo static HTML, delayed JavaScript, shadow node identity, layout, listeners and reactive updates.');
     await verifyCatalog(page);
     await verifyEarlyScript(page);
@@ -156,8 +171,9 @@ try {
     const month = 35 * 24 * 60 * 60 * 1000;
     await compareCatalog(browser, server.url.href, { lang: 'en' });
     await compareCatalog(browser, server.url.href, { lang: 'en', alone: true });
+    await compareCatalog(browser, server.url.href, { lang: 'en', policy: true });
     await compareCatalog(browser, server.url.href, { lang: 'fr', timezoneId: 'Pacific/Kiritimati', now: new Date(Date.now() + month) });
-    console.log('Verified that every hydrated demo ends as the browser alone draws it, also in another language, time zone and month.');
+    console.log('Verified that every hydrated demo ends as the browser alone draws it, also in another language, time zone and month, and under a policy.');
     for (const check of [verifyEarlyUse, verifyLateApp, verifyReset, verifyRedrawn, verifyDays]) await check(browser, server.url.href);
     console.log('Verified that what a visitor did before the script stays, is sent with the form and is told once, and that a day is the day its label says.');
   } finally {

@@ -90,8 +90,8 @@ const columns: DataTableColumn<ApiKey>[] = [
   { key: 'name', label: 'Name', sortable: true, stack: 'title' },
   { key: 'prefix', label: 'Key', suffix: '…' },
   { key: 'scopes', label: 'Permissions' },
-  { key: 'created', label: 'Created', type: 'date', sortable: true, stack: 'hide' },
-  { key: 'lastUsed', label: 'Last used', type: 'date', sortable: true },
+  { key: 'created', label: 'Created', type: 'date', sortable: true, stack: 'hide', wrap: true },
+  { key: 'lastUsed', label: 'Last used', type: 'date', sortable: true, wrap: true },
   { key: 'expires', label: 'Expires' },
   { key: 'status', label: 'Status', type: 'badge', sortable: true, tones: { Active: 'success', 'Expires soon': 'warning', Expired: 'danger' } },
 ];

@@ -1,3 +1,4 @@
+import { say } from '../announce';
 import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
@@ -31,7 +32,8 @@ export interface PmTreeEvents {
  * Full keyboard support per the WAI-ARIA tree pattern: ↑/↓ move, → expands or enters, ← collapses or goes to the
  * parent, Home/End, Enter/Space select, type-ahead. `selection="checkbox"`: tri-state checkboxes that cascade to
  * children and parents (Space toggles; `values` lists checked leaves). `filter` shows matching items and their
- * ancestors, highlighted. `lazy` items load children on first expand (`pm-load`).
+ * ancestors, highlighted. `lazy` items load children on first expand (`pm-load`); one that is checked before stands in
+ * `values` itself, and its children arrive checked.
  *
  * Children from an API: set `src` (`src="/api/folders/{value}/children"`, `{value}` is the expanded item's value)
  * or the `loader` property (`async (item, { signal }) => items`); the tree then builds the child items itself from
@@ -89,28 +91,29 @@ export class PmTree extends PmElement<PmTreeEvents> {
   constructor() { super(); this._empty = false; }
 
   get #checkbox() { return this.selection === 'checkbox'; }
-  /** Values of checked leaf items (checkbox mode). */
-  get values(): string[] { return [...this.querySelectorAll<PmTreeItem>('pm-tree-item')].filter((i) => i.checked && i.isLeaf).map((i) => i.itemValue); }
-  /** Check the leaves with these values (checkbox mode). */
+  /** Values of checked items without children: leaves, and `lazy` ones that were not opened yet (checkbox mode). */
+  get values(): string[] { return [...this.querySelectorAll<PmTreeItem>('pm-tree-item')].filter((i) => i.checked && !i.childItems().length).map((i) => i.itemValue); }
+  /** Check the items with these values, of those that have no children (checkbox mode). A `lazy` one whose children came since stands for all of them. */
   set values(v: string[]) {
     const want = new Set(v || []);
-    for (const i of this.querySelectorAll<PmTreeItem>('pm-tree-item')) if (i.isLeaf) i.checked = want.has(i.itemValue);
+    const whole = (i: Element | null): boolean => i instanceof PmTreeItem && ((i.lazy && want.has(i.itemValue)) || whole(i.parentElement));
+    for (const i of this.querySelectorAll<PmTreeItem>('pm-tree-item')) if (!i.childItems().length) i.checked = want.has(i.itemValue) || (!i.disabled && whole(i.parentElement));
     this.#derive();
   }
 
   /** Check or uncheck an item and everything under it; parents become checked, unchecked or mixed. */
   setChecked(item: PmTreeItem, checked: boolean) {
     if (item.disabled) return;
-    item.checked = checked;
-    item.indeterminate = false;
-    for (const d of item.querySelectorAll<PmTreeItem>('pm-tree-item')) if (!d.disabled) { d.checked = checked; d.indeterminate = false; }
+    this.#check(item, checked);
     this.#derive();
     this.emit('pm-check', { values: this.values, item, checked });
   }
-  /** Recompute branch states bottom-up from their children. */
-  #derive() {
-    const all = [...this.querySelectorAll<PmTreeItem>('pm-tree-item')].reverse();
-    for (const it of all) {
+  #check(item: PmTreeItem, checked: boolean) {
+    for (const i of [item, ...item.querySelectorAll<PmTreeItem>('pm-tree-item')]) if (i === item || !i.disabled) { i.checked = checked; i.indeterminate = false; }
+  }
+  /** Recompute branch states from their children: of these items, the innermost first (all of them, if not said). */
+  #derive(items = [...this.querySelectorAll<PmTreeItem>('pm-tree-item')].reverse()) {
+    for (const it of items) {
       const kids = it.childItems();
       if (!kids.length) continue;
       const on = kids.filter((k) => k.checked).length;
@@ -118,6 +121,19 @@ export class PmTree extends PmElement<PmTreeEvents> {
       it.checked = on === kids.length && !mixed;
       it.indeterminate = !it.checked && (on > 0 || mixed);
     }
+  }
+  /**
+   * Children of an item came or went. Its `first` ones are checked with it: until now it was checked for all that is in it.
+   * @ignore
+   */
+  childrenChanged(item: PmTreeItem, first: boolean) {
+    if (this.#checkbox) {
+      if (first && item.checked) this.#check(item, true);
+      const around: PmTreeItem[] = [];
+      for (let it: Element | null = item; it instanceof PmTreeItem; it = it.parentElement) around.push(it);
+      this.#derive(around);
+    }
+    this.keepStop(item);
   }
   #applyFilter(all: PmTreeItem[]) {
     const q = this.filter?.trim().toLowerCase() ?? '';
@@ -209,11 +225,14 @@ export class PmTree extends PmElement<PmTreeEvents> {
     if (this.label) this.setAttribute('aria-label', this.label);
     if (this.#checkbox) this.setAttribute('aria-multiselectable', 'true'); else this.removeAttribute('aria-multiselectable');
     return html`<div class="pm-tree" part="base"><slot @slotchange=${this.#sync}></slot>
-      ${this._empty ? html`<p class="pm-tree-empty" role="status">${this.emptyText ?? translate(this, 'No results')}</p>` : nothing}</div>`;
+      ${this._empty ? html`<p class="pm-tree-empty">${this.#none}</p>` : nothing}</div>`;
   }
+  get #none() { return this.emptyText ?? translate(this, 'No results'); }
 
   protected override updated(changed: PropertyValues<this>) {
     this.#sync();
+    // A live region has no place in a tree, whose children are its items.
+    if (changed.has('_empty') && this._empty) say(this, this.#none);
     // An item draws its box and the text that was looked for from the tree.
     if (changed.has('selection') || changed.has('filter')) for (const it of this.querySelectorAll<PmTreeItem>('pm-tree-item')) it.requestUpdate();
   }
@@ -345,7 +364,7 @@ type ItemSignals = Pick<PmTreeEvents, 'pm-load'> & { 'pm-tree-activate': { item:
  * @slot label - The label as markup (in place of `label`'s text): an inline rename's input, a label with a badge.
  * @slot end - Trailing content (count, badge, actions). An element marked `data-reveal` (an item's "more" button) shows
  * while the row is hovered or the item or the element has focus, and always where there is no hover (touch).
- * @fires pm-toggle - Branch expanded or collapsed.
+ * @fires pm-toggle - Before a branch expands or collapses (cancelable). `detail.expanded` is the new state.
  * @example <pm-tree-item label="Documents" expanded><pm-tree-item label="Report.pdf"></pm-tree-item></pm-tree-item>
  */
 export class PmTreeItem extends PmElement<PmTreeItemEvents & ItemSignals> {
@@ -399,9 +418,8 @@ export class PmTreeItem extends PmElement<PmTreeItemEvents & ItemSignals> {
   toggle(force?: boolean) {
     if (this.isLeaf) return;
     const next = force ?? !this.expanded;
-    if (next === this.expanded) return;
+    if (next === this.expanded || !this.emit('pm-toggle', { expanded: next }, { cancelable: true })) return;
     this.expanded = next;
-    this.emit('pm-toggle', { expanded: next });
     if (next && this.lazy && !this.childItems().length && !this.loading) {
       this.loading = true;
       this.emit('pm-load', { item: this, value: this.itemValue });
@@ -459,12 +477,14 @@ export class PmTreeItem extends PmElement<PmTreeItemEvents & ItemSignals> {
       <div class="pm-tree-group" role="group" part="group" ?hidden=${!this.expanded}><slot @slotchange=${this.#onChildren}></slot></div>`;
   }
 
+  #hadChildren = false;
   #onChildren = () => {
     const kids = this.childItems();
-    this._hasChildren = kids.length > 0;
+    const first = !this.#hadChildren;
+    this.#hadChildren = this._hasChildren = kids.length > 0;
     if (this._hasChildren && this.loading) this.loading = false;
     for (const k of kids) if (!k._around && !k.hasAttribute('tabindex')) k.tabIndex = -1;
-    (this.closest('pm-tree') as PmTree | null)?.keepStop(this);
+    (this.closest('pm-tree') as PmTree | null)?.childrenChanged(this, first);
   };
 
   #onToggle = (e: Event) => { e.stopPropagation(); this.toggle(); this.focus(); };

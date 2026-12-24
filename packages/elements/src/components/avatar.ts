@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { PmElement, type Size, defineElement } from '../base';
+import { msg as translate } from '../messages';
 import avatarCss from '../styles/avatar';
 
 /**
@@ -14,7 +15,7 @@ export class PmAvatar extends PmElement {
   static override styles = [...PmElement.styles, avatarCss, css`
     :host { display: inline-flex; vertical-align: middle; position: relative; inline-size: fit-content; block-size: fit-content; }
     .pm-avatar-status { position: absolute; inset-block-end: 0; inset-inline-end: 0; inline-size: 28%; block-size: 28%; min-inline-size: 8px; min-block-size: 8px;
-      border-radius: 50%; border: var(--pm-border-width-strong) solid var(--pm-sf-opaque); background: var(--pm-color-neutral-solid, gray); }
+      border-radius: 50%; border: var(--pm-border-width-strong) solid var(--pm-sf-opaque); background: var(--pm-color-neutral-solid, gray); print-color-adjust: exact; }
     .pm-avatar-status[data-status='online'] { background: var(--pm-color-success-solid); }
     .pm-avatar-status[data-status='away'] { background: var(--pm-color-warning-solid); }
     .pm-avatar-status[data-status='busy'] { background: var(--pm-color-danger-solid); }
@@ -52,8 +53,9 @@ export class PmAvatar extends PmElement {
 
   override render() {
     const img = this.src && !this._failed;
+    const status = this.status && translate(this, this.status);
     return html`<span part="base" class="pm-avatar" data-size=${ifDefined(this.size)} data-shape=${ifDefined(this.shape)}
-      role="img" aria-label=${ifDefined(this.name ? (this.status ? `${this.name} (${this.status})` : this.name) : this.status)}>
+      role="img" aria-label=${ifDefined(this.name && status ? `${this.name} (${status})` : this.name || status)}>
       ${img
         ? html`<img src=${this.src!} alt="" loading="lazy" decoding="async" @error=${() => { this._failed = true; }} />`
         : html`<span aria-hidden="true">${this.initials || '?'}</span>`}

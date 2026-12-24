@@ -1,8 +1,9 @@
 import { msg as translate } from '../messages';
 import { enterSubmits } from '../enter-submit';
+import { localDigits } from '../local-date';
 import { html, isServer, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { defineElement } from '../base';
+import { defineShadow as defineElement } from '../register';
 import { PmFormControl, type PmFormControlEvents } from './form-control';
 import inputCss from '../styles/input';
 import { beforePaint } from '../look';
@@ -72,7 +73,9 @@ export class PmInput extends PmFormControl<PmInputEvents> {
 
   constructor() {
     super();
-    enterSubmits(this, () => this.internals.form);
+    enterSubmits(this, () => this.internals.form, this.onDone);
+    // Out of the element: the buttons in the field belong to it.
+    this.addEventListener('focusout', () => this.onBlur());
     this.type = 'text';
     this.clearable = false;
     this.passwordToggle = false;
@@ -86,9 +89,31 @@ export class PmInput extends PmFormControl<PmInputEvents> {
   protected override get secret(): boolean { return (this.#password ||= this.type === 'password') || super.secret; }
 
   protected override onInput(e: Event) {
-    const el = e.target as HTMLInputElement;
-    if (this.mask) el.value = applyMask(el.value, this.mask);
-    super.onInput(e);
+    if (!this.mask || this.#fitted(e.target as HTMLInputElement, this.mask, e)) super.onInput(e);
+  }
+  /**
+   * Write the mask into what was typed, with the caret behind the character it was behind. False while an on-screen
+   * keyboard or an input method still puts a word together that does not fit: another text there and it starts over.
+   */
+  #fitted(el: HTMLInputElement, mask: string, e: Event): boolean {
+    const at = el.selectionStart;
+    const raw = shortened(el.value, mask, /\bcc-exp\b/.test(this.autocomplete ?? ''));
+    let before = raw === el.value ? raw.slice(0, at ?? undefined) : raw, after = raw.slice(before.length);
+    let text = applyMask(before + after, mask);
+    if (e instanceof InputEvent) {
+      if (e.isComposing) return text === el.value;
+      // Only a character of the mask was deleted: the one beside it that was typed goes.
+      const side = text === this.value && /^delete.*(Back|For)ward$/.exec(e.inputType)?.[1];
+      if (side === 'Back') before = applyMask(before, mask).slice(0, -1);
+      else if (side) after = after.replace(/^[^\p{L}\p{Nd}]*./u, '');
+      if (side) text = applyMask(before + after, mask);
+    }
+    if (text !== el.value) {
+      el.value = text;
+      const caret = applyMask(before, mask).length;
+      if (at !== null && el.matches(':focus')) el.setSelectionRange(caret, caret);
+    }
+    return true;
   }
 
   #ro?: ResizeObserver | undefined;
@@ -102,7 +127,9 @@ export class PmInput extends PmFormControl<PmInputEvents> {
   }
   #observe() {
     if (typeof ResizeObserver === 'undefined') return;
-    this.#ro = new ResizeObserver(() => this.#measure()?.());
+    // In the next frame: in a popover the room for the buttons makes the field wider, and a size that changes in the
+    // frame it was reported in is a "ResizeObserver loop" error, which error monitors record.
+    this.#ro = new ResizeObserver(() => requestAnimationFrame(() => this.#measure()?.()));
     this.#ro.observe(this.renderRoot.querySelector('.pm-input-group')!);
   }
   override disconnectedCallback() { super.disconnectedCallback(); this.#ro?.disconnect(); }
@@ -120,6 +147,8 @@ export class PmInput extends PmFormControl<PmInputEvents> {
     const widths = { '--_start': w('[data-slot="start"]'), '--_end-slot': end, '--_end': end + actions + (actions && !end ? 4 : 0) };
     return () => { for (const [name, width] of Object.entries(widths)) if (width) g.style.setProperty(name, `${width}px`); else g.style.removeProperty(name); };
   };
+
+  #adorned = (e: Event) => { showFilled(e); beforePaint(this, this.#measure); };
 
   #clear() {
     this.value = '';
@@ -142,13 +171,16 @@ export class PmInput extends PmFormControl<PmInputEvents> {
 
   override render() {
     const adornment = (name: 'start' | 'end', icon?: string) => {
-      const hidden = slotHidden(this, name, !!icon);
-      if (hidden && !this.blind) return nothing;
-      return html`<span data-slot=${name} .hidden=${isServer && !icon ? true : hidden}><slot name=${name} @slotchange=${showFilled}>${namedIcon(icon)}</slot></span>`;
+      // Always there, empty and hidden: what an app puts into the field later shows at once.
+      return html`<span data-slot=${name} .hidden=${isServer && !icon ? true : slotHidden(this, name, !!icon)}><slot name=${name} @slotchange=${this.#adorned}>${namedIcon(icon)}</slot></span>`;
     };
     const editable = !this.off && !this.readonly;
     const showClear = this.clearable && editable && this.value.length > 0;
     const showToggle = this.passwordToggle && this.type === 'password' && !this.off;
+    // The groups of a masked number keep their order on a page from right to left, and stand where its lines start. (Chrome has the name with its prefix.)
+    const order = this.mask ? 'unicode-bidi:plaintext;text-align:-webkit-match-parent;text-align:match-parent' : nothing;
+    // While a button in the field is pressed the focus stays in the text. (Safari gives a button none: the field would count as left.)
+    const keep = (e: Event) => e.preventDefault();
     return this.field(html`<div class="pm-input-group">
       ${adornment('start', this.iconStart)}
       <input
@@ -159,7 +191,7 @@ export class PmInput extends PmFormControl<PmInputEvents> {
         type=${this.type === 'password' && this._revealed ? 'text' : this.type}
         value=${isServer && this.type !== 'password' ? this.value : nothing}
         name=${ifDefined(this.name)}
-
+        style=${order}
         placeholder=${ifDefined(this.placeholder)}
         autocomplete=${ifDefined(this.autocomplete as never)}
         inputmode=${ifDefined(this.inputmode as never)}
@@ -177,10 +209,10 @@ export class PmInput extends PmFormControl<PmInputEvents> {
         aria-describedby=${ifDefined([this.describedBy(), this.showCount ? `${this.controlId}-count` : ''].filter(Boolean).join(' ') || undefined)}
         ?data-custom-controls=${this.type === 'search' && this.clearable}
         @input=${this.onInput}
-        @change=${this.onChange}
-        @blur=${this.onBlur}
+        @compositionend=${(e: Event) => { if (this.mask && this.control?.value !== this.value) this.onInput(e); }}
+        @change=${this.onDone}
       />
-      ${showClear || showToggle ? html`<span class="pm-input-actions">
+      ${showClear || showToggle ? html`<span class="pm-input-actions" @mousedown=${keep}>
         ${showClear ? html`<button type="button" class="pm-input-action" part="clear" aria-label=${translate(this, 'Clear')} @click=${this.#clear}>
           ${lineIcon(CLOSE)}</button>` : nothing}
         ${showToggle ? html`<button type="button" class="pm-input-action" part="password-toggle" aria-pressed=${this._revealed ? 'true' : 'false'}
@@ -194,12 +226,25 @@ export class PmInput extends PmFormControl<PmInputEvents> {
     </div>
     ${this.strength && this.type === 'password' ? this.#strength() : nothing}
     ${this.showCount ? html`<span class="pm-input-counter" part="counter" id=${`${this.controlId}-count`} ?data-over=${!!this.maxlength && this.value.length > this.maxlength}
-      >${this.value.length}${this.maxlength ? ` / ${this.maxlength}` : ''}<span class="pm-visually-hidden"> characters</span></span>` : nothing}`, this.value);
+      >${this.value.length}${this.maxlength ? ` / ${this.maxlength}` : ''}<span class="pm-visually-hidden"> ${translate(this, 'characters')}</span></span>` : nothing}`, this.value);
   }
 }
 
-/** Fit `raw` to a mask: `9` digit, `a` letter, `*` letter or digit; literals are inserted. Stops at the first missing character. */
+/**
+ * What a browser fills in, or a person pastes, can say more than a mask of digits has room for, and cut off at the end it
+ * would be another number: of the expiry of a card the year keeps its last two digits ("09/2029"), and a phone number
+ * loses its country code ("+1 415 …").
+ */
+function shortened(raw: string, mask: string, expiry: boolean): string {
+  const room = mask.split('9').length - 1;
+  if (expiry && room === 4) return raw.replace(/^(\P{Nd}*\p{Nd}{1,2}\P{Nd}+)\p{Nd}{2}(\p{Nd}{2})\P{Nd}*$/u, '$1$2');
+  const digits = localDigits(raw).replace(/\D/g, '');
+  return digits.length > room && /^\D*\+/.test(raw) && !/[+a*]/.test(mask) ? digits.slice(-room) : raw;
+}
+
+/** Fit `raw` to a mask: `9` digit (of any script, written 0 to 9), `a` letter, `*` letter or digit; literals are inserted. Stops at the first missing character. */
 export function applyMask(raw: string, mask: string): string {
+  raw = localDigits(raw);
   const fits = (m: string, c: string) => (m === '9' ? /\d/.test(c) : m === 'a' ? /\p{L}/u.test(c) : /[\p{L}\d]/u.test(c));
   let out = ''; let i = 0;
   for (const m of mask) {

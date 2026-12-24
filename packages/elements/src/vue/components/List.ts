@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/list';
+import '#element/list';
 /** List of rows (settings, inboxes, contacts, search results). Rows have leading media, a heading, a description and — `<pm-list>` */
 export const List = /* @__PURE__ */ defineComponent({
   name: 'PmList',

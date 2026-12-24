@@ -3,6 +3,11 @@
   /* ---------- Select (customizable select as progressive enhancement) ---------- */
   :where(.pm-select) {
     appearance: none;
+    /* What is chosen takes one line and is cut short: drawn by a button of the page (a select's first child), by the
+       sheet's trigger, or by a browser that does so itself. Chrome wraps its own text, so a long word breaks. */
+    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
+    & > :where(button, span) { display: block; flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     /* Its placeholder (an option that cannot be chosen) is as quiet as a field's. The options in the list are not. */
     &:has(option:disabled[hidden]:checked) { color: var(--pm-color-fg-muted); }
     & :where(option) { color: var(--pm-color-fg); }

@@ -8,6 +8,7 @@
 import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { PATTERNS } from '../packages/elements/src/patterns';
 import { serve } from './serve';
 
 const ROOT = join(import.meta.dir, '..');
@@ -22,10 +23,15 @@ export const REQUESTS: Record<string, string[]> = Object.fromEntries(readdirSync
   return names.length ? [[d.name, names]] : [];
 }));
 
-const HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><title>Template</title><link rel="stylesheet" href="/prismora.css"></head><body><div id="root" class="pm-contents"></div><script type="module" src="/templates-entry.js"></script></body></html>`;
+const SCRIPT = '<script type="module" src="/templates-entry.js"></script>';
+const HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><title>Template</title><link rel="stylesheet" href="/prismora.css"></head><body><div id="root" class="pm-contents"></div>${SCRIPT}</body></html>`;
 
-/** Build the page and serve it: `url('contact')`, `url('contact', 'still')`. `stop()` when the suite ends. */
-export async function templatePage(): Promise<{ url: (id: string, query?: string) => string; stop: () => void }> {
+/**
+ * Build the page and serve it: `url('contact')`, `url('contact', 'still')`. `drawn('contact')` is the same page as a
+ * server sends it, with the template in its HTML and without the script: a test adds `/templates-entry.js` when it
+ * wants the elements to start. `stop()` when the suite ends.
+ */
+export async function templatePage(): Promise<{ url: (id: string, query?: string) => string; drawn: (id: string) => string; stop: () => void }> {
   const dir = mkdtempSync(join(tmpdir(), 'prismora-templates-'));
   const built = await Bun.build({
     entrypoints: [join(import.meta.dir, 'fixtures/templates-entry.ts')],
@@ -54,9 +60,11 @@ export async function templatePage(): Promise<{ url: (id: string, query?: string
   if (!built.success) throw new Error(built.logs.map(String).join('\n'));
   copyFileSync(join(ROOT, 'packages/elements/css/dist/prismora.css'), join(dir, 'prismora.css'));
   writeFileSync(join(dir, 'index.html'), HTML);
+  for (const { id, html } of PATTERNS) writeFileSync(join(dir, `${id}.html`), HTML.replace(SCRIPT, '').replace('</div></body>', () => `${html}</div></body>`));
   const server = serve(dir);
   return {
     url: (id, query) => `http://localhost:${server.port}/?id=${id}${query ? `&${query}` : ''}`,
+    drawn: (id) => `http://localhost:${server.port}/${id}.html?id=${id}`,
     stop: () => { server.stop(true); rmSync(dir, { recursive: true, force: true }); },
   };
 }

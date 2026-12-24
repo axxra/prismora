@@ -2,10 +2,13 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { ClassValue } from 'svelte/elements';
-  import '@prismora/elements/tabs';
-  import { give, split } from './props';
+  import type { PmTab } from '@prismora/elements/tabs';
+  import '#element/tabs';
+  import { give, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmTab | undefined;
     count?: number;
     max?: number;
     showZero?: boolean;
@@ -19,13 +22,14 @@
     [key: string]: unknown;
   }
 
-  let {  children, ...rest }: Props = $props();
+  let { ref = $bindable(), children, ...rest }: Props = $props();
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { showZero: 'show-zero', countLabel: 'count-label', closable: 'closable', disabled: 'disabled' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmTab | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
 </script>
 
 <pm-tab bind:this={element} {...out.attrs} class={['pm-tab', rest.class]}

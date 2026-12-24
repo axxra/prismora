@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmTable } from '@prismora/elements/table';
 import { createComponent } from '../create-component';
+import '#element/table';
 
 /** Basic table: columns and rows in, an accessible table out. — `<pm-table>` */
-export interface TableProps<R extends object = object> extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface TableProps<R extends object = object> extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Column definitions: key, label, type, sorting, formatting and rendering. */
   columns?: NonNullable<PmTable<object extends R ? (PmTable extends PmTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['columns']>;
   /** Row objects (or a JSON string). */
@@ -48,4 +49,4 @@ export interface TableProps<R extends object = object> extends Omit<React.HTMLAt
   onPmRowClick?: (event: CustomEvent<EventDetail<PmTable<object extends R ? (PmTable extends PmTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-row-click'>>) => void;
   children?: React.ReactNode;
 }
-export const Table = /* @__PURE__ */ createComponent<PmTable, TableProps>('pm-table', { onPmSort: 'pm-sort', onPmRowClick: 'pm-row-click' }, () => import('@prismora/elements/table'), 'emptyText maxHeight rowClickable') as unknown as <R extends object = object>(props: TableProps<R> & React.RefAttributes<PmTable<object extends R ? (PmTable extends PmTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>>) => React.ReactElement | null;
+export const Table = /* @__PURE__ */ createComponent<PmTable, TableProps>('pm-table', { onPmSort: 'pm-sort', onPmRowClick: 'pm-row-click' }, 'emptyText:empty-text maxHeight:max-height rowClickable:row-clickable') as unknown as <R extends object = object>(props: TableProps<R> & React.RefAttributes<PmTable<object extends R ? (PmTable extends PmTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>>) => React.ReactElement | null;

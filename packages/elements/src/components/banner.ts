@@ -62,14 +62,15 @@ export class PmBanner extends PmElement<PmBannerEvents> {
   }
 
   #dismiss() {
-    if (!this.emit('pm-dismiss')) return;
+    if (!this.emit('pm-dismiss', undefined, { cancelable: true })) return;
     this.#dismissed?.set(1);
     void this.hide();
   }
 
   /** Hide it after its exit transition (what the close button does, without `pm-dismiss` or remembering it). */
   async hide(): Promise<void> {
-    if (this.hidden || this.#presence.closing) return;
+    if (this.hidden) return;
+    if (this.#presence.closing) { await this.#presence.left; return; }
     await this.#presence.close(() => { this.hidden = true; });
   }
 

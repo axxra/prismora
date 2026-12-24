@@ -63,11 +63,11 @@ await build({
 /**
  * The framework's own check of the pages, as strict as this repository: it knows the props of the wrappers, and what it
  * warns of would stand in the log of every app that has the page. React and Solid pages: tools/check-templates.ts.
- * Vue's checker is not among the packages here. Svelte warns of " />" on an empty element and reads it as it is meant,
- * and of `use:` in the wrappers, which are the package's own files and not the app's.
+ * Vue's checker is not among the packages here. Svelte warns of `use:` in the wrappers, which are the package's own
+ * files and not the app's.
  */
 const CHECKS: Partial<Record<Target, string[]>> = {
-  svelte: ['svelte-check/bin/svelte-check', '--tsconfig', 'tsconfig.json', '--fail-on-warnings', '--compiler-warnings', 'element_invalid_self_closing_tag:ignore,action_deprecated:ignore'],
+  svelte: ['svelte-check/bin/svelte-check', '--tsconfig', 'tsconfig.json', '--fail-on-warnings', '--compiler-warnings', 'action_deprecated:ignore'],
   angular: ['@angular/compiler-cli/bundles/src/bin/ngc.js', '-p', 'tsconfig.json'],
 };
 

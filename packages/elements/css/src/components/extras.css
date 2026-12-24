@@ -31,11 +31,12 @@
 
   /* ---------- Tour: a card that points at one part of the page at a time ---------- */
   :where(.pm-tour-ring) {
-    position: fixed; z-index: 2147483000; pointer-events: none; 
+    inset: auto; margin: 0; padding: 0; border: 0; background: none; pointer-events: none;
+    outline: var(--pm-border-width-strong) solid transparent; /* drawn in forced colours, which take the shadow away */
     box-shadow: 0 0 0 var(--pm-border-width-strong) var(--pm-color-accent-solid), 0 0 0 100vmax color-mix(in oklch, var(--pm-color-bg-inverse) 45%, transparent);
   }
   :where(.pm-tour-card) {
-    position: fixed; inset: auto; margin: 0; inline-size: min(22rem, 100vw - 1.5rem); padding: var(--pm-space-4);
+    inset: auto; margin: 0; inline-size: min(22rem, 100vw - 1.5rem); max-block-size: calc(100dvh - 1rem); padding: var(--pm-space-4);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border); background: var(--pm-sf-image), var(--pm-sf-float-bg); backdrop-filter: var(--pm-sf-float-backdrop); color: var(--pm-color-fg);
     &:is(:popover-open) { display: grid; gap: var(--pm-space-2); }
     & :where(.pm-tour-title) { margin: 0; font-weight: var(--pm-font-weight-heading); }

@@ -70,8 +70,9 @@ export class PmRangeSlider extends PmFieldElement<PmRangeSliderEvents> {
 
   get low() { return this.#pair()[0]; }
   get high() { return this.#pair()[1]; }
+  /** Both ends. One that is left out (`value="10,"`, or no value) is the end of the track. */
   #pair(): [number, number] {
-    const [a, b] = this.value.split(',').map((x) => Number(x.trim()));
+    const [a, b] = this.value.split(',').map((x) => (x.trim() ? Number(x) : Number.NaN));
     const lo = Number.isFinite(a) ? a! : this.min;
     const hi = Number.isFinite(b) ? b! : this.max;
     return [Math.max(this.min, Math.min(lo, hi)), Math.min(this.max, Math.max(lo, hi))];
@@ -86,20 +87,49 @@ export class PmRangeSlider extends PmFieldElement<PmRangeSliderEvents> {
     else this.setFormValue(`${lo},${hi}`, `${lo},${hi}`);
   }
 
-  #on(which: 0 | 1, e: Event, commit: boolean) {
+  #on(which: 0 | 1, commit: boolean) {
+    const thumbs = this.renderRoot.querySelectorAll('input');
+    const thumb = thumbs[which];
+    if (!thumb) return;
     let [lo, hi] = this.#pair();
     // A range input has no `readonly` of its own: the value is put back.
-    if (this.readonly) { (e.target as HTMLInputElement).value = String(which === 0 ? lo : hi); return; }
-    const v = Number((e.target as HTMLInputElement).value);
+    if (this.readonly) { thumb.value = String(which === 0 ? lo : hi); return; }
+    const v = Number(thumb.value);
     // Each thumb stops at the other, where that one stands: both may have been moved before the script was here.
-    const other = Number(this.renderRoot.querySelectorAll('input')[1 - which]?.value);
+    const other = Number(thumbs[1 - which]?.value);
     if (Math.abs(other - (which === 0 ? hi : lo)) >= this.step) { if (which === 0) hi = other; else lo = other; }
-    if (which === 0) lo = Math.min(v, hi - this.minGap); else hi = Math.max(v, lo + this.minGap);
-    (e.target as HTMLInputElement).value = String(which === 0 ? lo : hi);
+    // Without the tail of a sum in floating point (0.3 - 0.1).
+    // An end of the track counts more than the gap: the app can have set two values that are closer to it.
+    if (which === 0) lo = Math.max(this.min, Math.min(v, Number((hi - this.minGap).toPrecision(14)))); else hi = Math.min(this.max, Math.max(v, Number((lo + this.minGap).toPrecision(14))));
+    thumb.value = String(which === 0 ? lo : hi);
     const value = `${lo},${hi}`;
     if (value !== this.value) this.value = value;
     if (commit) this.field.touch();
     this.emit(commit ? 'pm-change' : 'pm-input', { value, low: lo, high: hi });
+  }
+  /** The press began on the track. Safari has a click on the track too when a thumb is dragged and let go beside itself. */
+  #pressed = false;
+  /** A press on the track moves the nearer thumb there: nobody has to drag one. */
+  #press(e: MouseEvent) {
+    const track = this.renderRoot.querySelector('.pm-range');
+    if (!track || !this.#pressed || this.off || this.readonly || e.target instanceof HTMLInputElement) return;
+    const { left, right, width } = track.getBoundingClientRect();
+    const { direction, paddingLeft } = getComputedStyle(track);
+    // The middle of a thumb stays half its width inside both ends of the track, as far as the track's padding goes.
+    const edge = parseFloat(paddingLeft);
+    const at = this.min + ((direction === 'rtl' ? right - e.clientX : e.clientX - left) - edge) / (width - 2 * edge || 1) * (this.max - this.min);
+    const [lo, hi] = this.#pair();
+    // Where both stand at one place, the one that can go there.
+    const which = Math.abs(at - lo) < Math.abs(at - hi) || (lo === hi && at < lo) ? 0 : 1;
+    const thumb = this.renderRoot.querySelectorAll('input')[which];
+    if (!thumb) return;
+    thumb.focus();
+    const before = thumb.value;
+    // As far as the other thumb lets it: a press that moves nothing is no change.
+    thumb.value = String(which ? Math.max(at, lo + this.minGap) : Math.min(at, hi - this.minGap));
+    if (thumb.value === before) return;
+    this.#on(which, false);
+    this.#on(which, true);
   }
 
   override render() {
@@ -108,18 +138,20 @@ export class PmRangeSlider extends PmFieldElement<PmRangeSliderEvents> {
     const p = (n: number) => ((n - this.min) / span) * 100;
     const fmt = (n: number) => `${n.toLocaleString(elementLocale(this))}${this.unit ?? ''}`;
     const labelId = `${this.#id}-l`;
+    const [label, own] = this.named(this.label);
     const thumb = (which: 0 | 1) => html`<input type="range" class="pm-range-input" part=${which ? 'thumb-high' : 'thumb-low'} min=${this.min} max=${this.max} step=${this.step}
       .value=${live(String(which ? hi : lo))} ?disabled=${this.off}
-      aria-label=${this.label ? translate(this, which ? 'Maximum {label}' : 'Minimum {label}', { label: this.label.toLowerCase() }) : translate(this, which ? 'Maximum' : 'Minimum')} aria-valuetext=${fmt(which ? hi : lo)}
+      aria-label=${label ? translate(this, which ? 'Maximum {label}' : 'Minimum {label}', { label: label.toLowerCase() }) : translate(this, which ? 'Maximum' : 'Minimum')} aria-valuetext=${fmt(which ? hi : lo)}
       aria-describedby=${this.field.describedBy ?? nothing} aria-readonly=${this.readonly ? 'true' : nothing} aria-invalid=${this.field.invalid ? 'true' : nothing}
       style=${which === 0 && lo > this.max - span * 0.02 ? 'z-index: 3' : ''}
-      @input=${(e: Event) => this.#on(which, e, false)} @change=${(e: Event) => this.#on(which, e, true)} />`;
-    return html`<div class="pm-field" part="field" role="group" aria-labelledby=${this.label ? labelId : nothing}>
-      ${this.label || this.showValue ? html`<div class="pm-range-head" ?hidden=${this.hideLabel && !this.showValue}>
-        ${this.label ? html`<span id=${labelId} class=${this.hideLabel ? 'pm-visually-hidden' : 'pm-range-label'} part="label">${this.label}</span>` : nothing}
-        ${this.showValue ? html`<output class="pm-range-value" aria-live="polite">${fmt(lo)} – ${fmt(hi)}</output>` : nothing}
+      @input=${() => this.#on(which, false)} @change=${() => this.#on(which, true)} />`;
+    const drawn = own && !this.hideLabel;
+    return html`<div class="pm-field" part="field" role="group" aria-labelledby=${label ? labelId : nothing}>
+      ${label || this.showValue ? html`<div class="pm-range-head" ?hidden=${!drawn && !this.showValue}>
+        ${label ? html`<span id=${labelId} class=${drawn ? 'pm-range-label' : 'pm-visually-hidden'} part="label">${label}</span>` : nothing}
+        ${this.showValue ? html`<output class="pm-range-value" aria-live="off">${fmt(lo)} – ${fmt(hi)}</output>` : nothing}
       </div>` : nothing}
-      <div class="pm-range" part="base" style=${`--_lo: ${p(lo)}%; --_hi: ${p(hi)}%`} ?data-disabled=${this.off} ?data-readonly=${this.readonly} data-size=${this.size ?? nothing}>
+      <div class="pm-range" part="base" @pointerdown=${(e: Event) => { this.#pressed = !(e.target instanceof HTMLInputElement); }} @click=${this.#press} style=${`--_lo: ${p(lo)}%; --_hi: ${p(hi)}%`} ?data-disabled=${this.off} ?data-readonly=${this.readonly} data-size=${this.size ?? nothing}>
         <span class="pm-range-track" aria-hidden="true"><span class="pm-range-fill"></span></span>
         ${thumb(0)}${thumb(1)}
       </div>

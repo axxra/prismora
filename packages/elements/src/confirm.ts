@@ -6,7 +6,7 @@ import { transitionSheet } from './transition-sheet';
 import buttonCss from './styles/button';
 import dialogCss from './styles/dialog';
 import overlayCss from './styles/overlay';
-import { closeTopLayer } from './top-layer';
+import { closeTopLayer, openModal } from './top-layer';
 import { isMobile, isCompact } from './sheet';
 
 export interface ConfirmOptions {
@@ -67,7 +67,7 @@ export function confirm(opts: ConfirmOptions | string): Promise<boolean> {
   const unwatch = watchLanguage(d, label);
   return new Promise((resolve) => {
     d.addEventListener('close', () => { unwatch(); d.remove(); resolve(d.returnValue === 'confirm'); }, { once: true });
-    d.showModal();
+    openModal(d);
     // Destructive: the safe choice has focus, so Enter does not delete by accident.
     (o.tone === 'danger' && cancel ? cancel : ok).focus();
   });

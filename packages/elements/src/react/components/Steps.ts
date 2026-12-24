@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmSteps } from '@prismora/elements/steps';
 import { createComponent } from '../create-component';
+import '#element/steps';
 
 /** Steps (wizard / checkout progress). Steps before `current` are complete. — `<pm-steps>` */
-export interface StepsProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface StepsProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Index (0-based) of the current step. */
   current?: number;
   /** Layout and arrow-key direction: horizontal or vertical. */
@@ -31,4 +32,4 @@ export interface StepsProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onC
   onPmChange?: (event: CustomEvent<EventDetail<PmSteps, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Steps = /* @__PURE__ */ createComponent<PmSteps, StepsProps>('pm-steps', { onPmChange: 'pm-change' }, () => import('@prismora/elements/steps'));
+export const Steps = /* @__PURE__ */ createComponent<PmSteps, StepsProps>('pm-steps', { onPmChange: 'pm-change' });

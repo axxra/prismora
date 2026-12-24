@@ -5,16 +5,18 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmDatePicker } from '@prismora/elements/date-picker';
 import { createComponent } from '../create-component';
+import { field } from '../field';
+import '#element/date-picker';
 
 /** Date picker: a text field that accepts typed dates plus a calendar popup. — `<pm-date-picker>` */
-export interface DatePickerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface DatePickerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Native mobile pattern on phones; not set means as the ancestors say, `false` opts out. */
   mobile?: boolean;
   /** How its popup opens and closes: the `transition` attribute. */
   transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
-  /** Lowest allowed value. */
+  /** Earliest day, "YYYY-MM-DD". A date and time (`new Date().toISOString()`) is the day it has where the reader is. */
   min?: string;
-  /** Highest allowed value. */
+  /** Latest day, as `min`. */
   max?: string;
   /** BCP 47 locale for formatting (default: the page language). */
   locale?: string;
@@ -41,7 +43,7 @@ export interface DatePickerProps extends Omit<React.HTMLAttributes<HTMLElement>,
   name?: string;
   /** Current value (submitted with the form). */
   value?: string;
-  /** Visible label (required for accessibility; use `hide-label` to visually hide it). */
+  /** Visible label (use `hide-label` to visually hide it). Without one the field is called what the page calls it: by `aria-labelledby` or `aria-label` on it, or by a `<label>` for it. */
   label?: string;
   /** Help text under the field, linked to it for screen readers. */
   hint?: string;
@@ -69,10 +71,13 @@ export interface DatePickerProps extends Omit<React.HTMLAttributes<HTMLElement>,
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  /** What the field starts with. From then on it holds its own value, and a form reset goes back to this one. */
+  defaultValue?: string;
+  /** Return true for a date (`2026-03-01`) that cannot be chosen, such as a weekend or a booked day. */
   isDateDisabled?: PmDatePicker['isDateDisabled'];
   onPmOpen?: (event: CustomEvent<EventDetail<PmDatePicker, 'pm-open'>>) => void;
   onPmClose?: (event: CustomEvent<EventDetail<PmDatePicker, 'pm-close'>>) => void;
   onPmChange?: (event: CustomEvent<EventDetail<PmDatePicker, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const DatePicker = /* @__PURE__ */ createComponent<PmDatePicker, DatePickerProps>('pm-date-picker', { onPmOpen: 'pm-open', onPmClose: 'pm-close', onPmChange: 'pm-change' }, () => import('@prismora/elements/date-picker'), 'hideFooter todayLabel clearLabel presetsLabel hideLabel', 'isDateDisabled', 'mobile');
+export const DatePicker = /* @__PURE__ */ createComponent<PmDatePicker, DatePickerProps>('pm-date-picker', { onPmOpen: 'pm-open', onPmClose: 'pm-close', onPmChange: 'pm-change' }, 'hideFooter:hide-footer todayLabel:today-label clearLabel:clear-label presetsLabel:presets-label hideLabel:hide-label', 'isDateDisabled', 'mobile', false, '', field);

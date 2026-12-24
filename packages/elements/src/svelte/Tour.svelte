@@ -3,9 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmTour } from '@prismora/elements/tour';
-  import '@prismora/elements/tour';
+  import '#element/tour';
+  import { give, ownEvent, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmTour | undefined;
     steps?: NonNullable<PmTour['steps']>;
     label?: string;
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
@@ -22,13 +25,17 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmStep, onPmFinish, onPmSkip, ...rest }: Props = $props();
-  const handlePmStep = (e: Event) => { onPmStep?.(e as CustomEvent); };
-  const handlePmFinish = (e: Event) => { onPmFinish?.(e as CustomEvent); };
-  const handlePmSkip = (e: Event) => { onPmSkip?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmStep, onPmFinish, onPmSkip, ...rest }: Props = $props();
+  const handlePmStep = (e: Event) => { if (!ownEvent(e)) return; onPmStep?.(e as CustomEvent); };
+  const handlePmFinish = (e: Event) => { if (!ownEvent(e)) return; onPmFinish?.(e as CustomEvent); };
+  const handlePmSkip = (e: Event) => { if (!ownEvent(e)) return; onPmSkip?.(e as CustomEvent); };
+  let element: PmTour | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: {}, all: { ...rest } }, shown); });
 </script>
 
-<pm-tour {...rest}
+<pm-tour bind:this={element} {...rest}
   onpm-step={handlePmStep}
   onpm-finish={handlePmFinish}
   onpm-skip={handlePmSkip}

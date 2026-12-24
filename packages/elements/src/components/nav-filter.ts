@@ -117,7 +117,7 @@ export class PmNavFilter extends PmElement<PmNavFilterEvents> {
     super.connectedCallback();
     // Drawn again by a framework or a router (the marks and the hidden links gone): filtered again at once.
     this.#observer = new MutationObserver(() => this.#later());
-    this.#observer.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'label'] });
+    this.#observer.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'label', 'disabled'] });
     this.addEventListener('keydown', this.#onItemKey);
     document.addEventListener('keydown', this.#onShortcut, true);
   }
@@ -146,11 +146,12 @@ export class PmNavFilter extends PmElement<PmNavFilterEvents> {
   /** Puts the cursor in the field. */
   override focus(options?: FocusOptions) { this.#input()?.focus(options); }
 
-  /** The items, in order, with the text each is found by. */
-  get #items(): { el: Element; text: string }[] {
-    return [...this.querySelectorAll(ITEMS)]
+  /** The items, in order, with the text each is found by: none for one that is disabled. */
+  get #items(): { el: HTMLElement; text?: string }[] {
+    return [...this.querySelectorAll<HTMLElement>(ITEMS)]
       .filter((el) => (el.localName === 'pm-nav-item' || !el.closest('pm-nav-item')) && !this.#hiddenByPage(el))
       .map((el) => {
+        if (el.matches('[disabled], [aria-disabled="true"]')) return { el };
         let text = el.getAttribute('label') ?? el.textContent ?? '';
         for (let g = el.parentElement?.closest(GROUPS); g && this.contains(g); g = g.parentElement?.closest(GROUPS)) text += ` ${this.#heading(g)?.textContent ?? g.getAttribute('label') ?? ''}`;
         return { el, text: text.toLocaleLowerCase() };
@@ -170,13 +171,12 @@ export class PmNavFilter extends PmElement<PmNavFilterEvents> {
     return group.querySelector(':scope > :is(.pm-nav-heading, h2, h3, h4, h5, h6)');
   }
 
-  /** The links left, in order. */
-  get #shown(): HTMLElement[] {
-    return this.#items.map(({ el }) => el).filter((el): el is HTMLElement => {
-      const hidden = el.closest('[hidden]');
-      return el instanceof HTMLElement && (!hidden || !this.contains(hidden));
-    });
-  }
+  /** The links that match, in order. */
+  #left: HTMLElement[] = [];
+  /** Those the keys can get to: not one in a parent that is closed. */
+  get #shown() { return this.#left.filter((el) => el.checkVisibility()); }
+  /** The parent items this filter opened, to show what matches in them. */
+  #opened = new Set<Element>();
 
   #later() {
     if (this.#queued) return;
@@ -189,15 +189,22 @@ export class PmNavFilter extends PmElement<PmNavFilterEvents> {
     const words = wordsOf(this.value);
     const items = this.#items;
     const keep = new Set<Element>();
+    const parents = new Set<Element>();
     const ranges: Range[] = [];
-    let count = 0;
+    this.#left = [];
     for (const { el, text } of items) {
-      if (!words.every((w) => text.includes(w))) continue;
-      count++;
+      if (text === undefined || !words.every((w) => text.includes(w))) continue;
+      this.#left.push(el);
       // The item and everything above it in this list stay: its box, the boxes of a parent item, its groups.
-      for (let up: Element | null = el; up && up !== this; up = up.parentElement) keep.add(up);
+      for (let up: Element | null = el; up && up !== this; up = up.parentElement) {
+        keep.add(up);
+        if (words.length && up !== el && up.localName === 'pm-nav-item') parents.add(up);
+      }
       if (words.length && el.localName === 'a') ranges.push(...rangesIn(el, words));
     }
+    // The parents of a match are open while it is looked for, and closed again after, but for the one of the open page.
+    for (const el of parents) if (!el.hasAttribute('expanded')) { this.#opened.add(el); el.setAttribute('expanded', ''); }
+    for (const el of this.#opened) if (!parents.has(el)) { this.#opened.delete(el); el.toggleAttribute('expanded', !!el.querySelector('[current]')); }
     if (words.length) {
       const headings = new Set<Element>();
       for (const g of this.querySelectorAll(GROUPS)) { const h = this.#heading(g); if (h && keep.has(g)) headings.add(h); }
@@ -222,13 +229,13 @@ export class PmNavFilter extends PmElement<PmNavFilterEvents> {
     this.#hid = hid;
     marks.set(this, ranges);
     drawMarks();
-    this._count = count;
-    this._total = items.length;
+    this._count = this.#left.length;
+    this._total = items.filter(({ text }) => text !== undefined).length;
   }
 
   #input() { return this.renderRoot.querySelector<HTMLInputElement>('input'); }
 
-  #emit() { this.emit('pm-filter', { value: this.value, count: this._count, total: this._total }, { cancelable: false }); }
+  #emit() { this.emit('pm-filter', { value: this.value, count: this._count, total: this._total }); }
 
   #onInput(e: Event) {
     if (e.target instanceof HTMLInputElement) this.value = e.target.value;
@@ -245,22 +252,25 @@ export class PmNavFilter extends PmElement<PmNavFilterEvents> {
 
   #onFieldKey(e: KeyboardEvent) {
     if (composing(e)) return;
-    const first = this.#shown[0];
-    if (e.key === 'Enter' && this.value && first) { e.preventDefault(); this.#open(first); }
-    else if (e.key === 'ArrowDown' && first) { e.preventDefault(); first.focus(); }
+    const shown = this.#shown;
+    const link = shown.find((el) => el.hasAttribute('href'));
+    if (e.key === 'Enter' && this.value && link) { e.preventDefault(); this.#open(link); }
+    else if (e.key === 'ArrowDown' && shown[0]) { e.preventDefault(); shown[0].focus(); }
     else if (e.key === 'Escape' && this.value) { e.preventDefault(); e.stopPropagation(); this.clear(); }
   }
 
   /** Up and Down move between the links left; Escape goes back to the field. */
   #onItemKey = (e: KeyboardEvent) => {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
-    const shown = this.#shown;
-    const i = shown.findIndex((el) => el === e.target);
-    if (i < 0) return;
+    const at = e.target;
+    if (!(at instanceof Element) || !at.matches(ITEMS)) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
-      const next = shown[i + (e.key === 'ArrowDown' ? 1 : -1)];
-      if (next) next.focus(); else if (e.key === 'ArrowUp') this.focus();
+      // From a parent that is only there for what matches in it, too.
+      const down = e.key === 'ArrowDown';
+      const rest = this.#shown.filter((el) => at.compareDocumentPosition(el) & (down ? Node.DOCUMENT_POSITION_FOLLOWING : Node.DOCUMENT_POSITION_PRECEDING));
+      const next = down ? rest[0] : rest[rest.length - 1];
+      if (next) next.focus(); else if (!down) this.focus();
     } else if (e.key === 'Escape') { e.preventDefault(); this.focus(); }
   };
 

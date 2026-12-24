@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmRadio } from '@prismora/elements/radio-group';
 import { createComponent } from '../create-component';
+import '#element/radio-group';
 
 /** Choice declaration for `pm-radio-group` (renders nothing itself). — `<pm-radio>` */
-export interface RadioProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface RadioProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Value submitted when chosen. */
   value?: string;
   /** Second line under the label (card variant). */
@@ -16,4 +17,4 @@ export interface RadioProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onC
 
   children?: React.ReactNode;
 }
-export const Radio = /* @__PURE__ */ createComponent<PmRadio, RadioProps>('pm-radio', { }, () => import('@prismora/elements/radio-group'));
+export const Radio = /* @__PURE__ */ createComponent<PmRadio, RadioProps>('pm-radio', { });

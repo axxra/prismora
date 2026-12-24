@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/breadcrumb';
+import '#element/breadcrumb';
 /** Breadcrumb entry (a link, or plain text for the current page). — `<pm-breadcrumb-item>` */
 export const BreadcrumbItem = /* @__PURE__ */ defineComponent({
   name: 'PmBreadcrumbItem',

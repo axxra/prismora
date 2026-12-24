@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { join } from 'node:path';
 import { noFlashScript } from '@prismora/elements/theme';
 import { type Browser, chromium } from 'playwright-core';
+import ts from 'typescript';
 import { checkApp } from './framework-app';
 import { CHROME_PATH, serve } from '../tools/browser';
 
@@ -78,6 +79,30 @@ test('the quick start of the docs works as printed: its imports, then its markup
     expect(await look('body > button.pm-button')).toEqual(await look('pm-button button'));
     expect(errors).toEqual([]);
   } finally { await page.close(); server.stop(true); rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('the printed start of each framework brings every name that it uses', () => {
+  const docs = readFileSync(join(import.meta.dir, '../apps/site/src/routes/docs/frameworks/+page.tsx'), 'utf8');
+  // What the framework itself gives to every file.
+  const given = 'declare function $state<T>(value: T): T; declare function defineNuxtConfig(config: unknown): unknown;';
+  const options: ts.CompilerOptions = { target: ts.ScriptTarget.ESNext, lib: ['lib.esnext.d.ts', 'lib.dom.d.ts'], jsx: ts.JsxEmit.Preserve, experimentalDecorators: true, noImplicitAny: true, noResolve: true, types: [] };
+  // No package is read here, so none is found, and what comes from one (JSX, the event of a handler) has no type.
+  const unread = [2307, 2882, 7006, 7026];
+  const missing = ['react-next-js', 'vue-3-nuxt', 'svelte-5-sveltekit', 'solid', 'angular'].map((id) => {
+    const section = docs.split(`<h2 id="${id}">`)[1]?.split('<h2 ')[0] ?? '';
+    const starts = [...section.matchAll(/<Code(?: \w+="[^"]*")* code=\{`((?:\\.|[^`\\])*)`\}/g)].map(([, code = '']) => code.replace(/\\([`$/])/g, '$1'))
+      .map((code) => { const at = code.indexOf('<script'); return at < 0 ? code : code.slice(code.indexOf('>', at) + 1, code.indexOf('</script', at)); }).filter((code) => /^\s*(?:\/\/.*\n)?import /.test(code));
+    return [id, starts.length > 0, ...starts.flatMap((start) => {
+      const host = ts.createCompilerHost(options);
+      const read = host.getSourceFile.bind(host);
+      host.getSourceFile = (name, target) => (name === 'start.tsx' ? ts.createSourceFile(name, `${start}\n${given}`, target) : read(name, target));
+      const program = ts.createProgram(['start.tsx'], options, host);
+      const file = program.getSourceFile('start.tsx');
+      return [...program.getSyntacticDiagnostics(file), ...program.getSemanticDiagnostics(file)]
+        .filter(({ code }) => !unread.includes(code)).map(({ messageText }) => ts.flattenDiagnosticMessageText(messageText, ' '));
+    })];
+  });
+  expect(missing).toEqual(['react-next-js', 'vue-3-nuxt', 'svelte-5-sveltekit', 'solid', 'angular'].map((id) => [id, true]));
 });
 
 test('fyrqo example registers feature controls only on their pages and the dialog only on activation', async () => {

@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmImage } from '@prismora/elements/image';
 import { createComponent } from '../create-component';
+import '#element/image';
 
 /** Image with a fixed ratio (no layout shift), a placeholder while it loads, a fallback when it fails, and optional — `<pm-image>` */
-export interface ImageProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface ImageProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Image address. */
   src?: string;
   /** Describe the image; leave empty (`alt=""`) for decoration. */
@@ -44,4 +45,4 @@ export interface ImageProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onC
   onPmError?: (event: CustomEvent<EventDetail<PmImage, 'pm-error'>>) => void;
   children?: React.ReactNode;
 }
-export const Image = /* @__PURE__ */ createComponent<PmImage, ImageProps>('pm-image', { onPmLoad: 'pm-load', onPmError: 'pm-error' }, () => import('@prismora/elements/image'));
+export const Image = /* @__PURE__ */ createComponent<PmImage, ImageProps>('pm-image', { onPmLoad: 'pm-load', onPmError: 'pm-error' });

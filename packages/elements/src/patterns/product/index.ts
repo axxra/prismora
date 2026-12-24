@@ -97,14 +97,14 @@ ${storeHeader('{{cart}}')}
 ${storeFooter}
 </div>
 <pm-dialog heading="Write a review" data-ref="review-dialog">
-  <form class="pm-stack" method="post" novalidate data-ref="review-form">
+  <form class="pm-stack" method="post" novalidate id="review-form" data-ref="review-form">
     <pm-rating name="rating" label="Your rating" hint="1 star: not for me. 5 stars: I would buy it again." required data-ref="new-rating"></pm-rating>
     <pm-input name="name" label="Your name" autocomplete="name" required data-ref="new-name"></pm-input>
     <pm-input name="title" label="Title" required data-ref="new-title"></pm-input>
     <pm-textarea name="text" label="Review" rows="4" maxlength="500" show-count required data-ref="new-text"></pm-textarea>
   </form>
   <pm-button slot="footer" variant="outline" tone="neutral" data-action="cancel-review">Cancel</pm-button>
-  <pm-button slot="footer" data-action="send-review">Publish</pm-button>
+  <pm-button slot="footer" type="submit" form="review-form">Publish</pm-button>
 </pm-dialog>`;
 
 export const product = definePattern({

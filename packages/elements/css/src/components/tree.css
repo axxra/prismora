@@ -53,5 +53,6 @@
     @media (prefers-reduced-motion: reduce) { animation-duration: calc(var(--pm-loop-spin) * var(--pm-loop-reduced)); }
   }
   @keyframes pm-tree-spin { to { rotate: 1turn; } }
-  :where(.pm-tree-mark) { background: var(--pm-color-warning-soft, #ff06); color: inherit; }
+  /* In forced colours a marked word has the system's pair, here and in a text: the browser would change the ground alone. */
+  :where(.pm-tree-mark) { background: var(--pm-color-warning-soft, #ff06); color: inherit; @media (forced-colors: active) { background: Mark; color: MarkText; } }
 }

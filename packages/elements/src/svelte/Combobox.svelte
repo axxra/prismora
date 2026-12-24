@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmCombobox } from '@prismora/elements/combobox';
-  import '@prismora/elements/combobox';
-  import { followReset, give, split } from './props';
+  import '#element/combobox';
+  import { followReset, give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmCombobox | undefined;
     transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
     multiple?: boolean;
     placeholder?: string;
@@ -63,23 +65,24 @@ value that no option has now. */
     [key: string]: unknown;
   }
 
-  let { value = $bindable(), value: given, children, onPmChange, onPmSearch, onPmCreate, onPmLoad, onPmLoadError, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, ...rest }: Props = $props();
-  function sync(e: Event) { if (e.target !== e.currentTarget) return; value = (e.target as unknown as Record<string, Props['value']>)['value']; }
-  const handlePmChange = (e: Event) => { sync(e); onPmChange?.(e as CustomEvent); };
-  const handlePmSearch = (e: Event) => { onPmSearch?.(e as CustomEvent); };
-  const handlePmCreate = (e: Event) => { onPmCreate?.(e as CustomEvent); };
-  const handlePmLoad = (e: Event) => { onPmLoad?.(e as CustomEvent); };
-  const handlePmLoadError = (e: Event) => { onPmLoadError?.(e as CustomEvent); };
-  const handlePmOpenStart = (e: Event) => { onPmOpenStart?.(e as CustomEvent); };
-  const handlePmOpenEnd = (e: Event) => { onPmOpenEnd?.(e as CustomEvent); };
-  const handlePmCloseStart = (e: Event) => { onPmCloseStart?.(e as CustomEvent); };
-  const handlePmCloseEnd = (e: Event) => { onPmCloseEnd?.(e as CustomEvent); };
+  let { ref = $bindable(), value = $bindable(), value: given, children, onPmChange, onPmSearch, onPmCreate, onPmLoad, onPmLoadError, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, ...rest }: Props = $props();
+  function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
+  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; sync(e); onPmChange?.(e as CustomEvent); };
+  const handlePmSearch = (e: Event) => { if (!ownEvent(e)) return; onPmSearch?.(e as CustomEvent); };
+  const handlePmCreate = (e: Event) => { if (!ownEvent(e)) return; onPmCreate?.(e as CustomEvent); };
+  const handlePmLoad = (e: Event) => { if (!ownEvent(e)) return; onPmLoad?.(e as CustomEvent); };
+  const handlePmLoadError = (e: Event) => { if (!ownEvent(e)) return; onPmLoadError?.(e as CustomEvent); };
+  const handlePmOpenStart = (e: Event) => { if (!ownEvent(e)) return; onPmOpenStart?.(e as CustomEvent); };
+  const handlePmOpenEnd = (e: Event) => { if (!ownEvent(e)) return; onPmOpenEnd?.(e as CustomEvent); };
+  const handlePmCloseStart = (e: Event) => { if (!ownEvent(e)) return; onPmCloseStart?.(e as CustomEvent); };
+  const handlePmCloseEnd = (e: Event) => { if (!ownEvent(e)) return; onPmCloseEnd?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { multiple: 'multiple', creatable: 'creatable', clearable: 'clearable', loading: 'loading', emptyText: 'empty-text', optionsPath: 'options-path', valueKey: 'value-key', labelKey: 'label-key', descriptionKey: 'description-key', groupKey: 'group-key', minChars: 'min-chars', required: 'required', disabled: 'disabled', readonly: 'readonly', hideLabel: 'hide-label' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmCombobox | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
   $effect(() => followReset(element, rest, 'value', () => given, (v) => { value = v; }));
 </script>
 

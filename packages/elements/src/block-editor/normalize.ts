@@ -1,3 +1,4 @@
+import { rangeNear } from '../selection';
 import { restore, selectionIn } from './caret';
 import { codeText, writeCode } from './code';
 import { emptyLine, isBlock, tagOf } from './tags';
@@ -25,10 +26,10 @@ function plainCode(root: HTMLElement): void {
     const code = pre.firstElementChild;
     const plain = code?.tagName === 'CODE' && pre.childNodes.length === 1 && [...code.childNodes].every((n) => n instanceof Text || (n === code.lastChild && n.nodeName === 'BR'));
     if (plain && code.firstChild) continue;
-    const caret = document.getSelection();
-    const here = pre.contains(caret?.anchorNode ?? null);
+    const caret = rangeNear(pre);
+    const here = pre.contains(caret?.startContainer ?? null);
     // A character of its own holds the place of the caret while the lines are put together.
-    if (here) caret?.getRangeAt(0).insertNode(document.createTextNode(STAND));
+    if (here) caret?.insertNode(document.createTextNode(STAND));
     const text = codeText(pre);
     const at = text.indexOf(STAND);
     pre.replaceChildren();

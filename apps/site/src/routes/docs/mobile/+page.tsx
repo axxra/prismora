@@ -56,11 +56,11 @@ registerIcons([bell, box, home, users, zap]);`} />
 <tr><td><code>collapsible</code>,{' '}<code>persist="name"</code></td><td>The bar's menu button folds the sidebar to icons; the choice is remembered under that name.</td></tr>
 <tr><td><code>tablet-nav="rail | sidebar | drawer"</code></td><td>Navigation on tablets.</td></tr>
 <tr><td><code>mobile-nav="bar | drawer | none"</code>,{' '}<code>max-tabs="5"</code></td><td>Navigation on native phones, and how many tabs fit before “More”.</td></tr>
-<tr><td><code>app.showDetail()</code>,{' '}<code>hideDetail()</code></td><td>Open and close the detail pane. Where it covers the page it takes focus, and Esc closes it and returns focus.</td></tr>
+<tr><td><code>app.showDetail()</code>,{' '}<code>hideDetail()</code></td><td>Open and close the detail pane. Where it covers the page it takes focus, and Esc closes it and returns focus. The page behind a pane that fills the screen, or behind the open drawer, is <code>inert</code> meanwhile.</td></tr>
 <tr><td><code>&lt;pm-app-bar back="/orders"&gt;</code></td><td>A back button in native mode (a link, or history back when empty). Cancel{' '}<code>pm-back</code>{' '}to handle it yourself.{' '}<code>show-back="always"</code>{' '}shows it on the web too.</td></tr>
 <tr><td><code>&lt;pm-app-bar nav-toggle&gt;</code></td><td>The menu button. It shows only where there is something to open or fold.</td></tr>
 <tr><td><code>.pm-action-bar</code></td><td>The page's main actions: in the flow on the web, pinned above the tab bar on native phones. Works without the shell too.</td></tr></tbody></table>
-<p>The shell reports what it chose:{' '}<code>pm-layout-change</code>{' '}carries{' '}<code>{`{ size, native, nav }`}</code>, and the element has{' '}<code>data-size</code>,{' '}<code>data-native</code>{' '}and{' '}<code>data-nav</code>{' '}attributes to style against. The class names alone (<code>class="pm-app"</code>{' '}on a{' '}<code>div</code>) still give the responsive web layout without JavaScript.</p>
+<p>The shell reports what it chose:{' '}<code>pm-layout-change</code>{' '}carries{' '}<code>{`{ size, native, nav }`}</code>, and the element has{' '}<code>data-size</code>,{' '}<code>data-native</code>{' '}and{' '}<code>data-nav</code>{' '}attributes to style against. What a link leads to and what gets the focus stops below the bar and above the tabs: the page has their room as its{' '}<code>scroll-padding</code>{' '}(<code>--pm-app-bar-height</code>,{' '}<code>--pm-bottom-inset</code>). The class names alone (<code>class="pm-app"</code>{' '}on a{' '}<code>div</code>) still give the responsive web layout without JavaScript.</p>
 <h2 id="components">Components in the two modes</h2>
 <table class="pm-table"><thead><tr><th></th><th>Responsive web</th><th>Native app, on phones</th></tr></thead>
 <tbody><tr><td>Dialog</td><td>Centred, fits the width</td><td>Bottom sheet, swipe down to close (<code>mobile-variant="center"</code>{' '}or{' '}<code>"fullscreen"</code>{' '}to change)</td></tr>
@@ -68,7 +68,9 @@ registerIcons([bell, box, home, users, zap]);`} />
 <tr><td>Menu, context menu</td><td>Anchored popover</td><td>Action sheet with large rows; a long press opens context menus</td></tr>
 <tr><td>Nav on its own</td><td>Sidebar</td><td>Bottom tab bar; parents open a sheet (<code>mobile-variant="sidebar" | "none"</code>)</td></tr>
 <tr><td>Data table</td><td colspan={2}>Rows become labelled cards in narrow containers (<code>stack="never"</code>{' '}keeps scrolling)</td></tr>
-<tr><td>Sortable list, kanban</td><td colspan={2}>A swipe scrolls. Holding a row or a card for a moment picks it up; a{' '}<code>[data-handle]</code>{' '}in a row drags at once</td></tr>
+<tr><td>Sortable list, kanban</td><td colspan={2}>A swipe scrolls. Holding a row or a card for a moment picks it up; a{' '}<code>[data-handle]</code>{' '}in a row drags at once. Without a drag: a tap on the handle, or on the button of a card, and one on the place</td></tr>
+<tr><td>List rows with actions</td><td colspan={2}>A swipe shows what is in{' '}<code>swipe-start</code>{' '}and{' '}<code>swipe-end</code>, and so does the … button at the end of the row</td></tr>
+<tr><td>Splitter</td><td colspan={2}>Its bar is dragged. A tap on it goes to{' '}<code>min</code>, the next to{' '}<code>max</code>, and one more back to where it was</td></tr>
 <tr><td>Scroll area, virtual list, chat</td><td colspan={2}>The page scrolls on when there is nothing (more) to scroll inside. Only what opens over the page keeps it still</td></tr>
 <tr><td>Pagination</td><td colspan={2}>Collapses to ‹ 5 / 20 ›</td></tr>
 <tr><td>Command palette</td><td colspan={2}>Full-width top sheet, so the keyboard never covers results</td></tr>
@@ -87,7 +89,8 @@ registerIcons([bell, box, home, users, zap]);`} />
 <pm-date-picker mobile label="Date"></pm-date-picker>
 <pm-dialog mobile="false" heading="Always centred"></pm-dialog>`} />
 <p>Or decide at run time.{' '}<code>autoNative()</code>{' '}turns native layouts on when the page runs as an installed app or inside a native shell, and leaves the website responsive:</p>
-<Code code={`import { autoNative, setMobile } from '@prismora/elements';
+<Code code={`import { autoNative } from '@prismora/elements/native';
+import { setMobile } from '@prismora/elements/sheet';
 
 autoNative();            // native when installed (home screen, Capacitor, Trusted Web Activity)
 autoNative('touch');     // native on every touch device

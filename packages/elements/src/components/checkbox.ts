@@ -1,8 +1,9 @@
 import { css, html, isServer, nothing, type PropertyDeclarations } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
-import { defineElement } from '../base';
+import { defineShadow as defineElement } from '../register';
 import { PmFormControl, type PmFormControlEvents } from './form-control';
+import { pressInside } from '../page-label';
 import checkboxCss from '../styles/checkbox';
 
 /** `pm-input` is `never`: the value changes when a choice is made, which is `pm-change`. */
@@ -32,6 +33,7 @@ export class PmCheckbox extends PmFormControl<PmCheckboxEvents> {
 
   constructor() {
     super();
+    pressInside(this, () => this.control?.click());
     this.checked = false;
     this.indeterminate = false;
     this.value = 'on';
@@ -71,6 +73,7 @@ export class PmCheckbox extends PmFormControl<PmCheckboxEvents> {
           .indeterminate=${this.indeterminate}
           ?required=${this.required}
           ?disabled=${this.off}
+          aria-label=${(this.label || this.textContent?.trim() ? this.getAttribute('aria-label') : this.named) || nothing}
           aria-invalid=${this.showInvalid ? 'true' : nothing}
           aria-describedby=${ifDefined(this.describedBy())}
           aria-readonly=${this.readonly ? 'true' : nothing}

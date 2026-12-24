@@ -1,3 +1,4 @@
+import { focused } from '../focused';
 import type { MessageKey } from '../messages';
 import type { Say } from './menu';
 import { make } from './nodes';
@@ -31,7 +32,7 @@ export class Question {
   open(ask: Ask) {
     this.close();
     // Asked from a tool with the keyboard: Escape gives the focus back to the tool.
-    const from = document.activeElement?.closest<HTMLElement>('button');
+    const from = focused()?.closest<HTMLElement>('button');
     const id = `${this.#popup.id}-field`;
     const button = (type: 'submit' | 'button', attributes: Record<string, string> = {}) => make('button', 'pm-button', { type, 'data-size': 'sm', ...attributes });
     const label = make('label', 'pm-label', { for: id });

@@ -70,7 +70,7 @@ const columns: DataTableColumn<Ticket>[] = [
   { key: 'status', label: 'Status', type: 'badge', sortable: true, tones: TONES_STATUS },
   { key: 'priority', label: 'Priority', type: 'badge', sortable: true, tones: TONES_PRIORITY },
   { key: 'assignee', label: 'Assignee', sortable: true, stack: 'hide' },
-  { key: 'updated', label: 'Updated', type: 'datetime', sortable: true, stack: 'hide', formatOptions: { dateStyle: 'medium', timeStyle: 'short' } },
+  { key: 'updated', label: 'Updated', type: 'datetime', sortable: true, stack: 'hide', formatOptions: { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' } },
 ];
 
 const opts = (list: readonly string[], all: string) => [{ value: 'all', label: all }, ...list.map((v) => ({ value: v, label: v }))];

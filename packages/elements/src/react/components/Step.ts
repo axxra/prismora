@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmStep } from '@prismora/elements/steps';
 import { createComponent } from '../create-component';
+import '#element/steps';
 
 /** One step in a `<pm-steps>` progress indicator. — `<pm-step>` */
-export interface StepProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface StepProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Registered icon name (see `registerIcons`); an `icon` slot overrides it. */
   icon?: string;
   /** Accessible name (and visible label where the component shows one). */
@@ -32,4 +33,4 @@ export interface StepProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCh
 
   children?: React.ReactNode;
 }
-export const Step = /* @__PURE__ */ createComponent<PmStep, StepProps>('pm-step', { }, () => import('@prismora/elements/steps'));
+export const Step = /* @__PURE__ */ createComponent<PmStep, StepProps>('pm-step', { });

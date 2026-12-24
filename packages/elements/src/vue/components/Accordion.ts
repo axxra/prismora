@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/accordion';
+import '#element/accordion';
 /** Accordion. With `single`, opening one item closes the others. — `<pm-accordion>` */
 export const Accordion = /* @__PURE__ */ defineComponent({
   name: 'PmAccordion',

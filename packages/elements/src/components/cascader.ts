@@ -1,6 +1,6 @@
 import { defaultMessage, msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
-import { defineElement } from '../base';
+import { type Size, defineElement } from '../base';
 import { normalizeOptions, textOf } from '../choices';
 import { FieldValidity } from '../field-validity';
 import { PmFieldElement } from './field-element';
@@ -72,7 +72,7 @@ export class PmCascader extends PmFieldElement<PmCascaderEvents> {
   /** Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back. */
   declare error?: string | undefined;
   /** Field size. */
-  declare size?: 'sm' | 'md' | 'lg' | undefined;
+  declare size?: Size | undefined;
   /** The form cannot be submitted until a value is chosen. */
   declare required: boolean;
   /** Not interactive and not submitted. */
@@ -204,14 +204,14 @@ export class PmCascader extends PmFieldElement<PmCascaderEvents> {
   }
 
   override render() {
-    const label = defaultMessage(this, 'label', this.label, 'Choose');
+    const [label, own] = this.named(this.label, 'Choose');
     const path = this.path;
     const value = path.at(-1)?.value;
     const cols = this._open ? this.#columns() : [];
     const cursor = this._point?.value ?? this._trail[this._trail.length - 1];
     const invalid = this.field.invalid;
     return html`<div class="pm-field" part="field">
-      <span class=${this.hideLabel ? 'pm-visually-hidden' : 'pm-label'} id="l" part="label" ?data-required=${this.required}>${label}</span>
+      <span class=${this.hideLabel || !own ? 'pm-visually-hidden' : 'pm-label'} id="l" part="label" ?data-required=${this.required}>${label}</span>
       <button type="button" class="pm-input pm-picker-trigger" part="base" data-size=${this.size ?? nothing} role="combobox" aria-haspopup="tree" aria-expanded=${String(this._open)} aria-controls="pop"
         aria-labelledby="l v" aria-describedby=${this.field.describedBy ?? nothing} aria-invalid=${invalid ? 'true' : nothing} aria-readonly=${this.readonly ? 'true' : nothing} ?disabled=${this.off}
         aria-activedescendant=${this._open && cursor ? `o-${cursor}` : nothing}

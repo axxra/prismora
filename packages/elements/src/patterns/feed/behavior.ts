@@ -112,13 +112,12 @@ export function setup(root: HTMLElement, data: FeedData): () => void {
   const showComments = (id: string) => {
     const p = posts.get(id);
     if (!p) return;
+    if (open !== id) Object.assign(reply, { value: '', error: '' });
     open = id;
     sheet.setAttribute('heading', `Comments on ${p.author}’s post`);
     thread.replaceChildren(...p.comments.map(commentRow));
     thread.hidden = !p.comments.length;
     ref('no-comments').hidden = !!p.comments.length;
-    reply.value = '';
-    reply.error = '';
     void sheet.show();
   };
   const sendReply = () => {
@@ -147,6 +146,7 @@ export function setup(root: HTMLElement, data: FeedData): () => void {
     const p: Post = { id: `new-${++serial}`, author: data.me, place: 'Your street', time: 'Just now', group: 'following', text, likes: 0, liked: false, comments: [] };
     posts.set(p.id, p);
     list.prepend(card(p));
+    draft.value = '';
     void compose.close();
     person = '';
     if (region.dataset['state'] !== 'ready') region.dataset['state'] = 'ready';
@@ -190,7 +190,7 @@ export function setup(root: HTMLElement, data: FeedData): () => void {
     comments: (el) => showComments(el.closest<HTMLElement>('[data-post]')?.dataset['post'] ?? ''),
     'close-comments': () => void sheet.close(),
     reply: sendReply,
-    compose: () => { draft.value = ''; draft.error = ''; void compose.show(); },
+    compose: () => void compose.show(),
     'cancel-compose': () => void compose.close(),
     publish,
     refresh: () => void refresh(),

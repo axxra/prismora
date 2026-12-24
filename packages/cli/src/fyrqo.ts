@@ -102,3 +102,18 @@ export function fyrqoSetup(source: string, script: string): { layout?: string; a
     return {};
   }
 }
+
+/** The limit for an app's styles (KB, brotli). The foundation, a font and a theme are 22 of them, and a page has some of its own. */
+export const STYLES_LIMIT = 'css: 28';
+
+/** The config with that limit, where the app has none: a build stops at 20 by itself. A limit that is there stays. */
+export function fyrqoLimit(source: string): string | undefined {
+  try {
+    const config = configuration(parse(source, { sourceType: 'module', plugins: ['typescript'] }).program);
+    if (config?.start == null) return;
+    const budgets = field(config, 'budgets');
+    const insert = (at: number, text: string) => source.slice(0, at) + text + source.slice(at);
+    if (budgets === undefined) return insert(config.start + 1, `\n  // The styles of Prismora are 22 KB of it (brotli). Without a limit here a build stops at 20.\n  budgets: { ${STYLES_LIMIT} },`);
+    if (budgets?.type === 'ObjectExpression' && budgets.start != null && field(budgets, 'css') === undefined) return insert(budgets.start + 1, ` ${STYLES_LIMIT},`);
+  } catch { /* Not a config that can be read: its limits are the owner's. */ }
+}

@@ -5,9 +5,11 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmPinInput } from '@prismora/elements/pin-input';
 import { createComponent } from '../create-component';
+import { field } from '../field';
+import '#element/pin-input';
 
 /** PIN / one-time code input: one box per character, paste-aware, autofills SMS codes (`autocomplete="one-time-code"`). — `<pm-pin-input>` */
-export interface PinInputProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface PinInputProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Number of characters. */
   length?: number;
   /** `numeric` (default) or `alphanumeric`. */
@@ -23,7 +25,7 @@ equal groups: 3 on a four-box code would leave one box alone, so it draws none. 
   name?: string;
   /** Current value (submitted with the form). */
   value?: string;
-  /** Visible label (required for accessibility; use `hide-label` to visually hide it). */
+  /** Visible label (use `hide-label` to visually hide it). Without one the field is called what the page calls it: by `aria-labelledby` or `aria-label` on it, or by a `<label>` for it. */
   label?: string;
   /** Help text under the field, linked to it for screen readers. */
   hint?: string;
@@ -51,9 +53,11 @@ equal groups: 3 on a four-box code would leave one box alone, so it draws none. 
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  /** What the field starts with. From then on it holds its own value, and a form reset goes back to this one. */
+  defaultValue?: string;
   onPmComplete?: (event: CustomEvent<EventDetail<PmPinInput, 'pm-complete'>>) => void;
   onPmInput?: (event: CustomEvent<EventDetail<PmPinInput, 'pm-input'>>) => void;
   onPmChange?: (event: CustomEvent<EventDetail<PmPinInput, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const PinInput = /* @__PURE__ */ createComponent<PmPinInput, PinInputProps>('pm-pin-input', { onPmComplete: 'pm-complete', onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/pin-input'), 'separatorText hideLabel');
+export const PinInput = /* @__PURE__ */ createComponent<PmPinInput, PinInputProps>('pm-pin-input', { onPmComplete: 'pm-complete', onPmInput: 'pm-input', onPmChange: 'pm-change' }, 'separatorText:separator-text hideLabel:hide-label', '', '', false, '', field);

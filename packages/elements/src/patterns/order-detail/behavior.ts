@@ -69,7 +69,7 @@ export function setup(root: HTMLElement, data: OrderDetailData): () => void {
 
   /* ---- Buttons ---- */
   const actions: Record<string, () => void | Promise<void>> = {
-    ship: () => { Object.assign(tracking, { value: '', error: '' }); dialog.show(); },
+    ship: () => dialog.show(),
     'close-ship': () => void dialog.close(),
     'save-ship': ship,
     retry: async () => { await request(reload, { region, signal: off.signal }); },

@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmCookieConsent } from '@prismora/elements/cookie-consent';
-  import '@prismora/elements/cookie-consent';
-  import { give, split } from './props';
+  import '#element/cookie-consent';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmCookieConsent | undefined;
     open?: boolean;
     heading?: string;
     description?: string;
@@ -31,14 +33,15 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmConsent, ...rest }: Props = $props();
-  const handlePmConsent = (e: Event) => { onPmConsent?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmConsent, ...rest }: Props = $props();
+  const handlePmConsent = (e: Event) => { if (!ownEvent(e)) return; onPmConsent?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { open: 'open', storageKey: 'storage-key', inline: 'inline', acceptLabel: 'accept-label', rejectLabel: 'reject-label', customizeLabel: 'customize-label', saveLabel: 'save-label' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmCookieConsent | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
 </script>
 
 <pm-cookie-consent bind:this={element} {...out.attrs}

@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmIndicator } from '@prismora/elements/indicator';
 import { createComponent } from '../create-component';
+import '#element/indicator';
 
 /** Count or dot on the corner of an icon, button or avatar: unread notifications, messages, cart items, status. — `<pm-indicator>` */
-export interface IndicatorProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface IndicatorProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Number to show. */
   count?: number;
   /** Highest number shown before "+" (default 99; 0 = no cap). */
@@ -44,4 +45,4 @@ element when left off. */
 
   children?: React.ReactNode;
 }
-export const Indicator = /* @__PURE__ */ createComponent<PmIndicator, IndicatorProps>('pm-indicator', { }, () => import('@prismora/elements/indicator'), 'showZero');
+export const Indicator = /* @__PURE__ */ createComponent<PmIndicator, IndicatorProps>('pm-indicator', { }, 'showZero:show-zero');

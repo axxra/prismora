@@ -2,9 +2,13 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { ClassValue } from 'svelte/elements';
-  import '@prismora/elements/tabs';
+  import type { PmTabPanel } from '@prismora/elements/tabs';
+  import '#element/tabs';
+  import { give, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmTabPanel | undefined;
 
 
 
@@ -13,9 +17,13 @@
     [key: string]: unknown;
   }
 
-  let {  children, ...rest }: Props = $props();
+  let { ref = $bindable(), children, ...rest }: Props = $props();
+  let element: PmTabPanel | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: {}, all: { ...rest } }, shown); });
 </script>
 
-<pm-tab-panel {...rest} class={['pm-tabpanel', rest.class]}
+<pm-tab-panel bind:this={element} {...rest} class={['pm-tabpanel', rest.class]}
   
 >{@render children?.()}</pm-tab-panel>

@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmScrollArea } from '@prismora/elements/scroll-area';
 import { createComponent } from '../create-component';
+import '#element/scroll-area';
 
 /** Scroll area: a box that scrolls, with thin themed scrollbars and edges that fade or shade where more is hidden. — `<pm-scroll-area>` */
-export interface ScrollAreaProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface ScrollAreaProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Accessible name: with one, the box is a named region (landmark) that the reader can find and focus. */
   label?: string;
   /** Which way it scrolls: `vertical` (default), `horizontal` (a row) or `both`. */
@@ -33,4 +34,4 @@ export interface ScrollAreaProps extends Omit<React.HTMLAttributes<HTMLElement>,
   onPmScrollEnd?: (event: CustomEvent<EventDetail<PmScrollArea, 'pm-scroll-end'>>) => void;
   children?: React.ReactNode;
 }
-export const ScrollArea = /* @__PURE__ */ createComponent<PmScrollArea, ScrollAreaProps>('pm-scroll-area', { onPmScrollEnd: 'pm-scroll-end' }, () => import('@prismora/elements/scroll-area'));
+export const ScrollArea = /* @__PURE__ */ createComponent<PmScrollArea, ScrollAreaProps>('pm-scroll-area', { onPmScrollEnd: 'pm-scroll-end' });

@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmSparkline } from '@prismora/elements/sparkline';
 import { createComponent } from '../create-component';
+import '#element/sparkline';
 
 /** Sparkline: a small trend chart without axes, for stat cards and table cells. — `<pm-sparkline>` */
-export interface SparklineProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface SparklineProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** The numbers to plot, in order: `values="3,5,4,8"` or an array property. `null` is a gap. */
   values?: NonNullable<PmSparkline['values']>;
   /** line (default), area or bar. */
@@ -28,4 +29,4 @@ export interface SparklineProps extends Omit<React.HTMLAttributes<HTMLElement>, 
 
   children?: React.ReactNode;
 }
-export const Sparkline = /* @__PURE__ */ createComponent<PmSparkline, SparklineProps>('pm-sparkline', { }, () => import('@prismora/elements/sparkline'));
+export const Sparkline = /* @__PURE__ */ createComponent<PmSparkline, SparklineProps>('pm-sparkline', { });

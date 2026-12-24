@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmBreadcrumb } from '@prismora/elements/breadcrumb';
 import { createComponent } from '../create-component';
+import '#element/breadcrumb';
 
 /** Breadcrumb trail. The last item is the current page. Long trails collapse to first … last `max` items. — `<pm-breadcrumb>` */
-export interface BreadcrumbProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface BreadcrumbProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Accessible name of the navigation landmark. */
   label?: string;
   /** Collapse middle items when there are more than this many. */
@@ -28,4 +29,4 @@ export interface BreadcrumbProps extends Omit<React.HTMLAttributes<HTMLElement>,
 
   children?: React.ReactNode;
 }
-export const Breadcrumb = /* @__PURE__ */ createComponent<PmBreadcrumb, BreadcrumbProps>('pm-breadcrumb', { }, () => import('@prismora/elements/breadcrumb'));
+export const Breadcrumb = /* @__PURE__ */ createComponent<PmBreadcrumb, BreadcrumbProps>('pm-breadcrumb', { });

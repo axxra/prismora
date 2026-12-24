@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/status';
+import '#element/status';
 /** Status: a coloured dot with a label, for the state of a service, a person or a job ("Operational", "Away"). — `<pm-status>` */
 export const Status = /* @__PURE__ */ defineComponent({
   name: 'PmStatus',

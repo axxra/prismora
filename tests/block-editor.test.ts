@@ -352,6 +352,39 @@ describe('commands keep the document', () => {
     expect(await value()).toBe('<pre><code>line1\nline2\nline3</code></pre>');
   });
 
+  // The keys of a phone say nothing, only the text arrives: a sign on its own, a word while it is composed.
+  test.skipIf(BROWSER !== 'chromium')('what is typed on a phone starts a heading, a list, a quote and the block menu', async () => {
+    const phone = await ctx.newCDPSession(page);
+    const press = async (send: () => Promise<unknown>) => {
+      const key = { key: 'Unidentified', windowsVirtualKeyCode: 229 };
+      await phone.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...key });
+      await send();
+      await phone.send('Input.dispatchKeyEvent', { type: 'keyUp', ...key });
+    };
+    const signs = async (text: string) => { for (const sign of text) await press(() => phone.send('Input.insertText', { text: sign })); };
+    const word = async (text: string) => {
+      for (let n = 1; n <= text.length; n++) await press(() => phone.send('Input.imeSetComposition', { text: text.slice(0, n), selectionStart: n, selectionEnd: n }));
+      await phone.send('Input.insertText', { text });
+    };
+    for (const [start, html] of [['# ', '<h1>Title</h1>'], ['- ', '<ul><li>Title</li></ul>'], ['1. ', '<ol><li>Title</li></ol>'], ['[] ', '<ul data-checklist=""><li>Title</li></ul>'], ['> ', '<blockquote>Title</blockquote>']] as const) {
+      await open('<p></p>');
+      await doc().click();
+      await signs(start);
+      await word('Title');
+      expect(await value()).toBe(html);
+    }
+    await open('<p></p>');
+    await doc().click();
+    await signs('/');
+    await word('num');
+    await drawn();
+    expect(await focus()).toEqual({ on: 'text', option: 'Numbered list', open: true });
+    await page.keyboard.press('Enter');
+    await word('first');
+    expect(await value()).toBe('<ol><li>first</li></ol>');
+    await phone.detach();
+  });
+
   test('a slash in a sentence stays a slash', async () => {
     for (const [typed, stays] of [['Yes / no', 'Yes / no'], ['60 km / h', '60 km / h'], ['Tea and / or', 'Tea and / or'], ['1 /4 cup', '1 /4 cup']] as const) {
       await open('<p></p>');

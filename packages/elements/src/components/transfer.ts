@@ -172,7 +172,7 @@ export class PmTransfer extends PmFieldElement<PmTransferEvents> {
     const title = side === 'source' ? defaultMessage(this, 'source-label', this.sourceLabel, 'Available') : defaultMessage(this, 'target-label', this.targetLabel, 'Selected');
     const id = `lb-${side}`;
     return html`<div class="pm-transfer-pane" part="pane" data-side=${side} ?data-readonly=${this.readonly}>
-      <div class="pm-transfer-head"><span id="${id}-t">${title}</span><span class="pm-transfer-count">${ticked.length ? translate(this, '{count} of {total}', { count: ticked.length, total: list.length }) : list.length}</span></div>
+      <div class="pm-transfer-head" aria-live=${side === 'target' ? 'polite' : nothing} aria-atomic="true"><span id="${id}-t">${title}</span><span class="pm-transfer-count">${ticked.length ? translate(this, '{count} of {total}', { count: ticked.length, total: list.length }) : list.length}</span></div>
       ${this.searchable ? html`<div class="pm-transfer-search"><input class="pm-input" data-size="sm" type="search" aria-label=${translate(this, 'Filter {label}', { label: title })} placeholder=${translate(this, 'Filter…')} .value=${this._query[side]}
         ?disabled=${this.off} @input=${(e: Event) => { this._query = { ...this._query, [side]: (e.target as HTMLInputElement).value }; }} /></div>` : nothing}
       <ul class="pm-listbox" role=${list.length ? 'listbox' : 'group'} id=${id} tabindex=${this.off ? -1 : 0} aria-multiselectable=${list.length ? 'true' : nothing} aria-labelledby="l ${id}-t"
@@ -189,13 +189,14 @@ export class PmTransfer extends PmFieldElement<PmTransferEvents> {
   }
 
   override render() {
+    const [name, own] = this.named(this.label, 'Items');
     const targetName = defaultMessage(this, 'target-label', this.targetLabel, 'Selected');
     const source = this.#list('source').filter((o) => !o.disabled).map((o) => o.value);
     const target = this.#list('target').map((o) => o.value);
     const btn = (label: string, arrow: string, values: string[], to: Side) => html`<button type="button" class="pm-button" data-variant="outline" data-tone="neutral" data-size="sm" data-icon
       aria-label=${label} title=${label} ?disabled=${this.off || this.readonly || !values.length} @click=${() => this.move(values, to)}>${lineIcon(arrow)}</button>`;
     return html`<div class="pm-field" part="field">
-      <span class=${this.hideLabel ? 'pm-visually-hidden' : 'pm-label'} id="l" part="label" ?data-required=${this.required}>${defaultMessage(this, 'label', this.label, 'Items')}</span>
+      <span class=${this.hideLabel || !own ? 'pm-visually-hidden' : 'pm-label'} id="l" part="label" ?data-required=${this.required}>${name}</span>
       <div class="pm-transfer-wrap"><div class="pm-transfer" part="base" role="group" aria-labelledby="l" aria-disabled=${this.off ? 'true' : nothing} ?data-invalid=${this.field.invalid} ?data-readonly=${this.readonly} ?data-disabled=${this.off} style=${this.height ? `--_height: ${this.height}` : nothing}>
         ${this.#pane('source')}
         <div class="pm-transfer-actions">

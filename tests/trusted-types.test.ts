@@ -3,9 +3,11 @@
  * text editors work, with the two policies the guide names. A page that does not name the editors' is told so.
  */
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser, BrowserContext, Page } from 'playwright-core';
 import { CATALOG } from '@prismora/elements/catalog';
+import type { PmFileUpload } from '@prismora/elements/file-upload';
 import type { PmToaster } from '@prismora/elements/toaster';
 import { elementsDefined, eventually, launch, serve, updated } from './serve';
 
@@ -143,5 +145,64 @@ test('an editor on a page that does not name its policy says which line to add, 
   const { page, said } = await open('lit-html', '<pm-editor label="Note"></pm-editor><pm-editor label="More"></pm-editor><pm-button>Save</pm-button>');
   await eventually(() => expect(said.filter((text) => text.includes('trusted-types lit-html prismora'))).toHaveLength(1));
   expect(await page.locator('pm-button').evaluate((el) => !!el.shadowRoot?.querySelector('button'))).toBe(true);
+  await page.close();
+});
+
+/** The policy that the guide prints for a page with a script tag. */
+const PRINTED = /code=\{`(default-src[^`]+)`\}/.exec(readFileSync(join(import.meta.dir, '../apps/site/src/routes/docs/cdn/+page.tsx'), 'utf8'))?.[1]?.replace(/\s+/g, ' ') ?? '';
+/** A page that is sent with a policy, and what it refuses. */
+async function under(policy: string, body: string): Promise<Page> {
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    const refused: string[] = [];
+    Object.assign(window, { refused });
+    document.addEventListener('securitypolicyviolation', (e) => refused.push(`${e.effectiveDirective} ${e.blockedURI}`));
+  });
+  await page.route(/^https:\/\/(www\.youtube-nocookie\.com|player\.vimeo\.com)\//, (route) => route.fulfill({ contentType: 'text/html', body: '<title>Player</title><p>Film</p>' }));
+  const url = `http://localhost:${server.port}/policy.html`;
+  await page.route(url, (route) => route.fulfill({
+    contentType: 'text/html; charset=utf-8', headers: { 'content-security-policy': policy },
+    body: '<!doctype html><html lang="en-GB"><head><title>Policy</title><link rel="stylesheet" href="/packages/elements/css/dist/prismora.css"><script type="module" src="/packages/elements/dist/prismora.standalone.js"></script></head><body></body></html>',
+  }));
+  await page.goto(url);
+  await page.evaluate((body) => { document.body.innerHTML = body; }, body);
+  await elementsDefined(page);
+  await updated(page);
+  return page;
+}
+/** Choose a picture of two colours, or a file that only says that it is one. */
+const choose = (page: Page, whole: boolean) => page.locator('pm-file-upload').evaluate(async (upload: PmFileUpload, whole) => {
+  const canvas = document.createElement('canvas');
+  const picture = whole ? await new Promise<Blob | null>((drawn) => canvas.toBlob(drawn)) : new Blob(['no picture']);
+  upload.addFiles([new File(picture ? [picture] : [], 'face.png', { type: 'image/png' })]);
+}, whole);
+
+test('the policy that the guide prints lets every demo draw, a chosen picture be cropped and shown, and a video play', async () => {
+  const page = await under(PRINTED, CATALOG.map(({ demo }) => `<section>${demo}</section>`).join(''));
+  expect(await page.evaluate(() => refused)).toEqual([]);
+  await page.evaluate(() => { document.body.innerHTML = '<pm-file-upload label="Photo" crop="1"></pm-file-upload><pm-block-editor label="Page" value=\'<figure data-embed><iframe src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ" title="Film"></iframe></figure>\'></pm-block-editor>'; });
+  await choose(page, true);
+  await page.getByRole('button', { name: 'Apply' }).click();
+  await eventually(async () => expect(await page.locator('pm-file-upload img.pm-file-thumb').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0));
+  await page.frameLocator('pm-block-editor iframe').getByText('Film').waitFor();
+  expect(await page.evaluate(() => refused)).toEqual([]);
+  await page.close();
+});
+
+test.each([
+  ['a file that is no picture', PRINTED, false],
+  ['a policy that does not let the page open it', PRINTED.replace(' blob:', ''), true],
+])('a picture that the crop step cannot open is refused with a message, not added uncropped: %s', async (_why, policy, whole) => {
+  const page = await under(policy, '<pm-file-upload label="Photo" crop="1"></pm-file-upload>');
+  await page.locator('pm-file-upload').evaluate((upload: PmFileUpload) => {
+    const heard: string[] = [];
+    Object.assign(window, { heard });
+    upload.addEventListener('pm-change', () => heard.push('pm-change'));
+    upload.addEventListener('pm-reject', (e) => heard.push(`pm-reject ${e.detail.file.name} ${e.detail.reason}`));
+  });
+  await choose(page, whole);
+  await page.getByText('face.png: this picture cannot be opened').waitFor();
+  expect(await page.evaluate(() => (window as unknown as { heard: string[] }).heard)).toEqual(['pm-reject face.png unreadable']);
+  expect(await page.locator('pm-file-upload').evaluate((upload: PmFileUpload) => upload.files.length)).toBe(0);
   await page.close();
 });

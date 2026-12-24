@@ -137,6 +137,7 @@ export function setup(root: HTMLElement, data: WalletData): () => void {
     const name = data.contacts.find((c) => c.value === payment.to)?.label ?? payment.to;
     balance -= value;
     add({ id: `new-${++serial}`, title: name, category: 'Transfer', note: payment.note, day: 'Today', time: 'Just now', amount: -value, card: 'everyday', icon: 'arrow-up-right', tone: 'accent' });
+    for (const field of [to, amount, note]) field.value = '';
     void send.close();
     toast({ title: `${money(value)} sent to ${name}`, tone: 'success' });
   };
@@ -197,13 +198,8 @@ export function setup(root: HTMLElement, data: WalletData): () => void {
   };
 
   const actions: Record<string, () => void | Promise<void>> = {
-    send: () => {
-      // A payment that is on its way or that failed is still there, as it was typed.
-      if (!ref<PmButton>('pay').loading && ref('send-failed').hidden) for (const field of [to, amount, note]) Object.assign(field, { value: '', error: '' });
-      void send.show();
-    },
+    send: () => void send.show(),
     'cancel-send': () => { ref('send-failed').hidden = true; void send.close(); },
-    pay,
     'top-up': () => {
       more.error = '';
       void topUpDialog.show();

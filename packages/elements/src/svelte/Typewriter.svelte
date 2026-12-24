@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmTypewriter } from '@prismora/elements/typewriter';
-  import '@prismora/elements/typewriter';
-  import { give, split } from './props';
+  import '#element/typewriter';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmTypewriter | undefined;
     words?: NonNullable<PmTypewriter['words']>;
     speed?: number;
     deleteSpeed?: number;
@@ -28,15 +30,16 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmChange, onPmFinish, ...rest }: Props = $props();
-  const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
-  const handlePmFinish = (e: Event) => { onPmFinish?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmChange, onPmFinish, ...rest }: Props = $props();
+  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; onPmChange?.(e as CustomEvent); };
+  const handlePmFinish = (e: Event) => { if (!ownEvent(e)) return; onPmFinish?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { deleteSpeed: 'delete-speed', once: 'once', paused: 'paused', noCursor: 'no-cursor' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmTypewriter | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
 </script>
 
 <pm-typewriter bind:this={element} {...out.attrs}

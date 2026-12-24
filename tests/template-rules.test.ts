@@ -538,6 +538,50 @@ describe('a text that is not sent yet', () => {
   });
 });
 
+describe('a form in a dialog', () => {
+  const words = (page: Page, ref: string) => field(page, ref).inputValue();
+  const tab = (page: Page, name: RegExp) => page.getByRole('tab', { name }).click();
+  /** Opens the dialog, writes into one of its fields, leaves with Escape and opens it again. */
+  test.each([
+    ['inbox', 'compose', 'new-body'], ['feed', 'compose', 'draft'], ['files', 'new-folder', 'folder-name'], ['team', 'invite', 'emails'], ['product', 'write', 'new-title'],
+    ['api-keys', 'new', 'new-name'], ['order-detail', 'ship', 'tracking-number'], ['calendar', 'new', 'ev-title'], ['wallet', 'send', 'note'], ['profile', 'message', 'message-text'],
+    ['integrations', 'connect', 'connect-account'], ['orders', 'new', '[name="customer"]'], ['board', 'new', '[name="title"]'], ['customer', 'new-order', 'pm-dialog [name="total"]'],
+  ])('%s, "%s": what was typed is there again after Escape', async (id, opener, ref) => {
+    const page = await show(id);
+    if (id === 'product') await tab(page, /Reviews/);
+    const open = async () => { await page.locator(`${at(`[data-action="${opener}"]`)}:visible`).first().click(); await field(page, ref).waitFor(); await updated(page); };
+    await open();
+    await fill(page, { [ref]: '1234567' });
+    await page.keyboard.press('Escape');
+    await field(page, ref).waitFor({ state: 'hidden' });
+    await open();
+    expect(await words(page, ref)).toBe('1234567');
+    quiet();
+  });
+
+  test('is empty again once it was sent, and for another person or app', async () => {
+    const inbox = await show('inbox');
+    await action('compose')(inbox);
+    await fill(inbox, { to: 'ann@example.com', 'new-subject': 'Hello', 'new-body': 'Are you there?' });
+    // Enter in a field sends, as the button in the footer of the dialog does.
+    await field(inbox, 'new-subject').press('Enter');
+    await field(inbox, 'new-body').waitFor({ state: 'hidden' });
+    await action('compose')(inbox);
+    expect([await words(inbox, 'to'), await words(inbox, 'new-subject'), await words(inbox, 'new-body')]).toEqual(['', '', '']);
+
+    const profile = await show('profile');
+    const message = profile.locator('[data-action="message"]');
+    await message.nth(0).click();
+    await fill(profile, { 'message-text': 'For you alone' });
+    await profile.keyboard.press('Escape');
+    await field(profile, 'message-text').waitFor({ state: 'hidden' });
+    await tab(profile, /Team/);
+    await message.nth(1).click();
+    expect(await words(profile, 'message-text')).toBe('');
+    quiet();
+  });
+});
+
 describe('a pane that was closed', () => {
   const inTable = 'pm-data-table tbody tr';
   const pick = (page: Page) => page.locator(`${inTable} input[type="checkbox"]`).first().check();
@@ -658,7 +702,7 @@ describe('a form with a mistake', () => {
     ['a new folder', 'files', 'folder-name', action('new-folder'), action('save-folder')],
     ['a new name', 'files', 'rename-name', press('[data-select]'), action('rename'), (page) => fill(page, { 'rename-name': '' }), action('save-rename')],
     ['the invitations', 'team', 'emails', action('invite'), action('send-invite')],
-    ['a review without stars', 'product', 'new-rating', (page) => page.getByRole('tab', { name: 'Reviews' }).click(), action('write'), action('send-review')],
+    ['a review without stars', 'product', 'new-rating', (page) => page.getByRole('tab', { name: 'Reviews' }).click(), action('write'), press('[form="review-form"]')],
     ['a survey without an answer', 'survey', 'score', press('submit')],
     ['an application without a CV', 'careers', 'apply-cv', press('[data-ref="roles"] [data-id]'), (page) => fill(page, { 'apply-name': 'Ann Bell', 'apply-email': 'ann@example.com' }), press('send')],
     ['a workspace without a use', 'onboarding', 'use', (page) => fill(page, { name: 'Analytical Engines' }), next(0), next(1),
@@ -763,7 +807,7 @@ describe('an app that has no records yet', () => {
 
 describe('a double click', () => {
   test.each([
-    ['calendar', 'new', { 'ev-title': 'Lunch' }, 'save-event', () => Number(document.querySelector('pm-scheduler')?.events.filter((e) => e.title === 'Lunch').length)],
+    ['calendar', 'new', { 'ev-title': 'Lunch' }, 'pm-button[form="event-form"]', () => Number(document.querySelector('pm-scheduler')?.events.filter((e) => e.title === 'Lunch').length)],
     ['customer', 'new-order', {}, 'pm-dialog[data-ref="new-order"] pm-button[type="submit"]', () => Number([...document.querySelectorAll('pm-stat')].find((stat) => stat.closest('[data-stat="orders"]'))?.value)],
   ] as const)('%s, on the button that saves in a dialog: saves once', async (id, opens, texts, saves, count) => {
     const page = await show(id);
@@ -771,7 +815,7 @@ describe('a double click', () => {
     const before = await page.evaluate(count);
     await action(opens)(page);
     await fill(page, texts);
-    await page.locator(saves.includes('[') ? saves : `[data-action="${saves}"]`).dblclick({ delay: 10 });
+    await page.locator(saves).dblclick({ delay: 10 });
     await page.waitForFunction(() => ![...document.querySelectorAll('pm-dialog')].some((el) => el.dialog?.open));
     expect([before, await page.evaluate(count)]).toEqual([before, before + 1]);
     quiet();

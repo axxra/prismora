@@ -1,7 +1,7 @@
 import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../light-element';
 import { ownClass } from '../own-class';
 import { type AppSize, appSize, onAppSize } from '../app/layout';
-import { focused } from '../focused';
+import { focusGoesBack, focused, holdsFocus } from '../focused';
 import { holdPage } from '../hold-page';
 import { isMobile, onMobileChange } from '../sheet';
 import { escapeTaken } from '../top-layer';
@@ -95,6 +95,7 @@ export class PmApp extends SafeHTMLElement<PmAppEvents> {
     // Restore the folded sidebar before the first layout, so the page does not jump.
     if (this.#folded?.get() === 1) this.setAttribute('collapsed', '');
     this.#off = [onAppSize(() => this.#sync()), onMobileChange(() => this.#sync())];
+    this.addEventListener('beforetoggle', this.#onToggle, true);
     this.addEventListener('toggle', this.#onToggle, true);
     this.addEventListener('keydown', this.#onKey);
     // Regions and the nav may arrive after the shell (frameworks render children later). Only the shell's own
@@ -108,6 +109,7 @@ export class PmApp extends SafeHTMLElement<PmAppEvents> {
     this.#off = [];
     this.#release?.();
     this.#children?.disconnect();
+    this.removeEventListener('beforetoggle', this.#onToggle, true);
     this.removeEventListener('toggle', this.#onToggle, true);
     this.removeEventListener('keydown', this.#onKey);
   }
@@ -179,20 +181,48 @@ export class PmApp extends SafeHTMLElement<PmAppEvents> {
       if (n.presentation !== presentation) n.presentation = presentation;
       if (max !== null && n.maxTabs !== Number(max)) n.maxTabs = Number(max);
     }
+    this.#cover();
     if (changed) this.#emit('pm-layout-change', { size, native, nav } satisfies AppLayoutDetail);
   }
 
   #onToggle = (e: Event) => {
-    if (e.target !== this.#side) return;
-    const open = (e as ToggleEvent).newState === 'open';
+    const side = this.#side;
+    if (!side || e.target !== side) return;
+    const { type, newState } = e as ToggleEvent;
+    const open = newState === 'open';
+    if (type === 'beforetoggle') {
+      // The menu button can be reached again before it gets the focus back.
+      if (!open) this.#cover(false);
+      focusGoesBack({ currentTarget: side, newState });
+      return;
+    }
     // The drawer dims the page: a press there closes it and does nothing on the page.
     this.#release?.();
-    const side = this.#side;
-    this.#release = open && side ? holdPage(side, () => side.hidePopover()) : undefined;
+    this.#release = open ? holdPage(side, () => side.hidePopover()) : undefined;
     this.toggleAttribute('data-nav-open', open);
     this.#sync();
+    if (open && !holdsFocus(side)) this.#enter(side);
     this.#emit('pm-nav-toggle', { open });
   };
+
+  /** The keys go on in what has just opened. */
+  #enter(region: HTMLElement) {
+    if (!region.hasAttribute('tabindex')) region.tabIndex = -1;
+    region.focus({ preventScroll: true });
+  }
+
+  /** What is inert because of what lies over it, not because the page says so. */
+  #covered = new WeakSet<HTMLElement>();
+  /** Nobody gets to what the open drawer, or a detail pane that fills the screen, lies over. */
+  #cover(drawer = this.navOpen) {
+    const pane = !drawer && this.detailOpen && this.#size === 'phone' && !!this.#detail;
+    const main = this.querySelector<HTMLElement>(':scope > .pm-app-main');
+    for (const [el, on] of [[main, drawer || pane], [this.#side, pane], [this.#detail, drawer]] as const) {
+      if (!el || (on ? el.inert : !this.#covered.delete(el))) continue;
+      el.inert = on;
+      if (on) this.#covered.add(el);
+    }
+  }
 
   /** The detail pane covers the page on phones and on tablets in web mode: there it takes and returns focus. */
   get #detailCovers() { return this.#size === 'phone' || (this.#size === 'tablet' && !this.#native); }
@@ -203,9 +233,9 @@ export class PmApp extends SafeHTMLElement<PmAppEvents> {
     const pane = this.#detail;
     if (open && pane && this.#detailCovers) {
       this.#returnFocus = focused();
-      if (!pane.hasAttribute('tabindex')) pane.tabIndex = -1;
-      queueMicrotask(() => pane.focus({ preventScroll: true }));
+      queueMicrotask(() => this.#enter(pane));
     } else if (!open && this.#returnFocus) {
+      this.#cover();
       if (this.#returnFocus instanceof HTMLElement && this.#returnFocus.isConnected) this.#returnFocus.focus({ preventScroll: true });
       this.#returnFocus = null;
     }

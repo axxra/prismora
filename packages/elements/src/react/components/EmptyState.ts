@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmEmptyState } from '@prismora/elements/empty-state';
 import { createComponent } from '../create-component';
+import '#element/empty-state';
 
 /** Empty state: what to do when there is nothing to show yet. — `<pm-empty-state>` */
-export interface EmptyStateProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface EmptyStateProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Registered icon name (see `registerIcons`); an `icon` slot overrides it. */
   icon?: string;
   /** Title text. */
@@ -32,4 +33,4 @@ export interface EmptyStateProps extends Omit<React.HTMLAttributes<HTMLElement>,
 
   children?: React.ReactNode;
 }
-export const EmptyState = /* @__PURE__ */ createComponent<PmEmptyState, EmptyStateProps>('pm-empty-state', { }, () => import('@prismora/elements/empty-state'), 'headingLevel');
+export const EmptyState = /* @__PURE__ */ createComponent<PmEmptyState, EmptyStateProps>('pm-empty-state', { }, 'headingLevel:heading-level');

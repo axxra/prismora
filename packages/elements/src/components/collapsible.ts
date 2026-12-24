@@ -1,6 +1,7 @@
 import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
+import { beforePaint } from '../look';
 import { regionSheet, transitionSheet } from '../transition-sheet';
 import collapsibleCss from '../styles/collapsible';
 import { Presence, type TransitionEvents, type TransitionName } from '../transition';
@@ -97,18 +98,26 @@ export class PmCollapsible extends PmElement<PmCollapsibleEvents> {
   }
   protected override updated(changed: PropertyValues<this>) {
     if (changed.has('open') && changed.get('open') !== undefined) {
-      this.emit(this.open ? 'pm-open' : 'pm-close', undefined, { cancelable: false });
+      this.emit(this.open ? 'pm-open' : 'pm-close');
       if (this.open) { this.#presence.cancel(); void this.#presence.opened(); }
       else if (this.#leaving) void this.#presence.close(() => { this.#leaving = false; this.requestUpdate(); });
     }
-    const inner = this.renderRoot.querySelector<HTMLElement>('.pm-collapsible-inner');
+    const inner = this.renderRoot.querySelector('.pm-collapsible-inner');
     if (!this.previewSize || !inner || typeof ResizeObserver !== 'function') { this.#ro?.disconnect(); this.#ro = undefined; return; }
+    // The text may have become short while it was open: then nothing that is observed changes its size now.
+    if (changed.get('open')) beforePaint(this, this.#look);
     if (this.#ro) return;
-    // Shorter than the preview: nothing is cut, so no button.
-    this.#ro = new ResizeObserver(() => { if (!this.open) this._fits = inner.scrollHeight <= inner.clientHeight + 1; });
+    // The preview, and the whole content in it (the slot is a box there), whatever comes into it and leaves it.
+    this.#ro = new ResizeObserver(() => this.#look()?.());
     this.#ro.observe(inner);
-    for (const el of this.children) this.#ro.observe(el);
+    for (const content of inner.children) this.#ro.observe(content);
   }
+  /** Closed: content that is no taller than the preview is not cut, so it has no button. */
+  #look = () => {
+    const inner = this.open || !this.previewSize ? null : this.renderRoot.querySelector('.pm-collapsible-inner');
+    const fits = inner && inner.scrollHeight <= inner.clientHeight + 1;
+    return fits === null ? undefined : () => { this._fits = fits; };
+  };
 
   /** Focus moved into the part that is cut off (Tab, or find in page): open, so it is not hidden. */
   #focusIn = () => { if (this.previewSize && !this.open && !this._fits) this.open = true; };

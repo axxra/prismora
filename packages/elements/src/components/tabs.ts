@@ -9,6 +9,7 @@ import { attributeProperties, type AttributeProps } from '../attribute-propertie
 import { placeIndicator } from '../indicator';
 import { beforePaint } from '../look';
 import { lineIcon } from '../named-icon';
+import { onlyAsked } from '../quiet-check';
 import { AFTER, BEFORE, CLOSE } from '../shapes';
 
 /** Where the tabs of `pm-tabs` stand in their row. */
@@ -28,7 +29,7 @@ export interface PmTabsEvents {
  * tab lists scroll and show arrow buttons. `closable` tabs close with their ✕ or the Delete key; disabled tabs are
  * skipped. Panels use hidden="until-found" (find-in-page).
  * @tag pm-tabs
- * @fires pm-change - Another tab was selected.
+ * @fires pm-change - Another tab was selected, also because the open one is gone, or the open one has another number because one before it was closed.
  * @fires pm-close - A tab is about to close (its close button, the Delete key or `close()`). Cancelable; by default the tab and its panel are removed.
  * @example <pm-tabs label="Settings"><pm-tab>Profile</pm-tab><pm-tab>Billing</pm-tab><pm-tab-panel>…</pm-tab-panel><pm-tab-panel>…</pm-tab-panel></pm-tabs>
  */
@@ -60,6 +61,7 @@ export class PmTabs extends PmElement<PmTabsEvents> {
     selected: { type: Number, reflect: true }, label: {}, variant: { reflect: true }, orientation: { reflect: true }, activation: {}, align: { reflect: true },
     _over: { state: true },
   };
+  /** Index (0-based) of the tab on show. It follows that tab when others come or go; a number no tab has yet is kept until one has it. */
   declare selected: number;
   /** Tab list direction. */
   declare orientation?: 'horizontal' | 'vertical' | undefined;
@@ -77,6 +79,7 @@ export class PmTabs extends PmElement<PmTabsEvents> {
     super();
     this.selected = 0;
     this._over = { start: false, end: false };
+    for (const type of ['invalid', 'beforematch', 'focusin']) this.addEventListener(type, this.#onHidden, true);
   }
 
   /** Tab attributes that change a tab's width (its count, its close button) or whether it can be chosen. */
@@ -159,20 +162,71 @@ export class PmTabs extends PmElement<PmTabsEvents> {
    */
   close(index: number) {
     const tab = this.tabs[index];
+    const panel = this.panels[index];
     if (!tab) return;
+    // What follows is done when the tab is gone (#follow): an app that keeps the list takes it away itself.
+    this.#closing = { tab, focus: tab.matches(':focus-within') };
     if (!this.emit('pm-close', { index, tab }, { cancelable: true })) return;
-    const wasSelected = index === this.selected;
-    const hadFocus = tab.matches(':focus-within');
-    this.panels[index]?.remove();
+    panel?.remove();
     tab.remove();
-    const n = this.tabs.length;
-    if (!n) return;
-    if (wasSelected) this.selected = this.#near(index);
-    else if (index < this.selected) this.selected -= 1;
     this.#sync();
-    if (wasSelected) this.emit('pm-change', { index: this.selected });
-    if (hadFocus) this.tabs[this.selected]?.focus();
   }
+
+  /** The tab on show, and its number as this element left it: another one in `selected` is the app's. */
+  #tab?: HTMLElement | undefined;
+  #at?: number | undefined;
+  /** The number the app set while no tab had it, or a disabled one: chosen as soon as it can be. */
+  #asked?: number | undefined;
+  /** The tab somebody closed. */
+  #closing?: { tab: HTMLElement; focus: boolean } | undefined;
+  #take(index: number) { this.#tab = this.tabs[index]; this.selected = this.#at = index; }
+  /**
+   * Which tab is on show after tabs came, went or changed places, or after a number was set. The one that was there
+   * stays, whatever its number is now. When it is gone its neighbour takes its place. Gives back what the app and the
+   * focus are still to hear of it.
+   */
+  #follow(tabs: HTMLElement[]): VoidFunction | undefined {
+    if (!tabs.length) { this.#tab = this.#at = this.#closing = undefined; return; }
+    const before = this.selected;
+    const set = before !== this.#at;
+    const here = this.#tab ? tabs.indexOf(this.#tab) : -1;
+    const gone = !!this.#tab && here < 0;
+    const closed = this.#closing && !tabs.includes(this.#closing.tab) ? this.#closing : undefined;
+    if (closed) this.#closing = undefined;
+    if (set) this.#asked = before;
+    const asked = this.#asked;
+    let at = asked !== undefined && this.#enabled(asked) ? asked : here < 0 ? before : here;
+    if (!this.#enabled(at)) at = this.#near(Math.min(Math.max(0, at), tabs.length - 1));
+    if (at === asked || !asked) this.#asked = undefined;
+    this.#take(at);
+    const moved = !set && ((gone && !!closed) || ((gone || !!closed) && at !== before));
+    this.#reveal ||= moved;
+    return () => {
+      if (moved) this.emit('pm-change', { index: at });
+      if (closed?.focus && (document.activeElement ?? document.body) === document.body) tabs[at]?.focus({ preventScroll: true });
+    };
+  }
+
+  /**
+   * The tab of a closed panel opens when the browser finds a word in it, or gives the focus to something there. It does
+   * so with a field that a form misses, if it can: the panel of the first one is there until the next frame. A script
+   * that only asks (`checkValidity()`, at each key it may be) gives no focus, and the tab stays.
+   */
+  #onHidden = (e: Event) => {
+    const at = e.target;
+    const i = this.panels.findIndex((p) => at instanceof Node && p.contains(at));
+    if (i < 0 || (e.type === 'invalid' && onlyAsked())) return;
+    if (e.type !== 'invalid') {
+      if (i !== this.selected) { this.select(i); this.#sync(); }
+    } else if (!this.#reported) {
+      this.#reported = true;
+      this.panels[i]?.removeAttribute('hidden');
+      // Safari takes what was `until-found` for hidden until its place is read.
+      this.panels[i]?.getBoundingClientRect();
+      requestAnimationFrame(() => { this.#reported = false; this.#sync(); });
+    }
+  };
+  #reported = false;
 
   get tabs(): HTMLElement[] { return [...this.querySelectorAll<HTMLElement>(':scope > pm-tab')]; }
   get panels(): HTMLElement[] { return [...this.querySelectorAll<HTMLElement>(':scope > pm-tab-panel')]; }
@@ -208,7 +262,7 @@ export class PmTabs extends PmElement<PmTabsEvents> {
   #sync = () => {
     const tabs = this.tabs;
     const panels = this.panels;
-    if (tabs.length && !this.#enabled(this.selected)) this.selected = this.#near(Math.min(Math.max(0, this.selected), tabs.length - 1));
+    const settle = this.#follow(tabs);
     const focus = this.activation === 'manual' ? tabs.find(tab => tab.matches(':focus') && !tab.hasAttribute('disabled')) : undefined;
     tabs.forEach((tab, i) => {
       tab.slot = 'tab';
@@ -231,12 +285,12 @@ export class PmTabs extends PmElement<PmTabsEvents> {
           panel.setAttribute('hidden', 'onbeforematch' in HTMLElement.prototype ? 'until-found' : '');
           panel.removeAttribute('tabindex');
         }
-        panel.onbeforematch = () => this.select(i);
       }
     });
     this.#slotted();
     requestAnimationFrame(this.#slotted);
     beforePaint(this, this.#look);
+    settle?.();
   };
 
   /**
@@ -254,8 +308,9 @@ export class PmTabs extends PmElement<PmTabsEvents> {
     const next = Math.max(0, Math.min(index, max));
     if (!this.#enabled(next)) return;
     if (focus) this.tabs[next]?.focus();
+    this.#asked = undefined;
     if (next === this.selected) return;
-    this.selected = next;
+    this.#take(next);
     this.#reveal = true;
     if (focus) this.updateComplete.then(() => this.tabs[next]?.focus());
     this.emit('pm-change', { index: next });

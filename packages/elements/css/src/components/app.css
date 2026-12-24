@@ -5,10 +5,11 @@
      <aside class="pm-app-detail">…</aside>      optional
    </pm-app>
    The element sets data-size (phone | tablet | desktop), data-native and data-nav (sidebar | icons | rail | drawer |
-   bar | top | none). With the class alone, or before the element loads, the media queries at the end give the
-   responsive web layout. */
+   bar | top | none). With the class alone the media queries at the end give the responsive web layout; before the
+   element has started they give the one that it will choose. */
 @layer pm.components {
   :where(pm-app, .pm-app) {
+    --_anchor: 0; /* the page's scroll-padding (below) keeps the room for the bar */
     --_side: var(--pm-app-side, 16rem);
     /* A column at a side of the screen takes up the inset there (a phone held sideways); what stands beside it starts
        at its usual space. Nothing is taken where there is no column (its width is 0). */
@@ -87,8 +88,8 @@
   :where(.pm-app-main) > :where(.pm-app-bar), :where(.pm-app-main) > :where(pm-app-bar)::part(base) { clip-path: inset(0 0 -100vmax 0); }
   :where(.pm-app-content) { flex: 1; display: flex; flex-direction: column; gap: var(--pm-gap, var(--pm-space-6)); box-sizing: border-box; padding-block: var(--pm-space-6); padding-inline: max(var(--pm-gutter), var(--pm-safe-x, 0px) - var(--_took-start, 0px)) max(var(--pm-gutter), var(--pm-safe-x, 0px) - var(--_took-end, 0px)); inline-size: min(100%, var(--pm-container, var(--pm-width-page))); margin-inline: auto; }
   :where(.pm-app-content) > * { min-inline-size: 0; }
-  /* A section that a link or a script scrolls to stops below the sticky bar. */
-  :where(.pm-app-content) :where(.pm-section) { scroll-margin-block-start: var(--pm-space-20); }
+  /* What a link, a key or a script brings into view stops below the sticky bar, and above a tab bar or the bar of a selection (bulk-bar.css). */
+  :where(:root:has(pm-app, .pm-app):not(:has(.pm-shell))) { scroll-padding-block: calc(var(--pm-app-bar-height, 3.5rem) + var(--pm-space-4)) var(--_bulk-room, calc(var(--pm-bottom-inset, 0px) + var(--pm-space-4))); }
   /* Menu button for the drawer in class-only markup: <pm-button class="pm-app-menu" popovertarget="app-side">. */
   :where(.pm-app-menu) { display: none; }
 
@@ -108,8 +109,8 @@
     & :where(.pm-brand-name, .pm-workspace-name) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   }
   :where(pm-app, .pm-app):where([data-nav="icons"]) > :where(.pm-app-side:not(:popover-open)) > :where(pm-nav) { inline-size: 2.5rem; }
-  /* No sidebar column: drawer, tab bar, none. */
-  :where(pm-app, .pm-app):where([data-nav="drawer"], [data-nav="bar"], [data-nav="none"]) { --_side: 0px; }
+  /* No sidebar column: drawer, tab bar, none, a row above the page. */
+  :where(pm-app, .pm-app):where([data-nav="drawer"], [data-nav="bar"], [data-nav="none"], [data-nav="top"], pm-app[layout="top"]:not([data-nav])) { --_side: 0px; }
   :where(pm-app, .pm-app):where([data-nav="none"]) > :where(.pm-app-side),
   :where(pm-app, .pm-app):where([data-nav="drawer"]) > :where(.pm-app-side:not(:popover-open)) { display: none; }
   :where(pm-app, .pm-app):where([data-nav="drawer"], [data-nav="icons"][data-size="tablet"]) :where(.pm-app-menu) { display: inline-flex; }
@@ -144,9 +145,8 @@
     & > :where(.pm-app-side) > :where(:not(pm-nav)) { display: none !important; }
     & > :where(.pm-app-main) { padding-block-end: calc(var(--pm-bottom-inset, 4.5rem) + var(--pm-space-2)); }
   }
-  /* Top navigation: the sidebar is a row above the page. */
-  :where(pm-app, .pm-app):where([data-nav="top"]) {
-    --_side: 0px;
+  /* Top navigation: the sidebar is a row above the page, before the element has started too. */
+  :where(pm-app, .pm-app):where([data-nav="top"], pm-app[layout="top"]:not([data-nav])) {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: auto minmax(0, 1fr);
     & > :where(.pm-app-side) {
@@ -265,6 +265,53 @@
     :where(pm-app, .pm-app):where(:not([data-size])) > :where(.pm-app-detail) { position: fixed; inset: 0; z-index: var(--pm-z-overlay); align-self: stretch; overscroll-behavior: contain; inline-size: auto; block-size: auto; border: 0; }
     :where(pm-app, .pm-app) :where(.pm-app-content) { padding-block: var(--pm-space-4); }
   }
+  /* document only */
+  /* ---------- Before <pm-app> has started, where its script will come: the layout that it will choose ----------
+     Its attributes say which one, so the page does not move sideways when the element sets data-nav. */
+  @media (scripting: enabled) {
+    /* Native mode, asked for here or around it: a rail is wider, and the breadcrumb goes where the bar has a back button. */
+    @media (width < 64rem) {
+      :where(pm-app:not([data-nav], [mobile="false"], [mobile="off"], [mobile="web"])):where([mobile], [mobile]:not([mobile="false"], [mobile="off"], [mobile="web"]) *) {
+        --_rail: var(--pm-app-rail, 5rem);
+        &:has(pm-app-bar[back]:not([show-back="always"])) :where(.pm-app-content) :where(pm-breadcrumb, .pm-breadcrumb) { display: none; }
+      }
+    }
+    @media (40rem <= width < 64rem) {
+      /* On the web the detail pane lies over the page of a tablet. */
+      :where(pm-app:not([data-nav])):where([mobile="false"], [mobile="off"], [mobile="web"], :not([mobile], [mobile]:not([mobile="false"], [mobile="off"], [mobile="web"]) *)) > :where(.pm-app-detail) {
+        position: fixed; inset-block: 0; inset-inline: auto 0; z-index: var(--pm-z-overlay); inline-size: min(28rem, 100% - 3rem); block-size: auto;
+      }
+      /* A tablet has a rail, unless another navigation is asked for. */
+      :where(pm-app:not([data-nav], [layout="top"], [tablet-nav]:not([tablet-nav="rail"]))) {
+        --_side: var(--_rail, var(--pm-app-rail, 4rem));
+        & > :where(.pm-app-side) {
+          align-items: center;
+          padding-inline: var(--_took-start) 0;
+          & > :where(.pm-brand) { padding-inline: 0; }
+          & > :where(.pm-workspace) { padding-inline: var(--pm-space-1); }
+          & > :where(:not(pm-nav, .pm-brand, .pm-workspace, .pm-app-side-footer, .pm-spacer)), & :where(.pm-app-full, .pm-brand-name, .pm-workspace-name, .pm-workspace-chevron) { display: none; }
+        }
+      }
+      :where(pm-app[tablet-nav="drawer"]:not([data-nav])) { --_side: 0px; & > :where(.pm-app-side) { display: none; } }
+    }
+    /* A desktop has one where it is asked for, or where the sidebar is folded. */
+    @media (width >= 64rem) {
+      :where(pm-app:is([layout="rail"], [collapsible][collapsed]:not([layout="top"])):not([data-nav])) {
+        --_side: var(--pm-app-rail, 4rem);
+        &:where([layout="rail"]) { --_side: var(--pm-app-rail, 5rem); }
+        & > :where(.pm-app-side) {
+          align-items: center;
+          padding-inline: var(--_took-start) 0;
+          & > :where(.pm-brand) { padding-inline: 0; }
+          & > :where(.pm-workspace) { padding-inline: var(--pm-space-1); }
+          & > :where(:not(pm-nav, .pm-brand, .pm-workspace, .pm-app-side-footer, .pm-spacer)), & :where(.pm-app-full, .pm-brand-name, .pm-workspace-name, .pm-workspace-chevron) { display: none; }
+        }
+      }
+    }
+    /* The links of a row above the page, which would stand under each other. */
+    :where(pm-app[layout="top"]:not([data-nav])) > :where(.pm-app-side) > :where(pm-nav) > :where(pm-nav-group, pm-nav-item) { display: none; }
+  }
+  /* end document only */
 }
 @keyframes pm-nav-in { from { translate: calc(var(--pm-nav-shift, 0%) * var(--pm-nav-flip, 1)) 0; opacity: 0; } }
 @keyframes pm-nav-out { to { translate: calc(var(--pm-nav-shift, 0%) * var(--pm-nav-flip, 1) * -0.35) 0; opacity: 0; } }

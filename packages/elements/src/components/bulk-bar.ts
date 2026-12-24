@@ -8,6 +8,7 @@ import buttonCss from '../styles/button';
 import bulkBarCss from '../styles/bulk-bar';
 import { lineIcon } from '../named-icon';
 import { CLOSE } from '../shapes';
+import { focused } from '../focused';
 
 export interface PmBulkBarEvents {
   'pm-clear': void;
@@ -20,7 +21,7 @@ export interface PmBulkBarEvents {
  * goes away at 0, and screen readers hear the new count ("3 selected") without moving focus. Put the actions
  * (buttons) in it. The clear button, or Escape inside the bar, fires `pm-clear` and sets `count` to 0: clear your
  * selection there (cancel the event to keep the bar). A menu or a dialog that is open in the bar has its Escape first.
- * `sticky` keeps it at the bottom of the list while the rows scroll under it.
+ * `sticky` keeps it at the bottom of the list while the rows scroll under it, above a tab bar and the on-screen keyboard.
  * @tag pm-bulk-bar
  * @slot - The actions: buttons for what to do with the picked rows.
  * @csspart base - The bar.
@@ -33,7 +34,7 @@ export class PmBulkBar extends PmElement<PmBulkBarEvents> {
   static override componentName = 'bulk-bar';
   static override styles = [...PmElement.styles, toneCss, buttonCss, bulkBarCss, css`
     :host { display: block; }
-    :host([sticky]) { position: sticky; inset-block-end: var(--pm-space-4); z-index: 2; }
+    :host([sticky]) { position: sticky; inset-block-end: calc(var(--pm-space-4) + max(var(--pm-bottom-inset, 0px), var(--pm-keyboard-inset, 0px))); z-index: 2; }
   `];
   static override properties: PropertyDeclarations = {
     count: { type: Number, reflect: true }, label: {}, clearLabel: { attribute: 'clear-label' }, sticky: { type: Boolean, reflect: true },
@@ -54,11 +55,11 @@ export class PmBulkBar extends PmElement<PmBulkBarEvents> {
 
   /** Fire `pm-clear` and, unless it is cancelled, hide the bar (`count` 0). */
   clear() {
-    if (!this.emit('pm-clear')) return;
+    if (!this.emit('pm-clear', undefined, { cancelable: true })) return;
     // Focus was in the bar, which goes away: hand it back to the page rather than lose it.
     const inside = this.matches(':focus-within');
     this.count = 0;
-    if (inside) (document.activeElement as HTMLElement | null)?.blur?.();
+    if (inside) (focused() as HTMLElement | null)?.blur();
   }
 
   /** Escape closes what is open in the bar first: a menu of actions, a dialog that asks. */

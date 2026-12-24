@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmInlineEdit } from '@prismora/elements/inline-edit';
-  import '@prismora/elements/inline-edit';
-  import { give, split } from './props';
+  import '#element/inline-edit';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmInlineEdit | undefined;
     value?: string;
     label?: string;
     placeholder?: string;
@@ -28,15 +30,16 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmChange, onPmCancel, ...rest }: Props = $props();
-  const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
-  const handlePmCancel = (e: Event) => { onPmCancel?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmChange, onPmCancel, ...rest }: Props = $props();
+  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; onPmChange?.(e as CustomEvent); };
+  const handlePmCancel = (e: Event) => { if (!ownEvent(e)) return; onPmCancel?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { required: 'required', disabled: 'disabled', saveLabel: 'save-label', cancelLabel: 'cancel-label' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmInlineEdit | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
 </script>
 
 <pm-inline-edit bind:this={element} {...out.attrs}

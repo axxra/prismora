@@ -63,7 +63,7 @@ test('bind:value follows an event the element fires', () => {
   for (const name of ['DatePicker', 'TimePicker', 'Combobox', 'RadioGroup', 'CheckboxGroup']) {
     const source = readFileSync(join(import.meta.dir, '../../src/svelte', `${name}.svelte`), 'utf8');
     // The handler lives in the script (the published markup is plain JS): `onpm-change={handlePmChange}`.
-    expect(source, name).toMatch(/const handlePmChange = \(e: Event\) => \{ sync\(e\);/);
+    expect(source, name).toMatch(/const handlePmChange = \(e: Event\) => \{ if \(!ownEvent\(e\)\) return; sync\(e\);/);
     expect(source, name).toContain('onpm-change={handlePmChange}');
     expect(source, name).not.toMatch(/onpm-input|handlePmInput/);
   }

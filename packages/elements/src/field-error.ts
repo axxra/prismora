@@ -1,5 +1,5 @@
 /** A field, as far as its `error` goes: any element that knows its form. */
-type Field = HTMLElement & { readonly form: HTMLFormElement | null };
+type Field = HTMLElement & { readonly form: HTMLFormElement | null; __pmCheck?: () => string };
 
 /** The fields a person has changed since their form was last sent, and the forms that a person is filling in. */
 const changed = new WeakSet<Element>();
@@ -44,15 +44,16 @@ export function fieldError(field: Field, text: () => string | null | undefined) 
   /** The last event was typing: a `pm-change` after it says that the typing is done, not that the value changed again. */
   let typing = false;
   const form = () => field.form ?? field;
-  /** The text while it stops the form. */
+  /** The text while it is about the value that the field holds. */
   const holds = (): string => (!over && text()) || '';
   /** The field holds another value now. True when that ends the error. */
   const end = (): boolean => !live && !!holds() && (over = true);
   return {
-    holds,
+    /** The text while it stops the form. A framework that checks the form itself hears of the check here, and has none (own-check.ts). */
+    stops: () => (field.__pmCheck ?? holds)(),
     end,
-    /** The text while it is said under the field. */
-    said: (): string => (html ? holds() : text() || ''),
+    /** What is said under the field: the text while it is about the value, else the value's own `problem`, else a text that the script has not taken back. */
+    shown: (problem: string | false): string => holds() || problem || (!html && text()) || '',
     /** The property was set (`page`: by the HTML). True when that brings an error back which was over: the text can be the same. */
     set(page: boolean): boolean {
       const again = over;

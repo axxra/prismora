@@ -224,6 +224,7 @@ export class ListPicker implements ReactiveController {
     const rows = this.open ? this.rows() : [];
     const value = this.#cfg.value();
     const searchable = this.#searchable;
+    const none = this.open && !rows.length ? msg(this.#host, this.query ? 'No results' : 'Nothing here') : '';
     return html`<div class="pm-listbox-popup pm-picker-panel" id=${this.id} popover="manual" part="popup"
       @pointerdown=${(e: Event) => { if ((e.target as HTMLElement).localName !== 'input') e.preventDefault(); }}>
       <div class="pm-listbox-title" aria-hidden="true">${this.#cfg.label()}</div>
@@ -243,7 +244,7 @@ export class ListPicker implements ReactiveController {
           <span class="pm-option-label">${o.label}</span>
           ${o.hint ? html`<span class="pm-option-hint">${o.hint}</span>` : nothing}</li>`)}
       </ul>
-      ${this.open && !rows.length ? html`<div class="pm-listbox-empty" role="status">${msg(this.#host, this.query ? 'No results' : 'Nothing here')}</div>` : nothing}
+      <div class=${none ? 'pm-listbox-empty' : nothing} role="status">${none}</div>
     </div>`;
   }
 }

@@ -268,7 +268,7 @@ test('generated wrappers type data props by the element: JSON attributes, proper
   const vue = wrapper('vue/components/Combobox.ts');
   // `options` of pm-combobox has no attribute (`attribute: false`): it is still a prop, set as a property.
   expect(react).toContain("options?: PmCombobox['options'];");
-  expect(react).toContain("'options values loader mapOption');");
+  expect(react).toContain("'options values loader mapOption', ");
   expect(vue).toContain("options: { type: null as unknown as PropType<PmCombobox['options']>, default: undefined },");
   expect(vue).toContain('p[`.${k}`] = v;');
   expect(wrapper('react/components/Tour.ts')).toContain("steps?: NonNullable<PmTour['steps']>;");

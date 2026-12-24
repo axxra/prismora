@@ -1,6 +1,6 @@
 import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
-import { PmElement, defineElement } from '../base';
+import { PmElement, type Size, defineElement } from '../base';
 import { shownValues, textOf, withHidden } from '../choices';
 import { FieldValidity } from '../field-validity';
 import { PmFieldElement } from './field-element';
@@ -46,7 +46,7 @@ export class PmToggleGroup extends PmFieldElement<PmToggleGroupEvents> {
    */
   declare required: boolean;
   /** Toggle size. */
-  declare size?: 'sm' | 'md' | 'lg' | undefined;
+  declare size?: Size | undefined;
   /** Look of the toggles. */
   declare variant?: 'outline' | 'ghost' | 'soft' | undefined;
   /** Lay the toggles out in a row (default) or a column. */
@@ -89,7 +89,7 @@ export class PmToggleGroup extends PmFieldElement<PmToggleGroupEvents> {
   #shown() { return shownValues(this.values, this.#offered()); }
 
   override render() {
-    const group = html`<div class="pm-toggle-group" part="base" role="group" aria-label=${this.label ?? nothing} ?data-readonly=${this.readonly} data-size=${this.size ?? nothing}
+    const group = html`<div class="pm-toggle-group" part="base" role="group" aria-label=${this.named(this.label)[0] || nothing} ?data-readonly=${this.readonly} data-size=${this.size ?? nothing}
       aria-describedby=${this.field.describedBy ?? nothing}
       data-variant=${this.variant ?? nothing} data-orientation=${this.orientation ?? nothing}><slot @slotchange=${childrenState(this).changed}></slot></div>`;
     return this.hint || this.field.message ? html`<div class="pm-field" part="field">${group}${this.field.messages()}</div>` : group;
@@ -170,7 +170,7 @@ export interface PmToggleEvents { 'pm-change': { pressed: boolean } }
 export class PmToggle extends PmElement<PmToggleEvents> {
   static override componentName = 'toggle';
   static override styles = [...PmFieldElement.styles, toggleCss, css`:host { display: inline-flex; vertical-align: middle; border-radius: var(--_corner, var(--pm-radius-control)); outline: none; }
-    :host(:focus-visible) { position: relative; z-index: 1; } :host(:focus-visible) .pm-toggle { outline: var(--pm-ring); outline-offset: var(--pm-ring-offset); } .pm-toggle { inline-size: 100%; }`];
+    :host(:focus-visible) { position: relative; z-index: 1; } :host(:focus-visible) .pm-toggle { outline: var(--pm-ring); outline-offset: var(--pm-ring-offset, 2px); } .pm-toggle { inline-size: 100%; }`];
   static override properties: PropertyDeclarations = {
     value: { reflect: true }, label: {}, pressed: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true },
     size: { reflect: true }, variant: { reflect: true }, groupDisabled: { type: Boolean, attribute: false }, groupReadonly: { type: Boolean, attribute: false },
@@ -181,7 +181,7 @@ export class PmToggle extends PmElement<PmToggleEvents> {
   /** Whether the toggle is on. */
   declare pressed: boolean;
   declare disabled: boolean;
-  declare size?: 'sm' | 'md' | 'lg' | undefined;
+  declare size?: Size | undefined;
   declare variant?: 'outline' | 'ghost' | 'soft' | undefined;
   declare groupDisabled: boolean;
   declare groupReadonly: boolean;

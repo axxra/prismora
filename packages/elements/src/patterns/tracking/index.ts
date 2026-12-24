@@ -60,9 +60,9 @@ ${storeHeader('{{cart}}')}
       </pm-card>
       <pm-card heading="Delivery">
         <div class="pm-stack">
-          <pm-description-list label="Delivery">
+          <pm-description-list label="Delivery" style="--pm-dl-label: 5.5rem">
             <pm-description-item label="Carrier">{{carrier}}</pm-description-item>
-            <pm-description-item label="Tracking number"><span class="pm-cluster pm-gap-2"><code>{{tracking}}</code><pm-copy-button value="{{tracking}}" label="Copy the tracking number" size="xs" variant="ghost"></pm-copy-button></span></pm-description-item>
+            <pm-description-item label="Tracking"><span class="pm-cluster pm-gap-1"><code>{{tracking}}</code><pm-copy-button value="{{tracking}}" label="Copy the tracking number" size="xs" variant="ghost"></pm-copy-button></span></pm-description-item>
             <pm-description-item label="Window">{{window}}</pm-description-item>
             <pm-description-item label="Address">{{address}}</pm-description-item>
             <pm-description-item label="Leave it"><span data-ref="delivery">To my door</span></pm-description-item>

@@ -1,4 +1,5 @@
 /** Code as plain text: every line of it, wherever it comes from, and the spaces at the start of its lines. */
+import { rangeNear } from '../selection';
 import { isBlock, isList } from './tags';
 
 /**
@@ -42,7 +43,7 @@ export function codeText(from: Node, prose = false): string {
 /** The part of a code block that is selected, in characters of its text. */
 export function codeSelection(pre: Element): { text: string; start: number; end: number } {
   const text = pre.textContent ?? '';
-  const selection = document.getSelection()?.getRangeAt(0);
+  const selection = rangeNear(pre);
   const at = (node: Node, offset: number) => {
     const before = document.createRange();
     before.selectNodeContents(pre);

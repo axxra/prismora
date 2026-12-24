@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmDataTable } from '@prismora/elements/data-table';
 import { createComponent } from '../create-component';
+import { whenLoaded } from '../later';
 
 /** Advanced data table for business apps: search, filters, sorting, frozen columns, selection, grouping, editing — `<pm-data-table>` */
-export interface DataTableProps<R extends object = object> extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface DataTableProps<R extends object = object> extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** How its popup opens and closes: the `transition` attribute. */
   transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** Column definitions: key, label, type, sorting, filters, pinning, grouping, merging, editing and rendering. */
@@ -52,7 +53,7 @@ a field of it; `Row` (or `YourRow & Row`) takes any name. */
   exportable?: boolean;
   /** Per-column actions menu in each header (default on; `column-menu="false"` to hide). */
   columnMenu?: boolean;
-  /** Group rows by this column key (collapsible group headers with counts). */
+  /** Group rows by this column key (collapsible group headers with counts), in the order that column is sorted. */
   groupBy?: string;
   /** Add a toggle that shows `renderDetail(row)` under the row. */
   expandable?: boolean;
@@ -64,7 +65,8 @@ a field of it; `Row` (or `YourRow & Row`) takes any name. */
 less than a wheel notch are shown whole instead (a sliver of inner scroll catches the wheel); not in the narrow
 card layout, where cards flow with the page. */
   maxHeight?: string;
-  /** Save the user's view (columns, sort, filters) in localStorage under this key. */
+  /** Save the user's view (columns, sort, filters, groups, page size) in localStorage under this key. On the next visit it
+goes before what the table starts with (`sorts`, `filters`…); what you set later stands. */
   persist?: string;
   /** Rows-per-page choices shown in the footer, e.g. [10, 25, 50]. */
   pageSizes?: NonNullable<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['pageSizes']>;
@@ -92,12 +94,16 @@ card layout, where cards flow with the page. */
   selected?: PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['selected'];
   /** Sort levels, first wins. */
   sorts?: PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['sorts'];
-  /** Column filters by key. */
+  /** Column filters by key. A number filter holds plain numbers in the unit of the data, whatever the page's language:
+`>=1000.5`, `0.2..0.3` for 20 to 30 percent. */
   filters?: PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['filters'];
+  /** What an open row shows under it (`expandable`): text, a node or a Lit template. */
   renderDetail?: PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['renderDetail'];
   /** Override UI text (see DATA_TABLE_STRINGS). */
   strings?: PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['strings'];
-  /** Your own server loader (takes precedence over `src`). Implies `manual`. */
+  /** Your own server loader (takes precedence over `src`). Implies `manual`. It is asked when the query changes, or when it
+is another function. The same function made anew (written inline in a framework) is used from the next request on:
+call `reload()` when a value changes that it only closes over. */
   loader?: PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['loader'];
   /** Turn one server row into the row object the columns read. */
   mapRow?: PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['mapRow'];
@@ -120,4 +126,4 @@ card layout, where cards flow with the page. */
   onPmEndReached?: (event: CustomEvent<EventDetail<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>, 'pm-end-reached'>>) => void;
   children?: React.ReactNode;
 }
-export const DataTable = /* @__PURE__ */ createComponent<PmDataTable, DataTableProps>('pm-data-table', { onPmSort: 'pm-sort', onPmFilter: 'pm-filter', onPmSelectionChange: 'pm-selection-change', onPmExport: 'pm-export', onPmPage: 'pm-page', onPmRowClick: 'pm-row-click', onPmExpand: 'pm-expand', onPmCellEdit: 'pm-cell-edit', onPmStateChange: 'pm-state-change', onPmColumnResize: 'pm-column-resize', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error', onPmEndReached: 'pm-end-reached' }, () => import('@prismora/elements/data-table'), 'rowKey pageSize emptyText rowClickable columnPicker columnMenu groupBy pinnedRows maxHeight pageSizes rowsPath totalPath', 'selected sorts filters renderDetail strings loader mapRow sort state', 'columnMenu') as unknown as <R extends object = object>(props: DataTableProps<R> & React.RefAttributes<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>>) => React.ReactElement | null;
+export const DataTable = /* @__PURE__ */ createComponent<PmDataTable, DataTableProps>('pm-data-table', { onPmSort: 'pm-sort', onPmFilter: 'pm-filter', onPmSelectionChange: 'pm-selection-change', onPmExport: 'pm-export', onPmPage: 'pm-page', onPmRowClick: 'pm-row-click', onPmExpand: 'pm-expand', onPmCellEdit: 'pm-cell-edit', onPmStateChange: 'pm-state-change', onPmColumnResize: 'pm-column-resize', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error', onPmEndReached: 'pm-end-reached' }, 'rowKey:row-key pageSize:page-size emptyText:empty-text rowClickable:row-clickable columnPicker:column-picker columnMenu:column-menu groupBy:group-by pinnedRows:pinned-rows maxHeight:max-height pageSizes:page-sizes rowsPath:rows-path totalPath:total-path', 'selected sorts filters renderDetail strings loader mapRow sort state', 'columnMenu', false, '', undefined, whenLoaded(() => import('#element/data-table'))) as unknown as <R extends object = object>(props: DataTableProps<R> & React.RefAttributes<PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>>) => React.ReactElement | null;

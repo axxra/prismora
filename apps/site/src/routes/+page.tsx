@@ -116,11 +116,11 @@ import { toast } from '@prismora/elements/toast';
 import { check } from '@prismora/icons';`} />
 <table class="pm-table sizes"><caption class="pm-visually-hidden">Bundle size per import (gzip)</caption>
 <thead><tr><th scope="col">You import</th><th class="pm-text-end" scope="col">Shipped (gzip)</th></tr></thead>
-<tbody><tr><td><code>@prismora/elements/button</code></td><td>≈ 13 KB</td></tr>
-<tr><td><code>Button</code>{' '}from{' '}<code>@prismora/elements/react</code></td><td>≈ 14 KB</td></tr>
+<tbody><tr><td><code>@prismora/elements/button</code></td><td>≈ 14 KB</td></tr>
+<tr><td><code>Button</code>{' '}from{' '}<code>@prismora/elements/react</code></td><td>≈ 15 KB</td></tr>
 <tr><td><code>toast</code></td><td>≈ 8 KB</td></tr>
 <tr><td>one icon</td><td>&lt; 1 KB</td></tr>
-<tr><td><code>foundation.css</code></td><td>≈ 18 KB</td></tr></tbody></table></div></section>
+<tr><td><code>foundation.css</code></td><td>≈ 23 KB</td></tr></tbody></table></div></section>
 <section class="pm-container pm-stack home-section s-root-page"><div class="pm-cluster pm-justify-between pm-items-end"><div class="pm-stack section-head"><span class="pm-eyebrow">{props.data.icons}{' '}icons</span>
 <h2>Icons that match the system</h2>
 <p class="pm-muted pm-measure">One stroke style on a 24px grid. They inherit colour and size from text, and each is a separate export.</p></div>

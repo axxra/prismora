@@ -77,13 +77,18 @@ export function setup(root: HTMLElement, data: IntegrationsData): () => void {
   const connectDialog = ref<PmDialog>('connect-dialog');
   const account = ref<PmInput>('connect-account');
   const permissions = ref<PmCheckboxGroup>('connect-permissions');
+  /** The app the form was filled in for: opened again for it, the form is as it was left. */
+  let asked: Integration | undefined;
   const startConnect = (a: Integration) => {
     current = a;
-    connectDialog.setAttribute('heading', `Connect ${a.name}`);
-    ref('connect-text').textContent = a.description;
-    account.value = ''; account.error = ''; permissions.error = '';
-    permissions.replaceChildren(...a.permissions.map((p) => Object.assign(document.createElement('pm-choice'), { value: p.value, textContent: p.label })));
-    permissions.value = a.permissions.map((p) => p.value).join(',');
+    if (asked !== a) {
+      asked = a;
+      connectDialog.setAttribute('heading', `Connect ${a.name}`);
+      ref('connect-text').textContent = a.description;
+      account.value = ''; account.error = ''; permissions.error = '';
+      permissions.replaceChildren(...a.permissions.map((p) => Object.assign(document.createElement('pm-choice'), { value: p.value, textContent: p.label })));
+      permissions.value = a.permissions.map((p) => p.value).join(',');
+    }
     void connectDialog.show();
   };
   const connect = async () => {
@@ -93,6 +98,7 @@ export function setup(root: HTMLElement, data: IntegrationsData): () => void {
     permissions.error = permissions.value ? '' : 'Allow at least one thing, or cancel.';
     if (account.error || permissions.error) { (account.error ? account : permissions).focus(); return; }
     a.connected = true;
+    asked = undefined;
     a.available = false;
     a.account = account.value.trim();
     // The dialog gives the focus back to the button that opened it, which gives way to another one after that.

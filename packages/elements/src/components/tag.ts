@@ -1,5 +1,5 @@
 import { msg as translate } from '../messages';
-import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
 import tagCss from '../styles/tag';
 import { lineIcon, namedIcon } from '../named-icon';
@@ -56,6 +56,15 @@ export class PmTag extends PmElement<PmTagEvents> {
 
   get #value() { return this.value ?? this.textContent?.trim() ?? ''; }
 
+  /** The remove button names the tag: its name follows the text, also where an app writes into the text node it has. */
+  #text?: MutationObserver | undefined;
+  protected override updated(changed: PropertyValues<this>): void {
+    super.updated(changed);
+    if (!this.removable || this.#text) return;
+    this.#text = new MutationObserver(() => this.requestUpdate());
+    this.#text.observe(this, { childList: true, subtree: true, characterData: true });
+  }
+
   override render() {
     const variant = this.themedValue('variant');
     const inner = html`<slot name="start">${namedIcon(this.iconStart)}</slot><span class="pm-tag-label"><slot></slot></span>`;
@@ -77,7 +86,7 @@ export class PmTag extends PmElement<PmTagEvents> {
   }
 
   #remove() {
-    if (this.emit('pm-remove', { value: this.#value })) this.remove();
+    if (this.emit('pm-remove', { value: this.#value }, { cancelable: true })) this.remove();
   }
 }
 

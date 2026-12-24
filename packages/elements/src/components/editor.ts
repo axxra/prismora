@@ -4,8 +4,10 @@ import { svg } from '../block-editor/icons';
 import { trustedHtml } from '../trusted-html';
 import { composing } from '../composing';
 import { escapeHtml } from '../escape-html';
+import { focused } from '../focused';
+import { type Points, pointUnder, selectionIn } from '../selection';
 import { shortcutKey } from '../shortcut-key';
-import { carry, closest, contentOf, isCaret, lineHolder, type Places, placesOf, type Points, pointsAt, pointUnder, sanitizeRichText, savedForm, savedFormOf, selectionIn, setList, textOf } from '../editor/content';
+import { carry, closest, contentOf, isCaret, lineHolder, type Places, placesOf, pointsAt, sanitizeRichText, savedForm, savedFormOf, setList, textOf } from '../editor/content';
 import { linkAddress } from '../link-address';
 import { nextId, SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../light-element';
 import { ownClass } from '../own-class';
@@ -14,9 +16,10 @@ import fieldCss from '../styles/field';
 import inputCss from '../styles/input';
 import buttonCss from '../styles/button';
 import { attributeProperties, type AttributeProps, givenText } from '../attribute-properties';
-import { writesChildren } from '../own-children';
+import { inPlaceOfChildren, writesChildren } from '../own-children';
 import { fieldError } from '../field-error';
 import { keptState } from '../kept-state';
+import { askQuietly, hearRefusal, quietly } from '../quiet-check';
 
 export { sanitizeRichText } from '../editor/content';
 
@@ -160,10 +163,14 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
   }
   /** The content as plain text. */
   get text(): string { return (this.#area?.innerText ?? '').replace(/\u00a0/g, ' ').trim(); }
+  /** @ignore */
+  formAssociatedCallback(form: HTMLFormElement | null) { askQuietly(form); }
   get form() { return this.#internals?.form ?? null; }
   get validity() { return this.#internals?.validity; }
-  checkValidity() { return this.#internals?.checkValidity() ?? true; }
+  checkValidity() { return quietly(() => this.#internals?.checkValidity() ?? true); }
   reportValidity() { this.#touched = true; this.#validate(); return this.#internals?.reportValidity() ?? true; }
+  /** Check the content and show the error state now (as after leaving the field), without the browser's popup. */
+  validate() { this.#touched = true; this.#validate(); return this.checkValidity(); }
   override focus(options?: FocusOptions) { this.#area?.focus(options); }
 
   #unwatch?: VoidFunction;
@@ -196,7 +203,7 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
     this.#error = el('span', 'pm-error', { id: `${this.#id}-e`, hidden: '' });
     this.#box.append(this.#bar, this.#linkRow, area);
     field.append(this.#label, this.#box, this.#hint, this.#error);
-    this.replaceChildren(field);
+    inPlaceOfChildren(this, field);
 
     this.#bar.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-tool]'); if (b && !b.disabled) this.#run(TOOLS[b.dataset['tool']!]!); });
     this.#bar.addEventListener('keydown', this.#onBarKey);
@@ -214,7 +221,7 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
     area.addEventListener('dragend', () => { this.#dragging = false; });
     area.addEventListener('drop', this.#onDrop);
     area.addEventListener('keydown', this.#onKey);
-    this.addEventListener('invalid', () => { this.#touched = true; this.#validate(); });
+    hearRefusal(this, () => { this.#touched = true; this.#validate(); });
     apply.addEventListener('click', () => this.#applyLink(url.value));
     remove.addEventListener('click', () => this.#applyLink(''));
     url.addEventListener('keydown', (e) => {
@@ -319,13 +326,13 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
   }
   #validate() {
     if (!this.#error) return;
-    const custom = this.#appError.holds();
+    const stops = this.#appError.stops();
     const max = Number(this.getAttribute('maxlength')) || 0;
-    const problem = custom || (this.hasAttribute('required') && this.#isEmpty() && !this.disabled ? translate(this, 'Please fill in this field.') : max && this.text.length > max ? `Please shorten this text to ${max} characters or fewer (now ${this.text.length}).` : '');
+    const problem = stops || (this.hasAttribute('required') && this.#isEmpty() && !this.disabled ? translate(this, 'Please fill in this field.') : max && this.text.length > max ? translate(this, 'Please shorten this text to {max} characters or fewer (now {n}).', { max, n: this.text.length }) : '');
     if (!this.#internals) return;
-    if (problem) this.#internals.setValidity(custom ? { customError: true } : this.#isEmpty() ? { valueMissing: true } : { tooLong: true }, problem, this.#area);
+    if (problem) this.#internals.setValidity(stops ? { customError: true } : this.#isEmpty() ? { valueMissing: true } : { tooLong: true }, problem, this.#area);
     else this.#internals.setValidity({});
-    const shown = custom || (this.#touched && problem) || this.#appError.said();
+    const shown = this.#appError.shown(this.#touched && problem);
     this.#error!.textContent = shown;
     this.#error!.hidden = !shown;
     if (shown) this.#error!.setAttribute('role', 'alert'); else this.#error!.removeAttribute('role');
@@ -593,7 +600,7 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
   };
   #onBarKey = (e: KeyboardEvent) => {
     const buttons = [...this.#bar!.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')];
-    const i = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const i = buttons.indexOf(focused() as HTMLButtonElement);
     if (i < 0) return;
     const rtl = getComputedStyle(this).direction === 'rtl';
     const to = e.key === 'ArrowRight' ? i + (rtl ? -1 : 1) : e.key === 'ArrowLeft' ? i + (rtl ? 1 : -1) : e.key === 'Home' ? 0 : e.key === 'End' ? buttons.length - 1 : null;

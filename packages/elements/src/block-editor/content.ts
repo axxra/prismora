@@ -1,3 +1,4 @@
+import { drawnMarks, takenBack } from '../drawn-marks';
 import { safeUrl } from '../safe-url';
 import { trustedHtml } from '../trusted-html';
 import { codeText } from './code';
@@ -40,22 +41,11 @@ const videoIn = (el: Element) => (el.nodeName === 'IFRAME' ? embedUrl(attr(el, '
 /** How many rows or columns a cell covers, when it is more than one. HTML stops at 1000 columns. */
 const spanOf = (cell: Element, name: string) => { const n = Number(attr(cell, name)); return Number.isInteger(n) && n > 1 && n <= 1000 ? String(n) : undefined; };
 
-/** The marks an element puts on its text: its own, or what its style draws (Google Docs and Word write bold as a <span>). */
+/** The marks an element puts on its text: its own, or what its style draws. */
 function marksOf(el: Element): string[] {
   const tag = tagOf(el);
-  const { fontWeight = '', fontStyle = '', textDecoration = '', verticalAlign = '' } = styleOf(el);
   if (tag === 'A') return safeUrl(attr(el, 'href')) ? [tag] : [];
-  // Google Docs puts everything it copies in a <b> that is not bold.
-  if (MARKS.has(tag)) return (tag === 'STRONG' && /^(?:normal|400)$/.test(fontWeight)) || (tag === 'EM' && fontStyle === 'normal') ? [] : [tag];
-  const drawn: [string, boolean][] = [
-    ['STRONG', (fontWeight === 'bold' || Number(fontWeight) >= 600) && !el.closest('h1, h2, h3, h4, h5, h6')],
-    ['EM', fontStyle === 'italic'],
-    ['U', textDecoration.includes('underline') && !el.closest('a')],
-    ['S', textDecoration.includes('line-through')],
-    ['SUP', verticalAlign === 'super'],
-    ['SUB', verticalAlign === 'sub'],
-  ];
-  return drawn.filter(([, on]) => on).map(([mark]) => mark);
+  return !MARKS.has(tag) ? drawnMarks(el) : takenBack(el) ? [] : [tag];
 }
 
 /** Whether an item is ticked, if it has a box: the editor's own, a checkbox (Markdown, WordPress) or the role (Google Docs). */

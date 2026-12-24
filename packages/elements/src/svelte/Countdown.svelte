@@ -3,9 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmCountdown } from '@prismora/elements/countdown';
-  import '@prismora/elements/countdown';
+  import '#element/countdown';
+  import { give, ownEvent, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmCountdown | undefined;
     to?: string;
     label?: string;
     size?: 'sm' | 'md';
@@ -23,10 +26,14 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmComplete, ...rest }: Props = $props();
-  const handlePmComplete = (e: Event) => { onPmComplete?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmComplete, ...rest }: Props = $props();
+  const handlePmComplete = (e: Event) => { if (!ownEvent(e)) return; onPmComplete?.(e as CustomEvent); };
+  let element: PmCountdown | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: {}, all: { ...rest } }, shown); });
 </script>
 
-<pm-countdown {...rest}
+<pm-countdown bind:this={element} {...rest}
   onpm-complete={handlePmComplete}
 >{@render children?.()}</pm-countdown>

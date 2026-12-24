@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFil
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { cached, RESULTS, type RunRecord, sha, type Store } from './preflight-cache';
-import { adopt, authHeader, BRANCH, CHECKOUT, expired, exportPasses, KEEP, MAX_AGE_DAYS, prune, pull, push, readPass, resultsFile } from './preflight-results';
+import { adopt, authHeader, BRANCH, CHECKOUT, downloaded, expired, exportPasses, KEEP, MAX_AGE_DAYS, prune, pull, push, readPass, resultsFile } from './preflight-results';
 
 const NOW = new Date('2026-12-16T12:00:00');
 const TODAY = '2026-12-16 10:00';
@@ -183,6 +183,18 @@ describe('the branch', () => {
   });
 });
 
+test('the passes of one job alone are found where the download puts them, as those of several are', () => {
+  const run = (dir: string) => { mkdirSync(join(dir, '.preflight'), { recursive: true }); writeFileSync(join(dir, '.preflight/status.json'), '{"units":{}}'); return dir; };
+  const one = run(temp('one'));
+  expect(downloaded(one)).toEqual([one]);
+  const several = temp('several');
+  const runs = ['passes-chrome-basics', 'passes-webkit-site'].map((name) => run(join(several, name)));
+  run(join(several, 'coverage'));
+  mkdirSync(join(several, 'passes-cut-short'));
+  expect(downloaded(several).sort()).toEqual(runs);
+  expect(downloaded(temp('none'))).toEqual([]);
+});
+
 test('every CI job that runs the preflight can read results but only the isolated writer can publish them', () => {
   const ci = readFileSync(join(import.meta.dir, '../.github/workflows/ci.yml'), 'utf8');
   const jobs = ci.split(/\n {2}(?=[a-z-]+:\n)/).filter((j) => j.includes('bun run preflight'));
@@ -199,6 +211,7 @@ test('every CI job that runs the preflight can read results but only the isolate
   const writer = ci.split('\n  record:\n')[1] ?? '';
   expect(writer).toContain('contents: write');
   expect(writer).toContain('github.event.pull_request.base.sha');
+  expect(writer).toContain("hashFiles('incoming/**/.preflight/status.json')");
   expect(writer).toContain('preflight-results.ts push incoming');
   expect(writer).not.toContain('bun install');
 });

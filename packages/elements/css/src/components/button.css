@@ -27,8 +27,12 @@
     font: inherit;
     font-size: var(--_fs);
     font-weight: var(--pm-font-weight-semibold);
-    line-height: 1;
-    white-space: nowrap;
+    /* A label is one line: a box whose label may break counts with its longest word in what holds it, and a row or a table
+       squeezes it to that. In the narrowest window (a small phone, or a reader's large text) it goes on in a second line
+       where the button is as wide as what holds it. <pm-button> has a second box, so its label does so at any width
+       (button.ts). */
+    flex-shrink: 0; line-height: clamp(1em, var(--_h) - 2px, 1em + 6px); white-space: nowrap; text-align: center;
+    @media (width <= 22rem) { max-inline-size: 100%; white-space: normal; }
     text-decoration: none;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
@@ -106,9 +110,9 @@
   /* A link begins where the text around it begins, at every size. */
   :where(.pm-button:is([data-variant="link"], [data-icon])) { --_px: 0; }
 
-  /* Icon-only button: square, needs aria-label */
+  /* Icon-only button: square, needs aria-label. Its least width too: <pm-button> is as wide as its label by itself. */
   :where(.pm-button[data-icon]) {
-    inline-size: var(--_h);
+    inline-size: var(--_h); min-inline-size: var(--_h);
     /* The glyph is the whole label: a step larger than in a text button from md up. */
     --_icon: var(--pm-icon-md);
     &:where([data-size="xs"], [data-size="sm"]) { --_icon: var(--pm-icon-sm); }

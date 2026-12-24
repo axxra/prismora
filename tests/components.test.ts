@@ -5,10 +5,11 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { type Browser, type Page } from 'playwright-core';
+import { type Browser, type ConsoleMessage, type Locator, type Page } from 'playwright-core';
 import { MANIFEST } from '../packages/elements/src/manifest';
 import { buildThemeCss } from '../packages/elements/src/theme/build';
 import type { PmDataTable } from '@prismora/elements/data-table';
+import { distance, picture } from './looks';
 import { BROWSER, arrived, clipboardText, copyText, eventually, launch, serve, until, updated } from './serve';
 
 declare const axe: typeof import('axe-core');
@@ -234,6 +235,37 @@ test('removing an open modal moves its pending notification and action back to t
       document.getElementById('removed-dialog')?.remove();
       delete document.body.dataset['undone'];
       (window as unknown as { Prismora: typeof import('@prismora/elements') }).Prismora.toast.dismiss('moved');
+    });
+  }
+});
+
+test('a message that is there goes over a drawer that opens after it for its action only, and does not cover the buttons of the drawer without one', async () => {
+  await page.evaluate(async () => {
+    const api = (window as unknown as { Prismora: typeof import('@prismora/elements') }).Prismora;
+    const drawer = document.createElement('pm-drawer');
+    drawer.id = 'after-message';
+    drawer.heading = 'Settings';
+    document.body.append(drawer);
+    api.toast({ id: 'plain', title: 'Connected' });
+    api.toast({ id: 'undo', title: 'Deleted', action: { label: 'Undo', onClick: () => { document.body.dataset['undone'] = 'yes'; } } });
+    drawer.open = true;
+    await drawer.updateComplete;
+  });
+  const inDrawer = () => page.evaluate(() => [...document.getElementById('after-message')!.shadowRoot!.querySelectorAll('.pm-toast-title')].map((title) => title.textContent));
+  try {
+    await eventually(async () => expect(await inDrawer()).toEqual(['Deleted']));
+    // It gets something to press: now it is needed there.
+    await page.evaluate(() => { (window as unknown as { Prismora: typeof import('@prismora/elements') }).Prismora.toast({ id: 'plain', title: 'Connected', action: { label: 'Open', onClick: () => {} } }); });
+    await eventually(async () => expect((await inDrawer()).sort()).toEqual(['Connected', 'Deleted']));
+    await page.locator('#after-message .pm-toast-action', { hasText: 'Undo' }).click();
+    expect(await page.locator('body').getAttribute('data-undone')).toBe('yes');
+    await page.evaluate(() => { (document.getElementById('after-message') as HTMLElement & { open: boolean }).open = false; });
+    await eventually(async () => expect(await page.locator('pm-toaster, [data-pm-toaster]').locator('.pm-toast-title').allTextContents()).toEqual(['Connected']));
+  } finally {
+    await page.evaluate(() => {
+      (window as unknown as { Prismora: typeof import('@prismora/elements') }).Prismora.toast.dismiss();
+      document.getElementById('after-message')?.remove();
+      delete document.body.dataset['undone'];
     });
   }
 });
@@ -1567,6 +1599,42 @@ describe('components', () => {
     expect(visible).toEqual([]);
   });
 
+  test('indicator: its words are read after an avatar and an icon, and stand behind what a control says of itself', async () => {
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML('beforeend', `<div id="marked">
+        <pm-indicator count="120" label="{count} unread messages"><pm-avatar name="Ada Lovelace"></pm-avatar></pm-indicator>
+        <pm-indicator dot label="Online"><pm-icon name="user" label="Bob"></pm-icon></pm-indicator>
+        <pm-indicator count="2" label="{count} in it"><button type="button" aria-label="Cart" aria-describedby="cart-hint">C</button></pm-indicator>
+        <pm-indicator id="mail" count="7"><button type="button" aria-label="Mail" aria-description="Opens beside the list">M</button></pm-indicator><span id="cart-hint" hidden>Free delivery</span></div>`);
+    });
+    const marked = page.locator('#marked');
+    await eventually(async () => {
+      const said = (await marked.ariaSnapshot()).replaceAll(/\s+/g, ' ');
+      expect(said).toMatch(/img "Ada Lovelace".*99\+ unread messages.*img "Bob".*Online.*button "Cart".*2 in it/);
+    });
+    // A control is described: that is read with its name. The app's own words come first, and stay when the count goes.
+    const described = () => page.locator('#mail button').evaluate((el) => el.getAttribute('aria-description'));
+    const count = (n: number) => page.locator('#mail').evaluate((el, n) => { (el as HTMLElement & { count: number }).count = n; }, n);
+    await eventually(async () => expect(await described()).toBe('Opens beside the list, 7 new'));
+    await count(0);
+    await eventually(async () => expect(await described()).toBe('Opens beside the list'));
+    await page.locator('#mail button').evaluate((el) => { el.setAttribute('aria-description', 'Opens in a window'); });
+    await count(3);
+    await eventually(async () => expect(await described()).toBe('Opens in a window, 3 new'));
+    await marked.evaluate((el) => { el.remove(); });
+  });
+
+  test('indicator: a count that is announced is in the page once, beside a picture too', async () => {
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML('beforeend', '<div id="live-count"><pm-indicator live count="2" label="{count} unread"><pm-avatar name="Ada Lovelace"></pm-avatar></pm-indicator></div>');
+    });
+    const said = async () => (await page.locator('#live-count').ariaSnapshot()).match(/status|\d unread/g);
+    await eventually(async () => expect(await said()).toEqual(['2 unread', 'status']));
+    await page.locator('#live-count pm-indicator').evaluate((el) => { el.setAttribute('count', '3'); });
+    await eventually(async () => expect(await said()).toEqual(['status', '3 unread']));
+    await page.locator('#live-count').evaluate((el) => { el.remove(); });
+  });
+
   test('indicator follows a late control upgrade and releases a removed control', async () => {
     const descriptions = await page.evaluate(async () => {
       const indicator = document.createElement('pm-indicator');
@@ -1834,7 +1902,7 @@ describe('components', () => {
     expect(out).toEqual({ menu: 'none', dialog: 'none', defined: false });
   });
 
-  test('tabs before they are defined: the tabs stand in a row as the defined list draws them, and every panel is shown below', async () => {
+  test('tabs before they are defined: the tabs stand in a row as the defined list draws them, over the panel that it will show', async () => {
     // Server-rendered tabs whose script has not run: the labels ran together as one line ("ProfileBillingTeam") and
     // the panels followed inline. A document without the element definitions stands for that page.
     const out = await page.evaluate(async () => {
@@ -1882,18 +1950,19 @@ describe('components', () => {
       expect(Math.abs(t.x - after.tabs[i]!.x), `tab ${i} x`).toBeLessThanOrEqual(1);
       expect(Math.abs(t.w - after.tabs[i]!.w), `tab ${i} width`).toBeLessThanOrEqual(1);
     }
-    // Every panel shown, each a block of the full width under the row of tabs; the first where the defined one is.
-    expect(before.panels.every((p) => p.shown && p.w === after.panels[0]!.w)).toBe(true);
+    // The first panel, a block of the full width under the row of tabs, where the defined one is. The others wait for the
+    // script; a page that gets none shows them all (tests/basics.test.ts).
+    expect(before.panels.map((p) => p.shown)).toEqual([true, false, false]);
+    expect(before.panels[0]?.w).toBe(after.panels[0]?.w);
     expect(before.panels[0]!.y).toBeGreaterThanOrEqual(Math.max(...before.tabs.map((t) => t.y + t.h)));
     expect(Math.abs(before.panels[0]!.y - after.panels[0]!.y)).toBeLessThanOrEqual(1);
-    expect(before.panels[1]!.y).toBeGreaterThan(before.panels[0]!.y);
-    expect(before.panels[2]!.y).toBeGreaterThan(before.panels[1]!.y);
   });
 
   describe('a property takes what its attribute takes', () => {
     // A framework sets either of the two, by its own rules: `max="50"` in a template of Vue is the text "50" in the
     // property `max`, and Svelte writes `null` for a prop that is gone.
-    const ELEMENTS = MANIFEST.components.map(({ tag, attributes }) => ({ tag, attributes: attributes.map(({ name, property, type, inherited }) => ({ name, property, type, inherited: !!inherited })) }));
+    // (`form` of a button is the browser's own attribute: no property stands behind it.)
+    const ELEMENTS = MANIFEST.components.map(({ tag, attributes }) => ({ tag, attributes: attributes.filter(({ name }) => name !== 'form').map(({ name, property, type, inherited }) => ({ name, property, type, inherited: !!inherited })) }));
 
     test('text', async () => {
       const different = await page.evaluate((elements) => {
@@ -2133,7 +2202,10 @@ describe('components', () => {
       const before = { rating: msg('fr'), toggle: msg('ft'), seg: msg('fs'), range: msg('fg'), file: msg('ff') };
       const hintLinked = (sr('fr').querySelector('[role="radiogroup"]')!.getAttribute('aria-describedby') ?? '').split(' ')
         .every((id) => !!sr('fr').getElementById(id));
-      const valid1 = host.checkValidity(); // fires invalid on each invalid control
+      const valid1 = host.checkValidity(); // only asks
+      await new Promise((res) => setTimeout(res, 100));
+      const asked = { rating: msg('fr'), toggle: msg('ft') };
+      host.requestSubmit(); // fires invalid on each invalid control, and sends nothing
       await new Promise((res) => setTimeout(res, 100));
       const after = { rating: msg('fr'), toggle: msg('ft') };
       // Fix everything: pick a rating and a toggle, clear the custom errors.
@@ -2147,17 +2219,20 @@ describe('components', () => {
       await new Promise((res) => setTimeout(res, 100));
       const afterReset = msg('fr');
       host.remove();
-      return { before, hintLinked, valid1, after, valid2, fixed, afterReset };
+      return { before, hintLinked, valid1, asked, after, valid2, fixed, afterReset };
     });
     // Custom errors show at once; required messages wait for a submit attempt.
     expect(r.before).toEqual({ rating: '', toggle: '', seg: 'Not available', range: 'Too wide', file: 'Rejected by server' });
     expect(r.hintLinked).toBe(true);
     expect(r.valid1).toBe(false);
+    expect(r.asked).toEqual({ rating: '', toggle: '' });
     expect(r.after.rating).toBe('Please choose a rating.');
     expect(r.after.toggle).toBe('Please choose an option.');
     expect(r.valid2).toBe(true);
     expect(r.fixed).toEqual({ rating: '', toggle: '', seg: '' });
     expect(r.afterReset).toBe('');
+    // Firefox logs "The invalid form control … is not focusable" about each host. Its focus went to the control inside.
+    if (BROWSER === 'firefox') errors.splice(0, errors.length, ...errors.filter((e) => !/invalid form control with name=‘[rstgf]’ is not focusable/.test(e)));
   });
 
   test('disabled: copy button, accordion item and pagination block interaction', async () => {
@@ -2306,6 +2381,37 @@ describe('components', () => {
     expect(r.layoutTall).toBe(true);
     expect(r.button).toBe('flex center'); // inline-flex, made a block by the flex row it sits in
     expect(r.old).toBe('flex center true');
+  });
+
+  test('stat: a change is read as more, less or none in every language, and in brackets', async () => {
+    const trends = await page.evaluate(async () => {
+      const stat = document.createElement('pm-stat');
+      stat.label = 'Change';
+      document.body.append(stat);
+      const trend = async (delta: unknown) => {
+        Reflect.set(stat, 'delta', delta);
+        await stat.updateComplete;
+        return stat.shadowRoot?.querySelector('.pm-stat-delta')?.getAttribute('data-trend') ?? '';
+      };
+      const read = async (deltas: unknown[]) => { const all: string[] = []; for (const delta of deltas) all.push(await trend(delta)); return all.join(' '); };
+      const out: Record<string, string> = {};
+      // As the browser writes them: digits of their own, marks nobody sees, a minus behind the currency.
+      for (const locale of ['en', 'ar-EG', 'he', 'fa', 'ur', 'nl', 'de-CH', 'sv', 'fr', 'ja']) {
+        const percent = new Intl.NumberFormat(locale, { style: 'percent' });
+        const money = new Intl.NumberFormat(locale, { style: 'currency', currency: 'CHF' });
+        out[locale] = await read([percent.format(-0.05), percent.format(0), percent.format(0.05), money.format(-5), money.format(0), money.format(5)]);
+      }
+      out['by hand'] = await read(['(5%)', '–5%', '- 3 pts', '+0.4%', '3-5%', '-0.0%', '±0', -3, 3]);
+      out['no figure'] = await read(['-', '−', '–', '—']);
+      stat.remove();
+      return out;
+    });
+    const written = 'down neutral up down neutral up';
+    expect(trends).toEqual({
+      en: written, 'ar-EG': written, he: written, fa: written, ur: written, nl: written, 'de-CH': written, sv: written, fr: written, ja: written,
+      'by hand': 'down down down up up neutral neutral down up',
+      'no figure': 'neutral neutral neutral neutral',
+    });
   });
 
   test('stat: the arrow follows the direction; inverse flips only the colour', async () => {
@@ -2479,6 +2585,23 @@ describe('components', () => {
       return { bar, err };
     });
     expect(r).toEqual({ bar: '40', err: 'Server said no' });
+  });
+
+  // WebKit has no forced colours.
+  if (BROWSER !== 'webkit') test('progress: a bar that does not know how far it is has a part that is seen in forced colours', async () => {
+    // A page of its own: a picture starts the page's animations again, and `animation-play-state` stops none of them after that.
+    const plain = await browser.newPage({ forcedColors: 'active' });
+    try {
+      await plain.goto(`http://localhost:${server.port}/tests/fixtures/width.html`);
+      await plain.evaluate(() => { document.body.innerHTML = '<pm-progress label="B" style="display: block; inline-size: 20rem"></pm-progress>'; });
+      const bar = plain.locator('.pm-progress');
+      await bar.waitFor();
+      await eventually(async () => {
+        const at = await picture(plain, (await bar.boundingBox())!);
+        const row = Array.from({ length: 20 }, (_, i) => at.at(Math.round(at.width * (0.05 + i * 0.045)), Math.floor(at.height / 2)));
+        expect(Math.max(...row.map((colour) => distance(colour, row[0]!)))).toBeGreaterThan(100);
+      });
+    } finally { await plain.close(); }
   });
 
   test('display components render', async () => {
@@ -3123,9 +3246,8 @@ describe('components', () => {
       area.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true, composed: true, clientX: r.left + 4, clientY: r.top + 4 }));
     });
     await eventually(async () => expect(await page.locator('#ctx-menu').evaluate((m) => m.matches(':popover-open'))).toBe(true));
-    // The finger lifts: the click it makes on the region is not the reader's.
-    await page.evaluate(() => document.getElementById('ctx-area')!.click());
-    expect(await page.evaluate(() => (window as unknown as { regionClicks: number }).regionClicks)).toBe(0);
+    // The finger lifts: the click the browser would make on the region is not the reader's (layers.test.ts has a real one).
+    expect(await page.evaluate(() => document.getElementById('ctx-area')!.dispatchEvent(new Event('touchend', { bubbles: true, composed: true, cancelable: true })))).toBe(false);
     // Choosing an entry that puts the focus in a field (an inline rename): the field keeps it once the menu closes.
     await page.evaluate(() => {
       const field = Object.assign(document.createElement('input'), { id: 'ctx-field' });
@@ -3137,11 +3259,9 @@ describe('components', () => {
     await page.locator('#ctx-menu [role="menuitem"]').first().click();
     await eventually(async () => expect(await page.evaluate(() => (window as unknown as { ctxClosed?: boolean }).ctxClosed)).toBe(true));
     expect(await page.evaluate(() => document.activeElement?.id)).toBe('ctx-field');
-    // Later clicks on the region are its own again: the first one once the long press's moment has passed counts.
-    await eventually(async () => {
-      await page.evaluate(() => document.getElementById('ctx-area')!.click());
-      expect(await page.evaluate(() => (window as unknown as { regionClicks: number }).regionClicks)).toBe(1);
-    });
+    // Later clicks on the region are its own.
+    await page.evaluate(() => document.getElementById('ctx-area')!.click());
+    expect(await page.evaluate(() => (window as unknown as { regionClicks: number }).regionClicks)).toBe(1);
     await page.evaluate(() => document.getElementById('ctx-field')!.remove());
   });
 
@@ -3452,6 +3572,161 @@ describe('components', () => {
     });
   });
 
+  /** What charts show that are drawn 300 px wide with the page's text this large, and which of their texts lie on another one or leave the chart. */
+  const drawn = async (list: Record<string, string>[], size = '100%') => {
+    await page.evaluate(([list, size]) => {
+      document.documentElement.style.fontSize = size;
+      const host = document.createElement('div');
+      host.id = 'drawn';
+      host.style.inlineSize = '300px';
+      document.body.prepend(host);
+      for (const attributes of list) {
+        const el = host.appendChild(document.createElement('pm-chart'));
+        for (const [name, value] of Object.entries({ label: 'Chart', lang: 'en-US', ...attributes })) el.setAttribute(name, value);
+        // The data arrives after the element: its first drawing is not its first render.
+        if (el.loading) void el.updateComplete.then(() => requestAnimationFrame(() => el.removeAttribute('loading')));
+      }
+    }, [list, size] as const);
+    await page.waitForFunction(() => [...document.querySelectorAll('#drawn pm-chart')].every((el) => el.shadowRoot?.querySelector('.pm-chart-marks')));
+    await updated(page);
+    return page.evaluate(() => {
+      const host = document.getElementById('drawn')!;
+      const charts = [...host.querySelectorAll('pm-chart')].map(({ shadowRoot, type }) => {
+        const root = shadowRoot!;
+        const { width, height } = root.querySelector<SVGSVGElement>('.pm-chart-plot svg')!.viewBox.baseVal;
+        // As long as its words and as high as its letters. The box of a browser is larger: by the tip of a letter that is wider
+        // than its place (the K of DejaVu Sans), and for Chinese and Japanese by the room above and below that their font asks for.
+        const texts = [...root.querySelectorAll<SVGTextElement>('.pm-chart-plot svg text')].map((el) => {
+          const at = el.getBBox();
+          const [middle, half] = [at.y + at.height / 2, parseFloat(getComputedStyle(el).fontSize) / 2];
+          return { text: el.textContent, box: { left: at.x, right: at.x + el.getComputedTextLength(), top: middle - half, bottom: middle + half } };
+        });
+        const wrong = texts.flatMap((a, i) => [
+          ...(a.box.left < -1 || a.box.right > width + 1 || a.box.top < -2 || a.box.bottom > height + 2 ? [`${type}: ${a.text} leaves the chart`] : []),
+          ...texts.slice(i + 1).filter((b) => Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left) > 1 && Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top) > 1).map((b) => `${type}: ${a.text} on ${b.text}`),
+        ]);
+        return { texts: texts.map(({ text }) => text), wrong, cells: [...root.querySelectorAll('td')].map((cell) => cell.textContent), bars: root.querySelectorAll('rect.pm-chart-mark').length, lines: root.querySelectorAll('.pm-chart-line').length };
+      });
+      host.remove();
+      document.documentElement.style.fontSize = '';
+      return charts;
+    });
+  };
+
+  test('chart: every value of an axis has a label of its own, and a small number is not 0', async () => {
+    const [near, small, two, gauge] = await drawn([
+      { values: '12500,12530,12600', min: '12500', 'value-prefix': '$' },
+      { type: 'line', values: '0.004,0.008,0.012', 'value-suffix': ' s' },
+      { type: 'combo', series: '[{"name":"Orders","values":[300,400]},{"name":"Share","values":[0.3,0.9]}]' },
+      { type: 'gauge', values: '1020000', min: '1000000', max: '1050000' },
+    ]);
+    expect(near!.texts.slice(0, 6)).toEqual(['$12.5K', '$12.52K', '$12.54K', '$12.56K', '$12.58K', '$12.6K']);
+    expect(near!.cells).toEqual(['$12,500', '$12,530', '$12,600']);
+    expect(small!.texts.slice(0, 5)).toEqual(['0 s', '0.005 s', '0.01 s', '0.015 s', '1']);
+    expect(small!.cells).toEqual(['0.004 s', '0.008 s', '0.012 s']);
+    expect(two!.texts.filter((_, i) => i < 10 && i % 2)).toEqual(['0', '0.25', '0.5', '0.75', '1']);
+    expect(gauge!.texts).toEqual(['1M', '1M', '1.05M']);
+    // The table and the tooltip tell them apart too, and a computed number is not written with every decimal it has.
+    const [close, mean] = await drawn([{ values: '1.2345,1.2346,1.2347', min: '1.2345' }, { values: '3.3333333333,10,0.30000000000000004' }]);
+    expect([close!.cells, mean!.cells]).toEqual([['1.2345', '1.2346', '1.2347'], ['3.33', '10', '0.3']]);
+  });
+
+  test('chart: no text lies on another or leaves the chart, with large text and in Japanese and Chinese', async () => {
+    const series = (names: string, values: number[]) => JSON.stringify(names.split(',').map((name, i) => ({ name, values: values.map((v) => v * (i + 1)) })));
+    const latin = [
+      { labels: 'January,February,March,April,May,June', values: '12400,9800,15100,8700,11900,14300', 'value-prefix': '$' },
+      { type: 'area', stacked: '', labels: 'Monday,Tuesday,Wednesday,Thursday,Friday', series: series('Desktop,Phone', [1200, 2100, 1900, 2400, 1700]) },
+      { type: 'combo', labels: 'January,February,March', series: '[{"name":"Revenue of all shops","values":[120000,150000,180000]},{"name":"Margin of all orders","values":[38,41,39.5],"suffix":"%"}]' },
+      { type: 'donut', labels: 'Search,Direct,Social', values: '12400,8300,5100', 'value-prefix': '$' },
+      { type: 'gauge', labels: 'Used disk space', values: '724000', max: '1000000', 'value-suffix': ' MB' },
+      { type: 'funnel', labels: 'Visited the shop,Put into the cart,Paid', values: '12400,4100,980' },
+      { type: 'heatmap', labels: 'Week 1,Week 2,Week 3,Week 4,Week 5,Week 6', series: series('Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday', [3, 5, 2, 8, 6, 4]) },
+      { type: 'radar', labels: 'Speed,Storage,Support,Price,Security,Documentation,Languages,Templates', series: series('Starter,Business', [3, 4, 2, 5, 4, 3, 2, 4]) },
+      { type: 'scatter', labels: 'Price in euros,Rating by customers', series: '[{"name":"A","points":[{"x":1200,"y":4000},{"x":1900,"y":4500},{"x":2600,"y":3700}]}]' },
+      { type: 'line', loading: '', labels: 'January,February,March', values: '12400,9800,15100', 'value-prefix': '$' },
+    ];
+    const months = '一月,二月,三月,四月,五月,六月,七月,八月,九月,十月,十一月,十二月';
+    const days = '月曜日の売上,火曜日の売上,水曜日の売上,木曜日の売上,金曜日の売上';
+    const wide = [
+      { labels: months, values: '3,5,2,8,6,4,3,5,2,8,6,4' },
+      { type: 'heatmap', labels: months, series: series(days, [3, 5, 2, 8, 6, 4, 3, 5, 2, 8, 6, 4]) },
+      { type: 'funnel', labels: days, values: '12400,8100,4100,2100,980' },
+      { type: 'radar', labels: days, values: '3,5,2,8,6' },
+      { type: 'donut', labels: days, values: '3,5,2,8,6' },
+    ];
+    for (const [list, sizes] of [[latin, ['100%', '150%', '200%']], [wide, ['100%', '200%']]] as const) {
+      for (const size of sizes) expect((await drawn([...list], size)).flatMap(({ wrong }) => wrong), size).toEqual([]);
+    }
+  });
+
+  test('chart: a font that comes after the drawing gets the room it needs', async () => {
+    let arrive = () => {};
+    const font = new Promise<void>((resolve) => { arrive = resolve; });
+    await page.route('**/late-font.woff2', async (route) => {
+      await font;
+      await route.fulfill({ contentType: 'font/woff2', path: Bun.resolveSync('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2', join(import.meta.dir, '../packages/fonts')) });
+    });
+    // Twice as wide as the font that stands in for it.
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML('afterbegin', `<div id="late-font" style="inline-size: 400px; font-family: 'Late Font', sans-serif">
+        <style>@font-face { font-family: 'Late Font'; src: url(/late-font.woff2); font-display: swap; size-adjust: 200%; }</style>
+        <pm-chart lang="en-US" label="Orders" labels="Jan,Feb" values="125000,128000" min="125000" value-prefix="EUR "></pm-chart></div>`);
+    });
+    const chart = page.locator('#late-font pm-chart');
+    /** Where the longest label of the axis starts, and how wide it is. */
+    const label = () => chart.locator('.pm-chart-plot svg text').evaluateAll((all) => all.map((el) => { const { x, width } = (el as SVGTextElement).getBBox(); return { x, width }; }).reduce((a, b) => (b.x < a.x ? b : a)));
+    await chart.locator('.pm-chart-marks').waitFor();
+    const before = await label();
+    expect(before.x).toBeGreaterThan(-1);
+    arrive();
+    await eventually(async () => expect((await label()).width).toBeGreaterThan(before.width * 1.5));
+    await eventually(async () => expect((await label()).x).toBeGreaterThan(-1));
+    await page.locator('#late-font').evaluate((el) => { el.remove(); });
+    await page.unroute('**/late-font.woff2');
+  });
+
+  test('chart: a width that is there for less than a frame is not drawn', async () => {
+    const widths = await page.evaluate(async () => {
+      const box = document.createElement('div');
+      box.style.inlineSize = '500px';
+      box.innerHTML = '<pm-chart label="Orders" labels="Jan,Feb" values="1,2"></pm-chart>';
+      document.body.prepend(box);
+      const chart = box.querySelector('pm-chart')!;
+      const drawn = () => chart.shadowRoot?.querySelector('.pm-chart-plot svg')?.getAttribute('viewBox')?.split(' ')[2];
+      while (!drawn()) await new Promise((later) => setTimeout(later, 20));
+      // The browser draws no frame for a while, but tells of each size.
+      const { requestAnimationFrame: ask, cancelAnimationFrame: cancel } = window;
+      const waiting = new Map<number, FrameRequestCallback>();
+      let last = 1e9;
+      window.requestAnimationFrame = (run) => { waiting.set(++last, run); return last; };
+      window.cancelAnimationFrame = (id) => { if (!waiting.delete(id)) cancel(id); };
+      const seen = (width: number) => new Promise<void>((done) => {
+        const watch = new ResizeObserver(([entry]) => { if (Math.round(entry!.contentRect.width) === width) { watch.disconnect(); setTimeout(done); } });
+        box.style.inlineSize = `${width}px`;
+        watch.observe(chart);
+      });
+      await seen(130);
+      await seen(500);
+      Object.assign(window, { requestAnimationFrame: ask, cancelAnimationFrame: cancel });
+      for (const run of waiting.values()) run(performance.now());
+      await chart.updateComplete;
+      const back = drawn();
+      box.remove();
+      return back;
+    });
+    expect(widths).toBe('500');
+  });
+
+  test('chart: a type, a kind or an axis it does not know is drawn as the default, and the console names it once', async () => {
+    const said: string[] = [];
+    const listen = (message: ConsoleMessage) => { if (message.text().includes('pm-chart')) said.push(message.text()); };
+    page.on('console', listen);
+    const [pie, , combo] = await drawn([{ type: 'pie', values: '1,2' }, { type: 'pie', values: '3' }, { type: 'combo', series: '[{"name":"Orders","values":[300,400]},{"name":"Rate","values":[3,4],"kind":"dots","axis":"right"}]' }]);
+    page.off('console', listen);
+    expect([pie!.bars, combo!.bars, combo!.lines, combo!.texts.includes('Rate')]).toEqual([2, 2, 1, true]);
+    expect(said).toEqual(['type "pie"', 'kind "dots"', 'axis "right"'].map((what) => expect.stringContaining(`<pm-chart> has no ${what}`)));
+  });
+
   test('sparkline, meter and description list expose their meaning', async () => {
     const r = await page.evaluate(() => {
       const sp = document.getElementById('sp')!.shadowRoot!.querySelector('svg')!;
@@ -3556,6 +3831,126 @@ describe('components', () => {
     // Editing the field clears the server error.
     await page.locator('#pf-email input').fill('grace@example.com');
     expect(await prop('pf-email', 'error')).toBeUndefined();
+  });
+
+  test('image: the words for a picture that failed are seen without a ratio too, and a new srcset is tried', async () => {
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML('beforeend', `<div id="lost" style="inline-size: 25rem"><pm-image src="data:image/png;base64,AAAA" alt="A desk with a laptop" loading="eager"></pm-image>
+        <pm-image src="data:image/png;base64,AAAA" alt="A chair" width="400" height="100" loading="eager"></pm-image></div>`);
+    });
+    const lost = page.locator('#lost');
+    const boxes = () => lost.evaluate((el) => [...el.children].map((image) => {
+      const words = image.shadowRoot?.querySelector('.pm-image-fallback');
+      const range = document.createRange();
+      if (words) range.selectNodeContents(words);
+      const [box, text] = [image.getBoundingClientRect(), range.getBoundingClientRect()];
+      return { text: words?.textContent?.trim(), seen: text.height > 8 && text.top >= box.top && text.bottom <= box.bottom, ratio: Math.round(box.width / box.height) };
+    }));
+    await eventually(async () => expect(await boxes()).toMatchObject([{ text: 'A desk with a laptop', seen: true }, { text: 'A chair', seen: true, ratio: 4 }]));
+    // Another file to choose from: the picture is asked for again.
+    await lost.locator('pm-image').first().evaluate((el) => { el.setAttribute('srcset', `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"/>')} 40w`); });
+    await lost.locator('pm-image').first().locator('.pm-image[data-state="loaded"] img').waitFor();
+    await lost.evaluate((el) => { el.remove(); });
+  });
+
+  test('image: the full-screen view loads the widest file of srcset, once it is opened', async () => {
+    const asked: string[] = [];
+    await page.route('**/tree-*.svg', (route) => {
+      const width = /tree-(\d+)/.exec(route.request().url())?.[1] ?? '';
+      asked.push(width);
+      return route.fulfill({ contentType: 'image/svg+xml', body: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="200"><rect width="100%" height="100%" fill="teal"/></svg>` });
+    });
+    await page.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<pm-image id="tree-photo" src="/tree-200.svg" srcset="/tree-300.svg 300w, /tree-1500.svg 1500w" sizes="300px" alt="A tree" zoomable loading="eager"></pm-image>'); });
+    const larger = page.getByRole('button', { name: 'View larger: A tree' });
+    await larger.waitFor();
+    await updated(page.locator('#tree-photo'));
+    // The one that fits its place in the page, and no other.
+    expect(asked).toEqual(['300']);
+    await larger.click();
+    await eventually(() => expect(asked).toEqual(['300', '1500']));
+    const view = page.locator('#tree-photo dialog img');
+    expect(await view.evaluate((img) => (img as HTMLImageElement).currentSrc)).toContain('tree-1500');
+    // It has the room of the window, not the 300 px it has in the page.
+    expect((await view.boundingBox())!.width).toBeGreaterThan(600);
+    await page.keyboard.press('Escape');
+    await page.locator('#tree-photo').evaluate((el) => { el.remove(); });
+    await page.unroute('**/tree-*.svg');
+  });
+
+  test('chat: stays at the newest message in a dialog that opens later, when a picture loads and when it gets less room', async () => {
+    let arrive = () => {};
+    const photo = new Promise<void>((resolve) => { arrive = resolve; });
+    await page.route('**/late-photo.svg', async (route) => {
+      await photo;
+      await route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400"/>' });
+    });
+    await page.evaluate(() => {
+      const messages = Array.from({ length: 30 }, (_, i) => `<pm-chat-message name="Ada">Message ${i + 1}</pm-chat-message>`).join('');
+      document.body.insertAdjacentHTML('beforeend', `<dialog id="talk"><pm-chat label="Talk" style="block-size: 300px; inline-size: 320px">${messages}</pm-chat></dialog>`);
+    });
+    await updated(page.locator('#talk'));
+    const chat = page.locator('#talk pm-chat');
+    const box = chat.locator('.pm-chat');
+    const place = () => box.evaluate((el) => ({ scrolled: el.scrollTop > 200, fromEnd: Math.round(el.scrollHeight - el.scrollTop - el.clientHeight) }));
+    const latest = () => eventually(async () => expect(await place()).toEqual({ scrolled: true, fromEnd: 0 }));
+    await page.evaluate(() => { (document.getElementById('talk') as HTMLDialogElement).showModal(); });
+    await latest();
+    await chat.evaluate((el) => { el.insertAdjacentHTML('beforeend', '<pm-chat-message name="Bob"><img src="/late-photo.svg" alt="The new desk" style="display: block"></pm-chat-message>'); });
+    await latest();
+    const before = await box.evaluate((el) => el.scrollHeight);
+    arrive();
+    await eventually(async () => expect(await box.evaluate((el) => el.scrollHeight)).toBeGreaterThan(before + 300));
+    await latest();
+    await chat.evaluate((el) => { el.style.blockSize = '150px'; });
+    await latest();
+    // A reader who has scrolled up is left where they are, whatever arrives.
+    await box.hover();
+    await page.mouse.wheel(0, -400);
+    const button = chat.getByRole('button', { name: 'Jump to latest' });
+    await button.waitFor();
+    // At rest: an engine can take a moment for the way of the wheel.
+    let last = -1;
+    const top = await until(() => box.evaluate((el) => el.scrollTop), (at) => { const rests = at === last; last = at; return rests; });
+    await chat.evaluate((el) => { el.insertAdjacentHTML('beforeend', '<pm-chat-message name="Ada">One more</pm-chat-message>'); });
+    await updated(chat);
+    expect(Math.abs(await box.evaluate((el) => el.scrollTop) - top)).toBeLessThan(2);
+    await button.click();
+    await latest();
+    await page.locator('#talk').evaluate((el) => { el.remove(); });
+    await page.unroute('**/late-photo.svg');
+  });
+
+  test('chat: one step up leaves the end, however fast an answer streams in', async () => {
+    await page.evaluate(() => {
+      const messages = Array.from({ length: 30 }, (_, i) => `<pm-chat-message name="Ada">Message ${i + 1}</pm-chat-message>`).join('');
+      document.body.insertAdjacentHTML('beforeend', `<pm-chat id="stream" label="Talk" style="block-size: 300px; inline-size: 320px">${messages}<pm-chat-message variant="plain"><p></p></pm-chat-message></pm-chat>`);
+    });
+    const chat = page.locator('#stream');
+    await updated(chat);
+    await chat.scrollIntoViewIfNeeded();
+    const words = await chat.evaluateHandle((el) => {
+      const text = el.querySelector('p')!;
+      return setInterval(() => { text.append('some more words of the answer, '); }, 16);
+    });
+    const box = chat.locator('.pm-chat');
+    const fromEnd = () => box.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight);
+    const button = chat.getByRole('button', { name: 'Jump to latest' });
+    const grown = await box.evaluate((el) => el.scrollHeight);
+    await eventually(async () => expect(await box.evaluate((el) => el.scrollHeight)).toBeGreaterThan(grown + 100));
+    // Nobody went up: the end is followed.
+    expect(await button.count()).toBe(0);
+    expect(await fromEnd()).toBeLessThan(48);
+    const steps = [async () => { await box.focus(); await page.keyboard.press('ArrowUp'); }, async () => { await box.hover(); await page.mouse.wheel(0, -30); }];
+    for (const step of steps) {
+      await step();
+      await button.waitFor();
+      // The answer goes on below, and the reader stays.
+      await eventually(async () => expect(await fromEnd()).toBeGreaterThan(200));
+      await button.click();
+      await eventually(async () => expect([await button.count(), await fromEnd() < 48]).toEqual([0, true]));
+    }
+    await words.evaluate((timer) => { clearInterval(timer); });
+    await chat.evaluate((el) => { el.remove(); });
   });
 
   test('chat: log semantics and status; composer sends on Enter, keeps a new line on Shift+Enter', async () => {
@@ -3805,6 +4200,66 @@ describe('components', () => {
     expect(m.block).toBeLessThanOrEqual(200);
     expect(m.pre).toBeLessThanOrEqual(m.block);
     expect(m.scrolls).toBe(true);
+  });
+
+  test('code that grows keeps the lines that stand above, and a long comment stays one', async () => {
+    const seen = await page.evaluate(async () => {
+      const el = Object.assign(document.createElement('pm-code-block'), { language: 'js' as const });
+      document.body.append(el);
+      const lines = (n: number) => Array.from({ length: n }, (_, i) => `run(${i});\n`).join('');
+      const code = `${lines(60)}/* ${lines(120)}*/\n${lines(60)}`;
+      el.code = code;
+      await el.updateComplete;
+      const parts = () => [...el.shadowRoot!.querySelectorAll('code > span')];
+      const [first, comment] = [parts()[0], el.shadowRoot!.querySelector('.t-c')];
+      el.code = `${code}end();`;
+      await el.updateComplete;
+      const answer = {
+        stay: [first, comment].map((part) => !!part?.isConnected), comments: el.shadowRoot!.querySelectorAll('.t-c').length,
+        comment: comment?.textContent === `/* ${lines(120)}*/`, text: el.shadowRoot!.querySelector('code')!.textContent === `${code}end();`,
+      };
+      el.remove();
+      return answer;
+    });
+    expect(seen).toEqual({ stay: [true, true], comments: 1, comment: true, text: true });
+  });
+
+  test('code is read from left to right on a page that is read from right to left, and what stands around it is not', async () => {
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML('beforeend', `<div id="code-rtl" dir="rtl">
+        <pm-code-block label="a.js">if (a[0]) {\n  run(a);\n}</pm-code-block><pm-code-block label="b.js"><pre>run(a);</pre></pm-code-block><pm-code-block compact prompt="$">npm install (a)</pm-code-block>
+        <pm-editor label="Note" value="&lt;p&gt;Use &lt;code&gt;run(a);&lt;/code&gt;&lt;/p&gt;&lt;pre&gt;run(a);&lt;/pre&gt;"></pm-editor><pm-block-editor label="Page" value="&lt;p&gt;Use &lt;code&gt;run(a);&lt;/code&gt;&lt;/p&gt;&lt;pre&gt;&lt;code&gt;run(a);&lt;/code&gt;&lt;/pre&gt;"></pm-block-editor>
+        <pm-ai-response value="Use \`run(a);\`"></pm-ai-response><div class="pm-prose"><p>Use <code>run(a);</code></p></div><div class="pm-shell-command" data-prompt="$"><code>npm install (a)</code></div></div>`);
+    });
+    const code = page.locator('#code-rtl').locator('pre, code');
+    await updated(page.locator('#code-rtl'));
+    await eventually(async () => expect(await code.count()).toBeGreaterThanOrEqual(13));
+    const wrong = await code.evaluateAll((all) => all.flatMap((el) => {
+      // Where the first and the last character are drawn, on their own line.
+      const texts: Text[] = [];
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      while (walk.nextNode()) if (walk.currentNode instanceof Text && walk.currentNode.data.trim()) texts.push(walk.currentNode);
+      const [first, last] = [texts[0], texts.at(-1)];
+      if (!first || !last) return [];
+      const at = (node: Text, i: number) => { const range = document.createRange(); range.setStart(node, i); range.setEnd(node, i + 1); return range.getBoundingClientRect(); };
+      const [start, end] = [at(first, 0), at(last, last.data.trimEnd().length - 1)];
+      const ordered = Math.abs(start.top - end.top) > 4 || start.left < end.left;
+      const { direction } = getComputedStyle(el);
+      const host = (el.getRootNode() as ShadowRoot).host ?? el.parentElement;
+      return ordered && direction === 'ltr' ? [] : [`${host?.localName} ${el.localName}: ${direction}, ${ordered}`];
+    }));
+    expect(wrong).toEqual([]);
+    const around = await page.locator('#code-rtl').locator('.pm-code-bar, .pm-editor-toolbar, .pm-be-doc > p').evaluateAll((all) => [...new Set(all.map((el) => getComputedStyle(el).direction))]);
+    expect(around).toEqual(['rtl']);
+    // Far from the screen a block is not drawn yet. Its lines run as they will, and a bar with a label as the page does.
+    const far = await page.locator('#code-rtl').evaluate((box) => {
+      box.innerHTML = '<div style="block-size: 9000px"></div><pm-code-block>run(a);</pm-code-block><pm-code-block label="b.js"><pre>run(a);</pre></pm-code-block>';
+      return [...box.querySelectorAll('pm-code-block')].map((el) => [el.matches(':state(undrawn)'), getComputedStyle(el).direction]);
+    });
+    expect(far).toEqual([[true, 'ltr'], [true, 'rtl']]);
+    // What says its own direction has it.
+    expect(await page.locator('#code-rtl').evaluate((el) => { el.innerHTML = '<pre dir="rtl"></pre>'; return getComputedStyle(el.firstElementChild!).direction; })).toBe('rtl');
+    await page.locator('#code-rtl').evaluate((el) => { el.remove(); });
   });
 
   test('code block: reads and dedents its text, colours tokens, numbers lines, collapses and copies', async () => {
@@ -4608,6 +5063,36 @@ describe('components', () => {
     await page.mouse.click(2, 2);
     expect(await menuOpen()).toBe(false);
   });
+  test('editor and block editor: what other code puts beside their parts is handled as in any element', async () => {
+    const seen = await page.evaluate(async () => {
+      const out: Record<string, unknown> = {};
+      for (const tag of ['pm-editor', 'pm-block-editor'] as const) {
+        const el = document.createElement(tag);
+        el.innerHTML = '<p>One</p>';
+        document.body.append(el);
+        await new Promise((done) => { requestAnimationFrame(done); });
+        const parts = [...el.childNodes];
+        const mark = (text: string) => Object.assign(document.createElement('i'), { textContent: text });
+        const [a, b, c] = [mark('a'), mark('b'), mark('c')];
+        el.insertBefore(a, el.firstChild);
+        el.append(b);
+        el.replaceChild(c, b);
+        const beside = [...el.childNodes].map((node) => (parts.includes(node as ChildNode) ? 'part' : node.textContent));
+        el.removeChild(a);
+        el.removeChild(c);
+        let foreign = '';
+        try { el.removeChild(mark('d')); } catch (error) { foreign = error instanceof DOMException ? error.name : 'another error'; }
+        // A framework that adds a child at the end adds it to the ones the element was given.
+        el.insertBefore(mark('e'), null);
+        out[tag] = [beside.filter((part, i) => part !== beside[i - 1]), parts.every((part, i) => el.childNodes[i] === part) && el.childNodes.length === parts.length, foreign, el.value];
+        el.remove();
+      }
+      return out;
+    });
+    const same = [['a', 'part', 'c'], true, 'NotFoundError', '<p>One</p>'];
+    expect(seen).toEqual({ 'pm-editor': same, 'pm-block-editor': same });
+  });
+
   test('editor: sanitises its value, formats with toolbar and shortcuts, links safely, submits HTML, required', async () => {
     const value = () => prop<string>('ed', 'value');
     // Script, event handler, javascript: link and target attribute are gone; text and the safe link stay.
@@ -4944,6 +5429,88 @@ describe('components', () => {
     } finally { await ctx.close(); }
   });
 
+  test('marquee: a copy shows what its item was given as properties, as a framework gives it', async () => {
+    await page.evaluate(() => {
+      const row = Object.assign(document.createElement('pm-marquee'), { id: 'mq-given', label: 'Team' });
+      const box = document.createElement('div');
+      box.append(Object.assign(document.createElement('pm-sparkline'), { label: 'Visits', values: [1, 5, 2] }));
+      row.append(Object.assign(document.createElement('pm-avatar'), { name: 'Ada Lovelace' }), Object.assign(document.createElement('pm-stat'), { label: 'Orders', value: '12' }), box);
+      document.body.append(row);
+    });
+    const row = page.locator('#mq-given');
+    await row.locator('[data-pm-copy]').first().waitFor({ state: 'attached' });
+    await updated(row);
+    const { own, copies } = await row.evaluate((el) => {
+      const drawn = (all: NodeListOf<Element>) => [...new Set([...all].map((item) => {
+        const root = (item.querySelector('pm-sparkline') ?? item).shadowRoot;
+        return root?.querySelector('path')?.getAttribute('d') ?? root?.querySelector('[part="base"]')?.textContent?.replace(/\s+/g, ' ').trim();
+      }))];
+      return { own: drawn(el.querySelectorAll(':scope > :not([data-pm-copy])')), copies: drawn(el.querySelectorAll('[data-pm-copy]')) };
+    });
+    expect(own).toHaveLength(3);
+    expect(own.slice(0, 2)).toEqual(['AL', 'Orders 12']);
+    expect(copies).toEqual(own);
+    await row.evaluate((el) => { el.remove(); });
+  });
+
+  test('typewriter: a Pause button on keyboard focus stops it, and nothing moves for long once the last letter is typed', async () => {
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML('beforeend', `<p id="typed">We are <pm-typewriter words="fast|fair" speed="5" delete-speed="5" hold="20" once></pm-typewriter> and
+        <pm-typewriter words="calm|quiet|kind" speed="5" delete-speed="5" hold="20"></pm-typewriter>, always <pm-typewriter words="open"></pm-typewriter>.</p>`);
+      document.getElementById('typed')!.scrollIntoView({ block: 'center' });
+    });
+    const [once, on, one] = [0, 1, 2].map((n) => page.locator('#typed pm-typewriter').nth(n)) as [Locator, Locator, Locator];
+    /** How long the cursor blinks in all, in milliseconds. */
+    const blinks = (typed: Locator) => typed.evaluate((el) => el.shadowRoot!.querySelector('.pm-typewriter-cursor')!.getAnimations().map((a) => a.effect?.getComputedTiming().endTime));
+    await eventually(async () => {
+      for (const typed of [once, one]) {
+        const [end] = await blinks(typed);
+        expect(end).toBeGreaterThan(1000);
+        expect(end).toBeLessThan(5000);
+        expect(await typed.locator('button').count()).toBe(0);
+      }
+    });
+    expect(await once.locator('[aria-hidden="true"]').first().textContent()).toBe('fair');
+    // The one that goes on can be stopped with the keyboard: its button is there to be seen when it has the focus.
+    const pause = on.getByRole('button', { name: 'Pause' });
+    const wide = () => on.locator('button').evaluate((el) => el.getBoundingClientRect().width > 20 && getComputedStyle(el).clipPath === 'none');
+    expect(await wide()).toBe(false);
+    await page.keyboard.press('Tab');
+    await pause.focus();
+    expect(await wide()).toBe(true);
+    await page.keyboard.press('Enter');
+    await on.getByRole('button', { name: 'Play' }).waitFor();
+    expect(await on.evaluate((el) => (el as HTMLElement & { paused: boolean }).paused)).toBe(true);
+    await page.keyboard.press('Enter');
+    await pause.waitFor();
+    await page.locator('#typed').evaluate((el) => { el.remove(); });
+  });
+
+  test('typewriter: its Pause button stays in the page at the end of a line, in both directions', async () => {
+    // The button is seen by somebody who uses the keyboard.
+    await page.keyboard.press('Tab');
+    const over = await page.evaluate(async () => {
+      const all: unknown[] = [];
+      for (const dir of ['ltr', 'rtl']) {
+        const host = document.createElement('div');
+        host.dir = dir;
+        // The last word of a line that ends where the window does.
+        host.style.cssText = 'position: fixed; inset: 0 0 auto; text-align: end';
+        const typed = Object.assign(document.createElement('pm-typewriter'), { words: ['a', 'b'] });
+        host.append(typed);
+        document.body.append(host);
+        await typed.updateComplete;
+        const button = typed.shadowRoot!.querySelector('button')!;
+        button.focus();
+        const at = button.getBoundingClientRect();
+        all.push([at.width > 20, Math.round(at.left) >= 0, Math.round(at.right) <= document.documentElement.clientWidth]);
+        host.remove();
+      }
+      return all;
+    });
+    expect(over).toEqual([[true, true, true], [true, true, true]]);
+  });
+
   test('compare: the slider uncovers the second picture by keyboard and pointer', async () => {
     const range = page.locator('#cmp .pm-compare-range');
     expect(await range.getAttribute('aria-label')).toBe('Before and after');
@@ -5041,6 +5608,34 @@ describe('components', () => {
     expect(await more.textContent()).toContain('Show less');
     await eventually(async () => expect((await page.locator('#col-more').boundingBox())!.height).toBeGreaterThan(h1 + 20));
     expect(await page.locator('#col-short .pm-collapsible-trigger').isVisible()).toBe(false);
+  });
+
+  test('collapsible: a preview goes by the text it has now', async () => {
+    await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<pm-collapsible id="col-late" preview-size="4rem" style="inline-size: 12rem">Loading</pm-collapsible>'));
+    const text = async (words: number) => { await page.locator('#col-late').evaluate((el, words) => { el.textContent = 'word '.repeat(words); }, words); };
+    /** The button's text ('' where there is none), and whether more than the preview of 64 px is seen. */
+    const look = () => page.locator('#col-late').evaluate((el) => {
+      const [button, inner] = ['.pm-collapsible-trigger', '.pm-collapsible-inner'].map((part) => el.shadowRoot?.querySelector<HTMLElement>(part));
+      return [button?.offsetHeight ? button.textContent?.trim() : '', (inner?.offsetHeight ?? 0) > 64];
+    });
+    const now = (...state: [button: string, whole: boolean]) => eventually(async () => expect(await look()).toEqual(state));
+    await now('', false);
+    for (const words of [200, 3, 200]) {
+      await text(words);
+      await now(words > 3 ? 'Show more' : '', false);
+    }
+    await page.locator('#col-late .pm-collapsible-trigger').click();
+    await now('Show less', true);
+    // Short by the time it is closed: there is nothing more to show.
+    await text(3);
+    await page.locator('#col-late .pm-collapsible-trigger').click();
+    await now('', false);
+    // A narrower screen makes more lines of the same text.
+    await page.locator('#col-late').evaluate((el) => { el.style.inlineSize = '40rem'; el.textContent = 'word '.repeat(20); });
+    await now('', false);
+    await page.locator('#col-late').evaluate((el) => { el.style.inlineSize = '5rem'; });
+    await now('Show more', false);
+    await page.locator('#col-late').evaluate((el) => el.remove());
   });
 
   test('fab: one button alone; with actions a speed dial with arrows, Escape and outside press', async () => {
@@ -5224,10 +5819,8 @@ describe('components', () => {
   });
 
   test('kanban: cards from data, keyboard and pointer moves, refusal, limits and events', async () => {
-    const order = () => page.evaluate(() => {
-      const el = document.getElementById('kb') as unknown as { items: { id: string; column: string }[]; columns: { id: string }[] };
-      return el.columns.map((c) => `${c.id}:${el.items.filter((i) => i.column === c.id).map((i) => i.id).join('')}`).join(' ');
-    });
+    // As it is drawn: a card that is held stands where it would land.
+    const order = () => page.locator('#kb .pm-kanban-column').evaluateAll((columns) => columns.map((c) => `${(c as HTMLElement).dataset.column}:${[...c.querySelectorAll<HTMLElement>('.pm-kanban-card')].map((el) => el.dataset.id).join('')}`).join(' '));
     const card = (id: string) => page.locator(`#kb .pm-kanban-card[data-id="${id}"]`);
     const say = () => page.evaluate(() => document.getElementById('kb')!.shadowRoot!.querySelector('[aria-live]')!.textContent);
     expect(await order()).toBe('todo:abc doing:d done:');
@@ -5602,6 +6195,21 @@ describe('components', () => {
     expect(await shown()).toEqual([true, false, false]);
     await page.waitForFunction(() => document.activeElement?.id === 'wz-code');
     expect(await page.evaluate(() => (window as unknown as { wzSubmits: number }).wzSubmits)).toBe(1);
+  });
+
+  test('zoom: a picture that loads later stands where it would have stood, in a view with a height of its own', async () => {
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML('beforeend', '<div id="zm-late"><style>#zm-late pm-zoom { inline-size: 200px; } #zm-late pm-zoom::part(base) { block-size: 200px; }</style><pm-zoom label="Plan" min="0.5"><img alt="" style="display: block"></pm-zoom></div>');
+    });
+    const zoom = page.locator('#zm-late pm-zoom');
+    await updated(zoom);
+    await zoom.locator('img').evaluate((el) => { (el as HTMLImageElement).src = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="600"/>')}`; });
+    await eventually(async () => expect(await zoom.evaluate((el) => {
+      const view = el.shadowRoot!.querySelector('.pm-zoom')!;
+      const [room, picture] = [view.getBoundingClientRect(), el.querySelector('img')!.getBoundingClientRect()];
+      return [Math.round(room.height), Math.round(picture.height), Math.round(picture.top - room.top), Reflect.get(el, '_over')];
+    })).toEqual([200, 600, 0, true]));
+    await page.locator('#zm-late').evaluate((el) => { el.remove(); });
   });
 
   test('notification center: unread badge, grouped list, read on choose, mark all, keys, empty state', async () => {

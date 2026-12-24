@@ -5,10 +5,11 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmCountdown } from '@prismora/elements/countdown';
 import { createComponent } from '../create-component';
+import '#element/countdown';
 
 /** Countdown to a date and time (a launch, an offer ending, a session expiring). — `<pm-countdown>` */
-export interface CountdownProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
-  /** Target time: an ISO date-time ("2027-01-01T00:00:00Z"), or a number of seconds from now ("90"). */
+export interface CountdownProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
+  /** Target time: an ISO date-time ("2027-01-01T00:00:00Z"), a date ("2027-01-01": midnight where the reader is), or a number of seconds from now ("90"). */
   to?: string;
   /** Accessible name, e.g. "Offer ends in". */
   label?: string;
@@ -33,4 +34,4 @@ export interface CountdownProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   onPmComplete?: (event: CustomEvent<EventDetail<PmCountdown, 'pm-complete'>>) => void;
   children?: React.ReactNode;
 }
-export const Countdown = /* @__PURE__ */ createComponent<PmCountdown, CountdownProps>('pm-countdown', { onPmComplete: 'pm-complete' }, () => import('@prismora/elements/countdown'));
+export const Countdown = /* @__PURE__ */ createComponent<PmCountdown, CountdownProps>('pm-countdown', { onPmComplete: 'pm-complete' });

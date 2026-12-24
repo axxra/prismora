@@ -7,6 +7,7 @@ import { PATTERN_IDS, scaffoldPage } from '@prismora/mcp/tools';
 import { describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { brotliCompressSync } from 'node:zlib';
 import { CASES, DOC } from './frameworks';
 import { HTML, cli, doctor, edited, init, pkg, read, tree, workspace, write } from './workspace';
 
@@ -583,6 +584,26 @@ describe('prismora add and doctor', () => {
     expect(tag(astro, 'src/pages/checkout.astro')).toContain('lang="de"');
   });
 
+  test('a page has one main: under a layout that puts it into its own, the main of a template is a div', () => {
+    for (const [name, deps, layout, code, page, inside] of [
+      ['fyrqo', { fyrqo: '0.14' }, 'src/routes/+layout.tsx', 'export default (props) => <div><main class="pm-container">{props.children}</main></div>\n', 'src/routes/contact/+page.tsx', true],
+      ['sveltekit', { '@sveltejs/kit': '2', svelte: '5' }, 'src/routes/+layout.svelte', '<script>let { children } = $props();</script>\n<main>\n  {@render children()}\n</main>\n', 'src/routes/contact/+page.svelte', true],
+      ['nuxt', { nuxt: '4' }, 'app/app.vue', '<template>\n  <main><NuxtPage /></main>\n</template>\n', 'app/pages/contact.vue', true],
+      ['next', { next: '16', react: '19' }, 'app/layout.tsx', 'export default function L({ children }) { return <html><body>{children}</body></html>; }\n', 'app/contact/page.tsx', false],
+      // Its layout has the page beside a <main> that only a page with an error shows.
+      ['react-router', { '@react-router/dev': '7', react: '19' }, 'app/root.tsx', 'export default function App() { return <Outlet />; }\nexport function ErrorBoundary() { return <main><p>{details}</p></main>; }\n', 'app/routes/contact.tsx', false],
+    ] as const) {
+      const dir = project(`one-main-${name}`, { 'package.json': pkg(deps), [layout]: code });
+      init(dir);
+      const r = cli(dir, ['add', 'contact', '--write']);
+      expect(r.code, r.err).toBe(0);
+      const text = read(dir, page);
+      expect([name, text.includes('<main'), text.includes('</main>')]).toEqual([name, !inside, !inside]);
+      if (inside) expect(`${r.out}${r.err}`).toContain(`${layout} has the page in a <main> already`);
+      expect(text).toMatch(/<(?:main|div) class(?:Name)?="pm-site-section"/);
+    }
+  });
+
   test('doctor reports missing packages and a passing theme', () => {
     const dir = project('doctor', { 'package.json': pkg({ react: '19' }), 'index.html': HTML, 'src/main.tsx': '\n' });
     init(dir);
@@ -744,7 +765,9 @@ test('Fyrqo init uses the exported layout and preserves dynamic head expressions
   const source = "const title = 'My app';\nexport default defineConfig({srcDir:'web', routesDir:'pages', app: { head: title }})";
   const dir = project('fyrqo-custom', { 'package.json': pkg({ fyrqo: '0.13' }), 'fyrqo.config.ts': source });
   init(dir);
-  expect(read(dir, 'fyrqo.config.ts')).toBe(source);
+  const config = read(dir, 'fyrqo.config.ts');
+  expect(config).toStartWith("const title = 'My app';\nexport default defineConfig({");
+  expect(config).toEndWith("srcDir:'web', routesDir:'pages', app: { head: title }})");
   expect(existsSync(join(dir, 'src/routes/+layout.tsx'))).toBe(false);
   expect(read(dir, 'web/pages/+layout.tsx')).toContain('foundation-core.css');
   expect(edited(init(dir))).toEqual([]);
@@ -753,7 +776,7 @@ test('Fyrqo init uses the exported layout and preserves dynamic head expressions
 test('Fyrqo init permits Lit with the unmodified strict preset and preserves explicit policies', () => {
   const config = (options: string) => `import { securityHeaders } from 'fyrqo/plugins';
 export default defineConfig({ plugins: [securityHeaders({ preset: 'strict'${options} })] })`;
-  for (const options of ['', ", csp: { 'trusted-types': ['custom'] }", ', ...overrides']) {
+  for (const options of ['', ", csp: { 'trusted-types': ['custom'] }", ", csp: { 'img-src': [\"'self'\", 'blob:'] }", ', ...overrides']) {
     const dir = project('fyrqo-security', { 'package.json': pkg({ fyrqo: '0.14' }), 'fyrqo.config.ts': config(options) });
     init(dir);
     const result = read(dir, 'fyrqo.config.ts');
@@ -772,6 +795,30 @@ test('Fyrqo init preserves comments, double-quoted markup and an unrelated head'
   expect(config).toContain('/* keep */ head: `<script');
   expect(config).toContain('<title>\\${literal}</title>');
   expect(edited(init(dir))).toEqual([]);
+});
+
+test('Fyrqo init makes room for the styles in the size limits, and keeps a limit that the app has', () => {
+  const after = (options: string) => {
+    const dir = project(`fyrqo-limits-${options.replaceAll(/\W+/g, '-')}`, { 'package.json': pkg({ fyrqo: '0.23' }), 'fyrqo.config.ts': `export default defineConfig({ ${options} })` });
+    init(dir);
+    const config = read(dir, 'fyrqo.config.ts');
+    expect(edited(init(dir))).toEqual([]);
+    return { dir, config };
+  };
+  expect(after('budgets: { clientJs: 96 }').config).toContain('budgets: { css: 28, clientJs: 96 }');
+  for (const own of ['budgets: { css: 40 }', 'budgets: limits', '...shared']) {
+    const { config } = after(own);
+    expect(config).toContain(own);
+    expect(config).not.toContain('css: 28');
+  }
+  const { dir, config } = after('');
+  expect(config).toContain('budgets: { css: 28 },');
+  // The sheets that the layout loads now leave a page some KB of its own.
+  const app = join(import.meta.dir, '../../../examples/fyrqo');
+  const sheets = [...read(dir, 'src/routes/+layout.tsx').matchAll(/^import '(.+\.css)';$/gm)]
+    .map(([, file = '']) => readFileSync(file.startsWith('.') ? join(dir, 'src/routes', file) : Bun.resolveSync(file, app), 'utf8'));
+  expect(sheets.length).toBe(3);
+  expect(brotliCompressSync(sheets.join('\n')).length / 1024).toBeLessThan(24);
 });
 
 test('add writes an interactive Fyrqo route under the configured source folder', () => {

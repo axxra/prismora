@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmAccordion } from '@prismora/elements/accordion';
 import { createComponent } from '../create-component';
+import '#element/accordion';
 
 /** Accordion. With `single`, opening one item closes the others. — `<pm-accordion>` */
-export interface AccordionProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface AccordionProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Only one item open at a time. */
   single?: boolean;
   /** How its items open and close, unless an item sets its own (see the Transitions docs); unset, they expand. */
@@ -26,4 +27,4 @@ export interface AccordionProps extends Omit<React.HTMLAttributes<HTMLElement>, 
 
   children?: React.ReactNode;
 }
-export const Accordion = /* @__PURE__ */ createComponent<PmAccordion, AccordionProps>('pm-accordion', { }, () => import('@prismora/elements/accordion'));
+export const Accordion = /* @__PURE__ */ createComponent<PmAccordion, AccordionProps>('pm-accordion', { });

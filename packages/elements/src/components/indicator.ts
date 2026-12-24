@@ -6,12 +6,17 @@ import { slotState } from '../slot';
 import { countLabel, formatCount } from '../count';
 import indicatorCss from '../styles/indicator';
 
+const CONTROL = 'button, a[href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])';
+/** Where the app's own description of a control waits while the badge's words stand behind it. */
+const OWN = 'data-pm-description';
+
 /**
  * Count or dot on the corner of an icon, button or avatar: unread notifications, messages, cart items, status.
  *
  * Wraps one element. `count` shows a number (`max` caps it: 120 → "99+"); `dot` shows a dot instead. Nothing shows
  * at 0 unless `show-zero`. The badge is visual; its meaning reaches screen readers as the wrapped control's
- * description, from `label` (`{count}` is filled in), e.g. "Notifications, 3 unread". `live` also announces changes.
+ * description (behind one of the control's own), or as text after an avatar or an icon, from `label` (`{count}` is
+ * filled in), e.g. "Notifications, 3 unread". `live` also announces changes.
  * @tag pm-indicator
  * @slot - The element to decorate (one).
  * @csspart badge - The count or dot.
@@ -23,7 +28,7 @@ export class PmIndicator extends PmElement {
   static override properties: PropertyDeclarations = {
     count: { type: Number, reflect: true }, max: { type: Number }, dot: { type: Boolean, reflect: true }, showZero: { type: Boolean, attribute: 'show-zero' },
     placement: { reflect: true }, label: {}, pulse: { type: Boolean, reflect: true }, live: { type: Boolean }, size: { reflect: true },
-    overlap: { reflect: true },
+    overlap: { reflect: true }, _beside: { state: true },
   };
   /** Number to show. */
   declare count?: number | undefined;
@@ -49,12 +54,15 @@ export class PmIndicator extends PmElement {
    * element when left off.
    */
   declare overlap?: 'box' | 'icon' | 'circle' | undefined;
+  /** No control can carry the description: it stands beside the badge as text that is read and not seen. */
+  declare _beside: boolean;
   #target?: Element | undefined;
   #description = '';
+  /** What the target's description was made here. */
+  #said = '';
 
-  constructor() { super(); this.max = 99; this.dot = false; this.showZero = false; this.pulse = false; this.live = false; }
+  constructor() { super(); this.max = 99; this.dot = false; this.showZero = false; this.pulse = false; this.live = false; this._beside = false; }
 
-  /** The element that receives focus: a component's inner control (shadow DOM), or the slotted element itself. */
   protected override async updated(changed: PropertyValues<this>) {
     super.updated(changed);
     const el = this.firstElementChild;
@@ -66,13 +74,27 @@ export class PmIndicator extends PmElement {
     }
     await (el as Element & { updateComplete?: Promise<unknown> | undefined }).updateComplete;
     if (!this.isConnected || el !== this.firstElementChild) return;
-    this.#describe(el.shadowRoot?.querySelector('button, a[href], input, [tabindex]:not([tabindex="-1"])') ?? el);
+    // The element that receives focus: a component's inner control (shadow DOM), or the slotted element itself. One that
+    // points to a hint of its own is described by that alone.
+    const control = el.matches(CONTROL) ? el : el.shadowRoot?.querySelector(CONTROL);
+    this._beside = !control || control.hasAttribute('aria-describedby');
+    this.#describe(this._beside ? undefined : control);
   }
 
-  #describe(target?: Element) {
-    if (this.#target && this.#target !== target) this.#target.ariaDescription = null;
-    this.#target = target;
-    if (target) target.ariaDescription = this.#description || null;
+  #describe(target?: Element | null) {
+    if (this.#target && this.#target !== target) { this.#say(this.#target, ''); this.#target = undefined; }
+    if (target) this.#say(target, this.#description);
+    this.#target = target ?? undefined;
+  }
+
+  /** Puts `text` behind what the app says of its control, or takes it away again: the app's own words stay. */
+  #say(el: Element, text: string) {
+    const now = el.ariaDescription ?? '';
+    // Kept on the element: a page may come back from a copy of its markup. What the app wrote since then counts.
+    const own = el === this.#target && now !== this.#said ? now : el.getAttribute(OWN) ?? now;
+    this.#said = [own, text].filter(Boolean).join(', ');
+    if (text) el.setAttribute(OWN, own); else el.removeAttribute(OWN);
+    if (now !== this.#said) el.ariaDescription = this.#said || null;
   }
 
   override disconnectedCallback() { super.disconnectedCallback(); this.#describe(); }
@@ -86,11 +108,12 @@ export class PmIndicator extends PmElement {
     const desc = visible ? countLabel(this.label ?? (this.count === undefined ? translate(this, 'New') : translate(this, '{count} new')), this.count, this.max) : '';
     const announce = this.live && this.hasUpdated && desc !== this.#description ? desc : '';
     this.#description = desc;
+    // The words beside the badge give way to the ones that are announced: they are in the page once.
     return html`<span class="pm-indicator" data-placement=${this.placement ?? nothing} data-overlap=${corner}>
       <slot @slotchange=${child.changed}></slot>
       <span class="pm-indicator-badge" part="badge" aria-hidden="true" data-tone=${this.themedValue('tone') ?? 'danger'} data-size=${this.size ?? nothing}
         ?data-dot=${this.dot} ?data-pulse=${this.pulse} ?hidden=${!visible}>${text}</span>
-    </span>${this.live ? html`<span class="pm-visually-hidden" role="status">${announce}</span>` : nothing}`;
+    </span>${this._beside && desc && !announce ? html`<span class="pm-visually-hidden">${desc}</span>` : nothing}${this.live ? html`<span class="pm-visually-hidden" role="status">${announce}</span>` : nothing}`;
   }
 }
 

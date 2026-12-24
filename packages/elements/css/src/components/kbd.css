@@ -1,4 +1,4 @@
-/* Keyboard key — <kbd class="pm-kbd">⌘</kbd> */
+/* Keyboard key — <kbd class="pm-kbd">⌘</kbd>, and a shortcut of several <kbd><kbd class="pm-kbd">Ctrl</kbd> <kbd class="pm-kbd">K</kbd></kbd> */
 @layer pm.components {
   :where(.pm-kbd) {
     display: inline-flex;
@@ -15,7 +15,9 @@
     font-weight: var(--pm-font-weight-medium);
     line-height: 1;
     white-space: nowrap;
+    /* document only */ direction: ltr; /* a shortcut is written from left to right on every page: ⌘K, Ctrl Shift K */ /* end document only */
   }
+  /* document only */ :where(kbd:has(> .pm-kbd)) { direction: ltr; unicode-bidi: isolate; font: inherit; } /* end document only */
   :where(.pm-kbd[data-size="sm"]) { font-size: var(--pm-font-size-xs); }
   /* A shortcut written for both keyboards (<span class="pm-key-apple">⌘</span><span class="pm-key-other">Ctrl</span>)
      shows the one this keyboard has: data-apple on <html>, put there before the first paint (APPLE_KEYS_SCRIPT). */

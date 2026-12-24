@@ -1,4 +1,4 @@
-import { defineElement } from '../base';
+import { defineShadow as defineElement } from '../register';
 import { PmCheckbox } from './checkbox';
 import switchCss from '../styles/switch';
 

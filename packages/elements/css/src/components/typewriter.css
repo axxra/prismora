@@ -1,13 +1,24 @@
 /* Typewriter: text typed and deleted, one phrase after another. */
 @layer pm.components {
   :where(.pm-typewriter) {
+    position: relative;
     & :where(.pm-typewriter-cursor) {
       display: inline-block; inline-size: 0.08em; min-inline-size: 2px; block-size: 1em; margin-inline-start: 0.08em;
       background: currentColor; vertical-align: -0.12em;
       @media (prefers-reduced-motion: no-preference) { animation: pm-typewriter-blink var(--pm-loop-blink) steps(1) infinite; }
     }
+    /* Nothing more to type: it blinks for less than five seconds and stays lit. */
+    &:where([data-ends]) :where(.pm-typewriter-cursor) { animation-iteration-count: 4; }
     /* While letters appear the cursor stays lit. */
     &:where([data-busy]) :where(.pm-typewriter-cursor) { animation: none; }
+    /* Shown on keyboard focus only, under the words: a way to stop the typing (WCAG 2.2.2). */
+    & :where(.pm-typewriter-toggle) {
+      position: absolute; inset-block-start: 100%; inset-inline-start: 0; z-index: 1; padding: var(--pm-space-1) var(--pm-space-2);
+      border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border); background: var(--pm-sf-float-bg); color: var(--pm-color-fg);
+      font-weight: var(--pm-font-weight-semibold); letter-spacing: normal; white-space: nowrap;
+      /* Until then no larger than the cursor. With no size at all it would not take the focus in every browser. */
+      &:not(:focus-visible) { clip-path: inset(50%); inset-block-start: 0; inline-size: 0.08em; block-size: 1em; min-block-size: 0; overflow: hidden; padding: 0; border: 0; }
+    }
   }
   @keyframes pm-typewriter-blink { 50% { opacity: 0; } }
 }

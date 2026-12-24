@@ -10,6 +10,8 @@
  * What a press opens: tests/template-presses.test.ts. That controls are large enough for a finger: tests/overflow.test.ts.
  */
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Browser, Page } from 'playwright-core';
 import { PATTERNS } from '../packages/elements/src/patterns';
 import { layoutProblems } from './layout-problems';
@@ -97,7 +99,10 @@ describe('every template has room', () => {
       await page.waitForFunction(() => 'ready' in document.documentElement.dataset);
       await page.evaluate(() => { document.documentElement.dataset['textSize'] = 'xl'; });
       const found = (await measure(page, [360])).map((x) => `larger text, ${x}`);
-      await page.evaluate(() => { delete document.documentElement.dataset['textSize']; });
+      // The text size of a browser can be larger still: the page grows longer with it, not wider.
+      await page.evaluate(() => { delete document.documentElement.dataset['textSize']; document.documentElement.style.fontSize = '26px'; });
+      found.push(...(await measure(page, [390])).filter((x) => x.endsWith('wider than the window')).map((x) => `a browser's text of 26px, ${x}`));
+      await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
       await lengthen(page);
       // Below 1280 px, where a table with longer words may scroll.
       found.push(...(await measure(page, [360, 1200])).map((x) => `longer words, ${x}`));
@@ -105,6 +110,43 @@ describe('every template has room', () => {
       expect(found).toEqual([]);
     });
   }
+});
+
+test('a table shows every column on a small laptop', async () => {
+  // In the font of the theme: a machine's own fonts are wider or narrower.
+  const inter = readFileSync(Bun.resolveSync('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2', join(import.meta.dir, '../packages/fonts'))).toString('base64');
+  const ctx = await context(1024);
+  const page = await ctx.newPage();
+  const found: string[] = [];
+  for (const { id } of PATTERNS.filter((p) => p.html.includes('<pm-data-table'))) {
+    await page.goto(site.url(id));
+    await page.waitForFunction(() => 'ready' in document.documentElement.dataset);
+    await page.addStyleTag({ content: `@font-face { font-family: 'Inter Variable'; font-weight: 100 900; src: url(data:font/woff2;base64,${inter}); }` });
+    await page.evaluate(() => document.fonts.load("16px 'Inter Variable'"));
+    await updated(page);
+    const wider = await page.locator('pm-data-table .pm-data-table-scroll').evaluateAll((all) => all.map((el) => el.scrollWidth - el.clientWidth));
+    expect(wider.length, id).toBeGreaterThan(0);
+    if (wider.some((px) => px > 1)) found.push(`${id}: ${wider.join(', ')}px`);
+  }
+  await ctx.close();
+  expect(found).toEqual([]);
+});
+
+test('tracking: the number and the button that copies it stand on one line on a phone', async () => {
+  const ctx = await context(360);
+  const page = await ctx.newPage();
+  await page.goto(site.url('tracking'));
+  await page.waitForFunction(() => 'ready' in document.documentElement.dataset);
+  for (const width of [320, 360, 390, 430]) {
+    await page.setViewportSize({ width, height: 800 });
+    await updated(page);
+    expect(await page.getByRole('button', { name: 'Copy the tracking number' }).evaluate((button) => {
+      const host = button.getRootNode() instanceof ShadowRoot ? (button.getRootNode() as ShadowRoot).host : button;
+      const number = host.previousElementSibling!.getBoundingClientRect(), box = host.getBoundingClientRect();
+      return box.top < number.bottom && box.bottom > number.top;
+    }), `${width}px`).toBe(true);
+  }
+  await ctx.close();
 });
 
 describe('every state of a template on the smallest phone', () => {

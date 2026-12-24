@@ -20,9 +20,10 @@ async function visit(browser: Browser, url: string, { now, loading, ...context }
   await page.addInitScript(() => {
     window.heard = [];
     for (const type of ['pm-input', 'pm-change', 'pm-complete', 'pm-toggle', 'pm-search', 'pm-open', 'pm-close', 'pm-load', 'pm-error']) {
+      // The events of a picture stay on it, as those of an `<img>`: here they are heard on their way to it.
       document.addEventListener(type, ({ target }) => {
         if (target instanceof Element) window.heard.push([target.id, type, Reflect.get(target, ['checked', 'value', 'open'].find((name) => name in target) ?? '')]);
-      });
+      }, ['pm-load', 'pm-error'].includes(type));
     }
   });
   let arrive = () => {};
@@ -92,6 +93,8 @@ const property = (page: Page, id: string, name: string) => page.locator(`#${id}`
 export async function verifyEarlyUse(browser: Browser, server: string): Promise<void> {
   const { page, errors, start, close } = await visit(browser, `${server}visitor`);
   try {
+    // A picture shows as it comes. It does not wait for the script.
+    await eventually(async () => assert.equal(await page.locator('#photo img').evaluate((img) => getComputedStyle(img).opacity), '1'));
     await use(page);
     await start();
     assert.deepEqual(errors, []);

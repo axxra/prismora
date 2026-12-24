@@ -5,9 +5,11 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmNumberInput } from '@prismora/elements/number-input';
 import { createComponent } from '../create-component';
+import { field } from '../field';
+import '#element/number-input';
 
 /** Number input with − / + steppers. Arrow keys step, Page Up/Down step ×10; min/max/step are validated natively. — `<pm-number-input>` */
-export interface NumberInputProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface NumberInputProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Name of the minus button (default "Decrease"), for another language. */
   decreaseLabel?: string;
   /** Name of the plus button (default "Increase"). */
@@ -16,7 +18,7 @@ export interface NumberInputProps extends Omit<React.HTMLAttributes<HTMLElement>
   min?: number;
   /** Highest allowed value. */
   max?: number;
-  /** Increment between allowed values. Use `any` for arbitrary decimal precision. */
+  /** Increment between allowed values, counted from `min` (else 0). Use `any` for arbitrary decimal precision. Without `min`, a value that the app gave is allowed as it is. */
   step?: number | 'any';
   /** Hint text shown while empty (not a replacement for `label`). */
   placeholder?: string;
@@ -26,7 +28,7 @@ export interface NumberInputProps extends Omit<React.HTMLAttributes<HTMLElement>
   name?: string;
   /** Current value (submitted with the form). */
   value?: string;
-  /** Visible label (required for accessibility; use `hide-label` to visually hide it). */
+  /** Visible label (use `hide-label` to visually hide it). Without one the field is called what the page calls it: by `aria-labelledby` or `aria-label` on it, or by a `<label>` for it. */
   label?: string;
   /** Help text under the field, linked to it for screen readers. */
   hint?: string;
@@ -54,9 +56,12 @@ export interface NumberInputProps extends Omit<React.HTMLAttributes<HTMLElement>
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  /** What the field starts with. From then on it holds its own value, and a form reset goes back to this one. */
+  defaultValue?: string;
+  /** The value as a number, `NaN` while the field is empty. Set it to write the value. */
   valueAsNumber?: PmNumberInput['valueAsNumber'];
   onPmInput?: (event: CustomEvent<EventDetail<PmNumberInput, 'pm-input'>>) => void;
   onPmChange?: (event: CustomEvent<EventDetail<PmNumberInput, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const NumberInput = /* @__PURE__ */ createComponent<PmNumberInput, NumberInputProps>('pm-number-input', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/number-input'), 'decreaseLabel increaseLabel hideButtons hideLabel', 'valueAsNumber');
+export const NumberInput = /* @__PURE__ */ createComponent<PmNumberInput, NumberInputProps>('pm-number-input', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, 'decreaseLabel:decrease-label increaseLabel:increase-label hideButtons:hide-buttons hideLabel:hide-label', 'valueAsNumber', '', false, '', field);

@@ -109,8 +109,9 @@ function semanticTokens(scales: Record<Role, Scale>, mode: Mode, more: boolean, 
   for (const role of ROLES) {
     const sc = scales[role];
     const { fg, solid } = onSolid(s(sc, 9), more ? 7.15 : 4.6);
-    // A button needs a legible label. A progress fill must itself stand out on the track.
-    const mark = solveLightness(solid, s(n, 5), more ? 4.6 : 3.1, dark ? 'lighter' : 'darker') ?? s(sc, 11);
+    // A button needs a legible label. A progress fill must itself stand out on the track, by 3:1 on every surface: in the
+    // grooves of neumorphic it has a tenth less than on the plain track it is worked out on, in dark mode a fifth less.
+    const mark = solveLightness(solid, s(n, 5), more ? 4.6 : dark ? 3.8 : 3.5, dark ? 'lighter' : 'darker') ?? s(sc, 11);
     t[`${role}-mark`] = gamutMap(mark);
     const hover = solidHover(solid, fg);
     t[`${role}-solid`] = solid;

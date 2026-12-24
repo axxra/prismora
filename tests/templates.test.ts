@@ -23,7 +23,7 @@ let server: ReturnType<typeof serve>;
 const errors: string[] = [];
 let fixture: ReturnType<typeof buildTemplates> | undefined;
 /** Dialogs that closed and left the focus on nothing, for each page. */
-declare global { interface Window { focusLost?: Promise<string>[] } }
+declare global { interface Window { focusLost?: Promise<string>[]; shifts?: number[]; shifted?: string[] } }
 const route = (id: string) => Object.entries(PATTERN_ROUTES).find(([, value]) => value === id)?.[0];
 const link = (id: string) => {
   if (!templateTarget) return `/examples/${id}/preview`;
@@ -184,6 +184,32 @@ const overflow = (page: Page) => page.evaluate(() => {
     if (out.length >= 4) break;
   }
   return out.length ? out : [`document is ${wide}px wider than the screen`];
+});
+
+// A framework writes the page into an empty one, with its elements finished: nothing jumps when they start. Chrome measures
+// it, and calls 0.1 good. (The page of a server, whose script comes later: tests/layout-shift.test.ts.)
+test.if(BROWSER === 'chromium')('a page stays where it is while its elements start', async () => {
+  for (const id of ['dashboard', 'orders', 'settings']) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.addInitScript(() => {
+      window.shifts = [];
+      window.shifted = [];
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          window.shifts?.push(Number(Reflect.get(entry, 'value')));
+          const sources: { node: Node | null; previousRect: DOMRect; currentRect: DOMRect }[] = Reflect.get(entry, 'sources');
+          const names = sources.map(({ node, previousRect: was, currentRect: is }) => `${node instanceof Element ? `${node.localName}.${node.className}` : node?.textContent?.slice(0, 30)} ${was.y}+${was.height} -> ${is.y}+${is.height}`);
+          window.shifted?.push(`${Reflect.get(entry, 'value')}: ${names.join(', ')}`);
+        }
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+    await page.goto(`http://localhost:${server.port}/examples/${id}/preview`);
+    await waitForTemplate(page);
+    await updated(page);
+    const moved = await page.evaluate(() => window.shifts?.reduce((sum, value) => sum + value, 0));
+    expect(moved, `${id}: ${await page.evaluate(() => window.shifted?.join('; '))}`).toBeLessThanOrEqual(0.1);
+    await page.close();
+  }
 });
 
 describe('every template', () => {
@@ -703,7 +729,8 @@ describe('board: every control works', () => {
     expect(await page.locator('[data-action="finish"]').isVisible()).toBe(false);
     expect(await page.evaluate(() => (document.querySelector('[data-ref="detail-stage"]') as HTMLElement & { value: string }).value)).toBe('done');
 
-    await page.locator('[data-action="delete"]').click();
+    // With the keyboard: the message about it lies over the end of the pane for a while.
+    await page.locator('[data-action="delete"]').press('Enter');
     await page.locator('dialog[role="alertdialog"]').getByRole('button', { name: 'Delete', exact: true }).click();
     await page.waitForFunction(() => !document.querySelector('pm-app')!.hasAttribute('detail-open'));
     expect(await counts(page)).toEqual([5, 3, 3, 6]);
@@ -713,7 +740,7 @@ describe('board: every control works', () => {
 
   test('the + of a column opens the dialog with that stage, and the new task lands on top', async () => {
     const page = await open('board', 1280);
-    await page.locator('pm-kanban .pm-kanban-add').nth(2).click();
+    await page.locator('pm-kanban').getByRole('button', { name: 'Add a card to' }).nth(2).click();
     await page.waitForFunction(() => document.querySelector<HTMLElement & { open: boolean }>('[data-ref="new-task"]')!.open);
     expect(await page.evaluate(() => (document.querySelector('[data-ref="new-stage"]') as HTMLElement & { value: string }).value)).toBe('review');
     await page.locator('pm-input[name="title"]').locator('input').fill('Release notes');
@@ -1065,12 +1092,12 @@ describe('inbox: every control works', () => {
     expect(await rows(page)).toBe(4);
 
     await page.locator('[data-action="compose"]').click();
-    await page.locator('[data-action="send"]').click();
+    await page.locator('pm-button[form="compose-form"]').click();
     expect(await page.locator('[data-ref="to"]').evaluate((el) => (el as HTMLElement & { error: string }).error)).toBe('Enter a full email address.');
     await page.locator('[data-ref="to"] input').fill('grace@lumen.example');
     await page.locator('[data-ref="new-subject"] input').fill('Agenda');
     await page.locator('[data-ref="new-body"] textarea').fill('Draft attached.');
-    await page.locator('[data-action="send"]').click();
+    await page.locator('pm-button[form="compose-form"]').click();
     expect(await rows(page)).toBe(5);
 
     await page.locator('[data-ref="folder"] pm-segment[value="inbox"]').click();
@@ -1309,7 +1336,7 @@ describe('billing: every control works', () => {
     await page.locator('[data-ref="card-number"] input').fill('4111111111111112');
     await page.locator('[data-ref="card-exp"] input').fill('0120');
     await page.locator('[data-ref="card-code"] input').fill('12');
-    await page.locator('[data-action="save-card"]').click();
+    await page.locator('pm-button[form="card-form"]').click();
     expect(await error(page, 'card-number')).toContain('not valid');
     expect(await error(page, 'card-exp')).toBe('This card has expired.');
     expect(await error(page, 'card-code')).toContain('3 digits');
@@ -1325,10 +1352,10 @@ describe('billing: every control works', () => {
 
     await page.locator('[data-action="details"]').click();
     await page.locator('[data-ref="edit-email"] input').fill('accounts');
-    await page.locator('[data-action="save-details"]').click();
+    await page.locator('pm-button[form="details-form"]').click();
     expect(await error(page, 'edit-email')).toBe('Enter a full email address.');
     await page.locator('[data-ref="edit-email"] input').fill('accounts@lumen.example');
-    await page.locator('[data-action="save-details"]').click();
+    await page.locator('pm-button[form="details-form"]').click();
     expect(await text(page, 'detail-email')).toBe('accounts@lumen.example');
     await done(page);
   });
@@ -1340,10 +1367,10 @@ describe('billing: every control works', () => {
       await page.locator('[data-ref="card-number"] input').fill(number);
       await page.locator('[data-ref="card-exp"] input').fill('0931');
       await page.locator('[data-ref="card-code"] input').fill(code === '1234' ? '123' : '12');
-      await page.locator('[data-action="save-card"]').click();
+      await page.locator('pm-button[form="card-form"]').click();
       expect(await error(page, 'card-code'), number).toContain(`${code.length} digits`);
       await page.locator('[data-ref="card-code"] input').fill(code);
-      await page.locator('[data-action="save-card"]').click();
+      await page.locator('pm-button[form="card-form"]').click();
       expect(await text(page, 'card-text')).toBe(`${says} ending in ${number.slice(-4)}`);
     }
     await done(page);
@@ -1395,11 +1422,11 @@ describe('profile and notifications: every control works', () => {
     await page.locator('[data-action="edit"]').click();
     expect(await page.locator('[data-ref="edit-name"] input').inputValue()).toBe('Ada Lovelace');
     await page.locator('[data-ref="edit-name"] input').fill('');
-    await page.locator('[data-action="save"]').click();
+    await page.locator('pm-button[form="edit-form"]').click();
     expect(await page.locator('[data-ref="edit-name"]').evaluate((el) => (el as HTMLElement & { error: string }).error)).toBe('Enter a name.');
     await page.locator('[data-ref="edit-name"] input').fill('Ada King');
     await page.locator('[data-ref="edit-role"] input').fill('Principal engineer');
-    await page.locator('[data-action="save"]').click();
+    await page.locator('pm-button[form="edit-form"]').click();
     await page.waitForFunction(() => document.querySelector('h1')!.textContent === 'Ada King');
     expect(await page.locator('[data-field="role"]').innerText()).toBe('Principal engineer');
 
@@ -1890,13 +1917,13 @@ describe('store pages: every control works', () => {
     await page.locator('[data-ref="filter"] pm-segment[value="low"]').click();
     expect(await cards()).toBe(2);
     await page.locator('[data-action="write"]').click();
-    await page.locator('[data-action="send-review"]').click();
+    await page.locator('pm-button[form="review-form"]').click();
     expect(await prop(page, 'new-rating', 'error')).toBe('Choose a rating.');
     await page.locator('[data-ref="new-rating"]').evaluate((el) => { (el as HTMLElement & { value: number }).value = 5; });
     await page.locator('[data-ref="new-name"] input').fill('Ada L.');
     await page.locator('[data-ref="new-title"] input').fill('Carries everything');
     await page.locator('[data-ref="new-text"] textarea').fill('Two laptops and a jacket, with room to spare.');
-    await page.locator('[data-action="send-review"]').click();
+    await page.locator('pm-button[form="review-form"]').click();
     await page.waitForFunction(() => document.querySelectorAll('[data-ref="reviews"] [data-rating]:not([hidden])').length === 8);
     expect(await text(page, 'review-text')).toContain('from 8 reviews');
     await done(page);
@@ -2189,19 +2216,19 @@ describe('features, about and careers: every control works', () => {
     expect(await page.locator('[data-ref="detail"]').evaluate((el) => (el as HTMLElement & { heading: string }).heading)).toBe('Product Designer');
     expect(await text(page, 'detail-salary')).toBe('£70,000–£88,000');
     expect(await page.locator('[data-ref="detail-duties"] li').count()).toBe(3);
-    await page.locator('[data-action="send"]').click();
+    await page.locator('pm-button[form="apply-form"]').click();
     expect(await error(page, 'apply-name')).toBe('Enter your name.');
     expect(await error(page, 'apply-email')).toBe('Enter your email.');
     expect(await error(page, 'apply-cv')).toBe('Add your CV as a PDF.');
     await page.locator('[data-ref="apply-name"] input').fill('Hedy Lamarr');
     await page.locator('[data-ref="apply-email"] input').fill('hedy@example.com');
     await page.locator('[data-ref="apply-link"] input').fill('portfolio');
-    await page.locator('[data-action="send"]').click();
+    await page.locator('pm-button[form="apply-form"]').click();
     expect(await error(page, 'apply-link')).toContain('https://');
     await page.locator('[data-ref="apply-link"] input').fill('https://hedy.example.com');
     await page.locator('[data-ref="apply-cv"] input[type="file"]').setInputFiles({ name: 'cv.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF') });
     expect(await error(page, 'apply-cv')).toBe('');
-    await page.locator('[data-action="send"]').click();
+    await page.locator('pm-button[form="apply-form"]').click();
     await page.locator('[data-ref="applied"]').waitFor();
     expect(await page.locator('[data-ref="applied"]').evaluate((el) => (el as HTMLElement & { description: string }).description)).toContain('Product Designer');
     expect(await page.locator('[data-ref="apply"]').isVisible()).toBe(false);
@@ -2355,15 +2382,15 @@ describe('feed and wallet: every control works', () => {
     const error = (ref: string) => page.locator(`[data-ref="${ref}"]`).evaluate((el) => (el as HTMLElement & { error: string }).error);
     expect(await balance()).toBe(2480.55);
     await page.locator('[data-action="send"]').click();
-    await page.locator('[data-action="pay"]').click();
+    await page.locator('pm-button[form="send-form"]').click();
     expect(await error('to')).toBe('Choose who to pay.');
     expect(await error('amount')).toBe('Enter an amount.');
     await page.locator('[data-ref="to"]').evaluate((el) => { (el as HTMLElement & { value: string }).value = 'grace'; });
     await page.locator('[data-ref="amount"] input').fill('5000');
-    await page.locator('[data-action="pay"]').click();
+    await page.locator('pm-button[form="send-form"]').click();
     expect(await error('amount')).toContain('more than your balance');
     await page.locator('[data-ref="amount"] input').fill('20.55');
-    await page.locator('[data-action="pay"]').click();
+    await page.locator('pm-button[form="send-form"]').click();
     await page.waitForFunction(() => (document.querySelector('[data-ref="balance"]') as HTMLElement & { value: number }).value === 2460);
     expect(await page.locator('[data-day="Today"] [data-id]').first().evaluate((el) => (el as HTMLElement & { heading: string }).heading)).toBe('Grace Hopper');
     expect(await page.locator('[data-ref="budget"]').evaluate((el) => (el as HTMLElement & { valueText: string }).valueText)).toContain('$1,221.79');
@@ -3182,15 +3209,15 @@ describe('calendar: every control works', () => {
   test('an event is added, edited, moved with the keyboard-friendly form and deleted', async () => {
     const page = await open('calendar', 1280, '', 1000);
     await page.locator('[data-action="new"]').click();
-    await page.locator('[data-action="save-event"]').click();
+    await page.locator('pm-button[form="event-form"]').click();
     expect(await page.locator('[data-ref="ev-title"]').evaluate((el) => (el as HTMLElement & { error: string }).error)).toBe('Give the event a title.');
     await page.locator('[data-ref="ev-title"] input').fill('Board meeting');
     await set(page, 'ev-start', '15:00');
     await set(page, 'ev-end', '14:00');
-    await page.locator('[data-action="save-event"]').click();
+    await page.locator('pm-button[form="event-form"]').click();
     expect(await page.locator('[data-ref="ev-end"]').evaluate((el) => (el as HTMLElement & { error: string }).error)).toBe('The event must end after it starts.');
     await set(page, 'ev-end', '16:30');
-    await page.locator('[data-action="save-event"]').click();
+    await page.locator('pm-button[form="event-form"]').click();
     await allClosed(page);
     expect(await events(page)).toContain('Board meeting 2026-12-14T15:00');
 
@@ -3201,7 +3228,7 @@ describe('calendar: every control works', () => {
     await set(page, 'ev-date', '2026-12-22');
     await set(page, 'ev-start', '10:00');
     await set(page, 'ev-end', '11:00');
-    await page.locator('[data-action="save-event"]').click();
+    await page.locator('pm-button[form="event-form"]').click();
     await allClosed(page);
     expect((await events(page)).filter((e) => e.startsWith('Board meeting'))).toEqual(['Board meeting 2026-12-22T10:00']);
 
@@ -3221,7 +3248,7 @@ describe('calendar: every control works', () => {
     const before = await all();
     for (const { id } of before) {
       await page.locator('[data-ref="scheduler"]').evaluate((el, event) => { el.dispatchEvent(new CustomEvent('pm-event-click', { detail: { event } })); }, { id });
-      await page.locator('[data-action="save-event"]').click();
+      await page.locator('pm-button[form="event-form"]').click();
       await allClosed(page);
     }
     expect(await all()).toEqual(before);
@@ -3231,7 +3258,7 @@ describe('calendar: every control works', () => {
   test('an event over several days moves as a whole, ends after it starts, and has times unless it lasts all day', async () => {
     const page = await open('calendar', 1280, '', 1000);
     const error = (ref: string) => page.locator(`[data-ref="${ref}"]`).evaluate((el) => (el as HTMLElement & { error: string }).error);
-    const save = () => page.locator('[data-action="save-event"]').click();
+    const save = () => page.locator('pm-button[form="event-form"]').click();
     const trip = () => page.locator('[data-ref="scheduler"]').evaluate((el) => (el as HTMLElement & { events: { title: string; start: string; end: string }[] }).events.filter((e) => e.title === 'Fair').map((e) => [e.start, e.end]));
     await page.locator('[data-action="new"]').click();
     await page.locator('[data-ref="ev-title"] input').fill('Fair');
@@ -3262,7 +3289,7 @@ describe('calendar: every control works', () => {
     const page = await open('calendar', 1280, '', 1000);
     await page.locator('[data-ref="upcoming"] pm-list-item').nth(1).click();
     await page.locator('[data-ref="ev-title"] input').fill('Review: colours, type; a\\b');
-    await page.locator('[data-action="save-event"]').click();
+    await page.locator('pm-button[form="event-form"]').click();
     await allClosed(page);
     const [file] = await Promise.all([page.waitForEvent('download'), page.locator('[data-action="export"]').click()]);
     const written = await textOf(file);

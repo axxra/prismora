@@ -4,11 +4,12 @@
 import type * as React from 'react';
 import type { PmTabPanel } from '@prismora/elements/tabs';
 import { createComponent } from '../create-component';
+import '#element/tabs';
 
 /** Panel for the `pm-tab` at the same index. Hidden with `hidden=until-found` when supported. — `<pm-tab-panel>` */
-export interface TabPanelProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface TabPanelProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
 
 
   children?: React.ReactNode;
 }
-export const TabPanel = /* @__PURE__ */ createComponent<PmTabPanel, TabPanelProps>('pm-tab-panel', { }, () => import('@prismora/elements/tabs'), '', '', '', false, 'pm-tabpanel');
+export const TabPanel = /* @__PURE__ */ createComponent<PmTabPanel, TabPanelProps>('pm-tab-panel', { }, '', '', '', false, 'pm-tabpanel');

@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmKbd } from '@prismora/elements/kbd';
 import { createComponent } from '../create-component';
+import '#element/kbd';
 
 /** Keyboard key or shortcut. — `<pm-kbd>` */
-export interface KbdProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface KbdProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Size: sm, md or lg (md when not set). */
   size?: 'sm' | 'md' | 'lg';
   /** Colour role. Inherited by descendants unless they set their own. */
@@ -24,4 +25,4 @@ export interface KbdProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCha
 
   children?: React.ReactNode;
 }
-export const Kbd = /* @__PURE__ */ createComponent<PmKbd, KbdProps>('pm-kbd', { }, () => import('@prismora/elements/kbd'));
+export const Kbd = /* @__PURE__ */ createComponent<PmKbd, KbdProps>('pm-kbd', { });

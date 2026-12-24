@@ -89,11 +89,14 @@ With an{' '}<code>integrity</code>{' '}attribute the browser refuses a file that
 script-src 'self' https://cdn.jsdelivr.net;
 style-src 'self' https://cdn.jsdelivr.net;
 style-src-attr 'unsafe-inline';
-img-src 'self' data:;`} />
+img-src 'self' data: blob:;
+frame-src https://www.youtube-nocookie.com https://player.vimeo.com;`} />
 <p>
 Elements load their styles as constructable stylesheets, which a policy does not block. Some components set{' '}
 <code>style</code>{' '}attributes for sizes and positions, hence{' '}<code>style-src-attr</code>{' '}(a style attribute cannot
-  run code). With this policy, scripts written inside the page (like the one in the example above) must move to a
+  run code).{' '}<code>blob:</code>{' '}is for the pictures that a person chooses in{' '}<code>&lt;pm-file-upload&gt;</code>: without it the list shows no
+  previews, and the crop step cannot open a picture.{' '}<code>frame-src</code>{' '}is for the videos in{' '}<code>&lt;pm-block-editor&gt;</code>; a page without
+  that editor needs no such line. With this policy, scripts written inside the page (like the one in the example above) must move to a
   file, or be allowed by hash or nonce. More in{' '}<a href="/docs/troubleshooting#csp">troubleshooting</a>.
 </p>
 <h2 id="when">When to use a bundler instead</h2>

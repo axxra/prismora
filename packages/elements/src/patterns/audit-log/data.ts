@@ -69,8 +69,8 @@ export function loadEntries(): Promise<AuditEntry[]> {
 }
 
 const columns: DataTableColumn<AuditEntry>[] = [
-  { key: 'time', label: 'Time', type: 'datetime', sortable: true, formatOptions: { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' } },
-  { key: 'actor', label: 'Who', sortable: true, stack: 'title', width: '11rem' },
+  { key: 'time', label: 'Time', type: 'datetime', sortable: true, wrap: true, formatOptions: { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' } },
+  { key: 'actor', label: 'Who', sortable: true, stack: 'title' },
   { key: 'action', label: 'Action', sortable: true },
   { key: 'target', label: 'Target', stack: 'hide' },
   { key: 'area', label: 'Area', sortable: true, stack: 'hide' },

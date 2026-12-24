@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmPagination } from '@prismora/elements/pagination';
 import { createComponent } from '../create-component';
+import '#element/pagination';
 
 /** Pagination. Give `pages`, or `total` items with `page-size`. Buttons by default; links with `href-template`. — `<pm-pagination>` */
-export interface PaginationProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface PaginationProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Text of the previous button (default "Previous"; its name is "Previous page"), for another language. */
   prevLabel?: string;
   /** Text of the next button (default "Next"; its name is "Next page"). */
@@ -49,4 +50,4 @@ export interface PaginationProps extends Omit<React.HTMLAttributes<HTMLElement>,
   onPmChange?: (event: CustomEvent<EventDetail<PmPagination, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Pagination = /* @__PURE__ */ createComponent<PmPagination, PaginationProps>('pm-pagination', { onPmChange: 'pm-change' }, () => import('@prismora/elements/pagination'), 'prevLabel nextLabel pageSize hrefTemplate');
+export const Pagination = /* @__PURE__ */ createComponent<PmPagination, PaginationProps>('pm-pagination', { onPmChange: 'pm-change' }, 'prevLabel:prev-label nextLabel:next-label pageSize:page-size hrefTemplate:href-template');

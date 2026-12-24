@@ -33,8 +33,8 @@ export interface ChartSeries {
   suffix?: string | undefined;
 }
 
-/** A series as the drawing modules see it: `values` always there, `undefined` where one is missing. */
-export type Series = Omit<ChartSeries, 'values'> & { values: (number | undefined)[] };
+/** A series as the drawing modules see it: `values` always there, `undefined` where one is missing, and the decimals they are read with. */
+export type Series = Omit<ChartSeries, 'values'> & { values: (number | undefined)[]; decimals?: number | undefined };
 
 /** One row of the tooltip and of what is read aloud. */
 export interface Reading { name: string; value: string; color?: string | undefined; line?: boolean }
@@ -49,10 +49,20 @@ export interface ChartContext {
   n: number;
   labels: string[];
   labelAt(i: number): string;
-  /** A value with the series' (or the chart's) prefix and suffix ("No data" for a missing one); `compact` for axis ticks. */
+  /** A value with the series' (or the chart's) prefix and suffix ("No data" for a missing one); `compact` in the drawing. */
   fmt(v: number | undefined, compact?: boolean, s?: Series): string;
-  /** A plain number (scatter x values, bubble sizes). */
-  num(v: number): string;
+  /** The values of one axis, short, but each with a label of its own. */
+  axis(values: number[], s?: Series): string[];
+  /** The same without prefix and suffix (scatter x values). */
+  plain(values: number[]): string[];
+  /** How much larger than 12 pixels the labels are: distances between them are written for 12 and multiplied by it. */
+  k: number;
+  /** Width of a label in pixels, in the font it is shown in. */
+  width(text: string): number;
+  /** A label whole, or cut to this many pixels. */
+  clip(text: string, room: number): string;
+  /** The word for the sum of all slices. */
+  total: string;
   /** Colour of series `si`. */
   color(si: number, s?: Series): string;
   /** Colour of category `i` (donut slices). */

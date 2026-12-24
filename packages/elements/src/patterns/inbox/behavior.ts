@@ -197,6 +197,7 @@ export function setup(root: HTMLElement, data: InboxData): () => void {
     const wrong = [to, subject, body].find((field) => field.error);
     if (wrong) { wrong.focus(); return; }
     send(address.split('@')[0] ?? address, address, subject.value.trim(), body.value.trim());
+    ref<HTMLFormElement>('compose-form').reset();
     void dialog.close();
     toast({ title: 'Message sent', description: `To ${address}`, tone: 'success' });
   };
@@ -222,9 +223,8 @@ export function setup(root: HTMLElement, data: InboxData): () => void {
     unread: (m) => { if (m) { m.read = false; read(''); } },
     back: () => keepFocus(() => { panes.dataset['view'] = 'list'; }, () => row(openId)),
     refresh: () => void check(),
-    compose: () => { ref<HTMLFormElement>('compose-form').reset(); void dialog.show(); },
+    compose: () => void dialog.show(),
     'cancel-compose': () => void dialog.close(),
-    send: () => compose(),
     clear: () => {
       folder = 'inbox'; query = ''; onlyUnread = false;
       folderSwitch.value = 'inbox'; search.value = ''; unreadSwitch.checked = false;

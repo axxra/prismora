@@ -33,7 +33,8 @@
       font-weight: var(--pm-font-weight-semibold);
       font-variant-numeric: tabular-nums;
     }
-    & :where(.pm-step-text) { display: grid; gap: var(--pm-space-0-5); padding-inline-end: var(--pm-space-3); }
+    /* A long word breaks rather than run into the next step's. */
+    & :where(.pm-step-text) { display: grid; gap: var(--pm-space-0-5); padding-inline-end: var(--pm-space-3); overflow-wrap: anywhere; }
     & :where(.pm-step-label) { color: var(--pm-color-fg); font-weight: var(--pm-font-weight-medium); }
     & :where(.pm-step-description) { font-size: var(--pm-font-size-xs); }
     & :where(button.pm-step-hit) { position: absolute; inset: -0.25rem; padding: 0; border: 0; background: none; }

@@ -57,7 +57,7 @@ export class PmAlert extends PmElement<PmAlertEvents> {
   }
 
   #dismiss() {
-    if (this.emit('pm-dismiss')) this.hidden = true;
+    if (this.emit('pm-dismiss', undefined, { cancelable: true })) this.hidden = true;
   }
 }
 

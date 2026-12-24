@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/spinner';
+import '#element/spinner';
 /** Loading spinner (announces as a status). — `<pm-spinner>` */
 export const Spinner = /* @__PURE__ */ defineComponent({
   name: 'PmSpinner',

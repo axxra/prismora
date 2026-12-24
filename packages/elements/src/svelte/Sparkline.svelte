@@ -2,9 +2,12 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { PmSparkline } from '@prismora/elements/sparkline';
-  import '@prismora/elements/sparkline';
+  import '#element/sparkline';
+  import { give, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmSparkline | undefined;
     values?: NonNullable<PmSparkline['values']>;
     type?: 'line' | 'area' | 'bar';
     label?: string;
@@ -20,9 +23,13 @@
     [key: string]: unknown;
   }
 
-  let {  children, ...rest }: Props = $props();
+  let { ref = $bindable(), children, ...rest }: Props = $props();
+  let element: PmSparkline | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: {}, all: { ...rest } }, shown); });
 </script>
 
-<pm-sparkline {...rest}
+<pm-sparkline bind:this={element} {...rest}
   
 >{@render children?.()}</pm-sparkline>

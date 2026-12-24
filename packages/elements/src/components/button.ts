@@ -1,22 +1,28 @@
 import { appUrl } from '../safe-url';
-import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, type Size, type Variant } from '../base';
 import { defineShadow as defineElement } from '../register';
 import buttonCss from '../styles/button';
 import { namedIcon } from '../named-icon';
 import { drawFormDisabled } from '../form-disabled';
+import { HOST_ARIA, hostAria } from '../host-aria';
+import { byId } from '../id-ref';
 
 /**
  * Button for actions, or a link styled as a button when `href` is set.
- * @tag pm-button
- * @slot - Label.
- * @slot start - Leading icon.
- * @slot end - Trailing icon.
- * @csspart base - The native button / anchor.
  *
  * Invokes other elements like a native button: `commandfor` + `command`
  * (`--open`, `--close`, `--toggle`, `show-modal`, `close`, `toggle-popover`, …) or `popovertarget`.
  *
+ * `aria-label`, `aria-labelledby`, `aria-describedby`, `aria-haspopup`, `aria-expanded`, `aria-pressed` (it stays
+ * pressed) and `aria-current` on it go to the button inside, which is what a screen reader reads. Whether the popover
+ * it opens is open it says by itself.
+ * @tag pm-button
+ * @attr {string} form - `id` of the form that it sends or resets, when it stands outside of it: in the footer of a dialog.
+ * @slot - Label.
+ * @slot start - Leading icon.
+ * @slot end - Trailing icon.
+ * @csspart base - The native button / anchor.
  * @example <pm-button variant="soft" tone="danger">Delete</pm-button>
  */
 export class PmButton extends PmElement {
@@ -24,11 +30,15 @@ export class PmButton extends PmElement {
   static override themed = ['variant', 'size'];
   static formAssociated = true;
   static override styles = [...PmElement.styles, buttonCss,
+    // The button counts with its whole label in what holds it, so a row or a table does not squeeze it to its letters, and
+    // the label breaks where the button is as wide as that. In a row of its own, whatever `display` a page gives the element.
     // In a joined group (pm-button-group): flat on neumorphic, where the group rises as one; its own shadow elsewhere.
     // The seam between joined buttons without a border of their own, as .pm-button-group draws it (button.css).
     css`
-      :host { display: inline-flex; vertical-align: middle; }
-      .pm-button { inline-size: 100%; }
+      :host { display: inline-flex; flex-shrink: 0; max-inline-size: 100%; vertical-align: middle; }
+      :host([data-variant='link']) { vertical-align: baseline; }
+      .fit { display: flex; flex: 1 1 auto; min-inline-size: 0; max-inline-size: 100%; }
+      .pm-button { flex: 1 1 auto; inline-size: max-content; max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; }
       :host([data-group='middle']) .pm-button { border-radius: 0; }
       :host([data-group='first']) .pm-button { border-start-end-radius: 0; border-end-end-radius: 0; }
       :host([data-group='last']) .pm-button { border-start-start-radius: 0; border-end-start-radius: 0; }
@@ -100,8 +110,31 @@ export class PmButton extends PmElement {
   /** Not usable now: `disabled`, or a disabled fieldset around it. */
   protected get off(): boolean { return this.disabled || this.#formDisabled; }
 
+  static override get observedAttributes() { return [...super.observedAttributes, ...HOST_ARIA]; }
+  override attributeChangedCallback(name: string, old: string | null, value: string | null) {
+    super.attributeChangedCallback(name, old, value);
+    if (HOST_ARIA.includes(name)) this.requestUpdate();
+  }
+
   // A button sends its value only while it is pressed. After Back, Firefox can give it another field's (kept-state.ts).
   override connectedCallback() { super.connectedCallback(); this.#internals.setFormValue(null); }
+  override disconnectedCallback() { this.#follow(); super.disconnectedCallback(); }
+
+  protected override updated(changed: PropertyValues<this>) {
+    super.updated(changed);
+    const opens = this.popovertarget || this.command?.endsWith('-popover');
+    if (opens) this.#follow(this.#target);
+    hostAria(this, this.renderRoot.querySelector('.pm-button'), this.label, opens ? this.#shown : undefined);
+  }
+
+  /** The popover that it opens: each time that one opens or closes, the button says so. */
+  #popover: HTMLElement | null | undefined;
+  #redraw = () => this.requestUpdate();
+  #follow(popover?: HTMLElement | null) {
+    this.#popover?.removeEventListener('toggle', this.#redraw);
+    this.#popover = popover;
+    popover?.addEventListener('toggle', this.#redraw);
+  }
 
   constructor() {
     super();
@@ -121,7 +154,7 @@ export class PmButton extends PmElement {
     const busy = this.loading ? 'true' : nothing;
     const content = html`<slot name="start">${namedIcon(this.iconStart)}</slot><slot></slot><slot name="end">${namedIcon(this.iconEnd)}</slot>`;
     if (this.href && !this.off) {
-      return html`<a
+      return html`<span class="fit"><a
         part="base"
         class="pm-button"
         href=${appUrl(this.href) ?? nothing}
@@ -134,9 +167,9 @@ export class PmButton extends PmElement {
         aria-busy=${busy}
         aria-disabled=${busy}
         aria-label=${label}
-        >${content}</a>`;
+        >${content}</a></span>`;
     }
-    return html`<button
+    return html`<span class="fit"><button
       part="base"
       class="pm-button"
       type="button"
@@ -152,7 +185,7 @@ export class PmButton extends PmElement {
       @click=${this.#onClick}
     >
       ${content}
-    </button>`;
+    </button></span>`;
   }
 
   #onClick(e: MouseEvent) {
@@ -176,19 +209,20 @@ export class PmButton extends PmElement {
   }
 
   /** The element `commandfor` / `popovertarget` names. */
-  get #target(): HTMLElement | null {
-    const id = this.commandfor ?? this.popovertarget;
-    return id ? ((this.getRootNode() as Document | ShadowRoot).getElementById?.(id) ?? document.getElementById(id)) : null;
-  }
+  get #target(): HTMLElement | null { return byId(this, this.commandfor ?? this.popovertarget); }
+  /** That element is a popover and open. */
+  get #shown(): boolean { try { return !!this.#target?.matches(':popover-open'); } catch { return false; } }
   // A press outside an open popover closes it before the click arrives (the browser knows its own buttons as the
   // popover's, not this element): that click must leave it closed, not open it again.
   #wasOpen = false;
-  #onDown() { try { this.#wasOpen = !!this.#target?.matches(':popover-open'); } catch { this.#wasOpen = false; } }
+  #onDown() { this.#wasOpen = this.#shown; }
 
   /** Mirrors native invoker semantics for the element referenced by commandfor / popovertarget. */
   #invoke(source: EventTarget | null) {
     const target = this.#target;
     if (!target) return;
+    // It may have come into the page after the button.
+    this.requestUpdate();
     const command = this.commandfor ? (this.command ?? '') : 'toggle-popover';
     if (!target.dispatchEvent(Object.assign(new Event('command', { cancelable: true }), { command, source: this }))) return;
     if (target instanceof HTMLDialogElement) {

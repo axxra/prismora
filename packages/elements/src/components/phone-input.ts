@@ -85,7 +85,9 @@ export class PmPhoneInput extends PmFormControl<PmPhoneInputEvents> {
 
   constructor() {
     super();
-    enterSubmits(this, () => this.internals.form);
+    enterSubmits(this, () => this.internals.form, this.onDone);
+    // Out of the element: the country is a part of the number.
+    this.addEventListener('focusout', () => this.onBlur());
     this._national = '';
   }
 
@@ -140,9 +142,8 @@ export class PmPhoneInput extends PmFormControl<PmPhoneInputEvents> {
     }
   }
 
-  #emit(name: 'pm-input' | 'pm-change') {
-    this.emit(name, { value: this.value, country: this.#iso(), national: this._national });
-  }
+  get #detail() { return { value: this.value, country: this.#iso(), national: this._national }; }
+  protected override onChange() { super.onChange(this.#detail); }
   #onNumber = (e: Event) => {
     const input = e.target as HTMLInputElement;
     // A letter typed by mistake is dropped, and the digits behind it stay. In a text that comes as a whole (a paste, autofill)
@@ -164,19 +165,18 @@ export class PmPhoneInput extends PmFormControl<PmPhoneInputEvents> {
       }
     }
     this._national = written(text);
+    this.typedOver ??= this.value;
     this.value = this.#written = this.#compose();
-    this.#emit('pm-input');
+    this.emit('pm-input', this.#detail);
   };
   #setCountry(c: string) {
     this.#behind = false;
     this._national = this._national.replace(/^\+/, '');
     this.country = c;
     this.value = this.#written = this.#compose();
-    this.#emit('pm-input');
-    this.#emit('pm-change');
-    this.onBlur();
+    this.emit('pm-input', this.#detail);
+    this.emit('pm-change', this.#detail);
   }
-  #onCommit = () => { this.onBlur(); this.#emit('pm-change'); };
 
   #cache?: { key: string; options: [string, string][] };
   /** Countries with their names in the page's language, sorted by name (or in the order of `countries`). */
@@ -223,7 +223,7 @@ export class PmPhoneInput extends PmFormControl<PmPhoneInputEvents> {
         .value=${live(this._national)} placeholder=${ifDefined(this.placeholder)} data-size=${ifDefined(this.size)}
         ?required=${this.required} ?disabled=${this.off} ?readonly=${this.readonly}
         aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(this.describedBy())}
-        @input=${this.#onNumber} @change=${this.#onCommit} @blur=${this.onBlur} />
+        @input=${this.#onNumber} @change=${this.onDone} />
     </div>`);
   }
 }

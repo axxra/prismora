@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmResult } from '@prismora/elements/result';
 import { createComponent } from '../create-component';
+import '#element/result';
 
 /** Result: what happened after an action, as a whole block. Payment went through, the import failed, the page — `<pm-result>` */
-export interface ResultProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface ResultProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Outcome: sets the icon and the colour (default `info`). */
   status?: 'success' | 'error' | 'warning' | 'info';
   /** The headline, e.g. "Payment received". */
@@ -34,4 +35,4 @@ export interface ResultProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
 
   children?: React.ReactNode;
 }
-export const Result = /* @__PURE__ */ createComponent<PmResult, ResultProps>('pm-result', { }, () => import('@prismora/elements/result'), 'headingLevel');
+export const Result = /* @__PURE__ */ createComponent<PmResult, ResultProps>('pm-result', { }, 'headingLevel:heading-level');

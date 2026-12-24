@@ -14,6 +14,13 @@ const pages = [...new Glob('**/+page.tsx').scanSync(DOCS)].filter((file) => file
   .map((file) => ({ file, source: readFileSync(join(DOCS, file), 'utf8') }));
 const samples = (source: string) => [...source.matchAll(/<Code\b[^>]*?code=\{`((?:\\.|[^`\\])*)`\}/g)].map(([, code = '']) => code);
 
+test('a sample takes a helper from its own entry: the root of the package registers every element', () => {
+  const readme = (dir: string) => ({ file: `${dir}README.md`, source: readFileSync(join(DOCS, '../../../../..', dir, 'README.md'), 'utf8') });
+  const all = [...pages.map(({ file, source }) => ({ file: `docs/${file}`, source: samples(source).join('\n') })), readme(''), readme('packages/elements/')];
+  expect(all.filter(({ source }) => /from ['"]@prismora\/elements['"]/.test(source)).map(({ file }) => file)).toEqual([]);
+  expect(all.filter(({ source }) => /from ['"]@prismora\/elements\//.test(source)).length).toBeGreaterThan(5);
+});
+
 test('a sample with a class of a component names the sheet of that class', () => {
   let seen = 0;
   for (const { file, source } of pages) {

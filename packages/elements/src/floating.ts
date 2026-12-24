@@ -14,7 +14,7 @@ export function attachBelow(popup: HTMLElement, anchor: HTMLElement, opts: {
   drag?: ((popup: HTMLElement) => () => void) | undefined;
 } = {}): () => void {
   let undrag: (() => void) | undefined;
-  const clear = () => { for (const k of ['top', 'left', 'minWidth', 'maxWidth'] as const) popup.style[k] = ''; };
+  const clear = () => { for (const k of ['top', 'left', 'min-width', 'max-width', '--_room']) popup.style.removeProperty(k); };
   const place = () => {
     // Phones: pickers become bottom sheets (styled by sheet.css) instead of anchored dropdowns.
     if (opts.sheet && isCompact(popup)) {
@@ -52,7 +52,15 @@ export function attachBelow(popup: HTMLElement, anchor: HTMLElement, opts: {
   };
 }
 
-/** Place a menu or popup once, with the same viewport bounds and direction as tracked popups. */
+/** How far a popup stays from the edge of the window, and how high it is at least where there is no room (px). */
+const EDGE = 8;
+const LEAST = 96;
+
+/**
+ * Place a menu or popup once, with the same viewport bounds and direction as tracked popups: under its anchor where it
+ * fits, else on the side with more room. It is no higher than that room (`--_room`, for its sheet) and scrolls inside,
+ * so it neither covers the field that is typed in nor ends below the window, as the list of a native select.
+ */
 export function placeBelow(popup: HTMLElement, anchor: Element, opts: { matchWidth?: boolean; gap?: number; align?: 'start' | 'end'; within?: Element | undefined }) {
   const r = anchor.getBoundingClientRect();
   const { clientWidth: vw, clientHeight: vh } = document.documentElement;
@@ -61,15 +69,21 @@ export function placeBelow(popup: HTMLElement, anchor: Element, opts: { matchWid
   // Kept over `within` (an editor, say) where it fits: no wider than it, and not past its edges.
   const box = opts.within?.getBoundingClientRect();
   popup.style.maxWidth = `${Math.max(200, Math.min(vw - 16, box?.width ?? Infinity))}px`;
+  const room = (side: number) => Math.floor(side - gap - EDGE);
+  const above = room(r.top);
+  const below = room(vh - r.bottom);
+  // As high as it was let the last time, it may want more.
   const h = popup.offsetHeight;
+  const cut = h >= parseFloat(popup.style.getPropertyValue('--_room'));
+  const under = (h < below && !cut) || below >= above;
+  popup.style.setProperty('--_room', `${Math.max(LEAST, under ? below : above)}px`);
+  const top = under ? r.bottom + gap : Math.max(EDGE, r.top - gap - popup.offsetHeight);
   const w = popup.offsetWidth;
-  const below = vh - r.bottom - gap;
-  const top = below >= h || below >= r.top ? r.bottom + gap : Math.max(8, r.top - gap - h);
   const rtl = getComputedStyle(anchor).direction === 'rtl';
   let left = (opts.align === 'end') !== rtl ? r.right - w : r.left;
   if (box && w <= box.width) left = Math.min(Math.max(box.left, left), box.right - w);
   popup.style.top = `${Math.round(top)}px`;
-  popup.style.left = `${Math.round(Math.max(8, Math.min(left, vw - w - 8)))}px`;
+  popup.style.left = `${Math.round(Math.max(EDGE, Math.min(left, vw - w - EDGE)))}px`;
 }
 
 /** A popup in an element's shadow root moves as the element's `transition` says (data-transition, transition.css). */

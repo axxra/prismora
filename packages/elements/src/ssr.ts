@@ -40,16 +40,23 @@ export type ShadowTag = typeof SSR.shadow[number];
 // The renderer is supplied by the application. Using its public constructor contract keeps Lit
 // Labs optional, even for a strict TypeScript consumer checking this file without it installed.
 interface Renderer {
-  new (tag: string): { setAttribute(name: string, value: string): void };
+  new (tag: string): { setAttribute(name: string, value: string): void; renderShadow(info: never): unknown };
   matchesClass(ctor: typeof HTMLElement): boolean;
+}
+
+/** What one response needs of `shadowRenderer`. */
+export interface ShadowRendererOptions {
+  /** The nonce in the `style-src` of this response's Content-Security-Policy: the browser takes the styles of each shadow root with it. */
+  nonce?: string | undefined;
 }
 
 /**
  * Scope LitElementRenderer to the selected tags for one server render. Import their element
  * modules on both sides. Other elements keep their attributes and light DOM.
  */
-export function shadowRenderer<T extends Renderer>(base: T, tags: readonly ShadowTag[]): T;
-export function shadowRenderer(base: Renderer, tags: readonly ShadowTag[]): Renderer {
+export function shadowRenderer<T extends Renderer>(base: T, tags: readonly ShadowTag[], options?: ShadowRendererOptions): T;
+export function shadowRenderer(base: Renderer, tags: readonly ShadowTag[], { nonce }: ShadowRendererOptions = {}): Renderer {
+  if (nonce && /[^\w+/=-]/.test(nonce)) throw new TypeError('A nonce is base64');
   const selected = new Set<string>();
   for (const tag of tags) {
     if (!SSR.shadow.includes(tag)) throw new TypeError(`Unsupported Prismora shadow element: ${tag}`);
@@ -63,6 +70,12 @@ export function shadowRenderer(base: Renderer, tags: readonly ShadowTag[]): Rend
     constructor(tag: string) {
       super(tag);
       this.setAttribute('data-pm-ssr', '');
+    }
+
+    override renderShadow(info: never): unknown {
+      const parts = super.renderShadow(info);
+      if (nonce && Array.isArray(parts) && parts[0] === '<style>') parts[0] = `<style nonce="${nonce}">`;
+      return parts;
     }
   };
 }

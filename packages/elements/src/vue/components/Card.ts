@@ -2,13 +2,17 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/card';
+import '#element/card';
+/** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
+const ATTR: Record<string, string> = { headingLevel: 'heading-level' };
+
 /** Card container that renders the active surface style. — `<pm-card>` */
 export const Card = /* @__PURE__ */ defineComponent({
   name: 'PmCard',
   inheritAttrs: false,
   props: {
     heading: { type: String as PropType<string>, default: undefined },
+    headingLevel: { type: Number as PropType<number>, default: undefined },
     description: { type: String as PropType<string>, default: undefined },
     size: { type: String as PropType<'sm' | 'md'>, default: undefined },
     interactive: { type: Boolean as PropType<boolean>, default: undefined },
@@ -23,7 +27,7 @@ export const Card = /* @__PURE__ */ defineComponent({
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs, onVnodeUpdated: restoreDefaults };
-      for (const [k, v] of Object.entries(props)) if (v != null && k !== 'modelValue' && ((v as unknown) !== false)) p[k] = (v as unknown) === true ? '' : v;
+      for (const [k, v] of Object.entries(props)) if (v != null && k !== 'modelValue' && ((v as unknown) !== false)) p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = (v as unknown) === true ? '' : v;
       return h('pm-card', p, slots.default?.());
     };
   },

@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmFilterBar } from '@prismora/elements/filter-bar';
-  import '@prismora/elements/filter-bar';
-  import { give, split } from './props';
+  import '#element/filter-bar';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmFilterBar | undefined;
     value?: string;
     placeholder?: string;
     label?: string;
@@ -28,18 +30,19 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmSearch, onPmClear, end, ...rest }: Props = $props();
-  const handlePmSearch = (e: Event) => { onPmSearch?.(e as CustomEvent); };
-  const handlePmClear = (e: Event) => { onPmClear?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmSearch, onPmClear, end, ...rest }: Props = $props();
+  const handlePmSearch = (e: Event) => { if (!ownEvent(e)) return; onPmSearch?.(e as CustomEvent); };
+  const handlePmClear = (e: Event) => { if (!ownEvent(e)) return; onPmClear?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { clearLabel: 'clear-label', disabled: 'disabled' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmFilterBar | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
 </script>
 
 <pm-filter-bar bind:this={element} {...out.attrs}
   onpm-search={handlePmSearch}
   onpm-clear={handlePmClear}
->{@render children?.()}{#if end}<div slot="end" style="display: contents">{@render end()}</div>{/if}</pm-filter-bar>
+>{@render children?.()}{#if end}<div slot="end" class="pm-contents" style="display: contents">{@render end()}</div>{/if}</pm-filter-bar>

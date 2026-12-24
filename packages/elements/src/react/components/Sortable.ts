@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmSortable } from '@prismora/elements/sortable';
 import { createComponent } from '../create-component';
+import '#element/sortable';
 
 /** List whose rows can be reordered by dragging or with the keyboard. — `<pm-sortable>` */
-export interface SortableProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface SortableProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Accessible name of the list. */
   label?: string;
   /** Turn reordering off. */
@@ -15,4 +16,4 @@ export interface SortableProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   onPmReorder?: (event: CustomEvent<EventDetail<PmSortable, 'pm-reorder'>>) => void;
   children?: React.ReactNode;
 }
-export const Sortable = /* @__PURE__ */ createComponent<PmSortable, SortableProps>('pm-sortable', { onPmReorder: 'pm-reorder' }, () => import('@prismora/elements/sortable'), '', '', '', false, 'pm-sortable');
+export const Sortable = /* @__PURE__ */ createComponent<PmSortable, SortableProps>('pm-sortable', { onPmReorder: 'pm-reorder' }, '', '', '', false, 'pm-sortable');

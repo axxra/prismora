@@ -3,11 +3,14 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmCommand } from '@prismora/elements/command';
-  import '@prismora/elements/command';
-  import { give, split } from './props';
+  import '#element/command';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmCommand | undefined;
     open?: boolean;
+    keepOpen?: boolean;
     placeholder?: string;
     label?: string;
     shortcut?: string;
@@ -33,6 +36,7 @@
     density?: 'compact' | 'comfortable' | 'spacious';
     motion?: 'none' | 'reduced' | 'full';
     elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+    /** The commands, instead of or next to `<pm-command-item>` children. */
     items?: PmCommand['items'];
     /** Your own search function (takes precedence over `src`). */
     loader?: PmCommand['loader'];
@@ -42,6 +46,7 @@
     renderItem?: PmCommand['renderItem'];
     onPmSelect?: (event: CustomEvent<EventDetail<PmCommand, 'pm-select'>>) => void;
     onPmOpen?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open'>>) => void;
+    onPmRequestClose?: (event: CustomEvent<EventDetail<PmCommand, 'pm-request-close'>>) => void;
     onPmClose?: (event: CustomEvent<EventDetail<PmCommand, 'pm-close'>>) => void;
     onPmOpenStart?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open-start'>>) => void;
     onPmOpenEnd?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open-end'>>) => void;
@@ -54,27 +59,30 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmSelect, onPmOpen, onPmClose, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, onPmLoad, onPmLoadError, ...rest }: Props = $props();
-  const handlePmSelect = (e: Event) => { onPmSelect?.(e as CustomEvent); };
-  const handlePmOpen = (e: Event) => { onPmOpen?.(e as CustomEvent); };
-  const handlePmClose = (e: Event) => { onPmClose?.(e as CustomEvent); };
-  const handlePmOpenStart = (e: Event) => { onPmOpenStart?.(e as CustomEvent); };
-  const handlePmOpenEnd = (e: Event) => { onPmOpenEnd?.(e as CustomEvent); };
-  const handlePmCloseStart = (e: Event) => { onPmCloseStart?.(e as CustomEvent); };
-  const handlePmCloseEnd = (e: Event) => { onPmCloseEnd?.(e as CustomEvent); };
-  const handlePmLoad = (e: Event) => { onPmLoad?.(e as CustomEvent); };
-  const handlePmLoadError = (e: Event) => { onPmLoadError?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmSelect, onPmOpen, onPmRequestClose, onPmClose, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, onPmLoad, onPmLoadError, ...rest }: Props = $props();
+  const handlePmSelect = (e: Event) => { if (!ownEvent(e)) return; onPmSelect?.(e as CustomEvent); };
+  const handlePmOpen = (e: Event) => { if (!ownEvent(e)) return; onPmOpen?.(e as CustomEvent); };
+  const handlePmRequestClose = (e: Event) => { if (!ownEvent(e)) return; onPmRequestClose?.(e as CustomEvent); };
+  const handlePmClose = (e: Event) => { if (!ownEvent(e)) return; onPmClose?.(e as CustomEvent); };
+  const handlePmOpenStart = (e: Event) => { if (!ownEvent(e)) return; onPmOpenStart?.(e as CustomEvent); };
+  const handlePmOpenEnd = (e: Event) => { if (!ownEvent(e)) return; onPmOpenEnd?.(e as CustomEvent); };
+  const handlePmCloseStart = (e: Event) => { if (!ownEvent(e)) return; onPmCloseStart?.(e as CustomEvent); };
+  const handlePmCloseEnd = (e: Event) => { if (!ownEvent(e)) return; onPmCloseEnd?.(e as CustomEvent); };
+  const handlePmLoad = (e: Event) => { if (!ownEvent(e)) return; onPmLoad?.(e as CustomEvent); };
+  const handlePmLoadError = (e: Event) => { if (!ownEvent(e)) return; onPmLoadError?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { open: 'open', emptyText: 'empty-text', itemsPath: 'items-path', valueKey: 'value-key', labelKey: 'label-key', descriptionKey: 'description-key', groupKey: 'group-key', hrefKey: 'href-key', resultsGroup: 'results-group', iconKey: 'icon-key', imageKey: 'image-key', metaKey: 'meta-key', groupDisplay: 'group-display', minChars: 'min-chars' };
-  let element: HTMLElement | undefined = $state();
+  const ATTR: Record<string, string> = { open: 'open', keepOpen: 'keep-open', emptyText: 'empty-text', itemsPath: 'items-path', valueKey: 'value-key', labelKey: 'label-key', descriptionKey: 'description-key', groupKey: 'group-key', hrefKey: 'href-key', resultsGroup: 'results-group', iconKey: 'icon-key', imageKey: 'image-key', metaKey: 'meta-key', groupDisplay: 'group-display', minChars: 'min-chars' };
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmCommand | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
 </script>
 
 <pm-command bind:this={element} {...out.attrs}
   onpm-select={handlePmSelect}
   onpm-open={handlePmOpen}
+  onpm-request-close={handlePmRequestClose}
   onpm-close={handlePmClose}
   onpm-open-start={handlePmOpenStart}
   onpm-open-end={handlePmOpenEnd}

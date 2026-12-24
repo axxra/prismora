@@ -5,9 +5,11 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmBlockEditor } from '@prismora/elements/block-editor';
 import { createComponent } from '../create-component';
+import { field } from '../field';
+import { whenLoaded } from '../later';
 
 /** Block editor for long content: articles, blog posts, documentation and notes, written in blocks you can format, — `<pm-block-editor>` */
-export interface BlockEditorProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface BlockEditorProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Visible label (required for accessibility). */
   label?: string;
   /** Form field name. */
@@ -44,11 +46,16 @@ export interface BlockEditorProps extends Omit<React.HTMLAttributes<HTMLElement>
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  /** What the field starts with. From then on it holds its own value, and a form reset goes back to this one. */
+  defaultValue?: string;
   /** The document as blocks (JSON): for storing, or for a renderer of your own. */
   blocks?: PmBlockEditor['blocks'];
+  /** Uploads a picture and gives its address. The default keeps it in the document as a data URL, which is fine for
+a demo and small pictures; give your own to store pictures on your server. */
+  upload?: PmBlockEditor['upload'];
   onPmUploadError?: (event: CustomEvent<EventDetail<PmBlockEditor, 'pm-upload-error'>>) => void;
   onPmInput?: (event: CustomEvent<EventDetail<PmBlockEditor, 'pm-input'>>) => void;
   onPmChange?: (event: CustomEvent<EventDetail<PmBlockEditor, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const BlockEditor = /* @__PURE__ */ createComponent<PmBlockEditor, BlockEditorProps>('pm-block-editor', { onPmUploadError: 'pm-upload-error', onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/block-editor'), '', 'blocks', '', true, 'pm-block-editor');
+export const BlockEditor = /* @__PURE__ */ createComponent<PmBlockEditor, BlockEditorProps>('pm-block-editor', { onPmUploadError: 'pm-upload-error', onPmInput: 'pm-input', onPmChange: 'pm-change' }, '', 'blocks upload', '', true, 'pm-block-editor', field, whenLoaded(() => import('#element/block-editor')));

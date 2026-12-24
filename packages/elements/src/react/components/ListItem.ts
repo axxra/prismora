@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmListItem } from '@prismora/elements/list';
 import { createComponent } from '../create-component';
+import '#element/list';
 
 /** One list row. With `href` the row is a link; with `interactive` it is a button that fires `pm-select`. — `<pm-list-item>` */
-export interface ListItemProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface ListItemProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Registered icon name shown before the content (see `registerIcons`); a `start` slot overrides it. */
   iconStart?: string;
   /** Registered icon name shown after the content (see `registerIcons`); an `end` slot overrides it. */
@@ -46,4 +47,4 @@ export interface ListItemProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   onPmSelect?: (event: CustomEvent<EventDetail<PmListItem, 'pm-select'>>) => void;
   children?: React.ReactNode;
 }
-export const ListItem = /* @__PURE__ */ createComponent<PmListItem, ListItemProps>('pm-list-item', { onPmSwipe: 'pm-swipe', onPmSelect: 'pm-select' }, () => import('@prismora/elements/list'), 'iconStart iconEnd');
+export const ListItem = /* @__PURE__ */ createComponent<PmListItem, ListItemProps>('pm-list-item', { onPmSwipe: 'pm-swipe', onPmSelect: 'pm-select' }, 'iconStart:icon-start iconEnd:icon-end');

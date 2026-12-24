@@ -42,7 +42,7 @@ export class PmZoom extends PmElement<PmZoomEvents> {
     label: {}, scale: { type: Number, reflect: true }, min: { type: Number }, max: { type: Number }, step: { type: Number },
     wheel: {}, hideControls: { type: Boolean, attribute: 'hide-controls' },
     zoomInLabel: { attribute: 'zoom-in-label' }, zoomOutLabel: { attribute: 'zoom-out-label' }, resetLabel: { attribute: 'reset-label' },
-    _x: { state: true }, _y: { state: true }, _gesture: { state: true }, _dragging: { state: true },
+    _x: { state: true }, _y: { state: true }, _over: { state: true }, _gesture: { state: true }, _dragging: { state: true },
   };
   /** Accessible name of the view (what it shows: "Floor plan"). */
   declare label?: string | undefined;
@@ -66,6 +66,8 @@ export class PmZoom extends PmElement<PmZoomEvents> {
   declare resetLabel?: string | undefined;
   declare _x: number;
   declare _y: number;
+  /** The content is larger than the view. */
+  declare _over: boolean;
   declare _gesture: boolean;
   declare _dragging: boolean;
 
@@ -73,12 +75,14 @@ export class PmZoom extends PmElement<PmZoomEvents> {
   #press?: { id: number; x: number; y: number; panning: boolean } | undefined;
   #pinch?: { distance: number; mid: { x: number; y: number } } | undefined;
   #lastTap = 0;
+  /** When a double tap zoomed. */
+  #tapped = 0;
   #ro?: ResizeObserver | undefined;
 
   constructor() {
     super();
     this.scale = 1; this.min = 1; this.max = 4; this.step = 1.5; this.wheel = 'pan'; this.hideControls = false;
-    this._x = 0; this._y = 0; this._gesture = false; this._dragging = false;
+    this._x = 0; this._y = 0; this._over = false; this._gesture = false; this._dragging = false;
   }
 
   get #view() { return this.renderRoot?.querySelector<HTMLElement>('.pm-zoom'); }
@@ -106,7 +110,7 @@ export class PmZoom extends PmElement<PmZoomEvents> {
   override connectedCallback() {
     super.connectedCallback();
     if (typeof ResizeObserver === 'function') this.#ro = new ResizeObserver(() => this.#place(this.scale, this._x, this._y, false));
-    if (this.hasUpdated && this.#view) this.#ro?.observe(this.#view);
+    if (this.hasUpdated) this.#watch();
   }
 
   override disconnectedCallback() {
@@ -115,10 +119,10 @@ export class PmZoom extends PmElement<PmZoomEvents> {
     this.removeEventListener('click', this.#suppressClick, true);
   }
 
-  protected override firstUpdated() {
-    const view = this.#view;
-    if (view) this.#ro?.observe(view);
-  }
+  protected override firstUpdated() { this.#watch(); }
+
+  /** The view, and what is in it: a picture that has loaded can be larger than the room there is. */
+  #watch() { for (const part of [this.#view, this.#content]) if (part) this.#ro?.observe(part); }
 
   protected override willUpdate(changed: PropertyValues<this>) {
     super.willUpdate(changed);
@@ -131,8 +135,7 @@ export class PmZoom extends PmElement<PmZoomEvents> {
       if (view && typeof before === 'number' && before > 0) {
         const c = { x: view.clientWidth / 2, y: view.clientHeight / 2 };
         const r = next / before;
-        const pos = this.#bounded(next, c.x - (c.x - this._x) * r, c.y - (c.y - this._y) * r);
-        this._x = pos.x; this._y = pos.y;
+        this.#moveTo(next, c.x - (c.x - this._x) * r, c.y - (c.y - this._y) * r);
       }
       this.scale = next;
     }
@@ -146,25 +149,29 @@ export class PmZoom extends PmElement<PmZoomEvents> {
     return Math.min(max, Math.max(min, Number.isFinite(s) ? s : min));
   }
 
-  /** Where the content may sit at `scale`: held at the view's edges, centred while smaller than the view. */
-  #bounded(scale: number, x: number, y: number) {
+  /** Moves the content to where it may sit at `scale`: held at the view's edges, centred while smaller than the view. */
+  #moveTo(scale: number, x: number, y: number) {
     const view = this.#view;
     const content = this.#content;
-    if (!view || !content) return { x, y };
+    if (!view || !content) return;
     const vw = view.clientWidth;
     const vh = view.clientHeight;
     const w = content.offsetWidth * scale;
     const h = content.offsetHeight * scale;
     const fit = (pos: number, size: number, room: number) => (size <= room ? (room - size) / 2 : Math.min(0, Math.max(room - size, pos)));
-    return { x: fit(x, w, vw), y: fit(y, h, vh) };
+    this._x = fit(x, w, vw); this._y = fit(y, h, vh);
+    this._over = w > vw + 1 || h > vh + 1;
   }
+
+  /** There is something to pan to. A content that fits, or is at its smallest, leaves the swipe and the arrows to the page. */
+  get #pans() { return this._over && this.scale > this.#clampScale(this.min); }
 
   #place(scale: number, x: number, y: number, announce = true) {
     const next = this.#clampScale(scale);
-    const pos = this.#bounded(next, x, y);
+    this.#moveTo(next, x, y);
     const changed = next !== this.scale;
     this.#placing = true;
-    this.scale = next; this._x = pos.x; this._y = pos.y;
+    this.scale = next;
     this.updateComplete.then(() => { this.#placing = false; });
     if (changed && announce) this.emit('pm-zoom-change', { scale: next });
   }
@@ -185,7 +192,7 @@ export class PmZoom extends PmElement<PmZoomEvents> {
       return;
     }
     // Zoomed in, the wheel pans; at an edge it lets the page scroll on.
-    if (this.scale <= this.#clampScale(this.min)) return;
+    if (!this.#pans) return;
     const before = { x: this._x, y: this._y };
     this._gesture = true;
     this.#place(this.scale, this._x - e.deltaX, this._y - e.deltaY);
@@ -240,7 +247,7 @@ export class PmZoom extends PmElement<PmZoomEvents> {
       return;
     }
     const press = this.#press;
-    if (!press || press.id !== e.pointerId || this.scale <= this.#clampScale(this.min)) return;
+    if (!press || press.id !== e.pointerId || !this.#pans) return;
     if (!press.panning) {
       if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < DRAG_SLOP) return;
       press.panning = true;
@@ -273,7 +280,7 @@ export class PmZoom extends PmElement<PmZoomEvents> {
   /** Two taps close together zoom in there, or back out when zoomed in. */
   #tap(e: PointerEvent) {
     const now = e.timeStamp;
-    if (now - this.#lastTap < 300) { this.#lastTap = 0; this.#toggleAt(this.#point(e)); }
+    if (now - this.#lastTap < 300) { this.#lastTap = 0; this.#tapped = now; this.#toggleAt(this.#point(e)); }
     else this.#lastTap = now;
   }
 
@@ -283,7 +290,8 @@ export class PmZoom extends PmElement<PmZoomEvents> {
   }
 
   #onDblClick = (e: MouseEvent) => {
-    if ((e as PointerEvent).pointerType === 'touch' || this.#onBar(e)) return;
+    // Browsers send it after a double tap too, which has zoomed already.
+    if (e.timeStamp - this.#tapped < 500 || this.#onBar(e)) return;
     e.preventDefault();
     this.#toggleAt(this.#point(e));
   };
@@ -294,14 +302,15 @@ export class PmZoom extends PmElement<PmZoomEvents> {
     const panStep = Math.max(24, Math.min(view.clientWidth, view.clientHeight) / 8);
     const rtl = getComputedStyle(view).direction === 'rtl';
     const pan = (dx: number, dy: number) => this.#place(this.scale, this._x + dx, this._y + dy);
+    if (e.key.startsWith('Arrow') && !this.#pans) return;
     switch (e.key) {
       case '+': case '=': this.zoomIn(); break;
       case '-': case '_': this.zoomOut(); break;
       case '0': this.reset(); break;
-      case 'ArrowLeft': if (this.scale <= this.min) return; pan(rtl ? -panStep : panStep, 0); break;
-      case 'ArrowRight': if (this.scale <= this.min) return; pan(rtl ? panStep : -panStep, 0); break;
-      case 'ArrowUp': if (this.scale <= this.min) return; pan(0, panStep); break;
-      case 'ArrowDown': if (this.scale <= this.min) return; pan(0, -panStep); break;
+      case 'ArrowLeft': pan(rtl ? -panStep : panStep, 0); break;
+      case 'ArrowRight': pan(rtl ? panStep : -panStep, 0); break;
+      case 'ArrowUp': pan(0, panStep); break;
+      case 'ArrowDown': pan(0, -panStep); break;
       default: return;
     }
     e.preventDefault();
@@ -314,7 +323,7 @@ export class PmZoom extends PmElement<PmZoomEvents> {
     const percent = `${Math.round(this.scale * 100)}%`;
     return html`<div class="pm-zoom" part="base" tabindex="0" role="group" aria-roledescription=${translate(this, 'zoomable view')}
         aria-label=${this.label ?? nothing} aria-keyshortcuts="+ - 0"
-        ?data-zoomed=${zoomed} ?data-dragging=${this._dragging} ?data-gesture=${this._gesture || reducedMotion(this)}
+        ?data-zoomed=${this.#pans} ?data-dragging=${this._dragging} ?data-gesture=${this._gesture || reducedMotion(this)}
         @wheel=${{ handleEvent: this.#onWheel, passive: false }} @pointerdown=${this.#onPointerDown} @pointermove=${this.#onPointerMove}
         @pointerup=${this.#onPointerUp} @pointercancel=${this.#onPointerUp} @dblclick=${this.#onDblClick} @keydown=${this.#onKey}
         @dragstart=${(e: DragEvent) => e.preventDefault()}>

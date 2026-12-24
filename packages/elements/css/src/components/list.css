@@ -52,6 +52,9 @@
     display: grid;
     overflow: hidden;
     touch-action: pan-y;
+    /* However narrow the row is, its button stands beside the text and what follows it, and not alone under them. */
+    & > :where(.pm-list-item) { flex-wrap: nowrap; }
+    & :where(.pm-list-main) { flex-basis: calc(2 * var(--pm-space-16) + var(--pm-space-4)); }
     & > :where(.pm-list-item) {
       position: relative;
       z-index: 1;
@@ -65,6 +68,13 @@
     &[data-dragging] > :where(.pm-list-item) { transition: none; }
     &:dir(rtl) > :where(.pm-list-item) { translate: calc(var(--_x, 0px) * -1) 0; }
     @media (prefers-reduced-motion: reduce) { & > :where(.pm-list-item) { transition: none; } }
+  }
+  :where(.pm-list-line) { flex: 1; min-inline-size: 0; display: flex; flex-wrap: wrap; align-items: center; gap: inherit; }
+  /* The button that opens the row without a swipe: on a touch screen a finger's area lies around it. */
+  :where(.pm-list-more) {
+    position: relative; flex: none; display: grid; place-items: center; inline-size: calc(var(--pm-space-6) + var(--pm-space-1)); block-size: calc(var(--pm-space-6) + var(--pm-space-1)); padding: 0;
+    margin-inline-end: calc(-1 * var(--pm-space-1)); border: 0; background: none; color: var(--pm-color-fg-muted);
+    &::after { content: ""; position: absolute; inset: calc((100% - var(--pm-touch-min, 100%)) / 2); }
   }
   :where(.pm-list-actions) {
     position: absolute;

@@ -85,6 +85,7 @@ export function setup(root: HTMLElement, data: ProfileData): () => void {
   const send = () => {
     text.error = text.value.trim() ? '' : 'Write a message.';
     if (text.error) { text.focus(); return; }
+    text.value = '';
     void message.close();
     toast({ title: `Message sent to ${to}`, tone: 'success' });
   };
@@ -97,11 +98,12 @@ export function setup(root: HTMLElement, data: ProfileData): () => void {
       void edit.show();
     },
     'close-edit': () => void edit.close(),
-    save,
     message: (button) => {
-      to = button.dataset['to'] ?? person.name;
+      const next = button.dataset['to'] ?? person.name;
+      // What was written for one person is not offered for another.
+      if (next !== to) Object.assign(text, { value: '', error: '' });
+      to = next;
       ref('message-to').textContent = to;
-      Object.assign(text, { value: '', error: '' });
       void message.show();
     },
     'close-message': () => void message.close(),

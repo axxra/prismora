@@ -5,9 +5,11 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmEditor } from '@prismora/elements/editor';
 import { createComponent } from '../create-component';
+import { field } from '../field';
+import { whenLoaded } from '../later';
 
 /** Rich-text editor for short formatted content: comments, descriptions, notes. Form-associated; submits clean HTML. — `<pm-editor>` */
-export interface EditorProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface EditorProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Visible label (required for accessibility). */
   label?: string;
   /** Form field name. */
@@ -42,8 +44,10 @@ export interface EditorProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  /** What the field starts with. From then on it holds its own value, and a form reset goes back to this one. */
+  defaultValue?: string;
   onPmInput?: (event: CustomEvent<EventDetail<PmEditor, 'pm-input'>>) => void;
   onPmChange?: (event: CustomEvent<EventDetail<PmEditor, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Editor = /* @__PURE__ */ createComponent<PmEditor, EditorProps>('pm-editor', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/editor'), '', '', '', true, 'pm-editor');
+export const Editor = /* @__PURE__ */ createComponent<PmEditor, EditorProps>('pm-editor', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, '', '', '', true, 'pm-editor', field, whenLoaded(() => import('#element/editor')));

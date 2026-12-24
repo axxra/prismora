@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmFileUpload } from '@prismora/elements/file-upload';
-  import '@prismora/elements/file-upload';
-  import { followReset, give, split } from './props';
+  import '#element/file-upload';
+  import { followReset, give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmFileUpload | undefined;
     transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
     name?: string;
     label?: string;
@@ -40,16 +42,17 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmChange, onPmReject, onPmCrop, ...rest }: Props = $props();
-  const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
-  const handlePmReject = (e: Event) => { onPmReject?.(e as CustomEvent); };
-  const handlePmCrop = (e: Event) => { onPmCrop?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmChange, onPmReject, onPmCrop, ...rest }: Props = $props();
+  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; onPmChange?.(e as CustomEvent); };
+  const handlePmReject = (e: Event) => { if (!ownEvent(e)) return; onPmReject?.(e as CustomEvent); };
+  const handlePmCrop = (e: Event) => { if (!ownEvent(e)) return; onPmCrop?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { multiple: 'multiple', maxSize: 'max-size', maxFiles: 'max-files', disabled: 'disabled', required: 'required', hideLabel: 'hide-label', readonly: 'readonly' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmFileUpload | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
   $effect(() => followReset(element, rest));
 </script>
 

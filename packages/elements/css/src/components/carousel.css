@@ -1,9 +1,7 @@
 /* Carousel — scroll-snap track with previous/next buttons and slide pickers */
 @layer pm.components {
-  :where(.pm-carousel) { position: relative; display: grid; gap: var(--pm-space-3); }
-  /* Centre the arrows on the slides, not on slides + dots. */
-  :where(.pm-carousel:has(.pm-carousel-bar)) { --_dots: calc(24px + var(--pm-space-3)); }
-  :where(.pm-carousel:has(.pm-carousel-pause)) { --_dots: calc(2rem + var(--pm-space-3)); }
+  /* Its track reaches past it by the room of a ring. Contained, that is painted and makes no page wider whose edge it touches. */
+  :where(.pm-carousel) { position: relative; display: grid; gap: var(--pm-space-3); contain: layout; }
   :where(.pm-carousel-track) {
     display: grid;
     grid-auto-flow: column;
@@ -20,8 +18,9 @@
     & > :where(*) { scroll-snap-align: start; min-inline-size: 0; }
   }
   :where(.pm-carousel-nav) {
+    /* In the middle of the slides, however many rows of dots are under them. */
     position: absolute;
-    inset-block-start: calc(50% - 1.25rem - var(--_dots, 0px) / 2);
+    grid-row: 1 / 2; inset-block: 0; margin-block: auto;
     z-index: 1;
     display: grid;
     place-items: center;
@@ -43,7 +42,7 @@
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
     background: var(--pm-sf-raise-bg); color: var(--pm-color-fg);
   }
-  :where(.pm-carousel-dots) { display: flex; justify-content: center; }
+  :where(.pm-carousel-dots) { display: flex; flex-wrap: wrap; justify-content: center; }
   /* 24×24 hit area (WCAG 2.5.8), the touch size on a touch screen; the visible pill is drawn by ::before */
   :where(.pm-carousel-dot) {
     display: grid;

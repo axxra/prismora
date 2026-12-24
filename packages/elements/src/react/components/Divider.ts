@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmDivider } from '@prismora/elements/divider';
 import { createComponent } from '../create-component';
+import '#element/divider';
 
 /** Divider (separator), optionally labelled. — `<pm-divider>` */
-export interface DividerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface DividerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Layout and arrow-key direction: horizontal or vertical. */
   orientation?: 'horizontal' | 'vertical';
   /** Colour role. Inherited by descendants unless they set their own. */
@@ -24,4 +25,4 @@ export interface DividerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
 
   children?: React.ReactNode;
 }
-export const Divider = /* @__PURE__ */ createComponent<PmDivider, DividerProps>('pm-divider', { }, () => import('@prismora/elements/divider'));
+export const Divider = /* @__PURE__ */ createComponent<PmDivider, DividerProps>('pm-divider', { });

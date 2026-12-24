@@ -1,9 +1,11 @@
 import toneCss from '../styles/tone';
 import { defaultMessage } from '../messages';
-import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { HOST_ARIA, hostAria } from '../host-aria';
 import { byId } from '../id-ref';
 import { PmElement, defineElement } from '../base';
 import buttonCss from '../styles/button';
+import { wholeLabel } from '../whole-label';
 
 export interface PmCopyButtonEvents {
   'pm-copy': { value: string };
@@ -21,7 +23,7 @@ export class PmCopyButton extends PmElement<PmCopyButtonEvents> {
   static override componentName = 'copy-button';
   static override shadowRootOptions = { ...PmElement.shadowRootOptions, delegatesFocus: true };
   // Copied: the tick pops in and draws itself (motion: enter), where motion may move.
-  static override styles = [...PmElement.styles, toneCss, buttonCss, css`:host { display: inline-flex; vertical-align: middle; } .pm-button { gap: 0.4em; }
+  static override styles = [...PmElement.styles, toneCss, buttonCss, wholeLabel, css`.pm-button { gap: 0.4em; }
     .pm-copy-done { transition: scale var(--pm-duration-move) var(--pm-ease-bounce), opacity var(--pm-duration-fast);
       @starting-style { scale: calc(1 - 0.5 * var(--pm-motion-move, 1)); opacity: 0; } }
     .pm-copy-done path { stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset var(--pm-duration-move) var(--pm-ease-decelerate);
@@ -61,8 +63,21 @@ export class PmCopyButton extends PmElement<PmCopyButtonEvents> {
     this._copied = false;
   }
 
+  static override get observedAttributes() { return [...super.observedAttributes, ...HOST_ARIA]; }
+  override attributeChangedCallback(name: string, old: string | null, value: string | null) {
+    super.attributeChangedCallback(name, old, value);
+    if (HOST_ARIA.includes(name)) this.requestUpdate();
+  }
+  protected override updated(changed: PropertyValues<this>) {
+    super.updated(changed);
+    hostAria(this, this.renderRoot.querySelector('button'), this.showLabel ? '' : this.#text);
+  }
+
+  /** What it says now, on it or to a screen reader. */
+  get #text() { return this._copied ? defaultMessage(this, 'copied-label', this.copiedLabel, 'Copied') : defaultMessage(this, 'label', this.label, 'Copy'); }
+
   override render() {
-    const text = this._copied ? defaultMessage(this, 'copied-label', this.copiedLabel, 'Copied') : defaultMessage(this, 'label', this.label, 'Copy');
+    const text = this.#text;
     const icon = this._copied
       ? html`<svg class="pm-copy-done" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg>`
       : html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></svg>`;

@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmTab } from '@prismora/elements/tabs';
 import { createComponent } from '../create-component';
+import '#element/tabs';
 
 /** A tab in `pm-tabs`; matched to the `pm-tab-panel` at the same index. — `<pm-tab>` */
-export interface TabProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface TabProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Count badge after the label (unread, results); hidden at 0 unless `show-zero`. */
   count?: number;
   /** Highest count shown before "+" (default 99). */
@@ -22,4 +23,4 @@ export interface TabProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCha
 
   children?: React.ReactNode;
 }
-export const Tab = /* @__PURE__ */ createComponent<PmTab, TabProps>('pm-tab', { }, () => import('@prismora/elements/tabs'), 'showZero countLabel', '', '', false, 'pm-tab');
+export const Tab = /* @__PURE__ */ createComponent<PmTab, TabProps>('pm-tab', { }, 'showZero:show-zero countLabel:count-label', '', '', false, 'pm-tab');

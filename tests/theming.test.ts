@@ -352,10 +352,10 @@ describe('the mode and the theme a visitor chooses', () => {
   });
 });
 
-/** The colour of every text in a PDF as the browser wrote it: the last fill colour before the letters, in each content stream. */
-function textInk(pdf: Buffer): string[] {
+/** The colour of every text, or of every filled shape, in a PDF as the browser wrote it: the last fill colour before it, in each content stream. */
+function inkOf(what: 'text' | 'shapes', pdf: Buffer): string[] {
   const raw = pdf.toString('latin1');
-  const inks = new Set<string>();
+  const found = new Set<string>();
   for (const { index, 0: head } of raw.matchAll(/<<(?:[^>]|>(?!>))*\/FlateDecode(?:[^>]|>(?!>))*>>\s*stream\r?\n/g)) {
     if (/\/Image|\/Length1/.test(head)) continue;
     const from = index + head.length;
@@ -363,14 +363,14 @@ function textInk(pdf: Buffer): string[] {
     const outer: string[] = [];
     let fill = '0 0 0';
     // Strings are read as a whole: their letters are no operators. q and Q keep and restore the colour.
-    for (const { 1: rgb, 2: does } of content.matchAll(/\((?:[^()\\]|\\.)*\)|<[\dA-Fa-f]*>|([\d.]+ [\d.]+ [\d.]+) rg\b|\b(q|Q|Tj|TJ)\b/g)) {
+    for (const { 1: rgb, 2: does } of content.matchAll(/\((?:[^()\\]|\\.)*\)|<[\dA-Fa-f]*>|([\d.]+ [\d.]+ [\d.]+) rg\b|\b(q|Q|Tj|TJ|f)\b/g)) {
       if (rgb) fill = rgb;
       else if (does === 'q') outer.push(fill);
       else if (does === 'Q') fill = outer.pop() ?? fill;
-      else if (does) inks.add(fill);
+      else if (does && (does === 'f') === (what === 'shapes')) found.add(fill);
     }
   }
-  return [...inks].map((ink) => `rgb(${ink.split(' ').map((part) => Math.round(Number(part) * 255)).join(' ')})`);
+  return [...found].map((ink) => `rgb(${ink.split(' ').map((part) => Math.round(Number(part) * 255)).join(' ')})`);
 }
 /** A colour property of every element a selector finds, as the browser paints it. */
 const painted = (page: Page, selector: string, property = 'color'): Promise<string[]> => page.evaluate(([selector, property]) => [...document.querySelectorAll(selector)].map((el) => {
@@ -397,13 +397,34 @@ describe('on paper', () => {
     for (const attrs of ['data-mode="light"', 'data-mode="dark"', 'data-mode="dark" data-surface="glass"', 'data-mode="dark" data-surface="neumorphic"', 'data-theme="midnight"']) {
       const page = await open(TEXT, { ...styled(attrs), context });
       try {
-        const inks = textInk(await page.pdf({ printBackground: false }));
+        const inks = inkOf('text', await page.pdf({ printBackground: false }));
         // The text, the link, the muted words and the badge at least.
         expect(inks.length, attrs).toBeGreaterThan(3);
         expect(pale(inks), attrs).toEqual([]);
       } finally { await page.close(); }
     }
     await context.close();
+  });
+
+  test.skipIf(BROWSER !== 'chromium')('what only a colour says is printed without the backgrounds too: the key of a chart, how far a bar goes, who is there', async () => {
+    const page = await open(`<pm-chart type="donut" label="Visits" labels='["Web","Shop"]' values="[3,2]"></pm-chart>
+      <pm-meter label="Disk" value="60"></pm-meter><pm-progress label="Upload" value="60"></pm-progress><pm-avatar name="Ada Lovelace" status="online"></pm-avatar>`);
+    try {
+      await page.emulateMedia({ media: 'print' });
+      await updated(page);
+      const colours = await page.locator('.pm-chart-swatch, .pm-meter-track, .pm-meter-fill, .pm-progress, .pm-avatar-status').evaluateAll((parts) => parts.map((part) => {
+        const canvas = new OffscreenCanvas(1, 1).getContext('2d')!;
+        canvas.fillStyle = getComputedStyle(part).backgroundColor;
+        canvas.fillRect(0, 0, 1, 1);
+        return [part.className, ...canvas.getImageData(0, 0, 1, 1).data.slice(0, 3)] as [string, number, number, number];
+      }));
+      expect(colours).toHaveLength(6);
+      // The chart's own shapes have the colours of its key.
+      await page.locator('pm-chart svg').evaluateAll((all) => { for (const svg of all) svg.setAttribute('style', 'display: none'); });
+      const shapes = inkOf('shapes', await page.pdf({ printBackground: false })).map((ink) => (/\d+ \d+ \d+/.exec(ink)?.[0] ?? '').split(' ').map(Number));
+      const missing = colours.filter(([, ...colour]) => !shapes.some((shape) => colour.every((part, i) => Math.abs(part - (shape[i] ?? 999)) < 3)));
+      expect(missing.map(([name]) => name)).toEqual([]);
+    } finally { await page.close(); }
   });
 
   test('a mode and a dark theme count on the screen only, on the page and on a part of it', async () => {

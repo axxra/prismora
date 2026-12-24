@@ -5,12 +5,13 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmScheduler } from '@prismora/elements/scheduler';
 import { createComponent } from '../create-component';
+import '#element/scheduler';
 
 /** Scheduler: a month, week or day calendar with events on an hourly grid (bookings, shifts, meetings). — `<pm-scheduler>` */
-export interface SchedulerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface SchedulerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** The events to show: { id, title, start, end, tone, allDay }. An array, or JSON in the attribute. */
   events?: NonNullable<PmScheduler['events']>;
-  /** A day in the period to show, as YYYY-MM-DD (default today). */
+  /** A day in the period to show, as YYYY-MM-DD (default today). A date and time is the day it has where the reader is. */
   date?: string;
   /** month, week (default) or day. Narrow containers show one day instead of a week. */
   view?: 'month' | 'week' | 'day';
@@ -18,7 +19,7 @@ export interface SchedulerProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   startHour?: number;
   /** Hour the grid ends at, 1 to 24 (default 20). */
   endHour?: number;
-  /** First day of the week: 0 Sunday, 1 Monday (default). */
+  /** First day of the week: 0 Sunday, 1 Monday (default) to 6 Saturday. */
   weekStart?: number;
   /** Accessible name of the calendar. */
   label?: string;
@@ -45,4 +46,4 @@ export interface SchedulerProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   onPmNavigate?: (event: CustomEvent<EventDetail<PmScheduler, 'pm-navigate'>>) => void;
   children?: React.ReactNode;
 }
-export const Scheduler = /* @__PURE__ */ createComponent<PmScheduler, SchedulerProps>('pm-scheduler', { onPmEventClick: 'pm-event-click', onPmSlotClick: 'pm-slot-click', onPmNavigate: 'pm-navigate' }, () => import('@prismora/elements/scheduler'), 'startHour endHour weekStart hideWeekends');
+export const Scheduler = /* @__PURE__ */ createComponent<PmScheduler, SchedulerProps>('pm-scheduler', { onPmEventClick: 'pm-event-click', onPmSlotClick: 'pm-slot-click', onPmNavigate: 'pm-navigate' }, 'startHour:start-hour endHour:end-hour weekStart:week-start hideWeekends:hide-weekends');

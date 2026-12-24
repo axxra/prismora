@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmBanner } from '@prismora/elements/banner';
-  import '@prismora/elements/banner';
-  import { give, split } from './props';
+  import '#element/banner';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmBanner | undefined;
     icon?: string;
     variant?: 'soft' | 'solid';
     dismissible?: boolean;
@@ -33,18 +35,19 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmDismiss, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, iconSlot, actions, ...rest }: Props = $props();
-  const handlePmDismiss = (e: Event) => { onPmDismiss?.(e as CustomEvent); };
-  const handlePmOpenStart = (e: Event) => { onPmOpenStart?.(e as CustomEvent); };
-  const handlePmOpenEnd = (e: Event) => { onPmOpenEnd?.(e as CustomEvent); };
-  const handlePmCloseStart = (e: Event) => { onPmCloseStart?.(e as CustomEvent); };
-  const handlePmCloseEnd = (e: Event) => { onPmCloseEnd?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmDismiss, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, iconSlot, actions, ...rest }: Props = $props();
+  const handlePmDismiss = (e: Event) => { if (!ownEvent(e)) return; onPmDismiss?.(e as CustomEvent); };
+  const handlePmOpenStart = (e: Event) => { if (!ownEvent(e)) return; onPmOpenStart?.(e as CustomEvent); };
+  const handlePmOpenEnd = (e: Event) => { if (!ownEvent(e)) return; onPmOpenEnd?.(e as CustomEvent); };
+  const handlePmCloseStart = (e: Event) => { if (!ownEvent(e)) return; onPmCloseStart?.(e as CustomEvent); };
+  const handlePmCloseEnd = (e: Event) => { if (!ownEvent(e)) return; onPmCloseEnd?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { dismissible: 'dismissible', sticky: 'sticky', storageKey: 'storage-key', live: 'live' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmBanner | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
 </script>
 
 <pm-banner bind:this={element} {...out.attrs}
@@ -53,4 +56,4 @@
   onpm-open-end={handlePmOpenEnd}
   onpm-close-start={handlePmCloseStart}
   onpm-close-end={handlePmCloseEnd}
->{@render children?.()}{#if iconSlot}<div slot="icon" style="display: contents">{@render iconSlot()}</div>{/if}{#if actions}<div slot="actions" style="display: contents">{@render actions()}</div>{/if}</pm-banner>
+>{@render children?.()}{#if iconSlot}<div slot="icon" class="pm-contents" style="display: contents">{@render iconSlot()}</div>{/if}{#if actions}<div slot="actions" class="pm-contents" style="display: contents">{@render actions()}</div>{/if}</pm-banner>

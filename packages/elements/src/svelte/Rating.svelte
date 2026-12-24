@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmRating } from '@prismora/elements/rating';
-  import '@prismora/elements/rating';
-  import { followReset, split } from './props';
+  import '#element/rating';
+  import { followReset, give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmRating | undefined;
     value?: number;
     max?: number;
     name?: string;
@@ -30,12 +32,15 @@
     [key: string]: unknown;
   }
 
-  let { value = $bindable(), value: given, children, onPmChange, ...rest }: Props = $props();
-  function sync(e: Event) { if (e.target !== e.currentTarget) return; value = (e.target as unknown as Record<string, Props['value']>)['value']; }
-  const handlePmChange = (e: Event) => { sync(e); onPmChange?.(e as CustomEvent); };
+  let { ref = $bindable(), value = $bindable(), value: given, children, onPmChange, ...rest }: Props = $props();
+  function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
+  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; sync(e); onPmChange?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { readonly: 'readonly', disabled: 'disabled', clearable: 'clearable', required: 'required' };
-  let element: HTMLElement | undefined = $state();
+  let element: PmRating | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: {}, all: { ...rest } }, shown); });
   $effect(() => followReset(element, rest, 'value', () => given, (v) => { value = v; }));
 </script>
 

@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/back-to-top';
+import '#element/back-to-top';
 /** Back to top: a floating button that appears after the page has been scrolled and returns to the top — `<pm-back-to-top>` */
 export const BackToTop = /* @__PURE__ */ defineComponent({
   name: 'PmBackToTop',

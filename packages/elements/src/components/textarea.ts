@@ -34,8 +34,14 @@ export class PmTextarea extends PmFormControl {
   constructor() { super(); this.showCount = false; }
 
   #onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && this.internals.form) { e.preventDefault(); pressDefaultButton(this.internals.form); }
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && this.internals.form) { e.preventDefault(); this.onDone(); pressDefaultButton(this.internals.form); }
   };
+  /** The lines it starts with and those it grows to: a field that grows with its text (`field-sizing`) does not go by `rows`. Without either, the sheet says how high it is. */
+  get #lines() {
+    const { rows, maxRows } = this;
+    const size = (end: 'min' | 'max', lines: number) => `${end}-block-size: max(var(--_h), ${lines}lh + 2 * var(--_py) + 2 * var(--pm-border-width, 1px));`;
+    return (rows || maxRows ? size('min', Math.min(rows || 4, maxRows || Infinity)) : '') + (maxRows ? size('max', maxRows) : '') || nothing;
+  }
 
   override render() {
     const n = this.value.length;
@@ -50,7 +56,7 @@ export class PmTextarea extends PmFormControl {
 
       placeholder=${ifDefined(this.placeholder)}
       rows=${ifDefined(this.rows)}
-      style=${this.maxRows ? `max-block-size: calc(${this.maxRows}lh + 1rem)` : nothing}
+      style=${this.#lines}
       maxlength=${ifDefined(this.maxlength)}
       autocomplete=${ifDefined(this.autocomplete)}
       ?required=${this.required}
@@ -59,7 +65,7 @@ export class PmTextarea extends PmFormControl {
       aria-invalid=${this.showInvalid ? 'true' : nothing}
       aria-describedby=${ifDefined([this.describedBy(), this.showCount ? `${this.controlId}-count` : ''].filter(Boolean).join(' ') || undefined)}
       @input=${this.onInput}
-      @change=${this.onChange}
+      @change=${this.onDone}
       @blur=${this.onBlur}
       @keydown=${this.#onKey}
     ></textarea>

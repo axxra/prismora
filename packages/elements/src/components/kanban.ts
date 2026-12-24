@@ -1,13 +1,14 @@
 import { msg as translate } from '../messages';
 import toneCss from '../styles/tone';
-import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { flip } from '../motion/index';
 import { repeat } from 'lit/directives/repeat.js';
 import { PmElement, defineElement, type Tone } from '../base';
 import badgeCss from '../styles/badge';
 import kanbanCss from '../styles/kanban';
+import { controlOf } from '../control-of';
 import { lineIcon } from '../named-icon';
-import { PLUS } from '../shapes';
+import { GRIP, PLUS } from '../shapes';
 import { PickUp } from '../pick-up';
 import { initials } from '../utils/format';
 
@@ -55,10 +56,12 @@ export interface PmKanbanEvents {
  * Kanban board: columns of cards that people move between stages, for a sales pipeline, tasks or hiring.
  *
  * Give it `columns` and `items`; it draws the cards, so it works the same in every framework. Drag a card with the
- * mouse, or press and hold it on a touch screen. With the keyboard: Space picks a card up, the arrow keys move it
+ * mouse, or press and hold it on a touch screen. Without a drag: press the card's button, then the column or the card
+ * whose place it takes. With the keyboard: Space picks a card up, the arrow keys move it
  * within and between columns, Space drops it and Escape puts it back; every step is announced. Enter or a click
  * opens a card (`pm-select`). A move fires `pm-move` first: call `preventDefault()` to refuse it (then nothing
- * changes), otherwise the board reorders itself and `detail.items` is the new list to save.
+ * changes), otherwise the board reorders itself and `detail.items` is the new list to save. Until then `items` stays
+ * as it is, and new `items` may come at any time: a card that is held stays held.
  * @tag pm-kanban
  * @fires pm-move - A card was dropped in a new place (cancelable).
  * @fires pm-select - A card was opened.
@@ -76,7 +79,7 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
   static override properties: PropertyDeclarations = {
     columns: { type: Array, converter: list<KanbanColumn>([]) }, items: { type: Array, converter: list<KanbanItem>([]) }, label: {},
     addable: { type: Boolean }, disabled: { type: Boolean, reflect: true }, emptyText: { attribute: 'empty-text' }, headingLevel: { type: Number, attribute: 'heading-level' },
-    _drop: { state: true }, _grabbed: { state: true }, _say: { state: true },
+    _drop: { state: true }, _held: { state: true }, _say: { state: true },
   };
   /** The stages, in order: `[{ id, title, tone?, limit? }]`. */
   declare columns: KanbanColumn[];
@@ -93,23 +96,23 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
   /** Heading level of the column titles, 1 to 6 (default 3). */
   declare headingLevel?: number | undefined;
   declare _drop: { id: string; column: string; index: number; size: number } | null;
-  declare _grabbed: string | null;
+  /** The card that was picked up without a drag, and where it would land now. `tap`: with its button, so the next press puts it down. */
+  declare _held: { id: string; column: string; index: number; tap: boolean } | null;
   declare _say: string;
 
   #press?: { id: string; dx: number; dy: number; el: HTMLElement } | undefined;
   #ghost?: HTMLElement | undefined;
-  #before?: KanbanItem[] | undefined;
-  #preview?: KanbanItem[] | undefined;
 
   constructor() {
     super();
     this.columns = []; this.items = []; this.addable = false; this.disabled = false;
-    this._drop = null; this._grabbed = null; this._say = '';
+    this._drop = null; this._held = null; this._say = '';
   }
 
   override disconnectedCallback() {
     super.disconnectedCallback();
     this.#drag.cancel();
+    this._held = null;
   }
 
   #of(column: string, items = this.items) { return items.filter((i) => i.column === column); }
@@ -132,28 +135,27 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
     return [...rest.slice(0, at), moved, ...rest.slice(at)];
   }
 
-  /** Ask, then apply. `from` is where the card was before the gesture began. */
-  #commit(id: string, column: string, index: number, before: KanbanItem[]): boolean {
-    const from = this.#where(id, before);
-    if (!from || !this.columns.some(c => c.id === column)) return false;
-    const items = this.#placed(id, column, index, before);
-    const to = this.#where(id, items)!;
-    if (from.column === to.column && from.index === to.index) { this.items = before; return false; }
+  /** Ask, then apply. */
+  #commit(id: string, column: string, index: number): boolean {
+    const before = this.items;
+    const from = this.#where(id);
+    const items = this.#placed(id, column, index);
+    const to = this.#where(id, items);
+    if (!from || !to || !this.columns.some(c => c.id === column) || (from.column === to.column && from.index === to.index)) return false;
     const detail: KanbanMove = { id, item: to.item, from: { column: from.column, index: from.index }, to: { column: to.column, index: to.index }, items };
-    const current = this.items;
-    if (!this.emit('pm-move', detail)) { if (this.items === current) this.items = before; return false; }
-    if (this.items !== current) return true;
+    if (!this.emit('pm-move', detail, { cancelable: true })) return false;
+    if (this.items !== before) return true;
     // The other cards glide to their new places (none where motion is reduced).
     void flip(this.renderRoot.querySelectorAll('.pm-kanban-card'), () => { this.items = items; return this.updateComplete.then(() => undefined); });
     return true;
   }
 
   /** Move a card from your own code; fires `pm-move` like a drag. Returns false when a listener refused it. */
-  move(id: string, column: string, index = Number.MAX_SAFE_INTEGER): boolean { return this.#commit(id, column, index, this.items); }
+  move(id: string, column: string, index = Number.MAX_SAFE_INTEGER): boolean { return this.#commit(id, column, index); }
 
   // ---- Pointer ----
   #down = (e: PointerEvent, item: KanbanItem) => {
-    if (this.disabled || this._grabbed) return;
+    if (this.disabled || this._held) return;
     const el = e.currentTarget as HTMLElement;
     const r = el.getBoundingClientRect();
     this.#press = { id: item.id, dx: e.clientX - r.left, dy: e.clientY - r.top, el };
@@ -170,7 +172,7 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
       if (!drop) return;
       const label = this.#where(drop.id)?.item.title ?? translate(this, 'Card');
       if (!dropped) this._say = translate(this, '{label} put back.', { label });
-      else if (this.#commit(drop.id, drop.column, drop.index, this.items)) this._say = translate(this, '{label} moved to {column}.', { label, column: this.#title(drop.column) });
+      else if (this.#commit(drop.id, drop.column, drop.index)) this._say = translate(this, '{label} moved to {column}.', { label, column: this.#title(drop.column) });
     },
   });
 
@@ -218,80 +220,115 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
     }
   }
 
-  // ---- Keyboard ----
-  #refocus(id: string) {
-    void this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>(`.pm-kanban-card[data-id="${CSS.escape(id)}"]`)?.focus());
+  // ---- Without a drag: keys, or a press on the card's button and one on a place ----
+  /** The cards as they are drawn: one that is held stands where it would land. `items` has it there once it is put down. */
+  get #drawn() { const held = this._held; return held ? this.#placed(held.id, held.column, held.index) : this.items; }
+  /** The other cards of the column: the places in it are one before each of them, and one after the last. */
+  #others(id: string, column: string) { return this.#of(column).filter((i) => i.id !== id); }
+  /** The id of the card that has the focus. */
+  #focused() { return this.shadowRoot?.activeElement?.closest<HTMLElement>('.pm-kanban-card')?.dataset['id']; }
+
+  /** New cards while one is held: it stays before the card it stands before, or last. It is held no more when it is gone itself. */
+  protected override willUpdate(changed: PropertyValues<this>) {
+    super.willUpdate(changed);
+    const held = this._held;
+    if (!held) return;
+    if (this.disabled || !this.#where(held.id) || !this.columns.some((c) => c.id === held.column)) this._held = null;
+    else if (changed.has('items')) {
+      const next = this.#of(held.column, this.#placed(held.id, held.column, held.index, changed.get('items')))[held.index + 1];
+      const others = this.#others(held.id, held.column);
+      const at = next ? others.findIndex((i) => i.id === next.id) : others.length;
+      this._held = { ...held, index: at < 0 ? Math.min(held.index, others.length) : at };
+    }
+  }
+  /** A card that is drawn in another place keeps the focus: nobody left it. */
+  protected override update(changed: PropertyValues<this>) {
+    const id = this.hasUpdated ? this.#focused() : undefined;
+    super.update(changed);
+    if (id !== undefined && this.#focused() !== id) this.renderRoot.querySelector<HTMLElement>(`.pm-kanban-card[data-id="${CSS.escape(id)}"]`)?.focus();
+  }
+  #hold({ id, title: label }: KanbanItem, tap: boolean) {
+    const at = this.#where(id);
+    if (!at) return;
+    this._held = { id, column: at.column, index: at.index, tap };
+    this._say = tap ? translate(this, 'Picked up {label}. Press a column or a card to put it there.', { label })
+      : translate(this, 'Picked up {label}. {column}, position {n} of {total}. Arrow keys move it, Space drops it, Escape cancels.', { label, column: this.#title(at.column), n: at.index + 1, total: this.#of(at.column).length });
+  }
+  #putBack(label: string) {
+    this._held = null;
+    this._say = translate(this, '{label} put back.', { label });
+  }
+  /** The button of a card. The card takes the focus, so its keys work from here too. */
+  #pick(e: Event, item: KanbanItem) {
+    // Another card is held with the keyboard: it stays where it was moved to, as when the focus leaves it.
+    if (this._held?.tap === false && this._held.id !== item.id) this.#dropHeld();
+    (e.currentTarget as Element).closest<HTMLElement>('.pm-kanban-card')?.focus();
+    if (this._held?.id === item.id) this.#putBack(item.title); else this.#hold(item, true);
+  }
+  /** A press in a column while a card is held by its button: it takes the place of the card that was pressed, or the last one. */
+  #place(e: Event, column: string) {
+    const held = this._held;
+    const over = (e.target as Element).closest<HTMLElement>('.pm-kanban-card')?.dataset['id'];
+    if (!held?.tap || over === held.id || controlOf(e, e.currentTarget)) return;
+    const index = this.#of(column, this.#drawn).findIndex((i) => i.id === over);
+    this._held = { ...held, column, index: index < 0 ? this.#others(held.id, column).length : index };
+    this.#dropHeld();
   }
   #key = (e: KeyboardEvent, item: KanbanItem) => {
     if (e.target !== e.currentTarget) return;
-    const grabbed = this._grabbed === item.id;
-    if (e.key === 'Enter' && !grabbed) { this.emit('pm-select', { id: item.id, item }); return; }
+    const held = this._held?.id === item.id ? this._held : null;
+    if (e.key === 'Enter' && !held) { this.emit('pm-select', { id: item.id, item }); return; }
     if (this.disabled) return;
     if (e.key === ' ') {
       e.preventDefault();
-      if (grabbed) { this.#dropKey(); return; }
-      this.#before = this.items; this.#preview = undefined; this._grabbed = item.id;
-      const at = this.#where(item.id)!;
-      this._say = translate(this, 'Picked up {label}. {column}, position {n} of {total}. Arrow keys move it, Space drops it, Escape cancels.', { label: item.title, column: this.#title(at.column), n: at.index + 1, total: this.#of(at.column).length });
+      if (held) this.#dropHeld(); else this.#hold(item, false);
       return;
     }
-    if (!grabbed) return;
+    if (!held) return;
     if (e.key === 'Escape') {
       e.preventDefault(); e.stopPropagation();
-      if (this.items === this.#preview && this.#before) this.items = this.#before;
-      this.#before = undefined; this.#preview = undefined; this._grabbed = null;
-      this._say = translate(this, '{label} put back.', { label: item.title });
-      this.#refocus(item.id);
+      this.#putBack(item.title);
       return;
     }
-    const at = this.#where(item.id)!;
-    const col = this.columns.findIndex((c) => c.id === at.column);
-    const rtl = getComputedStyle(this).direction === 'rtl';
-    let column = at.column; let index = at.index;
-    if (e.key === 'ArrowUp') index = Math.max(0, at.index - 1);
-    else if (e.key === 'ArrowDown') index = at.index + 1;
+    let { column, index } = held;
+    if (e.key === 'ArrowUp') index = Math.max(0, index - 1);
+    else if (e.key === 'ArrowDown') index++;
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-      const next = this.columns[col + ((e.key === 'ArrowRight') !== rtl ? 1 : -1)];
+      const rtl = getComputedStyle(this).direction === 'rtl';
+      const next = this.columns[this.columns.findIndex((c) => c.id === column) + ((e.key === 'ArrowRight') !== rtl ? 1 : -1)];
       if (!next) return;
-      column = next.id; index = Math.min(at.index, this.#of(next.id).length);
+      column = next.id;
     } else return;
     e.preventDefault();
-    if (this.items !== this.#preview) this.#before = this.items;
-    this.items = this.#preview = this.#placed(item.id, column, index);
-    const now = this.#where(item.id)!;
-    this._say = translate(this, '{column}, position {n} of {total}.', { column: this.#title(now.column), n: now.index + 1, total: this.#of(now.column).length });
-    this.#refocus(item.id);
+    const last = this.#others(item.id, column).length;
+    index = Math.min(index, last);
+    this._held = { ...held, column, index };
+    this._say = translate(this, '{column}, position {n} of {total}.', { column: this.#title(column), n: index + 1, total: last + 1 });
   };
-  #dropKey() {
-    const id = this._grabbed;
-    if (!id) return;
-    const preview = this.#preview;
-    const before = this.items === preview ? this.#before : this.items;
-    this._grabbed = null; this.#before = undefined; this.#preview = undefined;
-    const at = this.#where(id, preview);
-    if (!before || !at || !this.#where(id, before)) return;
-    const next = this.#of(at.column, preview)[at.index + 1];
-    const index = next ? this.#of(at.column, before).filter(item => item.id !== id).findIndex(item => item.id === next.id) : -1;
-    const moved = this.#commit(id, at.column, index < 0 ? at.index : index, before);
-    this._say = moved ? translate(this, '{label} dropped in {column}, position {n}.', { label: at.item.title, column: this.#title(at.column), n: at.index + 1 }) : translate(this, '{label} stays where it was.', { label: at.item.title });
-    this.#refocus(id);
+  /** Put the card that is held down where it stands. */
+  #dropHeld() {
+    const held = this._held;
+    const label = held && this.#where(held.id)?.item.title;
+    this._held = null;
+    if (!held || label == null) return;
+    this._say = this.#commit(held.id, held.column, held.index)
+      ? translate(this, '{label} dropped in {column}, position {n}.', { label, column: this.#title(held.column), n: held.index + 1 })
+      : translate(this, '{label} stays where it was.', { label });
   }
-  /** Focus left a card that was picked up: drop it where it is. */
-  #focusOut = () => {
-    setTimeout(() => {
-      const active = (this.renderRoot as ShadowRoot).activeElement as HTMLElement | null;
-      if (this._grabbed && active?.dataset['id'] !== this._grabbed) this.#dropKey();
-    }, 0);
-  };
-  #click = (item: KanbanItem) => { if (!this._grabbed) this.emit('pm-select', { id: item.id, item }); };
+  /** Focus left a card that was picked up with the keyboard: drop it where it is. */
+  #focusOut = () => { setTimeout(() => { if (this._held?.tap === false && this.#focused() !== this._held.id) this.#dropHeld(); }); };
+  #click = (e: Event, item: KanbanItem) => { if (!this._held && !controlOf(e, e.currentTarget)) this.emit('pm-select', { id: item.id, item }); };
 
   #card(item: KanbanItem) {
     const tags = (item.tags ?? []).map((t) => (typeof t === 'string' ? { label: t, tone: 'neutral' as Tone } : t));
+    const held = this._held?.id === item.id;
     return html`<li class="pm-kanban-card" part="card" data-id=${item.id} data-tone=${item.tone ?? nothing} tabindex="0"
       aria-roledescription=${this.disabled ? nothing : translate(this, 'movable card')} aria-describedby=${this.disabled ? nothing : 'help'}
-      ?data-static=${this.disabled} ?data-grabbed=${this._grabbed === item.id} ?data-source=${this._drop?.id === item.id}
-      @pointerdown=${(e: PointerEvent) => this.#down(e, item)} @keydown=${(e: KeyboardEvent) => this.#key(e, item)} @click=${() => this.#click(item)}>
+      ?data-static=${this.disabled} ?data-grabbed=${held} ?data-source=${this._drop?.id === item.id}
+      @pointerdown=${(e: PointerEvent) => this.#down(e, item)} @keydown=${(e: KeyboardEvent) => this.#key(e, item)} @click=${(e: Event) => this.#click(e, item)}>
       <span class="pm-kanban-title">${item.title}</span>
+      ${this.disabled ? nothing : html`<button type="button" class="pm-kanban-add pm-kanban-move" tabindex="-1" aria-pressed=${held}
+        aria-label=${translate(this, 'Move {label}', { label: item.title })} @click=${(e: Event) => this.#pick(e, item)}>${lineIcon(GRIP)}</button>`}
       ${item.text ? html`<p class="pm-kanban-text">${item.text}</p>` : nothing}
       ${tags.length ? html`<span class="pm-kanban-tags">${tags.map((t) => html`<span class="pm-badge" data-tone=${t.tone ?? 'neutral'}>${t.label}</span>`)}</span>` : nothing}
       ${item.meta || item.assignee ? html`<div class="pm-kanban-foot">
@@ -302,10 +339,10 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
   }
 
   override render() {
-    const drop = this._drop;
+    const drop = this._drop, items = this.#drawn;
     return html`<div class="pm-kanban" part="base" role="group" aria-label=${this.label ?? translate(this, 'Board')} @focusout=${this.#focusOut} @touchmove=${this.#drag.touchmove}>
       ${this.columns.map((col) => {
-        const cards = this.#of(col.id);
+        const cards = this.#of(col.id, items);
         // While a card is dragged, a gap of its size shows where it will land.
         const rows: (KanbanItem | 'drop')[] = [...cards];
         if (drop?.column === col.id) {
@@ -314,7 +351,7 @@ export class PmKanban extends PmElement<PmKanbanEvents> {
           rows.splice(before ? rows.indexOf(before) : rows.length, 0, 'drop');
         }
         const shown = cards.filter((c) => c.id !== drop?.id).length + (drop?.column === col.id ? 1 : 0);
-        return html`<section class="pm-kanban-column" part="column" data-column=${col.id} data-tone=${col.tone ?? 'neutral'} aria-labelledby=${`h-${col.id}`} ?data-target=${drop?.column === col.id}>
+        return html`<section class="pm-kanban-column" part="column" data-column=${col.id} data-tone=${col.tone ?? 'neutral'} aria-labelledby=${`h-${col.id}`} ?data-target=${drop?.column === col.id} @click=${(e: Event) => this.#place(e, col.id)}>
           <header class="pm-kanban-head">
             <span class="pm-kanban-dot" aria-hidden="true"></span>
             <div class="pm-kanban-heading" role="heading" aria-level=${Math.min(6, Math.max(1, Number(this.headingLevel) || 3))} id=${`h-${col.id}`}>${col.title}</div>

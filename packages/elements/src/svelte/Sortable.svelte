@@ -4,10 +4,12 @@
   import type { ClassValue } from 'svelte/elements';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmSortable } from '@prismora/elements/sortable';
-  import '@prismora/elements/sortable';
-  import { split } from './props';
+  import '#element/sortable';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmSortable | undefined;
     label?: string;
     disabled?: boolean;
     onPmReorder?: (event: CustomEvent<EventDetail<PmSortable, 'pm-reorder'>>) => void;
@@ -17,12 +19,16 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmReorder, ...rest }: Props = $props();
-  const handlePmReorder = (e: Event) => { onPmReorder?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmReorder, ...rest }: Props = $props();
+  const handlePmReorder = (e: Event) => { if (!ownEvent(e)) return; onPmReorder?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { disabled: 'disabled' };
+  let element: PmSortable | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: {}, all: { ...rest } }, shown); });
 </script>
 
-<pm-sortable {...split(rest, ATTR).attrs} class={['pm-sortable', rest.class]}
+<pm-sortable bind:this={element} {...split(rest, ATTR).attrs} class={['pm-sortable', rest.class]}
   onpm-reorder={handlePmReorder}
 >{@render children?.()}</pm-sortable>

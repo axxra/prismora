@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmFormatNumber } from '@prismora/elements/format-number';
 import { createComponent } from '../create-component';
+import '#element/format-number';
 
 /** Formatted number: locale-aware decimal, currency, percent or compact ("1.2K") output, with an optional count-up — `<pm-format-number>` */
-export interface FormatNumberProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface FormatNumberProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Current value. */
   value?: number;
   /** decimal (default), currency, percent (0.42 → 42%) or compact (1200 → 1.2K). */
@@ -36,4 +37,4 @@ export interface FormatNumberProps extends Omit<React.HTMLAttributes<HTMLElement
 
   children?: React.ReactNode;
 }
-export const FormatNumber = /* @__PURE__ */ createComponent<PmFormatNumber, FormatNumberProps>('pm-format-number', { }, () => import('@prismora/elements/format-number'), 'countUp');
+export const FormatNumber = /* @__PURE__ */ createComponent<PmFormatNumber, FormatNumberProps>('pm-format-number', { }, 'countUp:count-up');

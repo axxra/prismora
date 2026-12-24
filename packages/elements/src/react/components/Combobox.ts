@@ -5,9 +5,11 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmCombobox } from '@prismora/elements/combobox';
 import { createComponent } from '../create-component';
+import { field } from '../field';
+import '#element/combobox';
 
 /** Combobox / autocomplete: a searchable select. — `<pm-combobox>` */
-export interface ComboboxProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface ComboboxProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** How its list opens and closes (see the Transitions docs); unset, it scales from the field. */
   transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** Allow more than one value. */
@@ -20,7 +22,8 @@ export interface ComboboxProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   clearable?: boolean;
   /** `contains` (default), `starts-with`, or `none` (you filter, e.g. server-side on pm-search). */
   filter?: 'contains' | 'starts-with' | 'none';
-  /** Show a loading row (async search). */
+  /** Show a loading row (async search). Set it at once in `pm-search`: until it is off again, Enter waits for the new
+options and takes none of those before. */
   loading?: boolean;
   /** Shown instead of "No results" (after typing) and "Nothing here" (a list without options). */
   emptyText?: string;
@@ -44,7 +47,7 @@ export interface ComboboxProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   name?: string;
   /** Current value (submitted with the form). */
   value?: string;
-  /** Visible label (required for accessibility; use `hide-label` to visually hide it). */
+  /** Visible label (use `hide-label` to visually hide it). Without one the field is called what the page calls it: by `aria-labelledby` or `aria-label` on it, or by a `<label>` for it. */
   label?: string;
   /** Help text under the field, linked to it for screen readers. */
   hint?: string;
@@ -72,6 +75,8 @@ export interface ComboboxProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  /** What the field starts with. From then on it holds its own value, and a form reset goes back to this one. */
+  defaultValue?: string;
   /** Options (alternative to child `<option>` elements). Values are compared as text: `1` is the same as `"1"`. */
   options?: PmCombobox['options'];
   /** The selected values as a list: the tags with `multiple`, otherwise the one choice (or none). Setting it sets
@@ -93,4 +98,4 @@ value that no option has now. */
   onPmCloseEnd?: (event: CustomEvent<EventDetail<PmCombobox, 'pm-close-end'>>) => void;
   children?: React.ReactNode;
 }
-export const Combobox = /* @__PURE__ */ createComponent<PmCombobox, ComboboxProps>('pm-combobox', { onPmChange: 'pm-change', onPmSearch: 'pm-search', onPmCreate: 'pm-create', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error', onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end' }, () => import('@prismora/elements/combobox'), 'emptyText optionsPath valueKey labelKey descriptionKey groupKey minChars hideLabel', 'options values loader mapOption');
+export const Combobox = /* @__PURE__ */ createComponent<PmCombobox, ComboboxProps>('pm-combobox', { onPmChange: 'pm-change', onPmSearch: 'pm-search', onPmCreate: 'pm-create', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error', onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end' }, 'emptyText:empty-text optionsPath:options-path valueKey:value-key labelKey:label-key descriptionKey:description-key groupKey:group-key minChars:min-chars hideLabel:hide-label', 'options values loader mapOption', '', false, '', field);

@@ -10,7 +10,7 @@
   :where([hidden]:not([hidden="until-found"])) { display: none !important; }
   /* Overlays keep their content as children. Until the element is defined (its script has not run yet, or the page
      was rendered on a server) that content would sit in the page and move it. */
-  :where(pm-dialog, pm-drawer, pm-menu, pm-popover, pm-tooltip, pm-command, pm-fab):not(:defined, [data-pm-ssr]) { display: none; }
+  :where(pm-dialog, pm-drawer, pm-menu, pm-popover, pm-tooltip, pm-command, pm-fab:not([inline]), pm-cookie-consent:not([inline])):not(:defined, [data-pm-ssr]) { display: none; }
   /* Code reads from the start of the line, in a centred section too (a hero, a pm-site-intro's neighbours). */
   :where(pm-code-block, .pm-code) { text-align: start; }
   /* until drawn: a code block holds its code as text. Until the element is defined it keeps the lines, in the well it
@@ -23,8 +23,9 @@
     display: block; overflow: auto; padding: calc(var(--_room) + var(--pm-space-4)) var(--pm-space-4) var(--pm-space-4);
     line-height: 1.6; border-radius: var(--pm-radius-surface);
     background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); color: var(--pm-color-fg);
-    font-family: var(--pm-font-mono); font-size: var(--pm-font-size-sm); white-space: pre;
+    font-family: var(--pm-font-mono); font-size: var(--pm-font-size-sm); white-space: pre; direction: ltr;
   }
+  :where(pm-code-block[code]):not(:defined)::after { content: attr(code); }
   /* A compact block has no bar: the room it keeps is for Copy at the end of the line, and its prompt is drawn already. */
   :where(pm-code-block[compact]):not(:defined) { padding: var(--pm-space-3) calc(var(--pm-space-2) * 2 + calc(var(--pm-space-12) + var(--pm-space-1))) var(--pm-space-3) var(--pm-space-4); overflow: hidden; }
   :where(pm-code-block[compact][prompt]):not(:defined)::before { content: attr(prompt) " "; color: var(--pm-color-accent-text); }
@@ -33,8 +34,8 @@
      height that shows the label, so the code does not move when it starts. Buttons for the bar (slot="actions") wait
      for it. */
   :where(pm-code-block:has(> pre)):not(:defined) {
-    /* The pre already scales the surrounding text by the theme's code size. Match the upgraded host. */
-    font-size: inherit;
+    /* The pre already scales the surrounding text by the theme's code size. Match the upgraded host, whose bar runs as the page does. */
+    font-size: inherit; direction: inherit;
     /* Not the text block's room above the lines (above): the bar is drawn here, and the <pre> keeps its own padding. */
     display: grid; grid-template-columns: minmax(0, 1fr); padding: 0; overflow: hidden; white-space: normal;
     &::before {
@@ -44,7 +45,7 @@
       color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.04em;
     }
     & > :where(pre) { margin: 0; padding: var(--pm-space-4); overflow: auto; tab-size: 2; font-family: var(--pm-font-mono); font-size: var(--pm-font-size-sm); line-height: 1.6; }
-    & > :where([slot]) { display: none; }
+    & > :where([slot="actions"]) { display: none !important; }
     /* The switch between versions is higher than the other buttons of the bar, on a touch screen higher than the bar. */
     &:where(:has(> pre[data-variant] ~ pre[data-variant])) { --_room: max((var(--pm-control-height-sm) + var(--pm-control-height-md)) / 2, var(--pm-control-height-xs) + 2 * var(--pm-space-0-5) + var(--pm-border-width, 1px)); }
     /* Compact: no bar, and less room around the lines. */
@@ -55,9 +56,11 @@
   /* A copy button draws its button in its shadow root: until it is defined it holds the box of that button (an icon
      button of its size, sm by default), so the command or code beside it does not move when it starts. */
   :where(pm-copy-button):not(:defined, [data-pm-ssr]) { --_h: var(--pm-control-height-sm); display: inline-block; vertical-align: middle; inline-size: var(--_h); block-size: var(--_h); }
-  :where(pm-copy-button[size="xs"]):not(:defined, [data-pm-ssr]) { --_h: var(--pm-control-height-xs); }
-  :where(pm-copy-button[size="md"]):not(:defined, [data-pm-ssr]) { --_h: var(--pm-control-height-md); }
-  :where(pm-copy-button[show-label]):not(:defined, [data-pm-ssr]) { inline-size: auto; min-inline-size: 5em; }
+  :where(pm-copy-button[show-label]):not(:defined, [data-pm-ssr]) {
+    box-sizing: border-box; inline-size: auto; min-inline-size: 6em; padding-inline: calc(var(--pm-space-3) + 1.55em) var(--pm-space-3);
+    font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-semibold); line-height: var(--_h); white-space: nowrap;
+    &::before { content: attr(label); }
+  }
   /* A theme switch draws everything in its shadow root, so until it is defined it has no size, and a header around it
      moves when it gets one. It holds its box instead: the segmented default (three icon segments of the small size with
      space-3 each side, 2px gaps, 3px padding) or the toggle (one square icon button), at the height of its size (the
@@ -91,15 +94,22 @@
        when it did. Its well is painted where the defined one is, above the shadow of what stands before it. */
     position: relative; box-sizing: border-box; max-inline-size: 100%; overflow: hidden;
   }
-  :where(pm-theme-switch[size="sm"], pm-segmented[size="sm"]):not(:defined, [data-pm-ssr]) { --_h: var(--pm-control-height-sm); }
-  :where(pm-theme-switch[size="lg"], pm-segmented[size="lg"], pm-copy-button[size="lg"]):not(:defined, [data-pm-ssr]) { --_h: var(--pm-control-height-lg); font-size: var(--pm-font-size-md); }
+  /* The height, the text and the icons of another size. */
+  :where(pm-copy-button, pm-segmented, pm-theme-switch):not(:defined, [data-pm-ssr]) {
+    &:where([size="lg"], [size="xl"]) { --pm-icon-size: var(--pm-icon-md); }
+    &:where([size="xs"]) { --_h: var(--pm-control-height-xs); font-size: var(--pm-font-size-xs); }
+    &:where([size="sm"]) { --_h: var(--pm-control-height-sm); }
+    &:where([size="md"]) { --_h: var(--pm-control-height-md); }
+    &:where([size="lg"]) { --_h: var(--pm-control-height-lg); font-size: var(--pm-font-size-md); }
+    &:where([size="xl"]) { --_h: var(--pm-control-height-xl); font-size: var(--pm-font-size-lg); }
+  }
   :where(pm-segmented:not([full])):not(:defined, [data-pm-ssr]) > :where(pm-segment) {
     display: inline-flex; align-items: center; justify-content: center; gap: 0.4em;
     /* Inset in the well, as .pm-segment: the well is a control's height (a finger's on a touch screen, where control
        heights grow), each segment at least a finger wide (--pm-touch-min is set for a coarse pointer only). */
     box-sizing: border-box; min-block-size: calc(var(--_h) - 2 * var(--_inset)); min-inline-size: var(--pm-touch-min, 0px);
     padding-inline: var(--pm-space-3);
-    font-weight: var(--pm-font-weight-medium); white-space: nowrap;
+    font-weight: var(--pm-font-weight-medium); line-height: 1.2; white-space: nowrap;
     /* The well's corner less the space around a segment, as the defined control draws its segments and indicator. */
     border-radius: max(min(var(--pm-radius-chip), var(--pm-radius-control)), calc(var(--pm-radius-control) - var(--_inset)));
   }
@@ -110,7 +120,9 @@
     display: inline-flex; align-items: center; justify-content: center; gap: 0.5em; vertical-align: middle;
     box-sizing: border-box; min-block-size: var(--_h); min-inline-size: var(--_h); padding-inline: var(--_px);
     border: var(--pm-border-width, 1px) solid transparent;
-    font-size: var(--_fs); font-weight: var(--pm-font-weight-semibold); line-height: 1; white-space: nowrap;
+    font-size: var(--_fs); font-weight: var(--pm-font-weight-semibold); line-height: clamp(1em, var(--_h) - 2px, 1em + 6px);
+    flex-shrink: 0; white-space: nowrap; text-align: center;
+    @media (width <= 22rem) { max-inline-size: 100%; white-space: normal; }
     &:where([size="xs"]) { --_h: var(--pm-control-height-xs); --_px: calc(var(--pm-space-2) * var(--pm-density, 1)); --_fs: var(--pm-font-size-xs); }
     &:where([size="sm"]) { --_h: var(--pm-control-height-sm); --_px: calc(var(--pm-space-3) * var(--pm-density, 1)); }
     &:where([size="lg"]) { --_h: var(--pm-control-height-lg); --_px: calc(var(--pm-space-5) * var(--pm-density, 1)); --_fs: var(--pm-font-size-md); }
@@ -125,16 +137,20 @@
   }
   /* A form field draws its label and control in its shadow root, so until it is defined it has no height, and what is
      below it moves when it gets one. It holds the field's box instead: the label (its text, from the label attribute,
-     at the label's size) above the control's height. A hint, an error message or an inline panel are not held. */
+     at the label's size) above the control's height, and the hint under it. An error message or an inline panel are not
+     held. */
   :where(pm-input, pm-select, pm-combobox, pm-color-picker:not([inline]), pm-date-picker, pm-time-picker, pm-number-input, pm-phone-input):not(:defined, [data-pm-ssr]) {
-    --_h: var(--pm-control-height-md);
-    display: grid; gap: var(--pm-space-1-5); align-content: start;
-    &::after { content: ""; block-size: var(--_h); }
+    --_h: var(--pm-control-height-md); --_w: 7rem;
+    display: grid; gap: var(--pm-space-1-5); align-content: start; min-inline-size: min(100%, var(--_w));
+    /* The box of the control. In a row or a cell that is as wide as what is in it, it counts with a usual width. */
+    &::after { content: attr(hint); inline-size: var(--_w); max-inline-size: 100%; padding-block-start: var(--_h); font-size: var(--pm-font-size-xs); }
+    &:is([hint], [show-count])::after { content: attr(hint) "\200b"; inline-size: auto; padding-block-start: calc(var(--_h) + var(--pm-space-1-5)); }
     &[label]:not([hide-label])::before { content: attr(label); font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium); }
     &[size="xs"] { --_h: var(--pm-control-height-xs); }
     &[size="sm"] { --_h: var(--pm-control-height-sm); }
     &[size="lg"] { --_h: var(--pm-control-height-lg); }
     &[size="xl"] { --_h: var(--pm-control-height-xl); }
+    &:where(pm-number-input) { --_w: calc(2 * var(--_h) + 3.25rem); }
   }
   /* The options of a select or a combobox are data, never text on the page. A combobox of links (<a href> children: a
      version switcher, "jump to") keeps its links in view instead: until it is defined, the current link (aria-current)
@@ -143,6 +159,8 @@
      none of its children, so the rules for them leave `:defined` out: with it a browser styles every link of a page
      again when an element around it is defined, whatever its tag. */
   :where(pm-select, pm-combobox) > :where(option, optgroup, hr) { display: none; }
+  /* What stands in a field at its start or end waits for the field. */
+  :where(pm-input, pm-number-input):not(:defined, [data-pm-ssr]) > :where([slot]) { display: none; }
   :where(pm-combobox:has(> a[href])):not(:defined)::after { content: none; }
   :where(pm-combobox:has(> a[href])) {
     & > :where(a) {
@@ -154,14 +172,17 @@
   }
   @media (scripting: enabled) {
     :where(pm-combobox:has(> a[href])) > :where(a:not([aria-current]), a[aria-current="false"]) { display: none; }
+    /* None of them is current: the empty field is held as any other. */
+    :where(pm-combobox:not(:has(> a[aria-current]:not([aria-current="false"])))):not(:defined)::after { content: attr(hint); }
   }
   /* A nav filter draws its field above the navigation it wraps: until it is defined the navigation keeps the room
      the field will take (a field and the gap under it), so the links do not move down when it starts. With no
      script there is no field, and no room for one. A table of contents with `collapse` keeps its links in view
      until it is defined, so a page without script still has them. */
   /* A context menu's region and a form are blocks, from the stylesheet: no style attribute for a page's own rules to
-     fight, and the same before the script. */
-  :where(pm-nav-filter, pm-context-menu, pm-form) { display: block; }
+     fight, and the same before the script. A nav filter is one only until then: it is a grid after it, with a gap under
+     its field. */
+  :where(pm-context-menu, pm-form, pm-nav-filter:not(:defined)) { display: block; }
   :where(pm-tour) { display: contents; }
   @media (scripting: enabled) {
     :where(pm-nav-filter):not(:defined) { padding-block-start: calc(var(--pm-control-height-md) + var(--pm-space-3)); }
@@ -169,8 +190,8 @@
   /* Tabs keep their tabs and panels as children: until the element is defined the labels ran together as one line of
      text ("ProfileBillingTeam") with the panels inline after them. The tabs stand in a row as the defined tab list
      draws them (its gap, each tab's height, padding and type, the line under the row: the row is the same height, so
-     the panel below does not move when the element starts), and every panel is a block under the row, all of them
-     shown: a page without script still has all its content. */
+     the panel below does not move when the element starts), and every panel is a block under the row. Without a script
+     all of them show, so the page still has all its content; where one will come, only the panel that it will show. */
   :where(pm-tabs):not(:defined) {
     display: flex; flex-wrap: wrap; align-items: flex-end;
     column-gap: var(--pm-space-1); row-gap: var(--pm-space-4);
@@ -186,6 +207,27 @@
   :where(pm-tabs[align="center"]):not(:defined) { justify-content: center; }
   :where(pm-tabs[align="end"]):not(:defined) { justify-content: flex-end; }
   :where(pm-tabs[align="stretch"]):not(:defined) > :where(pm-tab) { flex: 1 1 0; justify-content: center; }
+  /* Pills stand in a well, without a line under the row. */
+  :where(pm-tabs[variant="pills"]):not(:defined) > :where(pm-tab) { min-block-size: calc(var(--pm-control-height-sm) + 2 * var(--pm-space-1)); border-block-end: 0; }
+  @media (scripting: enabled) {
+    :where(pm-tabs:not([selected]), pm-tabs[selected="0"]):not(:defined, [data-pm-ssr]) > :where(pm-tab-panel:not(:nth-of-type(1))),
+    :where(pm-tabs[selected="1"]):not(:defined, [data-pm-ssr]) > :where(pm-tab-panel:not(:nth-of-type(2))),
+    :where(pm-tabs[selected="2"]):not(:defined, [data-pm-ssr]) > :where(pm-tab-panel:not(:nth-of-type(3))) { display: none; }
+    /* A row that is too long for its place will scroll: one line here too. Without a script it wraps. */
+    :where(pm-tabs:is(:not([align]), [align="start"])):not(:defined, [data-pm-ssr]) {
+      display: block; overflow-x: clip; white-space: nowrap;
+      & > :where(pm-tab) { margin-inline-end: var(--pm-space-1); }
+      & > :where(pm-tab-panel) { margin-block-start: var(--pm-space-4); white-space: normal; }
+    }
+    /* A column of tabs beside the panel, which takes the height that the tabs leave. */
+    @media (width >= 40rem) {
+      :where(pm-tabs[orientation="vertical"]):not(:defined, [data-pm-ssr]) {
+        display: grid; grid-template: repeat(24, auto) minmax(0, 1fr) / auto minmax(0, 1fr); align-items: start; gap: 0 var(--pm-space-4);
+        & > :where(pm-tab) { grid-column: 1; margin: 0; border: 0; &:where(:not(:first-of-type)) { margin-block-start: var(--pm-space-1); } }
+        & > :where(pm-tab-panel) { grid-area: 1 / 2 / -1; margin: 0; }
+      }
+    }
+  }
   /* Of several versions (<pre data-variant>) the first shows until the element is there to choose; the reader's saved
      choice is shown instead by the stylesheet codeVariantScript writes. */
   :where(pm-code-block):not(:defined) > :where(pre[data-variant] ~ pre[data-variant]) { display: none; }
@@ -207,8 +249,14 @@
   :where(pm-command) > :where(pm-command-item) { padding-block: var(--pm-space-1-5); }
   :where(pm-code-block) > :where(pre) { padding: var(--pm-space-4); }
   :where(pm-code-block[compact]) > :where(pre) { padding-block: var(--pm-space-3); }
-  :where(pm-tree-item) > :where([slot="end"][data-reveal]:not(:focus-visible, [aria-expanded="true"])) { opacity: var(--_reveal, 1); }
+  :where(pm-tree-item > [slot="end"][data-reveal], pm-tree-item > [slot="end"] > [data-reveal]):where(:not(:focus-visible, [aria-expanded="true"])) { opacity: var(--_reveal, 1); }
   :where(pm-compare) > :where(*) { block-size: 100%; }
+  /* A slot's content in a box without a box (the wrappers of Svelte write one): `::slotted()` does not reach into it.
+     It is known by its class. By its `style`, Chrome would style all that is in an element again, in any element of the
+     page, whenever a script writes a style on it. */
+  :where(pm-app-bar > .pm-contents[slot="search"]) > :where(*) { flex: 1; min-inline-size: 0; }
+  :where(pm-card > .pm-contents[slot="media"]) > :where(img, video) { inline-size: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+  :where(pm-compare > .pm-contents) > :where(*) { grid-area: 1 / 1; display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
   :where([class^="pm-"], [class*=" pm-"]),
   :where([class^="pm-"], [class*=" pm-"])::before,
   :where([class^="pm-"], [class*=" pm-"])::after { box-sizing: border-box; corner-shape: var(--pm-corner-shape, round); }

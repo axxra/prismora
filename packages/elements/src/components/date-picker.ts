@@ -1,8 +1,8 @@
-import { localDateText } from '../local-date';
+import { dayOf, localDateText } from '../local-date';
 import { defaultMessage, msg as translate } from '../messages';
 import { css, html, isServer, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { defineElement } from '../base';
+import { defineShadow as defineElement } from '../register';
 import { deprecated } from '../deprecate';
 import { PickerPopup } from '../picker-popup';
 import { transitionSheet } from '../transition-sheet';
@@ -60,11 +60,14 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
   declare transition?: TransitionName | undefined;
   /** Native mobile pattern on phones; not set means as the ancestors say, `false` opts out. */
   declare mobile?: boolean | undefined;
+  /** Earliest day, "YYYY-MM-DD". A date and time (`new Date().toISOString()`) is the day it has where the reader is. */
   declare min?: string | undefined;
+  /** Latest day, as `min`. */
   declare max?: string | undefined;
   declare locale?: string | undefined;
   declare range: boolean;
   declare placeholder?: string | undefined;
+  /** Return true for a date (`2026-03-01`) that cannot be chosen, such as a weekend or a booked day. */
   declare isDateDisabled?: ((iso: string) => boolean) | undefined;
   /** Months shown side by side in the popup (1–3). */
   declare months?: number | undefined;
@@ -118,6 +121,8 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
   }
 
   get #locale() { return elementLocale(this, this.locale) ?? 'en-US'; }
+  /** `min` and `max` as days. */
+  get #limits() { return [dayOf(this, 'min', this.min), dayOf(this, 'max', this.max)]; }
   #fmt(iso?: string) {
     const d = parseISODate(iso);
     return d ? new Intl.DateTimeFormat(this.#locale, { calendar: 'gregory', dateStyle: 'medium', timeZone: 'UTC' }).format(d) : '';
@@ -144,7 +149,8 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
     if (!ends) return this.range && /^\d{4}-\d{2}-\d{2}\/?$/.test(this.value) && parseISODate(this.value.replace(/\/$/, '')) ? translate(this, 'Choose the end date.') : this.range ? translate(this, 'Enter a valid date range.') : translate(this, 'Enter a valid date.');
     const [a, b = a] = ends;
     if (b < a) return translate(this, 'The end date is before the start date.');
-    if ((this.min && a < this.min) || (this.max && b > this.max)) return translate(this, 'Choose a date between {min} and {max}.', { min: this.#fmt(this.min) || '…', max: this.#fmt(this.max) || '…' });
+    const [min, max] = this.#limits;
+    if ((min && a < min) || (max && b > max)) return translate(this, 'Choose a date between {min} and {max}.', { min: this.#fmt(min) || '…', max: this.#fmt(max) || '…' });
     if (this.isDateDisabled?.(a) || (b !== a && this.isDateDisabled?.(b))) return translate(this, 'This date cannot be chosen.');
     return '';
   }
@@ -195,7 +201,7 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
 
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed);
-    if (this.#panel.update(this)) this.emit(this.open ? 'pm-open' : 'pm-close', undefined, { cancelable: false });
+    if (this.#panel.update(this)) this.emit(this.open ? 'pm-open' : 'pm-close');
     if (this.open && changed.has('open')) this.updateComplete.then(() => (this.renderRoot.querySelector('pm-calendar') as PmCalendar | null)?.renderRoot.querySelector<HTMLElement>('.pm-day[tabindex="0"]')?.focus());
   }
   override disconnectedCallback() { this.#panel.disconnect(); super.disconnectedCallback(); }
@@ -211,12 +217,13 @@ export class PmDatePicker extends PmFormControl<PmDatePickerEvents> {
   #popup() {
     const presets = (this.presets ?? []).map((p) => ({ ...p, iso: this.#resolve(p.value) })).filter((p) => p.iso);
     const today = todayISO();
-    const todayOk = !((this.min && today < this.min) || (this.max && today > this.max) || this.isDateDisabled?.(today));
+    const [min, max] = this.#limits;
+    const todayOk = !((min && today < min) || (max && today > max) || this.isDateDisabled?.(today));
     return html`<div class="body">
         ${presets.length ? html`<div class="presets" role="group" aria-label=${defaultMessage(this, 'presets-label', this.presetsLabel, 'Quick picks')}>${presets.map((p) => html`<button type="button" class="pm-listbox-btn"
           aria-pressed=${p.iso === this.value ? 'true' : 'false'} @click=${() => this.#setValue(p.iso!)}>${p.label}</button>`)}</div>` : nothing}
         <div>
-          <pm-calendar .value=${this.value} .min=${this.min} .max=${this.max} .locale=${this.locale} .range=${this.range} .months=${this.months ?? 1}
+          <pm-calendar .value=${this.value} .min=${min} .max=${max} .locale=${this.locale} .range=${this.range} .months=${this.months ?? 1}
             .isDateDisabled=${this.isDateDisabled} @pm-change=${this.#onCal}></pm-calendar>
           ${this.hideFooter ? nothing : html`<div class="foot">
             <button type="button" class="pm-listbox-btn" ?disabled=${!todayOk} @click=${() => {

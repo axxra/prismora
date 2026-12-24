@@ -1,6 +1,7 @@
-/** Pieces several chart types draw: the neumorphic well filter, the tooltip, value-axis ticks. */
+/** Pieces several chart types draw: the neumorphic well filter, grid lines, labels and the tooltip. */
 import { html, nothing, svg, type TemplateResult } from 'lit';
-import type { Reading } from './types';
+import { placeLabels } from './logic';
+import type { ChartContext, Reading } from './types';
 
 /** The slot a mark sits in, pressed into the surface: an inner shade and a lit edge (shown on neumorphic only). */
 export const wellFilter = (id: string) => svg`<defs><filter id=${id} x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
@@ -20,8 +21,46 @@ export const gridLine = (x1: number, x2: number, y: number, zero = false) => {
     <line class="pm-chart-groove" x1=${x1} x2=${x2} y1=${at + 1.5} y2=${at + 1.5}></line>`;
 };
 
-/** Width in pixels of axis text (the 0.75rem tabular figures charts use), close enough to lay out by. */
-export const textWidth = (text: string) => text.length * 7;
+let pen: CanvasRenderingContext2D | null | undefined;
+
+/** Measures labels in their `font`, as CSS writes it. Each text is measured once: a chart is drawn again with every step of the pointer. */
+export function ruler(font: string): (text: string) => number {
+  const known = new Map<string, number>();
+  return (text) => {
+    // The figures of a chart are all as wide as a 0.
+    const key = text.replace(/\d/g, '0');
+    let width = known.get(key);
+    if (width === undefined) {
+      pen ??= document.createElement('canvas').getContext('2d');
+      if (pen) pen.font = font;
+      width = pen?.measureText(key).width ?? key.length * 7;
+      known.set(key, width);
+    }
+    return width;
+  };
+}
+
+/** How many faces of the web fonts in `font` are there. Text has other widths with each of them. */
+export function facesOf(font: string): number {
+  let count = 0;
+  document.fonts?.forEach(({ status, family }) => { if (status === 'loaded' && font.includes(family.replace(/["']/g, ''))) count++; });
+  return count;
+}
+
+/** The labels under a plot `W` wide, label `i` at `x(i)`. */
+export const labelsUnder = (c: ChartContext, texts: string[], x: (i: number) => number, y: number, W: number, active = -1) =>
+  placeLabels(texts.map((text) => c.clip(text, W)), x, W, 12 * c.k, c.width, active)
+    .map(({ i, at, text }) => svg`<text x=${at} y=${y} text-anchor="middle" ?data-active=${i === active}>${text}</text>`);
+
+/** The big number in a ring whose hole is `room` pixels wide at (cx, y): smaller where it would not fit. */
+export const bigNumber = (c: ChartContext, cx: number, y: number, text: string, room: number) =>
+  svg`<text class="pm-chart-total" x=${cx} y=${y} text-anchor="middle" dominant-baseline="middle" style="font-size: min(var(--pm-font-size-xl), ${((room * 10 * c.k) / Math.max(c.width(text), 1)).toFixed(1)}px)">${text}</text>`;
+
+/** What stands under the big number, `down` pixels below the middle of a hole with this radius. */
+export function underNumber(c: ChartContext, cx: number, cy: number, radius: number, down: number, text: string) {
+  const room = 2 * Math.sqrt(Math.max(radius ** 2 - down ** 2, 0));
+  return room < 24 * c.k ? nothing : svg`<text x=${cx} y=${cy + down} text-anchor="middle">${c.clip(text, room)}</text>`;
+}
 
 /**
  * The tooltip of the active item, beside (x, y) in the plot: to the right of it, or to its left past the middle;

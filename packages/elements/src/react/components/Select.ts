@@ -5,9 +5,11 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmSelect } from '@prismora/elements/select';
 import { createComponent } from '../create-component';
+import { field } from '../field';
+import '#element/select';
 
 /** Native-backed select for picking one option from a short list, with the platform picker on phones. — `<pm-select>` */
-export interface SelectProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface SelectProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** How its list opens and closes (see the Transitions docs); unset, it scales from the field. */
   transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** Empty first choice shown until a value is picked (required selects then fail validation until chosen). */
@@ -30,7 +32,7 @@ export interface SelectProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   name?: string;
   /** Current value (submitted with the form). */
   value?: string;
-  /** Visible label (required for accessibility; use `hide-label` to visually hide it). */
+  /** Visible label (use `hide-label` to visually hide it). Without one the field is called what the page calls it: by `aria-labelledby` or `aria-label` on it, or by a `<label>` for it. */
   label?: string;
   /** Help text under the field, linked to it for screen readers. */
   hint?: string;
@@ -58,6 +60,8 @@ export interface SelectProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  /** What the field starts with. From then on it holds its own value, and a form reset goes back to this one. */
+  defaultValue?: string;
   /** Your own options loader (takes precedence over `src`): `async ({ signal }) => items`. */
   loader?: PmSelect['loader'];
   /** Turn one server item into an option. */
@@ -72,4 +76,4 @@ export interface SelectProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   onPmChange?: (event: CustomEvent<EventDetail<PmSelect, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Select = /* @__PURE__ */ createComponent<PmSelect, SelectProps>('pm-select', { onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error', onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end', onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/select'), 'optionsPath valueKey labelKey groupKey hideLabel', 'loader mapOption');
+export const Select = /* @__PURE__ */ createComponent<PmSelect, SelectProps>('pm-select', { onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error', onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end', onPmInput: 'pm-input', onPmChange: 'pm-change' }, 'optionsPath:options-path valueKey:value-key labelKey:label-key groupKey:group-key hideLabel:hide-label', 'loader mapOption', '', false, '', field);

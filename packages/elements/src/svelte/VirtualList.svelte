@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmVirtualList } from '@prismora/elements/virtual-list';
-  import '@prismora/elements/virtual-list';
-  import { give, split } from './props';
+  import '#element/virtual-list';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmVirtualList | undefined;
     items?: NonNullable<PmVirtualList['items']>;
     itemHeight?: number;
     height?: string;
@@ -28,15 +30,16 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmEnd, onPmSelect, ...rest }: Props = $props();
-  const handlePmEnd = (e: Event) => { onPmEnd?.(e as CustomEvent); };
-  const handlePmSelect = (e: Event) => { onPmSelect?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmEnd, onPmSelect, ...rest }: Props = $props();
+  const handlePmEnd = (e: Event) => { if (!ownEvent(e)) return; onPmEnd?.(e as CustomEvent); };
+  const handlePmSelect = (e: Event) => { if (!ownEvent(e)) return; onPmSelect?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { itemHeight: 'item-height', emptyText: 'empty-text' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmVirtualList | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
 </script>
 
 <pm-virtual-list bind:this={element} {...out.attrs}

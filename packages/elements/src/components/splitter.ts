@@ -9,6 +9,8 @@ export interface PmSplitterEvents { 'pm-resize': { position: number } }
  * Resizable split view (window splitter pattern). Two panes, a draggable separator with arrow-key support
  * (±1%, Shift ±10%, Home/End to the limits, Enter to collapse/restore).
  *
+ * Without a drag, a press on the separator goes to `min`, the next to `max`, and one more back to where it was.
+ *
  * `collapse="start"` or `collapse="end"` folds that pane away: the other fills the whole box and the separator goes,
  * until the attribute is removed (a panel the reader closes, or one pane at a time on a narrow screen). The folded
  * pane stays in the document, so what it holds (a frame's page, an editor) keeps its state. `flush` draws no frame:
@@ -45,8 +47,10 @@ export class PmSplitter extends PmElement<PmSplitterEvents> {
   #restore = 50;
   constructor() { super(); this.position = 50; this.min = 10; this.max = 90; this.orientation = 'horizontal'; this.disabled = false; this.flush = false; }
 
+  /** A place within the limits, as the bar can have it: to a tenth of a percent. */
+  #fit(p: number) { return Math.round(Math.min(this.max, Math.max(this.min, p)) * 10) / 10; }
   #set(p: number) {
-    const v = Math.round(Math.min(this.max, Math.max(this.min, p)) * 10) / 10;
+    const v = this.#fit(p);
     if (v === this.position) return;
     this.position = v;
     this.emit('pm-resize', { position: v });
@@ -59,18 +63,33 @@ export class PmSplitter extends PmElement<PmSplitterEvents> {
     bar.setPointerCapture(e.pointerId);
     const vert = this.orientation === 'vertical';
     const rtl = getComputedStyle(this).direction === 'rtl';
+    // A hand that trembles on the bar does not drag it.
+    let dragged = false;
     const move = (ev: PointerEvent) => {
+      dragged ||= Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) > 3;
+      if (!dragged) return;
       const r = box.getBoundingClientRect();
       const p = vert ? (ev.clientY - r.top) / r.height : rtl ? (r.right - ev.clientX) / r.width : (ev.clientX - r.left) / r.width;
       this.#set(p * 100);
     };
-    const up = () => { bar.removeEventListener('pointermove', move); bar.removeEventListener('pointerup', up); bar.removeEventListener('pointercancel', up); box.removeAttribute('data-dragging'); };
+    const up = (ev: PointerEvent) => {
+      bar.removeEventListener('pointermove', move); bar.removeEventListener('pointerup', up); bar.removeEventListener('pointercancel', up); box.removeAttribute('data-dragging');
+      if (!dragged && ev.type === 'pointerup') this.#next();
+    };
     box.setAttribute('data-dragging', '');
     bar.addEventListener('pointermove', move);
     bar.addEventListener('pointerup', up);
     bar.addEventListener('pointercancel', up);
     e.preventDefault();
     bar.focus();
+  }
+
+  /** A press on the bar without a drag: to its least, to its greatest, and back to where it was. */
+  #next() {
+    const { position } = this;
+    const [min, max] = [this.#fit(this.min), this.#fit(this.max)];
+    if (position > min && position < max) this.#restore = position;
+    this.#set(position <= min ? max : position < max ? min : this.#restore);
   }
 
   #onKey(e: KeyboardEvent) {
@@ -85,7 +104,7 @@ export class PmSplitter extends PmElement<PmSplitterEvents> {
     else if (e.key === 'Home') this.#set(this.min);
     else if (e.key === 'End') this.#set(this.max);
     else if (e.key === 'Enter') {
-      if (this.position > this.min) { this.#restore = this.position; this.#set(this.min); } else this.#set(this.#restore);
+      if (this.position > this.#fit(this.min)) { this.#restore = this.position; this.#set(this.min); } else this.#set(this.#restore);
     } else return;
     e.preventDefault();
   }

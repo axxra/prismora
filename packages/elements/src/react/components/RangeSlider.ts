@@ -5,9 +5,11 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmRangeSlider } from '@prismora/elements/range-slider';
 import { createComponent } from '../create-component';
+import { field } from '../field';
+import '#element/range-slider';
 
 /** Two-thumb range slider (price filters, time windows). — `<pm-range-slider>` */
-export interface RangeSliderProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface RangeSliderProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** "low,high". */
   value?: string;
   /** Form field name: both numbers are submitted under it. */
@@ -50,8 +52,10 @@ export interface RangeSliderProps extends Omit<React.HTMLAttributes<HTMLElement>
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  /** What the field starts with. From then on it holds its own value, and a form reset goes back to this one. */
+  defaultValue?: string;
   onPmInput?: (event: CustomEvent<EventDetail<PmRangeSlider, 'pm-input'>>) => void;
   onPmChange?: (event: CustomEvent<EventDetail<PmRangeSlider, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const RangeSlider = /* @__PURE__ */ createComponent<PmRangeSlider, RangeSliderProps>('pm-range-slider', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/range-slider'), 'minGap showValue hideLabel');
+export const RangeSlider = /* @__PURE__ */ createComponent<PmRangeSlider, RangeSliderProps>('pm-range-slider', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, 'minGap:min-gap showValue:show-value hideLabel:hide-label', '', '', false, '', field);

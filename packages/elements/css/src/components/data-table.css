@@ -218,8 +218,6 @@
     & > :where(.pm-dt-input) { padding-inline-start: calc(2 * var(--pm-space-2) + var(--pm-icon-sm)); }
   }
   :where(.pm-dt-pagesize) { inline-size: auto; }
-  /* Sort and filter: a button of the narrow layout (cards) only; wider, the header row has them. */
-  :where(.pm-dt-tools) { display: none; }
   :where(.pm-dt-count) {
     min-inline-size: var(--pm-space-5); padding-inline: var(--pm-space-1);
     line-height: var(--pm-space-5); text-align: center;
@@ -236,6 +234,8 @@
     font-size: var(--pm-font-size-sm);
     &:where([data-variant="link"]) { --_hover-fg: var(--pm-color-accent-text); min-block-size: 0; padding: 0 var(--pm-space-1); border: 0; background: none; color: var(--pm-color-accent-text); text-decoration: underline; text-underline-offset: 2px; }
   }
+  /* Sort and filter: a button of the narrow layout (cards) only; wider, the header row has them. A bar with nothing else in it goes too. */
+  :where(.pm-dt-tools, .pm-data-table-bar[data-cards]) { display: none; }
   :where(.pm-dt-alert) {
     display: flex; align-items: center; justify-content: space-between; gap: var(--pm-space-3);
     margin-block-end: var(--pm-space-2); padding: var(--pm-space-2) var(--pm-space-3);
@@ -267,7 +267,7 @@
     inset: auto;
     margin: 0;
     min-inline-size: 12rem;
-    max-block-size: min(24rem, 80dvh);
+    max-block-size: min(24rem, var(--_room, 80dvh));
     overflow: auto;
     padding: var(--pm-space-1);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border);
@@ -296,6 +296,9 @@
 @layer pm.components {
   @container pm-table (width < 36rem) {
     :where(.pm-data-table) :where(.pm-table) {
+      /* Widths that somebody gave the columns are not the cards'. */
+      &:where([data-fixed]) { inline-size: auto !important; }
+      &:where([data-fixed]) :where(td) { overflow: visible; white-space: normal; }
       & :where(.pm-dt-group-head) { display: none; }
       & :where([data-pin], tbody.pm-dt-pinned td, tfoot td) { position: static; box-shadow: none; background: none; }
       /* A pinned row is a card like the others: it scrolls with them, holds its own checkbox, and has one line under it. */
@@ -334,6 +337,7 @@
       & :where(.pm-dt-bar-start, .pm-dt-bar-end) { display: contents; }
       & :where(.pm-dt-search) { flex: 1 1 0; min-inline-size: 0; max-inline-size: none; }
       & :where(.pm-dt-tools) { display: inline-flex; }
+      & :where(.pm-data-table-bar[data-cards]) { display: flex; }
       & :where(.pm-dt-bar-end > .pm-dt-btn:not([data-variant="link"])) { order: 1; flex: none; justify-content: center; min-inline-size: var(--pm-control-height-sm); padding-inline: var(--pm-space-2); }
       & :where(.pm-dt-btn-label) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
       & :where(.pm-dt-tools[aria-expanded="true"]) { background: var(--pm-sf-active); box-shadow: var(--pm-sf-press); color: var(--pm-color-accent-text); }

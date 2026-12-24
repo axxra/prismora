@@ -5,12 +5,13 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmNavItem } from '@prismora/elements/nav';
 import { createComponent } from '../create-component';
+import '#element/nav';
 
 /** Navigation link, or a collapsible parent when it contains `pm-nav-item` children. — `<pm-nav-item>` */
-export interface NavItemProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface NavItemProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Registered icon name (see `registerIcons`); an `icon` slot overrides it. */
   icon?: string;
-  /** Where the item leads. Any address but one that runs script (`javascript:`). */
+  /** Where the item leads. Any address but one that runs script (`javascript:`). Without one the item is a button ("Log out"): listen for its `click`. */
   href?: string;
   /** Accessible name (and visible label where the component shows one). */
   label?: string;
@@ -43,4 +44,4 @@ export interface NavItemProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
   onPmToggle?: (event: CustomEvent<EventDetail<PmNavItem, 'pm-toggle'>>) => void;
   children?: React.ReactNode;
 }
-export const NavItem = /* @__PURE__ */ createComponent<PmNavItem, NavItemProps>('pm-nav-item', { onPmToggle: 'pm-toggle' }, () => import('@prismora/elements/nav'), 'countLabel');
+export const NavItem = /* @__PURE__ */ createComponent<PmNavItem, NavItemProps>('pm-nav-item', { onPmToggle: 'pm-toggle' }, 'countLabel:count-label');

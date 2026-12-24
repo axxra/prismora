@@ -2,9 +2,13 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { ClassValue } from 'svelte/elements';
-  import '@prismora/elements/menubar';
+  import type { PmMenubar } from '@prismora/elements/menubar';
+  import '#element/menubar';
+  import { give, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmMenubar | undefined;
     label?: string;
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
     surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
@@ -19,9 +23,13 @@
     [key: string]: unknown;
   }
 
-  let {  children, ...rest }: Props = $props();
+  let { ref = $bindable(), children, ...rest }: Props = $props();
+  let element: PmMenubar | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: {}, all: { ...rest } }, shown); });
 </script>
 
-<pm-menubar {...rest} class={['pm-menubar', rest.class]}
+<pm-menubar bind:this={element} {...rest} class={['pm-menubar', rest.class]}
   
 >{@render children?.()}</pm-menubar>

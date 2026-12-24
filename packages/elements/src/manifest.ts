@@ -49,6 +49,8 @@ export interface ApiEvent extends ApiMember {
    * nothing). In code, take it from the class: `EventDetail<PmInput, 'pm-change'>`.
    */
   detail?: string | undefined;
+  /** The element waits for the answer: `event.preventDefault()` stops what it is about to do. */
+  cancelable?: true | undefined;
 }
 
 export interface ApiComponent {

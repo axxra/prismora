@@ -93,7 +93,7 @@ ${siteFooter}
       <ul data-ref="detail-needs"></ul>
     </div>
     <pm-divider></pm-divider>
-    <form class="pm-stack" method="post" novalidate data-ref="apply">
+    <form class="pm-stack" method="post" novalidate id="apply-form" data-ref="apply">
       <h3 class="pm-section-title">Apply</h3>
       <div class="pm-field-row">
         <pm-input name="name" label="Full name" autocomplete="name" required data-ref="apply-name"></pm-input>
@@ -107,7 +107,7 @@ ${siteFooter}
     <pm-result status="success" heading="Application sent" heading-level="3" data-ref="applied" hidden></pm-result>
   </div>
   <pm-button slot="footer" variant="outline" tone="neutral" data-action="close-detail">Close</pm-button>
-  <pm-button slot="footer" icon-start="send" data-action="send" data-ref="send">Send application</pm-button>
+  <pm-button slot="footer" icon-start="send" type="submit" form="apply-form" data-ref="send">Send application</pm-button>
 </pm-drawer>`;
 
 export const careers = definePattern({

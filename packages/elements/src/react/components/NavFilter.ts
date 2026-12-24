@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmNavFilter } from '@prismora/elements/nav-filter';
 import { createComponent } from '../create-component';
+import '#element/nav-filter';
 
 /** Nav filter: a field above a navigation that narrows its links to the ones whose text matches what you type. — `<pm-nav-filter>` */
-export interface NavFilterProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface NavFilterProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** The text the links are filtered by. */
   value?: string;
   /** Accessible name of the field (default "Filter"); also its placeholder unless `placeholder` is set. */
@@ -35,4 +36,4 @@ export interface NavFilterProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   onPmFilter?: (event: CustomEvent<EventDetail<PmNavFilter, 'pm-filter'>>) => void;
   children?: React.ReactNode;
 }
-export const NavFilter = /* @__PURE__ */ createComponent<PmNavFilter, NavFilterProps>('pm-nav-filter', { onPmFilter: 'pm-filter' }, () => import('@prismora/elements/nav-filter'), 'countLabel emptyLabel');
+export const NavFilter = /* @__PURE__ */ createComponent<PmNavFilter, NavFilterProps>('pm-nav-filter', { onPmFilter: 'pm-filter' }, 'countLabel:count-label emptyLabel:empty-label');

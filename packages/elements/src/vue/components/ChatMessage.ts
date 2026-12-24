@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/chat';
+import '#element/chat';
 /** One chat message: a bubble with optional sender name, time, avatar and delivery status. — `<pm-chat-message>` */
 export const ChatMessage = /* @__PURE__ */ defineComponent({
   name: 'PmChatMessage',

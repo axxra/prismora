@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/breadcrumb';
+import '#element/breadcrumb';
 /** Breadcrumb trail. The last item is the current page. Long trails collapse to first … last `max` items. — `<pm-breadcrumb>` */
 export const Breadcrumb = /* @__PURE__ */ defineComponent({
   name: 'PmBreadcrumb',

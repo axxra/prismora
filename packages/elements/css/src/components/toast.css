@@ -41,6 +41,7 @@
     --_room: max(var(--_gap), var(--pm-safe-x, 0px));
     inset: auto var(--_room) calc(var(--_gap) + max(var(--pm-safe-bottom, 0px), var(--pm-bottom-inset, 0px)) + var(--pm-toast-offset, 0px)) auto;
     inline-size: min(24rem, 100vw - 2rem);
+    max-block-size: calc(100dvh - 2rem);
     touch-action: pan-y;
     user-select: none;
     /* The others make room (inset) as one comes or goes. */
@@ -54,7 +55,7 @@
   :where(.pm-toast[data-position$="start"]) { inset-inline: var(--_room) auto; }
   :where(.pm-toast[data-position$="center"]) { inset-inline: 0; margin-inline: auto; }
   :where(.pm-toast[data-swiping]) { transition: none; }
-  :where(.pm-toast) > :where(.pm-toast-action) { grid-column: 2; justify-self: start; }
+  :where(.pm-toast) > :where(.pm-toast-action) { grid-column: 2; justify-self: start; white-space: normal; overflow-wrap: anywhere; }
   :where(.pm-toast) > :where(.pm-toast-body[hidden]) { display: none; }
   :where(.pm-toast-spinner) {
     display: inline-block;

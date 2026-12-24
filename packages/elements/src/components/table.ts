@@ -1,7 +1,8 @@
 import { elementLocale } from '../locale';
 import { defaultMessage, msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
-import { PmElement, defineElement } from '../base';
+import { PmElement } from '../base';
+import { defineShadow as defineElement } from '../register';
 import { controlOf } from '../control-of';
 import { beforePaint } from '../look';
 import { OuterScrollController, fitShortOverflow, markScrolling } from '../scrolling';
@@ -9,7 +10,7 @@ import skeletonCss from '../styles/skeleton';
 import tableCss from '../styles/table';
 import badgeCss from '../styles/badge';
 import toneCss from '../styles/tone';
-import { SORT_ICON, alignOf, cellClassOf, cellContent, headerContent, nameCustomHeaders, watchTemplates, noWrap, sortRows, type Row, type SortState, type TableColumn } from '../table-core';
+import { SORT_ICON, alignOf, cellClassOf, cellContent, headerContent, nameCustomHeaders, tellRows, watchTemplates, noWrap, sortRows, type Row, type SortState, type TableColumn } from '../table-core';
 
 export interface PmTableEvents<R extends Row = Row> {
   'pm-sort': { key: string; direction: SortState['direction'] | undefined };
@@ -43,7 +44,7 @@ export interface PmTableEvents<R extends Row = Row> {
 export class PmTable<R extends Row = Row> extends PmElement<PmTableEvents<R>> {
   static override componentName = 'table';
   // Tables fill their container: the card layout uses a size container, which has no natural width of its own.
-  static override styles = [...PmElement.styles, toneCss, tableCss, badgeCss, skeletonCss, css`    :host { display: block; inline-size: 100%; min-inline-size: 0; } tr[data-clickable] { position: relative; cursor: pointer; }
+  static override styles = [...PmElement.styles, toneCss, badgeCss, tableCss, skeletonCss, css`    :host { display: block; inline-size: 100%; min-inline-size: 0; } tr[data-clickable] { position: relative; cursor: pointer; }
     .pm-table-open { position: absolute; inset: 0; padding: 0; border: 0; background: none; pointer-events: none; }`];
   static override properties: PropertyDeclarations = {
     columns: { type: Array }, rows: { type: Array }, label: {}, sort: { type: Object }, striped: { type: Boolean },
@@ -81,7 +82,7 @@ export class PmTable<R extends Row = Row> extends PmElement<PmTableEvents<R>> {
   }
 
   /** Rows in display order. */
-  get sortedRows(): R[] { return this.manual || !this.sort ? this.rows : sortRows(this.rows, [this.sort], this.columns, undefined, elementLocale(this, this.locale)); }
+  get sortedRows(): R[] { return this.manual || !this.sort ? this.rows : sortRows(this.rows, [this.sort], this.columns, elementLocale(this, this.locale)); }
 
   #toggle(c: TableColumn<R>) {
     const cur = this.sort?.key === c.key ? this.sort.direction : undefined;
@@ -102,8 +103,10 @@ export class PmTable<R extends Row = Row> extends PmElement<PmTableEvents<R>> {
   protected override updated(changed: PropertyValues<this>) {
     super.updated(changed);
     nameCustomHeaders(this.renderRoot);
+    this.#told = tellRows(this, this.#told, this.loading, this.rows.length);
     if (this.maxHeight) beforePaint(this, this.#fit);
   }
+  #told?: string | undefined;
   #fit = () => fitShortOverflow(this.renderRoot.querySelector<HTMLElement>('[part="scroll"]'));
 
   override render() {

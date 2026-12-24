@@ -144,7 +144,6 @@ export function setup(root: HTMLElement, data: CareersData): () => void {
   const actions: Record<string, () => void> = {
     clear,
     retry: () => void retry(),
-    send: () => void submit(),
     'close-detail': () => void drawer.close(),
   };
   root.addEventListener('click', (e) => {

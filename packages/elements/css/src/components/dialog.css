@@ -36,6 +36,7 @@
       justify-content: flex-end;
       flex-wrap: wrap;
       margin-block-start: var(--pm-space-6);
+      & > :where(button, a) { white-space: normal; overflow-wrap: anywhere; } /* a long label breaks: the width here is the dialog's */
     }
     /* Regions: header, body, footer in a column. The body takes the height that is left and scrolls, so the header
        and the actions stay in view. It reaches the side edges (the scrollbar sits at the edge) and into the gaps

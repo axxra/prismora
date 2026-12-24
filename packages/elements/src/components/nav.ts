@@ -11,13 +11,17 @@ import { inheritedBoolean } from '../attribute-properties';
 import { COMPACT_QUERY, enableSheetDrag, isMobile, onMobileChange } from '../sheet';
 import { countLabel, formatCount } from '../count';
 import { focusGoesBack } from '../focused';
+import { beforePaint } from '../look';
 import { arrowIcon, namedIcon } from '../named-icon';
+import { revealInRow } from '../overflow-row';
 import { AFTER } from '../shapes';
 import { fallbackPosition } from '../position';
 
 /** How a nav is drawn. `list`: sidebar. `icons`: icon-only sidebar. `rail`: icon over label in a narrow column. `top`: one row. `bar`: phone tab bar. */
 export type NavPresentation = 'list' | 'icons' | 'rail' | 'top' | 'bar';
 const COMPACT = ['bar', 'rail', 'top'] as const;
+/** The page that is open is this item's, or that of one in it. */
+const holdsCurrent = (item: PmNavItem): boolean => item.current || !!item.querySelector('pm-nav-item[current]');
 
 /** The sheets of a tab bar are swiped down, or closed by a press beside them, as every other. Set up when one first opens. */
 const sheets = new WeakSet<HTMLElement>();
@@ -60,7 +64,7 @@ export class PmNav extends PmElement {
   static override properties: PropertyDeclarations = {
     label: {}, collapsed: { type: Boolean, reflect: true }, autoCurrent: { type: Boolean, attribute: 'auto-current' },
     mobile: { reflect: true, converter: inheritedBoolean }, mobileVariant: { attribute: 'mobile-variant', reflect: true }, _bar: { state: true },
-    presentation: { reflect: true }, maxTabs: { type: Number, attribute: 'max-tabs' }, moreLabel: { attribute: 'more-label' },
+    presentation: { reflect: true }, maxTabs: { type: Number, attribute: 'max-tabs' }, moreLabel: { attribute: 'more-label' }, _items: { state: true },
   };
   /** Draw the nav this way whatever the screen (`list`, `icons`, `rail`, `top`, `bar`). Unset: sidebar, or the tab bar on native phones. */
   declare presentation?: NavPresentation | undefined;
@@ -89,7 +93,16 @@ export class PmNav extends PmElement {
     if (typeof matchMedia === 'function') { this.#mq ??= matchMedia(COMPACT_QUERY); this.#mq.addEventListener('change', this.#onMq); this.#onMq(); }
     // A `mobile` switch on any ancestor (or setMobile) must move between sidebar and tab bar at once.
     this.#offMobile = onMobileChange(() => { this.#onMq(); this.requestUpdate(); });
+    // An item or a group that comes, goes or is hidden later. Only a tab bar counts the hidden ones.
+    this.#mo ??= new MutationObserver((changes) => {
+      const ours = (n: Node) => n instanceof PmNavItem || n instanceof PmNavGroup;
+      if (changes.some((c) => (c.type === 'attributes' ? this.mode === 'bar' && ours(c.target) : [...c.addedNodes, ...c.removedNodes].some(ours)))) this._items = {};
+    });
+    this.#mo.observe(this, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
   }
+  #mo?: MutationObserver | undefined;
+  /** Another object each time something of the items changed that is drawn, or decided, here. */
+  declare _items: object;
   #offMobile?: (() => void) | undefined;
   #offAddress?: (() => void) | undefined;
   /** Marks the page that is open, now and after each change of the address: a navigation outlives the pages of a router. */
@@ -107,6 +120,7 @@ export class PmNav extends PmElement {
     this.#offAddress?.();
     this.#mq?.removeEventListener('change', this.#onMq);
     this.#offMobile?.();
+    this.#mo?.disconnect();
     if (this.#ownsInset) document.documentElement.style.removeProperty('--pm-bottom-inset');
   }
   protected override willUpdate(changed: PropertyValues<this>) {
@@ -114,6 +128,7 @@ export class PmNav extends PmElement {
     if (changed.has('mobile') || changed.has('mobileVariant')) this.#onMq();
     // Switched on after the nav is on the page (a framework sets the property then): mark the page now.
     if (changed.has('autoCurrent') && this.hasUpdated) this.#followAddress();
+    else if (changed.has('_items') && this.autoCurrent) this.syncCurrent();
   }
   /** Set `current` on the item whose href best matches `path` (defaults to the page URL). */
   syncCurrent(path = location.pathname) {
@@ -129,8 +144,8 @@ export class PmNav extends PmElement {
     }
     for (const it of items) it.current = it === best;
   }
-  /** Top-level items in document order (items directly in the nav or in its groups). */
-  get #top(): PmNavItem[] { return [...this.querySelectorAll<PmNavItem>('pm-nav-item')].filter((i) => !i.parentElement?.closest('pm-nav-item')); }
+  /** Top-level items in document order (items directly in the nav or in its groups), without those the app hides. */
+  get #top(): PmNavItem[] { return [...this.querySelectorAll<PmNavItem>('pm-nav-item:not([hidden], pm-nav-item *, pm-nav-group[hidden] *)')]; }
   /** Items that do not fit the tab bar: everything after the first `max-tabs - 1` when there are more than `max-tabs`. */
   get #overflow(): PmNavItem[] {
     const max = Math.max(2, this.maxTabs ?? 5);
@@ -155,7 +170,12 @@ export class PmNav extends PmElement {
     if (bar) requestAnimationFrame(() => root.setProperty('--pm-bottom-inset', `${this.getBoundingClientRect().height}px`));
     else if (this.#ownsInset) root.removeProperty('--pm-bottom-inset');
     this.#ownsInset = bar;
+    // A row that is too long scrolls: the page that is open is seen in it.
+    const here = mode === 'top' ? this.#top.find(holdsCurrent) : undefined;
+    if (here && here !== this.#here) beforePaint(this, () => revealInRow(this.renderRoot.querySelector<HTMLElement>('.pm-nav'), here, false));
+    this.#here = here;
   }
+  #here?: PmNavItem | undefined;
   #ownsInset = false;
   /** A link in the "More" sheet follows the item it stands for, so the app's own click handlers and router see it. */
   #follow(e: MouseEvent, item: PmNavItem) {
@@ -166,13 +186,15 @@ export class PmNav extends PmElement {
   }
   #moreLink(item: PmNavItem, depth = 0): unknown {
     const icon = item.querySelector(':scope > [slot="icon"]')?.cloneNode(true) ?? namedIcon(item.icon);
-    const kids = [...item.children].filter((c): c is PmNavItem => c instanceof PmNavItem);
+    const kids = [...item.children].filter((c): c is PmNavItem => c instanceof PmNavItem && !c.hidden);
+    const follow = (e: MouseEvent) => this.#follow(e, item);
     const row = html`<span class="pm-nav-icon" ?hidden=${!icon}>${icon}</span><span class="pm-nav-label">${item.label}</span>
       ${item.count && !item.dot ? html`<span class="pm-nav-end"><span class="pm-nav-count" aria-hidden="true">${formatCount(item.count, item.max ?? 99)}</span></span>` : nothing}`;
     return html`<div role="listitem">${kids.length
       ? html`<div class="pm-nav-link" style="--_depth: ${depth}" ?data-has-current=${!!item.querySelector('pm-nav-item[current]')}>${row}</div>`
-      : html`<a class="pm-nav-link" style="--_depth: ${depth}" href=${appUrl(item.href) ?? nothing} aria-current=${item.current ? 'page' : nothing} aria-disabled=${item.disabled ? 'true' : nothing}
-          @click=${(e: MouseEvent) => this.#follow(e, item)}>${row}</a>`}
+      : item.href
+        ? html`<a class="pm-nav-link" style="--_depth: ${depth}" href=${appUrl(item.href) ?? nothing} aria-current=${item.current ? 'page' : nothing} aria-disabled=${item.disabled ? 'true' : nothing} @click=${follow}>${row}</a>`
+        : html`<button type="button" class="pm-nav-link" style="--_depth: ${depth}" ?disabled=${item.disabled} @click=${follow}>${row}</button>`}
       ${kids.length ? html`<div role="list" class="pm-nav-children">${kids.map((k) => this.#moreLink(k, depth + 1))}</div>` : nothing}</div>`;
   }
   override render() {
@@ -182,7 +204,7 @@ export class PmNav extends PmElement {
     const flat = items.value.length > 0 && items.value.every((c) => c.localName === 'pm-nav-item');
     const slot = html`<slot @slotchange=${items.changed}></slot>`;
     const overflow = this.#overflow;
-    const cur = overflow.some((i) => i.current || !!i.querySelector('pm-nav-item[current]'));
+    const cur = overflow.some(holdsCurrent);
     const more = overflow.length ? html`<div class="pm-nav-more-item" role="listitem">
         <button type="button" class="pm-nav-link" part="more" data-bar popovertarget="more" aria-haspopup="true" aria-current=${cur ? 'true' : nothing}>
           <span class="pm-nav-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></span>
@@ -205,7 +227,7 @@ export class PmNavGroup extends PmElement {
   static override styles = [...PmElement.styles, navCss, css`:host { display: block; } :host(:is([data-bar], [data-top])) { display: contents; }
     :host(:is([data-bar], [data-top])) .pm-nav-group { display: contents; } :host(:is([data-bar], [data-top])) .pm-nav-heading { display: none; } :host(:is([data-bar], [data-top])) [role="list"] { display: contents; }
     :host([data-rail]) [role="list"] { display: grid; gap: var(--pm-space-1); justify-items: center; }`];
-  static override properties: PropertyDeclarations = { label: {} };
+  static override properties: PropertyDeclarations = { label: { reflect: true } };
   declare label?: string | undefined;
   #id = nextId('nav-g');
   override render() {
@@ -228,7 +250,7 @@ export interface PmNavItemEvents { 'pm-toggle': { expanded: boolean } }
  * collapsed rail), with `count-label` saying what it means to screen readers ("{count} unread").
  * @slot end - Trailing badge or content (the `count` pill comes first).
  * @slot - Child `pm-nav-item` elements (makes this a collapsible parent).
- * @fires pm-toggle - A parent opened or closed.
+ * @fires pm-toggle - Before a parent opens or closes (cancelable). `detail.expanded` is the new state.
  * @example <pm-nav-item href="/inbox" label="Inbox"><pm-icon slot="icon" name="inbox"></pm-icon><pm-badge slot="end">4</pm-badge></pm-nav-item>
  */
 export class PmNavItem extends PmElement<PmNavItemEvents> {
@@ -243,7 +265,8 @@ export class PmNavItem extends PmElement<PmNavItemEvents> {
     :host([data-bar]) .pm-nav-children[data-sheet]:popover-open { display: grid; }
     :host([data-bar]) .pm-nav-children[data-sheet] .pm-nav-link { min-block-size: var(--pm-control-height-lg); font-size: var(--pm-font-size-md); }`];
   static override properties: PropertyDeclarations = { icon: { reflect: true },
-    href: {}, label: {}, current: { type: Boolean, reflect: true }, expanded: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true },
+    // A pm-nav-filter around the nav reads them, also where a framework set the properties.
+    href: { reflect: true }, label: { reflect: true }, current: { type: Boolean, reflect: true }, expanded: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true },
     count: { type: Number, reflect: true }, max: { type: Number }, countLabel: { attribute: 'count-label' }, dot: { type: Boolean, reflect: true },
   };
   /** Count shown on the item (unread, pending); hidden at 0. */
@@ -256,7 +279,7 @@ export class PmNavItem extends PmElement<PmNavItemEvents> {
   declare dot: boolean;
   /** Registered icon name (see `registerIcons`); an `icon` slot overrides it. */
   declare icon?: string | undefined;
-  /** Where the item leads. Any address but one that runs script (`javascript:`). */
+  /** Where the item leads. Any address but one that runs script (`javascript:`). Without one the item is a button ("Log out"): listen for its `click`. */
   declare href?: string | undefined;
   declare label?: string | undefined;
   /** This item is the current page (aria-current="page"). */
@@ -274,6 +297,8 @@ export class PmNavItem extends PmElement<PmNavItemEvents> {
     return { badge: html`<span class="pm-nav-count" part="count" aria-hidden="true" ?data-dot=${this.dot}>${this.dot ? '' : text}</span>`, spoken };
   }
   override connectedCallback() { super.connectedCallback(); this.setAttribute('role', 'listitem'); }
+  /** The link (or button) has the focus, not the item around it. */
+  override focus(options?: FocusOptions) { this.renderRoot.querySelector<HTMLElement>('.pm-nav-link')?.focus(options); }
   /** A nav shown in a drawer (a `popover` ancestor, as in the app shell on phones) closes it when a link is followed. */
   #closeDrawer = () => {
     const drawer = this.closest<HTMLElement>('[popover]');
@@ -288,6 +313,12 @@ export class PmNavItem extends PmElement<PmNavItemEvents> {
       let p = this.parentElement?.closest('pm-nav-item') as PmNavItem | null;
       while (p) { p.expanded = true; p = p.parentElement?.closest('pm-nav-item') as PmNavItem | null; }
     }
+    // What the items around it say of the one that is open, and what "More" shows. As it starts they have read it already.
+    if (!this.hasUpdated || !changed.size) return;
+    for (let up = this.parentElement; up; up = up.parentElement) {
+      if (up instanceof PmNavItem || (up instanceof PmNav && (up.mode === 'bar' || up.mode === 'top'))) up.requestUpdate();
+      if (up instanceof PmNav) break;
+    }
   }
   /** Follow this item as if its link was clicked (used by the tab bar's "More" sheet). */
   activate() { this.shadowRoot?.querySelector<HTMLElement>('a.pm-nav-link, button.pm-nav-link')?.click(); }
@@ -299,15 +330,16 @@ export class PmNavItem extends PmElement<PmNavItemEvents> {
   #compactRender(inner: unknown, children: { value: boolean; changed: VoidFunction }, mode: 'bar' | 'rail' | 'top' | 'icons', name?: string) {
     const parent = children.value;
     const sheetId = 'children';
-    const cur = this.current || !!this.querySelector('pm-nav-item[current]');
+    const cur = parent ? holdsCurrent(this) && 'true' : this.current && 'page';
     const bar = mode === 'bar';
     const place = mode === 'top' ? 'bottom' : 'end';
-    const link = parent
-      ? html`<button type="button" class="pm-nav-link" part="link" ?data-bar=${bar} ?data-rail=${mode === 'rail'} ?data-top=${mode === 'top'} popovertarget=${sheetId} aria-haspopup="true" ?data-has-current=${cur}
-          aria-current=${cur ? 'true' : nothing} title=${name ?? nothing} aria-label=${name ?? nothing} ?disabled=${this.disabled}>${inner}</button>`
-      : html`<a class="pm-nav-link" part="link" ?data-bar=${bar} ?data-rail=${mode === 'rail'} ?data-top=${mode === 'top'} href=${this.disabled ? nothing : (appUrl(this.href) ?? nothing)} aria-current=${this.current ? 'page' : nothing}
+    const link = parent || !this.href
+      ? html`<button type="button" class="pm-nav-link" part="link" ?data-bar=${bar} ?data-rail=${mode === 'rail'} ?data-top=${mode === 'top'} popovertarget=${parent ? sheetId : nothing} aria-haspopup=${parent || nothing} ?data-has-current=${parent && cur}
+          aria-current=${cur || nothing} title=${name ?? nothing} aria-label=${name ?? nothing} ?disabled=${this.disabled}>${inner}</button>`
+      : html`<a class="pm-nav-link" part="link" ?data-bar=${bar} ?data-rail=${mode === 'rail'} ?data-top=${mode === 'top'} href=${this.disabled ? nothing : (appUrl(this.href) ?? nothing)} aria-current=${cur || nothing}
           aria-disabled=${this.disabled ? 'true' : nothing} title=${name ?? nothing} aria-label=${name ?? nothing}>${inner}</a>`;
-    const closeOnPick = (e: Event) => { if ((e.target as Element).closest?.('pm-nav-item')) (e.currentTarget as HTMLElement).hidePopover(); };
+    // One that only opens its own children stays: they are in here.
+    const closeOnPick = (e: Event) => { if ((e.target as Element).closest?.('pm-nav-item:not(:has(pm-nav-item))')) (e.currentTarget as HTMLElement).hidePopover(); };
     return html`<div class="pm-nav-item" part="base" ?data-collapsed=${mode === 'icons'}>${link}
       ${parent ? bar
         ? html`<div id=${sheetId} class="pm-nav-children" role="list" popover="auto" data-sheet aria-label=${this.label ?? nothing} @click=${closeOnPick} @beforetoggle=${focusGoesBack} @toggle=${onSheet}><slot @slotchange=${children.changed}></slot></div>`
@@ -319,8 +351,8 @@ export class PmNavItem extends PmElement<PmNavItemEvents> {
 
   #toggle() {
     if (this.disabled) return;
-    this.expanded = !this.expanded;
-    this.emit('pm-toggle', { expanded: this.expanded });
+    const expanded = !this.expanded;
+    if (this.emit('pm-toggle', { expanded }, { cancelable: true })) this.expanded = expanded;
   }
   override render() {
     const compact = COMPACT.find((m) => this.hasAttribute(`data-${m}`));
@@ -340,9 +372,9 @@ export class PmNavItem extends PmElement<PmNavItemEvents> {
     const name = collapsed ? (spoken ? `${this.label}, ${spoken}` : this.label) : undefined;
     if (compact) return this.#compactRender(inner, children, compact);
     if (collapsed && parent) return this.#compactRender(inner, children, 'icons', name);
-    const link = parent
-      ? html`<button type="button" class="pm-nav-link" part="link" style=${style} aria-expanded=${this.expanded ? 'true' : 'false'} ?disabled=${this.disabled}
-          title=${name ?? nothing} aria-label=${name ?? nothing} ?data-has-current=${!!this.querySelector('pm-nav-item[current]')} @click=${this.#toggle}>${inner}</button>`
+    const link = parent || !this.href
+      ? html`<button type="button" class="pm-nav-link" part="link" style=${style} aria-expanded=${parent ? this.expanded : nothing} ?disabled=${this.disabled} aria-current=${!parent && this.current ? 'page' : nothing}
+          title=${name ?? nothing} aria-label=${name ?? nothing} ?data-has-current=${parent && !!this.querySelector('pm-nav-item[current]')} @click=${parent ? this.#toggle : this.#closeDrawer}>${inner}</button>`
       : this.disabled
         ? html`<a class="pm-nav-link" part="link" style=${style} aria-disabled="true" role="link" title=${name ?? nothing} aria-label=${name ?? nothing}>${inner}</a>`
         : html`<a class="pm-nav-link" part="link" style=${style} href=${appUrl(this.href) ?? nothing} aria-current=${this.current ? 'page' : nothing}

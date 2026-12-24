@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmCompare } from '@prismora/elements/compare';
-  import '@prismora/elements/compare';
-  import { give, split } from './props';
+  import '#element/compare';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmCompare | undefined;
     value?: number;
     label?: string;
     step?: number;
@@ -28,18 +30,19 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmInput, onPmChange, before, after, ...rest }: Props = $props();
-  const handlePmInput = (e: Event) => { onPmInput?.(e as CustomEvent); };
-  const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmInput, onPmChange, before, after, ...rest }: Props = $props();
+  const handlePmInput = (e: Event) => { if (!ownEvent(e)) return; onPmInput?.(e as CustomEvent); };
+  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; onPmChange?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { beforeLabel: 'before-label', afterLabel: 'after-label' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmCompare | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
 </script>
 
 <pm-compare bind:this={element} {...out.attrs}
   onpm-input={handlePmInput}
   onpm-change={handlePmChange}
->{@render children?.()}{#if before}<div slot="before" style="display: contents">{@render before()}</div>{/if}{#if after}<div slot="after" style="display: contents">{@render after()}</div>{/if}</pm-compare>
+>{@render children?.()}{#if before}<div slot="before" class="pm-contents" style="display: contents">{@render before()}</div>{/if}{#if after}<div slot="after" class="pm-contents" style="display: contents">{@render after()}</div>{/if}</pm-compare>

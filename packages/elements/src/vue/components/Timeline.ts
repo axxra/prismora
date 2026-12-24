@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/timeline';
+import '#element/timeline';
 /** Vertical timeline (activity feeds, order history, changelogs). — `<pm-timeline>` */
 export const Timeline = /* @__PURE__ */ defineComponent({
   name: 'PmTimeline',

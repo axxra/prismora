@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmMeter } from '@prismora/elements/meter';
 import { createComponent } from '../create-component';
+import '#element/meter';
 
 /** Meter: a measurement within a known range, such as storage used, a score or password strength. For the progress — `<pm-meter>` */
-export interface MeterProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface MeterProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Current value. */
   value?: number;
   /** Lowest allowed value. */
@@ -44,4 +45,4 @@ export interface MeterProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onC
 
   children?: React.ReactNode;
 }
-export const Meter = /* @__PURE__ */ createComponent<PmMeter, MeterProps>('pm-meter', { }, () => import('@prismora/elements/meter'), 'valueText hideValue');
+export const Meter = /* @__PURE__ */ createComponent<PmMeter, MeterProps>('pm-meter', { }, 'valueText:value-text hideValue:hide-value');

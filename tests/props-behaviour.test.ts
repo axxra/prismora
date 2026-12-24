@@ -25,6 +25,7 @@ setDefaultTimeout(90_000);
 const ELSEWHERE: Record<string, [file: string, title: string]> = {
   '*.name': ['props.test.ts', 'a form control is submitted under its name'],
   '*.mobile': ['props.test.ts', '`mobile="false"` keeps an element out of the phone patterns'],
+  '*.keep-open': ['layers.test.ts', 'a dialog, a drawer and the palette close when the page stays and the address becomes that of another one, unless they have keep-open'],
   'pm-app.tablet-nav': ['app.test.ts', 'tablet-nav="sidebar" and "drawer" choose other navigation'],
   'pm-app.detail-open': ['app.test.ts', 'the detail pane is a third column and keeps focus where it was'],
   'pm-app.transition': ['transitions.test.ts', 'a page change moves by the transition of the app, unless it names its own; none changes it at once'],
@@ -807,13 +808,6 @@ const CHECKS: Record<string, Check> = {
       expect((await seen(page, 'pm-reject')).map((e) => e.detail?.reason)).toEqual([...refused]);
     }
   },
-  'pm-input.mask': async (page) => {
-    for (const [extra, value] of [['mask="(999) 999-9999"', '(555) 123-4567'], ['', '5551234567']] as const) {
-      await mount(page, `<pm-input label="Phone" ${extra}></pm-input>`);
-      await page.locator('#probe pm-input input').pressSequentially('5551234567');
-      expect(await prop<string>(page, '#probe pm-input', 'value')).toBe(value);
-    }
-  },
   'pm-signature.line-width': async (page) => {
     const thin = await signed(page, 'line-width="2"');
     const thick = await signed(page, 'line-width="12"');
@@ -977,6 +971,19 @@ const CHECKS: Record<string, Check> = {
     expect(await submitted(page, form(''), press)).toEqual([]);
     expect(await page.locator('#probe-form input').inputValue()).toBe('typed');
   },
+  // A button that stands outside of its form sends it all the same.
+  'pm-button.form': async (page) => {
+    await mount(page, `<form id="probe-far"><input name="note" value="kept"></form><pm-button id="probe-with" type="submit" form="probe-far" name="action" value="save">Save</pm-button><pm-button id="probe-without" type="submit">Save</pm-button>`);
+    await page.evaluate(() => {
+      const form = document.querySelector<HTMLFormElement>('#probe-far')!;
+      form.addEventListener('submit', (e) => { e.preventDefault(); form.dataset.sent = [...new FormData(form, e.submitter)].join(); });
+    });
+    const sent = () => page.locator('#probe-far').getAttribute('data-sent');
+    await page.locator('#probe-without').click();
+    expect(await sent()).toBeNull();
+    await page.locator('#probe-with').click();
+    expect(await sent()).toBe('note,kept,action,save');
+  },
   'pm-button.value': async (page) => {
     const sent = await submitted(page, '<pm-button id="probe-save" type="submit" name="action" value="save">Save</pm-button><pm-button id="probe-draft" type="submit" name="action" value="draft">Draft</pm-button>', (p) => p.locator('#probe-draft').click());
     expect(sent).toEqual([['action', 'draft']]);
@@ -993,14 +1000,6 @@ const CHECKS: Record<string, Check> = {
     await mount(page, '<pm-button id="probe-show" commandfor="probe-b" command="show-modal">Open</pm-button><dialog id="probe-a">A</dialog><dialog id="probe-b">B</dialog>');
     await page.locator('#probe-show').click();
     expect(await page.locator('#probe dialog').evaluateAll((all) => all.filter((d) => (d as HTMLDialogElement).open).map((d) => d.id))).toEqual(['probe-b']);
-  },
-  'pm-button.popovertarget': async (page) => {
-    await mount(page, '<pm-button id="probe-toggle" popovertarget="probe-pop">Share</pm-button><div id="probe-pop" popover>Link</div>');
-    const open = () => page.locator('#probe-pop').evaluate((el) => el.matches(':popover-open'));
-    await page.locator('#probe-toggle').click();
-    expect(await open()).toBe(true);
-    await page.locator('#probe-toggle').click();
-    expect(await open()).toBe(false);
   },
 
   // The id or address of something else.

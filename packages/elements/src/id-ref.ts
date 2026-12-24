@@ -15,7 +15,20 @@ export function byId(from: Element, id: string | null | undefined): HTMLElement 
   return treeOf(from).getElementById(id) ?? document.getElementById(id);
 }
 
-/** The control that opens `target` with `popovertarget`: as the browser does, only one in the same tree counts. */
-export function invokerOf(target: Element): HTMLElement | null {
-  return target.id ? treeOf(target).querySelector<HTMLElement>(`[popovertarget="${CSS.escape(target.id)}"]`) : null;
+/**
+ * The control that opens `target` with `popovertarget`: as the browser does, only one in the same tree counts. Of
+ * several (one menu for the rows of a table) it is the first that `fits`, else the one in use: with the focus, or under
+ * the mouse (Safari gives a pressed button no focus).
+ */
+export function invokerOf(target: Element, fits?: (el: HTMLElement) => boolean): HTMLElement | null {
+  const all = target.id ? [...treeOf(target).querySelectorAll<HTMLElement>(`[popovertarget="${CSS.escape(target.id)}"]`)] : [];
+  const used = (how: string) => all.find((el) => el.matches(how));
+  return (fits ? all.find(fits) : used(':focus-within') ?? used(':hover') ?? all[0]) ?? null;
+}
+
+/** The id of the part of this page a link goes to (`#a%20b`, or the page's own address with that: `a b`); none for a link elsewhere. */
+export function sectionOf(link: Element): string {
+  const [address = '', id = ''] = (link.getAttribute('href') ?? '').split('#');
+  if (address && link instanceof HTMLAnchorElement && (link.pathname !== location.pathname || link.host !== location.host)) return '';
+  try { return decodeURIComponent(id); } catch { return id; }
 }

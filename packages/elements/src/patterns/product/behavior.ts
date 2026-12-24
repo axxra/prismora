@@ -121,6 +121,7 @@ export function setup(root: HTMLElement, data: ProductData): () => void {
     ])]);
     card.dataset['rating'] = `${review.rating}`;
     list.prepend(card);
+    ref<HTMLFormElement>('review-form').reset();
     void dialog.close();
     filter.value = 'all';
     showReviews();
@@ -129,13 +130,8 @@ export function setup(root: HTMLElement, data: ProductData): () => void {
   ref<HTMLFormElement>('review-form').addEventListener('submit', (e) => { e.preventDefault(); publish(); }, on);
 
   const actions: Record<string, () => void> = {
-    write: () => {
-      ref<HTMLFormElement>('review-form').reset();
-      for (const name of ['new-rating', 'new-name', 'new-title', 'new-text']) ref<PmRating | PmInput | PmTextarea>(name).error = '';
-      void dialog.show();
-    },
+    write: () => void dialog.show(),
     'cancel-review': () => void dialog.close(),
-    'send-review': publish,
   };
   root.addEventListener('click', (e) => {
     const button = closestTarget<HTMLElement>(e, '[data-action]');

@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmTreeItem } from '@prismora/elements/tree';
 import { createComponent } from '../create-component';
+import '#element/tree';
 
 /** Tree node. Nest `pm-tree-item`s inside to make a branch. — `<pm-tree-item>` */
-export interface TreeItemProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface TreeItemProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Registered icon name (see `registerIcons`); an `icon` slot overrides it. */
   icon?: string;
   /** Accessible name (and visible label where the component shows one). */
@@ -43,4 +44,4 @@ export interface TreeItemProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   onPmToggle?: (event: CustomEvent<EventDetail<PmTreeItem, 'pm-toggle'>>) => void;
   children?: React.ReactNode;
 }
-export const TreeItem = /* @__PURE__ */ createComponent<PmTreeItem, TreeItemProps>('pm-tree-item', { onPmToggle: 'pm-toggle' }, () => import('@prismora/elements/tree'));
+export const TreeItem = /* @__PURE__ */ createComponent<PmTreeItem, TreeItemProps>('pm-tree-item', { onPmToggle: 'pm-toggle' });

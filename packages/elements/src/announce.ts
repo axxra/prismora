@@ -21,6 +21,11 @@ export function announce(region: Element, text: string, urgent = false): void {
   // Hidden by itself (a page may have no Prismora CSS of its own), and fixed in a corner: a box left where it stands
   // in the page can lie far outside the window and widen it.
   live.style.cssText = 'position:fixed;inset:0 auto auto 0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
-  live.textContent = '';
-  setTimeout(() => { live.textContent = text; }, 50);
+  // A line for each: in the same one the second of two messages would take the first away before it is read.
+  const line = live.appendChild(document.createElement('div'));
+  setTimeout(() => { line.textContent = text; }, 50);
+  setTimeout(() => line.remove(), 10_000);
 }
+
+/** The same from an element: into the dialog it is in, where there is one. */
+export const say = (el: Element, text: string, urgent = false): void => announce(modalAround(el) ?? document.body, text, urgent);

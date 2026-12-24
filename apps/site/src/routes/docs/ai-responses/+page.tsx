@@ -164,41 +164,60 @@ export default function AiResponsesPage() {
     return new Response(answer, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
   }`;
     const browser = `import '@prismora/elements/ai-response';
+  import '@prismora/elements/chat';                 // the conversation, its messages and the text box
+  import { bookDemo } from './demos.js';            // your own code
 
-  const answer = document.querySelector('pm-ai-response');
+  const chat = document.querySelector('pm-chat');
+  const composer = document.querySelector('pm-composer');
+  let writing;                                      // the request of the answer that is arriving
+
+  function message(props, content) {
+    const element = Object.assign(document.createElement('pm-chat-message'), props);
+    element.append(content);
+    chat.append(element);
+    return element;
+  }
 
   async function ask(question) {
-    const response = await fetch('/api/chat', { method: 'POST', body: question });
-    if (!response.ok) return showProblem(await response.text());   // your own code
-    answer.value = '';
-    answer.streaming = true;
+    message({ from: 'me', name: 'You' }, question);
+    const answer = document.createElement('pm-ai-response');
+    const reply = message({ from: 'them', name: 'Assistant', variant: 'plain' }, answer);
+    let problem = 'Failed. Ask again.';             // a status that says "failed" has the colour of an error
+    writing = new AbortController();
+    composer.busy = answer.streaming = true;        // Send becomes Stop
     try {
+      const response = await fetch('/api/chat', { method: 'POST', body: question, signal: writing.signal });
+      // Below 500 it is the text of api/chat.ts, for a person. Above, perhaps the error page of a proxy.
+      if (!response.ok && response.status < 500) problem = \`Failed: \${await response.text()}\`;
+      if (!response.ok) throw new Error(\`The server answered \${response.status}\`);
       const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
       for (;;) {
         const { value, done } = await reader.read();
         if (done) break;
-        answer.write(value);               // redraws only what changed
+        answer.write(value);                        // redraws only what changed
       }
     } catch {
-      showProblem('The connection broke. Ask again.');
+      reply.status = writing.signal.aborted ? 'Stopped' : problem;
     } finally {
-      answer.streaming = false;
+      composer.busy = answer.streaming = false;
     }
   }
 
+  composer.addEventListener('pm-send', (event) => ask(event.detail.value));
+  composer.addEventListener('pm-stop', () => writing.abort());
+
   // A button with an action, a suggestion or a sent form. Nothing happens unless you do it here.
-  answer.addEventListener('pm-action', (event) => {
+  chat.addEventListener('pm-action', (event) => {
+    if (composer.busy) return event.preventDefault();   // one answer at a time: a form stays open
     const { action, params, values, text } = event.detail;
-    if (action === 'book_demo') bookDemo(values);   // your own code
-    ask(text);                                      // and the model hears about it
+    if (action === 'book_demo') bookDemo(values);
+    ask(text);                                          // and the model hears about it
   });`;
-    const markup = `<pm-chat label="Conversation">
-    <pm-chat-message from="me" name="You">How did sales go last week?</pm-chat-message>
-    <pm-chat-message from="them" name="Assistant" variant="plain">
-      <pm-ai-response></pm-ai-response>
-    </pm-chat-message>
+    const markup = `<pm-chat label="Conversation" style="block-size: 24rem">
+    <pm-chat-message from="them" name="Assistant" variant="plain">Ask me about your sales.</pm-chat-message>
   </pm-chat>
-  <pm-composer label="Ask the assistant"></pm-composer>`;
+  <pm-composer label="Ask the assistant"></pm-composer>
+  <script type="module" src="chat.js"><\/script>`;
     const format = `Sales were **$48,210** last week, up 12%.
 
   \`\`\`ui
@@ -283,7 +302,7 @@ One typed list of components (<code>UI_CATALOG</code>) is the source of the prom
 <h2 class="s-ai-responses-page" id="start">Quick start</h2>
 <p class="s-ai-responses-page">On the server, add the prompt to your system prompt and stream the model's text. This example uses the Claude API:</p>
 <Code lang="js" file="api/chat.ts" code={server} />
-<p class="s-ai-responses-page">In the browser, write the text into the element as it arrives:</p>
+<p class="s-ai-responses-page">In the browser, each question gets a message and an answer of its own, and the text goes into the answer as it arrives:</p>
 <Code lang="js" file="chat.js" code={browser} />
 <Code lang="markup" code={markup} />
 <p class="s-ai-responses-page">
@@ -329,7 +348,7 @@ A form checks its required fields before it reports, and is locked once it was s
 <code>values</code>{' '}like any input from outside: the model chose them, so check them on your server before acting.
 </p>
 <h2 class="s-ai-responses-page" id="streaming">While it streams</h2>
-<ul class="s-ai-responses-page"><li>Set{' '}<code>streaming</code>{' '}while text arrives, and assign{' '}<code>value</code>{' '}(or call{' '}<code>write(chunk)</code>) as often as you like. Only the block that changed is drawn again: a finished chart does not flicker while the next paragraph is written.</li>
+<ul class="s-ai-responses-page"><li>Set{' '}<code>streaming</code>{' '}while text arrives, and assign{' '}<code>value</code>{' '}(or call{' '}<code>write(chunk)</code>) as often as you like. Only what changed is drawn again: a finished chart does not flicker while the next paragraph is written, and what a reader typed, opened or selected stays. Between two drawings the page has at least as much time for everything else as the last one took.</li>
 <li>Containers and text appear as they arrive. A chart, a table or a stat appears once all of it is there, so readers never see half a table.</li>
 <li>Unfinished Markdown is read as what it will become: an open code fence is a code block,{' '}<code>**bol</code>{' '}is bold.</li>
 <li>The element sets{' '}<code>aria-busy</code>{' '}while it streams. Put it in a{' '}<code>pm-chat-message</code>{' '}for the announcement of a finished answer.</li></ul>

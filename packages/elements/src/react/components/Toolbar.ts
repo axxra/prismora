@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmToolbar } from '@prismora/elements/toolbar';
 import { createComponent } from '../create-component';
+import '#element/toolbar';
 
 /** Toolbar that groups related controls into one Tab stop, moved through with the arrow keys. — `<pm-toolbar>` */
-export interface ToolbarProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface ToolbarProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Accessible name of the toolbar. */
   label?: string;
   /** Arrow-key direction and layout. */
@@ -28,4 +29,4 @@ export interface ToolbarProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
 
   children?: React.ReactNode;
 }
-export const Toolbar = /* @__PURE__ */ createComponent<PmToolbar, ToolbarProps>('pm-toolbar', { }, () => import('@prismora/elements/toolbar'), '', '', '', false, 'pm-toolbar');
+export const Toolbar = /* @__PURE__ */ createComponent<PmToolbar, ToolbarProps>('pm-toolbar', { }, '', '', '', false, 'pm-toolbar');

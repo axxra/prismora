@@ -1,20 +1,24 @@
 /* Description list: label/value pairs — <dl class="pm-dl"><div><dt>Plan</dt><dd>Pro</dd></div></dl> */
 @layer pm.components {
+  /* At most --pm-dl-columns columns of pairs, as many as fit (each at least 16rem). */
   :where(.pm-dl) {
-    display: grid; grid-template-columns: repeat(var(--pm-dl-columns, 1), minmax(0, 1fr)); gap: 0 var(--pm-space-8);
-    margin: 0; min-inline-size: 0; container-type: inline-size;
+    display: grid; gap: 0 var(--pm-space-8);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(16rem, (100% - (var(--pm-dl-columns, 1) - 1) * var(--pm-space-8)) / var(--pm-dl-columns, 1))), 1fr));
+    margin: 0; min-inline-size: 0;
   }
   :where(.pm-dl > div, .pm-dl-item) {
     display: grid; grid-template-columns: min(var(--pm-dl-label, 11rem), 42%) minmax(0, 1fr); gap: var(--pm-space-1) var(--pm-space-4); align-items: baseline;
-    padding-block: calc(var(--pm-space-3) * var(--pm-density, 1)); min-inline-size: 0;
+    padding-block: calc(var(--pm-space-3) * var(--pm-density, 1)); min-inline-size: 0; container-type: inline-size;
   }
   :where(.pm-dl dt, .pm-dl-label) { color: var(--pm-color-fg-muted); }
   :where(.pm-dl dd, .pm-dl-value) { margin: 0; min-inline-size: 0; color: var(--pm-color-fg); overflow-wrap: break-word; }
-  :where(.pm-dl[data-divided] > div + div, .pm-dl-item[data-divided]) { border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border); }
+  /* Lines between the rows: every pair has one over it, and the list cuts those of its first row off, however many pairs stand in it. */
+  :where(.pm-dl > div, .pm-dl-item):where([data-divided], [data-divided] > *) { border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border); }
+  :where(.pm-dl[data-divided]) { margin-block-start: calc(-1 * var(--pm-border-width, 1px)); clip-path: inset(calc(2 * var(--pm-border-width, 1px)) -100vmax -100vmax); }
   :where(.pm-dl[data-layout="vertical"] > div, .pm-dl-item[data-layout="vertical"]) { grid-template-columns: minmax(0, 1fr); }
   :where(.pm-dl[data-layout="vertical"] dt, .pm-dl-item[data-layout="vertical"] .pm-dl-label) { font-size: var(--pm-font-size-xs); }
-  /* Narrow containers (a small card, a phone): labels stack above values. */
-  @container (width < 15rem) {
-    :where(.pm-dl > div, .pm-dl-item) { grid-template-columns: minmax(0, 1fr); }
+  /* A pair in a narrow column (a phone, a side panel): its label stands above the value. */
+  @container (width < 24rem) {
+    :where(.pm-dl > div, .pm-dl-item) > * { grid-column: 1 / -1; }
   }
 }

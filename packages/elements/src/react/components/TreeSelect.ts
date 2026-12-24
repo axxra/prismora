@@ -5,9 +5,11 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmTreeSelect } from '@prismora/elements/tree-select';
 import { createComponent } from '../create-component';
+import { field } from '../field';
+import '#element/tree-select';
 
 /** Tree select: choose from a hierarchy shown as an expandable tree in a dropdown (folders, departments, categories). — `<pm-tree-select>` */
-export interface TreeSelectProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface TreeSelectProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** The chosen values as a list: the ticked items with `multiple`, otherwise the one choice (or none). Setting it
 sets `value` (joined with commas); read `values` when an option's value can hold a comma. The list also holds a
 value that no option has now. The `values='["a","b"]'` attribute of 0.2.0 still works; prefer `value="a,b"`. */
@@ -31,7 +33,7 @@ value that no option has now. The `values='["a","b"]'` attribute of 0.2.0 still 
   /** Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back. */
   error?: string;
   /** Field size. */
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   /** The form cannot be submitted until something is chosen. */
   required?: boolean;
   /** Not interactive and not submitted. */
@@ -56,7 +58,9 @@ value that no option has now. The `values='["a","b"]'` attribute of 0.2.0 still 
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  /** What the field starts with. From then on it holds its own value, and a form reset goes back to this one. */
+  defaultValue?: string;
   onPmChange?: (event: CustomEvent<EventDetail<PmTreeSelect, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const TreeSelect = /* @__PURE__ */ createComponent<PmTreeSelect, TreeSelectProps>('pm-tree-select', { onPmChange: 'pm-change' }, () => import('@prismora/elements/tree-select'), 'expandAll hideLabel');
+export const TreeSelect = /* @__PURE__ */ createComponent<PmTreeSelect, TreeSelectProps>('pm-tree-select', { onPmChange: 'pm-change' }, 'expandAll:expand-all hideLabel:hide-label', '', '', false, '', field);

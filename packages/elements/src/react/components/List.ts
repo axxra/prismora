@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmList } from '@prismora/elements/list';
 import { createComponent } from '../create-component';
+import '#element/list';
 
 /** List of rows (settings, inboxes, contacts, search results). Rows have leading media, a heading, a description and — `<pm-list>` */
-export interface ListProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface ListProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Lines between rows. Outer corners follow the inside of a bordered list. */
   divided?: boolean;
   /** Border around the list. */
@@ -28,4 +29,4 @@ export interface ListProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCh
 
   children?: React.ReactNode;
 }
-export const List = /* @__PURE__ */ createComponent<PmList, ListProps>('pm-list', { }, () => import('@prismora/elements/list'));
+export const List = /* @__PURE__ */ createComponent<PmList, ListProps>('pm-list', { });

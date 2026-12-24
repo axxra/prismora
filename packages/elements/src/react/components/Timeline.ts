@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmTimeline } from '@prismora/elements/timeline';
 import { createComponent } from '../create-component';
+import '#element/timeline';
 
 /** Vertical timeline (activity feeds, order history, changelogs). — `<pm-timeline>` */
-export interface TimelineProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface TimelineProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Accessible name (and visible label where the component shows one). */
   label?: string;
   /** Colour role. Inherited by descendants unless they set their own. */
@@ -24,4 +25,4 @@ export interface TimelineProps extends Omit<React.HTMLAttributes<HTMLElement>, '
 
   children?: React.ReactNode;
 }
-export const Timeline = /* @__PURE__ */ createComponent<PmTimeline, TimelineProps>('pm-timeline', { }, () => import('@prismora/elements/timeline'));
+export const Timeline = /* @__PURE__ */ createComponent<PmTimeline, TimelineProps>('pm-timeline', { });

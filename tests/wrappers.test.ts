@@ -12,7 +12,7 @@
  * what a person did stays when the app changes something else, and a prop with nothing in it is the element's default.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { BunPlugin } from 'bun';
@@ -23,7 +23,9 @@ import { BOOLEANS, onInHtml } from '../packages/elements/test/forms/booleans';
 import manifest from '../packages/elements/components.json';
 import { ENTERED } from '../packages/elements/src/form-reset';
 import { CONTROLS } from '../packages/elements/test/forms/controls';
-import type {} from '../packages/elements/test/in-use';
+import type {} from '../packages/elements/test/angular/validity';
+import { STORED } from '../packages/elements/test/in-use';
+import type {} from '../packages/elements/test/svelte/slots';
 import * as vueServer from '../packages/elements/test/vue/forms-server';
 import { eventually, launch, serve, updated } from './serve';
 
@@ -106,6 +108,9 @@ beforeAll(async () => {
   write('svelte', 'choices');
   await build('svelte', 'svelte/in-use.ts', [await svelte('client')]);
   write('svelte', 'in-use');
+  await build('svelte', 'svelte/slots.ts', [await svelte('client')]);
+  write('svelte', 'slots');
+  copyFileSync(join(root, 'packages/elements/css/dist/foundation.css'), join(dir, 'svelte/foundation.css'));
   await build('svelte', 'svelte/forms.ts', [await svelte('client')]);
   await build('svelte-server', 'svelte/forms-server.ts', [await svelte('server')], 'bun');
   const svelteServer = await import(join(dir, 'svelte-server/forms-server.js'));
@@ -113,6 +118,8 @@ beforeAll(async () => {
   booleans.svelte = svelteServer.booleansHtml();
   await build('angular', 'angular/forms.ts', [angular]);
   write('angular', 'forms', '<app-forms></app-forms>');
+  await build('angular', 'angular/validity.ts', [angular]);
+  write('angular', 'validity', '<app-forms></app-forms>');
   await build('solid', 'solid/forms.tsx', [await solid()]);
   write('solid', 'forms');
   server = serve(dir);
@@ -399,6 +406,79 @@ describe('the options of a control with a bound value change', () => {
   }
 });
 
+describe('angular: what a field says of its value is a problem of the form', () => {
+  let page: Page;
+  const wrong = () => page.evaluate(() => window.checks.errors());
+  beforeAll(async () => {
+    page = await browser.newPage();
+    page.on('pageerror', (e) => errors.push(`angular: ${e.message}`));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(`angular: ${m.text()}`); });
+    await page.goto(`http://localhost:${server.port}/angular/validity.html`);
+    await page.waitForFunction(() => 'checks' in window);
+    await updated(page);
+  });
+  afterAll(() => page.close());
+
+  test('a required control with nothing in it, a number over its max and half an address, as native fields do', async () => {
+    const required = await page.evaluate(() => window.checks.required);
+    expect(required.length).toBeGreaterThan(15);
+    expect(await wrong()).toEqual({
+      ...Object.fromEntries([...required, 'told', 'native-agree'].map((name) => [name, { required: true }])),
+      seats: { max: { max: 5, actual: 99 } }, 'native-seats': { max: { max: 5, actual: 99 } },
+      mail: { typeMismatch: expect.any(String) },
+    });
+    expect(await page.locator('#valid').textContent()).toBe('false');
+  });
+
+  test('a new max counts at once, and a form that is filled in is valid', async () => {
+    await page.evaluate(() => { window.checks.most(100); });
+    await eventually(async () => expect(Object.keys(await wrong())).not.toContain('seats'));
+    await page.evaluate(() => window.forms.enter('all'));
+    await page.locator('[name="native-agree"]').check();
+    await page.locator('[name="mail"]').getByRole('textbox').fill('ada@example.com');
+    await updated(page);
+    // The text of the app is there, and does not keep the field from being right again.
+    expect(await wrong()).toEqual({ told: { required: true } });
+    const told = page.locator('[name="told"]');
+    expect(await told.locator('[part="error"]').textContent()).toBe('Tell us your name');
+    await told.getByRole('textbox').fill('Ada');
+    await eventually(async () => expect(await page.locator('#valid').textContent()).toBe('true'));
+    expect(await told.locator('[part="error"]').isVisible()).toBe(false);
+  });
+
+  test("with `updateOn: 'blur'` a value and what the field says of it count together, once the field is left", async () => {
+    const late = () => page.evaluate(() => window.checks.late());
+    const taken: [number, boolean][] = [[99, false], [99, false]];
+    for (const [i, field] of ['#late input', '#native-late'].entries()) {
+      await page.locator(field).fill('3');
+      await updated(page);
+      expect(await late()).toEqual(taken);
+      await page.locator(field).blur();
+      taken[i] = [3, true];
+      await eventually(async () => expect(await late()).toEqual(taken));
+    }
+  });
+
+  test('fields of Signal Forms', async () => {
+    expect(await page.evaluate(() => window.checks.signals())).toEqual({ name: 'Ada', news: false, wrong: [[], ['required']] });
+    expect(await page.locator('#signal-name').getByRole('textbox').inputValue()).toBe('Ada');
+    await page.locator('#signal-news').getByRole('checkbox').check();
+    await page.locator('#signal-name').getByRole('textbox').fill('');
+    expect(await page.evaluate(() => window.checks.signals())).toEqual({ name: '', news: true, wrong: [['required'], []] });
+  });
+});
+
+// A snippet stands in a box of its own in the slot, where the element's rules for what it holds (`::slotted()`) do not reach.
+test('svelte: what stands in a named slot looks as it does in the tag itself', async () => {
+  const page = await browser.newPage({ viewport: { width: 960, height: 800 }, reducedMotion: 'reduce' });
+  await page.goto(`http://localhost:${server.port}/svelte/slots.html`);
+  await page.addStyleTag({ url: 'foundation.css' });
+  await page.waitForFunction(() => 'unfitted' in window);
+  expect(await page.locator('[data-slot]').count()).toBeGreaterThan(100);
+  expect(await page.evaluate(() => window.unfitted())).toEqual([]);
+  await page.close();
+});
+
 /** The pages in-use.*: see packages/elements/test/in-use.ts. */
 for (const name of ['react', 'vue', 'svelte']) {
   describe(`${name}, a page in use`, () => {
@@ -412,6 +492,37 @@ for (const name of ['react', 'vue', 'svelte']) {
       await updated(page);
     });
     afterAll(() => page?.close());
+
+    test('an editor keeps its tools and what was written in it when the app gives it other children', async () => {
+      const editors = ['note', 'line', 'article'];
+      for (const id of editors) {
+        await page.locator(`#${id} [role=textbox]`).click();
+        await page.keyboard.press('End');
+        await page.keyboard.type('!');
+      }
+      const shown = () => page.evaluate((ids) => ids.map((id) => {
+        const el = document.getElementById(id)!;
+        return { value: Reflect.get(el, 'value'), parts: [...el.childNodes].map((part) => (part instanceof Element ? part.className || part.localName : part.nodeValue)) };
+      }), editors);
+      const before = await shown();
+      expect(before.map(({ value }) => value)).toEqual(['<p>one!</p>', '<p>one!</p>', '<p>one!</p>']);
+      expect(before[0]!.parts).toEqual(['pm-field']);
+      for (const turn of ['three', 'four']) {
+        await page.evaluate((to) => window.__turn(to), turn);
+        await page.waitForFunction((to) => document.getElementById('turn')?.textContent === to && document.getElementById('note')!.title === to, turn);
+        await updated(page);
+        expect(await shown()).toEqual(before);
+      }
+    });
+
+    test('a picture put into a document is stored by the function of the app', async () => {
+      await page.locator('#article [role=textbox]').evaluate((text) => {
+        const data = new DataTransfer();
+        data.items.add(new File(['a picture'], 'photo.gif', { type: 'image/gif' }));
+        text.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+      });
+      await eventually(async () => expect(await page.evaluate(() => Reflect.get(document.getElementById('article')!, 'value'))).toContain(`<img src="${STORED}"`));
+    });
 
     test('what a person opened, ticked, chose and typed stays when the app changes another prop', async () => {
       const shown = () => page.evaluate(() => {
@@ -433,6 +544,56 @@ for (const name of ['react', 'vue', 'svelte']) {
       expect(await shown()).toEqual(used);
       // One the app listens to is the app's: what it did not take goes with the next drawing.
       if (name === 'react') expect(await page.evaluate(() => Reflect.get(document.getElementById('held')!, 'checked'))).toBe(false);
+    });
+
+    test('a handler hears the events of its own element, and not those of an element in it', async () => {
+      const heard = () => page.evaluate(() => window.heard.splice(0));
+      await heard();
+      await page.locator('#inside input').fill('DE1');
+      await page.locator('#inside input').press('Tab');
+      await updated(page);
+      expect(await page.evaluate(() => [window.heard, Reflect.get(document.getElementById('tabs')!, 'selected')])).toEqual([[], 1]);
+      await page.locator('#tabs').getByRole('tab', { name: 'Profile' }).click();
+      // Parts that speak for the element around them: a choice in a submenu, a branch to fill.
+      await page.evaluate(() => { document.querySelector<HTMLElement>('#more button')!.click(); });
+      await page.locator('#tree').getByRole('treeitem', { name: 'src' }).press('ArrowRight');
+      await updated(page);
+      expect(await heard()).toEqual(['tabs 0', 'menu Archive', 'tree src']);
+    });
+
+    test('a tab that a person closes leaves the open one open, and the focus on a tab', async () => {
+      const files = page.locator('#files');
+      const state = () => files.evaluate((el) => [
+        [...el.querySelectorAll('pm-tab')].map((tab) => tab.textContent).join(), el.querySelector('pm-tab[aria-selected="true"]')?.textContent,
+        Reflect.get(el, 'selected'), el.querySelector('pm-tab-panel:not([hidden])')?.textContent,
+      ]);
+      // The app takes the tab out of its own list, and draws the list anew.
+      await files.locator('pm-tab', { hasText: 'plan' }).locator('.pm-tab-close').click();
+      await eventually(async () => expect(await state()).toEqual(['budget,notes,team', 'notes', 1, 'notes']));
+      await files.getByRole('tab', { name: 'team' }).click();
+      await eventually(async () => expect(await state()).toEqual(['budget,notes,team', 'team', 2, 'team']));
+      // One press closes one tab.
+      await page.keyboard.press('Delete');
+      await eventually(async () => expect(await state()).toEqual(['budget,notes', 'notes', 1, 'notes']));
+      expect(await page.evaluate(() => document.activeElement?.textContent)).toBe('notes');
+    });
+
+    test('a method of the element can be called', async () => {
+      await page.locator('#tabs').getByRole('tab', { name: 'Billing' }).click();
+      await page.evaluate(() => { window.__reach(); });
+      expect(await page.evaluate(() => document.activeElement?.id)).toBe('inside');
+    });
+
+    test('a button that was out of the Tab order for a while is in it again', async () => {
+      const closed = () => page.evaluate(() => ['tabindex', 'title', 'lang'].map((name) => document.getElementById('closed')!.getAttribute(name)));
+      expect(await closed()).toEqual(['-1', 'two', 'de']);
+      await page.evaluate(() => { window.__turn('open'); });
+      await page.waitForFunction(() => document.getElementById('turn')!.textContent === 'open');
+      await updated(page);
+      expect(await closed()).toEqual([null, null, null]);
+      await page.locator('#tree').getByRole('treeitem', { name: 'src' }).focus();
+      await page.keyboard.press('Tab');
+      expect(await page.evaluate(() => document.activeElement?.id)).toBe('closed');
     });
 
     test('a prop with nothing in it is what the element starts with', async () => {

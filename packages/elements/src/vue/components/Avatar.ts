@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/avatar';
+import '#element/avatar';
 /** Avatar with image + initials fallback. — `<pm-avatar>` */
 export const Avatar = /* @__PURE__ */ defineComponent({
   name: 'PmAvatar',

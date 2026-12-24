@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmFab } from '@prismora/elements/fab';
 import { createComponent } from '../create-component';
+import '#element/fab';
 
 /** Floating action button: the main action of a screen, fixed in a corner, with an optional menu of actions. — `<pm-fab>` */
-export interface FabProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface FabProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** What the button does, e.g. "Create". It is the accessible name, and the visible text with `extended`. */
   label?: string;
   /** Registered icon name (see `registerIcons`). Without one, a plus. */
@@ -43,4 +44,4 @@ export interface FabProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCha
   onPmClose?: (event: CustomEvent<EventDetail<PmFab, 'pm-close'>>) => void;
   children?: React.ReactNode;
 }
-export const Fab = /* @__PURE__ */ createComponent<PmFab, FabProps>('pm-fab', { onPmToggle: 'pm-toggle', onPmOpen: 'pm-open', onPmClose: 'pm-close' }, () => import('@prismora/elements/fab'));
+export const Fab = /* @__PURE__ */ createComponent<PmFab, FabProps>('pm-fab', { onPmToggle: 'pm-toggle', onPmOpen: 'pm-open', onPmClose: 'pm-close' });

@@ -34,7 +34,7 @@
     }
     /* Versions of one snippet (TSX / JSX, npm / pnpm / bun): a small segmented control in the bar, in the code's own type. */
     & :where(.pm-code-switch) {
-      display: inline-flex; --_inset: var(--pm-space-0-5); gap: var(--_inset); padding: var(--_inset); margin-inline-end: var(--pm-space-1);
+      display: inline-flex; flex-wrap: wrap; --_inset: var(--pm-space-0-5); gap: var(--_inset); padding: var(--_inset); margin-inline-end: var(--pm-space-1);
       /* A well in the bar of a well: on glass two veils would add up to a ground too bright for a label and the ring. */
       background: color-mix(in oklab, var(--pm-sf-well) 75%, var(--pm-sf-page));
       & > :where(button) {
@@ -45,7 +45,7 @@
     }
     & :where(pre) {
       margin: 0; padding: var(--pm-space-4); overflow: auto; border-radius: 0; background: none; box-shadow: none; color: inherit; tab-size: 2;
-      font-family: var(--pm-font-mono); line-height: 1.6;
+      font-family: var(--pm-font-mono); line-height: 1.6; direction: ltr;
     }
     & :where(code) { font: inherit; background: none; padding: 0; color: inherit; }
     &:where([data-wrap]) :where(pre) { white-space: pre-wrap; overflow-wrap: anywhere; }

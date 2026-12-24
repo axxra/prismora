@@ -194,7 +194,8 @@ describe('motion', () => {
       const list = tabs?.shadowRoot?.querySelector<HTMLElement>('.pm-tablist');
       if (tabs && list && tabs.querySelectorAll(':scope > pm-tab').length > 1) {
         const before = list.style.getPropertyValue('--_ind-x');
-        tabs.selected = tabs.selected === 0 ? 1 : 0;
+        // One that can be chosen: a number of a disabled tab waits until it can.
+        tabs.selected = [...tabs.querySelectorAll(':scope > pm-tab')].findIndex((tab, i) => i !== tabs.selected && !tab.hasAttribute('disabled'));
         await frame();
         const ind = getComputedStyle(list, '::before');
         out.tabs = list.hasAttribute('data-indicator') && list.style.getPropertyValue('--_ind-x') !== before && ind.transitionProperty.includes('translate');

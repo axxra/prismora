@@ -1,6 +1,6 @@
 /**
- * Page for tests/react-wrapper.test.ts. The wrappers import their element on the client only, so this first render
- * happens before any pm-* element is defined: the case that used to lose multi-word and object props.
+ * Page for tests/react-wrapper.test.ts. The first render of the wrappers: their elements are defined, but for the data
+ * table, which is loaded after it.
  */
 import { useLayoutEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -18,7 +18,7 @@ function App() {
   const [visible, show] = useState(true);
   const [step, setStep] = useState(0);
   const [, draw] = useState(0);
-  // What is in the DOM after the first commit, before any element is defined (the wrappers load them in an effect).
+  // What is in the DOM after the first commit.
   useLayoutEffect(() => {
     const defined = ['pm-input', 'pm-button', 'pm-switch', 'pm-data-table'].filter((t) => customElements.get(t));
     (window as unknown as { __early: unknown }).__early = { defined, html: document.getElementById('root')!.innerHTML };

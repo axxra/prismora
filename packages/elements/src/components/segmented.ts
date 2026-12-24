@@ -1,6 +1,6 @@
 import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
-import { PmElement, defineElement } from '../base';
+import { PmElement, type Size, defineElement } from '../base';
 import { HeldValue, textOf } from '../choices';
 import { FieldValidity } from '../field-validity';
 import { PmFieldElement } from './field-element';
@@ -43,7 +43,7 @@ export class PmSegmented extends PmFieldElement<PmSegmentedEvents> {
   /** Accessible name of the group. */
   declare label?: string | undefined;
   /** Control size. */
-  declare size?: 'sm' | 'md' | 'lg' | undefined;
+  declare size?: Size | undefined;
   /** Stretch to the container width. */
   declare full: boolean;
   /** Not interactive and not submitted. */
@@ -107,7 +107,7 @@ export class PmSegmented extends PmFieldElement<PmSegmentedEvents> {
   #shown(segs = this.#segments()) { return this.#held.shown(segs, (before) => before ?? segs.find((s) => !s.disabled)); }
 
   override render() {
-    const group = html`<div class="pm-seg-box">${rowArrow('left', this._over, () => this.#step('left'))}<div class="pm-segmented" part="base" role="radiogroup" aria-label=${this.label ?? nothing} aria-disabled=${this.off ? 'true' : nothing}
+    const group = html`<div class="pm-seg-box">${rowArrow('left', this._over, () => this.#step('left'))}<div class="pm-segmented" part="base" role="radiogroup" aria-label=${this.named(this.label)[0] || nothing} aria-disabled=${this.off ? 'true' : nothing}
       aria-readonly=${this.readonly ? 'true' : nothing} aria-required=${this.required ? 'true' : nothing} aria-invalid=${this.field.invalid ? 'true' : nothing} aria-describedby=${this.field.describedBy ?? nothing}
       data-size=${this.size ?? nothing} ?data-full=${this.full} ?data-over-left=${this._over.left} ?data-over-right=${this._over.right}
       @scroll=${() => this.#setOver()}><slot @slotchange=${childrenState(this).changed}></slot></div>${rowArrow('right', this._over, () => this.#step('right'))}</div>`;

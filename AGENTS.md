@@ -44,10 +44,14 @@ needs no docs says why, inside it: `<!-- docs: none, <reason> -->` (hidden on th
 | `light-element.ts` (native controls), `base.ts` (shadow controls), `components/form-control.ts`, `table-core.ts`, `floating.ts`, `sheet.ts`, … | Shared base classes and helpers used by several elements |
 | `shared.ts` | `shared(key, init)`: state that must exist once per page, not once per copy of the package (icon registry, id counter, phone mode, open toasts). Module-level maps that other copies must see go through it |
 | `version.ts`, `deprecate.ts` | `VERSION` (written by `tools/version.ts`) and `deprecated(what, since, use)`, the warn-once helper for APIs kept until the next major |
+| `warn.ts` | `warnOnce(text)`, and `usable(el, name, value, ok)`: a setting that cannot be used gives nothing and says so once in the console, and the element draws with its default |
+| `local-date.ts` | Days are days, without a time zone: `localDate`, `localDay`, `dayOf` (the day in `min`, `max` or `date`), `localDateText` and `localTimeText` (what people type), and `dateFormat` for every date an element writes, which is Gregorian in every language |
 | `field-validity.ts` | Hint / error / required for form controls that build their own markup (not `FormControl`): same markup, ids and timing |
 | `named-icon.ts` | `icon` / `icon-start` / `icon-end` attributes: a registered icon rendered as the slot's fallback |
 | `remote.ts` | Server data for any element: `RemoteRequest` (debounce, abort, stale-response guard, loading/pending/error, retry), `buildUrl`, `fetchJson`, `pick`, `field` |
 | `slot.ts` | `showFilled`: the `slotchange` handler that draws the box around a slot only while something is in it (actions, extra, footer regions) |
+| `whole-label.ts` | `wholeLabel`: the styles of an element that is its label (badge, status, copy and share button). It counts with the whole label in a row or a table, and breaks where it is as wide as what holds it |
+| `no-element.ts` | What `#element/*` (package.json `imports`) gives the wrappers for their element on a worker or an edge function, which has no `HTMLElement`: nothing. The wrapper draws its tag there |
 | `count.ts` | `formatCount` ("99+") and `countLabel` ("{count} unread") shared by `pm-indicator`, tab and nav item counts |
 | `attribute-properties.ts` | Typed properties for elements that are not built on Lit: `attributeProperties(Class, ATTRS)` and `AttributeProps<typeof ATTRS>`; `inheritedBoolean` / `switchedOff` for `mobile` |
 | `locale.ts` | `localeOf` / `elementLocale`: the locale an element formats with (its own, the nearest `lang`, the browser's), safe against tags `Intl` cannot read |
@@ -86,7 +90,9 @@ update its demo in `packages/elements/src/catalog.ts`. Intentional visual change
 - Component CSS lives in `packages/elements/css/src/components/<name>.css`, one file per component. Add the name to `ORDER` in
   `tools/build-css.ts` (the build fails otherwise); it generates `packages/elements/src/styles/<name>.ts` for shadow roots.
   Elements import only the stylesheets they render (`foundation` comes from `PmElement`).
-- Light-DOM elements pass their CSS to `defineElement(tag, Class, [css])` so it is adopted by the document on first use.
+- Light-DOM elements pass their CSS to `defineElement(tag, Class, [css])` so it is adopted by the document on first use,
+  and by the shadow root of an application's element that they are put in. An element that draws only in its own shadow
+  root needs none of that: `defineShadow` leaves it out of the bundle.
 - `toast.ts`, `id.ts`, `register.ts`, `floating.ts` must stay free of Lit and of side effects (the toast budget test checks it).
 - New elements: add to `registry.ts` (`TAGS`) and `index.ts`, add a catalog entry (the MCP test fails if one is missing),
   and cover behaviour in `tests/components.test.ts` (fixture: `tests/fixtures/components.html`).
@@ -307,6 +313,9 @@ holds, or validity; tried again opened, emptied, filled, on a phone and in nativ
   what the base documents (a date is chosen, not typed), and then no wrapper offers that event or binds a model to it.
 - `@fires` in the class comment says what the event means; the map types it. `bun run manifest` fails when a name
   is in one and not in the other, and writes the detail type into `components.json` (docs, MCP, wrappers).
+- An event is a report, sent after the change, or a question, sent before it. Only a question is cancelable:
+  `if (!this.emit('pm-close', detail, { cancelable: true })) return;`, and its `@fires` text says that it can be
+  cancelled (`packages/elements/test/docs.test.ts` compares the two).
 - Wrappers never copy a type: handlers are `CustomEvent<EventDetail<PmRating, 'pm-change'>>`, data props are
   `NonNullable<PmTour['steps']>`, so a change in the element is a type error in an app, not a surprise at run time.
 - Each module ends with `declare global { interface HTMLElementTagNameMap { 'pm-rating': PmRating } }`
@@ -319,6 +328,8 @@ holds, or validity; tried again opened, emptied, filled, on a phone and in nativ
   `tests/wrappers.test.ts`). Svelte lowercases every name it spreads on an element and writes a boolean's
   `false` as text, so its wrappers send each boolean and each prop with more than one word through `split`
   (`packages/elements/src/svelte/props.ts`, generated): never spread `rest` on the element directly.
+- The handler of a wrapper hears the events of its own element (`src/own.ts`): all `pm-*` events bubble. When a part fires an
+  event that its element documents (`pm-select` of a submenu), name it there, or no wrapper passes it on.
 - After a form reset a control calls what its wrapper left on it (`defineShadow` in `register.ts`, `form-reset.ts`), before
   `form.reset()` returns. `tests/wrappers.test.ts` and `tests/react-wrapper.test.ts` reset a form with every control
   in each framework: a new control goes into `CONTROLS` of `packages/elements/test/forms/controls.ts`, and a new
@@ -388,11 +399,17 @@ Rules that tests enforce:
   what that opens): the focus is still on the page (`keepFocus` in `utils/dom`), and nothing is cut or printed over.
 - Templates that link to each other tell one story (`packages/elements/test/sample-data.test.ts`): an order, an invoice,
   a plan or a total has the same numbers on every page.
-- `@prismora/elements/react` loads its element after the first render, so props must not depend on the element being
-  defined: text, numbers and `true` go out as the element's attributes, objects and `false` as properties after
-  definition (`createComponent` in `tools/codegen-wrappers.ts`; `tests/react-wrapper.test.ts` renders before
-  definition). When a test app only checks "registered and styled", it does not catch a lost prop: assert what the
-  user sees.
+- A wrapper of React imports its element. A heavy one (`HEAVY` in `tools/codegen-wrappers.ts`) comes after the first render,
+  and a server defines none, so props must not depend on the element being defined: text, numbers and `true` go out as the
+  element's attributes, objects and `false` as properties after definition (`createComponent` in `tools/wrapper-helpers.ts`;
+  `tests/react-wrapper.test.ts` renders before and after it). What only a field or a heavy element needs is in files of its
+  own (`react/field.ts`, `react/later.ts`): a page with one button does not load it. When a test app only checks
+  "registered and styled", it does not catch a lost prop: assert what the user sees.
+- An element with a height of its own holds it before its script runs, from its own attributes: its rule is in
+  `packages/elements/css/src/held.css`, that of the app shell at the end of `components/app.css`. `tests/basics.test.ts`
+  compares every demo before and after its script, in its sizes, two densities, on a phone and with long texts, and the
+  shell with each navigation; `tests/layout-shift.test.ts` measures what jumps on every template. What a sheet hides
+  until then is hidden where `scripting: enabled`, so a page without a script keeps it.
 
 ## What CI refuses, refused here first
 - `bun run preflight` (see Commands) is CI's `check` job on your machine. Run it before a push; add `--browser` (or the

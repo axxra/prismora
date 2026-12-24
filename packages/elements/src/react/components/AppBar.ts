@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmAppBar } from '@prismora/elements/app-bar';
 import { createComponent } from '../create-component';
+import '#element/app-bar';
 
 /** App bar: the sticky bar above a page, with the menu button, a back button, the page title, search and actions. — `<pm-app-bar>` */
-export interface AppBarProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface AppBarProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Title text. Default: the text of the page's `<h1>`. */
   heading?: string;
   /** Show a back button. With a URL it is a link; empty, it goes back in history. */
@@ -42,4 +43,4 @@ behaviour. `none`: never. */
   onPmNavToggle?: (event: CustomEvent<EventDetail<PmAppBar, 'pm-nav-toggle'>>) => void;
   children?: React.ReactNode;
 }
-export const AppBar = /* @__PURE__ */ createComponent<PmAppBar, AppBarProps>('pm-app-bar', { onPmBack: 'pm-back', onPmNavToggle: 'pm-nav-toggle' }, () => import('@prismora/elements/app-bar'), 'showBack navToggle titleMode menuLabel backLabel', '', 'mobile');
+export const AppBar = /* @__PURE__ */ createComponent<PmAppBar, AppBarProps>('pm-app-bar', { onPmBack: 'pm-back', onPmNavToggle: 'pm-nav-toggle' }, 'showBack:show-back navToggle:nav-toggle titleMode:title-mode menuLabel:menu-label backLabel:back-label', '', 'mobile');

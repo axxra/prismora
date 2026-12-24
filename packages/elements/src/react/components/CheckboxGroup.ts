@@ -5,9 +5,11 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmCheckboxGroup } from '@prismora/elements/checkbox-group';
 import { createComponent } from '../create-component';
+import { field } from '../field';
+import '#element/checkbox-group';
 
 /** Checkbox group: choose any number of options under one label. — `<pm-checkbox-group>` */
-export interface CheckboxGroupProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface CheckboxGroupProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Layout and arrow-key direction: horizontal or vertical. */
   orientation?: 'vertical' | 'horizontal';
   /** list (default) or card. */
@@ -20,7 +22,7 @@ export interface CheckboxGroupProps extends Omit<React.HTMLAttributes<HTMLElemen
   name?: string;
   /** Current value (submitted with the form). */
   value?: string;
-  /** Visible label (required for accessibility; use `hide-label` to visually hide it). */
+  /** Visible label (use `hide-label` to visually hide it). Without one the field is called what the page calls it: by `aria-labelledby` or `aria-label` on it, or by a `<label>` for it. */
   label?: string;
   /** Help text under the field, linked to it for screen readers. */
   hint?: string;
@@ -48,6 +50,8 @@ export interface CheckboxGroupProps extends Omit<React.HTMLAttributes<HTMLElemen
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  /** What the field starts with. From then on it holds its own value, and a form reset goes back to this one. */
+  defaultValue?: string;
   /** The chosen values as a list, each exactly as its option has it. Setting it sets `value` (joined with commas).
 `value` is the short way to write a selection (`value="a,b"`, or a JSON array); read `values` when an option's
 value can hold a comma. The list also holds a chosen value that no option has now. */
@@ -55,4 +59,4 @@ value can hold a comma. The list also holds a chosen value that no option has no
   onPmChange?: (event: CustomEvent<EventDetail<PmCheckboxGroup, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const CheckboxGroup = /* @__PURE__ */ createComponent<PmCheckboxGroup, CheckboxGroupProps>('pm-checkbox-group', { onPmChange: 'pm-change' }, () => import('@prismora/elements/checkbox-group'), 'hideLabel', 'values');
+export const CheckboxGroup = /* @__PURE__ */ createComponent<PmCheckboxGroup, CheckboxGroupProps>('pm-checkbox-group', { onPmChange: 'pm-change' }, 'hideLabel:hide-label', 'values', '', false, '', field);

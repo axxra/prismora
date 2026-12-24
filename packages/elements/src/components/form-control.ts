@@ -6,6 +6,8 @@ import { countsNow } from '../counts-now';
 import { fieldError } from '../field-error';
 import { drawFormDisabled } from '../form-disabled';
 import { isSecret, keptState } from '../kept-state';
+import { pageLabel } from '../page-label';
+import { askQuietly, hearRefusal, quietly } from '../quiet-check';
 
 export type NativeControl = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 
@@ -47,7 +49,7 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
   declare name?: string | undefined;
   /** Current value (submitted with the form). */
   declare value: string;
-  /** Visible label (required for accessibility; use `hide-label` to visually hide it). */
+  /** Visible label (use `hide-label` to visually hide it). Without one the field is called what the page calls it: by `aria-labelledby` or `aria-label` on it, or by a `<label>` for it. */
   declare label?: string | undefined;
   /** Help text under the field, linked to it for screen readers. */
   declare hint?: string | undefined;
@@ -83,7 +85,12 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
     this.disabled = false;
     this.readonly = false;
     this.hideLabel = false;
+    hearRefusal(this, this.#touch);
+    // Half a date changes no value and fires no `input`: the form hears of it as the key comes up.
+    this.addEventListener('keyup', () => this.#now());
   }
+  /** @ignore */
+  formAssociatedCallback(form: HTMLFormElement | null) { askQuietly(form); }
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -109,14 +116,19 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
   }
 
   get form() { return this.internals.form; }
+  /** The page's own `<label>` elements for the field, as on a native one. */
+  get labels(): NodeList { return this.internals.labels; }
+  /** What the field is called: its `label`, else what the page calls it. */
+  protected get named(): string { return this.label || pageLabel(this, this.blind); }
   // Validity is worked out when the control draws. Whoever asks gets it for the value, `error` and `required` the
   // control has now, not for those of its last draw: a form helper that has just taken an error back asks at once.
-  get validity() { this.settle(); return this.internals.validity; }
-  get validationMessage() { this.settle(); return this.internals.validationMessage; }
-  checkValidity() { this.settle(); return this.internals.checkValidity(); }
-  reportValidity() { this.#touch(); this.settle(); return this.internals.reportValidity(); }
+  #now() { this.settle(); this.#check(); }
+  get validity() { this.#now(); return this.internals.validity; }
+  get validationMessage() { this.#now(); return this.internals.validationMessage; }
+  checkValidity() { this.#now(); return quietly(() => this.internals.checkValidity()); }
+  reportValidity() { this.#touch(); this.#now(); return this.internals.reportValidity(); }
   /** Check the value and show the error state now (as after leaving the field), without the browser's popup. */
-  validate() { this.#touch(); this.settle(); return this.internals.checkValidity(); }
+  validate() { this.#touch(); return this.checkValidity(); }
   override focus(options?: FocusOptions) { this.control?.focus(options); }
 
   /**
@@ -125,9 +137,14 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
    * it sends the default, not the draft that was discarded.
    */
   formResetCallback() {
+    this.#resets++;
     this.#touched = false;
+    this.typedOver = undefined;
     this.#error.reset();
     this.requestUpdate();
+    // A text that the browser cannot read as a value ("--5", half a date) counts as none, and the default can be none too.
+    const c = this.control;
+    if (c?.validity.badInput) c.value = '';
     this.toDefault();
     this.settle();
   }
@@ -165,8 +182,9 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
    * `form.checkValidity()` (an autosave, submit on change) got the value before this one. So the draw comes first.
    */
   protected override emit<K extends keyof E & string>(name: K, detail?: E[K], opts?: EventInit): boolean {
+    if (name === 'pm-change') this.typedOver = undefined;
     this.#ended(this.#error.event(name));
-    this.settle();
+    this.#now();
     return super.emit(name, detail, opts);
   }
 
@@ -176,7 +194,7 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
     // Avoid resetting the insertion point and selection while the user types.
     if (this.#displayed !== undefined) {
       const control = this.control;
-      if (control && control.value !== this.#displayed) control.value = this.#displayed;
+      if (control && control.value !== this.#displayed) control.value = this.#given = this.#displayed;
     }
     const shown = this.fieldMessage;
     this.syncFormValue();
@@ -193,7 +211,7 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
   /** Write the validity: the field's own check, and in its place the app's `error` while that holds. */
   #check(set?: PropertyKey) {
     this.syncValidity(set === 'error' ? undefined : set);
-    const error = this.#error.holds();
+    const error = this.#error.stops();
     // A group whose options have not come yet has nothing to point at, and its error counts all the same.
     if (error) this.internals.setValidity({ customError: true }, error, this.control ?? undefined);
   }
@@ -205,22 +223,26 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
     const c = this.control;
     if (!c) return;
     // The browser checks the control inside. It is given a text here; anything else is drawn now, not after the step.
-    if (set === 'value' && this.#displayed !== undefined) { if (c.value !== this.value) c.value = this.value; }
-    else if (set) { this.settle(); return; }
-    if (!c.validity.valid) {
+    if (set === 'value' && this.#displayed !== undefined) {
+      // What it cannot read as a value ("12-") goes too, but not while a person is typing it: an app may write back what it hears.
+      if (c.value !== this.value || (c.validity.badInput && !c.matches(':focus'))) { c.value = this.#given = this.value; this.requestUpdate(); }
+    } else if (set) { this.settle(); return; }
+    const { validity } = c;
+    // Without a `min` a browser counts the steps of a field from the value it was given, so that one is always on them.
+    const given = validity.stepMismatch && !validity.rangeOverflow && !c.getAttribute('min') && c.value === this.#given;
+    if (validity.valid || given) this.internals.setValidity({});
+    else {
       // Browsers can report an invalid state before they have a message (e.g. a control inside a hidden or
       // re-rendering subtree); setValidity throws on an empty message, so fall back to a generic one.
-      const fallback = c.validity.valueMissing ? 'Please fill in this field.' : 'Please check this value.';
-      const localized = c.validity.valueMissing && !c.validity.customError && language.read?.(this, fallback);
-      this.internals.setValidity(c.validity, localized || c.validationMessage || fallback, c);
-    } else {
-      this.internals.setValidity({});
+      const fallback = validity.valueMissing ? 'Please fill in this field.' : 'Please check this value.';
+      const localized = validity.valueMissing && !validity.customError && language.read?.(this, fallback);
+      this.internals.setValidity(validity, localized || c.validationMessage || fallback, c);
     }
   }
 
   /** What is said under the field: an `error` that holds, a problem of the value, an `error` the app has not taken back. */
   protected get fieldMessage(): string {
-    return this.#error.holds() || (this.#touched && this.internals.validationMessage) || this.#error.said();
+    return this.#error.shown(this.#touched && this.internals.validationMessage);
   }
   protected get showInvalid() { return Boolean(this.fieldMessage); }
 
@@ -229,6 +251,7 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
     // A select and a range have no `readonly` of their own in HTML: the value people picked is put back.
     // Drawn again from the value: a range that is handed back an empty one would jump to its middle.
     if (this.readonly && control.value !== this.value) { control.value = this.value; this.requestUpdate(); return; }
+    this.typedOver ??= this.value;
     this.value = control.value;
     this.emit('pm-input', { value: this.value });
   }
@@ -236,21 +259,43 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
   /** Commit: show problems from now on and fire `pm-change` (with `detail`, or `{ value }`). */
   protected onChange(detail?: E['pm-change']) {
     if (this.readonly) return;
-    this.#touch();
+    this.#tried();
     this.emit('pm-change', detail ?? ({ value: this.value } as E['pm-change']));
   }
 
-  /** The user has tried the field: problems show from now on. */
-  #touch = () => { this.#touched = true; this.requestUpdate(); };
+  /** The value before the person began to type, until a `pm-change` tells what became of it. */
+  protected typedOver: string | undefined;
+  /**
+   * The typing is done: the browser's `change`, Enter before the form is sent, or the way out of the field, whichever
+   * comes first. A letter that was typed and deleted again has changed nothing, as in a native field.
+   */
+  protected onDone = () => {
+    if (this.typedOver !== undefined && this.typedOver !== this.value) { this.onChange(); return; }
+    this.typedOver = undefined;
+    this.#now();
+  };
+  /** The field is left. */
+  protected onBlur() { this.onDone(); this.#tried(); }
 
-  protected onBlur() {
-    // Focus left because something else is being pressed: the message moves what is below the field, so it
-    // waits for the release. Otherwise the click would miss the button it was aimed at.
-    if (document.querySelector(':active')) addEventListener('pointerup', () => setTimeout(this.#touch), { once: true, capture: true });
-    else this.#touch();
+  /** Problems show from now on. */
+  #touch = () => { this.#touched = true; this.requestUpdate(); };
+  /** Times the form was reset. */
+  #resets = 0;
+  /**
+   * The person has tried the field. The message moves what is below it: while something else is being pressed it waits
+   * for the release, or the click would miss the button it was aimed at. (The button may be the one that resets the form.)
+   */
+  #tried() {
+    const resets = this.#resets;
+    if (!document.querySelector(':active') || this.matches(':active')) { this.#touch(); return; }
+    const released = () => setTimeout(() => { if (resets === this.#resets) this.#touch(); });
+    // A finger is up already when a tap takes the focus: there the mouse that the browser acts out is released next.
+    for (const type of ['pointerup', 'mouseup']) addEventListener(type, released, { once: true, capture: true });
   }
 
   #displayed: string | undefined;
+  /** The last text in the control that nobody has typed: from the app, or the default after a reset. */
+  #given = '';
 
   /** Field chrome and the text to synchronize after the control is mounted. */
   protected field(control: unknown, displayed?: string) {
@@ -258,10 +303,11 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
     const hintId = `${this.controlId}-hint`;
     const errId = `${this.controlId}-err`;
     const message = this.fieldMessage;
+    const name = this.named;
     return html`<div class="pm-field" part="field">
-      ${this.label
-        ? html`<label for=${this.controlId} part="label" class=${this.hideLabel ? 'pm-visually-hidden' : ''}
-            >${this.label}</label
+      ${name
+        ? html`<label for=${this.controlId} part="label" class=${this.hideLabel || !this.label ? 'pm-visually-hidden' : ''}
+            >${name}</label
           >`
         : nothing}
       ${control}

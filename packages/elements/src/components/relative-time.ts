@@ -1,4 +1,4 @@
-import { localDate } from '../local-date';
+import { dateFormat, isDay, localDate } from '../local-date';
 import { html, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { elementLocale } from '../locale';
@@ -23,7 +23,7 @@ export class PmRelativeTime extends PmElement {
   static override properties: PropertyDeclarations = {
     datetime: { reflect: true }, locale: {}, format: {}, numeric: {}, dateStyle: { attribute: 'date-style' }, timeStyle: { attribute: 'time-style' }, _now: { state: true },
   };
-  /** ISO date/time. */
+  /** ISO date and time, or a date alone ("2026-12-04"): that is a day of the reader's calendar ("today", "in 3 days"). */
   declare datetime: string;
   declare locale?: string | undefined;
   /** relative (default) or datetime. */
@@ -44,18 +44,20 @@ export class PmRelativeTime extends PmElement {
     if (this.format !== 'relative' || !this.isConnected) return;
     const d = localDate(this.datetime).getTime();
     if (Number.isNaN(d)) return;
-    const age = Math.abs(Date.now() - d);
+    const now = Date.now();
+    const age = Math.abs(now - d);
     const wait = age < 6e4 ? 1e4 : age < 36e5 ? 3e4 : age < 864e5 ? 6e5 : 36e5;
-    this.#timer = setTimeout(() => { this._now = Date.now(); }, wait);
+    // At midnight "today" is "yesterday".
+    this.#timer = setTimeout(() => { this._now = Date.now(); }, Math.min(wait, new Date(now).setHours(24, 0, 0, 0) - now));
   }
   override render() {
     const d = localDate(this.datetime);
     if (Number.isNaN(d.getTime())) return html`<slot></slot>`;
     const loc = this.#locale;
-    const full = new Intl.DateTimeFormat(loc, { dateStyle: 'full', timeStyle: 'short' }).format(d);
+    const full = dateFormat(loc, { dateStyle: 'full', timeStyle: isDay(this.datetime) ? undefined : 'short' }).format(d);
     const text = this.format === 'datetime'
-      ? new Intl.DateTimeFormat(loc, { dateStyle: this.dateStyle ?? 'medium', timeStyle: this.timeStyle }).format(d)
-      : relative(d, this._now, loc, this.numeric);
+      ? dateFormat(loc, { dateStyle: this.dateStyle ?? 'medium', timeStyle: this.timeStyle }).format(d)
+      : relative(this.datetime, Date.now(), loc, this.numeric);
     return html`<time part="base" datetime=${this.datetime} title=${full}>${text}</time>`;
   }
 }

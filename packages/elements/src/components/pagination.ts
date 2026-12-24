@@ -2,6 +2,7 @@ import { appUrl } from '../safe-url';
 import { defaultMessage, msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement } from '../base';
+import { focused } from '../focused';
 import { defineShadow as defineElement } from '../register';
 import paginationCss from '../styles/pagination';
 import { lineIcon } from '../named-icon';
@@ -98,8 +99,26 @@ export class PmPagination extends PmElement<PmPaginationEvents> {
   goTo(page: number) {
     const p = Math.min(this.pageCount, Math.max(1, Math.round(page)));
     if (p === this.page) return;
+    this.#pressed = this.matches(':focus-within');
     this.page = p;
     this.emit('pm-change', { page: p });
+  }
+  /** The page is turned from in here: what was pressed can be another page's control now, or be off or gone. */
+  #pressed = false;
+  protected override updated() {
+    const nav = this.renderRoot.querySelector('.pm-pagination');
+    if (!this.#pressed || !nav) return;
+    this.#pressed = false;
+    // The app has put the focus elsewhere, on the first of the new rows.
+    const at = focused();
+    if (at && at !== document.body && at.getRootNode() !== this.renderRoot) return;
+    const arrows = [nav.firstElementChild, nav.lastElementChild];
+    // An arrow keeps the focus while it works. Else the open page has it, or the other arrow where no numbers are seen.
+    for (const el of [arrows.find((a) => a?.matches(':focus')), nav.querySelector('[aria-current]'), ...arrows]) {
+      if (!(el instanceof HTMLElement) || el.matches(':disabled')) continue;
+      el.focus();
+      if (el.matches(':focus')) return;
+    }
   }
 
   #item(page: number, content: unknown, opts: { label?: string; disabled?: boolean; current?: boolean; dir?: string } = {}) {
@@ -108,7 +127,7 @@ export class PmPagination extends PmElement<PmPaginationEvents> {
       return html`<a class="pm-page-btn" part="page" href=${appUrl(this.hrefTemplate.replace('{page}', String(page))) ?? nothing} aria-label=${opts.label ?? nothing}
         @click=${(e: MouseEvent) => {
           if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-          this.page = page; this.emit('pm-change', { page }); }}>${content}</a>`;
+          this.goTo(page); }}>${content}</a>`;
     }
     return html`<button type="button" class="pm-page-btn" part="page" aria-label=${opts.label ?? nothing}
       aria-current=${opts.current ? 'page' : nothing} ?disabled=${disabled} @click=${() => !opts.current && this.goTo(page)}>${content}</button>`;
@@ -119,13 +138,14 @@ export class PmPagination extends PmElement<PmPaginationEvents> {
     const page = Math.min(n, Math.max(1, this.page));
     const prev = this.#item(page - 1, html`${lineIcon(BEFORE)}<span>${this.prevLabel ?? translate(this, 'Previous')}</span>`, { label: this.prevLabel ?? translate(this, 'Previous page'), disabled: page <= 1 });
     const next = this.#item(page + 1, html`<span>${this.nextLabel ?? translate(this, 'Next')}</span>${lineIcon(AFTER)}`, { label: this.nextLabel ?? translate(this, 'Next page'), disabled: page >= n });
+    const status = translate(this, 'Page {page} of {total}', { page, total: n });
     const middle = this.variant === 'simple'
-      ? html`<span class="pm-page-status" aria-live="polite">${translate(this, 'Page {page} of {total}', { page, total: n })}</span>`
+      ? html`<span class="pm-page-status" aria-live="polite">${status}</span>`
       : pageItems(page, n, this.siblings, this.boundaries).map((it) => it === 'gap'
           ? html`<span class="pm-page-gap" aria-hidden="true">…</span>`
           : this.#item(it, it, { label: translate(this, 'Page {page}', { page: it }), current: it === page }));
-    // Phones: numbers collapse to "Page x of n" (CSS), same markup.
-    const compact = this.variant === 'simple' ? nothing : html`<span class="pm-page-status pm-page-compact" aria-hidden="true">${page} / ${n}</span>`;
+    // Phones: numbers collapse to "x / n" (CSS), same markup. It is read as the simple variant is.
+    const compact = this.variant === 'simple' ? nothing : html`<span class="pm-page-status pm-page-compact" aria-live="polite"><span aria-hidden="true">${page} / ${n}</span><span class="pm-visually-hidden">${status}</span></span>`;
     return html`<nav class="pm-pagination" part="base" aria-label=${defaultMessage(this, 'label', this.label, 'Pagination')} data-size=${this.size ?? nothing}>${prev}${middle}${compact}${next}</nav>`;
   }
 }

@@ -1,7 +1,8 @@
 import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
-import { isSentence, slotState } from '../slot';
+import { isSentence } from '../sentence';
+import { slotState } from '../slot';
 import meterCss from '../styles/meter';
 
 /**

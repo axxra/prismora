@@ -3,8 +3,7 @@
  * stages shows what was lost. Stage names on the start side, value and share of the first stage on the end side.
  */
 import { nothing, svg } from 'lit';
-import { clamp, clip, funnelRows } from './logic';
-import { textWidth } from './parts';
+import { funnelRows } from './logic';
 import type { ChartContext, Drawn } from './types';
 
 /** "45%" of the first stage; nothing where one of the two is missing. */
@@ -16,11 +15,13 @@ export function funnel(c: ChartContext): Drawn {
   const s = c.data[0]!;
   const rows = funnelRows(Array.from({ length: n }, (_, i) => s.values[i]));
   const widest = Math.max(...rows.map((r) => r.value ?? 0), 1);
-  const chars = clamp(Math.floor((W * 0.3) / 7), 4, 18);
-  const names = Array.from({ length: n }, (_, i) => clip(c.labelAt(i), chars));
-  const side = Math.max(...names.map(textWidth)) + 12;
-  const values = rows.map((r) => c.fmt(r.value, true, s) + (r.ofFirst === undefined ? '' : ` · ${share(r.ofFirst)}`));
-  const end = Math.max(...values.map(textWidth)) + 12;
+  const names = Array.from({ length: n }, (_, i) => c.clip(c.labelAt(i), Math.min(W * 0.3, 126 * c.k)));
+  const side = Math.max(...names.map(c.width)) + 12;
+  let values = rows.map((r) => c.fmt(r.value, true, s) + (r.ofFirst === undefined ? '' : ` · ${share(r.ofFirst)}`));
+  const room = () => W - side - Math.max(...values.map(c.width)) - 12;
+  // Without room for the bars the shares are left out: the tooltip and the table have them.
+  if (room() < W * 0.2) values = rows.map((r) => c.fmt(r.value, true, s));
+  const end = W - side - room();
   const gap = 6;
   const rh = Math.max((H - gap * (n - 1)) / n, 12);
   const pw = Math.max(W - side - end, 20);

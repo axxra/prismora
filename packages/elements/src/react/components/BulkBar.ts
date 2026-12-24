@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmBulkBar } from '@prismora/elements/bulk-bar';
 import { createComponent } from '../create-component';
+import '#element/bulk-bar';
 
 /** Bulk bar: what can be done with the rows picked in a list or table, shown while at least one is picked. — `<pm-bulk-bar>` */
-export interface BulkBarProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface BulkBarProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** How many rows are picked: the bar shows above 0. */
   count?: number;
   /** The count as text; `{count}` is filled in (default "{count} selected"). */
@@ -31,4 +32,4 @@ export interface BulkBarProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
   onPmClear?: (event: CustomEvent<EventDetail<PmBulkBar, 'pm-clear'>>) => void;
   children?: React.ReactNode;
 }
-export const BulkBar = /* @__PURE__ */ createComponent<PmBulkBar, BulkBarProps>('pm-bulk-bar', { onPmClear: 'pm-clear' }, () => import('@prismora/elements/bulk-bar'), 'clearLabel');
+export const BulkBar = /* @__PURE__ */ createComponent<PmBulkBar, BulkBarProps>('pm-bulk-bar', { onPmClear: 'pm-clear' }, 'clearLabel:clear-label');
