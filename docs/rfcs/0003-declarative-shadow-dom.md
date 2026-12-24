@@ -20,8 +20,12 @@ the app weigh the cost of serialized styles against a more complete first paint.
 
 ## Adoption
 
-Pass the renderer in Lit's `elementRenderers` option. Load hydration support before Lit in
-the browser. Hydrate the outer template when rendering nested custom elements or supplying
+Pass the renderer in Lit's `elementRenderers` option. Load `@prismora/elements/hydrate`
+before Lit in the browser. It loads Lit's hydration support and teaches the elements to take
+over a server's markup and what a visitor did with it. It is an entry of its own because
+only these pages need it: other apps do not pay for it. An element that finds a server's
+markup without it draws its own instead. One that is defined before the browser has read its
+markup waits until the page has been read. Hydrate the outer template when rendering nested custom elements or supplying
 property bindings. Keep the `data-pm-ssr` marker, Lit comments and shadow templates in the
 HTML response. Use the same component versions and initial data on both sides.
 

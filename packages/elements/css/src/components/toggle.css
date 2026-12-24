@@ -10,8 +10,8 @@
     justify-content: center;
     gap: 0.4em;
     min-inline-size: var(--_h);
-    padding-inline: var(--pm-space-2-5);
-    border: var(--pm-border-width, 1px) solid var(--pm-color-border-strong);
+    padding: 0 var(--pm-space-2-5);
+    border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border);
     background: var(--pm-sf-control-bg);
     color: var(--pm-color-fg-muted);
     font: inherit;
@@ -20,19 +20,9 @@
     white-space: nowrap;
     user-select: none;
     &[data-size="sm"] { --_h: var(--pm-control-height-sm); padding-inline: var(--pm-space-2); }
-    &[data-size="lg"] { --_h: var(--pm-control-height-lg); padding-inline: var(--pm-space-3); }
-    &[data-variant="ghost"] { border-color: transparent; background: transparent; box-shadow: none; }
-    &[data-variant="soft"] { border-color: color-mix(in oklab, var(--pm-sf-border) var(--pm-sf-soft-line), transparent); background: var(--pm-sf-neutral); }
-    @media (hover: hover) { &:hover:not([data-pressed], [aria-pressed="true"], [data-disabled], :disabled) { background: var(--pm-sf-hover); color: var(--pm-color-fg); } }
-    &:is([data-pressed], [aria-pressed="true"]) {
-      border-color: var(--pm-tone-border-strong, var(--pm-tone-border));
-      background: var(--pm-tone-soft);
-      color: var(--pm-tone-text);
-    }
-    transition: var(--pm-transition-state), var(--pm-transition-press);
-    &:where(:active):where(:not([data-disabled], :disabled)) { scale: var(--pm-press-scale); }
+    &[data-size="lg"] { --_h: var(--pm-control-height-lg); --pm-icon-size: var(--pm-icon-md); padding-inline: var(--pm-space-3); }
+    &:where([data-variant="ghost"]) { border-color: transparent; background: transparent; box-shadow: none; }
+    &:where([data-variant="soft"]) { border-color: color-mix(in oklab, var(--pm-sf-border) var(--pm-sf-soft-line), transparent); background: var(--pm-sf-neutral); }
+    &:is([data-pressed], [aria-pressed="true"]) { border-color: var(--pm-tone-border-strong, var(--pm-tone-border)); }
   }
-  @media (forced-colors: active) { :where(.pm-toggle:is([data-pressed], [aria-pressed="true"])) { outline: 2px solid Highlight; outline-offset: calc(0px - var(--pm-border-width-strong)); } }
-  /* Read-only: the value shows and can be focused, but nothing invites a change. */
-  :where(.pm-toggle-group[data-readonly]) :where(*) { cursor: default; }
 }

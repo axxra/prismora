@@ -27,7 +27,7 @@ export const Tour = /* @__PURE__ */ defineComponent({
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs, onVnodeUpdated: restoreDefaults };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[k] = (v as unknown) === false ? undefined : v;
+      for (const [k, v] of Object.entries(props)) if (v != null && k !== 'modelValue' && ((v as unknown) !== false)) p[k] = (v as unknown) === true ? '' : v;
       p['onPm-step'] = (ev: CustomEvent<EventDetail<PmTour, 'pm-step'>>) => { emit('pm-step', ev); };
       p['onPm-finish'] = (ev: CustomEvent<EventDetail<PmTour, 'pm-finish'>>) => { emit('pm-finish', ev); };
       p['onPm-skip'] = (ev: CustomEvent<EventDetail<PmTour, 'pm-skip'>>) => { emit('pm-skip', ev); };

@@ -1,4 +1,4 @@
-import { safeUrl } from '../safe-url';
+import { appUrl } from '../safe-url';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, type Size, type Variant } from '../base';
 import { defineShadow as defineElement } from '../register';
@@ -77,11 +77,14 @@ export class PmButton extends PmElement {
   declare size?: Size | undefined;
   declare type: 'button' | 'submit' | 'reset';
   declare disabled: boolean;
-  /** Shows a spinner and blocks interaction while keeping the width. */
+  /**
+   * Shows a spinner in place of the content and keeps the width. Pressing it does nothing meanwhile: no `click`
+   * reaches your handlers, no form is sent, no link is followed. It keeps the focus and says that it is busy.
+   */
   declare loading: boolean;
   /** Square icon-only button. Requires `label`. */
   declare icon: boolean;
-  /** Renders an `<a>` instead of a `<button>`. */
+  /** Renders an `<a>` instead of a `<button>`. Any address but one that runs script (`javascript:`). */
   declare href?: string | undefined;
   /** Where an `href` link opens (as on `<a>`); `_blank` adds rel="noopener". */
   declare target?: string | undefined;
@@ -97,29 +100,39 @@ export class PmButton extends PmElement {
   /** Not usable now: `disabled`, or a disabled fieldset around it. */
   protected get off(): boolean { return this.disabled || this.#formDisabled; }
 
+  // A button sends its value only while it is pressed. After Back, Firefox can give it another field's (kept-state.ts).
+  override connectedCallback() { super.connectedCallback(); this.#internals.setFormValue(null); }
+
   constructor() {
     super();
     this.type = 'button';
     this.disabled = false;
     this.loading = false;
     this.icon = false;
+    // Loading, it is there but cannot be pressed (aria-disabled, so it keeps the focus). Every press is a click that
+    // comes through here first, a label's and click() included: it ends before it reaches the app, a form or a link.
+    this.addEventListener('click', (e) => { if (this.loading) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   }
 
   override render() {
     const variant = this.themedValue('variant') ?? 'solid';
     const size = this.themedValue('size') ?? nothing;
     const label = this.label ?? nothing;
+    const busy = this.loading ? 'true' : nothing;
     const content = html`<slot name="start">${namedIcon(this.iconStart)}</slot><slot></slot><slot name="end">${namedIcon(this.iconEnd)}</slot>`;
     if (this.href && !this.off) {
       return html`<a
         part="base"
         class="pm-button"
-        href=${safeUrl(this.href) ?? nothing}
+        href=${appUrl(this.href) ?? nothing}
         target=${this.target ?? nothing}
         rel=${this.target === '_blank' ? 'noopener noreferrer' : nothing}
         data-variant=${variant}
         data-size=${size}
         ?data-icon=${this.icon}
+        ?data-loading=${this.loading}
+        aria-busy=${busy}
+        aria-disabled=${busy}
         aria-label=${label}
         >${content}</a>`;
     }
@@ -132,7 +145,8 @@ export class PmButton extends PmElement {
       ?data-icon=${this.icon}
       ?data-loading=${this.loading}
       ?disabled=${this.off}
-      aria-busy=${this.loading ? 'true' : nothing}
+      aria-busy=${busy}
+      aria-disabled=${busy}
       aria-label=${label}
       @pointerdown=${this.#onDown}
       @click=${this.#onClick}
@@ -142,7 +156,7 @@ export class PmButton extends PmElement {
   }
 
   #onClick(e: MouseEvent) {
-    if (this.off || this.loading) return;
+    if (this.off) return;
     if (this.commandfor || this.popovertarget) return this.#invoke(e.currentTarget);
     const form = this.#internals.form;
     if (!form) return;

@@ -561,10 +561,10 @@ describe('basics', () => {
       document.body.append(probe);
       const room = probe.getBoundingClientRect().height;
       probe.remove();
-      return { defined: !!customElements.get('pm-toc'), height: toc.getBoundingClientRect().height, room, list: getComputedStyle(toc.querySelector('.pm-toc')!).display };
+      return { defined: !!customElements.get('pm-toc'), height: toc.getBoundingClientRect().height, room, shown: [...toc.querySelectorAll('*')].some((el) => el.checkVisibility({ visibilityProperty: true })) };
     });
     expect(got.defined).toBe(false);
-    expect(got.list).toBe('none');
+    expect(got.shown).toBe(false);
     expect(got.height).toBe(got.room);
     await ctx.close();
   });
@@ -712,7 +712,7 @@ describe('basics', () => {
       const track = document.querySelector('#meter .pm-meter-track')!;
       const ring = (id: string) => getComputedStyle(document.querySelector(`#${id} .pm-score-value`)!, '::before').backgroundImage;
       const size = (id: string) => Math.round(document.querySelector(`#${id} .pm-score-value`)!.getBoundingClientRect().width);
-      return { pct: Math.round((fill.getBoundingClientRect().width / track.getBoundingClientRect().width) * 100), gradient: getComputedStyle(fill).backgroundImage.startsWith('linear-gradient'), full: ring('score').includes('100%'), half: ring('score-half').includes('50%'), sizes: [size('score') > size('score-half')] };
+      return { pct: Math.round((fill.getBoundingClientRect().width / track.getBoundingClientRect().width) * 100), gradient: getComputedStyle(fill).backgroundImage.includes('linear-gradient('), full: ring('score').includes('100%'), half: ring('score-half').includes('50%'), sizes: [size('score') > size('score-half')] };
     })).toEqual({ pct: 40, gradient: true, full: true, half: true, sizes: [true] }));
     // A split section: the visual takes at most half the width, beside its text; data-reverse puts it first. Points and
     // a card that is a link: the point's title is the link (underlined quietly), the card's text is not underlined.

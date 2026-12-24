@@ -12,12 +12,13 @@ import type { PmResult } from '../../components/result';
 import type { PmInput } from '../../components/input';
 import type { PmCountdown } from '../../components/countdown';
 import type { PmCopyButton } from '../../components/copy-button';
+import type { PmButton } from '../../components/button';
 import type { PmBadge } from '../../components/badge';
 import { toast } from '../../toast';
 import { type ComingSoonData, join } from './data';
 import { formatNumber } from '../../utils/format';
-import { closestTarget, refs } from '../../utils/dom';
-
+import { closestTarget, keepFocus, refs } from '../../utils/dom';
+import { request } from '../../utils/request';
 
 export function setup(root: HTMLElement, data: ComingSoonData): () => void {
   const off = new AbortController();
@@ -25,34 +26,30 @@ export function setup(root: HTMLElement, data: ComingSoonData): () => void {
   const ref = refs(root);
   const form = ref<HTMLFormElement>('form');
   const email = ref<PmInput>('email');
-  const submit = ref<HTMLElement & { loading: boolean; focus(): void }>('submit');
+  const done = ref<PmResult>('done');
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const address = email.value.trim();
     email.error = !address ? 'Enter your email.' : isEmailAddress(address) ? '' : 'Enter a full email address, like you@company.com.';
     if (email.error) { email.focus(); return; }
-    submit.loading = true;
-    const { ok, place } = await join(address);
-    if (off.signal.aborted) return;
-    submit.loading = false;
+    // Taken now: the form can say something else by the time the answer comes.
+    const tablet = data.platforms.find((p) => p.value === (ref<PmSegmented>('platform').value || data.platform))?.label ?? '';
+    const joined = await request(() => join(new FormData(form)), { button: ref<PmButton>('submit'), failed: ref('failed'), signal: off.signal });
+    if (!joined.ok) return;
+    const { ok, place } = joined.value;
     if (!ok) { email.error = `${address} is already on the list.`; email.focus(); return; }
-    const phone = data.platforms.find((p) => p.value === (ref<PmSegmented>('platform').value || data.platform))?.label ?? '';
-    ref<PmResult>('done').description = `You are number ${formatNumber(place, {}, 'en-US')}. We write to ${address} when the ${phone === 'Both' ? 'apps are' : `${phone} app is`} ready.`;
-    ref<PmCopyButton>('invite').value = `https://lumen.example/mobile?invite=${place}`;
+    done.description = `You are number ${formatNumber(place, {}, 'en-US')}. We write to ${address} when the ${tablet === 'Both' ? 'apps are' : `${tablet} app is`} ready.`;
+    ref<PmCopyButton>('invite').value = `https://lumen.example/tablet?invite=${place}`;
     ref('waiting').textContent = `${formatNumber(place, {}, 'en-US')} people are on the list`;
-    form.hidden = true;
-    ref<PmResult>('done').hidden = false;
+    keepFocus(() => { form.hidden = true; done.hidden = false; }, () => done);
   }, on);
   email.addEventListener('pm-input', () => { if (email.error) email.error = ''; }, on);
 
   root.addEventListener('click', (e) => {
     if (!closestTarget(e, '[data-action="again"]')) return;
-    submit.focus();
     form.reset();
-    ref<PmResult>('done').hidden = true;
-    form.hidden = false;
-    email.focus();
+    keepFocus(() => { done.hidden = true; form.hidden = false; }, () => email);
   }, on);
   root.addEventListener('pm-copy', () => toast({ title: 'Invite link copied', description: 'Each friend who joins moves you up ten places.', id: 'invite' }), on);
   ref<PmCountdown>('countdown').addEventListener('pm-complete', () => Object.assign(ref<PmBadge>('badge'), { tone: 'success', textContent: 'It is live' }), on);

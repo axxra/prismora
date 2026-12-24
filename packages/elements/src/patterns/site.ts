@@ -45,28 +45,28 @@ export const siteFooter = `<footer class="pm-site-footer">
       <p class="pm-muted">Roadmaps, tasks and metrics in one place, for teams that ship every week.</p>
     </div>
     <nav aria-label="Product">
-      <h3>Product</h3>
+      <h2>Product</h2>
       <a href="/">Overview</a>
       <a href="/pricing">Pricing</a>
       <a href="/changelog">Changelog</a>
       <a href="/integrations">Integrations</a>
     </nav>
     <nav aria-label="Company">
-      <h3>Company</h3>
+      <h2>Company</h2>
       <a href="/about">About</a>
       <a href="/customers">Customers</a>
       <a href="/blog">Blog</a>
       <a href="/careers">Careers</a>
     </nav>
     <nav aria-label="Support">
-      <h3>Support</h3>
+      <h2>Support</h2>
       <a href="/help">Help centre</a>
       <a href="/contact">Contact</a>
       <a href="/status">Status</a>
     </nav>
   </div>
   <div class="pm-site-footer-bottom">
-    <span>© 2026 Lumen Labs</span>
+    <span>© 2026 Lumen Works</span>
     <nav aria-label="Legal" class="pm-cluster pm-gap-4">
       <a href="/privacy">Privacy</a>
       <a href="/terms">Terms</a>

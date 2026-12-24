@@ -8,7 +8,7 @@ import { createComponent } from '../create-component';
 
 /** Transfer list: move items between "available" and "selected" (assign permissions, pick table columns). — `<pm-transfer>` */
 export interface TransferProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
-  /** Every item that can be chosen. */
+  /** Every item that can be chosen. Values are compared as text: `1` is the same as `"1"`. */
   options?: NonNullable<PmTransfer['options']>;
   /** The selected values joined with commas, in the order they were added. Also accepts a list or a JSON array
 (`value='["a","b"]'`, as before 0.2.0); use `values` for values that contain commas. */
@@ -19,7 +19,7 @@ export interface TransferProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   label?: string;
   /** Help text under the lists. */
   hint?: string;
-  /** Custom error message. Setting it marks the field invalid. */
+  /** Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back. */
   error?: string;
   /** At least one item must be selected. */
   required?: boolean;

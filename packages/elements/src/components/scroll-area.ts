@@ -1,16 +1,12 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
+import { beforePaint } from '../look';
 import { reducedMotion } from '../reduced-motion';
+import { lineIcon } from '../named-icon';
+import { AFTER, BEFORE } from '../shapes';
 import scrollAreaCss from '../styles/scroll-area';
 
 type Edge = 'top' | 'bottom' | 'start' | 'end';
-
-/**
- * The arrow of a side button, pointing to the end; the start one is the same turned round (and both turn for
- * right-to-left text, in the stylesheet). A pointer's help only: the box itself scrolls with the keyboard, and a
- * screen reader reads everything in it, so the buttons are hidden from both.
- */
-const ARROW = html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;
 
 export interface PmScrollAreaEvents {
   'pm-scroll-end': void;
@@ -71,14 +67,13 @@ export class PmScrollArea extends PmElement<PmScrollAreaEvents> {
   #ro?: ResizeObserver | undefined;
   #mo?: MutationObserver | undefined;
   #atEnd = false;
-  #frame = 0;
 
   constructor() {
     super();
     this.orientation = 'vertical'; this.edges = 'fade'; this.arrows = false; this._more = ''; this._overflows = false; this._on = true;
   }
 
-  get #box() { return this.renderRoot.querySelector<HTMLElement>('.pm-scroll-area'); }
+  get #box() { return this.renderRoot?.querySelector<HTMLElement>('.pm-scroll-area'); }
 
   /** Scroll back to the start (the top, or the start of a row). */
   scrollToStart(smooth = true) { this.#box?.scrollTo({ top: 0, left: 0, behavior: smooth && !reducedMotion(this) ? 'smooth' : 'auto' }); }
@@ -106,21 +101,18 @@ export class PmScrollArea extends PmElement<PmScrollAreaEvents> {
     this.#ro?.disconnect();
     this.#mo?.disconnect();
     this.#mq?.removeEventListener('change', this.#onMedia);
-    cancelAnimationFrame(this.#frame);
   }
   protected override firstUpdated() {
-    if (this.when && this.hasAttribute('data-pm-ssr')) this.#watch();
     this.#observe();
   }
   protected override willUpdate(changed: PropertyValues<this>) {
     super.willUpdate(changed);
-    // A media query may need a different set of arrow buttons. Hydrate the existing row
-    // before enabling viewport-dependent changes.
-    if (changed.has('when') && (this.hasUpdated || !this.hasAttribute('data-pm-ssr'))) this.#watch();
+    if (changed.has('when') && !this.blind) this.#watch();
   }
   protected override updated() {
-    // Off: the host says so, for its own styles and for a stylesheet that lays the content out as usual.
+    // The host says which, for its own styles and for a stylesheet that lays the content out as a row or as usual.
     this.toggleAttribute('data-off', !this._on);
+    this.toggleAttribute('data-on', this._on);
     this.#measure();
   }
 
@@ -149,36 +141,36 @@ export class PmScrollArea extends PmElement<PmScrollAreaEvents> {
     this.#measure();
   }
 
+  #measure = () => beforePaint(this, this.#look);
   /** Which edges have content past them, in logical terms (scrollLeft runs negative in a right-to-left box). */
-  #measure = () => {
-    cancelAnimationFrame(this.#frame);
-    this.#frame = requestAnimationFrame(() => {
-      const b = this.#box;
-      if (!b) return;
-      if (!this._on) { this._more = ''; this._overflows = false; return; }
-      const slack = 1;
-      const x = Math.abs(b.scrollLeft);
-      const more: Edge[] = [];
-      const block = this.orientation !== 'horizontal';
-      const inline = this.orientation !== 'vertical';
-      if (block && b.scrollTop > slack) more.push('top');
-      if (block && b.scrollHeight - b.clientHeight - b.scrollTop > slack) more.push('bottom');
-      if (inline && x > slack) more.push('start');
-      if (inline && b.scrollWidth - b.clientWidth - x > slack) more.push('end');
-      const text = more.join(' ');
-      if (text !== this._more) this._more = text;
-      const overflows = (block && b.scrollHeight - b.clientHeight > slack) || (inline && b.scrollWidth - b.clientWidth > slack);
-      if (overflows !== this._overflows) this._overflows = overflows;
+  #look = () => {
+    const b = this.#box;
+    if (!b) return;
+    if (!this._on) return () => { this._more = ''; this._overflows = false; };
+    const slack = 1;
+    const x = Math.abs(b.scrollLeft);
+    const more: Edge[] = [];
+    const block = this.orientation !== 'horizontal';
+    const inline = this.orientation !== 'vertical';
+    if (block && b.scrollTop > slack) more.push('top');
+    if (block && b.scrollHeight - b.clientHeight - b.scrollTop > slack) more.push('bottom');
+    if (inline && x > slack) more.push('start');
+    if (inline && b.scrollWidth - b.clientWidth - x > slack) more.push('end');
+    const overflows = (block && b.scrollHeight - b.clientHeight > slack) || (inline && b.scrollWidth - b.clientWidth > slack);
+    return () => {
+      this._more = more.join(' ');
+      this._overflows = overflows;
       // The end is reached: once, until the reader moves away from it again (or more content arrives).
       const atEnd = overflows && !more.includes(this.orientation === 'horizontal' ? 'end' : 'bottom');
       if (atEnd && !this.#atEnd) this.emit('pm-scroll-end', undefined, { cancelable: false });
       this.#atEnd = atEnd;
-    });
+    };
   };
 
   override render() {
     const more = this.edges === 'none' ? '' : this._more;
     // Focusable only while there is something to scroll: an extra tab stop that does nothing helps no one.
+    // The buttons are a pointer's help: the box scrolls with the keyboard and is read whole, so they are hidden from both.
     const row = this.arrows && this.orientation !== 'vertical';
     return html`<div class="pm-scroll-frame" part="frame" data-more=${this.edges === 'shadow' ? more : nothing}>
       <div class="pm-scroll-area" part="base" data-orientation=${this.orientation === 'both' ? nothing : this.orientation} ?data-off=${!this._on}
@@ -188,12 +180,13 @@ export class PmScrollArea extends PmElement<PmScrollAreaEvents> {
       ${this.edges === 'shadow' ? (['top', 'bottom', 'start', 'end'] as const).map((side) => html`<span class="pm-scroll-edge" data-side=${side} aria-hidden="true"></span>`) : nothing}
       ${row ? (['start', 'end'] as const).map((side) => html`<button type="button" class="pm-scroll-arrow" part="arrow" data-side=${side}
         ?hidden=${!this._on} ?data-shown=${this._on && this._more.split(' ').includes(side)} tabindex="-1" aria-hidden="true"
-        @click=${() => this.#page(side === 'start' ? -1 : 1)}>${ARROW}</button>`) : nothing}
+        @click=${() => this.#page(side === 'start' ? -1 : 1)}>${lineIcon(side === 'start' ? BEFORE : AFTER)}</button>`) : nothing}
     </div>`;
   }
 }
 
-defineElement('pm-scroll-area', PmScrollArea);
+// In the page too: how a row lays its content out is a rule for the page's elements, which the element's own sheet does not reach.
+defineElement('pm-scroll-area', PmScrollArea, [], [scrollAreaCss]);
 
 declare global {
   interface HTMLElementTagNameMap {

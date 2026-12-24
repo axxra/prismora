@@ -3,7 +3,7 @@ import { definePattern } from '../types';
 import { setup } from './behavior';
 import { data } from './data';
 
-const page = `<div class="pm-stack pm-gap-0">
+const page = `<div class="pm-shell">
 ${siteHeader()}
 <main>
   <section class="pm-hero" aria-labelledby="careers-title">
@@ -32,19 +32,19 @@ ${siteHeader()}
       </template>
     </div>
   </section>
-  <section class="pm-site-section" aria-labelledby="roles-title">
+  <section class="pm-site-section" aria-labelledby="roles-title" data-state="ready" data-ref="region">
     <div class="pm-section-header">
       <div class="pm-stack pm-gap-1">
         <h2 id="roles-title" class="pm-text-3xl pm-heading">Open roles</h2>
-        <p class="pm-muted" role="status" data-ref="count">{{roleCount}}</p>
+        <p class="pm-muted" role="status" data-show="ready empty" data-ref="count">{{roleCount}}</p>
       </div>
     </div>
     <pm-filter-bar label="Search roles" placeholder="Search roles" data-ref="filters">
-      <pm-select label="Department" hide-label size="sm" value="all" options="{{departments}}" data-ref="department"></pm-select>
-      <pm-select label="Location" hide-label size="sm" value="all" options="{{locations}}" data-ref="location"></pm-select>
-      <pm-switch label="Remote only" size="sm" data-ref="remote"></pm-switch>
+      <pm-select label="Department" hide-label value="all" options="{{departments}}" data-ref="department"></pm-select>
+      <pm-select label="Location" hide-label value="all" options="{{locations}}" data-ref="location"></pm-select>
+      <pm-switch label="Remote only" data-ref="remote"></pm-switch>
     </pm-filter-bar>
-    <div class="pm-stack" data-state="ready" data-ref="region">
+    <div class="pm-stack">
       <pm-list bordered divided label="Open roles" data-show="ready" data-ref="roles">
         <template each="roles" as="role">
           <pm-list-item interactive icon-end="chevron-right" heading="{{role.title}}" description="{{role.meta}}" value="{{role.id}}" data-id="{{role.id}}">
@@ -60,7 +60,7 @@ ${siteHeader()}
       <pm-empty-state data-show="empty" bordered icon="search" heading="No role matches" heading-level="3" description="Try another department or location, or fewer words. New roles open every month.">
         <pm-button variant="outline" tone="neutral" data-action="clear">Clear filters</pm-button>
       </pm-empty-state>
-      <pm-alert data-show="error" tone="danger" heading="The roles could not be loaded">
+      <pm-alert live data-show="error" tone="danger" heading="The roles could not be loaded">
         Our jobs board did not answer. Your filters are kept.
         <pm-button slot="actions" size="sm" tone="danger" variant="outline" data-action="retry">Try again</pm-button>
       </pm-alert>
@@ -93,19 +93,20 @@ ${siteFooter}
       <ul data-ref="detail-needs"></ul>
     </div>
     <pm-divider></pm-divider>
-    <form class="pm-stack" novalidate data-ref="apply">
+    <form class="pm-stack" method="post" novalidate data-ref="apply">
       <h3 class="pm-section-title">Apply</h3>
       <div class="pm-field-row">
-        <pm-input label="Full name" autocomplete="name" required data-ref="apply-name"></pm-input>
-        <pm-input type="email" label="Email" autocomplete="email" required data-ref="apply-email"></pm-input>
+        <pm-input name="name" label="Full name" autocomplete="name" required data-ref="apply-name"></pm-input>
+        <pm-input name="email" type="email" label="Email" autocomplete="email" required data-ref="apply-email"></pm-input>
       </div>
-      <pm-input type="url" label="Portfolio or profile" hint="Optional: a link to your work." placeholder="https://" data-ref="apply-link"></pm-input>
-      <pm-file-upload label="CV" accept=".pdf,application/pdf" max-size="5000000" hint="One PDF, up to 5 MB." required data-ref="apply-cv"></pm-file-upload>
-      <pm-textarea label="Why this role?" rows="3" maxlength="600" show-count hint="Optional: a few sentences are plenty." data-ref="apply-note"></pm-textarea>
+      <pm-input name="link" type="url" label="Portfolio or profile" hint="Optional: a link to your work." placeholder="https://" data-ref="apply-link"></pm-input>
+      <pm-file-upload name="cv" label="CV" accept=".pdf" max-size="5000000" required data-ref="apply-cv"></pm-file-upload>
+      <pm-textarea name="note" label="Why this role?" rows="3" maxlength="600" show-count hint="Optional: a few sentences are plenty." data-ref="apply-note"></pm-textarea>
+      <pm-alert live tone="danger" heading="Your application was not sent" data-ref="failed" hidden>Nothing you filled in is lost. Check your connection and try again.</pm-alert>
     </form>
     <pm-result status="success" heading="Application sent" heading-level="3" data-ref="applied" hidden></pm-result>
   </div>
-  <pm-button slot="footer" variant="ghost" tone="neutral" data-action="close-detail">Close</pm-button>
+  <pm-button slot="footer" variant="outline" tone="neutral" data-action="close-detail">Close</pm-button>
   <pm-button slot="footer" icon-start="send" data-action="send" data-ref="send">Send application</pm-button>
 </pm-drawer>`;
 

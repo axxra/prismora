@@ -1,10 +1,11 @@
 import type { JSX } from 'fyrqo'
-import './PanelSheet.css'
 import { activate } from '#lib/elements.ts'
 import type { Snippet } from '#lib/snippet.ts'
 import { openHash, overlayLeft } from '#lib/app-state.ts'
 import { prefersReducedMotion } from '@prismora/elements/utils/dom'
 
+/** Where the content of a drawer goes: its child outside the footer. */
+const BODY = ':scope > :not([slot])';
 type Drawer = HTMLElement & { open: boolean; show(): void; hide(): Promise<void> | void };
   /**
    * Opens the sheet `id` (a `<pm-drawer>`), once its element is registered. A panel that is inline on wide screens
@@ -13,7 +14,7 @@ type Drawer = HTMLElement & { open: boolean; show(): void; hide(): Promise<void>
   export function openSheet(id: string): void {
     void activate(document.getElementById(id) as Drawer | null, (drawer) => {
       const inline = drawer.dataset.inline ? document.getElementById(drawer.dataset.inline) : null;
-      const body = drawer.querySelector(':scope > .panel-body');
+      const body = drawer.querySelector(BODY);
       if (inline && body && inline.childNodes.length) body.append(...inline.childNodes);
       drawer.show();
     });
@@ -22,7 +23,7 @@ type Drawer = HTMLElement & { open: boolean; show(): void; hide(): Promise<void>
   export function putBackSheet(e: Event): void {
     const drawer = e.currentTarget as HTMLElement;
     const inline = drawer.dataset.inline ? document.getElementById(drawer.dataset.inline) : null;
-    const body = drawer.querySelector(':scope > .panel-body');
+    const body = drawer.querySelector(BODY);
     if (inline && body) inline.append(...body.childNodes);
   }
   /** Closes the sheet `id`. */
@@ -79,10 +80,10 @@ export function PanelSheet(props: {
     const below = typeof props.sheet === 'object' ? props.sheet.below : undefined;
   return (
     <>
-{(below !== undefined) ? (<>{/* No component class here: it would end the page's own style scope above the content. */}
+{(below !== undefined) ? (<>{/* No component class (s-…) here or on the drawer: the page's own style scope would end above its content. */}
 <div class={`pm-contents site-from-${below}`} id={`${props.id}-inline`}>{props.children}</div>
-<pm-drawer data-defer-elements class={`panel-sheet s-panel-sheet site-below-${below}`} id={props.id} side="bottom" heading={props.title} data-inline={`${props.id}-inline`} data-peek={(props.peek ?? false) ? '' : undefined} onPm-open={onOpen} onPm-close={putBackSheet}><div class="panel-body"></div>
-{(props.actions) ? (<><div class="pm-cluster" slot="footer">{props.actions()}</div></>) : null}</pm-drawer></>) : (props.sheet) ? (<><pm-drawer data-defer-elements class="panel-sheet s-panel-sheet" id={props.id} side="bottom" heading={props.title} data-peek={(props.peek ?? false) ? '' : undefined} onPm-open={onOpen}><div class="panel-body">{props.children}</div>
+<pm-drawer data-defer-elements class={`site-panel-sheet site-below-${below}`} id={props.id} side="bottom" heading={props.title} data-inline={`${props.id}-inline`} data-peek={(props.peek ?? false) ? '' : undefined} onPm-open={onOpen} onPm-close={putBackSheet}><div class="site-panel-body"></div>
+{(props.actions) ? (<><div class="pm-cluster" slot="footer">{props.actions()}</div></>) : null}</pm-drawer></>) : (props.sheet) ? (<><pm-drawer data-defer-elements class="site-panel-sheet" id={props.id} side="bottom" heading={props.title} data-peek={(props.peek ?? false) ? '' : undefined} onPm-open={onOpen}><div class="site-panel-body">{props.children}</div>
 {(props.actions) ? (<><div class="pm-cluster" slot="footer">{props.actions()}</div></>) : null}</pm-drawer></>) : (<>{props.children}</>)}</>
   )
 }

@@ -7,21 +7,22 @@ const page = `<main class="pm-centered-page" style="--pm-container: 40rem">
   <a href="/" class="pm-brand pm-justify-center"><pm-icon name="zap"></pm-icon><span class="pm-brand-name">Lumen</span></a>
   <div class="pm-stack pm-items-center pm-text-center">
     <pm-badge tone="accent" size="lg" data-ref="badge">{{launchText}}</pm-badge>
-    <h1 class="pm-text-4xl pm-heading">Lumen for your phone is almost here</h1>
-    <p class="pm-lead">Your roadmap, tasks and numbers in your pocket. Join the list and be the first to try it.</p>
+    <h1 class="pm-text-4xl pm-heading">Lumen for your tablet is almost here</h1>
+    <p class="pm-lead">Your roadmap, tasks and numbers side by side. Join the list and be the first to try it.</p>
   </div>
   <div class="pm-cluster pm-justify-center"><pm-countdown to="{{launch}}" label="Time until launch" data-ref="countdown"></pm-countdown></div>
   <pm-card>
-    <form class="pm-stack" novalidate data-ref="form">
+    <form class="pm-stack" method="post" novalidate data-ref="form">
       <pm-input label="Email" type="email" name="email" autocomplete="email" icon-start="mail" required data-ref="email"></pm-input>
       <div class="pm-stack pm-gap-2">
-        <span class="pm-text-sm pm-weight-medium" aria-hidden="true">Your phone</span>
-        <pm-segmented label="Your phone" name="platform" value="{{platform}}" data-ref="platform">
+        <span class="pm-text-sm pm-weight-medium" aria-hidden="true">Your tablet</span>
+        <pm-segmented label="Your tablet" name="platform" value="{{platform}}" data-ref="platform">
           <template each="platforms" as="option">
             <pm-segment value="{{option.value}}">{{option.label}}</pm-segment>
           </template>
         </pm-segmented>
       </div>
+      <pm-alert live tone="danger" heading="You are not on the list yet" data-ref="failed" hidden>Check your connection and try again.</pm-alert>
       <pm-button type="submit" size="lg" icon-end="arrow-right" data-ref="submit">Join the list</pm-button>
       <p class="pm-text-xs pm-muted pm-text-center" data-ref="waiting">{{waiting}}</p>
     </form>

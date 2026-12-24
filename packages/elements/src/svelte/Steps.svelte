@@ -4,6 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmSteps } from '@prismora/elements/steps';
   import '@prismora/elements/steps';
+  import { split } from './props';
 
   interface Props {
     current?: number;
@@ -24,8 +25,10 @@
 
   let {  children, onPmChange, ...rest }: Props = $props();
   const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { clickable: 'clickable' };
 </script>
 
-<pm-steps {...rest}
+<pm-steps {...split(rest, ATTR).attrs}
   onpm-change={handlePmChange}
 >{@render children?.()}</pm-steps>

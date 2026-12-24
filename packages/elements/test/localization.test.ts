@@ -16,6 +16,11 @@ describe('component language catalogs', () => {
       }
     }
   });
+
+  test('what is empty says "No results" after a search and "Nothing here" otherwise, in every element', () => {
+    const other = ['No QR code', 'No data', 'Nothing to encode']; // a picture that cannot be drawn, and a figure that is missing
+    expect(Object.keys(ar).filter((key) => /^(No|Nothing)\b/.test(key) && !other.includes(key))).toEqual(['No results', 'Nothing here']);
+  });
 });
 
 test('both manifests opt in only text labels, scoped to the owning element', () => {

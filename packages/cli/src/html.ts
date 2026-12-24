@@ -10,6 +10,23 @@ export function rel(fromFile: string, toFile: string): string {
   return path.startsWith('.') ? path : `./${path}`;
 }
 
+/** A page without its comments. A `<!--` that nothing closes stays: in a script it is a text. */
+export function withoutHtmlComments(html: string): string {
+  let out = '';
+  let at = 0;
+  for (let start = html.indexOf('<!--'); start >= 0; start = html.indexOf('<!--', at)) {
+    const end = html.indexOf('-->', start + 4);
+    if (end < 0) break;
+    out += html.slice(at, start);
+    at = end + 3;
+  }
+  return out + html.slice(at);
+}
+
+/** `<html …>` as a page of the project has it, so that a new page has its language, colour mode and phone layout too. */
+export const htmlTag = (page: string | undefined): string =>
+  (page && existsSync(page) ? readFileSync(page, 'utf8').match(/<html\b[^>{]*>/i)?.[0] : undefined) ?? '<html lang="en">';
+
 /** Reuse the entry's head. Keep the application entry script on its own page. */
 export function htmlEntry(file: string) {
   const index = ['index.html', 'public/index.html'].find(path => existsSync(path));
@@ -20,7 +37,7 @@ export function htmlEntry(file: string) {
       .replace(/(<(?:link|script)\b[^>]*?\b(?:href|src)=["'])(\.\.?\/[^"']+)/gi,
         (_, prefix: string, path: string) => prefix + rel(file, join(dirname(index), path)))
     : `<head>\n    <meta charset="utf-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1" />\n    <title></title>\n  </head>`;
-  return { file, head, standalone: /<script\b[^>]*\bsrc=["'][^"']*\/prismora\.standalone\.js["']/i.test(head) };
+  return { file, tag: htmlTag(index), head, standalone: /<script\b[^>]*\bsrc=["'][^"']*\/prismora\.standalone\.js["']/i.test(head) };
 }
 
 type Entry = ReturnType<typeof htmlEntry>;
@@ -62,7 +79,7 @@ export function pageStyles(theme: string | undefined): string[] {
 
 /** Only the generated script is transformed. User markup and the template's sample content are left alone. */
 export function htmlDocument(entry: Entry, title: string, code: string, css?: string): string {
-  const { file, standalone } = entry;
+  const { file, tag, standalone } = entry;
   const head = entry.head.replace(/<title>[\s\S]*?<\/title>/i, `<title>${title}</title>`);
   const theme = css && !head.includes(basename(css)) ? rel(file, css) : undefined;
   const body = code.replace(/^<script type="module">\n([\s\S]*?)<\/script>/, (_, script: string) => {
@@ -70,5 +87,5 @@ export function htmlDocument(entry: Entry, title: string, code: string, css?: st
     const source = standalone ? browserModule(script, file) : script.replace("  import '@prismora/elements/css';\n", imports);
     return `<script type="module">\n${source}</script>`;
   });
-  return `<!doctype html>\n<html lang="en">\n  ${head}\n  <body>\n${body}\n  </body>\n</html>\n`;
+  return `<!doctype html>\n${tag}\n  ${head}\n  <body>\n${body}\n  </body>\n</html>\n`;
 }

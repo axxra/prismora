@@ -1,9 +1,11 @@
-import { safeUrl } from '../safe-url';
+import { appUrl } from '../safe-url';
 import { defaultMessage, msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement } from '../base';
 import { defineShadow as defineElement } from '../register';
 import paginationCss from '../styles/pagination';
+import { lineIcon } from '../named-icon';
+import { AFTER, BEFORE } from '../shapes';
 
 type Item = number | 'gap';
 
@@ -103,7 +105,7 @@ export class PmPagination extends PmElement<PmPaginationEvents> {
   #item(page: number, content: unknown, opts: { label?: string; disabled?: boolean; current?: boolean; dir?: string } = {}) {
     const disabled = this.disabled || opts.disabled;
     if (this.hrefTemplate && !disabled && !opts.current) {
-      return html`<a class="pm-page-btn" part="page" href=${safeUrl(this.hrefTemplate.replace('{page}', String(page))) ?? nothing} aria-label=${opts.label ?? nothing}
+      return html`<a class="pm-page-btn" part="page" href=${appUrl(this.hrefTemplate.replace('{page}', String(page))) ?? nothing} aria-label=${opts.label ?? nothing}
         @click=${(e: MouseEvent) => {
           if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
           this.page = page; this.emit('pm-change', { page }); }}>${content}</a>`;
@@ -115,9 +117,8 @@ export class PmPagination extends PmElement<PmPaginationEvents> {
   override render() {
     const n = this.pageCount;
     const page = Math.min(n, Math.max(1, this.page));
-    const arrow = (d: 'prev' | 'next') => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style=${d === 'prev' ? '' : 'scale: -1 1'}><path d="M15 6l-6 6 6 6"/></svg>`;
-    const prev = this.#item(page - 1, html`${arrow('prev')}<span>${this.prevLabel ?? translate(this, 'Previous')}</span>`, { label: this.prevLabel ?? translate(this, 'Previous page'), disabled: page <= 1 });
-    const next = this.#item(page + 1, html`<span>${this.nextLabel ?? translate(this, 'Next')}</span>${arrow('next')}`, { label: this.nextLabel ?? translate(this, 'Next page'), disabled: page >= n });
+    const prev = this.#item(page - 1, html`${lineIcon(BEFORE)}<span>${this.prevLabel ?? translate(this, 'Previous')}</span>`, { label: this.prevLabel ?? translate(this, 'Previous page'), disabled: page <= 1 });
+    const next = this.#item(page + 1, html`<span>${this.nextLabel ?? translate(this, 'Next')}</span>${lineIcon(AFTER)}`, { label: this.nextLabel ?? translate(this, 'Next page'), disabled: page >= n });
     const middle = this.variant === 'simple'
       ? html`<span class="pm-page-status" aria-live="polite">${translate(this, 'Page {page} of {total}', { page, total: n })}</span>`
       : pageItems(page, n, this.siblings, this.boundaries).map((it) => it === 'gap'

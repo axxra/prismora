@@ -1,8 +1,5 @@
 /* List — rows with leading media, text and trailing meta/actions */
 @layer pm.components {
-  /* State and press (motion.css's words): colours change smoothly, and it gives a little when pressed. */
-  :where(.pm-list-item:is(a, button, [role="option"], [tabindex])) { transition: var(--pm-transition-state), var(--pm-transition-press); }
-  :where(.pm-list-item:is(a, button, [role="option"])):where(:active):where(:not(:disabled, [aria-disabled="true"])) { scale: var(--pm-press-scale-sm); }
   :where(.pm-list) { display: grid; }
   :where(.pm-list[data-bordered]) { border: var(--pm-border-width, 1px) solid var(--pm-sf-border); border-radius: var(--pm-radius-surface); background: var(--pm-sf-bg); box-shadow: var(--pm-sf-region-shadow); overflow: hidden; padding: var(--pm-space-1); }
   :where(.pm-list-item) {
@@ -12,7 +9,6 @@
     gap: var(--pm-space-3);
     padding-inline-end: var(--pm-space-3);
     color: var(--pm-color-fg);
-    @media (hover: hover) { &[data-interactive]:hover:not([data-disabled]) { background: var(--pm-sf-hover); } }
     /* The chosen row (a mailbox's open message, a settings page): marked the theme's way (theme/current.ts), a bar at
        its start, a soft fill or a raised pill. */
     &[data-selected] {
@@ -21,10 +17,10 @@
       &::before { content: ""; position: absolute; inset-block: var(--pm-space-1); inset-inline-start: 0; inline-size: var(--pm-current-mark-width, 2px); background: var(--pm-current-mark); pointer-events: none; }
     }
     &[data-selected] :where(.pm-list-heading) { color: var(--pm-current-fg); }
-    &[data-disabled] { opacity: 0.55; }
     /* A row with a tone of its own (a destructive "Sign out"): its text and leading icon in the tone's text colour.
        The description and the trailing meta stay muted; a tone set on the whole list does not reach here. */
-    &[data-tone] { color: var(--pm-tone-text); & :where(.pm-list-start) { color: inherit; } }
+    &:where([data-tone]) { --_hover-fg: var(--pm-tone-text); color: var(--pm-tone-text); }
+    &[data-tone] :where(.pm-list-start) { color: inherit; }
   }
   :where(.pm-list-main) {
     flex: 1 1 12rem;
@@ -35,21 +31,20 @@
     padding: calc(var(--pm-space-2-5) * var(--pm-density, 1)) var(--pm-space-3);
     padding-inline-end: 0;
     border: 0;
-    border-radius: inherit;
     background: none;
     color: inherit;
     font: inherit;
     text-align: start;
     text-decoration: none;
-    &:is(a, button) { cursor: pointer; }
-    &:disabled { cursor: not-allowed; }
   }
   :where(.pm-list-start, .pm-list-end) { display: flex; align-items: center; gap: var(--pm-space-2); flex: none; color: var(--pm-color-fg-muted); }
   :where(.pm-list-start[hidden]) { display: none; }
   :where(.pm-list-end) { flex: 0 1 auto; max-inline-size: 100%; margin-inline-start: auto; padding-block: var(--pm-space-1); font-size: var(--pm-font-size-sm); }
   :where(.pm-list-body) { display: grid; gap: var(--pm-space-0-5); min-inline-size: 0; flex: 1; }
   :where(.pm-list-heading) { font-weight: var(--pm-font-weight-medium); overflow-wrap: anywhere; }
-  :where(.pm-list-desc) { color: var(--pm-color-fg-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :where(.pm-list-desc) { color: var(--pm-color-fg-muted); overflow-wrap: anywhere; }
+  /* One line is enough where the row opens the rest. Where it opens nothing the whole text is here. */
+  :where(.pm-list-item:is([data-interactive], a, button, [role="option"], [tabindex])) :where(.pm-list-desc) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* Swipe actions: the row slides over action buttons on touch screens. */
   :where(.pm-list[data-bordered]) { --pm-list-bg: var(--pm-sf-bg); }
   :where(.pm-list-swipe) {
@@ -60,9 +55,12 @@
     & > :where(.pm-list-item) {
       position: relative;
       z-index: 1;
-      background: var(--pm-list-bg, var(--pm-sf-page));
+      /* The buttons are under it, so its ground is opaque on every surface, and what fills the row (chosen, under the
+         mouse, pressed) is a layer on that. */
+      background: linear-gradient(var(--_wash, transparent) 0 0), linear-gradient(var(--pm-list-bg, var(--pm-sf-page)) 0 0), var(--pm-sf-opaque);
+      &[data-selected] { --_wash: var(--pm-current-bg); background-color: var(--pm-sf-opaque); }
       translate: var(--_x, 0px) 0;
-      transition: translate var(--pm-duration-move) var(--pm-ease-decelerate);
+      transition: var(--pm-transition-state), var(--pm-transition-press), translate var(--pm-duration-move) var(--pm-ease-decelerate);
     }
     &[data-dragging] > :where(.pm-list-item) { transition: none; }
     &:dir(rtl) > :where(.pm-list-item) { translate: calc(var(--_x, 0px) * -1) 0; }
@@ -78,5 +76,4 @@
     &[data-side="start"] { inset-inline-start: 0; }
     &[data-side="end"] { inset-inline-end: 0; }
   }
-  @media (forced-colors: active) { :where(.pm-list-item[data-selected]) { outline: 2px solid Highlight; outline-offset: calc(0px - var(--pm-border-width-strong)); } }
 }

@@ -3,7 +3,7 @@ import { definePattern } from '../types';
 import { setup } from './behavior';
 import { data } from './data';
 
-const page = `<div class="pm-stack pm-gap-0">
+const page = `<div class="pm-shell">
 ${siteHeader()}
 <main class="pm-site-section" data-space="sm">
   <div class="pm-site-intro" data-ref="intro">
@@ -11,9 +11,9 @@ ${siteHeader()}
     <h1>Pick a time that suits you</h1>
     <p class="pm-lead">Choose what you need, a day and a time. You get a confirmation and a calendar file.</p>
   </div>
-  <form class="pm-split" data-side="end" novalidate style="--pm-side: 22rem; --pm-gap: var(--pm-space-8)" data-ref="form">
+  <form class="pm-split" data-side="end" method="post" novalidate style="--pm-side: 22rem; --pm-gap: var(--pm-space-8)" data-ref="form">
     <div class="pm-stack pm-gap-6">
-      <pm-radio-group label="1. What do you need?" variant="card" value="{{service}}" data-ref="service">
+      <pm-radio-group name="service" label="1. What do you need?" variant="card" value="{{service}}" data-ref="service">
         <template each="services" as="option">
           <pm-radio value="{{option.value}}" description="{{option.description}}">{{option.label}}</pm-radio>
         </template>
@@ -21,7 +21,7 @@ ${siteHeader()}
       <div class="pm-split">
       <section class="pm-stack pm-gap-3" aria-labelledby="day-title">
         <h2 id="day-title" class="pm-text-sm pm-weight-medium">2. Which day?</h2>
-        <pm-card size="sm"><pm-calendar value="{{date}}" min="{{date}}" data-ref="calendar"></pm-calendar></pm-card>
+        <pm-card size="sm"><div class="pm-cluster pm-justify-center"><pm-calendar value="{{date}}" min="{{date}}" data-ref="calendar"></pm-calendar></div></pm-card>
       </section>
       <section class="pm-stack pm-gap-3" aria-labelledby="time-title">
         <div class="pm-cluster">
@@ -56,6 +56,7 @@ ${siteHeader()}
             <pm-list-item icon-start="clock" heading="Not chosen yet" description="Time, in your time zone" data-ref="sum-time"></pm-list-item>
           </pm-list>
           <div class="pm-cluster pm-justify-between pm-text-lg pm-weight-semibold"><span>Price</span><span data-ref="price">{{price}}</span></div>
+          <pm-alert live tone="danger" heading="The time was not booked" data-ref="failed" hidden>Nothing you typed is lost. Check your connection and try again.</pm-alert>
           <pm-button class="pm-full" type="submit" size="lg" icon-start="calendar-check" data-ref="submit">Confirm booking</pm-button>
           <p class="pm-text-xs pm-muted">Free to move or cancel up to 24 hours before.</p>
         </div>

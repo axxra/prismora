@@ -13,7 +13,7 @@ const page = `<main class="pm-centered-page" style="--pm-container: 34rem">
       <pm-button icon-start="rotate-ccw" data-action="retry" data-ref="retry">Try again</pm-button>
       <pm-button variant="outline" tone="neutral" href="/status" icon-start="activity">Status page</pm-button>
     </div>
-    <p class="pm-text-sm pm-muted" role="status" data-ref="note"></p>
+    <p class="pm-text-sm pm-muted"><span role="status" data-ref="note"></span> <span data-ref="next"></span></p>
     <pm-switch label="Try again automatically" checked data-ref="auto"></pm-switch>
   </div>
   <pm-result status="success" heading="We are back" heading-level="1" description="Everything is working again. Thank you for waiting." data-ref="back" hidden>

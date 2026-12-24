@@ -14,6 +14,7 @@
  * `waitUntil`. An open that comes during a close (or a close during an open) reverses it: the ends of the earlier
  * one are not fired.
  */
+import { focusGoesBack } from './focused';
 import { reducedMotion } from './reduced-motion';
 
 /** The ways an element can open and close. */
@@ -196,12 +197,14 @@ export function originFrom(el: HTMLElement, trigger: Element | null | undefined)
 
 /**
  * For an element that is itself a popover (it takes `transition` as an attribute): the events around each toggle,
- * and its origin turned toward `trigger` as it opens. `role` is how it moves when `transition` is not set.
+ * its origin turned toward `trigger` as it opens, and the focus given back as it closes. `role` is how it moves when `transition` is not set.
  * Returns the cleanup.
  */
 export function followPopover(el: HTMLElement, role: TransitionName, trigger?: () => Element | null | undefined): () => void {
   const presence = new Presence(el, { surface: () => el, name: () => transitionName(el.getAttribute('transition')) ?? role });
-  return watchPopover(presence, el, () => { if (!el.hasAttribute('data-sheet')) originFrom(el, trigger?.()); else el.style.removeProperty('--pm-transition-origin'); });
+  const unwatch = watchPopover(presence, el, () => { if (!el.hasAttribute('data-sheet')) originFrom(el, trigger?.()); else el.style.removeProperty('--pm-transition-origin'); });
+  el.addEventListener('beforetoggle', focusGoesBack);
+  return () => { unwatch(); el.removeEventListener('beforetoggle', focusGoesBack); };
 }
 
 /**

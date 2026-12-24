@@ -11,21 +11,22 @@ import type { PmDataTable } from '../../components/data-table';
 import type { PmChart } from '../../components/chart';
 import type { PmAlert } from '../../components/alert';
 import { downloadCsv } from '../../utils/download';
-import { type PeriodId, type UsageData, periods, view } from './data';
-import { closestTarget, refs } from '../../utils/dom';
+import { type PeriodId, type UsageData, loadPeriods, periods as sample, view } from './data';
+import { closestTarget, keepFocus, refs } from '../../utils/dom';
 import { isKey } from '../../utils/validate';
-
+import { request } from '../../utils/request';
 
 export function setup(root: HTMLElement, data: UsageData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
   const ref = refs(root);
   const region = ref('region');
+  let periods = sample;
   const period = ref<PmSegmented>('period');
   const current = (): PeriodId => { const id = period.value || data.period; return isKey(periods, id) ? id : data.period; };
 
   const paint = () => {
-    const v = view(current());
+    const v = view(current(), periods);
     ref('period-label').textContent = v.label;
     ref('estimate').textContent = v.estimate;
     for (const m of v.meters) {
@@ -44,26 +45,26 @@ export function setup(root: HTMLElement, data: UsageData): () => void {
   };
   period.addEventListener('pm-change', paint, on);
 
-  /* ---- Loading and error: Refresh shows the skeleton, then the numbers again ---- */
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const reload = () => {
-    region.dataset['state'] = 'loading';
-    clearTimeout(timer);
-    timer = setTimeout(() => { region.dataset['state'] = 'ready'; paint(); }, 600);
+  /* ---- Refresh and "Try again" ask for the numbers again ---- */
+  const reload = async () => {
+    const answer = await request(loadPeriods, { region, signal: off.signal });
+    if (!answer.ok) return;
+    periods = answer.value;
+    paint();
   };
 
   const actions: Record<string, () => void> = {
     export: () => {
-      const v = view(current());
+      const v = view(current(), periods);
       downloadCsv(`usage-${current()}.csv`, v.projects);
     },
-    refresh: reload,
-    retry: reload,
+    refresh: () => void reload(),
+    retry: () => void reload(),
   };
   root.addEventListener('click', (e) => {
     const button = closestTarget<HTMLElement>(e, '[data-action]');
-    if (button && root.contains(button)) actions[button.dataset['action'] ?? '']?.();
+    if (button && root.contains(button)) keepFocus(() => actions[button.dataset['action'] ?? '']?.());
   }, on);
 
-  return () => { clearTimeout(timer); off.abort(); };
+  return () => off.abort();
 }

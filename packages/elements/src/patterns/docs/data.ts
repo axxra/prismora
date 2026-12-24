@@ -45,7 +45,7 @@ export const doc = {
   lead: 'One seed colour makes the whole palette: accents, neutrals, states and both colour modes. Change it in one place and every screen follows.',
   updated: '3 December 2026',
   minutes: '5 min read',
-  edit: 'https://github.com/lumen-labs/docs/edit/main/guides/theming.md',
+  edit: 'https://git.lumen.example/docs/edit/main/guides/theming.md',
   previous: { label: 'Quick start', href: '/docs/quick-start' },
   next: { label: 'Dark mode', href: '/docs/dark-mode' },
 };

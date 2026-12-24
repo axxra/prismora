@@ -8,7 +8,7 @@ import { FRAMEWORKS, attrType, expand, moduleFor, pascalName, snippet } from '..
 import { COMPONENTS } from '../src/manifest';
 import { PATTERNS } from '../src/patterns';
 import { PATTERN_SOURCES } from '../src/patterns/sources';
-import { build, importable, rewriteImports } from '../../../tools/build-patterns';
+import { build, importable, registrations, rewriteImports } from '../../../tools/build-patterns';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { eventProp } from '../src/utils/names';
@@ -359,4 +359,15 @@ test('template snippets register both icon modules and avoid data field collisio
       expect(code).toContain(`registerIcons([_1password, check, ${local}]);`);
     }
   }
+});
+
+test('the classes a behaviour adds are read where a class stands, not where an event or a selector has the same name', () => {
+  const found = registrations(`
+    const card = make('pm-card', {}, 'pm-art pm-stack', [make('li', { class: open ? 'pm-badge' : '' })]);
+    card.className = \`pm-alert \${tone}\`;
+    row.classList.toggle('pm-status', on);
+    row.setAttribute('class', 'pm-tag');
+    row.addEventListener('pm-select', () => row.matches('.pm-dialog'));
+  `, '');
+  expect(found).toEqual({ tags: ['pm-card'], icons: [], classes: ['pm-alert', 'pm-art', 'pm-badge', 'pm-status', 'pm-tag'] });
 });

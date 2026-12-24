@@ -53,6 +53,7 @@
 
   /* A colour beside a name: a swatch the size of the text. */
   :is(:scope, :scope *):is(.dot) { inline-size: 1em; block-size: 1em; border-radius: var(--pm-radius-full); cursor: default; }
+  :is(:scope, :scope *):is(.dots) { display: flex; gap: var(--pm-space-0-5); }
   :is(:scope, :scope *):is([data-nowrap]) { flex-wrap: nowrap; }
   :is(:scope, :scope *):is(.presets) { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pm-space-1-5); }
   :is(:scope, :scope *):is(.preset) { display: grid; justify-items: start; gap: 2px; color: inherit; font: inherit; font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-semibold); text-align: start; }

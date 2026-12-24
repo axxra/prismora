@@ -1,6 +1,6 @@
 {
   "name": "create-prismora",
-  "version": "0.16.1",
+  "version": "0.17.0",
   "description": "Start Prismora in a new or existing project with npm create or bun create. Uses the same project detection, theme generator and prompts as prismora init.",
   "license": "MIT",
   "keywords": ["create", "scaffold", "cli", "web-components"],

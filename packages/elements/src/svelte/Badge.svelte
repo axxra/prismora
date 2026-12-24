@@ -2,6 +2,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import '@prismora/elements/badge';
+  import { split } from './props';
 
   interface Props {
     variant?: 'soft' | 'solid' | 'outline';
@@ -20,8 +21,10 @@
   }
 
   let {  children, ...rest }: Props = $props();
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { dot: 'dot' };
 </script>
 
-<pm-badge {...rest}
+<pm-badge {...split(rest, ATTR).attrs}
   
 >{@render children?.()}</pm-badge>

@@ -91,11 +91,11 @@ function fixedPaint(drawnOnly = false): string[] {
  * Runs in the page: pieces of a component that keep their line but draw no shadow. On neumorphic everything is raised
  * or pressed in, so an outline button, a tag or a bordered panel with no shadow there looks like it skipped the surface.
  */
-function flatOnNeumorphic(): string[] {
+function flatOnNeumorphic(ticked: string): string[] {
   const found = new Set<string>();
   const ours = (el: Element) => el.localName.startsWith('pm-') || [...el.classList].some((c) => c.startsWith('pm-'));
   // Drawn as a line on every surface: a spinner is a ring.
-  const lineByDesign = '.pm-spinner';
+  const lineByDesign = `.pm-spinner, ${ticked}`;
   const walk = (el: Element, host: string) => {
     if (['style', 'script', 'template', 'svg'].includes(el.localName)) return;
     if (el.hasAttribute('data-surface') || el.hasAttribute('surface')) return;
@@ -105,7 +105,9 @@ function flatOnNeumorphic(): string[] {
     const box = el.getBoundingClientRect();
     const lined = (['Top', 'Right', 'Bottom', 'Left'] as const).filter((side) =>
       parseFloat(cs[`border${side}Width`]) > 0 && cs[`border${side}Style`] !== 'none' && !/, 0\)$|transparent/.test(cs[`border${side}Color`])).length;
-    if (lined >= 3 && cs.boxShadow === 'none' && box.width >= 14 && box.height >= 14 && ours(el)
+    // On a solid colour the surface leaves out the light and shade of a button: they are made for the page's ground.
+    const flatHere = cs.getPropertyValue('--_flat') === 'none';
+    if (lined >= 3 && cs.boxShadow === 'none' && !flatHere && box.width >= 14 && box.height >= 14 && ours(el)
       && !el.matches(`${lineByDesign}, :disabled, [aria-disabled="true"]`)) {
       found.add(`${host}${el.localName}${[...el.classList].slice(0, 2).map((c) => `.${c}`).join('')}`);
     }
@@ -156,14 +158,15 @@ function lineOffSurface(): string[] {
  * Runs in the page: filled, rounded pieces (a chip, a count, an avatar, a bubble, the current page) that draw no shadow
  * on neumorphic, where every piece is raised or pressed in.
  */
-function filledFlatOnNeumorphic(): string[] {
+function filledFlatOnNeumorphic(ticked: string): string[] {
   const out = new Set<string>();
   const ours = (el: Element) => el.localName.startsWith('pm-') || [...el.classList].some((c) => c.startsWith('pm-'));
   const up = (el: Element) => el.parentElement ?? ((el.getRootNode() as ShadowRoot).host ?? null);
   const clear = (c: string) => /rgba\(0, 0, 0, 0\)|transparent/.test(c);
   const under = (el: Element | null): string => { for (; el; el = up(el)) { const c = getComputedStyle(el).backgroundColor; if (!clear(c)) return c; } return ''; };
-  // A row highlight in a list, a label over a picture, and what cannot be used are flat by design.
-  const flatByDesign = '.pm-option, .pm-compare-tag, :disabled, [aria-disabled="true"]';
+  // A row highlight in a list, a label over a picture, and what cannot be used are flat by design, and so is a button on
+  // a solid colour (--_flat, as in flatOnNeumorphic).
+  const flatByDesign = `.pm-option, .pm-compare-tag, :disabled, [aria-disabled="true"], ${ticked}`;
   const walk = (el: Element, host: string) => {
     if (['style', 'script', 'template', 'svg', 'canvas', 'img'].includes(el.localName)) return;
     if (el.hasAttribute('data-surface') || el.hasAttribute('surface')) return;
@@ -171,14 +174,17 @@ function filledFlatOnNeumorphic(): string[] {
     if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return;
     const r = el.getBoundingClientRect();
     const filled = !clear(cs.backgroundColor) && cs.backgroundColor !== under(up(el));
-    if (filled && cs.boxShadow === 'none' && parseFloat(cs.borderTopLeftRadius) > 0 && r.width >= 16 && r.height >= 16 && r.width < 600
-      && ours(el) && !el.matches(flatByDesign)) out.add(`${host}${el.localName}${[...el.classList].slice(0, 2).map((c) => `.${c}`).join('')}`);
+    if (filled && cs.boxShadow === 'none' && cs.borderTopLeftRadius !== '0px' && r.width >= 16 && r.height >= 16 && r.width < 600
+      && ours(el) && !el.matches(flatByDesign) && cs.getPropertyValue('--_flat') !== 'none') out.add(`${host}${el.localName}${[...el.classList].slice(0, 2).map((c) => `.${c}`).join('')}`);
     for (const c of el.children) walk(c, host);
     if (el.shadowRoot) for (const c of el.shadowRoot.children) walk(c, `${el.localName} >> `);
   };
   walk(document.querySelector('main') ?? document.body, '');
   return [...out];
 }
+
+/** A box that is ticked is filled, and so small that a shadow in it would lie on its tick: flat on neumorphic by design. */
+const TICKED = '.pm-checkbox:is(:checked, :indeterminate), .pm-radio:checked, .pm-tree-check:is([data-state="checked"], [data-state="mixed"])';
 
 describe('surfaces', () => {
   test('found the components and the templates', () => {
@@ -208,8 +214,8 @@ describe('surfaces', () => {
       if (n % 25 === 24) { await page.close(); page = await ctx.newPage(); }
       await page.goto(`${base}/components/${name}/preview?mode=dark&surface=neumorphic`);
       await ready(page);
-      for (const f of await page.evaluate(flatOnNeumorphic)) found.push(`${name}: ${f}`);
-      for (const f of await page.evaluate(filledFlatOnNeumorphic)) found.push(`${name}: ${f}`);
+      for (const f of await page.evaluate(flatOnNeumorphic, TICKED)) found.push(`${name}: ${f}`);
+      for (const f of await page.evaluate(filledFlatOnNeumorphic, TICKED)) found.push(`${name}: ${f}`);
     }
     await ctx.close();
     expect(found).toEqual([]);
@@ -332,7 +338,7 @@ describe('surfaces', () => {
     // The app bar's shadow stops at its sides, so it does not fall on the sidebar beside it.
     await page.goto(`${base}/examples/dashboard/preview?mode=light&surface=neumorphic`);
     await page.waitForFunction(() => !document.querySelector(':not(:defined)'));
-    const bar = await page.locator('pm-app-bar').first().evaluate((el) => getComputedStyle(el).clipPath);
+    const bar = await page.locator('pm-app-bar').first().evaluate((el) => getComputedStyle(el.shadowRoot!.querySelector('[part~="base"]')!).clipPath);
     expect(bar).toMatch(/^inset\(0(px)? 0(px)? -?\d/);
     await ctx.close();
   });
@@ -401,6 +407,8 @@ describe('surfaces', () => {
       const page = await ctx.newPage();
       await page.goto(`${base}/docs`);
       await hydrated(page);
+      // A code block draws once it has come near the screen: some frames after it is registered.
+      await page.waitForFunction(() => !!document.querySelector('pm-code-block')?.shadowRoot?.querySelector('[part="base"]'));
       const drawn = await page.evaluate(() => {
         const probe = document.createElement('div');
         document.body.append(probe);

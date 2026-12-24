@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmNavItem } from '@prismora/elements/nav';
   import '@prismora/elements/nav';
-  import { split } from './props';
+  import { give, split } from './props';
 
   interface Props {
     icon?: string;
@@ -34,11 +34,12 @@
 
   let {  children, onPmToggle, iconSlot, end, ...rest }: Props = $props();
   const handlePmToggle = (e: Event) => { onPmToggle?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { countLabel: 'count-label' };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { current: 'current', expanded: 'expanded', disabled: 'disabled', countLabel: 'count-label', dot: 'dot' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
 </script>
 
 <pm-nav-item bind:this={element} {...out.attrs}

@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmCodeBlock } from '@prismora/elements/code-block';
   import '@prismora/elements/code-block';
-  import { split } from './props';
+  import { give, split } from './props';
 
   interface Props {
     code?: string;
@@ -36,11 +36,12 @@
   let {  children, onPmCopy, onPmChange, actions, ...rest }: Props = $props();
   const handlePmCopy = (e: Event) => { onPmCopy?.(e as CustomEvent); };
   const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { lineNumbers: 'line-numbers', maxLines: 'max-lines', hideCopy: 'hide-copy', hideWrap: 'hide-wrap' };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { lineNumbers: 'line-numbers', wrap: 'wrap', maxLines: 'max-lines', hideCopy: 'hide-copy', hideWrap: 'hide-wrap', compact: 'compact' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
 </script>
 
 <pm-code-block bind:this={element} {...out.attrs}

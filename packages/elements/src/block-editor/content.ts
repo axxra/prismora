@@ -1,20 +1,24 @@
 import { safeUrl } from '../safe-url';
+import { trustedHtml } from '../trusted-html';
+import { codeText } from './code';
+import { pictureUrl } from './pictures';
+import { isBlock, isEmptyLine, tagOf } from './tags';
+
 /**
- * The content of <pm-block-editor>: what HTML it keeps, and the same document as JSON blocks and as Markdown.
- * Pure functions on the DOM (no element), so they run in tests and on a page that only shows saved content.
+ * The HTML <pm-block-editor> keeps: the blocks and marks it knows, and the text, the lines and the pictures of
+ * everything else. Pure functions on the DOM (no element), so they run in tests and on a page that only shows saved
+ * content.
  */
 
-/** Block-level tags a document is made of. */
-export const BLOCK_TAGS = new Set(['P', 'H1', 'H2', 'H3', 'H4', 'UL', 'OL', 'BLOCKQUOTE', 'PRE', 'FIGURE', 'HR', 'ASIDE', 'TABLE']);
-const INLINE = new Set(['STRONG', 'EM', 'U', 'S', 'CODE', 'MARK', 'A', 'BR', 'SUB', 'SUP']);
-const INSIDE = new Set(['LI', 'IMG', 'FIGCAPTION', 'IFRAME', 'THEAD', 'TBODY', 'TR', 'TH', 'TD']);
-const DROP = new Set(['SCRIPT', 'STYLE', 'OBJECT', 'EMBED', 'TEMPLATE', 'NOSCRIPT', 'SVG', 'MATH', 'HEAD', 'TITLE', 'META', 'LINK', 'BUTTON', 'INPUT', 'SELECT', 'TEXTAREA', 'FORM']);
-const RENAME: Record<string, string> = { B: 'STRONG', I: 'EM', STRIKE: 'S', DEL: 'S', H5: 'H4', H6: 'H4', DIV: 'P', SECTION: 'P', ARTICLE: 'P', HEADER: 'P', FOOTER: 'P', INS: 'U' };
-const SAFE_IMG = /^(https?:|\/(?![/\\])|data:image\/(png|jpe?g|gif|webp|avif);base64,|blob:)/i;
-const ALIGN = new Set(['left', 'center', 'right', 'justify', 'start', 'end']);
-const ALIGNABLE = new Set(['P', 'H1', 'H2', 'H3', 'H4', 'LI', 'BLOCKQUOTE', 'ASIDE', 'TH', 'TD', 'FIGURE']);
 export const TONES = ['info', 'success', 'warning', 'danger', 'neutral'] as const;
 export const WIDTHS = ['normal', 'wide', 'full'] as const;
+const MARKS = new Set(['STRONG', 'EM', 'U', 'S', 'CODE', 'MARK', 'A', 'SUB', 'SUP']);
+/** Left out with all that is in them: the first say nothing to a reader, the others are named in the console. */
+const UNSEEN = new Set(['SCRIPT', 'STYLE', 'TEMPLATE', 'NOSCRIPT', 'HEAD', 'TITLE', 'META', 'LINK']);
+const LEFT_OUT = new Set(['OBJECT', 'EMBED', 'SVG', 'MATH', 'CANVAS', 'VIDEO', 'AUDIO', 'BUTTON', 'INPUT', 'SELECT', 'TEXTAREA']);
+
+/** HTML as a document of its own: nothing in it runs or loads. */
+export const parse = (html: string): HTMLElement => new DOMParser().parseFromString(trustedHtml(`<body>${html}</body>`), 'text/html').body;
 
 /** The player address of a video page (YouTube, Vimeo), or undefined: only these are ever embedded. */
 export function embedUrl(url: string): string | undefined {
@@ -30,261 +34,302 @@ export function embedUrl(url: string): string | undefined {
   return undefined;
 }
 
+const attr = (el: Element, name: string) => (el.getAttribute(name) ?? '').trim();
+const styleOf = (el: Element): Partial<CSSStyleDeclaration> => (el instanceof HTMLElement ? el.style : {});
+const videoIn = (el: Element) => (el.nodeName === 'IFRAME' ? embedUrl(attr(el, 'src')) : undefined);
+/** How many rows or columns a cell covers, when it is more than one. HTML stops at 1000 columns. */
+const spanOf = (cell: Element, name: string) => { const n = Number(attr(cell, name)); return Number.isInteger(n) && n > 1 && n <= 1000 ? String(n) : undefined; };
+
+/** The marks an element puts on its text: its own, or what its style draws (Google Docs and Word write bold as a <span>). */
+function marksOf(el: Element): string[] {
+  const tag = tagOf(el);
+  const { fontWeight = '', fontStyle = '', textDecoration = '', verticalAlign = '' } = styleOf(el);
+  if (tag === 'A') return safeUrl(attr(el, 'href')) ? [tag] : [];
+  // Google Docs puts everything it copies in a <b> that is not bold.
+  if (MARKS.has(tag)) return (tag === 'STRONG' && /^(?:normal|400)$/.test(fontWeight)) || (tag === 'EM' && fontStyle === 'normal') ? [] : [tag];
+  const drawn: [string, boolean][] = [
+    ['STRONG', (fontWeight === 'bold' || Number(fontWeight) >= 600) && !el.closest('h1, h2, h3, h4, h5, h6')],
+    ['EM', fontStyle === 'italic'],
+    ['U', textDecoration.includes('underline') && !el.closest('a')],
+    ['S', textDecoration.includes('line-through')],
+    ['SUP', verticalAlign === 'super'],
+    ['SUB', verticalAlign === 'sub'],
+  ];
+  return drawn.filter(([, on]) => on).map(([mark]) => mark);
+}
+
+/** Whether an item is ticked, if it has a box: the editor's own, a checkbox (Markdown, WordPress) or the role (Google Docs). */
+function tickOf(li: Element): boolean | undefined {
+  const box = li.querySelector<HTMLInputElement>('input[type="checkbox" i]');
+  if (box?.closest('li') === li) return box.checked;
+  const said = li.getAttribute('data-checked') ?? (li.getAttribute('role') === 'checkbox' ? li.getAttribute('aria-checked') : null);
+  return said === null ? undefined : said === 'true';
+}
+
+/** A figure is one picture or video with its caption. Around anything else (a table, two pictures) it is a wrapper. */
+function isPicture(figure: Element): boolean {
+  const words = (el: Element | null) => (el?.textContent ?? '').replace(/\s+/g, '');
+  const seen = [...figure.querySelectorAll('img, iframe')].filter((el) => (el.nodeName === 'IMG' ? pictureUrl(attr(el, 'src')) : videoIn(el)));
+  return seen.length === 1 && words(figure) === words(figure.querySelector('figcaption'));
+}
+
+/** Writes the parts of a document the editor keeps into a clean one, line by line. */
+class Writer {
+  readonly out: HTMLElement;
+  /** The blocks written, without the paragraphs made for loose text. */
+  blocks = 0;
+  /** What was left out: its kind, and what to call it. */
+  readonly lost = new Map<string, string>();
+  #doc: Document;
+  /** The marks around the text at hand, each with the element it was last opened as. */
+  #marks: { tag: string; make: () => HTMLElement; at?: HTMLElement }[] = [];
+  /** The block being written. Between the blocks of the document there is none, or a paragraph for loose text. */
+  #block: HTMLElement | undefined;
+  #inside = false;
+  /** Something stands on its last line; and what comes next belongs on a line of its own. */
+  #open = false;
+  #due = false;
+
+  constructor(doc: Document) { this.#doc = doc; this.out = doc.createElement('div'); }
+
+  walk(nodes: Iterable<Node>) {
+    for (const node of nodes) {
+      if (node instanceof Element) { this.#element(node); continue; }
+      if (node.nodeType !== Node.TEXT_NODE) continue;
+      const text = node.nodeValue ?? '';
+      // White space between two blocks, at the start of a line and between the parts of a figure is the layout of the source.
+      const seen = (this.#block ? /[^ \t\r\n\f]/ : /\S/).test(text);
+      if (seen || (this.#open && !this.#due && this.#block?.tagName !== 'FIGURE')) this.#put(this.#doc.createTextNode(text));
+    }
+  }
+
+  #make(tag: string, attrs: Record<string, string | undefined> = {}, from?: Element): HTMLElement {
+    const el = this.#doc.createElement(tag);
+    const align = from ? (styleOf(from).textAlign || attr(from, 'align') || attr(from, 'data-align')).toLowerCase() : '';
+    const style = /^(?:center|right|justify|end)$/.test(align) ? `text-align: ${align}` : undefined;
+    for (const [name, value] of Object.entries({ ...attrs, style })) if (value !== undefined) el.setAttribute(name, value);
+    return el;
+  }
+
+  /** The edge of a block: after it comes the next one or, in a block, the next line. */
+  #edge() {
+    if (this.#inside) this.#due ||= this.#open;
+    else { this.#block = undefined; this.#open = this.#due = false; }
+  }
+
+  /** A block of its own, in the document or in the block being written (a list in a list item). */
+  #place(el: HTMLElement) {
+    if (!this.#inside) { this.#block = undefined; this.blocks++; }
+    (this.#block ?? this.out).append(el);
+    this.#open = this.#due = false;
+  }
+
+  /** Text, a picture or a <br> on the line being written, in its marks: a mark is opened only for what shows it. */
+  #put(node: Node) {
+    const seen = node.nodeName !== 'BR';
+    this.#block ??= this.out.appendChild(this.#make('p'));
+    if (this.#due) this.#block.append(this.#make('br'));
+    let at = this.#block;
+    for (const mark of this.#marks) {
+      if (!mark.at || mark.at !== at.lastChild) { if (!seen) break; mark.at = at.appendChild(mark.make()); }
+      at = mark.at;
+    }
+    at.append(node);
+    this.#open = seen;
+    this.#due = false;
+  }
+
+  /** Write into one block: a block in it is a line. */
+  into(to: HTMLElement, from: Iterable<Node>): HTMLElement {
+    const outer = [this.#block, this.#inside, this.#open, this.#due] as const;
+    [this.#block, this.#inside, this.#open, this.#due] = [to, true, false, false];
+    this.walk(from);
+    [this.#block, this.#inside, this.#open, this.#due] = outer;
+    return to;
+  }
+
+  #element(el: Element) {
+    const name = el.nodeName.toUpperCase();
+    const tag = tagOf(el);
+    if (UNSEEN.has(name)) return;
+    if (LEFT_OUT.has(name)) { this.#leaveOut(el, name); return; }
+    if (tag === 'BR') {
+      // Chrome and Safari end a copied paragraph with this one: it says that the selection went on past the paragraph.
+      if (el.className !== 'Apple-interchange-newline') this.#put(this.#make('br'));
+    } else if (tag === 'IMG') this.#picture(el);
+    else if (tag === 'IFRAME') this.#video(el);
+    else if (!isBlock(el)) {
+      const own = marksOf(el).filter((mark) => !this.#marks.some((m) => m.tag === mark));
+      const href = attr(el, 'href');
+      const link = { href, rel: /^https?:/i.test(href) ? 'noopener noreferrer' : undefined };
+      for (const mark of own) this.#marks.push({ tag: mark, make: () => this.#make(mark, mark === 'A' ? link : {}) });
+      this.walk(el.childNodes);
+      this.#marks.length -= own.length;
+    } else if (tag === 'HR') { if (this.#inside) this.#edge(); else this.#place(this.#make('hr')); }
+    else if (tag === 'UL' || tag === 'OL') { const list = this.#list(el); if (list.firstChild) this.#place(list); }
+    else if (tag === 'PRE') {
+      const lang = attr(el, 'data-lang') || (/\blang(?:uage)?-([\w+-]+)/.exec(`${el.className} ${el.querySelector('code')?.className}`)?.[1] ?? '');
+      // A code block is its text, line by line: no marks inside.
+      const pre = this.#make('pre', { 'data-lang': /^[\w+-]{1,20}$/.test(lang) ? lang.toLowerCase() : undefined });
+      pre.appendChild(this.#make('code')).textContent = codeText(el);
+      this.#place(pre);
+    } else if (el instanceof HTMLTableElement) this.#table(el);
+    else this.#text(el, name, tag);
+  }
+
+  #leaveOut(el: Element, name: string) {
+    if (name === 'VIDEO' || name === 'AUDIO') {
+      // What the editor cannot play stays within reach.
+      const href = safeUrl(attr(el, 'src') || el.querySelector('source')?.getAttribute('src'));
+      if (href) { this.#edge(); this.walk([Object.assign(this.#make('a', { href }), { textContent: href })]); this.#edge(); }
+    }
+    // The box of a checklist item is read with its list.
+    if (!/^(?:checkbox|hidden)$/i.test(attr(el, 'type'))) this.lost.set(name, name.toLowerCase());
+  }
+
+  #text(el: Element, name: string, tag: string) {
+    if (name === 'FIGCAPTION' && this.#block?.tagName === 'FIGURE') {
+      const caption = this.into(this.#make('figcaption'), el.childNodes);
+      if (caption.textContent?.trim() || caption.querySelector('img')) this.#block.append(caption);
+      return;
+    }
+    // In a block a block is a line. A wrapper of blocks (a <div> around paragraphs) is unwrapped.
+    const wraps = tag === 'P' ? [...el.querySelectorAll('*')].some((e) => isBlock(e) || videoIn(e)) : tag === 'FIGURE' && !isPicture(el);
+    if (this.#inside || wraps) { this.#edge(); this.walk(el.childNodes); this.#edge(); return; }
+    const figure = tag === 'FIGURE';
+    const made = this.into(this.#make(tag, {
+      'data-tone': tag === 'ASIDE' ? TONES.find((t) => t === attr(el, 'data-tone')) ?? 'info' : undefined,
+      'data-width': figure ? WIDTHS.find((w) => w !== 'normal' && w === attr(el, 'data-width')) : undefined,
+      'data-embed': figure && el.querySelector('iframe') ? '' : undefined,
+    }, el), el.childNodes);
+    // An empty paragraph is a line of the document; an empty wrapper is nothing.
+    if (made.firstChild || name === tag) this.#place(made); else this.#edge();
+  }
+
+  #list(el: Element): HTMLElement {
+    const ticks = el.hasAttribute('data-checklist') || [...el.children].some((li) => tickOf(li) !== undefined);
+    const start = attr(el, 'start');
+    const list = this.#make(ticks ? 'ul' : tagOf(el), { 'data-checklist': ticks ? '' : undefined });
+    if (list.tagName === 'OL' && /^-?\d{1,9}$/.test(start) && Number(start) !== 1) list.setAttribute('start', start);
+    for (const child of el.childNodes) {
+      if (child instanceof Element && /^[UO]L$/.test(tagOf(child))) {
+        // A list straight in a list (Google Docs, older editors) belongs to the item before it.
+        (list.lastElementChild ?? list.appendChild(this.#make('li'))).append(this.#list(child));
+        continue;
+      }
+      const item = child instanceof Element && child.nodeName === 'LI' ? child : undefined;
+      const li = this.into(this.#make('li', { 'data-checked': ticks && item && tickOf(item) ? 'true' : undefined }, item), item?.childNodes ?? [child]);
+      const first = li.firstChild;
+      if (!first && !item) continue;
+      // The space between a checkbox and its text.
+      if (ticks && first?.nodeType === Node.TEXT_NODE) first.nodeValue = (first.nodeValue ?? '').replace(/^[ \t\r\n\f]+/, '');
+      list.append(li);
+    }
+    return list;
+  }
+
+  #table(el: HTMLTableElement) {
+    if (el.caption) this.#element(el.caption);
+    const table = this.#make('table');
+    for (const part of [el.tHead, ...el.tBodies, el.tFoot]) {
+      if (!part?.rows.length) continue;
+      const rows = table.appendChild(this.#make(part === el.tHead ? 'thead' : 'tbody'));
+      for (const row of part.rows) {
+        const tr = rows.appendChild(this.#make('tr'));
+        for (const cell of row.cells) tr.append(this.into(this.#make(cell.tagName, { colspan: spanOf(cell, 'colspan'), rowspan: spanOf(cell, 'rowspan') }, cell), cell.childNodes));
+      }
+    }
+    if (table.firstChild) this.#place(table);
+  }
+
+  #picture(el: Element) {
+    const from = attr(el, 'src');
+    const src = pictureUrl(from);
+    // Google Docs copies the box of a checklist item as a picture.
+    if (attr(el, 'aria-roledescription') === 'checkbox') return;
+    if (!src) { if (from) this.lost.set('IMG', `img (${from.slice(0, 60)})`); return; }
+    const img = this.#make('img', { src, alt: attr(el, 'alt') });
+    // A picture on its own between two blocks is a block; in a line it stays there.
+    if (this.#block || this.#marks.length) { this.#put(img); return; }
+    const figure = this.#make('figure');
+    figure.append(img);
+    this.#place(figure);
+  }
+
+  #video(el: Element) {
+    const src = videoIn(el);
+    if (!src) { this.lost.set('IFRAME', `iframe (${attr(el, 'src').slice(0, 60)})`); return; }
+    const frame = this.#make('iframe', {
+      src, title: attr(el, 'title') || 'Video', loading: 'lazy', allowfullscreen: '',
+      referrerpolicy: 'strict-origin-when-cross-origin', allow: 'encrypted-media; picture-in-picture; fullscreen',
+    });
+    if (this.#inside) { this.#put(frame); return; }
+    const figure = this.#make('figure', { 'data-embed': '' });
+    figure.append(frame);
+    this.#place(figure);
+  }
+}
+
+/** Kinds of things already named in the console: each is said once on a page. */
+const named = new Set<string>();
+
+function write(input: string, how: (writer: Writer, nodes: Iterable<Node>) => void): Writer {
+  const body = parse(input);
+  const writer = new Writer(body.ownerDocument);
+  how(writer, body.childNodes);
+  const lost = [...writer.lost].filter(([kind]) => !named.has(kind));
+  for (const [kind] of lost) named.add(kind);
+  if (lost.length) console.warn(`Prismora: <pm-block-editor> left out what it cannot keep: ${lost.map(([, what]) => what).join(', ')}.`);
+  return writer;
+}
+
 /**
- * Reduce HTML to the blocks and marks the editor knows. Unknown wrappers are unwrapped (their text kept), dangerous
- * elements go with their content, and attributes are dropped except: link targets, image sources and text, text
- * alignment, the width of a figure, the tone of a callout, a code block's language, a checklist's ticks, and the
- * player address of a YouTube or Vimeo video. Sanitise again on the server before storing or showing it.
+ * Reduce HTML to the blocks and marks the editor knows. Unknown wrappers are unwrapped (their text and its lines kept),
+ * dangerous elements go with their content, and attributes are dropped except: link targets, image sources and text,
+ * text alignment, the width of a figure, the tone of a callout, a code block's language, a checklist's ticks, the first
+ * number of a list, joined table cells, and the player address of a YouTube or Vimeo video. What cannot be kept is
+ * named in the console. Sanitise again on the server before storing or showing it.
  */
 export function sanitizeBlocks(input: string, inlinePaste = false): string {
-  const doc = new DOMParser().parseFromString(`<body>${input}</body>`, 'text/html');
-  const out = document.createElement('div');
-  const copy = (from: Element, to: Node, inBlock: boolean) => {
-    for (const child of [...from.childNodes]) {
-      if (child.nodeType === Node.TEXT_NODE) {
-        const text = child.textContent ?? '';
-        to.appendChild(document.createTextNode(text));
-        continue;
-      }
-      if (child.nodeType !== Node.ELEMENT_NODE) continue;
-      const el = child as Element;
-      let tag = el.tagName.toUpperCase();
-      if (DROP.has(tag)) continue;
-      tag = RENAME[tag] ?? tag;
-      // A wrapper that holds blocks (a <div> around paragraphs) is unwrapped, not turned into one paragraph.
-      if (tag === 'P' && [...el.children].some((c) => BLOCK_TAGS.has(RENAME[c.tagName] ?? c.tagName))) { copy(el, to, inBlock); continue; }
-      const known = BLOCK_TAGS.has(tag) || INLINE.has(tag) || INSIDE.has(tag);
-      if (!known) { copy(el, to, inBlock); continue; }
-      // Blocks inside a block (a paragraph in a list item, pasted) keep only their text there.
-      if (inBlock && BLOCK_TAGS.has(tag) && !['UL', 'OL', 'PRE', 'TABLE'].includes(tag)) {
-        if (to.lastChild && to.lastChild.nodeName !== 'BR') to.appendChild(document.createElement('br'));
-        copy(el, to, true);
-        continue;
-      }
-      if (!inBlock && INSIDE.has(tag) && tag !== 'IMG' && tag !== 'IFRAME') { copy(el, to, false); continue; }
-      const node = document.createElement(tag.toLowerCase());
-      const attr = (n: string) => (el.getAttribute(n) ?? '').trim();
-      if (tag === 'A') {
-        const href = attr('href');
-        if (!safeUrl(href)) { copy(el, to, inBlock); continue; }
-        node.setAttribute('href', href);
-        if (/^https?:/i.test(href)) node.setAttribute('rel', 'noopener noreferrer');
-      }
-      if (tag === 'IMG') {
-        const src = attr('src');
-        if (!SAFE_IMG.test(src)) continue;
-        node.setAttribute('src', src);
-        node.setAttribute('alt', attr('alt'));
-        // A bare picture at the top level becomes a figure.
-        if (!inBlock && el.parentElement?.tagName !== 'FIGURE') { const f = document.createElement('figure'); f.appendChild(node); to.appendChild(f); continue; }
-      }
-      if (tag === 'IFRAME') {
-        const src = embedUrl(attr('src'));
-        if (!src) continue;
-        node.setAttribute('src', src);
-        node.setAttribute('title', attr('title') || 'Video');
-        node.setAttribute('loading', 'lazy');
-        node.setAttribute('allowfullscreen', '');
-        node.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
-        node.setAttribute('allow', 'encrypted-media; picture-in-picture; fullscreen');
-        if (!inBlock) { const f = document.createElement('figure'); f.setAttribute('data-embed', ''); f.appendChild(node); to.appendChild(f); continue; }
-      }
-      if (tag === 'FIGURE') {
-        const w = attr('data-width');
-        if ((WIDTHS as readonly string[]).includes(w) && w !== 'normal') node.setAttribute('data-width', w);
-        if (el.hasAttribute('data-embed') || el.querySelector('iframe')) node.setAttribute('data-embed', '');
-      }
-      if (tag === 'ASIDE') {
-        const t = attr('data-tone');
-        node.setAttribute('data-tone', (TONES as readonly string[]).includes(t) ? t : 'info');
-      }
-      if (tag === 'PRE') {
-        const lang = (attr('data-lang') || el.querySelector('code')?.className.match(/language-([\w+-]+)/)?.[1] || '').toLowerCase();
-        if (/^[\w+-]{1,20}$/.test(lang)) node.setAttribute('data-lang', lang);
-        // A code block is its text: no marks inside.
-        const code = document.createElement('code');
-        code.textContent = el.textContent ?? '';
-        node.appendChild(code);
-        to.appendChild(node);
-        continue;
-      }
-      if (tag === 'UL' && el.hasAttribute('data-checklist')) node.setAttribute('data-checklist', '');
-      if (tag === 'LI' && (attr('data-checked') === 'true' || el.querySelector(':scope > input[type="checkbox"]:checked'))) node.setAttribute('data-checked', 'true');
-      if (tag === 'TH' || tag === 'TD') { const span = Number(attr('colspan')); if (span > 1 && span < 20) node.setAttribute('colspan', String(span)); }
-      if (ALIGNABLE.has(tag)) {
-        const a = ((el as HTMLElement).style?.textAlign || attr('align') || attr('data-align')).toLowerCase();
-        if (ALIGN.has(a) && a !== 'start' && a !== 'left') node.setAttribute('style', `text-align: ${a}`);
-      }
-      copy(el, node, true);
-      // Empty blocks are kept as a line (<p><br></p>) so the caret can reach them; empty marks go.
-      if (INLINE.has(tag) && tag !== 'BR' && !node.textContent && !node.querySelector('img')) continue;
-      to.appendChild(node);
-    }
-  };
-  copy(doc.body, out, false);
-  // Glue only adjacent inline content. A clipboard fragment can join the current line directly.
-  if (inlinePaste && ![...out.children].some(el => BLOCK_TAGS.has(el.tagName))) return out.innerHTML;
-  let run: HTMLElement | undefined;
-  for (const node of [...out.childNodes]) {
-    if (BLOCK_TAGS.has(node.nodeName)) { run = undefined; continue; }
-    if (!run && node.nodeType === Node.TEXT_NODE && !node.textContent?.trim()) { node.remove(); continue; }
-    if (!run) run = out.insertBefore(document.createElement('p'), node);
-    run.append(node);
-  }
-  return out.innerHTML;
+  const { out, blocks } = write(input, (writer, nodes) => writer.walk(nodes));
+  // Words copied out of a line go back into a line.
+  return inlinePaste && !blocks ? out.firstElementChild?.innerHTML ?? '' : out.innerHTML;
+}
+/** HTML as the lines of one block: for an item, a cell or a caption, which hold no paragraphs and headings. */
+export const sanitizeLines = (input: string): string => write(input, (writer, nodes) => writer.into(writer.out, nodes)).out.innerHTML;
+
+/** A part of a document as clean HTML, and the same without the empty lines at its end. */
+interface Written { html: string; end: string }
+/** An empty page to write in: no picture and no video is loaded there. */
+let page: Document | undefined;
+function writeNodes(nodes: Iterable<Node>): Written {
+  const writer = new Writer(page ??= document.implementation.createHTMLDocument(''));
+  writer.walk(nodes);
+  const { out } = writer;
+  const html = out.innerHTML;
+  const lines = out.children.length;
+  for (let last = out.lastElementChild; last && isEmptyLine(last); last = out.lastElementChild) last.remove();
+  return { html, end: out.children.length === lines ? html : out.innerHTML };
+}
+/** What each block was written as last, and from what: a letter changes one block, and the others are not written again. */
+const written = new WeakMap<Element, Written & { from: string }>();
+function writeBlock(block: Element): Written {
+  const from = block.outerHTML;
+  const last = written.get(block);
+  if (last?.from === from) return last;
+  const now = { from, ...writeNodes([block]) };
+  written.set(block, now);
+  return now;
 }
 
-/* ---------------------------------------------------------------- JSON ---------------------------------------------------------------- */
-
-export type BlockType = 'paragraph' | 'heading' | 'list' | 'checklist' | 'quote' | 'callout' | 'code' | 'image' | 'embed' | 'divider' | 'table';
-export interface DocBlock {
-  type: BlockType;
-  /** Inline content as sanitised HTML (paragraph, heading, quote, callout). */
-  html?: string | undefined;
-  level?: 1 | 2 | 3 | 4 | undefined;
-  align?: 'center' | 'right' | 'justify' | undefined;
-  ordered?: boolean | undefined;
-  items?: { html: string; checked?: boolean }[];
-  tone?: (typeof TONES)[number] | undefined;
-  text?: string | undefined;
-  lang?: string | undefined;
-  src?: string | undefined;
-  alt?: string | undefined;
-  caption?: string | undefined;
-  width?: 'wide' | 'full' | undefined;
-  rows?: string[][] | undefined;
-  header?: boolean | undefined;
-}
-
-const alignOf = (el: Element) => {
-  const a = (el as HTMLElement).style?.textAlign;
-  return a === 'center' || a === 'right' || a === 'justify' ? a : undefined;
-};
-
-/** The document as a list of blocks: for storing, for a renderer of your own, or to build pages from. */
-export function toBlocks(html: string): DocBlock[] {
-  const box = document.createElement('div');
-  box.innerHTML = sanitizeBlocks(html);
-  const blocks: DocBlock[] = [];
-  for (const el of [...box.children]) {
-    const tag = el.tagName;
-    const align = alignOf(el);
-    const b = (block: DocBlock) => blocks.push(align ? { ...block, align } : block);
-    if (tag === 'P') b({ type: 'paragraph', html: el.innerHTML });
-    else if (/^H[1-4]$/.test(tag)) b({ type: 'heading', level: Number(tag[1]) as 1 | 2 | 3 | 4, html: el.innerHTML });
-    else if (tag === 'UL' && el.hasAttribute('data-checklist')) b({ type: 'checklist', items: [...el.children].map((li) => ({ html: li.innerHTML, checked: li.getAttribute('data-checked') === 'true' })) });
-    else if (tag === 'UL' || tag === 'OL') b({ type: 'list', ordered: tag === 'OL', items: [...el.children].map((li) => ({ html: li.innerHTML })) });
-    else if (tag === 'BLOCKQUOTE') b({ type: 'quote', html: el.innerHTML });
-    else if (tag === 'ASIDE') b({ type: 'callout', tone: el.getAttribute('data-tone') as DocBlock['tone'], html: el.innerHTML });
-    else if (tag === 'PRE') b({ type: 'code', text: el.textContent ?? '', ...(el.getAttribute('data-lang') ? { lang: el.getAttribute('data-lang')! } : {}) });
-    else if (tag === 'HR') b({ type: 'divider' });
-    else if (tag === 'FIGURE') {
-      const width = el.getAttribute('data-width') as DocBlock['width'] | null;
-      const caption = el.querySelector('figcaption')?.innerHTML.trim();
-      const extra = { ...(width ? { width } : {}), ...(caption ? { caption } : {}) };
-      const frame = el.querySelector('iframe');
-      const img = el.querySelector('img');
-      if (frame) b({ type: 'embed', src: frame.getAttribute('src')!, ...extra });
-      else if (img) b({ type: 'image', src: img.getAttribute('src')!, alt: img.getAttribute('alt') ?? '', ...extra });
-    } else if (tag === 'TABLE') {
-      const rows = [...el.querySelectorAll('tr')].map((tr) => [...tr.children].map((c) => c.innerHTML));
-      b({ type: 'table', rows, header: !!el.querySelector('th') });
-    }
-  }
-  return blocks;
-}
-
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-
-/** HTML from blocks (the reverse of {@link toBlocks}), sanitised. */
-export function fromBlocks(blocks: DocBlock[]): string {
-  const style = (b: DocBlock) => (b.align ? ` style="text-align: ${b.align}"` : '');
-  const html = blocks.map((b) => {
-    switch (b.type) {
-      case 'paragraph': return `<p${style(b)}>${b.html ?? ''}</p>`;
-      case 'heading': return `<h${b.level ?? 2}${style(b)}>${b.html ?? ''}</h${b.level ?? 2}>`;
-      case 'quote': return `<blockquote${style(b)}>${b.html ?? ''}</blockquote>`;
-      case 'callout': return `<aside data-tone="${b.tone ?? 'info'}"${style(b)}>${b.html ?? ''}</aside>`;
-      case 'list': { const t = b.ordered ? 'ol' : 'ul'; return `<${t}>${(b.items ?? []).map((i) => `<li>${i.html}</li>`).join('')}</${t}>`; }
-      case 'checklist': return `<ul data-checklist>${(b.items ?? []).map((i) => `<li${i.checked ? ' data-checked="true"' : ''}>${i.html}</li>`).join('')}</ul>`;
-      case 'code': return `<pre${b.lang ? ` data-lang="${esc(b.lang)}"` : ''}><code>${esc(b.text ?? '')}</code></pre>`;
-      case 'divider': return '<hr>';
-      case 'image': return `<figure${b.width ? ` data-width="${b.width}"` : ''}><img src="${esc(b.src ?? '')}" alt="${esc(b.alt ?? '')}">${b.caption ? `<figcaption>${b.caption}</figcaption>` : ''}</figure>`;
-      case 'embed': return `<figure data-embed${b.width ? ` data-width="${b.width}"` : ''}><iframe src="${esc(b.src ?? '')}"></iframe>${b.caption ? `<figcaption>${b.caption}</figcaption>` : ''}</figure>`;
-      case 'table': return `<table><tbody>${(b.rows ?? []).map((r, i) => `<tr>${r.map((c) => (b.header && i === 0 ? `<th>${c}</th>` : `<td>${c}</td>`)).join('')}</tr>`).join('')}</tbody></table>`;
-      default: return '';
-    }
-  }).join('');
-  return sanitizeBlocks(html);
-}
-
-/* -------------------------------------------------------------- Markdown -------------------------------------------------------------- */
-
-/** Inline HTML as Markdown: bold, italic, strikethrough, code, links, highlight; underline stays HTML. */
-const escapeMd = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  .replace(/([\\`*_[\]~])/g, '\\$1').replace(/^(\s*)([#>+-]|\d+[.)])(?=\s|$)/gm, (_, indent, marker: string) => indent + marker.slice(0, -1) + '\\' + marker.slice(-1));
-const mdTarget = (url: string) => url.replace(/[()\s\\<>]/g, c => '%' + c.charCodeAt(0).toString(16));
-const ticks = (text: string, min: number) => '`'.repeat(Math.max(min, ...(text.match(/`+/g) ?? []).map(run => run.length + 1)));
-function inlineMd(node: Node): string {
-  let out = '';
-  for (const n of [...node.childNodes]) {
-    if (n.nodeType === Node.TEXT_NODE) { out += escapeMd(n.textContent ?? ''); continue; }
-    if (n.nodeType !== Node.ELEMENT_NODE) continue;
-    const el = n as Element;
-    const inner = inlineMd(el);
-    const marked = (delimiter: string) => inner.trim()
-      ? inner.slice(0, inner.length - inner.trimStart().length) + delimiter + inner.trim() + delimiter + inner.slice(inner.trimEnd().length)
-      : inner;
-    switch (el.tagName) {
-      case 'STRONG': out += marked('**'); break;
-      case 'EM': out += marked('_'); break;
-      case 'S': out += marked('~~'); break;
-      case 'MARK': out += marked('=='); break;
-      case 'U': out += `<u>${inner}</u>`; break;
-      case 'SUB': out += `<sub>${inner}</sub>`; break;
-      case 'SUP': out += `<sup>${inner}</sup>`; break;
-      case 'CODE': {
-        const text = el.textContent ?? ''; const fence = ticks(text, 1);
-        out += fence + (/^`|`$/.test(text) ? ` ${text} ` : text) + fence;
-        break;
-      }
-      case 'UL': case 'OL':
-        out += '\n' + [...el.children].map((li, i) => `${el.tagName === 'OL' ? i + 1 + '.' : '-'} ${inlineMd(li).trim()}`).join('\n').replace(/^/gm, '    ');
-        break;
-      case 'BR': out += '  \n'; break;
-      case 'A': out += `[${inner}](${mdTarget(el.getAttribute('href') ?? '')})`; break;
-      default: out += inner;
-    }
-  }
-  return out;
-}
-const mdOf = (html: string) => { const d = document.createElement('div'); d.innerHTML = html; return inlineMd(d).trim(); };
-
-/** The document as Markdown (GitHub flavoured: tables, task lists, `> [!NOTE]` callouts). */
-export function toMarkdown(html: string): string {
-  const CALLOUT: Record<string, string> = { info: 'NOTE', success: 'TIP', warning: 'WARNING', danger: 'CAUTION', neutral: 'NOTE' };
-  return toBlocks(html).map((b) => {
-    switch (b.type) {
-      case 'paragraph': return mdOf(b.html ?? '');
-      case 'heading': return `${'#'.repeat(b.level ?? 2)} ${mdOf(b.html ?? '')}`;
-      case 'quote': return mdOf(b.html ?? '').split('\n').map((l) => `> ${l}`).join('\n');
-      case 'callout': return [`> [!${CALLOUT[b.tone ?? 'info']}]`, ...mdOf(b.html ?? '').split('\n').map((l) => `> ${l}`)].join('\n');
-      case 'list': return (b.items ?? []).map((i, n) => `${b.ordered ? `${n + 1}.` : '-'} ${mdOf(i.html)}`).join('\n');
-      case 'checklist': return (b.items ?? []).map((i) => `- [${i.checked ? 'x' : ' '}] ${mdOf(i.html)}`).join('\n');
-      case 'code': { const fence = ticks(b.text ?? '', 3); return `${fence}${b.lang ?? ''}\n${(b.text ?? '').replace(/\n$/, '')}\n${fence}`; }
-      case 'divider': return '---';
-      case 'image': return `![${escapeMd(b.alt ?? '')}](${mdTarget(b.src ?? '')})${b.caption ? `\n_${mdOf(b.caption)}_` : ''}`;
-      case 'embed': return `[Video](${b.src})${b.caption ? `\n_${mdOf(b.caption)}_` : ''}`;
-      case 'table': {
-        const rows = (b.rows ?? []).map((r) => r.map((c) => mdOf(c).replace(/\|/g, '\\|').replace(/\n/g, ' ')));
-        if (!rows.length) return '';
-        const head = b.header ? rows[0]! : rows[0]!.map(() => '');
-        const body = b.header ? rows.slice(1) : rows;
-        return [`| ${head.join(' | ')} |`, `| ${head.map(() => '---').join(' | ')} |`, ...body.map((r) => `| ${r.join(' | ')} |`)].join('\n');
-      }
-      default: return '';
-    }
-  }).filter(Boolean).join('\n\n');
+/** The document in the editor as clean HTML: written from what is on the page, without what is there for editing only. */
+export function writeHtml(root: Element): string {
+  const nodes = [...root.childNodes];
+  // Loose words between two blocks are written together with what is beside them.
+  const parts = nodes.every((n): n is Element => n instanceof Element && isBlock(n)) ? nodes.map(writeBlock) : [writeNodes(nodes)];
+  // The empty line kept at the end for the caret is not content.
+  const last = parts.map(({ end }) => !!end).lastIndexOf(true);
+  return parts.slice(0, last + 1).map(({ html, end }, i) => (i < last ? html : end)).join('');
 }
 
 /** Words and minutes of reading (at 230 words a minute) of the document's text. */

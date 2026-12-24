@@ -38,7 +38,7 @@ export const ListItem = /* @__PURE__ */ defineComponent({
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs, onVnodeUpdated: restoreDefaults };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = (v as unknown) === false ? undefined : v;
+      for (const [k, v] of Object.entries(props)) if (v != null && k !== 'modelValue' && ((v as unknown) !== false)) p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = (v as unknown) === true ? '' : v;
       p['onPm-swipe'] = (ev: CustomEvent<EventDetail<PmListItem, 'pm-swipe'>>) => { emit('pm-swipe', ev); };
       p['onPm-select'] = (ev: CustomEvent<EventDetail<PmListItem, 'pm-select'>>) => { emit('pm-select', ev); };
       return h('pm-list-item', p, slots.default?.());

@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmCommand } from '@prismora/elements/command';
   import '@prismora/elements/command';
-  import { split } from './props';
+  import { give, split } from './props';
 
   interface Props {
     open?: boolean;
@@ -64,11 +64,12 @@
   const handlePmCloseEnd = (e: Event) => { onPmCloseEnd?.(e as CustomEvent); };
   const handlePmLoad = (e: Event) => { onPmLoad?.(e as CustomEvent); };
   const handlePmLoadError = (e: Event) => { onPmLoadError?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { emptyText: 'empty-text', itemsPath: 'items-path', valueKey: 'value-key', labelKey: 'label-key', descriptionKey: 'description-key', groupKey: 'group-key', hrefKey: 'href-key', resultsGroup: 'results-group', iconKey: 'icon-key', imageKey: 'image-key', metaKey: 'meta-key', groupDisplay: 'group-display', minChars: 'min-chars' };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { open: 'open', emptyText: 'empty-text', itemsPath: 'items-path', valueKey: 'value-key', labelKey: 'label-key', descriptionKey: 'description-key', groupKey: 'group-key', hrefKey: 'href-key', resultsGroup: 'results-group', iconKey: 'icon-key', imageKey: 'image-key', metaKey: 'meta-key', groupDisplay: 'group-display', minChars: 'min-chars' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
 </script>
 
 <pm-command bind:this={element} {...out.attrs}

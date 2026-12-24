@@ -6,10 +6,10 @@
        on outline, a veil on glass), in the page's own text colours, so it reads like the rest of the page. */
     --_fg: var(--pm-color-fg);
     --_dim: var(--pm-color-fg-muted);
-    /* The bar and the "show all" row: one step off the well toward the text (darker in light, lighter in dark). The
-       quiet fill a container's head uses is a step off the page, which on a well is the page's own colour: the bar
-       then read as a gap in the block, not as its head. */
-    --_bar: color-mix(in oklab, var(--pm-sf-well), var(--_fg) 5%);
+    /* The bar and the "show all" row: one step off the well under them toward the text (darker in light, lighter in
+       dark). The quiet fill a container's head uses is a step off the page, which on a well is the page's own colour:
+       the bar then read as a gap in the block, not as its head. */
+    --_bar: color-mix(in oklab, var(--_fg) 5%, transparent);
     /* One column no wider than the block: an auto column grows with the longest line, so a long line was cut off by
        `overflow: hidden` instead of scrolling inside the <pre>. */
     position: relative; display: grid; grid-template-columns: minmax(0, 1fr); min-inline-size: 0;
@@ -31,24 +31,17 @@
     & :where(.pm-code-btn) {
       min-block-size: calc((var(--pm-control-height-xs) + var(--pm-control-height-sm)) / 2); padding-inline: var(--pm-space-2); border: 0; background: none; color: var(--_dim);
       font: inherit; font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold);
-      &:active { scale: var(--pm-press-scale); }
-      @media (hover: hover) { &:hover { color: var(--_fg); background: var(--pm-sf-hover); } }
-      &[aria-pressed="true"] { color: var(--_fg); background: var(--pm-sf-active); }
     }
-    /* Versions of one snippet (TSX / JSX, npm / pnpm / bun): a small switch in the bar, the one shown raised in the
-       accent's text colour, in the code's own type. */
+    /* Versions of one snippet (TSX / JSX, npm / pnpm / bun): a small segmented control in the bar, in the code's own type. */
     & :where(.pm-code-switch) {
-      display: inline-flex; gap: var(--pm-space-0-5); padding: var(--pm-space-0-5); margin-inline-end: var(--pm-space-1);
- background: var(--pm-sf-well);
+      display: inline-flex; --_inset: var(--pm-space-0-5); gap: var(--_inset); padding: var(--_inset); margin-inline-end: var(--pm-space-1);
+      /* A well in the bar of a well: on glass two veils would add up to a ground too bright for a label and the ring. */
+      background: color-mix(in oklab, var(--pm-sf-well) 75%, var(--pm-sf-page));
       & > :where(button) {
         min-block-size: var(--pm-control-height-xs); min-inline-size: var(--pm-control-height-xs); padding-inline: var(--pm-space-2-5); border: 0;
         background: none; color: var(--_dim); font: inherit; font-family: var(--pm-font-mono); font-size: var(--pm-font-size-xs);
         font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.03em; line-height: 1;
-        &:active { scale: var(--pm-press-scale); }
-        @media (hover: hover) { &:hover { color: var(--_fg); } }
-        &[aria-pressed="true"] { background: var(--pm-sf-raise-bg); color: var(--pm-color-accent-text); box-shadow: var(--pm-sf-raise), 0 0 0 var(--pm-border-width, 1px) var(--pm-sf-border); }
       }
-      @media (forced-colors: active) { & > :where([aria-pressed="true"]) { outline: 2px solid Highlight; } }
     }
     & :where(pre) {
       margin: 0; padding: var(--pm-space-4); overflow: auto; border-radius: 0; background: none; box-shadow: none; color: inherit; tab-size: 2;

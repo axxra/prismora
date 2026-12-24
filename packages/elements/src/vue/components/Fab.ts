@@ -34,7 +34,7 @@ export const Fab = /* @__PURE__ */ defineComponent({
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs, onVnodeUpdated: restoreDefaults };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[k] = (v as unknown) === false ? undefined : v;
+      for (const [k, v] of Object.entries(props)) if (v != null && k !== 'modelValue' && ((v as unknown) !== false)) p[k] = (v as unknown) === true ? '' : v;
       p['onPm-toggle'] = (ev: CustomEvent<EventDetail<PmFab, 'pm-toggle'>>) => { emit('pm-toggle', ev); };
       p['onPm-open'] = (ev: CustomEvent<EventDetail<PmFab, 'pm-open'>>) => { emit('pm-open', ev); };
       p['onPm-close'] = (ev: CustomEvent<EventDetail<PmFab, 'pm-close'>>) => { emit('pm-close', ev); };

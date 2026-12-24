@@ -42,7 +42,7 @@ has the old and new import of each.
 | `@prismora/elements/highlight` | `highlight()`: the syntax highlighter of `<pm-code-block>`, on the server or in the browser |
 | `@prismora/elements/qr` | `qrMatrix()`, `qrPath()`: the QR code encoder of `<pm-qr-code>` |
 | `@prismora/elements/ai` | AI answers drawn as components ([AI responses](https://www.prismora.design/docs/ai-responses)) |
-| `@prismora/elements/catalog` | Each element's demo markup, and `snippet()`, which turns HTML into each framework's code. Uses compact registration and attribute tables. Import the manifest if you need full descriptions or events. |
+| `@prismora/elements/catalog` | Each element's demo markup, `snippet()`, which turns HTML into each framework's code with its imports, and `snippetSheets()`, the style sheets for the classes in that code. Uses compact registration and attribute tables. Import the manifest if you need full descriptions or events. |
 | `@prismora/elements/patterns` | The page templates (`PATTERNS`); `@prismora/elements/patterns/sources` has their data and behaviour files as text |
 | `@prismora/elements/manifest` | The element API (attributes, events, slots, parts) as typed data; `@prismora/elements/components.json` is the same as JSON |
 | `@prismora/elements/custom-elements.json` | The standard Custom Elements Manifest, for editors and Storybook |
@@ -77,7 +77,7 @@ JavaScript: `<button class="pm-button" data-variant="solid">Save</button>`.
 | `@prismora/elements/css/core.css` | Everything except the default theme, to pair with your own theme CSS |
 | `@prismora/elements/css/theme.css` | The default theme alone |
 | `@prismora/elements/css/typography.css` | Prose (`.pm-prose`) and the text utilities alone |
-| `@prismora/elements/css/components/<name>.css` | One component's classes |
+| `@prismora/elements/css/components/<name>.css` | One component's classes. An element brings its own styles: import this for classes that you write yourself |
 | `@prismora/elements/css/utilities.css` | The opt-in utility classes (spacing, size, colour), not part of `@prismora/elements/css` |
 | `@prismora/elements/css/src/<file>.css` | The source of each stylesheet, with its comments (the built files have none), for reading |
 
@@ -101,7 +101,7 @@ theme.tune({ '--pm-shadow-depth': 1.5 });             // a visitor's own fine-tu
 | Import | Gives |
 |---|---|
 | `@prismora/elements/theme` | `defineTheme()`, the theme CSS compiler, exporters, share links, `ThemeController`, `noFlashScript`, `STYLE_CONTROLS` and `SURFACE_TOKENS` ([Theming](https://www.prismora.design/docs/theming)) |
-| `@prismora/elements/theme/browser` | The runtime alone (`ThemeController` and the no-flash script, ≈4 KB gzip), built for pages without a bundler ([CDN](https://www.prismora.design/docs/cdn#theme)) |
+| `@prismora/elements/theme/browser` | The runtime alone (`ThemeController` and the no-flash script, ≈4.5 KB gzip), built for pages without a bundler ([CDN](https://www.prismora.design/docs/cdn#theme)) |
 | `@prismora/elements/tokens` | Spacing, radius, type scale, font pairings, elevation, z-index and breakpoints ([Tokens](https://www.prismora.design/docs/tokens)) |
 | `@prismora/elements/color` | OKLCH palettes from one seed, harmonies, gamut mapping, WCAG/APCA contrast ([Colour](https://www.prismora.design/docs/color)) |
 | `@prismora/elements/motion` | Durations, easings and spring curves as CSS `linear()` functions, view transition helpers ([Motion](https://www.prismora.design/docs/motion)) |

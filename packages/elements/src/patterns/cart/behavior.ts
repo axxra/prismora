@@ -17,7 +17,7 @@ import type { PmCard } from '../../components/card';
 import type { PmButton } from '../../components/button';
 import { toast } from '../../toast';
 import { type CartData, codes, money, totals } from './data';
-import { closestTarget, part, refs } from '../../utils/dom';
+import { closestTarget, keepFocus, part, refs } from '../../utils/dom';
 
 type Field = HTMLElement & { value: string; error?: string };
 type Place = 'cart' | 'saved' | 'gone';
@@ -73,7 +73,7 @@ export function setup(root: HTMLElement, data: CartData): () => void {
     e.preventDefault();
     const typed = field.value.trim().toUpperCase();
     field.error = !typed ? 'Enter a code.' : codes[typed] ? '' : `"${typed}" is not a valid code.`;
-    if (field.error) return;
+    if (field.error) { field.focus(); return; }
     code = typed;
     field.value = '';
     ref<PmTag>('applied-tag').textContent = `${code}: ${Math.round((codes[code] ?? 0) * 100)}% off`;
@@ -81,17 +81,23 @@ export function setup(root: HTMLElement, data: CartData): () => void {
     paint();
   }, on);
   field.addEventListener('pm-input', () => { if (field.error) field.error = ''; }, on);
-  ref<PmTag>('applied-tag').addEventListener('pm-remove', (e) => { e.preventDefault(); code = ''; ref('applied').hidden = true; paint(); }, on);
+  ref<PmTag>('applied-tag').addEventListener('pm-remove', (e) => {
+    e.preventDefault();
+    code = '';
+    keepFocus(() => { ref('applied').hidden = true; paint(); }, () => field);
+  }, on);
 
   /* ---- Remove (with undo), save for later and move back ---- */
   const actions: Record<string, (id: string) => void> = {
     remove: (id) => {
       const line = state.find((l) => l.id === id);
       if (!line) return;
+      // Undo puts it back where it was: in the cart or among the saved ones.
+      const undo = line.place === 'saved' ? 'save' : 'restore';
       line.place = 'gone';
       saved.querySelector(`[data-id="${id}"]`)?.remove();
       paint();
-      toast({ title: `${line.name} removed`, action: { label: 'Undo', onClick: () => { line.place = 'cart'; paint(); } }, duration: 6000, id: `removed-${id}` });
+      toast({ title: `${line.name} removed`, action: { label: 'Undo', onClick: () => actions[undo]?.(id) }, duration: 6000, id: `removed-${id}` });
     },
     save: (id) => {
       const line = state.find((l) => l.id === id);
@@ -118,7 +124,7 @@ export function setup(root: HTMLElement, data: CartData): () => void {
   root.addEventListener('click', (e) => {
     const button = closestTarget<HTMLElement>(e, '[data-action]');
     const id = button?.closest<HTMLElement>('[data-id]')?.dataset['id'];
-    if (button && id) actions[button.dataset['action'] ?? '']?.(id);
+    if (button && id) keepFocus(() => actions[button.dataset['action'] ?? '']?.(id));
   }, on);
 
   return () => off.abort();

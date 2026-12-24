@@ -33,9 +33,9 @@ export const ThemeSwitch = /* @__PURE__ */ defineComponent({
     return () => {
       const p: Record<string, unknown> = { ...attrs, onVnodeUpdated: restoreDefaults };
       for (const [k, v] of Object.entries(props)) {
-        if (v === undefined || k === 'modelValue') continue;
+        if (!(v != null && k !== 'modelValue' && ((v as unknown) !== false))) continue;
         if (/^(?:controller)$/.test(k)) p[`.${k}`] = v;
-        else p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : undefined) : (v as unknown) === false ? undefined : v;
+        else p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : 'false') : (v as unknown) === true ? '' : v;
       }
       p['onPm-change'] = (ev: CustomEvent<EventDetail<PmThemeSwitch, 'pm-change'>>) => { emit('pm-change', ev); };
       return h('pm-theme-switch', p, slots.default?.());

@@ -9,6 +9,9 @@ import extrasCss from '../styles/extras';
 import fieldCss from '../styles/field';
 
 type Point = { x: number; y: number };
+type Size = { width: number; height: number };
+
+const pixelRatio = () => Math.min(3, devicePixelRatio || 1);
 
 export interface PmSignatureEvents { 'pm-change': { empty: boolean } }
 
@@ -26,7 +29,7 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
   static override styles = [...PmFieldElement.styles, toneCss, fieldCss, buttonCss, extrasCss, css`:host { display: block; }`];
   static override properties: PropertyDeclarations = {
     label: {}, name: { reflect: true }, hint: {}, error: {}, required: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true },
-    height: {}, lineWidth: { type: Number, attribute: 'line-width' }, clearLabel: { attribute: 'clear-label' }, hideLabel: { type: Boolean, attribute: 'hide-label' }, _empty: { state: true },
+    height: {}, lineWidth: { type: Number, attribute: 'line-width' }, clearLabel: { attribute: 'clear-label' }, hideLabel: { type: Boolean, attribute: 'hide-label' }, strokes: { attribute: false, noAccessor: true, state: true }, _empty: { state: true },
   };
   /** Visible label (use `hide-label` to hide it visually). */
   declare label: string;
@@ -34,7 +37,7 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
   declare name?: string | undefined;
   /** Help text under the pad. */
   declare hint?: string | undefined;
-  /** Custom error message. Setting it marks the field invalid. */
+  /** Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back. */
   declare error?: string | undefined;
   /** The form cannot be submitted until something is drawn. */
   declare required: boolean;
@@ -56,6 +59,10 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
   #strokes: Point[][] = [];
   #current: Point[] | null = null;
   #resize?: ResizeObserver | undefined;
+  /** The pad as it was last laid out: a hidden one (a closed dialog, another step of a form) has no size of its own. */
+  #pad: Size = { width: 0, height: 0 };
+  /** The room the strokes take: the pad they were drawn on, or as far as the ones set by the app go. */
+  #ink: Size = { width: 0, height: 0 };
 
   constructor() { super(); this.label = 'Signature'; this.required = false; this.disabled = false; this.lineWidth = 2; this.clearLabel = 'Clear'; this.hideLabel = false; this._empty = true; }
 
@@ -64,14 +71,22 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
   get empty(): boolean { return this._empty; }
   /** The strokes, as lists of points in CSS pixels (store these to redraw at any size). */
   get strokes(): Point[][] { return this.#strokes.map((s) => s.map((p) => ({ ...p }))); }
-  set strokes(v: Point[][]) { this.#strokes = (v ?? []).filter((s) => s.length).map((s) => s.map((p) => ({ x: p.x, y: p.y }))); this._empty = !this.#strokes.length; if (this.hasUpdated) { this.#paint(); this.#commit(false); } }
+  set strokes(v: Point[][]) {
+    this.#strokes = (v || []).filter((s) => s.length).map((s) => s.map((p) => ({ x: p.x, y: p.y })));
+    this._empty = !this.#strokes.length;
+    this.#ink = { width: 0, height: 0 };
+    for (const { x, y } of this.#strokes.flat()) this.#reach({ width: x + this.lineWidth, height: y + this.lineWidth });
+    if (this.hasUpdated) { this.#paint(); this.#commit(false); }
+  }
 
   override connectedCallback() {
     super.connectedCallback();
     if (this.hasUpdated) this.#resize?.observe(this.#canvas);
   }
   override firstUpdated() {
-    if (!this._empty) { this.#paint(); this.#commit(false); }
+    // Nothing drawn is nothing sent: after Back the browser may have put a value of its own there, which nobody sees.
+    if (this._empty) this.internals.setFormValue(null);
+    else { this.#paint(); this.#commit(false); }
     if (typeof ResizeObserver === 'undefined') return;
     this.#resize = new ResizeObserver(() => this.#paint());
     this.#resize.observe(this.#canvas);
@@ -82,21 +97,26 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
   /** Remove everything that was drawn. */
   clear(notify = true) {
     this.#strokes = []; this.#current = null; this._empty = true;
+    this.#ink = { width: 0, height: 0 };
     this.#paint();
     this.#commit(notify);
   }
-  /** The signature as a PNG data URL (dark ink, transparent background); empty string when nothing is drawn. */
+  /** The signature as a PNG data URL (dark ink, transparent background), also while the pad is hidden; empty string when nothing is drawn. */
   toDataURL(): string {
     if (this._empty) return '';
-    const src = this.#canvas;
     const out = document.createElement('canvas');
-    out.width = src.width; out.height = src.height;
-    this.#draw(out.getContext('2d')!, src.width / Math.max(1, src.clientWidth), '#111');
+    const ratio = pixelRatio();
+    // The size of the pad, and all of the ink where that was drawn on a larger one.
+    out.width = Math.round(Math.max(this.#pad.width, this.#ink.width) * ratio);
+    out.height = Math.round(Math.max(this.#pad.height, this.#ink.height) * ratio);
+    this.#draw(out.getContext('2d')!, ratio, '#111');
     return out.toDataURL('image/png');
   }
 
+  #reach({ width, height }: Size) { this.#ink = { width: Math.max(this.#ink.width, width), height: Math.max(this.#ink.height, height) }; }
   #commit(notify: boolean) {
-    this.internals.setFormValue(this._empty ? null : this.toDataURL());
+    this.internals.setFormValue(this._empty ? null : this.toDataURL(), null);
+    this.field.sync();
     if (notify) { this.field.touch(); this.emit('pm-change', { empty: this._empty }); }
     this.requestUpdate();
   }
@@ -117,10 +137,16 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
   #paint() {
     const c = this.renderRoot?.querySelector<HTMLCanvasElement>('canvas');
     if (!c || !c.clientWidth) return;
-    const ratio = Math.min(3, devicePixelRatio || 1);
+    const first = !this.#pad.width;
+    this.#pad = { width: c.clientWidth, height: c.clientHeight };
+    const ratio = pixelRatio();
     const w = Math.round(c.clientWidth * ratio), h = Math.round(c.clientHeight * ratio);
+    // Read before the canvas gets another size, which would have it worked out anew.
+    const { color } = getComputedStyle(c);
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-    this.#draw(c.getContext('2d')!, ratio, getComputedStyle(c).color);
+    this.#draw(c.getContext('2d')!, ratio, color);
+    // Strokes that were set before the pad was ever shown: the picture in the form gets the pad's size now.
+    if (first && !this._empty) this.internals.setFormValue(this.toDataURL(), null);
   }
   #point(e: PointerEvent): Point {
     const r = this.#canvas.getBoundingClientRect();
@@ -131,6 +157,7 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
     e.preventDefault();
     this.#canvas.setPointerCapture(e.pointerId);
     this.#current = [this.#point(e)];
+    this.#reach(this.#pad);
     this.#paint();
   };
   #move = (e: PointerEvent) => {

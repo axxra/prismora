@@ -5,8 +5,9 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { UI_CATALOG, UI_TYPES, type UiComponent, type UiFields, type UiKind, type UiType, checkUi, describeComponents, inlineText, isOpen, parseInline, parseMarkdown, parsePartial, renderMarkdown, renderUi, safeUrl, uiOf, uiPrompt, uiSchema, uiTool } from '../src/ai/index';
+import { UI_CATALOG, UI_LIMITS, UI_TYPES, type UiComponent, type UiFields, type UiKind, type UiNode, type UiType, checkUi, describeComponents, inlineText, isOpen, parseInline, parseMarkdown, parsePartial, renderMarkdown, renderUi, safeUrl, uiOf, uiPrompt, uiSchema, uiTool } from '../src/ai/index';
 import type { ApiManifest } from '../src/manifest';
+import { ANSWERS, ui } from '../../../tests/fixtures/answers';
 
 const manifest = JSON.parse(readFileSync(join(import.meta.dir, '../components.json'), 'utf8')) as ApiManifest;
 
@@ -45,6 +46,14 @@ describe('markdown', () => {
     expect(parseInline('window.__name = 1 and snake_case_name and _private')).toEqual(['window.__name = 1 and snake_case_name and _private']);
     expect(parseInline('__bold__ and _soft_')).toEqual([{ t: 'b', c: ['bold'] }, ' and ', { t: 'i', c: ['soft'] }]);
   });
+  test('inline: an address needs something behind https://, and ends before the punctuation of its sentence', () => {
+    const links = (text: string) => parseInline(text).flatMap((n) => (typeof n === 'object' && n.t === 'a' ? [n.href] : []));
+    for (const text of ['https://', 'http://', 'It starts with https:// and', 'Is it https://?', '(https://)', '"http://"', 'http://<your-server>:8080', 'https://\nnext', '[https://', '**https://**', 'https://.']) {
+      expect(links(text)).toEqual([]);
+      expect(inlineText(parseInline(text))).toBe(text.replaceAll('**', '').replaceAll('\n', ' '));
+    }
+    expect(links('https://a.example/b_(c) (https://b.example/d) https://c.example/e?f=1, "https://d.example"! https://e.example/)).')).toEqual(['https://a.example/b_(c)', 'https://b.example/d', 'https://c.example/e?f=1', 'https://d.example', 'https://e.example/']);
+  });
   test('blocks: headings, lists, tasks, quotes, notes, tables, rules, code', () => {
     const blocks = parseMarkdown(['# Title', '', 'A paragraph', 'on two lines.', '', '- one', '- two', '  - nested', '', '1. first', '2. second', '', '- [x] done', '- [ ] open', '', '> quoted', '', '> [!WARNING]', '> Careful.', '',
       '| Name | Qty |', '| :-- | --: |', '| Tea | 2 |', '', '---', '', '```ts', 'const a = 1;', '```'].join('\n'));
@@ -75,6 +84,24 @@ describe('markdown', () => {
     for (let cut = 1; cut < source.length; cut++) expect(() => parseMarkdown(source.slice(0, cut))).not.toThrow();
     expect(JSON.stringify(parseMarkdown(source))).toBe(whole);
   });
+  test('headings: the marks that close one are not part of it; a table row keeps the cells it has', () => {
+    const text = (line: string) => parseMarkdown(line).map((b) => (b.t === 'h' ? inlineText(b.c) : b.t));
+    expect(['# One #', '## Two ##  ', '# C#', '# a # b', '#  Wide   '].map((line) => text(line)[0])).toEqual(['One', 'Two', 'C#', 'a # b', 'Wide']);
+    expect(parseMarkdown('| a | b | c |\n| - | - | - |\n| 1 |\n| 1 | 2 | 3 | 4 |')).toMatchObject([{ rows: [[['1']], [['1'], ['2'], ['3']]] }]);
+  });
+  test('the time a text takes grows with its length, whatever is in it', () => {
+    const n = 100_000;
+    const slow = Object.entries({
+      'open brackets': '['.repeat(n), 'open pictures': '!['.repeat(n / 2), 'nested brackets': '['.repeat(n / 2) + ']'.repeat(n / 2), 'a link that never closes': `[a](${' '.repeat(n)}x y)`,
+      'brackets after an address': `https://a.example${')'.repeat(n)}`, 'blank lines in a list': `- a\n${'\n'.repeat(n)}  b`, 'spaces in a heading': `# a${' '.repeat(n)}b`,
+      'spaces under a table head': `|a\n|-${' '.repeat(n)}x`, 'spaces before a line break': `a${' '.repeat(n)}b\nc`, 'a wide table of empty rows': `${'|a'.repeat(n / 8)}|\n${'|-'.repeat(n / 8)}|\n${'|\n'.repeat(n / 4)}`,
+    }).map(([name, text]) => {
+      const start = performance.now();
+      parseMarkdown(text);
+      return [name, performance.now() - start] as const;
+    }).filter(([, ms]) => ms > 1000);
+    expect(slow).toEqual([]);
+  }, 120_000);
 });
 
 describe('partial JSON', () => {
@@ -183,6 +210,64 @@ describe('check', () => {
     expect(checkUi(image, { images: false }).nodes).toEqual([]);
     expect(checkUi(image, { allowUrl: (url) => url.startsWith('https://mine.example/') }).nodes).toEqual([]);
   });
+  test('limits: rows, cells, points, options and texts count too, and so do the places nothing was given for', () => {
+    const many = (n: number, item: unknown) => Array.from({ length: n }, () => item);
+    // What becomes an element of its own counts as a component; the component around it is one as well.
+    for (const [type, item] of [['list', { heading: 'Row' }], ['details', { label: 'Fact', value: 'x' }], ['steps', { label: 'Step' }], ['timeline', { heading: 'Event' }], ['suggestions', 'Yes']] as const) {
+      const { nodes, problems } = checkUi({ type, label: 'L', items: many(2000, item) });
+      expect(nodes[0]!['items']).toHaveLength(UI_LIMITS.nodes - 1);
+      expect(problems.filter((p) => p.includes('too many'))).toEqual([`ui(${type}).items[${UI_LIMITS.nodes - 1}]: too many components`]);
+    }
+    expect(checkUi({ type: 'card', children: many(2000, 'Text') }).nodes[0]!.children).toHaveLength(UI_LIMITS.nodes - 1);
+    expect(checkUi({ type: 'list', label: 'L', items: many(20, { heading: 'Row' }) }, { nodes: 10 }).nodes[0]!['items']).toHaveLength(9);
+
+    const columns = Array.from({ length: 100 }, (_, i) => ({ key: `k${i}`, label: `K${i}` }));
+    const labels = many(1000, 'Day');
+    const size = (n: UiNode) => {
+      const of = (key: string) => (Array.isArray(n[key]) ? (n[key] as unknown[]) : []);
+      const series = of('series') as { values?: unknown[]; points?: unknown[] }[];
+      return n.type === 'table' ? of('columns').length * of('rows').length : Math.max(of('labels').length, of('values').length, ...series.map((s) => s.values?.length ?? 0)) * Math.max(1, series.length) + series.reduce((sum, s) => sum + (s.points?.length ?? 0), 0);
+    };
+    for (const [name, big] of Object.entries({
+      'a table without a single value': { type: 'table', label: 'T', columns, rows: many(1000, {}) },
+      'a table with values': { type: 'table', label: 'T', columns, rows: many(1000, { k1: 1 }) },
+      'one long series': { type: 'chart', kind: 'bar', label: 'C', labels, values: many(50_000, 1) },
+      'many series of one value': { type: 'chart', kind: 'line', label: 'C', labels, series: many(300, { name: 'S', values: [1] }) },
+      'points': { type: 'chart', kind: 'scatter', label: 'C', labels: [], series: [{ name: 'S', points: many(50_000, { x: 1, y: 2 }) }] },
+    })) {
+      const { nodes, problems } = checkUi(big);
+      expect([name, nodes.length, problems.length, problems[0]?.endsWith('too many values')]).toEqual([name, 1, 1, true]);
+      expect(size(nodes[0]!)).toBeGreaterThan(UI_LIMITS.values / 2);
+      expect(size(nodes[0]!)).toBeLessThanOrEqual(UI_LIMITS.values);
+    }
+    const form = checkUi({ type: 'form', action: 'a', children: [{ type: 'select', name: 's', label: 'S', options: many(50_000, { value: 'v' }) }] });
+    expect((form.nodes[0]!.children![0] as UiNode)['options']).toHaveLength(UI_LIMITS.values);
+    expect(checkUi({ type: 'chart', kind: 'bar', label: 'C', labels: ['a'], values: [1, 2, 3] }, { values: 3 }).nodes[0]).toMatchObject({ labels: ['a'], values: [1, 2] });
+  });
+  test('a value that is missing or cannot be read leaves its own place empty', () => {
+    const { nodes, problems } = checkUi({ type: 'chart', kind: 'line', label: 'C', labels: ['Mon', null, 'Wed'], values: [4, null, '6', 'n/a', 8], series: [{ name: 'S', values: [null, 2] }] });
+    expect(nodes[0]).toMatchObject({ labels: ['Mon', '', 'Wed'], values: [4, null, 6, null, 8], series: [{ values: [null, 2] }] });
+    expect(problems).toEqual(['ui(chart).values[3]: expected number']);
+  });
+  test('a picture keeps a shape that fits a page; amounts of an unknown currency are plain numbers', () => {
+    const image = { type: 'image', src: '/a.png', alt: 'A' };
+    for (const ratio of ['16/9', '4:3', '16 / 9', '1.5', '1/10', '10']) expect(checkUi({ ...image, ratio })).toEqual({ nodes: [{ ...image, ratio } as unknown as UiNode], problems: [] });
+    for (const ratio of ['1/100000', '100', '0', '-1', '1/0', 'wide', '16/9/1', '16/9;color:red', '']) expect(checkUi({ ...image, ratio })).toEqual({ nodes: [image as unknown as UiNode], problems: ['ui(image).ratio: expected width by height from 1/10 to 10, such as 16/9'] });
+    const column = { key: 'a', label: 'Price', type: 'currency' };
+    const table = (currency: string) => checkUi({ type: 'table', label: 'T', columns: [{ ...column, currency }], rows: [{ a: 1 }] });
+    expect(table('EUR')).toMatchObject({ nodes: [{ columns: [{ ...column, currency: 'EUR' }] }], problems: [] });
+    for (const wrong of ['€', 'Euro']) {
+      expect(table(wrong).nodes[0]!['columns']).toEqual([{ ...column, type: 'number' }]);
+      expect(table(wrong).problems).toEqual(['ui(table).columns[0].currency: expected an ISO currency code such as EUR']);
+    }
+  });
+  test('an address the rule of the app cannot read is not allowed', () => {
+    const allowUrl = (url: string) => new URL(url, 'https://site.example').hostname.endsWith('.example');
+    const hrefs = ['https://a.example/', 'https://[/x', 'https://a.example:99999/', 'http://%zz/', '/docs'];
+    const { nodes, problems } = checkUi(hrefs.map((href) => ({ type: 'button', label: 'Go', href })), { allowUrl });
+    expect(nodes.map((n) => n['href'])).toEqual(['https://a.example/', undefined, undefined, undefined, '/docs']);
+    expect(problems).toHaveLength(3);
+  });
   test('while it arrives: containers and text show, a chart waits, and nothing is reported yet', () => {
     const arriving = parsePartial('[{"type":"card","heading":"Sales","children":[{"type":"text","text":"Up 12'
       + '%"},{"type":"chart","kind":"bar","label":"Sales","labels":["Jan","Fe').value;
@@ -261,13 +346,19 @@ class FakeElement extends FakeNode {
   querySelectorAll() { return []; }
 }
 let made: FakeElement[] = [];
+let reported: unknown[] = [];
+const FAKES: Record<string, unknown> = {
+  document: { createElement: (tag: string) => new FakeElement(tag), createTextNode: (text: string) => text, createDocumentFragment: () => new FakeNode() },
+  customElements: { get: () => undefined },
+  reportError: (error: unknown) => { reported.push(error); },
+};
 const BUILT_IN = new Set(['localName', 'attrs', 'dataset', 'kids']);
 
 /** A value of each kind; `n` picks which value of a choice. */
 function sample(kind: UiKind, n: number): unknown {
   if (Array.isArray(kind)) return kind[n % kind.length];
   if (typeof kind === 'object') { const of = (kind as { list: UiKind | UiFields }).list; return [typeof of === 'object' && !Array.isArray(of) && !('list' in of) ? fill(of as UiFields, n) : sample(of as UiKind, n)]; }
-  return { string: 'Text', text: 'Some **text**', number: 3, boolean: true, url: 'https://example.com/a', image: 'https://example.com/a.png', icon: 'check', params: { id: 1 } }[kind as string];
+  return { string: 'Text', text: 'Some **text**', number: 3, boolean: true, url: 'https://example.com/a', image: 'https://example.com/a.png', icon: 'check', currency: 'EUR', ratio: '16/9', params: { id: 1 } }[kind as string];
 }
 const fill = (fields: UiFields, n: number): Record<string, unknown> => Object.fromEntries(Object.entries(fields).map(([name, field]) => [name, sample(field.kind, n)]));
 function sampleNode(type: UiType, n: number): Record<string, unknown> {
@@ -278,15 +369,40 @@ function sampleNode(type: UiType, n: number): Record<string, unknown> {
 }
 
 describe('catalogue and elements agree', () => {
-  beforeAll(() => {
-    (globalThis as Record<string, unknown>)['document'] = {
-      createElement: (tag: string) => new FakeElement(tag),
-      createTextNode: (text: string) => text,
-      createDocumentFragment: () => new FakeNode(),
-    };
-  });
-  afterAll(() => { delete (globalThis as Record<string, unknown>)['document']; });
+  const own = Object.fromEntries(Object.keys(FAKES).map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]));
+  beforeAll(() => { for (const [name, value] of Object.entries(FAKES)) Object.defineProperty(globalThis, name, { value, configurable: true, writable: true }); });
+  afterAll(() => { for (const [name, before] of Object.entries(own)) if (before) Object.defineProperty(globalThis, name, before); else Reflect.deleteProperty(globalThis, name); });
 
+  test('an answer cut at any position is read, checked and drawn without an error', () => {
+    reported = [];
+    for (const [name, answer] of Object.entries(ANSWERS)) for (let cut = 0; cut <= answer.length; cut++) {
+      const problems: string[] = [];
+      renderMarkdown(answer.slice(0, cut), { problems });
+      expect([name, cut, reported, problems.filter((p) => p.includes('could not be drawn'))]).toEqual([name, cut, [], []]);
+    }
+  });
+  test('a field has a name of its own in the page, whatever the answer called it', () => {
+    made = [];
+    const fields = UI_TYPES.filter((type) => 'name' in UI_CATALOG[type].props && type !== 'avatar');
+    expect(fields).toContain('rating');
+    renderUi({ type: 'form', action: 'a', children: [...fields.map((type) => ({ type, name: 'submit', label: 'L', value: type === 'rating' ? 1 : undefined, options: ['select', 'choice'].includes(type) ? [{ value: 'a' }] : undefined })), { type: 'rating', label: 'Only shown', value: 4 }] });
+    const names = made.filter((el) => el.localName.startsWith('pm-') && !['pm-button', 'pm-radio'].includes(el.localName)).map((el) => el.attrs.get('name'));
+    expect(names).toEqual([...fields.map(() => 'ui.submit'), undefined]);
+  });
+  test('what is left out of the text is reported as well, and an empty suggestion is no button', () => {
+    made = [];
+    const problems: string[] = [];
+    renderMarkdown(`[a](javascript:alert(1)) ![b](/b.png) https://c.example\n\n${ui({ type: 'suggestions', items: ['Yes', '', null] })}`, { problems, images: false });
+    expect(problems).toEqual(['markdown: link address not allowed', 'markdown: image address not allowed']);
+    expect(made.filter((el) => el.localName === 'pm-button')).toHaveLength(1);
+  });
+  test('a table draws the cells its rows have, not every place under its head', () => {
+    made = [];
+    renderMarkdown(`${'|a'.repeat(1000)}|\n${'|-'.repeat(1000)}|\n${'|x\n'.repeat(1000)}`);
+    const cells = made.filter((el) => el.localName === 'td');
+    expect(cells).toHaveLength(2000);
+    expect(cells[1]!.attrs.get('colspan')).toBe('999');
+  });
   test('identical controls stay distinct when a parent is reused and later updated', () => {
     made = [];
     const link = { type: 'button', label: 'Help', href: '/help' };

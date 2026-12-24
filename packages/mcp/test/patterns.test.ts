@@ -80,6 +80,25 @@ describe.each(PATTERNS.map((p) => [p.id, p] as const))('%s', (_id, p) => {
     for (const m of p.html.matchAll(/\s(?:for|commandfor|popovertarget|aria-labelledby)="([^"]+)"/g)) expect(ids).toContain(m[1]!);
     for (const m of p.html.matchAll(/href="#([^"]+)"/g)) expect(ids).toContain(m[1]!);
   });
+  test('what is typed into a form never becomes an address: every form posts, a search aside', () => {
+    // Until the page's script has come (or when it cannot be loaded) the browser sends a form by itself, with GET
+    // unless it says otherwise: a password would be in the address bar, the history and the server's log.
+    const forms = [...p.html.matchAll(/<form\b[^>]*>/g)].map((m) => m[0]).filter((tag) => !tag.includes('role="search"'));
+    expect(forms.filter((tag) => !/\smethod="post"/.test(tag))).toEqual([]);
+  });
+  test('a space between two words stands between the elements', () => {
+    // The page is written anew from its markup, without the spaces at the ends of an element's text: "<b>Total: </b>5" would read "Total:5".
+    const inline = '(?:a|b|code|em|i|small|span|strong)';
+    const lost = [new RegExp(`\\S +</${inline}>(?=[^\\s<]|<${inline}[\\s>])`, 'g'), new RegExp(`[^\\s>]<${inline}(?:\\s[^<>]*)?> +\\S`, 'g')];
+    expect(lost.flatMap((re) => (p.source ?? p.html).match(re) ?? [])).toEqual([]);
+  });
+  test('the lines of a text in an attribute are kept: JSX makes one space of a line break between quotes', () => {
+    expect([...p.html.matchAll(/\s[\w-]+="[^"]*\n[^"]*"/g)].map((m) => m[0].trim().slice(0, 60))).toEqual([]);
+  });
+  test('an alert that appears later is announced', () => {
+    const later = [...p.html.matchAll(/<pm-alert\b[^>]*\shidden[^>]*>/g)].map((m) => m[0]);
+    expect(later.filter((tag) => !/\slive(?=[\s>])/.test(tag))).toEqual([]);
+  });
   test('icon names exist', () => {
     const used = [...p.html.matchAll(/\s(?:icon|icon-start|icon-end|name)="([a-z0-9-]+)"/g)]
       .filter((m) => /(icon|icon-start|icon-end)=/.test(m[0]) || p.html.includes(`<pm-icon name="${m[1]}"`))

@@ -19,11 +19,12 @@ export interface ButtonProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   type?: 'button' | 'submit' | 'reset';
   /** Not interactive (and not submitted, for form controls). */
   disabled?: boolean;
-  /** Shows a spinner and blocks interaction while keeping the width. */
+  /** Shows a spinner in place of the content and keeps the width. Pressing it does nothing meanwhile: no `click`
+reaches your handlers, no form is sent, no link is followed. It keeps the focus and says that it is busy. */
   loading?: boolean;
   /** Square icon-only button. Requires `label`. */
   icon?: boolean;
-  /** Renders an `<a>` instead of a `<button>`. */
+  /** Renders an `<a>` instead of a `<button>`. Any address but one that runs script (`javascript:`). */
   href?: string;
   /** Where an `href` link opens (as on `<a>`); `_blank` adds rel="noopener". */
   target?: string;

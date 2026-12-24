@@ -4,8 +4,8 @@ import { definePattern } from '../types';
 import { setup } from './behavior';
 import { data } from './data';
 
-const page = `${reportHeader('Reports')}
-<div class="pm-stack pm-gap-4" data-state="ready" data-ref="region">
+const page = `<div class="pm-stack pm-gap-6" data-state="ready" data-ref="region">
+${reportHeader('Reports')}
   <div class="pm-bento pm-gap-4" data-show="ready">
     <template each="kpis" as="kpi">
       <pm-card size="sm" data-span="3" data-kpi="{{kpi.id}}">
@@ -39,6 +39,10 @@ const page = `${reportHeader('Reports')}
   <pm-empty-state data-show="empty" bordered icon="bar-chart" heading="No sales in this period" heading-level="2" description="Reports fill in as soon as the first order is paid. Try a longer period.">
     <pm-button variant="outline" tone="neutral" data-action="longer">Show 12 months</pm-button>
   </pm-empty-state>
+  <pm-alert live data-show="error" tone="danger" heading="Reports could not be loaded">
+    The reporting service did not answer. Nothing was changed.
+    <pm-button slot="actions" size="sm" tone="danger" variant="outline" data-action="retry">Try again</pm-button>
+  </pm-alert>
 </div>`;
 
 export const reports = definePattern({
@@ -48,7 +52,7 @@ export const reports = definePattern({
   app: true,
   tags: ['analytics', 'chart', 'funnel', 'heat map', 'gauge', 'states'],
   description: 'Sales reports with a period switch: revenue and margin on two axes, a target gauge, a checkout funnel, channels and a heat map of order times.',
-  states: ['loading', 'empty'],
+  states: ['loading', 'empty', 'error'],
   source: shell('reports', page),
   data,
   behavior: setup,

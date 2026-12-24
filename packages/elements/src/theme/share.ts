@@ -1,6 +1,5 @@
 import type { ThemeConfig } from './config';
 import { parseThemeConfig } from './validate';
-export { parseThemeConfig };
 
 /**
  * Encode a theme config for a share URL: JSON → deflate-raw → base64url.

@@ -33,8 +33,10 @@ export const slugOf = (name: string) => name.toLowerCase().normalize('NFKD').rep
 export function available(slug: string): Promise<boolean> {
   return new Promise((resolve) => setTimeout(() => resolve(!taken.includes(slug)), 400));
 }
-/** The demo's "create the workspace". */
-export function create(_workspace: { name: string; slug: string; invites: number }): Promise<void> {
+/** What the four steps ask. */
+export interface Workspace { name: string; slug: string; size: string; invites: { email: string; role: string }[]; uses: string[]; theme: string; summary: boolean }
+/** The demo's "create the workspace". Throw when your server does not take it: the last step then says so. */
+export function create(_workspace: Workspace): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 900));
 }
 

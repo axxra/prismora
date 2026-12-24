@@ -1,0 +1,40 @@
+/**
+ * The samples of the docs work as they are printed, also in an app that loads the foundation alone, as `prismora init`
+ * sets it up: what a sample needs beside its own lines (the sheet of a class, an icon) is on the same page.
+ */
+import { expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { snippetSheets } from '@prismora/elements/catalog';
+import { Glob } from 'bun';
+
+const DOCS = join(import.meta.dir, '../src/routes/docs');
+/** The upgrade guide shows code of older versions. */
+const pages = [...new Glob('**/+page.tsx').scanSync(DOCS)].filter((file) => file !== 'upgrading/+page.tsx').sort()
+  .map((file) => ({ file, source: readFileSync(join(DOCS, file), 'utf8') }));
+const samples = (source: string) => [...source.matchAll(/<Code\b[^>]*?code=\{`((?:\\.|[^`\\])*)`\}/g)].map(([, code = '']) => code);
+
+test('a sample with a class of a component names the sheet of that class', () => {
+  let seen = 0;
+  for (const { file, source } of pages) {
+    const classes = samples(source).flatMap((code) => [...code.matchAll(/class(?:Name)?="([^"]*)"/g)]).flatMap(([, names = '']) => names.split(/\s+/));
+    for (const path of snippetSheets(`<p class="${classes.join(' ')}"></p>`)) {
+      const sheet = path.slice(path.indexOf('components/'));
+      expect(source, `docs/${file} shows a class of ${path}: name ${sheet} beside the sample`).toContain(sheet);
+      seen++;
+    }
+  }
+  expect(seen).toBeGreaterThan(2);
+});
+
+test('the icons of a sample are registered on its page', () => {
+  let seen = 0;
+  for (const { file, source } of pages) {
+    const icons = samples(source).flatMap((code) => [...code.matchAll(/\bicon(?:-start|-end)?="([a-z][a-z0-9-]*)"|<pm-icon name="([a-z][a-z0-9-]*)"/g)]).map(([, a, b]) => a ?? b ?? '');
+    for (const icon of new Set(icons)) {
+      expect(source, `docs/${file} shows the icon "${icon}": register it in a sample of the page`).toMatch(new RegExp(`registerIcons\\(\\[[^\\]]*\\b${icon.replace(/-(\w)/g, (_, c: string) => c.toUpperCase())}\\b`));
+      seen++;
+    }
+  }
+  expect(seen).toBeGreaterThan(3);
+});

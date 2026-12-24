@@ -1,6 +1,7 @@
 /**
- * Sample data for the invoice page. Replace `invoice` with one from your API: the amounts and the text of the
- * downloaded copy are worked out from it, and the page and `behavior.ts` read nothing else.
+ * Sample data for the invoice page. Replace `invoice`, `from`, `to`, `lines`, `totals` and `total` with an invoice from
+ * your API: the page, the downloaded copy and `behavior.ts` read nothing else. Amounts are shown as they are given: your
+ * server works them out.
  */
 import type { TableColumn } from '../../table-core';
 import { formatCurrency } from '../../utils/format';
@@ -11,16 +12,12 @@ export type Line = { description: string; quantity: number; unit: number; amount
 export interface Party { name: string; lines: string[]; email: string; taxId: string }
 
 const lines: Line[] = [
-  ['Business plan, 20 seats (December 2026)', 20, 39],
-  ['Extra storage, 500 GB', 1, 45],
-  ['Priority support', 1, 120],
-  ['Onboarding workshop (half day)', 1, 600],
-].map(([description, quantity, unit]) => ({ description: String(description), quantity: Number(quantity), unit: Number(unit), amount: Number(quantity) * Number(unit) }));
-
-const taxRate = 0.2;
-const subtotal = lines.reduce((sum, l) => sum + l.amount, 0);
-const tax = Math.round(subtotal * taxRate * 100) / 100;
-const total = subtotal + tax;
+  { description: 'Desk lamp, brass', quantity: 6, unit: 189, amount: 1134 },
+  { description: 'Linen cushion cover, sand', quantity: 8, unit: 34, amount: 272 },
+  { description: 'Ceramic mug, glazed blue', quantity: 12, unit: 18, amount: 216 },
+  { description: 'Delivery to London', quantity: 1, unit: 28, amount: 28 },
+];
+const amount = 1980;
 export const money = (n: number) => formatCurrency(n, 'USD', 'en-US');
 
 const columns: TableColumn<Line>[] = [
@@ -30,16 +27,16 @@ const columns: TableColumn<Line>[] = [
   { key: 'amount', label: 'Amount', type: 'currency', align: 'end' },
 ];
 
-const from: Party = { name: 'Lumen Software Ltd', lines: ['12 Paradise Street', 'Liverpool L1 3EU', 'United Kingdom'], email: 'billing@lumen.example', taxId: 'GB 123 4567 89' };
-const to: Party = { name: 'Northwind Traders', lines: ['Attn. Grace Hopper', '350 Fifth Avenue', 'New York, NY 10118', 'United States'], email: 'accounts@northwind.example', taxId: 'US 98-7654321' };
+const from: Party = { name: 'Lumen Works Ltd', lines: ['12 Paradise Street', 'Liverpool L1 3EU', 'United Kingdom'], email: 'billing@lumen.example', taxId: 'GB 123 4567 89' };
+const to: Party = { name: 'Fabrikam Ltd', lines: ['Attn. Alan Turing', '1 Sample Street', 'London EC1A 1AA', 'United Kingdom'], email: 'accounts@fabrikam.example', taxId: 'GB 987 6543 21' };
 
 export const data = {
   invoice: {
-    number: 'INV-2061',
+    number: 'INV-4861',
     status: 'Due',
-    issued: '1 December 2026',
-    due: '31 December 2026',
-    order: '#4821',
+    issued: '2 December 2026',
+    due: '1 January 2027',
+    order: '#4861',
     terms: 'Net 30',
   },
   from,
@@ -47,12 +44,10 @@ export const data = {
   lines,
   columns,
   totals: [
-    { label: 'Subtotal', value: money(subtotal) },
-    { label: `VAT (${taxRate * 100}%)`, value: money(tax) },
+    { label: 'Subtotal', value: money(1650) },
+    { label: 'VAT (20%)', value: money(330) },
   ],
-  total: money(total),
-  /** The number the "amount due" line and Mark as paid work from. */
-  amount: total,
+  total: money(amount),
   bank: { name: 'Northbank', iban: 'GB82 WEST 1234 5698 7654 32', bic: 'WESTGB2L' },
   note: 'Thank you for your business. Please quote the invoice number with your payment.',
 };

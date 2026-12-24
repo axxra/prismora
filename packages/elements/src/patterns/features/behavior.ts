@@ -10,10 +10,11 @@ import { isEmailAddress } from '../../utils/validate';
 import type { PmSegmented } from '../../components/segmented';
 import type { PmResult } from '../../components/result';
 import type { PmInput } from '../../components/input';
+import type { PmButton } from '../../components/button';
 import type { PmEmptyState } from '../../components/empty-state';
-import type { FeaturesData } from './data';
-import { closestTarget, refs } from '../../utils/dom';
-
+import { type FeaturesData, signUp } from './data';
+import { closestTarget, keepFocus, refs } from '../../utils/dom';
+import { request } from '../../utils/request';
 
 export function setup(root: HTMLElement, data: FeaturesData): () => void {
   const off = new AbortController();
@@ -49,11 +50,11 @@ export function setup(root: HTMLElement, data: FeaturesData): () => void {
   search.addEventListener('pm-input', findIntegrations, on);
   search.addEventListener('pm-clear', findIntegrations, on);
 
-  /* ---- Sign-up: replace this with a request to your API ---- */
+  /* ---- Sign-up ---- */
   const form = ref<HTMLFormElement>('signup');
   const email = ref<PmInput>('email');
   const done = ref<PmResult>('done');
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const address = email.value.trim();
     if (!isEmailAddress(address)) {
@@ -62,9 +63,10 @@ export function setup(root: HTMLElement, data: FeaturesData): () => void {
       return;
     }
     email.error = '';
+    const sent = await request(() => signUp(address), { button: ref<PmButton>('submit'), failed: ref('failed'), signal: off.signal });
+    if (!sent.ok) return;
     done.description = `We sent a link to ${address}. It is good for one hour.`;
-    form.hidden = true;
-    done.hidden = false;
+    keepFocus(() => { form.hidden = true; done.hidden = false; }, () => done);
   }, on);
   email.addEventListener('pm-input', () => { if (email.error) email.error = ''; }, on);
 
@@ -74,7 +76,7 @@ export function setup(root: HTMLElement, data: FeaturesData): () => void {
   };
   root.addEventListener('click', (e) => {
     const button = closestTarget<HTMLElement>(e, '[data-action]');
-    if (button) actions[button.dataset['action'] ?? '']?.();
+    if (button) keepFocus(() => actions[button.dataset['action'] ?? '']?.());
   }, on);
 
   return () => off.abort();

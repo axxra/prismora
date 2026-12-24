@@ -35,9 +35,9 @@ export const NotificationCenter = /* @__PURE__ */ defineComponent({
     return () => {
       const p: Record<string, unknown> = { ...attrs, onVnodeUpdated: restoreDefaults };
       for (const [k, v] of Object.entries(props)) {
-        if (v === undefined || k === 'modelValue') continue;
+        if (!(v != null && k !== 'modelValue' && ((v as unknown) !== false))) continue;
         if (/^(?:strings)$/.test(k)) p[`.${k}`] = v;
-        else p[k] = (v as unknown) === false ? undefined : v;
+        else p[k] = (v as unknown) === true ? '' : v;
       }
       p['onPm-select'] = (ev: CustomEvent<EventDetail<PmNotificationCenter, 'pm-select'>>) => { emit('pm-select', ev); };
       p['onPm-read'] = (ev: CustomEvent<EventDetail<PmNotificationCenter, 'pm-read'>>) => { emit('pm-read', ev); };

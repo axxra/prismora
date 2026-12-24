@@ -10,25 +10,23 @@
 
   /* ---------- Virtual list: only the visible rows are in the page ---------- */
   :where(.pm-vlist) {
-    position: relative; overflow: auto; block-size: var(--_height, 20rem); overscroll-behavior: contain;
+    position: relative; overflow: auto; block-size: var(--_height, 20rem);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border); background: var(--pm-sf-image), var(--pm-sf-bg);
     & :where(.pm-vlist-space) { position: relative; }
     & :where(.pm-vlist-row) {
       position: absolute; inset-inline: 0; display: flex; align-items: center; gap: var(--pm-space-3); padding-inline: var(--pm-space-4);
       border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border); overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
     }
-    & :where(.pm-vlist-empty) { display: grid; place-items: center; block-size: 100%; color: var(--pm-color-fg-muted); }
+    & :where(.pm-vlist-empty) { display: grid; place-items: center; block-size: 100%; }
   }
 
   /* ---------- Signature pad ---------- */
   :where(.pm-signature) {
     position: relative; display: grid; border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border); background: var(--pm-sf-control-bg); overflow: hidden;
-    &:where([data-invalid]) { border-color: var(--pm-color-danger-border-strong); }
     & :where(canvas) { display: block; inline-size: 100%; block-size: var(--_height, 10rem); touch-action: none; }
     & :where(.pm-signature-line) { position: absolute; inset-inline: var(--pm-space-5); inset-block-end: 2.25rem; border-block-end: var(--pm-border-width, 1px) dashed var(--pm-color-border-strong); pointer-events: none; }
     & :where(.pm-signature-hint) { position: absolute; inset-inline-start: var(--pm-space-5); inset-block-end: var(--pm-space-2); color: var(--pm-color-fg-muted); pointer-events: none; }
     & :where(.pm-signature-clear) { position: absolute; inset-inline-end: var(--pm-space-1); inset-block-start: var(--pm-space-1); }
-    &:where([data-disabled]) { & :where(canvas) { cursor: not-allowed; } }
   }
 
   /* ---------- Tour: a card that points at one part of the page at a time ---------- */
@@ -40,7 +38,7 @@
     position: fixed; inset: auto; margin: 0; inline-size: min(22rem, 100vw - 1.5rem); padding: var(--pm-space-4);
     border: var(--pm-border-width, 1px) solid var(--pm-sf-border); background: var(--pm-sf-image), var(--pm-sf-float-bg); backdrop-filter: var(--pm-sf-float-backdrop); color: var(--pm-color-fg);
     &:is(:popover-open) { display: grid; gap: var(--pm-space-2); }
-    & :where(.pm-tour-title) { margin: 0; font-weight: var(--pm-font-weight-semibold); }
+    & :where(.pm-tour-title) { margin: 0; font-weight: var(--pm-font-weight-heading); }
     & :where(.pm-tour-text) { margin: 0; color: var(--pm-color-fg-muted); }
     & :where(.pm-tour-foot) { display: flex; align-items: center; gap: var(--pm-space-2); margin-block-start: var(--pm-space-2); }
     & :where(.pm-tour-count) { margin-inline-end: auto; color: var(--pm-color-fg-muted); font-variant-numeric: tabular-nums; }

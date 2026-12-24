@@ -61,6 +61,15 @@ export interface ApiComponent {
   /** Markdown: the first paragraph is a one-line summary; later paragraphs are details. */
   description: string;
   formAssociated: boolean;
+  /**
+   * It writes into its own children. On a page that a framework hydrates, use its wrapper: that holds the element back
+   * until the framework has found the children as the server wrote them (docs: Server rendering).
+   */
+  writesChildren?: true | undefined;
+  /** The class it gives itself, for its styles. The wrapper components write it into a server's HTML too. */
+  ownClass?: string | undefined;
+  /** What a theme may set for every one of it: the name under `components` of a theme config, and the props it reads there. */
+  themed?: { name: string; props: string[] } | undefined;
   attributes: ApiAttribute[];
   /**
    * Properties with no attribute (data, callbacks, controllers): set them in script or through a wrapper prop.

@@ -2,23 +2,29 @@
 @layer pm.components {
   /* ---------- Select (customizable select as progressive enhancement) ---------- */
   :where(.pm-select) {
-    padding-inline-end: calc(var(--_px) + 1.5em);
-    cursor: pointer;
     appearance: none;
-    background-image: var(--pm-chevron, var(--_chevron));
-    background-repeat: no-repeat;
-    background-position: right var(--_px) center;
-    background-size: 1em;
-    &:dir(rtl) { background-position: left var(--_px) center; }
+    /* Its placeholder (an option that cannot be chosen) is as quiet as a field's. The options in the list are not. */
+    &:has(option:disabled[hidden]:checked) { color: var(--pm-color-fg-muted); }
+    & :where(option) { color: var(--pm-color-fg); }
   }
   :where(:root, :host) { --_chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
 
+  /* A browser that draws the list itself has no part for the arrow: there it is a picture in the field. It has the weight
+     of a tag, for an editor brings the sheet of a field into the page, after the page's own. */
+  @supports not (appearance: base-select) {
+    :where(.pm-select):is(select) {
+      padding-inline-end: calc(var(--_px) + 1.5em);
+      background-image: var(--pm-chevron, var(--_chevron));
+      background-repeat: no-repeat;
+      background-position: right var(--_px) center;
+      background-size: 1em;
+      &:dir(rtl) { background-position: left var(--_px) center; }
+    }
+  }
   @supports (appearance: base-select) {
     :where(.pm-select),
     :where(.pm-select)::picker(select) { appearance: base-select; }
     :where(.pm-select) {
-      background-image: none;
-      padding-inline-end: var(--_px);
       display: flex;
       align-items: center;
       /* The system chevron, not the browser's "▼" glyph: drawn as a mask so it takes the text colour. */
@@ -28,6 +34,7 @@
         inline-size: 1em;
         block-size: 1em;
         margin-inline-start: auto;
+        transform: none; /* Safari's engine turns it by this while the list is open: with the turn below it would point down */
         background: var(--pm-color-fg-muted);
         mask: var(--pm-chevron, var(--_chevron)) center / contain no-repeat;
         @media (forced-colors: active) { forced-color-adjust: none; background: CanvasText; }
@@ -61,14 +68,17 @@
       transition: var(--_t-in-list);
       @starting-style { opacity: var(--_t-in-op); translate: var(--_t-in-tr); scale: var(--_t-in-sc); }
     }
-    :where(.pm-select) option {
-      display: flex;
-      gap: var(--pm-space-2);
-      align-items: center;
-      padding: var(--pm-space-2) var(--pm-space-3);
-      @media (hover: hover) { &:is(:hover, :focus-visible) { background: var(--pm-sf-hover); } }
-      &:checked { font-weight: var(--pm-font-weight-semibold); }
-      &::checkmark { color: var(--pm-color-accent-text); }
+    /* The row and the name of a group are every list's (recipes.css), and so is the tick, which the browser places. */
+    :where(.pm-select) option::checkmark {
+      content: ""; flex: none; inline-size: var(--pm-icon-sm); block-size: var(--pm-icon-sm);
+      background: var(--pm-tone-text); mask: var(--pm-check-mask, var(--_tick)) center / contain no-repeat;
+      @media (forced-colors: active) { forced-color-adjust: none; background: CanvasText; }
+    }
+    /* The browser draws the name, half of its size in from the edge of the group. */
+    :where(.pm-select) optgroup {
+      --_in: calc(var(--pm-space-2-5) - var(--pm-font-size-xs) / 2);
+      padding: var(--pm-space-2) var(--_in) 0;
+      & > option { margin-inline: calc(-1 * var(--_in)); &:first-of-type { margin-block-start: var(--pm-space-1); } }
     }
   }
 }

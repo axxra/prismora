@@ -1,6 +1,5 @@
 @layer pm.base {
-  :where(html) {
-    color: var(--pm-color-fg);
+  :where(:root) {
     /* The page of the surface in use: its colour, and what shows through glass. Plain canvas without a theme's surface. */
     background-color: var(--pm-sf-page, var(--pm-color-bg-canvas));
     background-image: var(--pm-sf-page-image, none);
@@ -8,16 +7,24 @@
     font-family: var(--pm-font-sans);
     /* The root size (the user's, growing on large screens) times the user's text size. */
     font-size: calc(var(--pm-root-size, 1rem) * var(--pm-text-scale, 1));
-    line-height: var(--pm-line-height-normal);
-    letter-spacing: var(--pm-tracking-normal);
-    accent-color: var(--pm-color-accent-solid);
-    scrollbar-color: var(--pm-color-border-strong) transparent;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    /* A word wider than its box (an address, a compound) breaks rather than run over what is beside it. */
+    overflow-wrap: break-word;
   }
-  /* A scope that takes parameters of its own (a section with a surface, a theme or tuned values) sets its text with
-     them: line height and letter spacing inherit as values, so the root's would not follow the scope's tokens. */
-  :where([data-theme], [data-surface], [data-tune], [data-radius], [data-density], [data-motion]):where(:not(html)) {
+  /* The colours that inherit. They inherit as finished values, so a section with a mode or a theme of its own sets them
+     again from its own tokens: with the page's, a dark section of a light page would hold dark text on a dark ground.
+     (The caret and the lines of the text follow `color`.) */
+  :where(:root, [data-theme], [data-mode="light"], [data-mode="dark"]) {
+    color: var(--pm-color-fg);
+    accent-color: var(--pm-color-accent-solid);
+    scrollbar-color: var(--pm-color-border-strong) transparent;
+  }
+  /* The same for line height and letter spacing, in every scope that takes parameters of its own (a section with a
+     surface, a theme or tuned values): they inherit as values too, so the root's would not follow the scope's tokens.
+     One element whose `style` holds another parameter (data-tune="style", tuned.ts) keeps those of the text it is in,
+     a heading's for example. */
+  :where(:root, [data-theme], [data-surface], [data-tune]:not([data-tune="style"]), [data-tune][style*="--pm-body-"], [data-radius], [data-density], [data-motion]) {
     line-height: var(--pm-line-height-normal);
     letter-spacing: var(--pm-tracking-normal);
   }
@@ -38,18 +45,30 @@
   :where(h3) { font-size: var(--pm-font-size-h3); line-height: var(--pm-line-height-snug); }
   :where(h4) { font-size: var(--pm-font-size-h4); line-height: var(--pm-line-height-snug); }
   :where(p, li) { text-wrap: pretty; }
-  :where(a) { color: var(--pm-color-accent-text); text-underline-offset: 0.2em; text-decoration-thickness: 0.08em; }
+  :where(a) { color: var(--_link, var(--pm-color-accent-text)); text-underline-offset: 0.2em; text-decoration-thickness: 0.08em; }
+  /* On a ground with a colour a link has the colour of its text (recipes.css), so its line has to stay, whatever a reset
+     in an earlier layer does. An app's class on the link still decides. */
+  :where(a:not([class])) { text-decoration-line: var(--_link-line, revert-layer); }
   @media (hover: hover) { :where(a:hover) { text-decoration-thickness: 0.14em; } }
+  /* Links and disclosure summaries change colour smoothly, unless a class of theirs says how they move. */
+  :where(a[href], summary) { transition: var(--pm-transition-state); }
   /* Code is one size relative to the text around it, wherever it is (prose, tables, cards, headings). */
   :where(code, kbd, samp, pre) { font-family: var(--pm-font-mono); font-size: var(--pm-code-size, 0.9em); }
   :where(hr) { border: 0; border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border); margin-block: var(--pm-space-6); }
-  ::selection { background: var(--pm-color-selection); }
+  /* Chrome works a selection out once, for the page, and again only where a rule names the element or its variables
+     change: a section that changes only the mode names itself, or its text would be selected in the page's colour.
+     A ground in a solid colour turns its two colours round (recipes.css). 99 %: Safari thins out a selection that hides what is under it. */
+  :where([data-mode="light"], [data-mode="dark"])::selection, ::selection { background: color-mix(in oklab, var(--_selection, var(--pm-color-selection)) 99%, transparent); color: var(--_selected, currentColor); }
 
   /* One consistent, high-contrast focus ring (≥ 3:1) for every interactive element. */
   :where(:focus-visible) {
     outline: var(--pm-ring, var(--pm-ring-width, 2px) solid var(--pm-color-ring));
     outline-offset: var(--pm-ring-offset, 2px);
   }
+  /* The ring has round corners, as the parts it runs around have: a link in a text has none of its own. */
+  :where(a:focus-visible) { border-radius: var(--pm-radius-chip); }
+  /* What has a ground of the page has its colours, also inside a box in a colour (recipes.css). */
+  :where(dialog, [popover], .pm-alert, .pm-banner, .pm-card, .pm-code, .pm-surface) { --_link: initial; --_link-line: initial; --_ink: initial; --_page: initial; --_selection: initial; --_selected: initial; --_hover: initial; --_active: initial; --_hover-fg: initial; --_flat: initial; --pm-ring: var(--_ring, inherit); }
   /* What only a script focuses (tabindex="-1" on what is not a control: a page's title or main after a client-side
      page change, a skip link's target) shows the ring after the keyboard, not after a click (data-pm-input, set by
      the elements' script, input-modality.ts): there it is noise round the title of every page. */
@@ -80,9 +99,11 @@
     --pm-safe-bottom: env(safe-area-inset-bottom, 0px);
     --pm-safe-left: env(safe-area-inset-left, 0px);
     --pm-safe-right: env(safe-area-inset-right, 0px);
+    /* One space for both sides, as a phone held sideways reports it: a page stays in the middle of the screen. */
+    --pm-safe-x: max(var(--pm-safe-left), var(--pm-safe-right));
   }
   /* Scroll chaining stops at overlays, so the page behind a sheet does not move. */
-  :where(dialog, [popover]) { overscroll-behavior: contain; }
+  :where(dialog, :popover-open) { overscroll-behavior: contain; }
 
   /* Hidden popovers before any polyfill loads. */
   @supports not selector(:popover-open) {
@@ -91,5 +112,10 @@
   /* While ThemeController recolours the page in a view transition, the page moves as one picture. */
   /* No colour transition starts on the page either: the new picture is taken with the new colours, not their first frame. */
   :where(:root[data-pm-recolour]) * { view-transition-name: none !important; }
-  :where(:root[data-pm-recolour]), :where(:root[data-pm-recolour]) :is(*, ::before, ::after) { transition: none !important; }
+  :where(:root[data-pm-recolour]), :where(:root[data-pm-recolour]) *, :where(:root[data-pm-recolour]) ::before, :where(:root[data-pm-recolour]) ::after { transition: none !important; }
+  /* These rules end at a shadow root, where most parts are. The tokens go on into it, from every scope that has its own.
+     They stay as they are on the root, where a script reads them. */
+  :where(:root[data-pm-recolour]) :is(body, [data-theme], [data-surface], [data-tune], [data-radius], [data-density], [data-motion]) {
+    --pm-duration-fast: 0s !important; --pm-duration-normal: 0s !important; --pm-transition-state: color 0s !important;
+  }
 }

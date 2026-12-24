@@ -12,10 +12,12 @@ import type { PmStep, PmSteps } from '../../components/steps';
 import type { PmResult } from '../../components/result';
 import type { PmRadioGroup } from '../../components/radio-group';
 import type { PmProgress } from '../../components/progress';
+import type { PmCheckbox } from '../../components/checkbox';
 import type { PmButton } from '../../components/button';
 import { type CheckoutData, pay, totals } from './data';
 import { isCardNumber, isEmailAddress } from '../../utils/validate';
-import { closestTarget, part, refs } from '../../utils/dom';
+import { closestTarget, keepFocus, part, refs } from '../../utils/dom';
+import { request } from '../../utils/request';
 
 type Field = HTMLElement & { value: string; error?: string; focus(): void };
 
@@ -46,8 +48,9 @@ export function setup(root: HTMLElement, data: CheckoutData): () => void {
     if (to === 2) {
       const option = data.deliveries.find((d) => d.value === (delivery.value || data.choice));
       ref('to-name').textContent = field('name').value.trim();
-      ref('to-address').textContent = [field('address').value, field('city').value, field('postcode').value].map((v) => v.trim()).join(', ');
-      ref('to-delivery').textContent = `${option?.label ?? ''} delivery`;
+      const country = data.countries.find((c) => c.value === (field('country').value || data.country));
+      ref('to-address').textContent = [field('address').value, field('city').value, field('postcode').value, country?.label ?? ''].map((v) => v.trim()).filter(Boolean).join(', ');
+      ref('to-delivery').textContent = option ? `${option.label} · ${option.description}` : '';
     }
     forms[to]?.querySelector<Field>('[data-field], [data-ref="delivery"]')?.focus();
   };
@@ -69,9 +72,11 @@ export function setup(root: HTMLElement, data: CheckoutData): () => void {
       const [month, year] = exp.value.split('/').map(Number);
       const now = new Date();
       const expired = !month || month > 12 || year === undefined || 2000 + year < now.getFullYear() || (2000 + year === now.getFullYear() && month < now.getMonth() + 1);
-      number.error = isCardNumber(number.value.replace(/\D/g, '')) ? '' : 'This card number is not valid. Check the digits.';
+      const digits = number.value.replace(/\D/g, '');
+      const amex = /^3[47]/.test(digits);
+      number.error = isCardNumber(digits) ? '' : 'This card number is not valid. Check the digits.';
       exp.error = !/^\d\d\/\d\d$/.test(exp.value) ? 'Enter the month and year, like 08/29.' : expired ? 'This card has expired.' : '';
-      code.error = /^\d{3}$/.test(code.value) ? '' : 'Enter the 3 digits on the back.';
+      code.error = code.value.length === (amex ? 4 : 3) ? '' : `Enter the ${amex ? '4 digits on the front' : '3 digits on the back'}.`;
       return [required('card-name', 'Enter the name on the card.'), number, exp, code].find((f) => f.error);
     },
   ];
@@ -80,14 +85,13 @@ export function setup(root: HTMLElement, data: CheckoutData): () => void {
     const wrong = checks[i]?.();
     if (wrong) { wrong.focus(); return; }
     if (i < 2) { go(i + 1); return; }
-    const button = ref<PmButton>('pay');
-    button.loading = true;
-    const { order } = await pay();
-    if (off.signal.aborted) return;
-    button.loading = false;
-    ref('flow').hidden = true;
-    ref<PmResult>('done').description = `Order ${order}. A receipt is on its way to ${field('email').value.trim()}.`;
-    ref<PmResult>('done').hidden = false;
+    const text = (name: string) => field(name).value.trim();
+    const order = { email: text('email'), name: text('name'), address: text('address'), city: text('city'), postcode: text('postcode'), country: field('country').value || data.country, delivery: delivery.value || data.choice, neighbour: ref<PmCheckbox>('neighbour').checked };
+    const paid = await request(() => pay(order), { button: ref<PmButton>('pay'), failed: ref('failed'), signal: off.signal });
+    if (!paid.ok) return;
+    const done = ref<PmResult>('done');
+    done.description = `Order ${paid.value.order}. A receipt is on its way to ${order.email}.`;
+    keepFocus(() => { ref('flow').hidden = true; done.hidden = false; }, () => done);
     ref<PmIndicator>('cart-count').count = 0;
   }, on));
   root.addEventListener('pm-input', (e) => { const f = closestTarget<Field>(e, '[data-field]'); if (f?.error) f.error = ''; }, on);

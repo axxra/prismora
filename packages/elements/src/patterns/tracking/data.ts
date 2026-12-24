@@ -1,7 +1,6 @@
 /**
  * Sample shipment of the order tracking page. Replace `order`, `steps`, `events` and `items` with what your store
- * and carrier return; `upcoming` stands in for the scans your carrier reports later (the Refresh button takes the
- * next one, where your app would ask the carrier's API). The page and `behavior.ts` read nothing else.
+ * and carrier return, and `loadScans` with a request to the carrier. The page and `behavior.ts` read nothing else.
  */
 
 export interface ScanEvent {
@@ -31,14 +30,19 @@ export const events: ScanEvent[] = [
   { heading: 'In transit', place: 'Birmingham hub', time: 'Wed 9 Dec, 06:15', datetime: '2026-12-09T06:15', icon: 'truck', step: 2, map: 'Map: the parcel is at the Birmingham hub, 190 km from your address.' },
   { heading: 'Handed to the carrier', place: 'Fieldnote warehouse, Bristol', time: 'Tue 8 Dec, 16:02', datetime: '2026-12-08T16:02', icon: 'package-check', step: 2, map: 'Map: the parcel is in Bristol.' },
   { heading: 'Packed and labelled', place: 'Fieldnote warehouse, Bristol', time: 'Mon 7 Dec, 15:30', datetime: '2026-12-07T15:30', icon: 'package', step: 1, map: 'Map: the parcel is in Bristol.' },
-  { heading: 'Order placed', place: 'fieldnote.shop', time: 'Mon 7 Dec, 09:12', datetime: '2026-12-07T09:12', icon: 'shopping-cart', step: 0, map: 'Map: the parcel is in Bristol.' },
+  { heading: 'Order placed', place: 'fieldnote.example', time: 'Mon 7 Dec, 09:12', datetime: '2026-12-07T09:12', icon: 'shopping-cart', step: 0, map: 'Map: the parcel is in Bristol.' },
 ];
 
-/** Scans still to come, in order. */
-export const upcoming: ScanEvent[] = [
+/** The sample's scans still to come, in order: "Refresh" brings one at a time. */
+const upcoming: ScanEvent[] = [
   { heading: 'Out for delivery', place: 'Leeds, van 14', time: 'Thu 10 Dec, 07:05', datetime: '2026-12-10T07:05', icon: 'truck', step: 3, map: 'Map: the van is 2 km from your address, about 4 stops away.' },
   { heading: 'Delivered', place: 'Front door, signed by A. Lovelace', time: 'Thu 10 Dec, 11:48', datetime: '2026-12-10T11:48', icon: 'check-circle', step: 4, map: 'Map: the parcel was delivered to your address.' },
 ];
+
+/** The scans after the last one on the page (its `datetime`), oldest first. In your app ask the carrier, and throw when no answer comes: the page says so and offers another try. */
+export function loadScans(after: string): Promise<ScanEvent[]> {
+  return new Promise((resolve) => setTimeout(() => resolve(upcoming.filter((scan) => scan.datetime > after).slice(0, 1)), 600));
+}
 
 export const deliveries = [
   { value: 'home', label: 'To my door', description: 'Someone signs for it' },
@@ -66,13 +70,13 @@ export const data = {
   steps,
   current: last.step,
   events,
-  upcoming,
   map: last.map,
   place: last.place,
   deliveries,
   delivery: 'home',
   items,
-  total: '$221.00',
+  shipping: '$6.00',
+  total: '$227.00',
   cart: 0,
 };
 export type TrackingData = typeof data;

@@ -150,6 +150,38 @@ describe('desktop', () => {
     await page.locator('#close-detail').click();
     await eventually(async () => expect((await shell(page)).detail).toBeNull());
   });
+  /** The same with and without the browser's Navigation API: Safari before 26.2 and Firefox before 147 have none. */
+  for (const api of [true, false]) test(`auto-current follows a router that keeps the navigation${api ? '' : ', without the Navigation API'}`, async () => {
+    const page = await open('desktop', false);
+    const current = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement & { current: boolean; label: string }>('#routed pm-nav-item')].filter((i) => i.current).map((i) => i.label));
+    await page.evaluate((has) => {
+      if (!has) Reflect.deleteProperty(window, 'navigation');
+      const nav = document.createElement('pm-nav');
+      nav.id = 'routed';
+      nav.setAttribute('auto-current', '');
+      nav.innerHTML = ['/', '/orders', '/orders/open', '/people'].map((to) => `<pm-nav-item href="${to}" label="${to}"></pm-nav-item>`).join('');
+      // A router: it takes the click, gets the next page and only then writes the address.
+      nav.addEventListener('click', (e) => {
+        const link = e.composedPath().find((x): x is HTMLAnchorElement => x instanceof HTMLAnchorElement);
+        if (!link) return;
+        e.preventDefault();
+        setTimeout(() => history.pushState(null, '', link.href), 300);
+      });
+      document.querySelector('.pm-app-side')!.append(nav);
+    }, api);
+    expect(await page.evaluate(() => 'navigation' in window)).toBe(api);
+    const link = (to: string) => page.locator('#routed a.pm-nav-link').and(page.locator(`[href="${to}"]`));
+    await link('/orders/open').click();
+    await eventually(async () => expect(await current()).toEqual(['/orders/open']));
+    await link('/people').click();
+    await eventually(async () => expect(await current()).toEqual(['/people']));
+    await page.goBack();
+    await eventually(async () => expect(await current()).toEqual(['/orders/open']));
+    // Switched off it stays where it is, and an element that is gone follows nothing.
+    await page.evaluate(() => { document.querySelector('#routed')!.removeAttribute('auto-current'); history.pushState(null, '', '/people'); });
+    await updated(page);
+    expect(await current()).toEqual(['/orders/open']);
+  });
   test('a nav added after the shell gets its presentation', async () => {
     const page = await open('desktop', false, 'layout=rail');
     expect(await page.evaluate(async () => {

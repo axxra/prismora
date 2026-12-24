@@ -31,4 +31,4 @@ export interface MenuProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCh
   onPmSelect?: (event: CustomEvent<EventDetail<PmMenu, 'pm-select'>>) => void;
   children?: React.ReactNode;
 }
-export const Menu = /* @__PURE__ */ createComponent<PmMenu, MenuProps>('pm-menu', { onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end', onPmSelect: 'pm-select' }, () => import('@prismora/elements/menu'), '', '', 'mobile');
+export const Menu = /* @__PURE__ */ createComponent<PmMenu, MenuProps>('pm-menu', { onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end', onPmSelect: 'pm-select' }, () => import('@prismora/elements/menu'), '', '', 'mobile', false, 'pm-menu');

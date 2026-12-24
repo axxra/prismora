@@ -6,10 +6,9 @@
     display: grid;
     border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border);
     background: var(--pm-sf-control-bg);
-    &:focus-within { border-color: var(--pm-color-ring); }
-    &:where([data-invalid]) { border-color: var(--pm-color-danger-border-strong); }
-    /* Disabled: the toolbar fades, the text stays readable. */
-    &:where([data-disabled]) { background: var(--pm-sf-subtle); & :where(.pm-be-toolbar) { opacity: 0.45; } }
+    /* Off, it fades as a whole: on an opaque ground, because a see-through one is drawn in false colours by a browser
+       without a graphics card. */
+    &:where([data-disabled]) { background: var(--pm-sf-opaque); }
   }
   :where(.pm-be-toolbar) {
     position: sticky;
@@ -52,12 +51,6 @@
     font-size: var(--pm-font-size-sm);
     -webkit-tap-highlight-color: transparent;
     & :where(svg) { inline-size: var(--pm-icon-sm); block-size: var(--pm-icon-sm); flex: none; }
-    @media (hover: hover) {
-      &:hover:not(:disabled, [aria-pressed="true"], [aria-expanded="true"]) { background: var(--pm-sf-hover); }
-      /* A tool that is on stays on under the pointer, a shade deeper. */
-      &:where([aria-pressed="true"], [aria-expanded="true"]):hover:not(:disabled) { background: color-mix(in oklab, var(--pm-color-accent-soft), var(--pm-color-accent-solid) 12%); }
-    }
-    &:where([aria-pressed="true"], [aria-expanded="true"]) { background: var(--pm-color-accent-soft); color: var(--pm-color-accent-text); }
     @media (pointer: coarse) { min-inline-size: var(--pm-control-height-md); min-block-size: var(--pm-control-height-md); }
   }
   :where(.pm-be-type) {
@@ -73,7 +66,8 @@
     min-block-size: var(--pm-block-editor-min, 16rem);
     max-block-size: var(--pm-block-editor-max, none);
     overflow: auto;
-    padding: var(--pm-space-5) var(--pm-space-6) var(--pm-space-8) calc(var(--pm-space-6) + calc(var(--pm-space-6) + var(--pm-space-1)));
+    padding-block: var(--pm-space-5) var(--pm-space-8);
+    padding-inline: calc(2 * var(--pm-space-6) + var(--pm-space-1)) var(--pm-space-6);
     color: var(--pm-color-fg);
     line-height: var(--pm-line-height-relaxed, 1.7);
     overflow-wrap: anywhere;
@@ -90,10 +84,10 @@
     & :where(h2) { font-size: var(--pm-font-size-2xl, 1.5rem); line-height: 1.2; }
     & :where(h3) { line-height: 1.3; }
     & :where(h4) { line-height: 1.35; }
-    & :where(ul, ol) { padding-inline-start: 1.5em; }
+    & :where(ul, ol) { padding-inline-start: 1.5em; list-style: revert; }
     & :where(li) { margin-block: 0.2em; }
     & :where(li > ul, li > ol) { margin-block: 0.2em 0; }
-    & :where(blockquote) { padding-inline-start: var(--pm-space-4); border-inline-start: var(--pm-border-width-strong) solid var(--pm-color-accent-solid); color: var(--pm-color-fg-muted); font-style: italic; }
+    & :where(blockquote) { padding-inline-start: var(--pm-space-4); border-inline-start: var(--pm-border-width-strong) solid var(--pm-color-accent-mark, var(--pm-color-accent-solid)); color: var(--pm-color-fg-muted); font-style: italic; }
     & :where(aside) {
       padding: var(--pm-space-3) var(--pm-space-4);
       border: var(--pm-border-width, 1px) solid var(--pm-tone-border, var(--pm-color-info-border));
@@ -160,15 +154,15 @@
         inset-block-start: 0.3em;
         inline-size: 1.05em;
         block-size: 1.05em;
-        border: var(--pm-border-width-strong) solid var(--pm-color-border-strong);
+        border: var(--pm-border-width-strong) solid var(--pm-sf-control-border);
 
         background: var(--pm-sf-control-bg) no-repeat center / 80%;
       }
       & :where(li[data-checked="true"]) { color: var(--pm-color-fg-muted); text-decoration: line-through; }
       & :where(li[data-checked="true"])::before {
-        border-color: var(--pm-color-accent-solid);
+        border-color: var(--pm-color-accent-mark, var(--pm-color-accent-solid));
         background-color: var(--pm-color-accent-solid);
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+        background-image: var(--pm-sf-solid-image), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
       }
     }
     /* A picture, a video or a divider chosen as a whole. */
@@ -191,10 +185,9 @@
     color: var(--pm-color-fg-muted);
     touch-action: none;
     -webkit-tap-highlight-color: transparent;
-    transition: top var(--pm-duration-move-fast) var(--pm-ease-standard);
+    --_hand: grab;
+    transition: var(--pm-transition-state), var(--pm-transition-press), top var(--pm-duration-move-fast) var(--pm-ease-standard);
     & :where(svg) { inline-size: var(--pm-icon-sm); block-size: var(--pm-icon-sm); }
-    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); color: var(--pm-color-fg); } }
-    &:where([aria-expanded="true"]) { background: var(--pm-sf-active); color: var(--pm-color-fg); }
     &:active { cursor: grabbing; }
     &:where([hidden]) { display: none; }
     /* A finger needs a larger target than a pointer: the size of the toolbar's buttons on touch. */
@@ -262,8 +255,8 @@
   /* Read-only and disabled: the content as it will be shown. */
   :where(.pm-be[data-locked]) :where(.pm-be-doc) { padding-inline-start: var(--pm-space-6); }
   @media (forced-colors: active) {
-    :where(.pm-be-tool[aria-pressed="true"]) { outline: 2px solid Highlight; }
     :where(.pm-be-drop) { background: Highlight; }
+    :where(.pm-be-doc) :where(li[data-checked="true"])::before { forced-color-adjust: none; } /* a white tick needs its ground */
   }
 
   /* Nothing in it can be used (disabled, read-only): it wraps instead of scrolling, so no content sits out of keyboard reach. */

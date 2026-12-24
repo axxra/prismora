@@ -17,8 +17,7 @@ import type { PmAlert } from '../../components/alert';
 import { toast } from '../../toast';
 import type { NotificationsData } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
-import { closestTarget, part, refs } from '../../utils/dom';
-
+import { closestTarget, keepFocus, part, refs } from '../../utils/dom';
 
 export function setup(root: HTMLElement, data: NotificationsData): () => void {
   // The shell around the page: workspace switcher and command palette.
@@ -81,7 +80,7 @@ export function setup(root: HTMLElement, data: NotificationsData): () => void {
   };
   root.addEventListener('click', (e) => {
     const button = closestTarget<HTMLElement>(e, '[data-action]');
-    if (button) actions[button.dataset['action'] ?? '']?.(button.closest<HTMLElement>('[data-id]')?.dataset['id']);
+    if (button) keepFocus(() => actions[button.dataset['action'] ?? '']?.(button.closest<HTMLElement>('[data-id]')?.dataset['id']));
   }, on);
 
   customElements.whenDefined('pm-checkbox-group').then(() => { if (!off.signal.aborted) paint(); });

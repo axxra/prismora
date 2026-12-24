@@ -22,12 +22,6 @@ export class PmDivider extends PmElement {
     const empty = slotState(this, () => !this.textContent?.trim() && !this.children?.length);
     return html`<div class="pm-separator" part="base" role="separator" aria-orientation=${this.orientation} ?data-empty=${empty.value}><slot @slotchange=${empty.changed}></slot></div>`;
   }
-
-  protected override firstUpdated() {
-    if (this.hasAttribute('data-pm-ssr') && (this.textContent?.trim() || this.children.length)) {
-      this.renderRoot.querySelector('[data-empty]')?.removeAttribute('data-empty');
-    }
-  }
 }
 
 defineElement('pm-divider', PmDivider);

@@ -45,6 +45,9 @@ const pub = <T extends `--pm-${string}`, S extends InputSyntax>(token: T, syntax
 
 /** Every setting of an element or a layout, by the custom property it is. */
 export const INPUTS = [
+  // Every element
+  s('--pm-corner-shape', '*', ['round', 'var(--pm-corner-control, round)'], 'every element', 'The shape of every corner (a corner-shape value: round, squircle, bevel…). Circles stay circles. A browser without corner-shape draws round corners.'),
+  s('--pm-corner-control', '*', 'round', '.pm-button, .pm-input, .pm-select, .pm-search-trigger', 'The older name of --pm-corner-shape, for these controls. Read until 0.18.'),
   // App shell
   s('--pm-app-bar-bg', '<color>', 'var(--pm-sf-region-bg)', 'pm-app-bar', "The app bar's background."),
   s('--pm-app-side', '<length>', '16rem', 'pm-app', 'The width of the side navigation.'),
@@ -114,11 +117,11 @@ export const INPUTS = [
   s('--pm-check-size', '<length>', '1.125rem', '.pm-checkbox, .pm-radio', 'The size of a checkbox or radio (sizes scale it).'),
   s('--pm-switch-width', '<length>', '2.5rem', '.pm-switch', "A switch's width (sizes scale it)."),
   s('--pm-switch-height', '<length>', '1.4rem', '.pm-switch', "A switch's height (sizes scale it)."),
-  s('--pm-check-mask', '<image>', 'var(--_check-mask)', '.pm-checkbox, menus, tree pickers', 'The tick drawn in a checked box (an image used as a mask).'),
+  s('--pm-check-mask', '<image>', ['var(--_check-mask)', 'var(--_tick)'], '.pm-checkbox, tree pickers, selects, menus, tags', 'The tick of a checked box, a chosen option or a pressed tag (an image used as a mask).'),
   s('--pm-dash-mask', '<image>', 'var(--_dash-mask)', '.pm-checkbox, tree pickers', 'The dash drawn in a box that is partly checked.'),
   s('--pm-chevron', '<image>', 'var(--_chevron)', '.pm-select, .pm-data-table, details', 'The arrow of a select and of a summary (an image used as a mask).'),
   s('--pm-icon-alert', '<image>', 'var(--_icon-alert)', '.pm-field', 'The icon beside a field\'s error.'),
-  s('--pm-slider-thumb', '<length>', '1.1rem', 'pm-slider', "The size of a slider's thumb."),
+  s('--pm-slider-thumb', '<length>', '1.125rem', '.pm-slider, .pm-range', "The size of a slider's thumbs (sizes scale it)."),
   pub('--pm-value', '<length-percentage>', ['50%', '0'], '.pm-slider, .pm-meter', "Where a slider's thumb or a meter's fill is (the element writes it from its value)."),
   s('--pm-listbox-max', '<length>', ['18rem', '20rem', '16rem', '22rem'], '.pm-listbox', 'How tall a list of options grows before it scrolls (each kind of list has its own default).'),
   s('--pm-inline-edit-width', '<length>', '16rem', 'pm-inline-edit', 'The width of the field an inline edit opens.'),

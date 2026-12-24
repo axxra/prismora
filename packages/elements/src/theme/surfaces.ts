@@ -11,7 +11,9 @@
  * No size, angle, strength or colour of a surface is fixed here: each one reads a style control (controls.ts) and
  * says in its `var()` what applies when the control is not set.
  */
+import { ROLES } from '../color/palette';
 import { shadowDeclarations, shadowLayer, shadowVector } from '../tokens/index';
+import { themeAttribute } from './names';
 
 /** Every surface. The type comes from this list, so a surface cannot be in one and not the other. */
 export const SURFACES = ['flat', 'outline', 'gradient', 'glass', 'neumorphic'] as const;
@@ -58,7 +60,10 @@ export const SURFACE_TOKENS = {
   'sf-press': 'The shadow of a button while pressed.',
   'sf-line-raise': 'The shadow of a small piece that is flat on other surfaces (outline and ghost button, badge, tag, key, toggle, step, chat bubble, timeline marker, today in a calendar): raised where every piece is, `none` where its line or fill is enough.',
   'sf-line-press': 'The same piece while pressed or on (a pressed toggle, the chosen day), or `none`.',
+  'sf-solid-press': 'The shadow of a solid piece that is on (the chosen day, page or tag) and of the groove of a slider: pressed in on neumorphic, without the lit edge, which would wash the colour out. See-through elsewhere, so it can stand in a list of shadows.',
   'sf-hover-shadow': 'The shadow of a row, option or item under the pointer or the keyboard (menu, list box, table row, nav item): it rises on neumorphic, or `none` where the hover fill is enough.',
+  'sf-ring': 'The colour of the focus ring: the theme\'s, and a step towards the text colour where the surface\'s own tint, light or shade lies under it, so it keeps 3:1 there.',
+  'sf-tone-line': 'How much of the strong line of a tone is its own colour. The rest is the text colour: less than 100% where the surface\'s shade lies beside a line.',
   'sf-groove': 'The colour of a dividing line: the border colour, or on neumorphic the shaded edge, so with `sf-groove-lit` under it the line is cut into the surface.',
   'sf-groove-lit': 'The lit edge under a dividing line, which engraves it into the surface (neumorphic), or `transparent`.',
   'sf-mark-filter': 'A filter on drawn marks (chart bars, lines and slices, sparklines) and on shapes that rise as one outline (an avatar stack): `none`, or on neumorphic a soft lit and shaded edge that lifts them off the page.',
@@ -118,10 +123,17 @@ const glow = (at: string, colour: string, light: number, dark: number) =>
 const GLASS_PAGE = [
   // Light mode stays pale: muted and tone text (lightness 50%) must keep 4.5:1 over the brightest spot, measured on
   // every component. Its depth comes from the white panes, their rim and shadow. Dark mode has room for more colour.
-  glow('8% -6%', 'var(--pm-color-accent-solid)', 23, 40),
-  glow('104% 12%', 'var(--pm-color-secondary-solid)', 19, 34),
-  glow('46% 112%', 'var(--pm-color-accent-solid)', 15, 28),
+  glow('8% -6%', 'var(--pm-glow-accent)', 23, 40),
+  glow('104% 12%', 'var(--pm-glow-secondary)', 19, 34),
+  glow('46% 112%', 'var(--pm-glow-accent)', 15, 28),
 ].join(', ');
+/** That light is no darker (light mode) and no lighter (dark mode) than this, so text keeps its contrast with every brand's colour. */
+const GLOW_LIGHTNESS = 0.58;
+const GLOWS = ['accent', 'secondary'] as const;
+const boundedGlows = () => GLOWS.map((role) => {
+  const glow = (bound: 'max' | 'min') => `oklch(from var(--pm-color-${role}-solid) ${bound}(l, ${GLOW_LIGHTNESS}) c h)`;
+  return `--pm-glow-${role}: light-dark(${glow('max')}, ${glow('min')});`;
+}).join(' ');
 /**
  * Neumorphic: everything is made of the page, so the page needs a tone that both a highlight and a shade show on.
  * Between the canvas and the pressed fill in light mode, the muted fill in dark mode: text keeps its contrast there.
@@ -151,27 +163,43 @@ const curve = (amount: string, order: 'out' | 'in') => {
   return `linear-gradient(${awayFromLight('315deg')}, ${order === 'out' ? `${lit}, ${dim}` : `${dim}, ${lit}`})`;
 };
 
+/**
+ * `light` or `dark` percent of a colour, the rest the text colour: what stands on a surface's own tint, light or shade is
+ * a step stronger than on the plain page the palette was solved for, as far as the darkest spot measured there needs.
+ */
+const firmer = (colour: string, light: number, dark: number) =>
+  `light-dark(color-mix(in oklab, ${colour} ${light}%, var(--pm-color-fg)), color-mix(in oklab, ${colour} ${dark}%, var(--pm-color-fg)))`;
+
 /** Values a surface works out for itself before its tokens read them (the neumorphic shadow numbers). */
 const surfaceLocals: Partial<Record<Surface, Record<string, string>>> = {
   neumorphic: {
     // Its own shadow numbers: lit from the top left unless a light direction is set.
     'neu-x': NEU_VECTOR.x,
     'neu-y': NEU_VECTOR.y,
+    // Muted text in a field lies in the shade of its upper edge.
+    'color-fg-muted': firmer('var(--pm-color-neutral-text)', 80, 100),
     'neu-lit': part('var(--pm-neu-light, white)', 90, 9, '--pm-neu-highlight'),
     'neu-shade': part('var(--pm-shadow-ink)', 34, 65, '--pm-shadow-strength'),
+    // Its light and shade are the page's. On a solid colour they are a glow that a label and a ring drown in.
+    'solid-raise': 'none',
   },
+  gradient: { 'solid-raise': 'none' },
   glass: {
+    ...Object.fromEntries(GLOWS.map((role) => [`glow-${role}`, `var(--pm-color-${role}-solid)`])),
     // Muted text is set for a plain background; glass is never one (the page's colour shows through every pane), so
     // here it is mixed from the theme's own text and canvas colours, a step darker in light mode: it keeps 4.5:1
     // over the tinted glass (in dark mode too, where the glass lets the page's light through).
-    'color-fg-muted': 'light-dark(color-mix(in oklab, var(--pm-color-fg) 78%, var(--pm-color-bg-canvas)), color-mix(in oklab, var(--pm-color-fg) 88%, var(--pm-color-bg-canvas)))',
+    'color-fg-muted': 'light-dark(color-mix(in oklab, var(--pm-color-fg) 80%, var(--pm-color-bg-canvas)), color-mix(in oklab, var(--pm-color-fg) 88%, var(--pm-color-bg-canvas)))',
   },
 };
 
 // Only the neumorphic surface raises individual lines and bevels the track.
 const levelEdges = {
+  'sf-ring': 'var(--pm-color-ring)',
+  'sf-tone-line': '100%',
   'sf-line-raise': 'none',
   'sf-line-press': 'none',
+  'sf-solid-press': '0 0 0 0 transparent',
   'sf-groove': 'var(--pm-color-border)',
   'sf-groove-lit': 'transparent',
   'sf-joined-shadow': 'initial',
@@ -290,7 +318,7 @@ export const surfaceTokens: Record<Surface, Record<SurfaceToken, string>> = {
     'sf-raise-reach': 'calc(var(--pm-shadow-depth, 1) * 2px + var(--pm-shadow-blur, 1) * 8px)',
     'sf-press': 'var(--pm-elevation-1)',
     ...levelEdges,
-    'sf-solid-image': `linear-gradient(${awayFromLight('340deg')} in oklab, oklch(100% 0 0 / ${times(0.12, '--pm-gradient-sheen')}), oklch(100% 0 0 / 0) 50%, oklch(0% 0 0 / ${times(0.12, '--pm-gradient-sheen')}))`,
+    'sf-solid-image': `linear-gradient(${awayFromLight('340deg')} in oklab, oklch(100% 0 0 / ${times(0.12, '--pm-gradient-sheen')}), oklch(100% 0 0 / 0) 33%, oklch(0% 0 0 / 0) 67%, oklch(0% 0 0 / ${times(0.12, '--pm-gradient-sheen')}))`,
     'sf-soft-mix': '100%',
     'sf-soft-line': '0%',
   },
@@ -326,13 +354,14 @@ export const surfaceTokens: Record<Surface, Record<SurfaceToken, string>> = {
     'sf-float-backdrop': GLASS_BLUR,
     // Fields and soft fills are a little more solid than the glass they sit on.
     'sf-control-bg': glass(12),
-    'sf-control-border': 'var(--pm-color-border-strong)',
+    'sf-control-border': firmer('var(--pm-color-border-strong)', 90, 85),
     'sf-control-shadow': `inset 0 1px 0 ${white(0.5, 0.06, EDGE)}`,
     'sf-raise-bg': glass(34),
     'sf-raise': `inset 0 1px 0 oklch(100% 0 0 / ${times(0.25, EDGE)}), var(--pm-elevation-1)`,
     'sf-raise-reach': 'calc(var(--pm-shadow-depth, 1) * 1px + var(--pm-shadow-blur, 1) * 2px)',
     'sf-press': 'none',
     ...levelEdges,
+    'sf-ring': firmer('var(--pm-color-ring)', 82, 66),
     'sf-solid-image': `linear-gradient(${awayFromLight('0deg')}, oklch(100% 0 0 / ${times(0.1, '--pm-glass-sheen')}), oklch(100% 0 0 / 0) 35%)`,
     'sf-soft-mix': 'calc(var(--pm-glass-opacity, 58%) + 14%)',
     'sf-soft-line': '0%',
@@ -376,8 +405,12 @@ export const surfaceTokens: Record<Surface, Record<SurfaceToken, string>> = {
     'sf-raise': neuSmallRaise(neu),
     'sf-raise-reach': 'calc(var(--pm-shadow-depth, 1) * 2.83px + var(--pm-shadow-blur, 1) * 6px)',
     'sf-press': `${shadowLayer(2.83, 5, SHADE, { ...neu, inset: true })}, ${shadowLayer(-2.83, 5, LIT, { ...neu, inset: true })}`,
+    'sf-ring': firmer('var(--pm-color-ring)', 78, 95),
+    'sf-tone-line': '78%',
     'sf-line-raise': neuSmallRaise(neu),
     'sf-line-press': `${shadowLayer(2.83, 5, SHADE, { ...neu, inset: true })}, ${shadowLayer(-2.83, 5, LIT, { ...neu, inset: true })}`,
+    // A little shorter than the press above, so it ends before the words of a small piece.
+    'sf-solid-press': shadowLayer(2.12, 3, SHADE, { ...neu, inset: true }),
     'sf-groove': part('var(--pm-shadow-ink)', 20, 55, '--pm-shadow-strength'),
     'sf-groove-lit': LIT,
     'sf-joined-shadow': '0 0 0 transparent',
@@ -399,6 +432,20 @@ export function surfaceDeclarations(surface: Surface): string[] {
 }
 
 /**
+ * How much of a scale's muted text step is in its stronger colours, in percent; the rest is its strong text step. With
+ * these shares text reaches 7:1, and a line, a mark and the ring 4.5:1, on every ground of every brand.
+ */
+const MORE_CONTRAST = { text: 40, line: 80 } as const;
+/** The colours for somebody who asks their system for more contrast. A theme needs no second palette for it. */
+function strongerColors(): string[] {
+  const strong = (role: string, use: keyof typeof MORE_CONTRAST) => `color-mix(in oklab, var(--pm-${role}-11) ${MORE_CONTRAST[use]}%, var(--pm-${role}-12))`;
+  return [
+    `--pm-color-fg-muted: ${strong('neutral', 'text')};`, `--pm-color-border-strong: ${strong('neutral', 'line')};`, `--pm-color-ring: ${strong('accent', 'line')};`,
+    ...ROLES.flatMap((role) => [`--pm-color-${role}-text: ${strong(role, 'text')};`, `--pm-color-${role}-border-strong: ${strong(role, 'line')};`, `--pm-color-${role}-mark: var(--pm-color-${role}-border-strong);`]),
+  ];
+}
+
+/**
  * CSS for all `[data-surface]` selectors plus accessibility fallbacks.
  *
  * A named theme inside a surface draws that surface again with its own colours (surface tokens are worked out where
@@ -407,14 +454,14 @@ export function surfaceDeclarations(surface: Surface): string[] {
 export function surfacesCss(ownSurface: readonly string[] = [], nested = false): string {
   // Match a named theme's specificity. A stronger fallback in the default sheet would
   // override the explicit surface in a generated theme loaded after it.
-  const themed = `:where([data-theme]:not(${['[data-surface]', ...ownSurface.map((name) => `[data-theme="${name}"]`)].join(', ')}))`;
+  const themed = `:where([data-theme]:not(${['[data-surface]', ...ownSurface.map(themeAttribute)].join(', ')}))`;
   const blocks = SURFACES.map(
     (s) => `[data-surface="${s}"], :root[data-surface="${s}"], [data-surface="${s}"] ${themed} {\n  --pm-surface: ${s};\n  ${surfaceDeclarations(s).join('\n  ')}\n}`,
   );
   // Scope proximity breaks ties between two matching ancestors. Write these rules only for
   // themes that can inherit a surface. Older engines keep the unscoped single-surface rules.
   if (nested) {
-    const boundaries = ['[data-surface]', ...ownSurface.map((name) => `[data-theme="${name}"]`)];
+    const boundaries = ['[data-surface]', ...ownSurface.map(themeAttribute)];
     for (const s of SURFACES) {
       blocks.push(`@scope ([data-surface="${s}"]) to (${boundaries.join(', ')}) {\n  :scope ${themed} {\n    --pm-surface: ${s};\n    ${surfaceDeclarations(s).join('\n    ')}\n  }\n}`);
     }
@@ -425,6 +472,10 @@ export function surfacesCss(ownSurface: readonly string[] = [], nested = false):
   // no element has only lifts these rules above every selector before them.
   const everywhere = ':is(:root, [data-surface], [data-theme]):not(#_)';
   return `${shadows}\n${blocks.join('\n')}
+/* The light behind glass: the brand's colour, as light or as dark as text over it needs. */
+@supports (color: oklch(from currentcolor l c h)) {
+  ${everywhere} { ${boundedGlows()} }
+}
 /* Glass fallbacks: opaque when blur is unsupported or the user prefers less transparency. */
 @supports not (backdrop-filter: blur(1px)) {
   ${everywhere} { --pm-glass-opacity: 96%; }
@@ -433,6 +484,6 @@ export function surfacesCss(ownSurface: readonly string[] = [], nested = false):
   ${everywhere} { --pm-glass-opacity: 96%; --pm-sf-backdrop: none; --pm-sf-float-backdrop: none; }
 }
 @media (prefers-contrast: more) {
-  ${everywhere} { --pm-glass-opacity: 92%; --pm-sf-border: var(--pm-color-border-strong); }
+  ${everywhere} { --pm-glass-opacity: 92%; --pm-sf-border: var(--pm-color-border-strong); ${strongerColors().join(' ')} }
 }`;
 }

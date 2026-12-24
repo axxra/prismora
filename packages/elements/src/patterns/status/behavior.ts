@@ -11,11 +11,12 @@ import { isEmailAddress } from '../../utils/validate';
 import type { PmSegmented } from '../../components/segmented';
 import type { PmInput } from '../../components/input';
 import type { PmChart } from '../../components/chart';
+import type { PmButton } from '../../components/button';
 import type { PmAlert } from '../../components/alert';
 import { toast } from '../../toast';
-import { type StatusData, dayLabels, uptime } from './data';
-import { closestTarget, refs } from '../../utils/dom';
-
+import { type StatusData, dayLabels, reload, subscribe, uptime } from './data';
+import { closestTarget, keepFocus, refs } from '../../utils/dom';
+import { request } from '../../utils/request';
 
 export function setup(root: HTMLElement, data: StatusData): () => void {
   const off = new AbortController();
@@ -41,47 +42,45 @@ export function setup(root: HTMLElement, data: StatusData): () => void {
   };
   period.addEventListener('pm-change', show, on);
 
-  /* ---- Refresh: loading, then the state again (or the error state) ---- */
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  /* ---- Refresh and "Try again" ask for the status again ---- */
   let checks = 0;
-  const refresh = () => {
-    region.dataset['state'] = 'loading';
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      checks++;
-      region.dataset['state'] = 'ready';
-      ref('checked').textContent = checks === 1 ? 'Checked just now' : `Checked just now (${checks} times this visit)`;
-      show();
-    }, 600);
+  const refresh = async () => {
+    if (!(await request(reload, { region, signal: off.signal })).ok) return;
+    checks++;
+    ref('checked').textContent = checks === 1 ? 'Checked just now' : `Checked just now (${checks} times this visit)`;
+    show();
   };
 
   /* ---- Subscribe ---- */
   const email = ref<PmInput>('email');
   const form = ref<HTMLFormElement>('form');
-  form.addEventListener('submit', (e) => {
+  const subscribed = ref<PmAlert>('subscribed');
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const address = email.value.trim();
     email.error = !address ? 'Enter your email.' : isEmailAddress(address) ? '' : 'Enter a full email address, like you@company.com.';
     if (email.error) { email.focus(); return; }
+    const sent = await request(() => subscribe(address), { button: ref<PmButton>('submit'), failed: ref('failed'), signal: off.signal });
+    if (!sent.ok) return;
     ref('subscribed-text').textContent = `Updates on incidents and maintenance go to ${address}.`;
-    form.hidden = true;
-    ref<PmAlert>('subscribed').hidden = false;
+    keepFocus(() => { form.hidden = true; subscribed.hidden = false; }, () => subscribed);
   }, on);
   email.addEventListener('pm-input', () => { if (email.error) email.error = ''; }, on);
 
   const actions: Record<string, () => void> = {
-    refresh,
+    refresh: () => void refresh(),
     unsubscribe: () => {
       form.hidden = false;
-      ref<PmAlert>('subscribed').hidden = true;
+      subscribed.hidden = true;
       email.value = '';
+      email.focus();
       toast({ title: 'You will not get updates', id: 'status-subscribe' });
     },
   };
   root.addEventListener('click', (e) => {
     const button = closestTarget<HTMLElement>(e, '[data-action]');
-    if (button) actions[button.dataset['action'] ?? '']?.();
+    if (button) keepFocus(() => actions[button.dataset['action'] ?? '']?.());
   }, on);
 
-  return () => { clearTimeout(timer); off.abort(); };
+  return () => off.abort();
 }

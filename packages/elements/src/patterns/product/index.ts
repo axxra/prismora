@@ -3,7 +3,7 @@ import { definePattern } from '../types';
 import { setup } from './behavior';
 import { data } from './data';
 
-const page = `<div class="pm-stack pm-gap-0">
+const page = `<div class="pm-shell">
 ${storeHeader('{{cart}}')}
 <main class="pm-site-section" data-space="sm">
   <pm-breadcrumb label="Breadcrumb">
@@ -17,7 +17,7 @@ ${storeHeader('{{cart}}')}
         <div class="pm-art" data-tone="accent" role="img" aria-label="{{view.label}}"><pm-icon name="{{view.icon}}"></pm-icon></div>
       </template>
     </pm-carousel>
-    <form class="pm-stack pm-gap-5" novalidate data-ref="form">
+    <form class="pm-stack pm-gap-5" method="post" novalidate data-ref="form">
       <div class="pm-stack pm-gap-2">
         <div><pm-badge tone="success" data-ref="stock">In stock</pm-badge></div>
         <h1 class="pm-text-3xl pm-heading">{{name}}</h1>
@@ -27,7 +27,7 @@ ${storeHeader('{{cart}}')}
       <p class="pm-muted">{{blurb}}</p>
       <div class="pm-stack pm-gap-2">
         <span class="pm-text-sm pm-weight-medium" aria-hidden="true">Colour</span>
-        <pm-segmented label="Colour" value="{{colour}}" data-ref="colour">
+        <pm-segmented name="colour" label="Colour" value="{{colour}}" data-ref="colour">
           <template each="colours" as="option">
             <pm-segment value="{{option.value}}">{{option.label}}</pm-segment>
           </template>
@@ -35,7 +35,7 @@ ${storeHeader('{{cart}}')}
       </div>
       <div class="pm-stack pm-gap-2">
         <span class="pm-text-sm pm-weight-medium" aria-hidden="true">Size</span>
-        <pm-segmented label="Size" value="{{size}}" data-ref="size">
+        <pm-segmented name="size" label="Size" value="{{size}}" data-ref="size">
           <template each="sizes" as="option">
             <pm-segment value="{{option.value}}">{{option.label}}</pm-segment>
           </template>
@@ -43,14 +43,14 @@ ${storeHeader('{{cart}}')}
         <span class="pm-text-sm pm-muted" data-ref="fits">{{fits}}</span>
       </div>
       <div class="pm-cluster pm-items-end">
-        <pm-number-input size="lg" label="Quantity" value="1" min="1" max="10" data-ref="quantity"></pm-number-input>
+        <pm-number-input size="lg" name="quantity" label="Quantity" value="1" min="1" max="10" data-ref="quantity"></pm-number-input>
         <div class="pm-action-bar pm-grow">
           <pm-button class="pm-grow" type="submit" size="lg" icon-start="shopping-cart" data-ref="add">Add to cart</pm-button>
           <pm-toggle class="pm-shrink-0" size="lg" label="Save for later" data-ref="save"><pm-icon name="heart"></pm-icon></pm-toggle>
         </div>
       </div>
       <pm-list bordered divided label="Delivery and returns">
-        <pm-list-item icon-start="truck" heading="Free delivery over $100" description="Order before 3 pm and it leaves today"></pm-list-item>
+        <pm-list-item icon-start="truck" heading="Free delivery from $250" description="Order before 3 pm and it leaves today"></pm-list-item>
         <pm-list-item icon-start="rotate-ccw" heading="Free returns for 30 days" description="Hand it in at any post office"></pm-list-item>
       </pm-list>
     </form>
@@ -97,11 +97,11 @@ ${storeHeader('{{cart}}')}
 ${storeFooter}
 </div>
 <pm-dialog heading="Write a review" data-ref="review-dialog">
-  <form class="pm-stack" novalidate data-ref="review-form">
-    <pm-rating label="Your rating" required data-ref="new-rating"></pm-rating>
-    <pm-input label="Your name" autocomplete="name" required data-ref="new-name"></pm-input>
-    <pm-input label="Title" required data-ref="new-title"></pm-input>
-    <pm-textarea label="Review" rows="4" maxlength="500" show-count required data-ref="new-text"></pm-textarea>
+  <form class="pm-stack" method="post" novalidate data-ref="review-form">
+    <pm-rating name="rating" label="Your rating" hint="1 star: not for me. 5 stars: I would buy it again." required data-ref="new-rating"></pm-rating>
+    <pm-input name="name" label="Your name" autocomplete="name" required data-ref="new-name"></pm-input>
+    <pm-input name="title" label="Title" required data-ref="new-title"></pm-input>
+    <pm-textarea name="text" label="Review" rows="4" maxlength="500" show-count required data-ref="new-text"></pm-textarea>
   </form>
   <pm-button slot="footer" variant="outline" tone="neutral" data-action="cancel-review">Cancel</pm-button>
   <pm-button slot="footer" data-action="send-review">Publish</pm-button>

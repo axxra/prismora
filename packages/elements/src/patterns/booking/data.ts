@@ -2,6 +2,7 @@
  * Settings of the booking page. Replace `services` with your own, `slotsFor` with the free times your calendar
  * returns, and `book` with a request to your server: the page and `behavior.ts` read nothing else.
  */
+import { localDay } from '../../utils/format';
 
 export const services = [
   { value: 'intro', label: 'Introduction call', description: '20 minutes · free', minutes: 20, price: 'Free' },
@@ -10,14 +11,12 @@ export const services = [
 ];
 
 const pad = (n: number) => `${n}`.padStart(2, '0');
-/** A date as YYYY-MM-DD in local time. */
-export const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const isWeekend = (d: Date) => d.getDay() === 0 || d.getDay() === 6;
 /** The first working day after `from`. */
 export function nextWorkday(from = new Date()): string {
   const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + 1);
   while (isWeekend(d)) d.setDate(d.getDate() + 1);
-  return iso(d);
+  return localDay(d);
 }
 /** "Tuesday 8 December" for a YYYY-MM-DD date. */
 export const longDate = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -37,8 +36,11 @@ export function slotsFor(date: string, minutes: number): { time: string; taken: 
   });
 }
 
-/** The demo's "book it": it waits a moment and returns a reference. */
-export function book(_booking: { service: string; date: string; time: string; name: string; email: string }): Promise<{ reference: string }> {
+/**
+ * The demo's "book it": it waits a moment and returns a reference. Throw when the time cannot be booked: the page then
+ * says that it was not.
+ */
+export function book(_booking: { service: string; date: string; time: string; name: string; email: string; notes: string }): Promise<{ reference: string }> {
   return new Promise((resolve) => setTimeout(() => resolve({ reference: 'BK-58120' }), 800));
 }
 

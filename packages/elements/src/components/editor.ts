@@ -1,68 +1,57 @@
-import { safeUrl } from '../safe-url';
 import { type MessageKey, msg as translate } from '../messages';
 import { watchLanguage } from '../watch-ancestors';
 import { svg } from '../block-editor/icons';
+import { trustedHtml } from '../trusted-html';
+import { composing } from '../composing';
+import { escapeHtml } from '../escape-html';
+import { shortcutKey } from '../shortcut-key';
+import { carry, closest, contentOf, isCaret, lineHolder, type Places, placesOf, type Points, pointsAt, pointUnder, sanitizeRichText, savedForm, savedFormOf, selectionIn, setList, textOf } from '../editor/content';
+import { linkAddress } from '../link-address';
 import { nextId, SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../light-element';
+import { ownClass } from '../own-class';
 import editorCss from '../styles/editor';
 import fieldCss from '../styles/field';
 import inputCss from '../styles/input';
 import buttonCss from '../styles/button';
-import { attributeProperties, type AttributeProps } from '../attribute-properties';
+import { attributeProperties, type AttributeProps, givenText } from '../attribute-properties';
+import { writesChildren } from '../own-children';
+import { fieldError } from '../field-error';
+import { keptState } from '../kept-state';
 
-const ALLOWED = new Set(['P', 'BR', 'STRONG', 'B', 'EM', 'I', 'U', 'S', 'H2', 'H3', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'CODE', 'PRE', 'A']);
-const DROP = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'TEMPLATE', 'NOSCRIPT', 'SVG', 'MATH', 'HEAD', 'TITLE', 'META', 'LINK']);
+export { sanitizeRichText } from '../editor/content';
 
-/**
- * Reduce HTML to the editor's small set of formatting tags. Everything else is unwrapped (its text is kept),
- * dangerous elements are removed with their content, and every attribute is dropped except safe link targets.
- */
-export function sanitizeRichText(input: string): string {
-  const doc = new DOMParser().parseFromString(`<body>${input}</body>`, 'text/html');
-  const clean = (node: Node, out: Node) => {
-    for (const child of [...node.childNodes]) {
-      if (child.nodeType === Node.TEXT_NODE) { out.appendChild(document.createTextNode(child.textContent ?? '')); continue; }
-      if (child.nodeType !== Node.ELEMENT_NODE) continue;
-      const el = child as Element;
-      const tag = el.tagName.toUpperCase();
-      if (DROP.has(tag)) continue;
-      // Common equivalents from other editors and browsers.
-      const name = tag === 'DIV' ? 'P' : tag === 'H1' ? 'H2' : /^H[4-6]$/.test(tag) ? 'H3' : tag === 'STRIKE' || tag === 'DEL' ? 'S' : tag;
-      if (!ALLOWED.has(name)) { clean(el, out); continue; }
-      const copy = document.createElement(name.toLowerCase());
-      if (name === 'A') {
-        const href = (el.getAttribute('href') ?? '').trim();
-        if (!safeUrl(href)) { clean(el, out); continue; }
-        copy.setAttribute('href', href);
-        if (/^https?:/i.test(href)) copy.setAttribute('rel', 'noopener noreferrer');
-      }
-      clean(el, copy);
-      out.appendChild(copy);
-    }
-  };
-  const box = document.createElement('div');
-  clean(doc.body, box);
-  return box.innerHTML;
-}
-
-type Tool = { id: string; label: MessageKey; icon: string; command: string; value?: string | undefined; state?: string; block?: string | undefined };
+type Tool = { label: MessageKey; icon: string; command: string; block?: string; list?: 'ul' | 'ol' };
 const TOOLS: Record<string, Tool> = {
-  bold: { id: 'bold', label: 'Bold', icon: 'bold', command: 'bold', state: 'bold' },
-  italic: { id: 'italic', label: 'Italic', icon: 'italic', command: 'italic', state: 'italic' },
-  underline: { id: 'underline', label: 'Underline', icon: 'underline', command: 'underline', state: 'underline' },
-  strike: { id: 'strike', label: 'Strikethrough', icon: 'strikethrough', command: 'strikeThrough', state: 'strikeThrough' },
-  h2: { id: 'h2', label: 'Heading', icon: 'heading2', command: 'formatBlock', value: 'h2', block: 'h2' },
-  h3: { id: 'h3', label: 'Subheading', icon: 'heading3', command: 'formatBlock', value: 'h3', block: 'h3' },
-  bullet: { id: 'bullet', label: 'Bulleted list', icon: 'list', command: 'insertUnorderedList', state: 'insertUnorderedList' },
-  number: { id: 'number', label: 'Numbered list', icon: 'listOrdered', command: 'insertOrderedList', state: 'insertOrderedList' },
-  quote: { id: 'quote', label: 'Quote', icon: 'quote', command: 'formatBlock', value: 'blockquote', block: 'blockquote' },
-  code: { id: 'code', label: 'Code block', icon: 'squareCode', command: 'formatBlock', value: 'pre', block: 'pre' },
-  link: { id: 'link', label: 'Link', icon: 'link', command: 'link' },
-  clear: { id: 'clear', label: 'Clear formatting', icon: 'removeFormatting', command: 'removeFormat' },
-  undo: { id: 'undo', label: 'Undo', icon: 'undo2', command: 'undo' },
-  redo: { id: 'redo', label: 'Redo', icon: 'redo2', command: 'redo' },
+  bold: { label: 'Bold', icon: 'bold', command: 'bold' },
+  italic: { label: 'Italic', icon: 'italic', command: 'italic' },
+  underline: { label: 'Underline', icon: 'underline', command: 'underline' },
+  strike: { label: 'Strikethrough', icon: 'strikethrough', command: 'strikeThrough' },
+  h2: { label: 'Heading', icon: 'heading2', command: 'formatBlock', block: 'h2' },
+  h3: { label: 'Subheading', icon: 'heading3', command: 'formatBlock', block: 'h3' },
+  bullet: { label: 'Bulleted list', icon: 'list', command: 'insertUnorderedList', list: 'ul' },
+  number: { label: 'Numbered list', icon: 'listOrdered', command: 'insertOrderedList', list: 'ol' },
+  quote: { label: 'Quote', icon: 'quote', command: 'formatBlock', block: 'blockquote' },
+  code: { label: 'Code block', icon: 'squareCode', command: 'formatBlock', block: 'pre' },
+  link: { label: 'Link', icon: 'link', command: 'link' },
+  clear: { label: 'Clear formatting', icon: 'removeFormatting', command: 'removeFormat' },
+  undo: { label: 'Undo', icon: 'undo2', command: 'undo' },
+  redo: { label: 'Redo', icon: 'redo2', command: 'redo' },
 };
+/** Tools that do something once: they are never shown as switched on. */
+const ONCE = ['clear', 'undo', 'redo'];
 const SHORTCUTS: Record<string, string> = { b: 'bold', i: 'italic', u: 'underline' };
+/** Tools and `inputType`s that go back or forth in the steps of undo. */
+const HISTORY: Record<string, -1 | 1> = { undo: -1, redo: 1, historyUndo: -1, historyRedo: 1 };
 const DEFAULT_TOOLBAR = 'bold italic underline | h2 h3 | bullet number quote | link clear | undo redo';
+/** Letters typed with less than this between them (in milliseconds) are one step of undo. */
+const PAUSE = 1000;
+/** Steps of undo that are kept. */
+const STEPS = 100;
+
+/** A document in the area, and what the form sends for it. */
+interface Content { html: string; value: string }
+/** The document after a change, and where the selection was before and after that change. */
+interface Step extends Content { before: Places | null; after: Places | null }
 
 export interface PmEditorEvents {
   'pm-input': { value: string; text: string };
@@ -72,16 +61,25 @@ export interface PmEditorEvents {
 /**
  * Rich-text editor for short formatted content: comments, descriptions, notes. Form-associated; submits clean HTML.
  *
+ * **Beta**: browsers differ in many corners of rich text. Please report what breaks.
+ *
  * Supports bold, italic, underline, headings, lists, quotes, code and links, with the usual keyboard shortcuts.
- * Pasted and assigned content is reduced to those tags, so the value never contains scripts, styles or unknown
+ * Pasted, dropped and assigned content is reduced to those tags, so the value never contains scripts, styles or unknown
  * markup. Sanitise again on the server before storing or showing it: the browser is not a trust boundary.
+ *
+ * - A document that is only opened is sent as it was stored. Once somebody changes it, all its text is in paragraphs,
+ *   headings, lists, quotes and code blocks.
+ * - Undo and redo (Mod+Z, Mod+Shift+Z) cover typing, formatting, lists and pastes. A value set by the app starts anew.
+ * - The link box completes an address: `example.com` gets `https://`, and `ada@example.com` becomes a mail link.
+ *   Addresses of your own site (`/docs`, `#part`) stay as they are.
+ * - While a keyboard composes a word (Android, Japanese, Chinese, Korean), a value set by the app waits for its end.
  * @tag pm-editor
  * @attr {string} label - Visible label (required for accessibility).
  * @attr {string} name - Form field name.
  * @attr {string} value - Initial HTML.
  * @attr {string} placeholder - Shown while empty.
  * @attr {string} hint - Help text under the editor.
- * @attr {string} error - Custom error message. Setting it marks the field invalid.
+ * @attr {string} error - Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back.
  * @attr {boolean} required - The form cannot be submitted while the editor is empty.
  * @attr {boolean} disabled - Not editable and not submitted.
  * @attr {boolean} readonly - Not editable, still submitted.
@@ -100,6 +98,8 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
   static formAssociated = true;
   static get observedAttributes() { return ['label', 'name', 'value', 'placeholder', 'hint', 'error', 'required', 'disabled', 'readonly', 'toolbar', 'maxlength']; }
   #internals = this.attachInternals?.();
+  #kept = this.#internals && keptState(this, this.#internals);
+  #appError = fieldError(this, () => this.getAttribute('error'));
   #id = nextId('ed');
   #area?: HTMLElement | undefined;
   #box?: HTMLElement | undefined;
@@ -109,24 +109,57 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
   #hint?: HTMLElement | undefined;
   #error?: HTMLElement | undefined;
   /** Last selection inside the editor, as plain positions (a live Range would follow later selection changes). */
-  #saved: { anchor: Node; anchorOffset: number; focus: Node; focusOffset: number } | null = null;
+  #saved: Points | undefined;
   #initial = '';
+  /** The area when the value was read last. */
+  #content: Content = { html: '', value: '' };
   #lastChange = '';
+  /** The value the app heard of last. */
+  #told = '';
   #touched = false;
   #built = false;
+  /** Its first text is in. Before that nothing in it is selected, and asking has the browser lay the page out. */
+  #ready = false;
+  /**
+   * Undo: the document after each change. The browser's own undo puts nodes back where they were, so it only knows
+   * documents that nobody but the browser changes; here lists, pastes and values from the app are written, too.
+   */
+  #steps: Step[] = [];
+  #now = 0;
+  /** What made the last step, and when. */
+  #last = { kind: '', time: 0 };
+  /** The selection before the change that is being made. */
+  #before: Places | null = null;
+  /** A keyboard is composing a word: Japanese, Chinese, Korean, an accent, and every word on an Android phone. */
+  #composing = false;
+  /** A value the app set meanwhile, and the one it was set over. */
+  #waiting: { value: string; over: string } | undefined;
+  /** The editor itself runs commands or moves the focus: the events of it are no person's. */
+  #busy = false;
+  /** Text of this editor is being dragged. */
+  #dragging = false;
 
   /** The content as sanitised HTML (empty string when there is no text). */
-  get value(): string { return this.#area && !this.#isEmpty() ? sanitizeRichText(this.#area.innerHTML) : this.#built ? '' : this.getAttribute('value') ?? ''; }
+  get value(): string {
+    if (!this.#area) return this.getAttribute('value') ?? '';
+    const html = this.#area.innerHTML;
+    if (html !== this.#content.html) this.#content = { html, value: this.#isEmpty() ? '' : savedFormOf(this.#area) };
+    return this.#content.value;
+  }
   set value(v: string) {
-    if (!this.#area) { this.setAttribute('value', v ?? ''); return; }
-    if (this.value === v) return;
-    this.#area.innerHTML = sanitizeRichText(v ?? '');
-    this.#sync();
+    const given = givenText(v);
+    if (!this.#area) { this.setAttribute('value', given); return; }
+    const now = this.value;
+    this.#waiting = undefined;
+    if (now === given) return;
+    const clean = sanitizeRichText(given);
+    if (now === clean) return;
+    // A word that is still being composed is not taken apart: the value waits for its end. An empty one ends it.
+    if (this.#composing && clean) { this.#waiting = { value: clean, over: now }; return; }
+    this.#load(clean);
   }
   /** The content as plain text. */
-  get text(): string { return (this.#area?.innerText ?? '').replace(/ /g, ' ').trim(); }
-  get disabled(): boolean { return this.hasAttribute('disabled'); }
-  set disabled(v: boolean) { this.toggleAttribute('disabled', !!v); }
+  get text(): string { return (this.#area?.innerText ?? '').replace(/\u00a0/g, ' ').trim(); }
   get form() { return this.#internals?.form ?? null; }
   get validity() { return this.#internals?.validity; }
   checkValidity() { return this.#internals?.checkValidity() ?? true; }
@@ -139,8 +172,9 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
     document.addEventListener('selectionchange', this.#onSelection);
     if (this.#built) { this.#localize(); return; }
     this.#built = true;
-    this.classList.add('pm-editor');
-    this.#initial = this.getAttribute('value') ?? this.innerHTML;
+    this.#appError.set(true);
+    // A copy of an editor (cloneNode, a page stored as HTML) brings its label and tools along: only its text is content.
+    this.#initial = this.getAttribute('value') ?? (this.querySelector('.pm-editor-area') ?? this).innerHTML;
     const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, attrs: Record<string, string> = {}) => {
       const n = document.createElement(tag);
       if (cls) n.className = cls;
@@ -152,60 +186,74 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
     this.#box = el('div', 'pm-editor-box');
     this.#bar = el('div', 'pm-editor-toolbar', { role: 'toolbar', 'aria-controls': `${this.#id}-a` });
     this.#linkRow = el('div', 'pm-editor-link', { hidden: '' });
-    const url = el('input', 'pm-input', { type: 'url', 'data-size': 'sm', placeholder: 'https://' });
-    const apply = el('button', 'pm-button', { type: 'button', 'data-size': 'sm' });
-    const remove = el('button', 'pm-button', { type: 'button', 'data-size': 'sm', 'data-variant': 'ghost', 'data-tone': 'neutral' });
-    this.#linkRow.append(url, apply, remove);
-    this.#area = el('div', 'pm-editor-area', { id: `${this.#id}-a`, role: 'textbox', 'aria-multiline': 'true', 'aria-labelledby': `${this.#id}-l`, contenteditable: 'true', spellcheck: 'true' });
+    // An empty `form` keeps a control out of the form around it: the app neither sends nor checks the editor's own ones.
+    const url = el('input', 'pm-input', { type: 'text', inputmode: 'url', autocapitalize: 'none', spellcheck: 'false', form: '', 'data-size': 'sm', placeholder: 'https://', 'aria-describedby': `${this.#id}-u` });
+    const apply = el('button', 'pm-button', { type: 'button', form: '', 'data-size': 'sm' });
+    const remove = el('button', 'pm-button', { type: 'button', form: '', 'data-size': 'sm', 'data-variant': 'ghost', 'data-tone': 'neutral' });
+    this.#linkRow.append(url, apply, remove, el('span', 'pm-error', { id: `${this.#id}-u`, role: 'alert', hidden: '' }));
+    const area = this.#area = el('div', 'pm-editor-area', { id: `${this.#id}-a`, role: 'textbox', 'aria-multiline': 'true', 'aria-labelledby': `${this.#id}-l`, contenteditable: 'true', spellcheck: 'true' });
     this.#hint = el('span', 'pm-hint', { id: `${this.#id}-h` });
     this.#error = el('span', 'pm-error', { id: `${this.#id}-e`, hidden: '' });
-    this.#box.append(this.#bar, this.#linkRow, this.#area);
+    this.#box.append(this.#bar, this.#linkRow, area);
     field.append(this.#label, this.#box, this.#hint, this.#error);
     this.replaceChildren(field);
-    // A value written before the element was defined is still a property of its own here; the base class hands it to
-    // the setter in a microtask. WebKit runs that microtask inside the parser that cleans the content, so the setter's
-    // text was written over with the empty start. Start from that value instead (the setter then writes the same).
-    const early = Object.getOwnPropertyDescriptor(this, 'value');
-    this.#area.innerHTML = sanitizeRichText(early ? `${early.value ?? ''}` : this.#initial);
-    try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch { /* not supported: browser default */ }
 
     this.#bar.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-tool]'); if (b && !b.disabled) this.#run(TOOLS[b.dataset['tool']!]!); });
     this.#bar.addEventListener('keydown', this.#onBarKey);
     // Keep the text selection when a toolbar button is pressed with the pointer.
     this.#bar.addEventListener('pointerdown', (e) => { if ((e.target as HTMLElement).closest('button')) e.preventDefault(); });
-    this.#area.addEventListener('input', () => {
-      // Text typed into an empty editor has no block around it yet: make it a paragraph, like every later line.
-      const first = this.#area!.firstChild;
-      if (first && first.nodeType === Node.TEXT_NODE && first.textContent?.trim()) { try { document.execCommand('formatBlock', false, 'p'); } catch { /* keep the bare text */ } }
-      this.#touched = true; this.#sync(); this.#notify('pm-input');
-    });
-    this.#area.addEventListener('blur', () => { this.#touched = true; this.#validate(); if (this.value !== this.#lastChange) { this.#lastChange = this.value; this.#notify('pm-change'); } });
-    this.#area.addEventListener('paste', this.#onPaste);
-    this.#area.addEventListener('keydown', this.#onKey);
+    // One setting for the whole page, so each editor asks for it as the keyboard comes to its text.
+    area.addEventListener('focus', () => { try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch { /* older browsers keep div */ } });
+    area.addEventListener('beforeinput', this.#onBeforeInput);
+    area.addEventListener('input', this.#onInput);
+    area.addEventListener('compositionstart', () => { this.#before = this.#places(); this.#composing = true; });
+    area.addEventListener('compositionend', this.#onComposed);
+    area.addEventListener('blur', this.#onBlur);
+    area.addEventListener('paste', this.#onPaste);
+    area.addEventListener('dragstart', () => { this.#dragging = true; });
+    area.addEventListener('dragend', () => { this.#dragging = false; });
+    area.addEventListener('drop', this.#onDrop);
+    area.addEventListener('keydown', this.#onKey);
     this.addEventListener('invalid', () => { this.#touched = true; this.#validate(); });
     apply.addEventListener('click', () => this.#applyLink(url.value));
     remove.addEventListener('click', () => this.#applyLink(''));
-    url.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); this.#applyLink(url.value); } else if (e.key === 'Escape') { e.preventDefault(); this.#closeLink(); } });
+    url.addEventListener('keydown', (e) => {
+      if (composing(e) || (e.key !== 'Enter' && e.key !== 'Escape')) return;
+      e.preventDefault();
+      if (e.key === 'Enter') this.#applyLink(url.value); else this.#closeLink();
+    });
     this.#render();
-    this.#lastChange = this.value;
-    this.#sync();
+    // A value written before the element was defined is still a property of its own here; the base class hands it to
+    // the setter in a microtask. WebKit runs that microtask inside the parser that cleans the content, so the setter's
+    // text was written over with the empty start. Start from that value instead (the setter then writes the same).
+    const early = Object.getOwnPropertyDescriptor(this, 'value');
+    this.#load(sanitizeRichText(early ? `${early.value ?? ''}` : this.#initial));
+    this.#ready = true;
   }
-  disconnectedCallback() { this.#unwatch?.(); document.removeEventListener('selectionchange', this.#onSelection); }
+  disconnectedCallback() {
+    this.#unwatch?.();
+    document.removeEventListener('selectionchange', this.#onSelection);
+    // Taken out of the page, or moved in it: the keyboard has let go of the text.
+    if (this.#composing) this.#onComposed();
+  }
   attributeChangedCallback(name: string, _old: string | null, value: string | null) {
     if (!this.#built) return;
     if (name === 'value') { this.value = value ?? ''; return; }
+    if (name === 'error') this.#appError.set(false);
     if (name === 'name' || name === 'disabled') this.#sync();
     this.#render();
     this.#validate();
   }
-  formResetCallback() { if (this.#area) { this.#area.innerHTML = sanitizeRichText(this.#initial); this.#touched = false; this.#sync(); } }
+  formResetCallback() { if (this.#area) { this.#appError.reset(); this.#touched = false; this.#load(sanitizeRichText(this.#initial)); } }
+  formStateRestoreCallback(state: string, reason?: string) { const text = this.#kept?.read(state, reason); if (text !== undefined) { this.value = text; if (this.#appError.end()) this.#validate(); } }
   formDisabledCallback(d: boolean) { this.toggleAttribute('data-form-disabled', d); this.#render(); }
 
   /** Disabled by its own attribute or by a fieldset around it. */
   get #off() { return this.disabled || this.hasAttribute('data-form-disabled'); }
   get #locked() { return this.#off || this.hasAttribute('readonly'); }
-  #isEmpty() { return !this.text && !this.#area?.querySelector('li, pre, blockquote'); }
-  #notify(name: keyof PmEditorEvents) { this.dispatchEvent(new CustomEvent<PmEditorEvents[typeof name]>(name, { detail: { value: this.value, text: this.text }, bubbles: true, composed: true })); }
+  /** Asked several times for each letter: `textContent` needs no layout, as `innerText` does. */
+  #isEmpty() { return !this.#area?.textContent?.trim() && !this.#area?.querySelector('li, pre, blockquote'); }
+  #notify(name: keyof PmEditorEvents) { if (this.#appError.event(name)) this.#validate(); this.dispatchEvent(new CustomEvent<PmEditorEvents[typeof name]>(name, { detail: { value: this.value, text: this.text }, bubbles: true, composed: true })); }
 
   #localize() {
     const label = this.getAttribute('label') ?? translate(this, 'Text');
@@ -226,12 +274,14 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
     if (!this.#label) return;
     this.#label!.toggleAttribute('data-required', this.hasAttribute('required'));
     const locked = this.#locked;
+    if (locked) this.#finish();
     this.#area!.setAttribute('contenteditable', locked ? 'false' : 'true');
     this.#area!.tabIndex = this.#off ? -1 : 0;
     this.#area!.setAttribute('data-placeholder', this.getAttribute('placeholder') ?? '');
     if (this.hasAttribute('required')) this.#area!.setAttribute('aria-required', 'true'); else this.#area!.removeAttribute('aria-required');
     if (this.hasAttribute('readonly')) this.#area!.setAttribute('aria-readonly', 'true'); else this.#area!.removeAttribute('aria-readonly');
     this.#box!.toggleAttribute('data-disabled', this.#off);
+    this.#box!.toggleAttribute('data-readonly', this.hasAttribute('readonly'));
     const hint = this.getAttribute('hint');
     this.#hint!.textContent = hint ?? '';
     this.#hint!.hidden = !hint;
@@ -245,9 +295,10 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
       if (!tool) continue;
       const b = document.createElement('button');
       b.type = 'button'; b.dataset['tool'] = id;
+      b.setAttribute('form', '');
       // The icon is decorative: the button's name is its label.
-      b.innerHTML = svg(tool.icon);
-      if (tool.state || tool.block || id === 'link') b.setAttribute('aria-pressed', 'false');
+      b.append(svg(tool.icon));
+      if (!ONCE.includes(id)) b.setAttribute('aria-pressed', 'false');
       b.disabled = locked;
       b.tabIndex = first ? 0 : -1;
       first = false;
@@ -261,20 +312,20 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
   /** After every change: placeholder, form value, validity. */
   #sync() {
     this.#area!.toggleAttribute('data-empty', this.#isEmpty());
-    const name = this.getAttribute('name');
-    this.#internals?.setFormValue(this.disabled || !name ? null : this.value);
+    const { value } = this;
+    this.#kept?.write(this.disabled || !this.getAttribute('name') ? null : value, value);
     this.#validate();
     this.#states();
   }
   #validate() {
     if (!this.#error) return;
-    const custom = this.getAttribute('error');
+    const custom = this.#appError.holds();
     const max = Number(this.getAttribute('maxlength')) || 0;
     const problem = custom || (this.hasAttribute('required') && this.#isEmpty() && !this.disabled ? translate(this, 'Please fill in this field.') : max && this.text.length > max ? `Please shorten this text to ${max} characters or fewer (now ${this.text.length}).` : '');
     if (!this.#internals) return;
     if (problem) this.#internals.setValidity(custom ? { customError: true } : this.#isEmpty() ? { valueMissing: true } : { tooLong: true }, problem, this.#area);
     else this.#internals.setValidity({});
-    const shown = custom || (this.#touched ? problem : '');
+    const shown = custom || (this.#touched && problem) || this.#appError.said();
     this.#error!.textContent = shown;
     this.#error!.hidden = !shown;
     if (shown) this.#error!.setAttribute('role', 'alert'); else this.#error!.removeAttribute('role');
@@ -284,36 +335,44 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
     if (described) this.#area!.setAttribute('aria-describedby', described); else this.#area!.removeAttribute('aria-describedby');
   }
   #inArea(node: Node | null | undefined) { return !!node && !!this.#area?.contains(node); }
+  get #focused() { const root = this.getRootNode(); return 'activeElement' in root && root.activeElement === this.#area; }
   /** Remember the selection while it is inside the editor. Formatting commands move it without an event, so this is also called directly. */
-  #save() {
-    const sel = document.getSelection();
-    if (!sel?.rangeCount || !sel.anchorNode || !sel.focusNode || !this.#inArea(sel.anchorNode) || !this.#inArea(sel.focusNode)) return false;
-    this.#saved = { anchor: sel.anchorNode, anchorOffset: sel.anchorOffset, focus: sel.focusNode, focusOffset: sel.focusOffset };
-    return true;
+  #save(): Points | undefined {
+    const at = this.#ready && this.#area ? selectionIn(this.#area) : undefined;
+    if (at) this.#saved = at;
+    return at;
+  }
+  /** Where in the text the selection is, or was last. */
+  #places(): Places | null {
+    this.#save();
+    const at = this.#saved;
+    return at && this.#inArea(at.anchor) && this.#inArea(at.focus) ? placesOf(this.#area!, at) : null;
+  }
+  /** Select these places. Outside the text they wait for its focus: a selection set now would take the focus along (Chrome). */
+  #select(places: Places | null) {
+    if (!places) return;
+    this.#saved = pointsAt(this.#area!, places);
+    if (this.#focused) this.#restore();
   }
   #onSelection = () => { if (this.#save()) this.#states(); };
-  #blockTag(): string {
-    let n: Node | null | undefined = document.getSelection()?.anchorNode;
-    while (n && n !== this.#area) { if (n instanceof HTMLElement && /^(H2|H3|BLOCKQUOTE|PRE|P|LI)$/.test(n.tagName)) return n.tagName.toLowerCase(); n = n.parentNode; }
-    return '';
+  /** The nearest of these elements around the caret, inside the editor. */
+  #around(kinds: string) {
+    const at = this.#save();
+    return at ? closest(this.#area!, at.anchor, kinds) : null;
   }
-  #linkAtSelection(): HTMLAnchorElement | null {
-    let n: Node | null | undefined = document.getSelection()?.anchorNode;
-    while (n && n !== this.#area) { if (n instanceof HTMLAnchorElement) return n; n = n.parentNode; }
-    return null;
-  }
+  #blockTag() { return this.#around('h2, h3, blockquote, pre, p, li')?.localName; }
   /** Pressed state of the toolbar buttons for the current selection. */
   #states() {
     if (!this.#bar) return;
-    const inside = this.#inArea(document.getSelection()?.anchorNode);
-    const block = inside ? this.#blockTag() : '';
+    const inside = this.#save();
+    const block = this.#blockTag();
     for (const b of this.#bar.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')) {
       const tool = TOOLS[b.dataset['tool']!]!;
       let on = false;
       if (inside) {
         if (tool.block) on = block === tool.block;
-        else if (tool.id === 'link') on = !!this.#linkAtSelection();
-        else if (tool.state) { try { on = document.queryCommandState(tool.state); } catch { on = false; } }
+        else if (tool === TOOLS['link']) on = !!this.#around('a');
+        else { try { on = document.queryCommandState(tool.command); } catch { on = false; } }
       }
       b.setAttribute('aria-pressed', String(on));
     }
@@ -322,56 +381,213 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
     this.#area!.focus({ preventScroll: true });
     const s = this.#saved;
     if (!s || !this.#inArea(s.anchor) || !this.#inArea(s.focus)) return;
+    const now = selectionIn(this.#area!);
+    // Selecting the same again would switch off the bold that was switched on for the next letter.
+    if (now?.anchor === s.anchor && now.anchorOffset === s.anchorOffset && now.focus === s.focus && now.focusOffset === s.focusOffset) return;
     const len = (n: Node) => (n.nodeType === Node.TEXT_NODE ? (n.textContent ?? '').length : n.childNodes.length);
     try { document.getSelection()?.setBaseAndExtent(s.anchor, Math.min(s.anchorOffset, len(s.anchor)), s.focus, Math.min(s.focusOffset, len(s.focus))); } catch { /* nodes changed: keep the caret where focus put it */ }
   }
-  #run(tool: Tool) {
-    if (this.#locked) return;
-    if (tool.id === 'link') { this.#openLink(); return; }
-    this.#restore();
-    // Block tools toggle: pressing "Heading" on a heading turns it back into a paragraph.
-    const value = tool.block && this.#blockTag() === tool.block ? 'p' : tool.value;
-    try { document.execCommand(tool.command, false, value); } catch { /* command not supported in this browser */ }
-    this.#save();
+
+  /** Write the area anew. A drag of its text ends with that: the `dragend` of nodes that are gone reaches nobody. */
+  #write(html: string) {
+    this.#dragging = false;
+    this.#area!.innerHTML = trustedHtml(html);
+  }
+  /** Show a whole document: the first one, one the app set, or the one a reset brings back. Undo starts anew with it. */
+  #load(source: string) {
+    const area = this.#area!;
+    this.#finish();
+    const at = this.#places();
+    const was = textOf(area);
+    this.#write(savedForm(source));
+    const is = textOf(area);
+    if (at) this.#select([carry(at[0], was, is), carry(at[1], was, is)]);
+    // Only opened, a document stays as it was stored: the form sends that until a person changes it.
+    this.#content = { html: area.innerHTML, value: this.#isEmpty() ? '' : source };
+    this.#steps = [{ ...this.#content, before: null, after: null }];
+    this.#now = 0;
+    this.#sync();
+    this.#lastChange = this.#told = this.value;
+  }
+  /** After a change: bring the area into the form that is saved, so that one sees what is sent, and remember it for undo. */
+  #changed(kind = '') {
+    const area = this.#area!;
+    const after = this.#places();
+    let shown = area.innerHTML;
+    const html = savedFormOf(area);
+    // Where the selection cannot be read (a shadow root in an older browser) the area stays as it is, and the caret with it.
+    if (html !== shown && (after || !this.#focused)) { this.#write(html); shown = area.innerHTML; this.#select(after); }
+    const step = this.#steps[this.#now];
+    if (shown !== step?.html) {
+      const time = Date.now();
+      const same = this.#before?.join() === step?.after?.join();
+      const joins = !!kind && kind === this.#last.kind && time - this.#last.time < PAUSE && same;
+      this.#last = { kind, time };
+      this.#content = { html: shown, value: this.#isEmpty() ? '' : html };
+      this.#steps.splice(joins ? this.#now : this.#now + 1, STEPS, { ...this.#content, before: joins && step ? step.before : this.#before, after });
+      if (this.#steps.length > STEPS) this.#steps.shift();
+      this.#now = this.#steps.length - 1;
+    }
+    this.#tell();
+  }
+  #tell() {
     this.#touched = true;
     this.#sync();
+    if (this.value === this.#told) return;
+    this.#told = this.value;
     this.#notify('pm-input');
   }
+  /** Undo (-1) or redo (1). */
+  #step(by: -1 | 1) {
+    const from = this.#steps[this.#now], to = this.#steps[this.#now + by];
+    if (!from || !to || this.#locked) return;
+    this.#now += by;
+    this.#last.kind = '';
+    this.#write(to.html);
+    this.#content = to;
+    this.#select(by < 0 ? from.before : to.after);
+    this.#tell();
+  }
+  /** A change the editor makes itself: one step of undo and one `pm-input`, however many commands it takes. */
+  #change(edit: VoidFunction) {
+    this.#before = this.#places();
+    this.#busy = true;
+    try { edit(); } catch { /* command not supported in this browser */ }
+    this.#busy = false;
+    this.#changed();
+  }
+  /** End the word that is being composed, as a click elsewhere does: the keyboard would write it again into the changed text. */
+  #finish() {
+    if (!this.#composing) return;
+    this.#busy = true;
+    this.#area!.blur();
+    this.#area!.focus({ preventScroll: true });
+    this.#busy = false;
+  }
+  #onBeforeInput = (e: InputEvent) => {
+    const by = HISTORY[e.inputType];
+    // From a menu or a gesture. The browser has only its own changes in its history.
+    if (by && e.cancelable) { e.preventDefault(); this.#step(by); }
+    // Dragged text is deleted first and then inserted: one change.
+    else if (!this.#composing && !this.#busy && e.inputType !== 'insertFromDrop') this.#before = this.#places();
+  };
+  #onInput = (e: Event) => {
+    if (this.#busy) return;
+    const kind = e instanceof InputEvent ? e.inputType : '';
+    const by = HISTORY[kind];
+    if (by) this.#step(by);
+    // The nodes of the text belong to the keyboard now.
+    else if (this.#composing) this.#tell();
+    // Moved text is deleted, inserted and selected: the browser still needs its nodes.
+    else if (/ByDrag|FromDrop/.test(kind)) setTimeout(() => this.#changed());
+    else this.#changed(kind);
+  };
+  #onComposed = () => {
+    this.#composing = false;
+    const waiting = this.#waiting;
+    this.#waiting = undefined;
+    // What was typed since then counts, as in a text field: the app heard of it.
+    if (waiting && waiting.over === this.value) this.#load(waiting.value);
+    else this.#changed('insertText');
+  };
+  #onBlur = () => {
+    if (this.#composing) this.#onComposed();
+    if (this.#busy || this.value === this.#lastChange) return;
+    this.#lastChange = this.value;
+    this.#notify('pm-change');
+  };
+
+  #run(tool: Tool) {
+    if (this.#locked) return;
+    if (tool === TOOLS['link']) { this.#openLink(); return; }
+    this.#finish();
+    // The event for the last move of the selection may still be on its way.
+    this.#save();
+    this.#restore();
+    const by = HISTORY[tool.command];
+    if (by) { this.#step(by); return; }
+    // Block tools toggle: pressing "Heading" on a heading turns it back into a paragraph.
+    const value = tool.block && this.#blockTag() === tool.block ? 'p' : tool.block;
+    this.#change(() => {
+      const at = this.#before;
+      // Lists are written here: browsers put them into the paragraph, lose the caret or leave text without one.
+      if (at && (tool.list || tool.block)) { setList(this.#area!, Math.min(...at), Math.max(...at), tool.list); this.#select(at); }
+      if (!at || !tool.list) document.execCommand(tool.command, false, value);
+      // Safari turns a selection made from right to left around.
+      if (tool.block) this.#select(at);
+    });
+  }
   #openLink() {
+    this.#finish();
     this.#save();
     const input = this.#linkRow!.querySelector('input')!;
-    input.value = this.#linkAtSelection()?.getAttribute('href') ?? '';
+    input.value = this.#around('a')?.getAttribute('href') ?? '';
+    this.#refuse(false);
     this.#linkRow!.hidden = false;
     input.focus();
     input.select();
   }
   #closeLink() { this.#linkRow!.hidden = true; this.#restore(); }
-  #applyLink(raw: string) {
-    const href = raw.trim() && /^[a-z\d-]+(?:\.[a-z\d-]+)*\.[a-z]{2,}(?::\d+)?(?:\/|$)/i.test(raw.trim()) && !/\.html?$/i.test(raw.trim()) ? `https://${raw.trim()}` : raw.trim();
-    this.#linkRow!.hidden = true;
-    this.#restore();
-    try {
-      if (!href || !safeUrl(href)) document.execCommand('unlink');
-      else if (document.getSelection()?.isCollapsed && !this.#linkAtSelection()) document.execCommand('insertHTML', false, sanitizeRichText(`<a href="${href.replace(/"/g, '&quot;')}">${href.replace(/</g, '&lt;')}</a>`));
-      else document.execCommand('createLink', false, href);
-    } catch { /* not supported */ }
-    this.#save();
-    this.#sync();
-    this.#notify('pm-input');
+  /** Say in the link box that its text is no address, or take that back. */
+  #refuse(bad: boolean) {
+    const input = this.#linkRow!.querySelector('input')!, message = this.#linkRow!.querySelector('span')!;
+    message.textContent = bad ? translate(this, 'Use an https:// address.') : '';
+    message.hidden = !bad;
+    input.setAttribute('aria-invalid', `${bad}`);
+    if (bad) input.focus();
+  }
+  #applyLink(typed: string) {
+    const href = linkAddress(typed);
+    if (typed.trim() && !href) { this.#refuse(true); return; }
+    this.#closeLink();
+    const at = this.#save();
+    const caret = !at || isCaret(at);
+    const link = caret && this.#around('a');
+    if (href && caret && !link) this.#insert(`<a href="${escapeHtml(href)}">${escapeHtml(href.replace(/^mailto:/i, ''))}</a>`);
+    else this.#change(() => {
+      // With only a caret in a link the browsers change nothing, or write the address into its text.
+      if (link && href) link.setAttribute('href', href);
+      else if (link) { link.replaceWith(...link.childNodes); this.#select(this.#before); }
+      else document.execCommand(href ? 'createLink' : 'unlink', false, href);
+    });
+  }
+
+  /** Put HTML at the selection. Without any, as from a picture or a file, the selected text stays. */
+  #insert(html: string) {
+    if (!html) return;
+    this.#change(() => {
+      const line = this.#saved && lineHolder(this.#area!, this.#saved.anchor);
+      document.execCommand('insertHTML', false, trustedHtml(html));
+      // The line is not empty any more. Safari keeps its <br> in it, Firefox a line of it.
+      line?.remove();
+      // Firefox would write on inside a link that was inserted last.
+      document.getSelection()?.collapseToEnd();
+    });
   }
   #onPaste = (e: ClipboardEvent) => {
     if (this.#locked || !e.clipboardData) return;
     e.preventDefault();
-    const rich = e.clipboardData.getData('text/html');
-    const plain = e.clipboardData.getData('text/plain');
-    const safe = rich ? sanitizeRichText(rich) : plain.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\r?\n/g, '<br>');
-    try { document.execCommand('insertHTML', false, safe); } catch { document.execCommand('insertText', false, plain); }
+    this.#insert(contentOf(e.clipboardData));
+  };
+  #onDrop = (e: DragEvent) => {
+    // The browser moves the editor's own text. All other content comes in as with a paste, at the point of the drop.
+    const own = this.#dragging;
+    this.#dragging = false;
+    if (own || this.#locked || !e.dataTransfer) return;
+    e.preventDefault();
+    const at = pointUnder(this.#area!, e.clientX, e.clientY);
+    if (this.#inArea(at?.anchor)) this.#saved = at;
+    this.#restore();
+    this.#insert(contentOf(e.dataTransfer));
   };
   #onKey = (e: KeyboardEvent) => {
-    const key = (e.ctrlKey || e.metaKey) && !e.altKey ? e.key.toLowerCase() : '';
+    // The key chooses a word in the list of the keyboard.
+    if (composing(e)) return;
+    const key = (e.ctrlKey || e.metaKey) && !e.altKey ? shortcutKey(e) : '';
     if (key === 'k') { e.preventDefault(); if (!this.#locked) this.#openLink(); }
+    else if (key === 'z' || key === 'y') { e.preventDefault(); this.#step(key === 'y' || e.shiftKey ? 1 : -1); }
     // Bold, italic and underline are handled here: not every browser has these shortcuts in editable text.
-    else if (!e.shiftKey && SHORTCUTS[key]) { e.preventDefault(); this.#save(); this.#run(TOOLS[SHORTCUTS[key]]!); }
+    else if (!e.shiftKey && SHORTCUTS[key]) { e.preventDefault(); this.#run(TOOLS[SHORTCUTS[key]]!); }
     // Alt+F10 moves to the toolbar, as in other editors.
     else if (e.altKey && e.key === 'F10') { e.preventDefault(); this.#bar?.querySelector<HTMLElement>('button[tabindex="0"]')?.focus(); }
   };
@@ -389,11 +605,13 @@ export class PmEditor extends SafeHTMLElement<PmEditorEvents> {
   };
 }
 
-const EDITOR_ATTRS = { label: String, placeholder: String, hint: String, error: String, required: Boolean, readonly: Boolean, toolbar: String, maxlength: Number, name: String } as const;
+const EDITOR_ATTRS = { label: String, placeholder: String, hint: String, error: String, required: Boolean, readonly: Boolean, disabled: Boolean, toolbar: String, maxlength: Number, name: String } as const;
 export interface PmEditor extends AttributeProps<typeof EDITOR_ATTRS>, ContextProps {}
 attributeProperties(PmEditor, EDITOR_ATTRS);
 contextAttributes(PmEditor);
-defineElement('pm-editor', PmEditor, [fieldCss, inputCss, buttonCss, editorCss]);
+ownClass(PmEditor, 'pm-editor');
+writesChildren(PmEditor);
+defineElement('pm-editor', PmEditor, [], [fieldCss, inputCss, buttonCss, editorCss]);
 
 declare global {
   interface HTMLElementTagNameMap {

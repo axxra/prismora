@@ -3,6 +3,154 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## 0.17.0 (2026-12-24)
+
+Go to 0.17 directly from 0.15 or earlier: it takes back two things that 0.16 refused. The [upgrade guide](https://www.prismora.design/docs/upgrading#v0-17) has every step.
+
+### Security
+- Passwords, one-time codes and fields with `autocomplete="off"` are not kept for Back or a reload. Every other field gets its own value back.
+- `pm-editor` cleans dropped content as it cleans pasted content. (`pm-block-editor` did already.)
+
+### Added
+- `@prismora/elements/hydrate` takes over the markup of a page whose elements a server drew, with what the visitor typed, ticked or opened before the script came. Apps that draw elements on a server import it once, before the elements (**Migration**: [guide](https://www.prismora.design/docs/upgrading#v0-17-hydrate)).
+- Figma variables for your own theme, one file per mode: **Export → Figma Variables** in the generator, or `prismora theme export --format figma -o <folder>` ([guide](https://www.prismora.design/docs/tokens#figma)). `figmaLibrary()` and `exportFiles()` in `@prismora/elements/theme` build them.
+- A misspelt theme option, a value outside of its range and a prop that takes no default are named, with the name most likely meant: in `theme build`, `theme export`, `init`, `doctor`, the console and `themeWarnings()`.
+- `new ThemeController(el, { save: false })` for a preview: it changes its own element only.
+- An element with a parameter in its own `style` (`<pm-card style="--pm-radius: 0px">`) draws with it, and so does everything in it. A section of a page needs `data-tune` beside the style. `pmStyle(values, element)` writes settings on an element together with that attribute.
+- `ThemeController.fixedMode` names the only mode of a theme that has one. `pm-theme-switch` and `pm-theme-settings` are off then and say why. `set({ mode: null })` goes back to the page's own mode.
+- For somebody who asks the system for more contrast (`prefers-contrast: more`) muted text, links and coloured text reach 7:1, and the edges of controls, marks and the focus ring 4.5:1, with every theme.
+- `TEXT_PAIRS` and `UI_PAIRS` in `@prismora/elements/color`: every pair of colours that is drawn and checked.
+- Tokens `--pm-sf-ring`, `--pm-sf-tone-line` and `--pm-ring-band` for the ring and lines on a surface, and `--pm-safe-x`, the inset at the sides of a phone, for full-width parts of your own.
+- Totals of all rows from your server: answers of `loader` and `src` of `pm-data-table` can carry `aggregates`.
+- `pm-block-editor` works from the keyboard alone. Ctrl/⌘+/ opens the options of a block, Alt+F10 the toolbar.
+- Kinds `currency` and `ratio` in AI answers, and `UI_LIMITS.values`.
+- The catalog knows elements by the names people use (`aka`: "snackbar", "data grid"). The site's search, `llms.txt` and the MCP server find them by these.
+- `snippetSheets()` in `@prismora/elements/catalog` names the style sheets a piece of markup needs, `nearest()` in `@prismora/elements/utils` the name that a mistyped one stands for.
+- `prismora doctor` names a `pm-…` class that no loaded style sheet has, every step of the setup that is open, a package that is not installed and a dead link in a plain HTML page.
+- `prismora init` takes `--name`, `--secondary`, `--harmony`, `--contrast` and `--motion`, `theme generate` takes `--font`. `generate_theme` of the MCP server takes every option of a theme.
+- `request()`, `keepFocus()` and `localDay()` in `@prismora/elements/utils`: what the templates use to send a form, to keep the focus where a person was, and to name a day. `data-size="cover"` lets `.pm-art` fill its frame.
+
+### Changed
+- `pm-editor` and `pm-block-editor` are marked **Beta**: browsers differ in many corners of rich text.
+- **Migration**: every element has one look. Corners are round in every browser, one `size` is one height, one text size and one icon size on every control, and the mouse, a press, "off" and "read only" look the same everywhere. Look at your pages once. `--pm-corner-shape: squircle` brings the corners of 0.16 back ([guide](https://www.prismora.design/docs/upgrading#v0-17-look)).
+- Every icon, cross and arrow is drawn, none is a letter of the page's font. What opens has one arrow, which turns. The focus has one ring, and all of it is seen.
+- In a table a row has one colour from edge to edge, over frozen columns too. A badge column has the colours of its tones, and the name of a column stands over its values.
+- What is empty says "No results" after a search or a filter, else "Nothing here", in one small quiet line. An `empty-text` of your own stays.
+- **Migration**: a control with options keeps its value when the options change, and shows and sends it only while an option has it. A new list no longer moves `pm-select` or `pm-segmented` to its first option ([guide](https://www.prismora.design/docs/upgrading#v0-17-options)).
+- **Migration**: `pm-data-table` keeps selected keys while their rows are away. Count and act on rows, not on `selected` ([guide](https://www.prismora.design/docs/upgrading#v0-17-selection)).
+- **Migration**: `pm-change` of `pm-block-editor` fires once, when the visitor leaves the editor. To save while typing, use `pm-input`. Its documents keep list starts, joined cells, picture links and video titles: allow `start` on `ol` and `rowspan` on `th` and `td` where your server cleans them ([guide](https://www.prismora.design/docs/upgrading#v0-17-block-editor)).
+- **Migration**: templates added with an earlier version miss style sheets where the app loads the foundation. `npx @prismora/cli doctor` names the import ([guide](https://www.prismora.design/docs/upgrading#v0-17-page-styles)).
+- **Migration**: only what a visitor chose is saved. `state.mode` is the page's own mode without a choice, `resolvedMode` tells what is drawn. Paste the new no-flash script when `<html>` has `data-mode`. A Content-Security-Policy that allows the script by its hash needs the new hash ([guide](https://www.prismora.design/docs/upgrading#v0-17-no-flash)).
+- **Migration**: a page is printed in its light colours whatever the screen shows, and a label on a solid colour with its ground. Take out a switch of the mode in `beforeprint` ([guide](https://www.prismora.design/docs/upgrading#v0-17-mode)).
+- **Migration**: with Tailwind as documented nothing is lost: dividers, divided lists, groups of avatars and buttons, command rows, code blocks and tree actions keep their look, lists in prose their marks. Rules that repaired elements in Tailwind's `base` layer can go. A rule for an element belongs in no layer or after `pm` ([guide](https://www.prismora.design/docs/upgrading#v0-17-tailwind)).
+- **Migration**: on a phone held sideways text and controls keep clear of the notch by themselves. A page that pads itself with `env(safe-area-inset-left)` takes that out, or sets `--pm-safe-x: 0px` on `:root` ([guide](https://www.prismora.design/docs/upgrading#v0-17-safe-area)).
+- Muted text, coloured text, strong borders and the focus ring in dark mode are a little stronger. On glass and neumorphic muted text, the ring and the line of every control are a step stronger again. A step of the text colours that your theme pins stays as you wrote it.
+- Edges and lines in a solid colour use the tone's mark colour, which reaches 3:1 for every brand. A very dark or very bright brand colour shines softer through glass.
+- Titles that elements draw (dialog, drawer, empty state, result, wizard, board column, scheduler, notifications, cookie notice, tour, app bar) follow the theme's heading font, weight, leading and tracking ([guide](https://www.prismora.design/docs/upgrading#v0-17-titles)). `properties.css` no longer registers `--pm-heading-leading`.
+- **Migration**: the count and the close button of `pm-tab` are parts (`count`, `close`) of the tab itself ([guide](https://www.prismora.design/docs/upgrading#v0-17-tab-parts)).
+- **Migration**: `pm-code-block` draws when it comes near the screen. A rule for `pm-code-block:not(:defined)` becomes `pm-code-block:is(:not(:defined), :state(undrawn))`, and a script that reads its shadow tree awaits `updateComplete` first ([guide](https://www.prismora.design/docs/upgrading#v0-17-code-blocks)).
+- **Migration**: elements that are put in together are styled together, so a page with many of them is ready sooner. What depends on a size, such as the short form of `pm-steps`, comes with the next frame ([guide](https://www.prismora.design/docs/upgrading#v0-17-first-frame)).
+- **Migration**: in React and Svelte, what a person opened, ticked or chose stays when your app changes another prop. In React this is so without a handler: `open={false}` alone is where the element starts ([guide](https://www.prismora.design/docs/upgrading#v0-17-react-given)).
+- A property takes what its attribute takes. `words="a|b"`, or `columns` and `options` as text, work as well when a framework sets them as properties. A number is written out where a text belongs, `false` is none and `true` is the attribute alone, and what a script sets before the element is defined counts. `null` and `undefined` give a property its start value back, also in Vue ([guide](https://www.prismora.design/docs/upgrading#v0-17-properties)).
+- `init`, `theme` and `add` never replace a file that a person wrote. They name the file and stop. `--force` replaces it and keeps a copy ([guide](https://www.prismora.design/docs/upgrading#v0-17-your-files)).
+- **Migration**: a command of the CLI stops at an option that it does not take, and names it ([guide](https://www.prismora.design/docs/upgrading#v0-17-your-files)). Before, it went on without it.
+- An `error` that your code sets stops the form only for the value it was set for. A check of your own while the person types goes on stopping it, also after the form was saved.
+- `pm-phone-input` has `autocomplete="tel"` by default, so a number from another country keeps its calling code. It was `tel-national`. A `+1` or `+7` number that is too short or too long is not valid.
+- Without `aggregates`, the total row of a server page says "Total of this page".
+- A swipe over `pm-sortable` scrolls. Holding a row picks it up, and a `[data-handle]` drags at once. The page scrolls on over scroll areas, virtual lists and chats that have nothing more to scroll.
+- Tab leaves `pm-block-editor` where nothing can be indented. Escape, then Tab, leaves it from anywhere.
+- A command palette with thousands of entries draws the first hundred, and more as the list is scrolled or walked through.
+- `.pm-bento`, `.pm-choice-grid` and `.pm-cluster > .pm-grow` leave no row half empty ([guide](https://www.prismora.design/docs/upgrading#v0-17-layout)). A breadcrumb stays on one line, long words break, a list row that opens nothing shows its whole description, and a link to a section lands below a sticky header.
+- `defineTheme` names a misspelt option in the types, at any depth, also in `pins` and `typography.font`. What it gives back is a `ThemeConfig`, so an option that you read from it can be missing: `theme.typography?.font ?? 'inter'`.
+- `pm-nav auto-current` follows the address while the page stays, so a navigation that outlives the pages of a client router marks the page that is open. A call of `syncCurrent()` after each change of page is no longer needed.
+
+### Fixed
+Forms
+- What a script sets on a field counts at once for `FormData`, `checkValidity()` and `requestSubmit()`, also new `options`.
+- Enter presses the first submit button of the form, also one outside it. A `loading` button does nothing when pressed, and says that it is busy.
+- After `form.reset()` the field, the form and the state of the app agree in React, Vue, Svelte, Solid and Angular. `readonly` works in the Svelte and Angular wrappers.
+- An option with an empty value never meets `required`. `options` takes numeric ids and plain strings.
+- `pm-tree-select` takes the match on Enter after a search. Every level of `pm-cascader` can be reached by touch.
+- `pm-pin-input` is one Tab stop, and a pasted code fills every box.
+- `pm-phone-input` reads a number as people write it: the zero before the area code, `(0)`, `00`, `011`, and calling codes without a plus.
+- `pm-signature` exports all of the ink when the pad is hidden.
+
+Dates
+- A date without a time stays its own day in every time zone, in `formatDate` and in table columns with a `timeZone`.
+- `pm-date-picker` reads a date with the month in words in any order, in the page's language. It refuses a text that can mean two dates.
+- The arrows of the calendar keep the focus at the last month that `min` or `max` allows.
+
+Tables and lists
+- An edit, the focus and an open list stay with their row when rows arrive, leave or move. Nothing half typed is saved when your page hides or removes the table. A sort keeps what a column's `format` drew with its row.
+- Rows with `row-clickable` open with the keyboard. Tab always reaches `pm-tree`.
+
+Text editors
+- `pm-editor` leaves a word alone while a keyboard composes it (Android, Japanese, Chinese, Korean, accents). It works inside a shadow root.
+- The list buttons keep the caret and make one plain list. Undo and redo go through typing, formatting, lists, pastes and drops.
+- A document that is only opened is sent as it was stored. The text is there again after Back or a reload.
+- A table behind an unclosed paragraph is a line of its own in `pm-editor`.
+- No command of `pm-block-editor` loses text, nesting or pictures. A click or a tap ticks a checklist box, and setting the same document again keeps the undo steps.
+- The link boxes take `example.com` and mail addresses, refuse what is no address with a message, and leave your form alone.
+- `pm-block-editor` answers a letter in a document of 2,000 blocks in 12 ms instead of 47.
+
+Navigation and overlays
+- Buttons, rows, navigation items, breadcrumbs, pages and commands follow any address again, such as `sms:`, `webcal:`, `blob:` or one of another app, and offer calendar entries, contacts, archives, sheets and media from `data:` addresses. Since 0.16.0 they did nothing. An address that runs script is still left out.
+- The command palette asks for each word that is typed, in any order, and ignores accents. Results that arrive late keep the highlight, and a screen reader hears how many there are. It opens on the first command that can be chosen, forgets commands that are taken away, and closes on Escape with its exit and all of its events.
+- Shortcuts work on keyboards of another script, such as a Russian or an Arabic one: in the palette, the editors, `pm-transfer` and `hotkey()`.
+- `pm-toolbar` is one Tab stop, and the arrow keys reach every control that is shown. Escape closes what is open inside a bulk bar, a detail pane, a table cell or a dialog first.
+- On phones in native mode, a press beside a sheet closes it and reaches nothing on the page. A finger swipes a sheet down to close it, but signing, picking a colour or cropping in it does not drag it.
+- `pm-cookie-consent` keeps switches that are not saved yet. An open notification centre no longer takes the focus when the page starts.
+- A message that goes gives the focus back to where it was, and its action runs once, also after a double press. A dialog that is closing takes no second press.
+- Escape gives the focus back to the button that opened a menu in a table row, a column menu, the column picker or the flyout of a compact navigation.
+- The arrows of `pm-tabs` raise no "ResizeObserver loop" error any more.
+
+Look and themes
+- A named theme takes every option. `radius`, `density`, `motion`, fonts, `currentMark` and `components` had no effect there.
+- A section with its own `data-mode` or `data-theme` draws its text, accent, scroll bars and selection in its own colours.
+- A theme config with `surface: 'glass'` has the darker muted text that glass needs.
+- Links, muted text, code, buttons, a spinner and the focus ring are readable in a solid alert or banner, a message of one's own, a tooltip and on `pm-bg-*-solid`. Links there take the stronger text colour of that ground and keep their line. The ring shows over a picture (carousel, image, comparison, floating button). Selected text there has the two colours of the ground the other way round.
+- The line of a toggle, a step, a drop zone, the boxes of a tree and a checklist, carousel dots, empty stars and outlined buttons in a colour shows on glass and neumorphic.
+- The placeholder of a combobox follows the theme. The bar of a code block on dark glass, the close button of a zoomed picture, labels on gradient buttons and a chosen day that is disabled are readable.
+- `sharp`, `rounded` and `soft` corners inside `pill` set both numbers.
+- "System" and the app's own theme can be chosen again on a page written with `data-mode` or `data-theme`, and the sliders of the settings start at the theme's values.
+- No part fades from the old colours when the mode or the theme changes.
+- Importing an element no longer changes markup with Prismora's classes. With `base.css` alone an AI answer has its text and layout.
+- Two pictures of another shape fill `pm-compare`.
+- With `foundation.css` or `prismora.css`, a theme file of an older release coloured sliders, progress bars, meters, charts and dots violet. Run `prismora theme build` after the update.
+- Any text is a theme name ("Smith & Sons", "Ocean (dark)", other scripts). An error in a theme config names the field and what it takes.
+- `createTheme` works for the document of a frame or a second window.
+- In forced colours (Windows high contrast) you see again what is chosen, ticked or off, and every bar, dot, line and arrow: menus, tables, sliders, progress, uploads, steps, carousels, the colour picker.
+- A link that looks like a button gives under a press as softly as a button.
+- Compact highlighted code, and every code block on a touch screen, keeps its height when it is drawn.
+
+Charts, media and AI answers
+- A missing value in charts and sparklines is a gap at its own place and says "No data".
+- One bad part, a field of any name or an address that is cut anywhere no longer hides, hangs or breaks an AI answer. Refused addresses are listed in `problems`.
+- A slide of `pm-carousel` keeps its own role and name. Every link and button of `pm-marquee` that a visitor sees works.
+
+Servers and frameworks
+- Elements that a server drew in another language, time zone or month end look as the browser draws them.
+- A combobox of links shows its current link before its script runs.
+- An element whose script is ready before its markup has arrived waits for it.
+- In React, `hidden={false}` no longer shows again what a script hid before the element was loaded, and a render writes only what has changed.
+- The elements work on pages with Trusted Types. Allow the policies `lit-html` and `prismora`. Only the two text editors need the second.
+- An element keeps the class its styles hang on when your page writes its `class` anew. The page's own CSS decides the display of `pm-form`, `pm-nav-filter`, `pm-context-menu` and `pm-tour`.
+- Elements built with an app's ES2022 library compile, and so do all examples in React, Vue, Svelte, Solid and Angular. They read like the page, with no lost space around a link.
+
+Tools
+- `--dry-run` of the CLI works for every `theme` command and `add`, and `--config` names the config that `build`, `export` and `doctor` read.
+- A second `prismora init` with other answers changes the lines that the first one wrote. It finds the entry of an `index.html`, Next layouts per language or section, Astro layouts of any name, the entry of Qwik, pages without `<head>`, and packages of a workspace. Every other line of your files stays as it was written. The theme goes below base styles that your app loads already, and `doctor` says when nothing loads it.
+- Code from `prismora add`, the MCP server and `snippet()` imports the style sheets of its classes. Angular gets them in the global stylesheet.
+- `validate_markup` and `prismora validate` accept correct code of every framework, of Lit and of server templates, leave components of other libraries alone, check HTML in `innerHTML`, and say which name was meant for an unknown element or attribute.
+- `prismora add` keeps the attributes that your project has on `<html>`, in HTML and Astro pages too. The page of a template shows all of its files.
+- The preview of the generator is the theme it exports. A link is opened as it was sent, the theme it replaces is in the History, and saving never replaces another theme. What you press while the page still reads the link counts, and your saved themes stay, also with two tabs open. A logo as SVG gives its colours. Export in the display settings has the whole look of the page.
+- The site's search finds a page by every word and by everyday names, written as one word too, and opens faster. The galleries keep their search and filters in the address, and Back brings them again.
+
+Templates
+
+- Every form says when a request failed and can be sent again, its fields have names, and it uses POST. The focus stays where a person was, also after a row is deleted or a step changes.
+- Numbers, totals and dates on a page agree with each other. No text is cut or lies over another from 320 px on, and filter bars stay on one row. What you typed stays when a dialog closes while it sends or when you open another message, and an answer that comes late changes nothing that was done since. Copy the templates with a form, `orders`, `tickets`, `customer`, `calendar`, `inbox`, `chat`, `assistant`, `wallet`, `api-keys`, `careers` and `grouped-settings` again to have this in your app.
+
 ## 0.16.1 (2026-12-22)
 
 ### Security
@@ -25,6 +173,10 @@ the `@prismora/*` packages are released together under one version (15 until 0.6
 
 - Set `pm-ai-response.types` and `.actions` before streaming to enforce the same catalogue policy on Markdown and structured answers. Validate incoming themes with `parseThemeConfig`.
 - Use `--pm-tone-mark` for controls drawn on a track. Multi-series charts have eight independent light and dark colour pairs and matching line and legend dashes.
+
+### Changed
+- **Migration**: the text of `noFlashScript` changed. A Content-Security-Policy that allows the script by its hash needs the new hash ([guide](https://www.prismora.design/docs/upgrading#v0-16)).
+- **Migration**: in the wrappers, a tag with a `pm-remove` handler and a tab with a `pm-close` handler stay until your app removes them ([guide](https://www.prismora.design/docs/upgrading#v0-16)).
 
 ### Fixed
 - Keep scroll fades relative to the root font size with valid property registrations. Identify the command search field for browsers.

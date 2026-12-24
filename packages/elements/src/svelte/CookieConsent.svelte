@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmCookieConsent } from '@prismora/elements/cookie-consent';
   import '@prismora/elements/cookie-consent';
-  import { split } from './props';
+  import { give, split } from './props';
 
   interface Props {
     open?: boolean;
@@ -33,11 +33,12 @@
 
   let {  children, onPmConsent, ...rest }: Props = $props();
   const handlePmConsent = (e: Event) => { onPmConsent?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { storageKey: 'storage-key', acceptLabel: 'accept-label', rejectLabel: 'reject-label', customizeLabel: 'customize-label', saveLabel: 'save-label' };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { open: 'open', storageKey: 'storage-key', inline: 'inline', acceptLabel: 'accept-label', rejectLabel: 'reject-label', customizeLabel: 'customize-label', saveLabel: 'save-label' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
 </script>
 
 <pm-cookie-consent bind:this={element} {...out.attrs}

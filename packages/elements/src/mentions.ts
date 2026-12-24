@@ -2,6 +2,7 @@
  * `@` mentions in a text box (the composer): finding the name being typed, the people it matches, writing the
  * chosen name in, and which of the chosen people the text still mentions. DOM-free.
  */
+import { fold } from './option-text';
 
 /** Someone (or something) that can be mentioned. */
 export interface MentionCandidate {
@@ -13,7 +14,6 @@ export interface MentionCandidate {
   description?: string | undefined;
 }
 
-const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 /** Characters that end a name being typed: white space, and `@` itself. */
 const STOP = /[\s@]/u;
 

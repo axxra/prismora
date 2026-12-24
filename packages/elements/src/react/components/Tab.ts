@@ -7,10 +7,6 @@ import { createComponent } from '../create-component';
 
 /** A tab in `pm-tabs`; matched to the `pm-tab-panel` at the same index. — `<pm-tab>` */
 export interface TabProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
-  /** Show a close button (also closes with Delete). */
-  closable?: boolean;
-  /** Skipped by keyboard and not selectable. */
-  disabled?: boolean;
   /** Count badge after the label (unread, results); hidden at 0 unless `show-zero`. */
   count?: number;
   /** Highest count shown before "+" (default 99). */
@@ -19,7 +15,11 @@ export interface TabProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCha
   showZero?: boolean;
   /** What the count means for screen readers; `{count}` is filled in ("{count} unread"). */
   countLabel?: string;
+  /** Show a close button (also closes with Delete). */
+  closable?: boolean;
+  /** Skipped by keyboard and not selectable. */
+  disabled?: boolean;
 
   children?: React.ReactNode;
 }
-export const Tab = /* @__PURE__ */ createComponent<PmTab, TabProps>('pm-tab', { }, () => import('@prismora/elements/tabs'), 'showZero countLabel');
+export const Tab = /* @__PURE__ */ createComponent<PmTab, TabProps>('pm-tab', { }, () => import('@prismora/elements/tabs'), 'showZero countLabel', '', '', false, 'pm-tab');

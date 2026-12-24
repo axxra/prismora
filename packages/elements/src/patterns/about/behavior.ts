@@ -11,7 +11,6 @@ import type { PmEmptyState } from '../../components/empty-state';
 import type { AboutData } from './data';
 import { closestTarget, refs } from '../../utils/dom';
 
-
 export function setup(root: HTMLElement, data: AboutData): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };

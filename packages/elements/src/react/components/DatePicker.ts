@@ -6,7 +6,7 @@ import type { EventDetail } from '@prismora/elements/base';
 import type { PmDatePicker } from '@prismora/elements/date-picker';
 import { createComponent } from '../create-component';
 
-/** Date picker: a text field that accepts typed dates (ISO or the locale's format) plus a calendar popup. — `<pm-date-picker>` */
+/** Date picker: a text field that accepts typed dates plus a calendar popup. — `<pm-date-picker>` */
 export interface DatePickerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** Native mobile pattern on phones; not set means as the ancestors say, `false` opts out. */
   mobile?: boolean;
@@ -45,7 +45,7 @@ export interface DatePickerProps extends Omit<React.HTMLAttributes<HTMLElement>,
   label?: string;
   /** Help text under the field, linked to it for screen readers. */
   hint?: string;
-  /** Custom error message. Setting it marks the control invalid. */
+  /** Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back. */
   error?: string;
   /** Control size. */
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';

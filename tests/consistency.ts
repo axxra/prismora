@@ -1,6 +1,6 @@
 /**
  * What the consistency suite measures: every visible part of a page, shadow roots included, sorted into the roles the
- * design system gives it (surface, control, inner control, chip, label, heading, icon, inline code, card), with the computed
+ * design system gives it (surface, control, inner control, chip, label, heading, arrow, icon, inline code, card), with the computed
  * value each role is allowed to have. `collect` runs in the page (it is passed to `page.evaluate`), so it holds no
  * reference to anything outside its own body.
  */
@@ -29,6 +29,11 @@ export const ROLES = {
   /** The small headings of a nav, a footer column or a group of fields, and eyebrows: the label size. */
   label: '.pm-nav-heading, .pm-eyebrow, .pm-site-footer :is(h2, h3, h4), nav :is(h2, h3, h4), [role="navigation"] :is(h2, h3, h4)',
   heading: 'h1, h2, h3, h4, .pm-display, .pm-heading, .pm-page-title, .pm-card-title, .pm-section-title',
+  /** The arrow of what opens (recipes.css): as large as the text beside it. */
+  arrow: [
+    '.pm-nav-chevron', '.pm-collapsible-chevron', '.pm-calendar-title > svg', '.pm-combobox-icon > svg', '.pm-dt-expand > svg',
+    '.pm-dt-group-toggle > svg', '.pm-phone-country > svg', '.pm-toc-toggle > svg', '.pm-tree-toggle > svg',
+  ].join(', '),
   icon: 'pm-icon, .pm-icon, svg[viewBox="0 0 24 24"]',
   tile: '.pm-feature-icon',
   code: 'code:not(pre code, .pm-shell-command code)',
@@ -199,6 +204,7 @@ export function collect(roles: Record<Role, string>): { parts: Part[]; tokens: T
       parts.push({ role: 'heading', where: name(el), value: px(cs.fontSize), extra: Number(cs.fontWeight), level, allowed: (HEADING_SIZES[level] ?? []).map((k) => sizeAt(el, k)), weight: weightAt(el) });
     }
     if (el.matches(roles.tile)) parts.push({ role: 'tile', where: name(el), value: Math.round(el.getBoundingClientRect().width * 10) / 10, allowed: [iconAt(el, 'tile')] });
+    else if (el.matches(roles.arrow)) parts.push({ role: 'arrow', where: name(el), value: el.getBoundingClientRect().width, allowed: [px(cs.fontSize)] });
     else if (el.matches(roles.icon) && !closest(el.parentElement ?? el, 'pm-icon') && !el.closest('.pm-icon > svg, .pm-icon svg')) {
       const r = el.getBoundingClientRect();
       parts.push({ role: 'icon', where: name(el), value: Math.round(Math.max(r.width, r.height) * 10) / 10, allowed: ['sm', 'md', 'lg'].map((k) => iconAt(el, k)) });

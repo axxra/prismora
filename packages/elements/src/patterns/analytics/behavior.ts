@@ -16,10 +16,11 @@ import type { PmInput } from '../../components/input';
 import type { PmChart } from '../../components/chart';
 import type { PmDataTable } from '../../components/data-table';
 import { toast } from '../../toast';
-import { type AnalyticsData, type PeriodId, SOURCES } from './data';
+import { type AnalyticsData, PERIODS, type Period, type PeriodId, SOURCES, loadPeriod } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
-import { closestTarget, part, refs } from '../../utils/dom';
-import { isKey } from '../../utils/validate';
+import { closestTarget, keepFocus, part, refs } from '../../utils/dom';
+import { isOneOf } from '../../utils/validate';
+import { request } from '../../utils/request';
 
 export function setup(root: HTMLElement, data: AnalyticsData): () => void {
   // The shell around the page: workspace switcher and command palette.
@@ -31,13 +32,15 @@ export function setup(root: HTMLElement, data: AnalyticsData): () => void {
   const region = ref('region');
   const table = ref<PmDataTable>('pages');
   let period: PeriodId = data.period;
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let numbers: Period = data.start;
+  /** Whose numbers these are: not of the period that was just chosen, as long as it loads. */
+  let shown = period;
 
   /* ---- Top pages: the source and the search narrow the rows ---- */
   const pages = () => {
     const source = value('source') || 'all';
     const words = value('search').toLowerCase().split(/\s+/).filter(Boolean);
-    const all = data.periods[period].pages;
+    const all = numbers.pages;
     const rows = all.filter((p) => (source === 'all' || p.source === source) && words.every((w) => `${p.title} ${p.page}`.toLowerCase().includes(w)));
     table.rows = rows;
     table.page = 1;
@@ -53,9 +56,9 @@ export function setup(root: HTMLElement, data: AnalyticsData): () => void {
     pages();
   }, on);
 
-  /* ---- Period and comparison: every number on the page comes from data.periods[period] ---- */
+  /* ---- Period and comparison: every number on the page is the period's ---- */
   const show = () => {
-    const p = data.periods[period];
+    const p = numbers;
     ref('summary').textContent = p.summary;
     for (const kpi of p.kpis) {
       const card = root.querySelector(`[data-kpi="${kpi.id}"]`);
@@ -88,23 +91,26 @@ export function setup(root: HTMLElement, data: AnalyticsData): () => void {
     });
     pages();
   };
-  const load = () => {
-    region.dataset['state'] = 'loading';
-    clearTimeout(timer);
-    timer = setTimeout(() => { region.dataset['state'] = 'ready'; show(); }, 500);
+  const load = async () => {
+    const asked = period;
+    const answer = await request(() => loadPeriod(asked), { region, signal: off.signal });
+    if (!answer.ok) return;
+    numbers = answer.value;
+    shown = asked;
+    show();
   };
-  ref<PmSegmented>('period').addEventListener('pm-change', () => { const id = value('period'); if (isKey(data.periods, id)) { period = id; load(); } }, on);
+  ref<PmSegmented>('period').addEventListener('pm-change', () => { const id = value('period'); if (isOneOf(PERIODS, id)) { period = id; void load(); } }, on);
   ref<PmSwitch>('compare').addEventListener('pm-change', show, on);
 
   /* ---- Buttons ---- */
   const actions: Record<string, () => void> = {
-    export: () => { table.exportCsv(`top-pages-${period}.csv`); toast({ title: 'Export started', description: `${data.periods[period].label}: the pages in the table as CSV.` }); },
-    retry: load,
+    export: () => { table.exportCsv(`top-pages-${shown}.csv`); toast({ title: 'Export started', description: `${numbers.label}: the pages in the table as CSV.` }); },
+    retry: () => void load(),
   };
   root.addEventListener('click', (e) => {
     const button = closestTarget<HTMLElement>(e, '[data-action]');
-    if (button && root.contains(button)) actions[button.dataset['action'] ?? '']?.();
+    if (button && root.contains(button)) keepFocus(() => actions[button.dataset['action'] ?? '']?.());
   }, on);
 
-  return () => { off.abort(); clearTimeout(timer); stopShell(); };
+  return () => { off.abort(); stopShell(); };
 }

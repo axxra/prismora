@@ -3,14 +3,14 @@ import { definePattern } from '../types';
 import { setup } from './behavior';
 import { data } from './data';
 
-const page = `<div class="pm-stack pm-gap-0">
+const page = `<div class="pm-shell">
 ${siteHeader('help')}
 <main>
   <section class="pm-hero" data-space="sm" aria-labelledby="help-title">
     <span class="pm-eyebrow">Help centre</span>
     <h1 id="help-title">How can we help?</h1>
     <form class="pm-measure" role="search" novalidate data-ref="search-form">
-      <pm-input type="search" label="Search the help centre" hide-label placeholder="Search {{total}}" icon-start="search" size="lg" clearable data-ref="search"></pm-input>
+      <pm-input type="search" name="q" label="Search the help centre" hide-label placeholder="Search {{total}}" icon-start="search" size="lg" clearable data-ref="search"></pm-input>
     </form>
   </section>
   <section class="pm-site-section" data-space="sm" aria-label="Help articles">
@@ -67,7 +67,7 @@ ${siteHeader('help')}
   <section class="pm-site-section" data-space="sm" aria-labelledby="contact-title">
     <div class="pm-cta">
       <h2 id="contact-title">Still stuck?</h2>
-      <p>A person answers within four hours, Monday to Friday.</p>
+      <p>A person answers within one working day, on the Business plan within four hours.</p>
       <div class="pm-cluster pm-justify-center">
         <pm-button size="lg" href="/contact" icon-start="mail">Contact support</pm-button>
         <pm-button size="lg" variant="outline" tone="neutral" href="/status" icon-start="activity">System status</pm-button>

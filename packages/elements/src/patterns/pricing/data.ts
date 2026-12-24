@@ -61,10 +61,10 @@ export type CompareRow = { feature: string; starter: string | boolean; pro: stri
 export const compare: CompareRow[] = [
   { feature: 'People', starter: 'Up to 5', pro: 'Unlimited', business: 'Unlimited' },
   { feature: 'Projects', starter: '3', pro: 'Unlimited', business: 'Unlimited' },
-  { feature: 'File storage', starter: '1 GB', pro: '100 GB', business: '1 TB' },
+  { feature: 'Storage', starter: '1 GB', pro: '100 GB', business: '250 GB' },
   { feature: 'Boards and roadmaps', starter: true, pro: true, business: true },
   { feature: 'Metrics and goals', starter: false, pro: true, business: true },
-  { feature: 'Automations', starter: false, pro: '1,000 runs a month', business: 'Unlimited' },
+  { feature: 'Automations', starter: false, pro: '1,000 runs a month', business: '20,000 runs a month' },
   { feature: 'Guests', starter: false, pro: true, business: true },
   { feature: 'Single sign-on', starter: false, pro: false, business: true },
   { feature: 'Audit log', starter: false, pro: false, business: true },
@@ -86,9 +86,9 @@ export const data = {
     { key: 'business', label: 'Business', align: 'center' as const },
   ],
   faqs: [
-    { question: 'Can we change plans later?', answer: 'Yes. An upgrade applies at once and is charged for the days left; a downgrade applies at the end of the billing period.' },
+    { question: 'Can we change plans later?', answer: 'Yes, at any time. The change applies at once, and what you paid for the days that are left counts towards the new plan.' },
     { question: 'What counts as a person?', answer: 'Anyone who can edit. Guests who only read and comment are free on every paid plan.' },
-    { question: 'What happens when the trial ends?', answer: 'You move to Starter unless you add a card. Nothing is deleted.' },
+    { question: 'What happens when the trial ends?', answer: 'The workspace moves to Starter unless you add a card. Nothing is deleted.' },
     { question: 'Do you offer discounts?', answer: 'Non-profits and schools get 50% off any paid plan. Write to us with proof of status.' },
   ],
 };

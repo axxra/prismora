@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { MOTION_LEVELS, STYLE_CONTROLS, SURFACES, THEME_TRANSITIONS } from '@prismora/elements/theme';
 import { DENSITY_PRESETS, RADIUS_PRESETS } from '@prismora/elements/tokens';
-import { SETTING_ATTRS, THEME_SETTINGS, THEME_TUNES, sameSettings } from '../src/theme-options';
+import { LISTED, THEME_ATTRS, THEME_SETTINGS, THEME_TUNES, sameSettings } from '../src/theme-options';
 
 describe('pm-theme-settings choices', () => {
   test('are the ones the theme and tokens define, so the settings never offer a value the CSS does not know', () => {
@@ -21,7 +21,7 @@ describe('pm-theme-settings choices', () => {
   });
   test('write the root attributes the no-flash script reads', async () => {
     const { noFlashScript } = await import('@prismora/elements/theme');
-    for (const attr of Object.values(SETTING_ATTRS).filter((a) => a !== 'data-theme')) expect(noFlashScript).toContain(`"${attr}"`);
+    for (const attr of Object.values(THEME_ATTRS)) expect(noFlashScript).toContain(`"${attr}"`);
   });
 });
 
@@ -38,7 +38,7 @@ describe('pm-theme-settings draws again only for a choice it shows', () => {
   test('the mode, the theme and every setting count', () => {
     expect(sameSettings({ mode: 'dark' }, untouched)).toBe(false);
     expect(sameSettings({}, { mode: 'light' })).toBe(false);
-    for (const key of Object.keys(SETTING_ATTRS)) expect(sameSettings({}, { [key]: 'x' }), key).toBe(false);
+    for (const key of LISTED) expect(sameSettings({}, { [key]: 'x' }), key).toBe(false);
     for (const key of Object.keys(THEME_SETTINGS)) expect(sameSettings({ [key]: 'a' }, { [key]: 'b' }), key).toBe(false);
     for (const { token } of THEME_TUNES) expect(sameSettings({}, { tune: { [token]: '1' } }), token).toBe(false);
   });

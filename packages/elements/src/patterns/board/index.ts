@@ -3,58 +3,61 @@ import { definePattern } from '../types';
 import { setup } from './behavior';
 import { data } from './data';
 
-const page = `<header class="pm-page-header">
-  <div>
-    <pm-breadcrumb label="Breadcrumb">
-      <pm-breadcrumb-item href="/dashboard">Overview</pm-breadcrumb-item>
-      <pm-breadcrumb-item current>Projects</pm-breadcrumb-item>
-    </pm-breadcrumb>
-    <h1 class="pm-page-title">Website relaunch</h1>
-    <p class="pm-text-sm pm-muted">Sprint 14 · ends December 11</p>
-  </div>
-  <div class="pm-page-actions">
-    <pm-avatar-group label="Team" max="4" size="sm">
-      <template each="team" as="person">
-        <pm-avatar name="{{person}}"></pm-avatar>
-      </template>
-    </pm-avatar-group>
-    <pm-button icon-start="plus" data-action="new">Add task</pm-button>
-  </div>
-</header>
-<pm-card size="sm">
-  <pm-progress label="Sprint progress" value="{{progress}}" tone="success" show-value data-ref="progress"></pm-progress>
-  <span class="pm-text-sm pm-muted" data-ref="progress-text">{{progressText}}</span>
-</pm-card>
-<section class="pm-section" aria-label="Tasks">
-  <div class="pm-filter-bar">
-    <pm-segmented label="View" value="board" size="sm" data-ref="view">
-      <pm-segment value="board"><pm-icon name="columns"></pm-icon> Board</pm-segment>
-      <pm-segment value="list"><pm-icon name="list"></pm-icon> List</pm-segment>
-    </pm-segmented>
-    <div class="pm-filter-group" style="--pm-filter-min: 34rem">
-      <pm-input type="search" label="Search tasks" hide-label placeholder="Title, id or owner" icon-start="search" size="sm" clearable data-ref="search"></pm-input>
-      <pm-select label="Owner" hide-label size="sm" value="all" options="{{owners}}" data-ref="owner"></pm-select>
-      <pm-select label="Label" hide-label size="sm" value="all" options="{{labels}}" data-ref="label"></pm-select>
+const page = `<div class="pm-stack pm-gap-6" data-state="ready" data-ref="region">
+  <header class="pm-page-header">
+    <div>
+      <pm-breadcrumb label="Breadcrumb">
+        <pm-breadcrumb-item href="/dashboard">Overview</pm-breadcrumb-item>
+        <pm-breadcrumb-item current>Projects</pm-breadcrumb-item>
+      </pm-breadcrumb>
+      <h1 class="pm-page-title">Website relaunch</h1>
+      <p class="pm-text-sm pm-muted">Sprint 14 · ends December 11</p>
     </div>
-    <span class="pm-text-sm pm-muted" role="status" data-ref="summary">18 tasks</span>
-    <pm-button variant="link" size="sm" data-action="clear" data-ref="clear" hidden>Clear filters</pm-button>
-  </div>
-  <div class="pm-stack" data-state="ready" data-ref="region">
-    <div data-show="ready" data-ref="views">
-      <pm-kanban label="Website relaunch tasks" addable columns="{{columns}}" items="{{tasks}}" data-ref="board"></pm-kanban>
-      <pm-data-table label="Website relaunch tasks" row-key="id" row-clickable stack="auto" page-size="10" columns="{{listColumns}}" rows="{{rows}}" data-ref="list" hidden></pm-data-table>
+    <div class="pm-page-actions">
+      <pm-avatar-group label="Team" max="4" size="sm">
+        <template each="team" as="person">
+          <pm-avatar name="{{person}}"></pm-avatar>
+        </template>
+      </pm-avatar-group>
+      <pm-button icon-start="plus" data-action="new">Add task</pm-button>
     </div>
-    <div class="pm-grid" data-show="loading" role="status" aria-label="Loading tasks">
-      <pm-skeleton height="18rem"></pm-skeleton>
-      <pm-skeleton height="18rem"></pm-skeleton>
-      <pm-skeleton height="18rem"></pm-skeleton>
-      <pm-skeleton height="18rem"></pm-skeleton>
+  </header>
+  <pm-skeleton data-show="loading" height="4.5rem"></pm-skeleton>
+  <pm-card data-show="ready empty" size="sm">
+    <pm-progress label="Sprint progress" value="{{progress}}" tone="success" show-value data-ref="progress"></pm-progress>
+    <span class="pm-text-sm pm-muted" data-ref="progress-text">{{progressText}}</span>
+  </pm-card>
+  <section class="pm-section" aria-label="Tasks">
+    <div class="pm-filter-bar">
+      <pm-segmented label="View" value="board" size="sm" data-ref="view">
+        <pm-segment value="board"><pm-icon name="columns"></pm-icon> Board</pm-segment>
+        <pm-segment value="list"><pm-icon name="list"></pm-icon> List</pm-segment>
+      </pm-segmented>
+      <div class="pm-filter-group" style="--pm-filter-min: 34rem">
+        <pm-input type="search" label="Search tasks" hide-label placeholder="Title, id or owner" icon-start="search" size="sm" clearable data-ref="search"></pm-input>
+        <pm-select label="Owner" hide-label size="sm" value="all" options="{{owners}}" data-ref="owner"></pm-select>
+        <pm-select label="Label" hide-label size="sm" value="all" options="{{labels}}" data-ref="label"></pm-select>
+      </div>
+      <span class="pm-text-sm pm-muted" role="status" data-show="ready empty" data-ref="summary">{{summary}}</span>
+      <pm-button variant="link" size="sm" data-action="clear" data-ref="clear" hidden>Clear filters</pm-button>
     </div>
-    <pm-empty-state data-show="empty" bordered icon="search" heading="No tasks match" heading-level="2" description="Try another owner or label, or fewer words.">
-      <pm-button variant="outline" tone="neutral" data-action="clear">Clear filters</pm-button>
-    </pm-empty-state>
-  </div>
-</section>`;
+    <div class="pm-stack">
+      <div data-show="ready" data-ref="views">
+        <pm-kanban label="Website relaunch tasks" heading-level="2" addable columns="{{columns}}" items="{{tasks}}" data-ref="board"></pm-kanban>
+        <pm-data-table label="Website relaunch tasks" row-key="id" row-clickable stack="auto" page-size="10" columns="{{listColumns}}" rows="{{rows}}" data-ref="list" hidden></pm-data-table>
+      </div>
+      <div class="pm-grid" data-show="loading" role="status" aria-label="Loading tasks">
+        <pm-skeleton height="18rem"></pm-skeleton>
+        <pm-skeleton height="18rem"></pm-skeleton>
+        <pm-skeleton height="18rem"></pm-skeleton>
+        <pm-skeleton height="18rem"></pm-skeleton>
+      </div>
+      <pm-empty-state data-show="empty" bordered icon="search" heading="No tasks match" heading-level="2" description="Try another owner or label, or fewer words.">
+        <pm-button variant="outline" tone="neutral" data-action="clear">Clear filters</pm-button>
+      </pm-empty-state>
+    </div>
+  </section>
+</div>`;
 
 const detail = `<div class="pm-stack pm-gap-5">
   <header class="pm-cluster pm-items-start">
@@ -86,7 +89,7 @@ const detail = `<div class="pm-stack pm-gap-5">
 </div>`;
 
 const after = `<pm-dialog heading="Add a task" description="It goes to the top of the stage you pick." data-ref="new-task">
-  <form class="pm-stack" data-ref="new-form">
+  <form class="pm-stack" method="post" data-ref="new-form">
     <pm-input name="title" label="Title" placeholder="What needs doing?" required></pm-input>
     <pm-textarea name="text" label="Details" rows="2" placeholder="One or two sentences"></pm-textarea>
     <div class="pm-field-row">
@@ -98,7 +101,7 @@ const after = `<pm-dialog heading="Add a task" description="It goes to the top o
       <pm-select name="priority" label="Priority" value="Medium" options="{{priorities}}"></pm-select>
     </div>
     <div class="pm-cluster pm-justify-end">
-      <pm-button type="button" variant="ghost" tone="neutral" data-action="cancel-new">Cancel</pm-button>
+      <pm-button type="button" variant="outline" tone="neutral" data-action="cancel-new">Cancel</pm-button>
       <pm-button type="submit">Add task</pm-button>
     </div>
   </form>

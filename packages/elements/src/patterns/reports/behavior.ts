@@ -11,11 +11,11 @@ import type { PmSegmented } from '../../components/segmented';
 import type { PmChart } from '../../components/chart';
 import { toast } from '../../toast';
 import { downloadCsv } from '../../utils/download';
-import { type PeriodId, type ReportsData, FUNNEL_STEPS, comboSeries, heatSeries } from './data';
+import { FUNNEL_STEPS, PERIODS, type Period, type PeriodId, type ReportsData, comboSeries, heatSeries, loadPeriod } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
-import { closestTarget, refs } from '../../utils/dom';
-import { isKey } from '../../utils/validate';
-
+import { closestTarget, keepFocus, refs } from '../../utils/dom';
+import { isOneOf } from '../../utils/validate';
+import { request } from '../../utils/request';
 
 export function setup(root: HTMLElement, data: ReportsData): () => void {
   // The shell around the page: workspace switcher and command palette.
@@ -25,11 +25,13 @@ export function setup(root: HTMLElement, data: ReportsData): () => void {
   const ref = refs(root);
   const region = ref('region');
   let period: PeriodId = data.period;
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let numbers: Period = data.start;
+  /** Whose numbers these are: not of the period that was just chosen, as long as it loads. */
+  let shown = period;
 
-  /* ---- Period: every number on the page comes from data.periods[period] ---- */
+  /* ---- Period: every number on the page is the period's ---- */
   const show = () => {
-    const p = data.periods[period];
+    const p = numbers;
     ref('summary').textContent = p.summary;
     for (const kpi of p.kpis) {
       const stat = root.querySelector<PmStat>(`[data-kpi="${kpi.id}"] pm-stat`);
@@ -43,23 +45,24 @@ export function setup(root: HTMLElement, data: ReportsData): () => void {
     ref<PmChart>('channels').values = p.channels;
     ref<PmChart>('heat').series = heatSeries(p);
   };
-  // A short loading state, as a real request would have.
-  const load = (next: PeriodId) => {
-    period = next;
-    region.dataset['state'] = 'loading';
-    clearTimeout(timer);
-    timer = setTimeout(() => { region.dataset['state'] = 'ready'; show(); }, 400);
+  const load = async () => {
+    const asked = period;
+    const answer = await request(() => loadPeriod(asked), { region, signal: off.signal });
+    if (!answer.ok) return;
+    numbers = answer.value;
+    shown = asked;
+    show();
   };
-  ref<PmSegmented>('period').addEventListener('pm-change', () => { const id = ref<PmSegmented>('period').value || '30d'; if (isKey(data.periods, id)) load(id); }, on);
+  ref<PmSegmented>('period').addEventListener('pm-change', () => { const id = ref<PmSegmented>('period').value; if (isOneOf(PERIODS, id)) { period = id; void load(); } }, on);
 
   /* ---- Export: the period's revenue, margin and funnel as CSV ---- */
   const exportCsv = () => {
-    const p = data.periods[period];
+    const p = numbers;
     const rows = [
       ...p.labels.map((label, i) => ({ section: 'Revenue', label, value: p.revenue[i], margin: p.margin[i] })),
       ...FUNNEL_STEPS.map((label, i) => ({ section: 'Funnel', label, value: p.funnel[i], margin: '' })),
     ];
-    downloadCsv(`reports-${period}.csv`, rows, [
+    downloadCsv(`reports-${shown}.csv`, rows, [
       { key: 'section', label: 'Section' }, { key: 'label', label: 'Label' }, { key: 'value', label: 'Value' }, { key: 'margin', label: 'Gross margin (%)' },
     ]);
     toast({ title: 'Export started', description: `${p.label}: ${rows.length} rows.` });
@@ -68,13 +71,14 @@ export function setup(root: HTMLElement, data: ReportsData): () => void {
   /* ---- Buttons ---- */
   const actions: Record<string, () => void> = {
     export: exportCsv,
-    longer: () => { ref<PmSegmented>('period').value = '12m'; period = '12m'; region.dataset['state'] = 'ready'; show(); },
+    longer: () => { ref<PmSegmented>('period').value = '12m'; period = '12m'; void load(); },
+    retry: () => void load(),
   };
   root.addEventListener('click', (e) => {
     const button = closestTarget<HTMLElement>(e, '[data-action]');
     const run = button && actions[button.dataset['action'] ?? ''];
-    if (run) run();
+    if (run) keepFocus(() => run());
   }, on);
 
-  return () => { off.abort(); clearTimeout(timer); stopShell(); };
+  return () => { off.abort(); stopShell(); };
 }

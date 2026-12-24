@@ -22,7 +22,7 @@
       position: absolute; inset-block-start: 50%; inset-inline-start: 50%;
       display: grid; place-items: center;
       inline-size: var(--pm-control-height-md); 
-      border: var(--pm-border-width, 1px) solid var(--pm-color-border-strong);
+      border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border);
       background: var(--pm-sf-raise-bg); color: var(--pm-color-fg);
       translate: -50% -50%;
     }
@@ -32,7 +32,7 @@
     & :where(.pm-compare-tag) {
       position: absolute; z-index: 2; inset-block-end: var(--pm-space-3);
       padding: var(--pm-space-1) var(--pm-space-2);
-      background: color-mix(in oklab, var(--pm-color-bg-inverse) 72%, transparent); color: var(--pm-color-fg-inverse, #fff);
+      background: color-mix(in oklab, var(--pm-color-bg-inverse) 72%, transparent); color: var(--pm-color-fg-inverse, #fff); print-color-adjust: exact;
  font-weight: var(--pm-font-weight-semibold);
       pointer-events: none;
     }

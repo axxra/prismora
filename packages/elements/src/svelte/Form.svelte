@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmForm } from '@prismora/elements/form';
   import '@prismora/elements/form';
-  import { split } from './props';
+  import { give, split } from './props';
 
   interface Props {
     noSummary?: boolean;
@@ -19,11 +19,12 @@
   let {  children, onPmInvalid, onPmSubmit, ...rest }: Props = $props();
   const handlePmInvalid = (e: Event) => { onPmInvalid?.(e as CustomEvent); };
   const handlePmSubmit = (e: Event) => { onPmSubmit?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { noSummary: 'no-summary', summaryTitle: 'summary-title' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
 </script>
 
 <pm-form bind:this={element} {...out.attrs}

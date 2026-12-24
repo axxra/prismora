@@ -6,7 +6,7 @@ import { data } from './data';
 const page = `<div class="pm-page-header">
   <div>
     <h1 class="pm-page-title">Inbox</h1>
-    <p class="pm-muted" data-ref="unread">{{unread}}</p>
+    <p class="pm-text-sm pm-muted" data-ref="unread">{{unread}}</p>
   </div>
   <div class="pm-cluster">
     <pm-button variant="outline" tone="neutral" icon-start="refresh" data-action="refresh" data-ref="refresh">Check mail</pm-button>
@@ -65,7 +65,7 @@ const page = `<div class="pm-page-header">
         </div>
         <div class="pm-cluster">
           <pm-avatar name="{{open.from}}" data-ref="avatar"></pm-avatar>
-          <span class="pm-stack pm-gap-0 pm-grow"><strong data-ref="from">{{open.from}}</strong><span class="pm-text-sm pm-muted pm-truncate" data-ref="email">{{open.email}}</span></span>
+          <span class="pm-stack pm-gap-0 pm-grow"><strong data-ref="from">{{open.from}}</strong><span class="pm-text-sm pm-muted" data-ref="email">{{open.email}}</span></span>
         </div>
         <div class="pm-prose" data-size="sm" data-ref="body">
           <template each="open.body" as="line">
@@ -78,8 +78,8 @@ const page = `<div class="pm-page-header">
           </template>
         </div>
         <pm-divider></pm-divider>
-        <form class="pm-stack pm-gap-3" novalidate data-ref="reply-form">
-          <pm-textarea label="Reply" rows="3" max-rows="8" placeholder="Write a reply…" data-ref="reply"></pm-textarea>
+        <form class="pm-stack pm-gap-3" method="post" novalidate data-ref="reply-form">
+          <pm-textarea name="reply" label="Reply" rows="3" max-rows="8" placeholder="Write a reply…" data-ref="reply"></pm-textarea>
           <div class="pm-cluster pm-justify-end">
             <pm-button type="submit" icon-start="send">Send reply</pm-button>
           </div>
@@ -91,10 +91,10 @@ const page = `<div class="pm-page-header">
 </div>`;
 
 const dialogs = `<pm-dialog heading="New message" data-ref="compose">
-  <form class="pm-stack" novalidate data-ref="compose-form">
-    <pm-input label="To" type="email" placeholder="name@company.com" required data-ref="to"></pm-input>
-    <pm-input label="Subject" required data-ref="new-subject"></pm-input>
-    <pm-textarea label="Message" rows="6" required data-ref="new-body"></pm-textarea>
+  <form class="pm-stack" method="post" novalidate data-ref="compose-form">
+    <pm-input name="to" label="To" type="email" placeholder="name@company.com" required data-ref="to"></pm-input>
+    <pm-input name="subject" label="Subject" required data-ref="new-subject"></pm-input>
+    <pm-textarea name="body" label="Message" rows="6" required data-ref="new-body"></pm-textarea>
   </form>
   <pm-button slot="footer" variant="outline" tone="neutral" data-action="cancel-compose">Cancel</pm-button>
   <pm-button slot="footer" icon-start="send" data-action="send">Send</pm-button>

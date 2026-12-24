@@ -12,15 +12,22 @@ export function localeOf(...tags: (string | null | undefined)[]): string | undef
   return undefined;
 }
 
+/**
+ * What the browser defines on an element, for code that walks through elements of the page. A form has its fields as
+ * properties under their names, and these come before its own: in a form with a field called `parentNode`,
+ * `form.parentNode` is that field, and a walk up the page would turn round there for ever.
+ */
+export const builtIn = <K extends keyof Element>(el: Element, key: K) => Reflect.get(typeof Element === 'undefined' ? el : Element.prototype, key, el);
+
 /** Inheritance follows assigned slots and shadow hosts. */
 export function parentScope(el: Element): Element | null {
-  const parent = el.parentNode;
-  return el.assignedSlot ?? (typeof ShadowRoot !== 'undefined' && parent instanceof ShadowRoot ? parent.host : el.parentElement);
+  const parent = builtIn(el, 'parentNode');
+  return builtIn(el, 'assignedSlot') ?? (typeof ShadowRoot !== 'undefined' && parent instanceof ShadowRoot ? parent.host : builtIn(el, 'parentElement'));
 }
 
 /** The first valid locale on the element, its ancestors, the owner document or the browser. */
 export function elementLocale(el: Element, own?: string | null): string | undefined {
   let tag = localeOf(own);
-  for (let current: Element | null = el; !tag && current; current = parentScope(current)) tag = localeOf(current.getAttribute('lang'));
+  for (let current: Element | null = el; !tag && current; current = parentScope(current)) tag = localeOf(builtIn(current, 'getAttribute').call(current, 'lang'));
   return tag ?? localeOf(el.ownerDocument?.documentElement.lang, globalThis.navigator?.language);
 }

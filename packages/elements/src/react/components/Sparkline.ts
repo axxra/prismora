@@ -7,7 +7,7 @@ import { createComponent } from '../create-component';
 
 /** Sparkline: a small trend chart without axes, for stat cards and table cells. — `<pm-sparkline>` */
 export interface SparklineProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
-  /** The numbers to plot, in order: `values="3,5,4,8"` or an array property. */
+  /** The numbers to plot, in order: `values="3,5,4,8"` or an array property. `null` is a gap. */
   values?: NonNullable<PmSparkline['values']>;
   /** line (default), area or bar. */
   type?: 'line' | 'area' | 'bar';

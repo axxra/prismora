@@ -38,8 +38,8 @@ export const App = /* @__PURE__ */ defineComponent({
   },
   setup(props, { attrs, slots, emit }) {
     return () => {
-      const p: Record<string, unknown> = { ...attrs, onVnodeUpdated: restoreDefaults };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : undefined) : (v as unknown) === false && k !== 'mobile' ? undefined : v;
+      const p: Record<string, unknown> = { ...attrs, class: ['pm-app', attrs['class']], onVnodeUpdated: restoreDefaults };
+      for (const [k, v] of Object.entries(props)) if (v != null && k !== 'modelValue' && ((v as unknown) !== false || k === 'mobile')) p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : 'false') : (v as unknown) === true ? '' : v;
       p['onPm-layout-change'] = (ev: CustomEvent<EventDetail<PmApp, 'pm-layout-change'>>) => { emit('pm-layout-change', ev); };
       p['onPm-collapse'] = (ev: CustomEvent<EventDetail<PmApp, 'pm-collapse'>>) => { emit('pm-collapse', ev); };
       p['onPm-nav-toggle'] = (ev: CustomEvent<EventDetail<PmApp, 'pm-nav-toggle'>>) => { emit('pm-nav-toggle', ev); };

@@ -14,17 +14,17 @@
     --_d: 35%;
     --_x: var(--_d);
     --_y: calc(-1 * var(--_d));
+    --_block: var(--_in);
+    --_box: var(--_s);
     position: absolute;
-    inset-block-start: var(--_in);
+    inset-block-start: var(--_block);
     inset-inline-end: var(--_in);
     z-index: 1;
     display: inline-grid;
     place-items: center;
-    min-inline-size: var(--_s);
-    block-size: var(--_s);
+    min-inline-size: var(--_box);
+    block-size: var(--_box);
     padding-inline: 0.3em;
-    background: var(--pm-tone-solid);
-    color: var(--pm-tone-on-solid);
     /* A ring in the page colour separates the badge from what it sits on. */
     box-shadow: 0 0 0 var(--pm-border-width-strong) var(--pm-sf-page);
     font-size: calc(var(--_s) * 0.62);
@@ -45,7 +45,6 @@
       content: "";
       position: absolute;
       inset: 0;
-      border-radius: inherit;
       background: var(--pm-tone-mark, var(--pm-tone-text));
       animation: pm-indicator-pulse var(--pm-loop-pulse) var(--pm-ease-decelerate) infinite;
       z-index: -1;
@@ -54,11 +53,17 @@
     @media (forced-colors: active) { border: var(--pm-border-width, 1px) solid CanvasText; }
   }
   :where(.pm-indicator[data-placement="top-start"]) > :where(.pm-indicator-badge) { inset-inline: var(--_in) auto; --_x: calc(-1 * var(--_d)); &:dir(rtl) { --_x: var(--_d); } }
-  :where(.pm-indicator[data-placement="bottom-end"]) > :where(.pm-indicator-badge) { inset-block: auto var(--_in); --_y: var(--_d); }
-  :where(.pm-indicator[data-placement="bottom-start"]) > :where(.pm-indicator-badge) { inset-block: auto var(--_in); inset-inline: var(--_in) auto; --_y: var(--_d); --_x: calc(-1 * var(--_d)); &:dir(rtl) { --_x: var(--_d); } }
+  :where(.pm-indicator[data-placement="bottom-end"]) > :where(.pm-indicator-badge) { inset-block: auto var(--_block); --_y: var(--_d); }
+  :where(.pm-indicator[data-placement="bottom-start"]) > :where(.pm-indicator-badge) { inset-block: auto var(--_block); inset-inline: var(--_in) auto; --_y: var(--_d); --_x: calc(-1 * var(--_d)); &:dir(rtl) { --_x: var(--_d); } }
   /* On an icon button: centred on the corner of the icon (a 20px icon in a 40px button starts a quarter in). */
   :where(.pm-indicator[data-overlap="icon"], .pm-indicator:not([data-overlap]):has(> :is(.pm-button[data-icon], .pm-app-bar-btn))) > :where(.pm-indicator-badge) { --_in: 24%; --_d: 50%; }
-  /* On a round avatar: centred on its edge, where the corner of the box is outside the circle. */
-  :where(.pm-indicator[data-overlap="circle"], .pm-indicator:not([data-overlap]):has(> .pm-avatar)) > :where(.pm-indicator-badge) { --_in: 14.6%; --_d: 50%; }
+  /* On a round avatar: centred on its edge, where the corner of the box is outside the circle, and with its
+     ring no nearer to the middle than the letters, which take the third of the height there. On a small one the count is
+     smaller too. */
+  :where(.pm-indicator[data-overlap="circle"], .pm-indicator:not([data-overlap]):has(> .pm-avatar)) > :where(.pm-indicator-badge) {
+    --_in: 14.6%; --_d: 50%; --_y: 0%;
+    --_box: min(var(--_s), max(46%, 0.875rem));
+    --_block: min(calc(var(--_in) - var(--_box) / 2), calc(35% - var(--_box) - var(--pm-border-width-strong)));
+  }
   @keyframes pm-indicator-pulse { from { opacity: 0.6; scale: 1; } to { opacity: 0; scale: 2.2; } }
 }

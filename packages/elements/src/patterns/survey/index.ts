@@ -12,10 +12,10 @@ const page = `<main class="pm-centered-page" style="--pm-container: 40rem">
     </div>
     <pm-progress label="Answered" value="0" max="{{required}}" size="sm" hide-label data-ref="progress"></pm-progress>
     <p class="pm-text-sm pm-muted pm-text-center" data-ref="progress-text">{{progressText}}</p>
-    <form class="pm-stack pm-gap-4" novalidate data-ref="form">
+    <form class="pm-stack pm-gap-4" method="post" novalidate data-ref="form">
       <pm-card>
         <div class="pm-stack">
-          <h2 class="pm-text-sm pm-weight-medium" aria-hidden="true">1. How likely are you to recommend Lumen to a colleague? <span class="pm-text-danger">*</span></h2>
+          <p class="pm-text-sm pm-weight-medium" aria-hidden="true">1. How likely are you to recommend Lumen to a colleague? <span class="pm-text-danger">*</span></p>
           <pm-toggle-group label="1. How likely are you to recommend Lumen to a colleague?" name="score" required data-ref="score">
             <template each="scores" as="score">
               <pm-toggle value="{{score.value}}">{{score.value}}</pm-toggle>
@@ -43,8 +43,8 @@ const page = `<main class="pm-centered-page" style="--pm-container: 40rem">
         <div class="pm-stack" data-ref="ratings">
           <h2 class="pm-text-sm pm-weight-medium">4. How do you rate these? <span class="pm-text-danger" aria-hidden="true">*</span></h2>
           <template each="aspects" as="aspect">
-            <div class="pm-cluster pm-justify-between">
-              <span>{{aspect.label}}</span>
+            <div class="pm-cluster">
+              <span class="pm-grow">{{aspect.label}}</span>
               <pm-rating label="{{aspect.label}}" name="{{aspect.id}}" data-aspect="{{aspect.id}}"></pm-rating>
             </div>
           </template>
@@ -53,13 +53,14 @@ const page = `<main class="pm-centered-page" style="--pm-container: 40rem">
       </pm-card>
       <pm-card>
         <div class="pm-stack">
-          <pm-switch label="5. You may contact me about my answers" data-ref="contact"></pm-switch>
+          <pm-switch label="5. You may contact me about my answers" name="contact" data-ref="contact"></pm-switch>
           <pm-input label="Email" type="email" name="email" autocomplete="email" icon-start="mail" data-ref="email" hidden></pm-input>
           <pm-textarea label="6. Anything else? (optional)" name="more" rows="3" maxlength="600" show-count data-ref="more"></pm-textarea>
         </div>
       </pm-card>
+      <pm-alert live tone="danger" heading="Your answers were not sent" data-ref="failed" hidden>They are still here. Check your connection and try again.</pm-alert>
       <div class="pm-cluster pm-justify-between">
-        <pm-button variant="ghost" tone="neutral" data-action="clear">Clear my answers</pm-button>
+        <pm-button size="lg" variant="ghost" tone="neutral" data-action="clear">Clear my answers</pm-button>
         <pm-button type="submit" size="lg" icon-end="send" data-ref="submit">Send my answers</pm-button>
       </div>
     </form>

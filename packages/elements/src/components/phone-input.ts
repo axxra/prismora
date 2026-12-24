@@ -12,41 +12,16 @@ import { ListPicker } from '../list-picker';
 import phoneCss from '../styles/phone-input';
 import { PmFormControl, type PmFormControlEvents } from './form-control';
 import { elementLocale } from '../locale';
+import { DIAL, abroad, countryOf, digits, fits, national, withoutExtension, written } from '../phone-number';
 import type { TransitionName } from '../transition';
+import { arrowIcon } from '../named-icon';
 
-/**
- * Country calling codes by ISO 3166 code. Where countries share a code, the one a bare number most often
- * belongs to comes first (US before CA, GB before JE), so a pasted "+44…" picks it.
- */
-const CODES = 'US1 CA1 GB44 AU61 DE49 FR33 IN91 CN86 JP81 BR55 MX52 ES34 IT39 NL31 RU7 KZ7 '
-  + 'AF93 AL355 DZ213 AS1684 AD376 AO244 AI1264 AG1268 AR54 AM374 AW297 AT43 AZ994 BS1242 BH973 BD880 BB1246 BY375 BE32 '
-  + 'BZ501 BJ229 BM1441 BT975 BO591 BA387 BW267 IO246 VG1284 BN673 BG359 BF226 BI257 KH855 CM237 CV238 KY1345 CF236 '
-  + 'TD235 CL56 CO57 KM269 CG242 CD243 CK682 CR506 CI225 HR385 CU53 CW599 BQ599 CY357 CZ420 DK45 DJ253 DM1767 DO1809 '
-  + 'EC593 EG20 SV503 GQ240 ER291 EE372 SZ268 ET251 FK500 FO298 FJ679 FI358 AX358 GF594 PF689 GA241 GM220 GE995 GH233 '
-  + 'GI350 GR30 GL299 GD1473 GP590 BL590 MF590 GU1671 GT502 GG44 GN224 GW245 GY592 HT509 HN504 HK852 HU36 IS354 ID62 '
-  + 'IR98 IQ964 IE353 IM44 IL972 JM1876 JE44 JO962 KE254 KI686 XK383 KW965 KG996 LA856 LV371 LB961 LS266 LR231 LY218 '
-  + 'LI423 LT370 LU352 MO853 MG261 MW265 MY60 MV960 ML223 MT356 MH692 MQ596 MR222 MU230 RE262 YT262 FM691 MD373 MC377 '
-  + 'MN976 ME382 MS1664 MA212 MZ258 MM95 NA264 NR674 NP977 NC687 NZ64 NI505 NE227 NG234 NU683 NF672 KP850 MK389 MP1670 '
-  + 'NO47 OM968 PK92 PW680 PS970 PA507 PG675 PY595 PE51 PH63 PL48 PT351 PR1787 QA974 RO40 RW250 SH290 KN1869 LC1758 '
-  + 'PM508 VC1784 WS685 SM378 ST239 SA966 SN221 RS381 SC248 SL232 SG65 SX1721 SK421 SI386 SB677 SO252 ZA27 KR82 SS211 '
-  + 'LK94 SD249 SR597 SE46 CH41 SY963 TW886 TJ992 TZ255 TH66 TL670 TG228 TK690 TO676 TT1868 TN216 TR90 TM993 TC1649 '
-  + 'TV688 UG256 UA380 AE971 UY598 UZ998 VU678 VA39 VE58 VN84 VI1340 WF681 YE967 ZM260 ZW263';
-const DIAL: Record<string, string> = Object.fromEntries(CODES.split(' ').map((c) => [c.slice(0, 2), c.slice(2)]));
-/** These write the leading zero of a national number in the international form too. */
-const KEEP_ZERO = new Set(['IT', 'VA', 'SM', 'CI', 'BJ', 'BF', 'CG']);
-const digits = (s: string) => s.replace(/\D/g, '');
+export { countryOf } from '../phone-number';
+
+/** A value as the field shows it: the text in it, the country, whether the text stood behind a calling code, and the value itself. */
+interface PhoneNumber { text: string; country: string | undefined; behind: boolean; value: string }
+
 const flag = (iso: string) => String.fromCodePoint(...[...iso].map((c) => 0x1f1a5 + c.charCodeAt(0)));
-
-/** Country of an international number: the longest calling code that starts it. */
-export function countryOf(e164: string): string | undefined {
-  const d = digits(e164);
-  for (let len = 4; len > 0; len--) {
-    const code = d.slice(0, len);
-    const iso = Object.keys(DIAL).find((k) => DIAL[k] === code);
-    if (iso) return iso;
-  }
-  return undefined;
-}
 
 export interface PmPhoneInputEvents extends PmFormControlEvents {
   'pm-input': { value: string; country: string; national: string };
@@ -56,11 +31,16 @@ export interface PmPhoneInputEvents extends PmFormControlEvents {
 /**
  * Phone input: a country picker and a telephone field that give one international number.
  *
- * `value` is the number in international form (`+14155550123`), which is what the form submits; the reader types
- * the national number as they know it, with spaces or dashes if they like. Pasting a number that starts with `+`
- * sets the country. The country list is Prismora's own (themed, searchable by name or code, a sheet on phones). Country names come from the browser in the page's language. It checks the length (8 to 15
- * digits with the country code); it does not know each country's numbering plan, so verify the number on your
- * server or by sending a code.
+ * `value` is the number in international form (`+14155550123`), which is what the form submits. A value that the app sets
+ * in that form stays as it is. People type or paste a number as they know it: with spaces, dashes or brackets, with the
+ * leading zero of its country (`07911 123456`, `+44 (0)7911 123456`), or with `00` for the plus. A number with a plus
+ * sets the country, any other one belongs to the country that is shown. An extension ("ext. 45") is left out.
+ *
+ * The country list is Prismora's own (themed, searchable by name or code, a sheet on phones). Country names come from the
+ * browser in the page's language.
+ *
+ * It checks the length: 8 to 15 digits with the country code (7 in a few small countries), and 11 for the codes `+1` and
+ * `+7`. It does not know each country's numbering plan, so verify the number on your server or by sending a code.
  * @tag pm-phone-input
  * @fires pm-input - While typing. `detail.value` (international), `detail.country` and `detail.national`.
  * @fires pm-change - The number or the country was committed. Same detail.
@@ -86,19 +66,21 @@ export class PmPhoneInput extends PmFormControl<PmPhoneInputEvents> {
   declare placeholder?: string | undefined;
   /** Accessible name of the country picker (default "Country"). */
   declare countryLabel?: string | undefined;
-  /** Autofill hint of the number field (default `tel-national`). */
+  /** Autofill hint of the number field (default `tel`: the browser brings the number with its country). With `tel-national`
+   * it leaves the country out, and the number is read in the country that is shown. */
   declare autocomplete?: string | undefined;
   declare _national: string;
 
   #written = '';
-  #international = false;
+  /** The text in the field stood behind a calling code, which the country shows now. Digits that follow can still make
+   * it a longer code: `+1`, then `684`. */
+  #behind = false;
   #picker = new ListPicker(this, {
     options: () => this.#options().map(([c, name]) => ({ value: c, label: name, lead: flag(c), hint: `+${DIAL[c]}`, keywords: `${c} +${DIAL[c]} ${DIAL[c]}` })),
     value: () => this.#iso(),
     choose: (c) => this.#setCountry(c),
     label: () => this.countryLabel ?? translate(this, 'Country'),
     searchable: () => this.#list().length > 8,
-    empty: () => translate(this, 'No country matches'),
   }, 'pick');
 
   constructor() {
@@ -117,40 +99,44 @@ export class PmPhoneInput extends PmFormControl<PmPhoneInputEvents> {
     const only = (this.countries ?? '').split(',').map((c) => c.trim().toUpperCase()).filter((c) => DIAL[c]);
     return only.length ? only : Object.keys(DIAL);
   }
-  #iso(): string { return this.country && DIAL[this.country.toUpperCase()] ? this.country.toUpperCase() : this.#default(); }
+  #iso(country = this.country): string { return country && DIAL[country.toUpperCase()] ? country.toUpperCase() : this.#default(); }
 
-  /** National digits as written in the international form. */
-  #significant(iso: string, national: string): string {
-    const d = digits(national);
-    if (this.#international || KEEP_ZERO.has(iso)) return d;
-    if (DIAL[iso] === '1') return d.replace(/^1(?=\d{10}$)/, '');
-    if (DIAL[iso] === '7') return d.replace(/^8(?=\d{10}$)/, '');
-    return iso === 'HU' ? d.replace(/^06/, '') : d.replace(/^0/, '');
+  /** The country to show for a number: `now` if it has the calling code too (CA for +1), else the first one offered. */
+  #countryFor(number: string, now: string | undefined): string | undefined {
+    const iso = countryOf(number);
+    const offered = this.#list().filter((c) => iso && DIAL[c] === DIAL[iso]);
+    return offered.find((c) => c === now) ?? offered[0];
   }
-  #compose(): string {
-    if (this._national.startsWith('+')) return '+' + digits(this._national);
-    const iso = this.#iso();
-    const d = this.#significant(iso, this._national);
-    return d ? `+${DIAL[iso]}${d}` : '';
+  #compose(text = this._national, iso = this.#iso(), behind = this.#behind): string {
+    if (text.startsWith('+')) return `+${digits(text)}`;
+    const number = national(text, iso, behind);
+    return number && `+${number}`;
+  }
+  /** A value from outside (attribute, property, form reset or restore), split into country and number. */
+  #split(value: string): PhoneNumber {
+    const given = (value ?? '').trim();
+    const plain = withoutExtension(given);
+    const number = abroad(plain, this.#iso());
+    // The country of a number is shown even when it is not offered.
+    const iso = number && (this.#countryFor(number, this.country?.toUpperCase()) ?? countryOf(number));
+    const country = iso || this.country, behind = !!iso;
+    const text = iso ? number.slice(DIAL[iso]!.length) : number === undefined ? written(plain).trim() : `+${number}`;
+    // A number in the international form is the app's and stays as it is. Any other text is read like a typed one.
+    return { text, country, behind, value: /^\+\d+$/.test(given) ? given : this.#compose(text, this.#iso(country), behind) };
+  }
+  /** What the form is to know now. A value that a script has set is split as the field draws: its `country` may be set after it. */
+  #current(): Pick<PhoneNumber, 'value' | 'text'> {
+    return this.value === this.#written ? { value: this.value, text: this._national } : this.#split(this.value);
   }
 
   protected override willUpdate(changed: PropertyValues<this>) {
     super.willUpdate(changed);
-    // A value set from outside (attribute, property, form reset or restore): split it into country and number.
     if (changed.has('value') && this.value !== this.#written) {
-      const v = (this.value ?? '').trim();
-      this.#international = v.startsWith('+');
-      if (this.#international) {
-        const iso = countryOf(v);
-        if (iso) {
-          // Keep the chosen country when it shares the code (CA for +1), unless it is not offered.
-          const keep = this.country && DIAL[this.country.toUpperCase()] === DIAL[iso] ? this.country.toUpperCase() : iso;
-          this.country = this.#list().includes(keep) ? keep : iso;
-          this._national = digits(v).slice(DIAL[iso]!.length);
-        } else this._national = '+' + digits(v);
-      // What the field itself would accept: text that is no number is not kept in it.
-      } else this._national = v.replace(/[^\d\s().-]/g, '').trim();
-      this.#written = this.value = this.#compose();
+      const { text, country, behind, value } = this.#split(this.value);
+      this.#behind = behind;
+      this.country = country;
+      this._national = text;
+      this.value = this.#written = value;
     }
   }
 
@@ -159,30 +145,33 @@ export class PmPhoneInput extends PmFormControl<PmPhoneInputEvents> {
   }
   #onNumber = (e: Event) => {
     const input = e.target as HTMLInputElement;
-    let text = input.value;
-    // A partial calling code must survive the next keystroke, including shared +1 prefixes.
-    const plus = text.trimStart().startsWith('+');
-    if (plus || !text) this.#international = plus;
-    if (this.#international && text) {
-      const full = (plus ? '' : DIAL[this.#iso()]) + digits(text);
-      const iso = countryOf(full);
-      const current = this.#iso();
-      const next = iso && DIAL[current] === DIAL[iso] ? current : iso;
-      if (!next || !this.#list().includes(next)) text = '+' + full;
+    // A letter typed by mistake is dropped, and the digits behind it stay. In a text that comes as a whole (a paste, autofill)
+    // a letter behind the number begins an extension.
+    const typed = e instanceof InputEvent && /^insert(Composition)?Text$/.test(e.inputType);
+    let text = typed ? input.value : withoutExtension(input.value);
+    const now = this.#iso();
+    let number = abroad(text, now);
+    const plus = number !== undefined;
+    // A text that does not go on from the last one is a new number: nothing of the old one counts for it.
+    this.#behind = plus || (this.#behind && text.startsWith(this._national));
+    if (this.#behind) {
+      number ??= DIAL[now] + digits(text);
+      const next = this.#countryFor(number, now);
+      if (!next) text = `+${number}`;
       else {
         this.country = next;
-        if (plus || next !== current) text = full.slice(DIAL[next]!.length);
+        if (plus || next !== now) text = number.slice(DIAL[next]!.length);
       }
     }
-    this._national = text.replace(/[^\d\s().+-]/g, '');
-    this.#written = this.value = this.#compose();
+    this._national = written(text);
+    this.value = this.#written = this.#compose();
     this.#emit('pm-input');
   };
   #setCountry(c: string) {
-    this.#international = false;
+    this.#behind = false;
     this._national = this._national.replace(/^\+/, '');
     this.country = c;
-    this.#written = this.value = this.#compose();
+    this.value = this.#written = this.#compose();
     this.#emit('pm-input');
     this.#emit('pm-change');
     this.onBlur();
@@ -204,13 +193,13 @@ export class PmPhoneInput extends PmFormControl<PmPhoneInputEvents> {
     return options;
   }
 
+  protected override syncFormValue() { const { value } = this.#current(); this.setFormValue(value, value); }
   protected override syncValidity() {
     const c = this.control;
     if (!c) return;
-    const count = digits(this.value).length;
-    if (this.error) this.internals.setValidity({ customError: true }, this.error, c);
-    else if (!this.value && this.required) this.internals.setValidity({ valueMissing: true }, translate(this, 'Enter a phone number.'), c);
-    else if (this.value && (count < 8 || count > 15 || this._national.startsWith('+'))) this.internals.setValidity({ typeMismatch: true }, translate(this, 'Enter the full phone number.'), c);
+    const { value, text } = this.#current();
+    if (!value && this.required) this.internals.setValidity({ valueMissing: true }, translate(this, 'Enter a phone number.'), c);
+    else if (value && (text.startsWith('+') || !fits(value.slice(1)))) this.internals.setValidity({ typeMismatch: true }, translate(this, 'Enter the full phone number.'), c);
     else this.internals.setValidity({});
   }
 
@@ -227,10 +216,10 @@ export class PmPhoneInput extends PmFormControl<PmPhoneInputEvents> {
         @click=${(e: Event) => { if (!off) this.#picker.toggle(e.currentTarget as HTMLElement); }}
         @keydown=${(e: KeyboardEvent) => { if (!off) this.#picker.onKey(e, e.currentTarget as HTMLElement); }}>
         <span class="pm-phone-flag" aria-hidden="true">${flag(iso)}</span><span aria-hidden="true">+${DIAL[iso]}</span>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        ${arrowIcon()}
       </button>
       ${this.#picker.render()}
-      <input data-control part="control" class="pm-input" id=${this.controlId} type="tel" inputmode="tel" autocomplete=${this.autocomplete ?? 'tel-national'}
+      <input data-control part="control" class="pm-input" id=${this.controlId} type="tel" inputmode="tel" autocomplete=${this.autocomplete ?? 'tel'}
         .value=${live(this._national)} placeholder=${ifDefined(this.placeholder)} data-size=${ifDefined(this.size)}
         ?required=${this.required} ?disabled=${this.off} ?readonly=${this.readonly}
         aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(this.describedBy())}

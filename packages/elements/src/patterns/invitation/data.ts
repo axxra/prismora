@@ -9,20 +9,21 @@ export const data = {
     workspace: 'Northwind',
     role: 'Editor',
     roleText: 'Can create and edit projects, but not change billing or members.',
-    members: '24 members',
-    email: 'ada.lovelace@example.com',
+    members: '8 members',
+    email: 'ada@lumen.example',
     expires: 'Expires on 16 December 2026',
     message: 'Ada, we would love your eyes on the analytics work. Join us!',
   },
   /** The person who is signed in already, if any (the page then asks for no password). */
-  me: { name: 'Ada Lovelace', email: 'ada.lovelace@example.com' },
+  me: { name: 'Ada Lovelace', email: 'ada@lumen.example' },
 };
 export type InvitationData = typeof data;
 
 /**
- * The demo's answer to accepting or declining, after a short wait. Your server decides it: it checks the link's
- * token and, for "I have an account", the session, and never takes the page's word for who is signed in.
+ * The demo's answer to accepting, declining or asking for a new invitation, after a short wait. A new account comes
+ * with the fields of the form. Your server decides it: it checks the link's token and, for "I have an account", the
+ * session, and never takes the page's word for who is signed in. Throw when it gives no answer: the page says so.
  */
-export function answer(): Promise<void> {
+export function answer(_choice: 'accept' | 'decline' | 'ask', _account?: FormData): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 400));
 }

@@ -2,7 +2,10 @@ import { msg as translate } from '../messages';
 import { css, html, type PropertyDeclarations } from 'lit';
 import { byId } from '../id-ref';
 import { PmElement, defineElement } from '../base';
+import { beforePaint } from '../look';
 import { reducedMotion } from '../reduced-motion';
+import { lineIcon } from '../named-icon';
+import { RISE } from '../shapes';
 import buttonCss from '../styles/button';
 import helpersCss from '../styles/helpers';
 
@@ -33,12 +36,16 @@ export class PmBackToTop extends PmElement {
   constructor() { super(); this.threshold = 600; this._shown = false; }
   #watched: HTMLElement | Window | null = null;
   get #box(): HTMLElement | null { return byId(this, this.target); }
-  #onScroll = () => { const box = this.#box; const on = (box ? box.scrollTop : scrollY) >= this.threshold; if (on !== this._shown) this._shown = on; };
+  #look = () => {
+    const shown = (this.#box?.scrollTop ?? scrollY) >= this.threshold;
+    return () => { this._shown = shown; };
+  };
+  #onScroll = () => this.#look()();
   #watch() {
     this.#watched?.removeEventListener('scroll', this.#onScroll);
     this.#watched = this.#box ?? window;
     this.#watched.addEventListener('scroll', this.#onScroll, { passive: true });
-    this.#onScroll();
+    beforePaint(this, this.#look);
   }
   override connectedCallback() { super.connectedCallback(); this.#watch(); }
   override disconnectedCallback() { super.disconnectedCallback(); this.#watched?.removeEventListener('scroll', this.#onScroll); this.#watched = null; }
@@ -56,7 +63,7 @@ export class PmBackToTop extends PmElement {
   override render() {
     return html`<button type="button" part="base" class="pm-button pm-fab pm-back-to-top" data-icon data-variant="soft" data-position=${this.position ?? 'end'} ?data-contained=${!!this.target}
       ?data-hidden=${!this._shown} aria-label=${this.label ?? translate(this, 'Back to top')} @click=${this.#go}>
-      <slot><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></slot>
+      <slot>${lineIcon(RISE)}</slot>
     </button>`;
   }
 }

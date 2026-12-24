@@ -1,4 +1,5 @@
 import { nextId, SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../light-element';
+import { ownClass } from '../own-class';
 import { byId } from '../id-ref';
 import { fallbackPosition } from '../position';
 import { transitionSheet } from '../transition-sheet';
@@ -48,7 +49,6 @@ export class PmTooltip extends SafeHTMLElement<PmTooltipEvents> {
   }
 
   connectedCallback() {
-    this.classList.add('pm-tooltip');
     if (!this.id) this.id = nextId('tip');
     this.setAttribute('role', 'tooltip');
     const probe = document.createElement('div');
@@ -112,14 +112,20 @@ export class PmTooltip extends SafeHTMLElement<PmTooltipEvents> {
     fallbackPosition(this, this.#trigger, this.dataset['side'] === 'bottom' ? 'bottom' : 'top');
   };
   #hide() { if (this.matches(':popover-open')) this.hidePopover(); }
-  #onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') this.#hide(); };
+  /** Escape closes the tooltip and nothing else: a dialog or a bar around it takes the next one. */
+  #onKey = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape' || !this.matches(':popover-open')) return;
+    e.preventDefault();
+    this.#hide();
+  };
 }
 
 const TOOLTIP_ATTRS = { for: String, transition: TRANSITIONS } as const;
 export interface PmTooltip extends AttributeProps<typeof TOOLTIP_ATTRS>, ContextProps {}
 attributeProperties(PmTooltip, TOOLTIP_ATTRS);
 contextAttributes(PmTooltip);
-defineElement('pm-tooltip', PmTooltip, [transitionSheet, overlayCss, popoverCss, tooltipCss]);
+ownClass(PmTooltip, 'pm-tooltip');
+defineElement('pm-tooltip', PmTooltip, [], [transitionSheet, overlayCss, popoverCss, tooltipCss]);
 
 declare global {
   interface HTMLElementTagNameMap {

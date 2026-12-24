@@ -294,6 +294,28 @@ describe('transitions', () => {
     expect(problems).toEqual([]);
   });
 
+  test('a dialog on its way out takes no second press, and still lets the app send its form', async () => {
+    const page = await open();
+    const sent = await page.evaluateHandle(() => {
+      const form = Object.assign(document.createElement('form'), { innerHTML: '<input aria-label="Name" value="Ada"><button>Save</button>' });
+      const sent: string[] = [];
+      form.addEventListener('submit', (e) => { e.preventDefault(); sent.push(e.submitter ? 'person' : 'app'); void document.querySelector('pm-dialog')?.hide(); });
+      document.querySelector('pm-dialog')?.replaceChildren(form);
+      return Object.assign(sent, { form });
+    });
+    const shown = async (yes: boolean) => { await page.waitForFunction((yes) => document.querySelector('pm-dialog')?.dialog?.matches('[open]:not([data-closing])') === yes, yes); };
+    const again = async (press: () => Promise<unknown>) => {
+      await page.evaluate(() => document.querySelector('pm-dialog')?.show());
+      await shown(true);
+      await press();
+      await page.waitForFunction(() => !document.querySelector('pm-dialog')?.dialog?.open);
+      return sent.evaluate((sent) => sent.splice(0));
+    };
+    expect(await again(() => page.getByRole('button', { name: 'Save' }).dblclick())).toEqual(['person']);
+    expect(await again(async () => { await page.getByLabel('Name').focus(); await page.keyboard.press('Enter'); await page.keyboard.press('Enter'); })).toEqual(['person']);
+    expect(await again(() => sent.evaluate((sent) => { void document.querySelector('pm-dialog')?.hide(); sent.form.requestSubmit(); }))).toEqual(['app']);
+  });
+
   test('an open and a close that overlap within one task keep only the latest', async () => {
     // Each case on a fresh page: the element's first opening and closing.
     const problems: string[] = [];

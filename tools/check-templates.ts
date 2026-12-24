@@ -1,13 +1,15 @@
 /**
- * Type-checks what `prismora add <template> --write` gives an app, for every template that has data and behaviour:
- * the React and Solid pages with their data.ts and behavior.ts, compiled strictly against the published entry points.
- * It catches sample data whose types do not fit the components' props, and support files that import repo paths.
+ * Type-checks the code an app gets from the docs and from `prismora add`: the React and Solid version of every example,
+ * and of every template with its data.ts and behavior.ts, compiled strictly against the published entry points.
+ * It catches attributes that a component does not have, sample data whose types do not fit its props, and support files
+ * that import repo paths.
  *
  *   bun tools/check-templates.ts
  */
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { scaffoldPage, scaffoldShell } from '../packages/mcp/src/tools';
+import { CATALOG, snippet } from '../packages/elements/src/catalog';
 import { PATTERNS } from '../packages/elements/src/patterns';
 
 const root = join(import.meta.dir, '..');
@@ -20,10 +22,11 @@ const write = (fw: string, file: string, code: string) => {
   writeFileSync(join(dirOf(fw), file), code);
 };
 
-const ids = PATTERNS.filter((p) => p.source).map((p) => p.id);
+const examples = CATALOG.flatMap(({ tag, demo }) => (demo ? { tag, demo } : []));
 for (const fw of ['react', 'solid'] as const) {
   rmSync(dirOf(fw), { recursive: true, force: true });
-  for (const id of ids) {
+  for (const { tag, demo } of examples) write(fw, `examples/${tag}.tsx`, snippet(demo, fw));
+  for (const { id } of PATTERNS) {
     const p = scaffoldPage(id, fw, { from: `./prismora/${id}` });
     write(fw, `${id}.tsx`, p.code);
     for (const f of p.files) write(fw, f.path, f.code);
@@ -31,6 +34,8 @@ for (const fw of ['react', 'solid'] as const) {
   // The app shell layout, and a page that puts something inside it.
   write(fw, 'AppShell.tsx', scaffoldShell(fw).code);
   write(fw, 'UsesShell.tsx', `import AppShell from './AppShell';\n\nexport default function UsesShell() {\n  return <AppShell><h1>Home</h1></AppShell>;\n}\n`);
+  // The published package has types for its stylesheets (tools/pack.ts), the workspace has none.
+  write(fw, 'stylesheets.d.ts', "declare module '@prismora/elements/css/*';\n");
   write(fw, 'tsconfig.json', JSON.stringify({
     compilerOptions: {
       target: 'ES2022', module: 'ESNext', moduleResolution: 'Bundler', lib: ['ES2023', 'DOM', 'DOM.Iterable'], strict: true, noEmit: true, skipLibCheck: true,
@@ -54,4 +59,4 @@ for (const fw of ['react', 'solid']) {
   else rmSync(dirOf(fw), { recursive: true, force: true });
 }
 if (failed) process.exit(1);
-console.log(`templates: ${ids.length} with data and behaviour type-check as React and Solid pages (${ids.join(', ')})`);
+console.log(`${examples.length} examples and ${PATTERNS.length} templates type-check as React and Solid code`);

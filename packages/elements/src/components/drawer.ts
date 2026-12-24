@@ -24,7 +24,7 @@ import drawerCss from '../styles/drawer';
 export class PmDrawer extends PmDialog {
   static override styles = [...PmDialog.styles, transitionSheet, drawerCss];
   static override componentName = 'drawer';
-  static override properties: PropertyDeclarations = { side: { reflect: true } };
+  static override properties: PropertyDeclarations = { side: { reflect: true }, placement: { attribute: false, noAccessor: true, state: true } };
   /** Edge the drawer slides in from: `start`, `end` (default), `top`, or `bottom` (a bottom sheet). */
   declare side: 'start' | 'end' | 'top' | 'bottom';
   constructor() {

@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmComposer } from '@prismora/elements/chat';
   import '@prismora/elements/chat';
-  import { split } from './props';
+  import { give, split } from './props';
 
   interface Props {
     transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
@@ -40,11 +40,12 @@
   const handlePmStop = (e: Event) => { onPmStop?.(e as CustomEvent); };
   const handlePmInput = (e: Event) => { onPmInput?.(e as CustomEvent); };
   const handlePmMention = (e: Event) => { onPmMention?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { sendLabel: 'send-label', mentionsLabel: 'mentions-label' };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { disabled: 'disabled', busy: 'busy', sendLabel: 'send-label', mentionsLabel: 'mentions-label' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
 </script>
 
 <pm-composer bind:this={element} {...out.attrs}

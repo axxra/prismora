@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmFilterBar } from '@prismora/elements/filter-bar';
   import '@prismora/elements/filter-bar';
-  import { split } from './props';
+  import { give, split } from './props';
 
   interface Props {
     value?: string;
@@ -31,11 +31,12 @@
   let {  children, onPmSearch, onPmClear, end, ...rest }: Props = $props();
   const handlePmSearch = (e: Event) => { onPmSearch?.(e as CustomEvent); };
   const handlePmClear = (e: Event) => { onPmClear?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { clearLabel: 'clear-label' };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { clearLabel: 'clear-label', disabled: 'disabled' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
 </script>
 
 <pm-filter-bar bind:this={element} {...out.attrs}

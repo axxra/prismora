@@ -1,17 +1,14 @@
 /* Floating action button element with a speed dial: <pm-fab label="Create" icon="plus">actions…</pm-fab>.
    (The class .pm-fab in helpers.css makes any one button float; this is the element with a menu of actions.) */
 @layer pm.components {
-  /* State and press (motion.css's words): colours change smoothly, and it gives a little when pressed. */
-  :where(.pm-fab) { transition: var(--pm-transition-state), var(--pm-transition-press); }
-  :where(.pm-fab):where(:active):where(:not(:disabled, [aria-disabled="true"])) { scale: var(--pm-press-scale); }
   /* The host, in the page. */
   :where(pm-fab) {
     position: fixed; z-index: 30;
     /* Above the home indicator, or above a tab bar where one publishes its height (--pm-bottom-inset). */
     inset-block-end: calc(var(--pm-fab-offset, var(--pm-space-6)) + max(env(safe-area-inset-bottom, 0px), var(--pm-bottom-inset, 0px)));
-    inset-inline-end: var(--pm-fab-offset, var(--pm-space-6));
+    inset-inline-end: max(var(--pm-fab-offset, var(--pm-space-6)), var(--pm-safe-x, 0px));
   }
-  :where(pm-fab[position="start"]) { inset-inline: var(--pm-fab-offset, var(--pm-space-6)) auto; }
+  :where(pm-fab[position="start"]) { inset-inline: max(var(--pm-fab-offset, var(--pm-space-6)), var(--pm-safe-x, 0px)) auto; }
   :where(pm-fab[position="center"]) { inset-inline: 50% auto; translate: -50% 0; }
   :where(pm-fab[position="center"]:dir(rtl)) { translate: 50% 0; }
   :where(pm-fab[inline]) { position: relative; inset: auto; z-index: auto; translate: none; display: inline-block; }
@@ -32,7 +29,7 @@
     }
     &:where([data-size="sm"]) :where(.pm-fab-main) { min-inline-size: calc((var(--pm-control-height-md) + var(--pm-control-height-lg)) / 2); min-block-size: calc((var(--pm-control-height-md) + var(--pm-control-height-lg)) / 2); padding-inline: var(--pm-space-3); }
     & :where(.pm-fab-icon) { display: inline-grid; place-items: center; font-size: var(--pm-font-size-xl); transition: rotate var(--pm-duration-move) var(--pm-ease-standard); }
-    & :where(.pm-fab-icon) { --pm-icon-size: var(--pm-icon-lg); } & :where(.pm-fab-icon svg) { inline-size: var(--pm-icon-lg); block-size: var(--pm-icon-lg); }
+    & :where(.pm-fab-icon) { --pm-icon-size: var(--pm-icon-lg); }
     /* A plus turns into a close mark. */
     &:where([data-open]) :where(.pm-fab-icon[data-turn]) { rotate: 45deg; }
     & :where(.pm-fab-actions) {

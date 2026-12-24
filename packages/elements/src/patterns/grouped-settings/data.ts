@@ -74,7 +74,7 @@ export const storageText = (mb: number) => (mb >= 1024 ? `${(mb / 1024).toFixed(
 export const allRows = (list: Group[]) => list.flatMap((g) => [...g.toggles, ...g.choices, ...g.links]);
 
 export const data = {
-  person: { name: 'Ada Lovelace', email: 'ada@juno.app' },
+  person: { name: 'Ada Lovelace', email: 'ada@juno.example' },
   groups,
   choices,
   storage,

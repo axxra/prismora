@@ -41,7 +41,7 @@ export const Dialog = /* @__PURE__ */ defineComponent({
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs, onVnodeUpdated: restoreDefaults };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = (v as unknown) === false && k !== 'mobile' ? undefined : v;
+      for (const [k, v] of Object.entries(props)) if (v != null && k !== 'modelValue' && ((v as unknown) !== false || k === 'mobile')) p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = (v as unknown) === true ? '' : v;
       p['onPm-open'] = (ev: CustomEvent<EventDetail<PmDialog, 'pm-open'>>) => { emit('pm-open', ev); };
       p['onPm-close'] = (ev: CustomEvent<EventDetail<PmDialog, 'pm-close'>>) => { emit('pm-close', ev); };
       p['onPm-request-close'] = (ev: CustomEvent<EventDetail<PmDialog, 'pm-request-close'>>) => { emit('pm-request-close', ev); };

@@ -7,7 +7,7 @@
     flex-wrap: wrap;
     max-inline-size: 100%;
     gap: var(--pm-space-0-5);
-    color: var(--pm-color-border-strong);
+    color: var(--pm-sf-control-border);
   }
   :where(.pm-rating[data-size="sm"]) { --_size: 1.125rem; }
   :where(.pm-rating[data-size="lg"]) { --_size: 2rem; }
@@ -24,8 +24,8 @@
     & svg { inline-size: var(--_size); block-size: var(--_size); }
     &[data-on] { color: var(--pm-rating-color, var(--pm-color-warning-mark, var(--pm-color-warning-text))); }
     &[data-on] svg { fill: currentColor; }
-    @media (prefers-reduced-motion: no-preference) { transition: scale var(--pm-duration-move-fast) var(--pm-ease-standard), color var(--pm-duration-fast); @media (hover: hover) { &:hover { scale: 1.12; } } }
   }
-  :where(.pm-rating[data-readonly]) :where(.pm-rating-star) { scale: 1; }
-  @media (forced-colors: active) { :where(.pm-rating-star[data-on]) { color: Highlight; } }
+  @media (forced-colors: active) { :where(.pm-rating-star)[data-on] { color: Highlight; } }
+  /* Stars that only show a rating are not pressed, so they need no room for a finger. */
+  :where(.pm-rating[data-readonly] .pm-rating-star) { inline-size: calc(var(--_size) + 0.25rem); block-size: calc(var(--_size) + 0.25rem); }
 }

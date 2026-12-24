@@ -7,33 +7,35 @@
     align-items: center;
     gap: var(--pm-space-1);
     min-block-size: var(--_h, var(--pm-control-height-md));
+    /* A row of it (the text, the tags) fills the field: its height less the line and the room around it. */
+    --_in: calc(var(--pm-space-1) * 0.75);
+    --_row: calc(var(--_h, var(--pm-control-height-md)) - 2 * (var(--_in) + var(--pm-border-width, 1px)));
     /* Its text starts where an input's of its size does (--_px): the box's padding and the input's together. */
-    padding: calc(var(--pm-space-1) * 0.75) calc(2 * var(--_px, var(--pm-space-3)) + 1em - var(--pm-space-1-5)) calc(var(--pm-space-1) * 0.75) max(0px, calc(var(--_px, var(--pm-space-3)) - var(--pm-space-1-5)));
+    padding-block: var(--_in);
+    padding-inline: max(0px, calc(var(--_px, var(--pm-space-3)) - var(--pm-space-1-5))) calc(2 * var(--_px, var(--pm-space-3)) + 1em - var(--pm-space-1-5));
     & > :where(input) {
       flex: 1;
       min-inline-size: 6ch;
-      block-size: calc(var(--_h, var(--pm-control-height-md)) - 8px);
-      padding: 0 var(--pm-space-1-5);
+      block-size: var(--_row);
+      padding: 0 min(var(--pm-space-1-5), var(--_px, var(--pm-space-3)));
       border: 0;
       background: transparent;
       color: inherit;
       font: inherit;
+      &::placeholder { color: var(--pm-color-fg-muted); opacity: 1; }
     }
-    & > :where(.pm-tag) { --_h: 1.5rem; }
-    &:focus-within { --_border: var(--pm-color-ring); }
-    &[data-invalid] { --_border: var(--pm-color-danger-border-strong); }
+    & > :where(.pm-tag) { --_h: min(1.5rem, var(--_row)); --pm-icon-size: var(--pm-icon-sm); }
   }
   :where(.pm-combobox-icon) {
     position: absolute;
     inset-block: 0;
     inset-inline-end: 0;
     display: grid;
-    place-items: center;
+    place-content: center;
     /* The arrow as a select's: the text's size, as far from the end as the text is from the start (--_px). */
     inline-size: calc(2 * var(--_px, var(--pm-space-3)) + 1em);
     color: var(--pm-color-fg-muted);
     pointer-events: none;
-    & > :where(svg) { inline-size: 1em; block-size: 1em; }
   }
   :where(.pm-combobox-clear) { pointer-events: auto; }
 }

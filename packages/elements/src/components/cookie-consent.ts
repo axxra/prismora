@@ -57,7 +57,7 @@ export class PmCookieConsent extends PmElement<PmCookieConsentEvents> {
   static override componentName = 'cookie-consent';
   static override styles = [...PmElement.styles, toneCss, buttonCss, switchCss, consentCss];
   static override properties: PropertyDeclarations = {
-    open: { type: Boolean, reflect: true }, heading: {}, description: {}, categories: { converter: json },
+    open: { type: Boolean, reflect: true }, heading: {}, description: {}, categories: { type: Array, converter: json },
     storageKey: { attribute: 'storage-key' }, version: {}, position: { reflect: true }, inline: { type: Boolean, reflect: true },
     acceptLabel: { attribute: 'accept-label' }, rejectLabel: { attribute: 'reject-label' }, customizeLabel: { attribute: 'customize-label' }, saveLabel: { attribute: 'save-label' },
     _custom: { state: true }, _draft: { state: true },
@@ -87,6 +87,7 @@ export class PmCookieConsent extends PmElement<PmCookieConsentEvents> {
   /** Text of the button that stores the chosen switches (default "Save choices"). */
   declare saveLabel?: string | undefined;
   declare _custom: boolean;
+  /** What the visitor switched and has not stored yet. */
   declare _draft: Consent;
 
   constructor() {
@@ -99,34 +100,30 @@ export class PmCookieConsent extends PmElement<PmCookieConsentEvents> {
   get consent(): Consent | null { return readConsent(this.storageKey, this.version); }
 
   /** Show the notice again, with the stored choice in the switches. */
-  show() { this._custom = this.consent !== null; this.#fill(); this.open = true; }
+  show() { this._custom = this.consent !== null; this._draft = {}; this.open = true; }
   /** Forget the stored choice and ask again. */
   reset() {
     stored(this.storageKey ?? 'consent').clear();
-    this._custom = false; this.#fill(); this.open = true;
+    this._custom = false; this._draft = {}; this.open = true;
   }
 
-  #fill() {
-    const saved = this.consent;
-    this._draft = Object.fromEntries(this.#list.map((c) => [c.id, c.required ? true : Boolean(saved?.[c.id])]));
-  }
+  /** Whether a category is on: as the visitor switched it, else as it is stored. */
+  #on(c: ConsentCategory): boolean { return Boolean(c.required || (this._draft[c.id] ?? this.consent?.[c.id])); }
 
   override connectedCallback() {
     super.connectedCallback();
-    this.#fill();
     if (this.consent === null || this.inline) this.open = true;
   }
   protected override willUpdate(changed: PropertyValues<this>) {
     super.willUpdate(changed);
-    if (changed.has('categories') || changed.has('storageKey') || changed.has('version')) {
-      this.#fill();
-      if (this.consent === null) this.open = true;
-    }
+    // Another question starts over. The same list set again (an app that renders) does not touch what was switched.
+    if (changed.has('storageKey') || changed.has('version')) this._draft = {};
+    if ((changed.has('categories') || changed.has('storageKey') || changed.has('version')) && this.consent === null) this.open = true;
     if (this.inline) this._custom = true;
   }
 
   #store(action: 'accept' | 'reject' | 'save') {
-    const choice: Consent = Object.fromEntries(this.#list.map((c) => [c.id, c.required ? true : action === 'accept' ? true : action === 'reject' ? false : Boolean(this._draft[c.id])]));
+    const choice: Consent = Object.fromEntries(this.#list.map((c) => [c.id, action === 'save' ? this.#on(c) : Boolean(c.required) || action === 'accept']));
     stored(this.storageKey ?? 'consent').set({ v: this.version ?? '1', choice, at: new Date().toISOString() });
     this._draft = choice;
     if (!this.inline) this.open = false;
@@ -144,7 +141,7 @@ export class PmCookieConsent extends PmElement<PmCookieConsentEvents> {
       ${this._custom ? html`<ul class="pm-consent-list">${this.#list.map((c) => html`<li class="pm-consent-item">
         <label for=${`c-${c.id}`}>${c.label}</label>
         <input type="checkbox" role="switch" class="pm-switch" id=${`c-${c.id}`} aria-describedby=${c.description ? `d-${c.id}` : nothing}
-          .checked=${Boolean(this._draft[c.id])} ?disabled=${Boolean(c.required)}
+          .checked=${this.#on(c)} ?disabled=${Boolean(c.required)}
           @change=${(e: Event) => { this._draft = { ...this._draft, [c.id]: (e.target as HTMLInputElement).checked }; }} />
         ${c.description ? html`<p id=${`d-${c.id}`}>${c.description}</p>` : nothing}
       </li>`)}</ul>` : nothing}

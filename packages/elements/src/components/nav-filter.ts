@@ -4,6 +4,8 @@ import { css, html, nothing, type PropertyDeclarations, type PropertyValues } fr
 import { live } from 'lit/directives/live.js';
 import { PmElement, defineElement } from '../base';
 import { followLink } from '../follow-link';
+import { lineIcon } from '../named-icon';
+import { SEARCH } from '../shapes';
 import { shared } from '../shared';
 import buttonCss from '../styles/button';
 import filterBarCss from '../styles/filter-bar';
@@ -60,7 +62,6 @@ function rangesIn(el: Element, words: string[]): Range[] {
   return out;
 }
 
-const SEARCH = html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>`;
 
 /**
  * Nav filter: a field above a navigation that narrows its links to the ones whose text matches what you type.
@@ -100,7 +101,7 @@ export class PmNavFilter extends PmElement<PmNavFilterEvents> {
   declare shortcut?: string | undefined;
   /** The status while filtering, with `{count}` and `{total}` (default "{count} of {total}"). */
   declare countLabel?: string | undefined;
-  /** The status when no link matches (default "No matches"). */
+  /** The status when no link matches (default "No results"). */
   declare emptyLabel?: string | undefined;
   declare _count: number;
   declare _total: number;
@@ -279,11 +280,11 @@ export class PmNavFilter extends PmElement<PmNavFilterEvents> {
     const label = this.label || translate(this, 'Filter');
     const filtering = wordsOf(this.value).length > 0;
     const none = filtering && this._count === 0;
-    const status = !filtering ? '' : none ? this.emptyLabel || translate(this, 'No matches')
+    const status = !filtering ? '' : none ? this.emptyLabel || translate(this, 'No results')
       : (this.countLabel || translate(this, '{count} of {total}')).replaceAll('{count}', String(this._count)).replaceAll('{total}', String(this._total));
     return html`<div class="pm-nav-filter" part="controls">
       <span class="pm-filter-field">
-        ${SEARCH}
+        ${lineIcon(SEARCH)}
         <input class="pm-input" part="input" type="search" aria-label=${label} placeholder=${this.placeholder ?? label} .value=${live(this.value)}
           aria-describedby="status" autocomplete="off" spellcheck="false" enterkeyhint="go" @input=${this.#onInput} @keydown=${this.#onFieldKey} />
         ${this.shortcut && !this.value ? html`<kbd class="pm-kbd pm-nav-filter-key" aria-hidden="true">${this.shortcut}</kbd>` : nothing}

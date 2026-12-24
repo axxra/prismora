@@ -207,7 +207,18 @@
       "types": [
         "PmAccordionItemEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "accordion",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-accordion-item",
@@ -401,8 +412,10 @@
       "tag": "pm-ai-response",
       "className": "PmAiResponse",
       "module": "@prismora/elements/ai-response",
-      "description": "An AI answer drawn as interface: Markdown and typed components (cards, tables, charts, forms), safe while it streams.\n\nSet `value` to the answer so far, as often as text arrives: only what changed is redrawn, so a chart that is\nfinished does not flicker while the next paragraph is written. Components are JSON in a fenced block with the\nlanguage `ui`, or the input of the `show_ui` tool in `ui`; `uiPrompt()` from `@prismora/elements/ai` tells a\nmodel how to write them.\n\nThe answer is treated as untrusted: nothing in it becomes HTML, only catalogue components and their props are\ndrawn, and links and images must be http(s) (links also mailto, tel and this site). Buttons, suggestions and\nforms do nothing themselves: they fire `pm-action` and the app decides.\n\nThe content is in the light DOM, so the page's Prismora styles and theme apply to it.",
+      "description": "An AI answer drawn as interface: Markdown and typed components (cards, tables, charts, forms), safe while it streams.\n\nSet `value` to the answer so far, as often as text arrives: only what changed is redrawn, so a chart that is\nfinished does not flicker while the next paragraph is written. Components are JSON in a fenced block with the\nlanguage `ui`, or the input of the `show_ui` tool in `ui`; `uiPrompt()` from `@prismora/elements/ai` tells a\nmodel how to write them.\n\nThe answer is treated as untrusted: nothing in it becomes HTML, only catalogue components and their props are\ndrawn, and links and images must be http(s) (links also mailto, tel and this site). Buttons, suggestions and\nforms do nothing themselves: they fire `pm-action` and the app decides.\n\nThe content is in the light DOM, so the page's Prismora styles and theme apply to it. The element brings the rules\nfor its text and layout, for a page that loads only `base.css`.",
       "formAssociated": false,
+      "writesChildren": true,
+      "ownClass": "pm-ai-response",
       "attributes": [
         {
           "name": "value",
@@ -557,7 +570,18 @@
         "UiActionDetail",
         "UiPolicy"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "ai-response",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-alert",
@@ -721,7 +745,18 @@
       "types": [
         "PmAlertEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "alert",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-app",
@@ -729,6 +764,7 @@
       "module": "@prismora/elements/app",
       "description": "App shell: navigation, top bar, page and an optional detail pane, laid out for the screen it is on.\n\nOne markup gives a sidebar on desktops, an icon rail on tablets and a drawer on phones. With native mode on\n(`mobile` here or on an ancestor, or `setMobile(true)`), touch devices get app patterns instead: a bottom tab bar\non phones and a labelled rail on tablets. Desktops look the same in both modes.\n\nLight DOM: the shell never moves or wraps your elements, so it is safe in every framework. Regions are plain\nchildren, found by class: `aside.pm-app-side` (brand, `pm-nav`, `.pm-app-side-footer`), `.pm-app-main` (holding\n`pm-app-bar` and `main.pm-app-content`) and an optional `aside.pm-app-detail`.",
       "formAssociated": false,
+      "ownClass": "pm-app",
       "attributes": [
         {
           "name": "layout",
@@ -1150,7 +1186,18 @@
       "types": [
         "PmAppBarEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "app-bar",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-avatar",
@@ -1296,7 +1343,18 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "avatar",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-avatar-group",
@@ -1426,7 +1484,18 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "avatar-group",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-back-to-top",
@@ -1561,7 +1630,18 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "back-to-top",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-badge",
@@ -1687,7 +1767,19 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "badge",
+        "props": [
+          "variant",
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-banner",
@@ -1887,14 +1979,27 @@
       "types": [
         "PmBannerEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "banner",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-block-editor",
       "className": "PmBlockEditor",
       "module": "@prismora/elements/block-editor",
-      "description": "Block editor for long content: articles, blog posts, documentation and notes, written in blocks you can format,\nalign and drag into a new order.\n\nBlocks: text, four heading levels, bulleted, numbered and check lists, quotes, callouts, code, images, videos,\ntables and dividers.\n\n- Type `/` for the block menu, or start a line with Markdown: `#`, `-`, `1.`, `[]` or `>` then a space; three\n  backticks or `---` then Enter.\n- Select text for its formatting bar: bold, italic, underline, strikethrough, inline code, highlight, link.\n- Each block has a handle: drag it to move the block, or press it for the block menu (turn into, align, width,\n  tone, move, duplicate, delete). From the keyboard: Alt+Shift+↑/↓ moves the block.\n- Paste or drop pictures to upload them (`upload`), and paste a YouTube or Vimeo link on an empty line to embed it.\n- Its own undo and redo (Mod+Z, Mod+Shift+Z) cover typing, formatting and moves.\n\nForm-associated: submits clean HTML (only the blocks and marks above; scripts and unknown markup never get in).\nAlso as JSON blocks (`blocks`) and Markdown (`markdown`). Sanitise again on the server before storing or showing.\nFor a comment or a short description, `<pm-editor>` is lighter.",
+      "description": "Block editor for long content: articles, blog posts, documentation and notes, written in blocks you can format,\nalign and drag into a new order.\n\n**Beta**: rich text has many corner cases in browsers. Please report what breaks.\n\nBlocks: text, four heading levels, bulleted, numbered and check lists, quotes, callouts, code, images, videos,\ntables and dividers.\n\n- Type `/` for the block menu, or start a line with Markdown: `#`, `-`, `1.`, `[]` or `>` then a space; three\n  backticks or `---` then Enter.\n- Select text for its formatting bar: bold, italic, underline, strikethrough, inline code, highlight, link. The\n  commands work on every block a selection touches.\n- Each block has a handle: drag it to move the block, or press it for the block menu (turn into, align, width,\n  tone, rows and columns, alternative text, move, duplicate, delete).\n- Paste or drop pictures to upload them (`upload`), and paste a YouTube or Vimeo link on an empty line to embed it.\n- Its own undo and redo (Mod+Z, Mod+Shift+Z) cover typing, formatting and moves.\n\nEverything is within reach of the keyboard:\n\n- Mod+/ opens the menu of the block with the caret, Alt+F10 goes to the toolbar, and Escape comes back to the text.\n- Alt+Shift+↑/↓ moves the block. Mod+Alt+0 to 4 makes it text or a heading. Mod+Enter ticks an item of a checklist.\n- The arrow keys choose a picture, a video or a divider on their way. Mod+/ then opens its menu, Delete removes it.\n- Tab moves an item of a list or a line of code in, and goes to the next cell of a table. Where there is nothing to\n  move it leaves the editor, and Escape, then Tab, leaves it from everywhere.\n\nForm-associated: submits clean HTML (only the blocks and marks above; scripts and unknown markup never get in).\nHTML written elsewhere keeps its text, its lines and its pictures; what cannot be kept (another site in a frame, a\ndrawing) is named in the console. Also as JSON blocks (`blocks`) and Markdown (`markdown`). Sanitise again on the\nserver before storing or showing. For a comment or a short description, `<pm-editor>` is lighter.",
       "formAssociated": true,
+      "writesChildren": true,
+      "ownClass": "pm-block-editor",
       "attributes": [
         {
           "name": "label",
@@ -1934,7 +2039,7 @@
           "translatable": true,
           "property": "error",
           "type": "string",
-          "description": "Error message; marks the editor invalid."
+          "description": "Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back."
         },
         {
           "name": "required",
@@ -2081,7 +2186,7 @@
       "events": [
         {
           "name": "pm-upload-error",
-          "description": "A picture could not be uploaded. `detail.file`, `detail.error`.",
+          "description": "A picture could not be uploaded, or not be shown by this browser. `detail.file`, `detail.error`.",
           "detail": "{ file: File; error: unknown }"
         },
         {
@@ -2232,7 +2337,18 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "breadcrumb",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-breadcrumb-item",
@@ -2245,7 +2361,7 @@
           "name": "href",
           "property": "href",
           "type": "string",
-          "description": "Link target: renders a link instead of a button."
+          "description": "Where the step leads. Any address but one that runs script (`javascript:`)."
         },
         {
           "name": "current",
@@ -2349,13 +2465,24 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "breadcrumb-item",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-bulk-bar",
       "className": "PmBulkBar",
       "module": "@prismora/elements/bulk-bar",
-      "description": "Bulk bar: what can be done with the rows picked in a list or table, shown while at least one is picked.\n\nIt is the `.pm-bulk-bar` block as an element. Set `count` to the number of picked rows: the bar shows above 0 and\ngoes away at 0, and screen readers hear the new count (\"3 selected\") without moving focus. Put the actions\n(buttons) in it. The clear button, or Escape inside the bar, fires `pm-clear` and sets `count` to 0: clear your\nselection there (cancel the event to keep the bar). `sticky` keeps it at the bottom of the list while the rows\nscroll under it.",
+      "description": "Bulk bar: what can be done with the rows picked in a list or table, shown while at least one is picked.\n\nIt is the `.pm-bulk-bar` block as an element. Set `count` to the number of picked rows: the bar shows above 0 and\ngoes away at 0, and screen readers hear the new count (\"3 selected\") without moving focus. Put the actions\n(buttons) in it. The clear button, or Escape inside the bar, fires `pm-clear` and sets `count` to 0: clear your\nselection there (cancel the event to keep the bar). A menu or a dialog that is open in the bar has its Escape first.\n`sticky` keeps it at the bottom of the list while the rows scroll under it.",
       "formAssociated": false,
       "attributes": [
         {
@@ -2504,7 +2631,18 @@
       "types": [
         "PmBulkBarEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "bulk-bar",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-button",
@@ -2575,7 +2713,7 @@
           "property": "loading",
           "type": "boolean",
           "default": "false",
-          "description": "Shows a spinner and blocks interaction while keeping the width."
+          "description": "Shows a spinner in place of the content and keeps the width. Pressing it does nothing meanwhile: no `click`\nreaches your handlers, no form is sent, no link is followed. It keeps the focus and says that it is busy."
         },
         {
           "name": "icon",
@@ -2588,7 +2726,7 @@
           "name": "href",
           "property": "href",
           "type": "string",
-          "description": "Renders an `<a>` instead of a `<button>`."
+          "description": "Renders an `<a>` instead of a `<button>`. Any address but one that runs script (`javascript:`)."
         },
         {
           "name": "target",
@@ -2741,7 +2879,20 @@
       ],
       "methods": [],
       "types": [],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "button",
+        "props": [
+          "variant",
+          "size",
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-button-group",
@@ -3038,7 +3189,18 @@
       "types": [
         "PmCalendarEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "calendar",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-card",
@@ -3213,13 +3375,24 @@
       ],
       "methods": [],
       "types": [],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "card",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-carousel",
       "className": "PmCarousel",
       "module": "@prismora/elements/carousel",
-      "description": "Carousel built on native scroll-snap (swipe, trackpad and keyboard scrolling just work).\n\nOptional autoplay (`autoplay=\"5000\"`) moves on every so many milliseconds. It waits while the pointer is over the\ncarousel, while it is off screen and while the tab is hidden; it stops for good once keyboard focus moves into it\n(until Play is pressed); and it is off with reduced motion. The Play / Pause button (WCAG 2.2.2) shows whenever\nautoplay can run; `paused`, `play()` and `stop()` drive it from code.",
+      "description": "Carousel built on native scroll-snap (swipe, trackpad and keyboard scrolling just work).\n\nOptional autoplay (`autoplay=\"5000\"`) moves on every so many milliseconds. It waits while the pointer is over the\ncarousel, while it is off screen and while the tab is hidden; it stops for good once keyboard focus moves into it\n(until Play is pressed); and it is off with reduced motion. The Play / Pause button (WCAG 2.2.2) shows whenever\nautoplay can run; `paused`, `play()` and `stop()` drive it from code.\n\nEvery child is a slide and stays what it is: a picture is read with its `alt`, a link is a link. The carousel puts a\ngroup around it that says \"2 of 5\", or the slide's own `aria-label`.",
       "formAssociated": false,
       "attributes": [
         {
@@ -3419,13 +3592,24 @@
       "types": [
         "PmCarouselEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "carousel",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-cascader",
       "className": "PmCascader",
       "module": "@prismora/elements/cascader",
-      "description": "Cascader: choose one item from nested lists, one column per level (country, region, city; category, subcategory).\n\nUp and Down move within a column, Right opens the next level, Left goes back, Enter chooses. By default only\nthe last level can be chosen; `any-level` lets a parent be the answer. Form-associated: submits the chosen value.",
+      "description": "Cascader: choose one item from nested lists, one column per level (country, region, city; category, subcategory).\n\nUp and Down move within a column, Right opens the next level, Left goes back, Enter chooses. By default only\nthe last level can be chosen; `any-level` lets a parent be the answer. Form-associated: submits the chosen value.\nWhere the levels do not fit side by side (a phone), the list scrolls sideways, and a level that opens comes into view.\n\nThe `value` is kept while `options` change. When no option has it the field shows the placeholder and submits\nnothing, and when one has it again it is chosen again.",
       "formAssociated": true,
       "attributes": [
         {
@@ -3451,7 +3635,7 @@
           "type": "json",
           "tsType": "CascaderOption[]",
           "default": "[]",
-          "description": "Nested options: `{ value, label, children? }`. Values must be unique across all levels."
+          "description": "Nested options: `{ value, label, children? }`. Values must be unique across all levels, and are compared as text: `1` is the same as `\"1\"`."
         },
         {
           "name": "value",
@@ -3494,7 +3678,7 @@
           "translatable": true,
           "property": "error",
           "type": "string",
-          "description": "Custom error message. Setting it marks the field invalid."
+          "description": "Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back."
         },
         {
           "name": "size",
@@ -3654,13 +3838,24 @@
         "CascaderOption",
         "PmCascaderEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "cascader",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-chart",
       "className": "PmChart",
       "module": "@prismora/elements/chart",
-      "description": "Chart: bar, line, area, combo, donut, scatter, radar, funnel, heat map and gauge charts drawn as SVG, no dependencies.\n\nColours come from the theme's roles, so charts follow every theme, mode and tone.\n\nData: `labels` (categories) and `series` (`[{ name, values, tone? }]`), as properties or JSON attributes. For one\nseries, `values=\"4,8,6\"` is enough. Per type:\n- `bar`, `line`, `area`: one mark per label and series; `stacked` stacks bars or areas (a stacked area chart).\n- `combo`: bars with lines. The first series is bars and the others lines on a second value axis, unless a series\n  sets `kind` (`bar`, `line`, `area`) or `axis` (`primary`, `secondary`); each axis is captioned with its series.\n  A series' `prefix` and `suffix` format its own values (\"$\" for revenue, \"%\" for a rate) in place of the chart's\n  `value-prefix` and `value-suffix`, which format the series that set neither.\n- `donut` and `funnel`: the first series, one slice or stage per label.\n- `scatter`: each series' `points` (`[{ x, y, size?, label? }]`); `labels` then names the axes (x, y, size).\n  With `size` the points are bubbles whose area follows it. Without points, each value is a dot at its label.\n- `radar`: one spoke per label, one outline per series.\n- `heatmap`: one row per series (its `name`) and one column per label, shaded in five steps of the tone. For a\n  calendar, make the rows weekdays and the columns weeks.\n- `gauge`: the first value between `min` (default 0) and `max` (default 100, or a round number above the value).\n\nReading values: hover or tap shows a tooltip; focus the chart and use the arrow keys to step through the data\n(up and down move between the rows of a heat map and the stages of a funnel; Home/End jump, Escape clears). The\nsame data is offered to screen readers as a table.",
+      "description": "Chart: bar, line, area, combo, donut, scatter, radar, funnel, heat map and gauge charts drawn as SVG, no dependencies.\n\nColours come from the theme's roles, so charts follow every theme, mode and tone.\n\nData: `labels` (categories) and `series` (`[{ name, values, tone? }]`), as properties or JSON attributes. For one\nseries, `values=\"4,8,6\"` is enough. A missing value (`null`, or an empty place as in `values=\"4,,6\"`) is a gap at its\nlabel: nothing is drawn there, and it is read as \"No data\". Per type:\n- `bar`, `line`, `area`: one mark per label and series; `stacked` stacks bars or areas (a stacked area chart).\n- `combo`: bars with lines. The first series is bars and the others lines on a second value axis, unless a series\n  sets `kind` (`bar`, `line`, `area`) or `axis` (`primary`, `secondary`); each axis is captioned with its series.\n  A series' `prefix` and `suffix` format its own values (\"$\" for revenue, \"%\" for a rate) in place of the chart's\n  `value-prefix` and `value-suffix`, which format the series that set neither.\n- `donut` and `funnel`: the first series, one slice or stage per label.\n- `scatter`: each series' `points` (`[{ x, y, size?, label? }]`); `labels` then names the axes (x, y, size).\n  With `size` the points are bubbles whose area follows it. Without points, each value is a dot at its label.\n- `radar`: one spoke per label, one outline per series.\n- `heatmap`: one row per series (its `name`) and one column per label, shaded in five steps of the tone. For a\n  calendar, make the rows weekdays and the columns weeks.\n- `gauge`: the first value between `min` (default 0) and `max` (default 100, or a round number above the value).\n\nReading values: hover or tap shows a tooltip; focus the chart and use the arrow keys to step through the data\n(up and down move between the rows of a heat map and the stages of a funnel; Home/End jump, Escape clears). The\nsame data is offered to screen readers as a table.",
       "formAssociated": false,
       "attributes": [
         {
@@ -3708,8 +3903,8 @@
           "name": "values",
           "property": "values",
           "type": "json",
-          "tsType": "number[]",
-          "description": "Shorthand for a single series."
+          "tsType": "(number | null | undefined)[]",
+          "description": "Shorthand for a single series: `values=\"4,8,6\"` or an array. `null` is a gap."
         },
         {
           "name": "height",
@@ -3764,7 +3959,7 @@
           "translatable": true,
           "property": "emptyText",
           "type": "string",
-          "description": "Message when there is no data (default \"No data\")."
+          "description": "Message when there is no data (default \"Nothing here\")."
         },
         {
           "name": "tone",
@@ -3867,7 +4062,18 @@
         "ChartSeries",
         "ChartType"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "chart",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-chat",
@@ -3983,7 +4189,18 @@
         "PmComposerEvents",
         "MentionCandidate"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "chat",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-chat-message",
@@ -4148,7 +4365,18 @@
         "PmComposerEvents",
         "MentionCandidate"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "chat-message",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-checkbox",
@@ -4203,7 +4431,7 @@
           "translatable": true,
           "property": "error",
           "type": "string",
-          "description": "Custom error message. Setting it marks the control invalid."
+          "description": "Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back."
         },
         {
           "name": "size",
@@ -4354,13 +4582,24 @@
       "types": [
         "PmCheckboxEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "checkbox",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-checkbox-group",
       "className": "PmCheckboxGroup",
       "module": "@prismora/elements/checkbox-group",
-      "description": "Checkbox group: choose any number of options under one label.\n\nDeclare options as `<pm-choice value=\"x\">` children. `value` is the chosen values joined with commas (`values`\nis the list itself, right also when a value holds a comma); the form receives one entry per chosen value under `name`. `required` needs at least one choice; `min` / `max` limit how\nmany. `variant=\"card\"` shows options as cards with an optional description.",
+      "description": "Checkbox group: choose any number of options under one label.\n\nDeclare options as `<pm-choice value=\"x\">` children. `value` is the chosen values joined with commas (`values`\nis the list itself, right also when a value holds a comma); the form receives one entry per chosen value under `name`. `required` needs at least one choice; `min` / `max` limit how\nmany. `variant=\"card\"` shows options as cards with an optional description.\n\nThe chosen values are kept while the options change. One that no option has is not on screen, not sent and not\ncounted; it stays in `values`, and is ticked again when an option has it.",
       "formAssociated": true,
       "attributes": [
         {
@@ -4428,7 +4667,7 @@
           "translatable": true,
           "property": "error",
           "type": "string",
-          "description": "Custom error message. Setting it marks the control invalid."
+          "description": "Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back."
         },
         {
           "name": "size",
@@ -4559,7 +4798,7 @@
         {
           "name": "values",
           "tsType": "string[]",
-          "description": "The chosen values as a list, each exactly as its option has it. Setting it sets `value` (joined with commas).\n`value` is the short way to write a selection (`value=\"a,b\"`, or a JSON array); read `values` when an option's\nvalue can hold a comma."
+          "description": "The chosen values as a list, each exactly as its option has it. Setting it sets `value` (joined with commas).\n`value` is the short way to write a selection (`value=\"a,b\"`, or a JSON array); read `values` when an option's\nvalue can hold a comma. The list also holds a chosen value that no option has now."
         }
       ],
       "events": [
@@ -4580,7 +4819,18 @@
       "types": [
         "PmCheckboxGroupEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "checkbox-group",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-choice",
@@ -4628,7 +4878,7 @@
       "tag": "pm-code-block",
       "className": "PmCodeBlock",
       "module": "@prismora/elements/code-block",
-      "description": "Code snippet with syntax colours, Wrap and Copy buttons, and optional line numbers. It sits in the page as a well\nof the surface in use, in the page's text colours, as on www.prismora.design.\n\nPut the code in the `code` property, or as text inside the element (escape `<` as `&lt;` in HTML). The language\nis detected when not given. Long snippets can start collapsed with `max-lines`.\nOnly indentation shared by every nonblank line is removed. Start the first line right after the opening tag\nto preserve all indentation in the following lines, including tabs. Copy skips the buttons in `slot=\"actions\"`.\n\nCode highlighted before it reaches the page (at build time or on the server, by Shiki or any highlighter) goes in\nas its `<pre>`: `<pm-code-block label=\"app.ts\"><pre>…highlighted markup…</pre></pm-code-block>`. That `<pre>` is\nshown as it is (its own colours, never highlighted again), with the bar (label, Wrap, Copy) and `max-lines`; Copy\ncopies its text. `line-numbers` applies to text only. Shiki's two themes (`themes: { light, dark }`,\n`defaultColor: false`) show the colours of the colour mode in use, with no script. Shiki's CSS-variables theme\n(`createCssVariablesTheme`, prefix `--shiki-`) takes the theme's own token colours instead, so build-time code\nfollows the palette like the block's highlighting.\n\nSeveral versions of one snippet (TSX and JSX, npm, pnpm and bun) go in one block as several `<pre data-variant=\"…\">`\n(each may name its own `data-label`, a file name, and `data-variant-label`, the switch's text when it is not the\nname: `data-variant=\"js\" data-variant-label=\"JSX\"`): a switch in the bar shows one at a time, and Copy copies it. With\n`sync=\"key\"` every block of that key shows the same choice: on the page, on the next page and the next visit (it is\nkept in `localStorage`), and before first paint when `codeVariantScript` from `@prismora/elements/utils` is in the\npage's `<head>`. Without JavaScript the first version shows.\n\nA command to run is a code block too: `prompt=\"$\"` draws a prompt before each line (it is not copied, nor selected\nwith the line), and `compact` leaves the bar out for a snippet of a line or two, with Copy at the end of the code.",
+      "description": "Code snippet with syntax colours, Wrap and Copy buttons, and optional line numbers. It sits in the page as a well\nof the surface in use, in the page's text colours, as on www.prismora.design.\n\nPut the code in the `code` property, or as text inside the element (escape `<` as `&lt;` in HTML). The language\nis detected when not given. Long snippets can start collapsed with `max-lines`.\nOnly indentation shared by every nonblank line is removed. Start the first line right after the opening tag\nto preserve all indentation in the following lines, including tabs. Copy skips the buttons in `slot=\"actions\"`.\n\nCode highlighted before it reaches the page (at build time or on the server, by Shiki or any highlighter) goes in\nas its `<pre>`: `<pm-code-block label=\"app.ts\"><pre>…highlighted markup…</pre></pm-code-block>`. That `<pre>` is\nshown as it is (its own colours, never highlighted again), with the bar (label, Wrap, Copy) and `max-lines`; Copy\ncopies its text. `line-numbers` applies to text only. Shiki's two themes (`themes: { light, dark }`,\n`defaultColor: false`) show the colours of the colour mode in use, with no script. Shiki's CSS-variables theme\n(`createCssVariablesTheme`, prefix `--shiki-`) takes the theme's own token colours instead, so build-time code\nfollows the palette like the block's highlighting.\n\nSeveral versions of one snippet (TSX and JSX, npm, pnpm and bun) go in one block as several `<pre data-variant=\"…\">`\n(each may name its own `data-label`, a file name, and `data-variant-label`, the switch's text when it is not the\nname: `data-variant=\"js\" data-variant-label=\"JSX\"`): a switch in the bar shows one at a time, and Copy copies it. With\n`sync=\"key\"` every block of that key shows the same choice: on the page, on the next page and the next visit (it is\nkept in `localStorage`), and before first paint when `codeVariantScript` from `@prismora/elements/utils` is in the\npage's `<head>`. Without JavaScript the first version shows.\n\nA block draws its bar and its colours when it comes near the screen, and at once when something needs it: the focus,\na search in the page, print, `updateComplete`, `copy()` or `choose()`. Until then its text stands in the page as\nbefore the element was defined, in a box of the same size. Style both with\n`pm-code-block:is(:not(:defined), :state(undrawn))`. A block that gets its text from `code` never waits.\n\nA command to run is a code block too: `prompt=\"$\"` draws a prompt before each line (it is not copied, nor selected\nwith the line), and `compact` leaves the bar out for a snippet of a line or two, with Copy at the end of the code.",
       "formAssociated": false,
       "attributes": [
         {
@@ -4832,7 +5082,18 @@
       "types": [
         "PmCodeBlockEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "code-block",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-collapsible",
@@ -5049,7 +5310,18 @@
       "types": [
         "PmCollapsibleEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "collapsible",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-color-picker",
@@ -5149,7 +5421,7 @@
           "translatable": true,
           "property": "error",
           "type": "string",
-          "description": "Custom error message. Setting it marks the control invalid."
+          "description": "Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back."
         },
         {
           "name": "size",
@@ -5315,13 +5587,24 @@
         "Hsva",
         "PmColorPickerEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "color-picker",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-combobox",
       "className": "PmCombobox",
       "module": "@prismora/elements/combobox",
-      "description": "Combobox / autocomplete: a searchable select.\n\nSingle or `multiple` (selections become tags; `value` joins them with commas, `values` lists them), `creatable` entries, `clearable` and grouped options. Options come\nfrom child `<option>` / `<optgroup>` elements or the `options` property. Keyboard: ↓/↑ move, Enter selects, Esc\ncloses, Backspace removes the last tag.\n\nOptions keep `lang` and `dir`. The default search also matches language tags, values and\n`data-keywords` aliases (`keywords` on an options object).\n\nServer-side search: set `src` to a URL template (`src=\"/api/users?q={query}\"`) and say where the list is in the\nJSON (`options-path=\"data\"`) and which fields to use (`value-key=\"id\" label-key=\"name\"`), or set the `loader`\nproperty to your own `async (query, { signal }) => items` and optionally `mapOption` to format each item.\nRequests are debounced (`debounce`, default 250 ms), start after `min-chars` characters, cancel when superseded,\nand show loading, empty and error (with Retry) states. Selected values keep their labels across searches.\nWithout either, you can still filter yourself: `filter=\"none\"`, listen for `pm-search` and set `options`.\n\nLinks: `<a href>` children are options that open their link when chosen (a version switcher, \"jump to page\"). The\ntext is the label, `data-description` the hint at the end of the row, `data-group` the heading it is listed under\n(a site's sections) and `data-value` the value (default the `href`); without a `value`, the link marked\n`aria-current` is the chosen one. Choosing one fires `pm-change` and\nthen clicks the link, so a client router takes it without a full page load; cancel `pm-change` to open it yourself.\nUntil the element is defined the current link stands in the field, and with no script at all every link shows as a\nlist, so the choice works without JavaScript. An option given by `options` with an `href` opens it the same way.",
+      "description": "Combobox / autocomplete: a searchable select.\n\nSingle or `multiple` (selections become tags; `value` joins them with commas, `values` lists them), `creatable` entries, `clearable` and grouped options. Options come\nfrom child `<option>` / `<optgroup>` elements or the `options` property. Keyboard: ↓/↑ move, Enter selects, Esc\ncloses, Backspace removes the last tag.\n\nOptions keep `lang` and `dir`. The default search also matches language tags, values and\n`data-keywords` aliases (`keywords` on an options object).\n\nServer-side search: set `src` to a URL template (`src=\"/api/users?q={query}\"`) and say where the list is in the\nJSON (`options-path=\"data\"`) and which fields to use (`value-key=\"id\" label-key=\"name\"`), or set the `loader`\nproperty to your own `async (query, { signal }) => items` and optionally `mapOption` to format each item.\nRequests are debounced (`debounce`, default 250 ms), start after `min-chars` characters, cancel when superseded,\nand show loading, empty and error (with Retry) states. Selected values keep their labels across searches.\nWithout either, you can still filter yourself: `filter=\"none\"`, listen for `pm-search` and set `options`.\n\nThe value is kept while the options change. While no option has it, the field is empty, submits nothing and is\nmissing when `required`. With `src`, `loader`, `filter=\"none\"` or `creatable` the options are not all there is to\nchoose from, so there a value stays on show and is submitted without its option.\n\nLinks: `<a href>` children are options that open their link when chosen (a version switcher, \"jump to page\"). The\ntext is the label, `data-description` the hint at the end of the row, `data-group` the heading it is listed under\n(a site's sections) and `data-value` the value (default the `href`); without a `value`, the link marked\n`aria-current` is the chosen one. Choosing one fires `pm-change` and\nthen clicks the link, so a client router takes it without a full page load; cancel `pm-change` to open it yourself.\nUntil the element is defined the current link stands in the field, and with no script at all every link shows as a\nlist, so the choice works without JavaScript. An option given by `options` with an `href` opens it the same way.",
       "formAssociated": true,
       "attributes": [
         {
@@ -5394,7 +5677,7 @@
           "property": "emptyText",
           "type": "string",
           "default": "No results",
-          "description": "Text shown when there is nothing to list."
+          "description": "Shown instead of \"No results\" (after typing) and \"Nothing here\" (a list without options)."
         },
         {
           "name": "src",
@@ -5478,7 +5761,7 @@
           "translatable": true,
           "property": "error",
           "type": "string",
-          "description": "Custom error message. Setting it marks the control invalid."
+          "description": "Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back."
         },
         {
           "name": "size",
@@ -5609,12 +5892,12 @@
         {
           "name": "options",
           "tsType": "ComboboxOption[]",
-          "description": "Options (alternative to child `<option>` elements)."
+          "description": "Options (alternative to child `<option>` elements). Values are compared as text: `1` is the same as `\"1\"`."
         },
         {
           "name": "values",
           "tsType": "string[]",
-          "description": "The selected values as a list: the tags with `multiple`, otherwise the one choice (or none). Setting it sets\n`value` (joined with commas); read `values` when an option's value can hold a comma."
+          "description": "The selected values as a list: the tags with `multiple`, otherwise the one choice (or none). Setting it sets\n`value` (joined with commas); read `values` when an option's value can hold a comma. The list also holds a\nvalue that no option has now."
         },
         {
           "name": "loader",
@@ -5688,7 +5971,18 @@
         "ComboboxLoader",
         "PmComboboxEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "combobox",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-command",
@@ -5733,7 +6027,7 @@
           "property": "emptyText",
           "type": "string",
           "default": "No results",
-          "description": "Text shown when there is nothing to list."
+          "description": "Shown instead of \"No results\" (after typing) and \"Nothing here\" (a palette without commands)."
         },
         {
           "name": "src",
@@ -6044,7 +6338,18 @@
         "CommandLoader",
         "PmCommandEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "command",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-command-item",
@@ -6321,7 +6626,18 @@
       "types": [
         "PmCompareEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "compare",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-composer",
@@ -6536,7 +6852,18 @@
         "PmComposerEvents",
         "MentionCandidate"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "composer",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-context-menu",
@@ -6883,7 +7210,18 @@
         "Consent",
         "PmCookieConsentEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "cookie-consent",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-copy-button",
@@ -7062,7 +7400,18 @@
       "types": [
         "PmCopyButtonEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "copy-button",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-countdown",
@@ -7213,7 +7562,18 @@
       "types": [
         "PmCountdownEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "countdown",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-data-table",
@@ -7222,7 +7582,7 @@
         "R"
       ],
       "module": "@prismora/elements/data-table",
-      "description": "Advanced data table for business apps: search, filters, sorting, frozen columns, selection, grouping, editing\nand export.\n\nEverything is optional and driven by column definitions:\n- **Find**: global search box (`searchable`), per-column filters (text, select, number ranges), multi-column sort\n  (Shift+click adds a sort level).\n- **Columns**: freeze (`pin: 'start' | 'end'`), resize (drag or keyboard), reorder (drag headers or the column\n  menu), show/hide (`column-picker`), header groups (`group`), and a per-column actions menu.\n- **Rows**: single or multi selection (Shift+click for ranges, \"select all N\" across pages), pinned rows that stay\n  on top (`pinned-rows`), expandable detail rows (`expandable` + `renderDetail`), grouping with counts\n  (`group-by`), merged cells (`merge` → rowspan, `colSpan` → colspan), inline editing.\n- **Data**: client-side paging or `manual` for server-side (events carry the full query), footer aggregates\n  (sum/avg/min/max/count), Intl formatting by `type`, CSV export (`exportable` / `toCsv()`), infinite loading\n  (`pm-end-reached`), saved views (`state`, `persist`).\n- **Use**: spreadsheet-style keyboard grid (arrows, Home/End, PageUp/Down, Enter/F2 to edit, Space to select),\n  sticky header and footer, loading bar, labelled cards in narrow containers, every UI string replaceable.\n- **Content**: per column `render(row)` (text, DOM node or Lit template), light-DOM `<template data-cell=\"key\">`\n  with escaped `{{field}}` placeholders, `format(value, row)`, or Intl formatting by `type` (number, currency,\n  percent, bytes, date, datetime, time, boolean) with `formatOptions` and `prefix`/`suffix`. Headers the same way:\n  `renderHeader(col)` or `<template data-header=\"key\">`; `label` stays the accessible and CSV name.\n\nServer-side data: set `src` to a URL (`src=\"/api/orders\"`; the query goes in as `q`, `page`, `pageSize`, `sort`,\n`order`, `sorts` and `filter[key]` parameters, or as `{placeholders}` in the URL) and say where the rows and the\ntotal are in the JSON (`rows-path=\"data\"`, `total-path=\"meta.total\"`), or set the `loader` property to your own\n`async (query, { signal }) => ({ rows, total })`. `mapRow` formats each server row. Searching, sorting, filtering\nand paging then reload from the server (search debounced by `debounce`), superseded requests are cancelled, and\nloading and error (with Retry) states show. `reload()` fetches the current page again.\n\nSelection and export with `manual` (server pages): the table remembers the selected rows of each page it shows, so a\nselection made over several pages is exported whole. It cannot export a selected key whose row it was never given\n(a selection set from code): `pm-export` lists those keys, and the toolbar says how many the file leaves out. A row\nwithout its `row-key` field is known by its position, which another page or new data gives to another row: such a\nselection is dropped when `rows` is replaced. Give rows a key field to select across pages.\n\nColumns and rows can be properties or JSON attributes (`columns='[{\"key\":\"name\",\"label\":\"Name\",\"sortable\":true}]'`).\nFor a light table without these features use `<pm-table>`.",
+      "description": "Advanced data table for business apps: search, filters, sorting, frozen columns, selection, grouping, editing\nand export.\n\nEverything is optional and driven by column definitions:\n- **Find**: global search box (`searchable`), per-column filters (text, select, number ranges), multi-column sort\n  (Shift+click adds a sort level).\n- **Columns**: freeze (`pin: 'start' | 'end'`), resize (drag or keyboard), reorder (drag headers or the column\n  menu), show/hide (`column-picker`), header groups (`group`), and a per-column actions menu.\n- **Rows**: single or multi selection (Shift+click for ranges, \"select all N\" across pages), pinned rows that stay\n  on top (`pinned-rows`), expandable detail rows (`expandable` + `renderDetail`), grouping with counts\n  (`group-by`), merged cells (`merge` → rowspan, `colSpan` → colspan), inline editing.\n- **Data**: client-side paging or `manual` for server-side (events carry the full query), footer aggregates\n  (sum/avg/min/max/count), Intl formatting by `type`, CSV export (`exportable` / `toCsv()`), infinite loading\n  (`pm-end-reached`), saved views (`state`, `persist`).\n- **Use**: spreadsheet-style keyboard grid (arrows, Home/End, PageUp/Down, Enter/F2 to edit, Space to select, Enter\n  on a cell that is not edited to open the row with `row-clickable`), sticky header and footer, loading bar,\n  labelled cards in narrow containers, every UI string replaceable.\n- **Content**: per column `render(row)` (text, DOM node or Lit template), light-DOM `<template data-cell=\"key\">`\n  with escaped `{{field}}` placeholders, `format(value, row)`, or Intl formatting by `type` (number, currency,\n  percent, bytes, date, datetime, time, boolean) with `formatOptions` and `prefix`/`suffix`. Headers the same way:\n  `renderHeader(col)` or `<template data-header=\"key\">`; `label` stays the accessible and CSV name.\n\nServer-side data: set `src` to a URL (`src=\"/api/orders\"`; the query goes in as `q`, `page`, `pageSize`, `sort`,\n`order`, `sorts` and `filter[key]` parameters, or as `{placeholders}` in the URL) and say where the rows and the\ntotal are in the JSON (`rows-path=\"data\"`, `total-path=\"meta.total\"`), or set the `loader` property to your own\n`async (query, { signal }) => ({ rows, total })`. `mapRow` formats each server row. Searching, sorting, filtering\nand paging then reload from the server (search debounced by `debounce`), superseded requests are cancelled, and\nloading and error (with Retry) states show. `reload()` fetches the current page again. The total row can only add up\nthe page it has, and says \"Total of this page\": answer with `aggregates` next to `rows` and `total`\n(`{ amount: 1200 }`, by column key) and it shows the totals of all rows. Groups are made of the rows on the page, and\nthe sums in their headers say so too.\n\nSelection: `selected` is yours, and may name rows that are not there (yet). Such a key stays while the rows load, while\nthe list is empty and on another server page. The table counts and exports the selected rows it has, and says how many\nof them are not shown (another page, a search). It drops a key, with `pm-selection-change`, when a whole list arrives\nwithout a row that the list before it had. A row without its `row-key` field is known by its position, which another\npage or new data gives to another row: such a selection is dropped when `rows` is replaced. Give rows a key field to\nselect across pages.\n\nEditing: a double click, Enter or F2 opens a cell of an `editable` column. The edit belongs to its row (`row-key`). Rows\nmay arrive, leave and move meanwhile: the row being edited stays in sight, and what is typed stays as it is. Enter or\nleaving the field saves. An edit ends unsaved with Escape, when its row is gone from the whole list, and when you take\nthe table out of the page. While the table is hidden or `inert`, the edit waits. A saved value is written into the row\nobject after `pm-cell-edit`; a frozen object shows it when you give `rows` with the new value.\n\nWith `manual` (server pages) the table remembers the selected rows of each page it shows, so a selection made over\nseveral pages is counted and exported whole. It cannot export a selected key whose row it was never given (a selection\nset from code): `pm-export` lists those keys, and the toolbar says how many the file leaves out.\n\nColumns and rows can be properties or JSON attributes (`columns='[{\"key\":\"name\",\"label\":\"Name\",\"sortable\":true}]'`).\nFor a light table without these features use `<pm-table>`.",
       "formAssociated": false,
       "attributes": [
         {
@@ -7271,7 +7631,7 @@
           "type": "string",
           "tsType": "keyof R & string",
           "default": "id",
-          "description": "Field that identifies a row (default \"id\"). A row without it is known by its position, and a selection made that\nway is dropped when `rows` is replaced. With a row type, a field of it; `Row` (or `YourRow & Row`) takes any name."
+          "description": "Field that identifies a row (default \"id\"), so the focus, an edit and a selection stay with their row when `rows` is\nreplaced. A row without it is known by its position, and a selection made that way is dropped then. With a row type,\na field of it; `Row` (or `YourRow & Row`) takes any name."
         },
         {
           "name": "stack",
@@ -7311,7 +7671,7 @@
           "property": "pageSize",
           "type": "number",
           "default": "0",
-          "description": "Rows per page (0 = no paging)."
+          "description": "Rows per page (0 = no paging: every row is drawn, so give a list of more than some hundred rows pages)."
         },
         {
           "name": "page",
@@ -7352,14 +7712,14 @@
           "translatable": true,
           "property": "emptyText",
           "type": "string",
-          "description": "Text shown when there is nothing to list."
+          "description": "Shown when there are no rows, instead of \"No results\" (after a search or a filter) and \"Nothing here\"."
         },
         {
           "name": "row-clickable",
           "property": "rowClickable",
           "type": "boolean",
           "default": "false",
-          "description": "Emit pm-row-click and show a pointer on rows."
+          "description": "A click or Enter on a row fires `pm-row-click`; rows show a pointer."
         },
         {
           "name": "searchable",
@@ -7548,7 +7908,7 @@
         {
           "name": "selected",
           "tsType": "Set<string>",
-          "description": "Selected row keys."
+          "description": "Selected row keys. A key without a row is kept, and not counted until its row is there."
         },
         {
           "name": "sorts",
@@ -7618,7 +7978,7 @@
         },
         {
           "name": "pm-row-click",
-          "description": "A row was clicked (with `row-clickable`).",
+          "description": "A row was clicked, or Enter was pressed in it, on a cell that is not edited (with `row-clickable`).",
           "detail": "{ row: R; key: string }"
         },
         {
@@ -7693,13 +8053,24 @@
         "DataTableState",
         "DataTableStrings"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "data-table",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-date-picker",
       "className": "PmDatePicker",
       "module": "@prismora/elements/date-picker",
-      "description": "Date picker: a text field that accepts typed dates (ISO or the locale's format) plus a calendar popup.\n\nThe popup has month and year views (click its title), side-by-side `months`, quick `presets` and Today / Clear.\nValue is always \"YYYY-MM-DD\" (or \"start/end\" with `range`), submitted with forms.\n\nThe value is checked wherever it came from (the attribute, a property, a preset, typed text): a date that does not\nexist (`2026-02-31`), a range with one end only (`2026-01-10/`, open ranges are not supported) or with its end\nbefore its start, a date outside `min` / `max` (both ends of a range) or one `isDateDisabled` refuses makes the field\ninvalid, and it shows the text it was given so the reader can see what to correct.",
+      "description": "Date picker: a text field that accepts typed dates plus a calendar popup.\n\nA date can be typed as numbers in the order of the locale (`12/3/2026`), in the ISO form, or with the month in words\nin any order: `3 Dec 2026`, `December 3, 2026`, `3 décembre 2026` on a French page. The popup has month and year views (click its title), side-by-side `months`, quick `presets` and Today / Clear.\nValue is always \"YYYY-MM-DD\" (or \"start/end\" with `range`), submitted with forms.\n\nThe value is checked wherever it came from (the attribute, a property, a preset, typed text): a date that does not\nexist (`2026-02-31`), a range with one end only (`2026-01-10/`, open ranges are not supported) or with its end\nbefore its start, a date outside `min` / `max` (both ends of a range) or one `isDateDisabled` refuses makes the field\ninvalid, and it shows the text it was given so the reader can see what to correct.",
       "formAssociated": true,
       "attributes": [
         {
@@ -7840,7 +8211,7 @@
           "translatable": true,
           "property": "error",
           "type": "string",
-          "description": "Custom error message. Setting it marks the control invalid."
+          "description": "Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back."
         },
         {
           "name": "size",
@@ -8005,7 +8376,18 @@
       "types": [
         "PmDatePickerEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "date-picker",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-description-item",
@@ -8253,7 +8635,18 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "description-list",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-dialog",
@@ -8514,7 +8907,18 @@
         "CloseReason",
         "PmDialogEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "dialog",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-divider",
@@ -8629,7 +9033,18 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "divider",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-drawer",
@@ -8902,14 +9317,27 @@
       "types": [
         "PmDialogEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "drawer",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-editor",
       "className": "PmEditor",
       "module": "@prismora/elements/editor",
-      "description": "Rich-text editor for short formatted content: comments, descriptions, notes. Form-associated; submits clean HTML.\n\nSupports bold, italic, underline, headings, lists, quotes, code and links, with the usual keyboard shortcuts.\nPasted and assigned content is reduced to those tags, so the value never contains scripts, styles or unknown\nmarkup. Sanitise again on the server before storing or showing it: the browser is not a trust boundary.",
+      "description": "Rich-text editor for short formatted content: comments, descriptions, notes. Form-associated; submits clean HTML.\n\n**Beta**: browsers differ in many corners of rich text. Please report what breaks.\n\nSupports bold, italic, underline, headings, lists, quotes, code and links, with the usual keyboard shortcuts.\nPasted, dropped and assigned content is reduced to those tags, so the value never contains scripts, styles or unknown\nmarkup. Sanitise again on the server before storing or showing it: the browser is not a trust boundary.\n\n- A document that is only opened is sent as it was stored. Once somebody changes it, all its text is in paragraphs,\n  headings, lists, quotes and code blocks.\n- Undo and redo (Mod+Z, Mod+Shift+Z) cover typing, formatting, lists and pastes. A value set by the app starts anew.\n- The link box completes an address: `example.com` gets `https://`, and `ada@example.com` becomes a mail link.\n  Addresses of your own site (`/docs`, `#part`) stay as they are.\n- While a keyboard composes a word (Android, Japanese, Chinese, Korean), a value set by the app waits for its end.",
       "formAssociated": true,
+      "writesChildren": true,
+      "ownClass": "pm-editor",
       "attributes": [
         {
           "name": "label",
@@ -8949,7 +9377,7 @@
           "translatable": true,
           "property": "error",
           "type": "string",
-          "description": "Custom error message. Setting it marks the field invalid."
+          "description": "Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back."
         },
         {
           "name": "required",
@@ -9229,7 +9657,18 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "empty-state",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-fab",
@@ -9262,7 +9701,7 @@
           "name": "href",
           "property": "href",
           "type": "string",
-          "description": "Make the button a link (when it has no actions)."
+          "description": "Make the button a link (when it has no actions). Any address but one that runs script (`javascript:`)."
         },
         {
           "name": "open",
@@ -9441,7 +9880,18 @@
       "types": [
         "PmFabEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "fab",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-file-upload",
@@ -9492,7 +9942,7 @@
           "translatable": true,
           "property": "error",
           "type": "string",
-          "description": "Custom error message (e.g. a server-side rejection). Setting it marks the field invalid."
+          "description": "Custom error message (such as the server's refusal). It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back."
         },
         {
           "name": "accept",
@@ -9702,7 +10152,18 @@
         "CropStrings",
         "PmFileUploadEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "file-upload",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-filter-bar",
@@ -9887,13 +10348,24 @@
       "types": [
         "PmFilterBarEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "filter-bar",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-form",
       "className": "PmForm",
       "module": "@prismora/elements/form",
-      "description": "Form helper around a native `<form>`: validation summary, busy submit button and server errors.\n\nOn submit it validates every field and lists the problems in an error summary that takes focus (each entry jumps\nto its field). It keeps the submit button busy while the request runs, and shows errors returned by the server on\nthe right fields.\n\nListen for `pm-submit`; call `event.detail.waitUntil(promise)` for async work. A form without an `action` never\nreloads the page. The button that was pressed counts as in a native form: its `name` and `value` are in\n`detail.data` and `detail.values`, and a button with `formnovalidate` (\"Save draft\") submits without the check.\n\nThe `<form>` inside can be replaced while the helper stays (another record, a framework's `key`): the new form is\nthe one that is checked and saved from then on, and a save of the old one that is still running is dropped.\n\nAn answer is about what was sent. An error that comes back for a field edited since is dropped (the new value was\nnever checked), and so are all of them after a reset or when the form is given another record (its `action`\nchanges, as on a client navigation from `/orders/1` to `/orders/2`). The busy state ends either way.",
+      "description": "Form helper around a native `<form>`: validation summary, busy submit button and server errors.\n\nOn submit it validates every field and lists the problems in an error summary that takes focus (each entry jumps\nto its field). It keeps the submit button busy while the request runs, and shows errors returned by the server on\nthe right fields.\n\nListen for `pm-submit`; call `event.detail.waitUntil(promise)` for async work. A form without an `action` never\nreloads the page. The button that was pressed counts as in a native form: its `name` and `value` are in\n`detail.data` and `detail.values`, and a button with `formnovalidate` (\"Save draft\") submits without the check.\n\nThe `<form>` inside can be replaced while the helper stays (another record, a framework's `key`): the new form is\nthe one that is checked and saved from then on, and a save of the old one that is still running is dropped.\n\nAn answer is about what was sent. An error that comes back for a field edited since is dropped (the new value was\nnever checked), and so are all of them after a reset or when the form is given another record (its `action`\nchanges, as on a client navigation from `/orders/1` to `/orders/2`). The busy state ends either way. The `error` of a\nfield goes by the same rule, also without the helper: it stops the form until its value is changed.",
       "formAssociated": false,
       "attributes": [
         {
@@ -10086,7 +10558,18 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "format-number",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-icon",
@@ -10225,7 +10708,18 @@
         "IconDefinition",
         "IconLoader"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "icon",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-image",
@@ -10411,7 +10905,18 @@
       "types": [
         "PmImageEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "image",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-indicator",
@@ -10602,7 +11107,18 @@
       ],
       "methods": [],
       "types": [],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "indicator",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-inline-edit",
@@ -10785,7 +11301,18 @@
       "types": [
         "PmInlineEditEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "inline-edit",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-input",
@@ -10837,7 +11364,7 @@
           "name": "autocomplete",
           "property": "autocomplete",
           "type": "string",
-          "description": "Browser autofill hint (the HTML `autocomplete` token)."
+          "description": "Autofill hint (the HTML `autocomplete`). With `off` the browser does not keep the text for Back or a reload either."
         },
         {
           "name": "inputmode",
@@ -10934,7 +11461,7 @@
           "translatable": true,
           "property": "error",
           "type": "string",
-          "description": "Custom error message. Setting it marks the control invalid."
+          "description": "Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back."
         },
         {
           "name": "size",
@@ -11108,7 +11635,18 @@
       "types": [
         "PmInputEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "input",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-kanban",
@@ -11159,7 +11697,7 @@
           "translatable": true,
           "property": "emptyText",
           "type": "string",
-          "description": "Text of a column without cards (default \"No cards\")."
+          "description": "Text of a column without cards (default \"Nothing here\")."
         },
         {
           "name": "heading-level",
@@ -11293,7 +11831,18 @@
         "KanbanMove",
         "PmKanbanEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "kanban",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-kbd",
@@ -11408,7 +11957,18 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "kbd",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-list",
@@ -11535,13 +12095,24 @@
       "types": [
         "PmListItemEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "list",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-list-item",
       "className": "PmListItem",
       "module": "@prismora/elements/list",
-      "description": "One list row. With `href` the row is a link; with `interactive` it is a button that fires `pm-select`.\n\n`tone` colours the row's text and leading icon (`tone=\"danger\"` for \"Sign out\" or \"Delete account\"); the\ndescription and the trailing meta stay muted.\n\nSwipe actions (mail, chat and task apps): put buttons in the `swipe-start` / `swipe-end` slots. On touch screens\nthe row slides sideways to reveal them (one open row per list; a tap elsewhere closes it). They never depend on\nswiping: moving keyboard or screen reader focus onto an action opens the row to that side, and `open` /\n`close()` control it from code.",
+      "description": "One list row. With `href` the row is a link; with `interactive` it is a button that fires `pm-select`.\n\nThe description of such a row is one line, as a press shows the rest. Any other row shows all of its text.\n\n`tone` colours the row's text and leading icon (`tone=\"danger\"` for \"Sign out\" or \"Delete account\"); the\ndescription and the trailing meta stay muted.\n\nSwipe actions (mail, chat and task apps): put buttons in the `swipe-start` / `swipe-end` slots. On touch screens\nthe row slides sideways to reveal them (one open row per list; a tap elsewhere closes it). They never depend on\nswiping: moving keyboard or screen reader focus onto an action opens the row to that side, and `open` /\n`close()` control it from code.",
       "formAssociated": false,
       "attributes": [
         {
@@ -11574,7 +12145,7 @@
           "name": "href",
           "property": "href",
           "type": "string",
-          "description": "Make the whole row a link."
+          "description": "Make the whole row a link. Any address but one that runs script (`javascript:`)."
         },
         {
           "name": "target",
@@ -11749,14 +12320,26 @@
       "types": [
         "PmListItemEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "list-item",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-marquee",
       "className": "PmMarquee",
       "module": "@prismora/elements/marquee",
-      "description": "Marquee: a row of items that scrolls by without end, for customer logos, testimonials or a ticker.\n\nPut the items in it. To loop without a gap the element adds copies of them after your own (marked\n`data-pm-copy`, hidden from assistive technology and from the keyboard); your items are not moved or changed.\nIt waits offscreen and in hidden tabs. By default it also pauses on hover and while focus is inside.\nA \"Pause\" button appears on keyboard focus.\nWith reduced motion (the system setting, or `motion=\"none\"` / `\"reduced\"`) it does not move: the items become a\nrow the reader scrolls. A sideways marquee is as wide as its container (its items never widen a grid or flex\nparent); `vertical` needs a height: set `--pm-marquee-size`.",
+      "description": "Marquee: a row of items that scrolls by without end, for customer logos, testimonials or a ticker.\n\nPut the items in it. To loop without a gap the element adds copies of them after your own (marked\n`data-pm-copy`, hidden from assistive technology and from the keyboard); your items are not moved or changed.\nLinks and buttons work wherever they are pressed: your own items stand in for the copy the pointer is on.\nIt waits offscreen and in hidden tabs. By default it also pauses on hover and while focus is inside.\nA \"Pause\" button appears on keyboard focus.\nWith reduced motion (the system setting, or `motion=\"none\"` / `\"reduced\"`) it does not move: the items become a\nrow the reader scrolls. A sideways marquee is as wide as its container (its items never widen a grid or flex\nparent); `vertical` needs a height: set `--pm-marquee-size`.",
       "formAssociated": false,
+      "writesChildren": true,
       "attributes": [
         {
           "name": "label",
@@ -11932,7 +12515,18 @@
         "refresh"
       ],
       "types": [],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "marquee",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-menu",
@@ -11940,6 +12534,7 @@
       "module": "@prismora/elements/menu",
       "description": "Menu (role=\"menu\") opened from a button with `popovertarget`. Arrow keys, Home/End and typeahead.\n\nItems: `<button role=\"menuitem\">` or `<a role=\"menuitem\">`. `role=\"menuitemcheckbox\"` toggles and\n`role=\"menuitemradio\"` picks one within its `role=\"group\"` (or the menu); both show a tick from `aria-checked`.\nA submenu is a nested `<pm-menu id=\"x\">` opened by an item with `popovertarget=\"x\"`: it opens on hover, click and\nArrow Right, and closes with Arrow Left or Escape. An item with `disabled` or `aria-disabled=\"true\"` (the one a\nlink can carry) is passed by the keys and does nothing when pressed: a disabled link does not follow its address.\nA menu of links to places (versions, languages) marks the one you are in with `aria-current` on its link, the\ntheme's way of marking where you are (`currentMark`), in the element and in the plain-HTML `.pm-menu`. A\n`<span class=\"pm-menu-note\">` after an item's name sits at the end of its row: a version switcher is a button\nshowing the version and a menu of `<a role=\"menuitem\" href=\"…\" aria-current=\"true\">v1.4.0<span class=\"pm-menu-note\">Latest</span></a>`.",
       "formAssociated": false,
+      "ownClass": "pm-menu",
       "attributes": [
         {
           "name": "mobile",
@@ -12096,6 +12691,7 @@
       "module": "@prismora/elements/menubar",
       "description": "Menu bar (role=\"menubar\"): a row of buttons that each open a `<pm-menu>`, as in desktop applications.\n\nArrow Left and Right move along the bar (and switch menus while one is open), Arrow Down opens the focused\nmenu, Home and End jump to the first and last button. Only one button is in the tab order.",
       "formAssociated": false,
+      "ownClass": "pm-menubar",
       "attributes": [
         {
           "name": "label",
@@ -12378,13 +12974,24 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "meter",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-nav",
       "className": "PmNav",
       "module": "@prismora/elements/nav",
-      "description": "App sidebar navigation: a `<nav>` landmark with labelled groups, icons, badges, collapsible sub-menus and a\n`collapsed` icon rail.\n\n`auto-current` marks the item whose `href` matches the current URL (and opens its parents). With native mobile on\n(`mobile` here or on an ancestor, or `setMobile(true)`), the same markup becomes a bottom tab bar on phones:\ntop-level items, icons over labels, safe-area aware; parents open their sub-items in a sheet.\n`mobile-variant=\"sidebar\"` keeps the sidebar and `mobile-variant=\"none\"` hides it on phones.\n\nA tab bar shows at most `max-tabs` tabs (default 5): with more top-level items, the last tab is \"More\" and opens\nthe rest in a sheet. Inside `<pm-app>` the shell chooses the presentation (sidebar, icon rail, labelled rail,\ntop row or tab bar) for the screen; set `presentation` yourself to use one of them anywhere.",
+      "description": "App sidebar navigation: a `<nav>` landmark with labelled groups, icons, badges, collapsible sub-menus and a\n`collapsed` icon rail.\n\n`auto-current` marks the item whose `href` matches the current URL (and opens its parents), also after your router\nopened another page. With native mobile on (`mobile` here or on an ancestor, or `setMobile(true)`), the same markup\nbecomes a bottom tab bar on phones: top-level items, icons over labels, safe-area aware; parents open their\nsub-items in a sheet.\n`mobile-variant=\"sidebar\"` keeps the sidebar and `mobile-variant=\"none\"` hides it on phones.\n\nA tab bar shows at most `max-tabs` tabs (default 5): with more top-level items, the last tab is \"More\" and opens\nthe rest in a sheet. Inside `<pm-app>` the shell chooses the presentation (sidebar, icon rail, labelled rail,\ntop row or tab bar) for the screen; set `presentation` yourself to use one of them anywhere.",
       "formAssociated": false,
       "attributes": [
         {
@@ -12413,7 +13020,7 @@
           "property": "autoCurrent",
           "type": "boolean",
           "default": "false",
-          "description": "Mark the item matching `location.pathname` as current."
+          "description": "Mark the item matching `location.pathname` as current, and follow the address when it changes."
         },
         {
           "name": "mobile-variant",
@@ -12552,7 +13159,18 @@
         "NavPresentation",
         "PmNavItemEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "nav",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-nav-filter",
@@ -12600,7 +13218,7 @@
           "translatable": true,
           "property": "emptyLabel",
           "type": "string",
-          "description": "The status when no link matches (default \"No matches\")."
+          "description": "The status when no link matches (default \"No results\")."
         },
         {
           "name": "tone",
@@ -12725,7 +13343,18 @@
       "types": [
         "PmNavFilterEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "nav-filter",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-nav-group",
@@ -12839,7 +13468,18 @@
         "NavPresentation",
         "PmNavItemEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "nav-group",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-nav-item",
@@ -12858,7 +13498,7 @@
           "name": "href",
           "property": "href",
           "type": "string",
-          "description": "Link target: renders a link instead of a button."
+          "description": "Where the item leads. Any address but one that runs script (`javascript:`)."
         },
         {
           "name": "label",
@@ -13028,7 +13668,18 @@
         "NavPresentation",
         "PmNavItemEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "nav-item",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-notification-center",
@@ -13238,7 +13889,18 @@
         "NotificationItem",
         "NotificationStrings"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "notification-center",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-number-input",
@@ -13327,7 +13989,7 @@
           "translatable": true,
           "property": "error",
           "type": "string",
-          "description": "Custom error message. Setting it marks the control invalid."
+          "description": "Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back."
         },
         {
           "name": "size",
@@ -13489,7 +14151,18 @@
       "types": [
         "PmFormControlEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "number-input",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-pagination",
@@ -13695,13 +14368,24 @@
       "types": [
         "PmPaginationEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "pagination",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-phone-input",
       "className": "PmPhoneInput",
       "module": "@prismora/elements/phone-input",
-      "description": "Phone input: a country picker and a telephone field that give one international number.\n\n`value` is the number in international form (`+14155550123`), which is what the form submits; the reader types\nthe national number as they know it, with spaces or dashes if they like. Pasting a number that starts with `+`\nsets the country. The country list is Prismora's own (themed, searchable by name or code, a sheet on phones). Country names come from the browser in the page's language. It checks the length (8 to 15\ndigits with the country code); it does not know each country's numbering plan, so verify the number on your\nserver or by sending a code.",
+      "description": "Phone input: a country picker and a telephone field that give one international number.\n\n`value` is the number in international form (`+14155550123`), which is what the form submits. A value that the app sets\nin that form stays as it is. People type or paste a number as they know it: with spaces, dashes or brackets, with the\nleading zero of its country (`07911 123456`, `+44 (0)7911 123456`), or with `00` for the plus. A number with a plus\nsets the country, any other one belongs to the country that is shown. An extension (\"ext. 45\") is left out.\n\nThe country list is Prismora's own (themed, searchable by name or code, a sheet on phones). Country names come from the\nbrowser in the page's language.\n\nIt checks the length: 8 to 15 digits with the country code (7 in a few small countries), and 11 for the codes `+1` and\n`+7`. It does not know each country's numbering plan, so verify the number on your server or by sending a code.",
       "formAssociated": true,
       "attributes": [
         {
@@ -13751,7 +14435,7 @@
           "name": "autocomplete",
           "property": "autocomplete",
           "type": "string",
-          "description": "Autofill hint of the number field (default `tel-national`)."
+          "description": "Autofill hint of the number field (default `tel`: the browser brings the number with its country). With `tel-national`\nit leaves the country out, and the number is read in the country that is shown."
         },
         {
           "name": "name",
@@ -13785,7 +14469,7 @@
           "translatable": true,
           "property": "error",
           "type": "string",
-          "description": "Custom error message. Setting it marks the control invalid."
+          "description": "Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back."
         },
         {
           "name": "size",
@@ -13949,13 +14633,24 @@
       "types": [
         "PmPhoneInputEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "phone-input",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-pin-input",
       "className": "PmPinInput",
       "module": "@prismora/elements/pin-input",
-      "description": "PIN / one-time code input: one box per character, paste-aware, autofills SMS codes (`autocomplete=\"one-time-code\"`).",
+      "description": "PIN / one-time code input: one box per character, paste-aware, autofills SMS codes (`autocomplete=\"one-time-code\"`).\n\nThe boxes are one stop for the Tab key: it reaches the first empty box (the first box of a whole code), the arrow\nkeys, Home and End move between them, and the next Tab leaves the field. A whole code that is pasted fills every\nbox, wherever the focus is.",
       "formAssociated": true,
       "attributes": [
         {
@@ -14028,7 +14723,7 @@
           "translatable": true,
           "property": "error",
           "type": "string",
-          "description": "Custom error message. Setting it marks the control invalid."
+          "description": "Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back."
         },
         {
           "name": "size",
@@ -14176,15 +14871,26 @@
       "slots": [],
       "parts": [],
       "methods": [
+        "focus",
         "checkValidity",
         "reportValidity",
-        "validate",
-        "focus"
+        "validate"
       ],
       "types": [
         "PmPinInputEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "pin-input",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-popover",
@@ -14192,6 +14898,7 @@
       "module": "@prismora/elements/popover",
       "description": "Non-modal popover panel. Trigger with native `popovertarget=\"id\"` on any button.\n\n`trigger=\"hover\"` turns it into a hover card: it opens when the element named by `for` is hovered or focused and\nstays open while the pointer is over the card, so its content can be read and clicked. Keep hover cards\nsupplementary: touch users reach the same content by following the link. `class=\"pm-mega\"` lays the panel out as\na wide grid of link groups for a navigation (mega) menu.\n\nNative mobile (`mobile` on it or an ancestor, such as `<html mobile>`) on a phone: it opens as a bottom sheet,\nswiped down to close, instead of a panel beside its button (a hover card stays a card).\n\n`for` names an element in the popover's own tree: inside a shadow root, the one in that shadow root.",
       "formAssociated": false,
+      "ownClass": "pm-popover",
       "attributes": [
         {
           "name": "trigger",
@@ -14520,7 +15227,18 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "progress",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-pull-refresh",
@@ -14669,7 +15387,18 @@
         "PullRefreshDetail",
         "PmPullRefreshEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "pull-refresh",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-qr-code",
@@ -14815,7 +15544,18 @@
         "toSvg"
       ],
       "types": [],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "qr-code",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-radio",
@@ -14863,7 +15603,7 @@
       "tag": "pm-radio-group",
       "className": "PmRadioGroup",
       "module": "@prismora/elements/radio-group",
-      "description": "Radio group: choose one option from a short list.\n\nDeclare choices as `<pm-radio value=\"x\">Label</pm-radio>` children; the group renders native radios in one shadow\nroot so arrow-key navigation and `name` grouping work natively. `variant=\"card\"` shows each choice as a selectable\ncard; add `description` to a `<pm-radio>` for a second line.",
+      "description": "Radio group: choose one option from a short list.\n\nDeclare choices as `<pm-radio value=\"x\">Label</pm-radio>` children; the group renders native radios in one shadow\nroot so arrow-key navigation and `name` grouping work natively. `variant=\"card\"` shows each choice as a selectable\ncard; add `description` to a `<pm-radio>` for a second line.\n\nThe `value` is kept while the choices change: when no radio has it, none is chosen and nothing is sent, and\nwhen one has it again it is chosen again.",
       "formAssociated": true,
       "attributes": [
         {
@@ -14919,7 +15659,7 @@
           "translatable": true,
           "property": "error",
           "type": "string",
-          "description": "Custom error message. Setting it marks the control invalid."
+          "description": "Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back."
         },
         {
           "name": "size",
@@ -15065,7 +15805,18 @@
       "types": [
         "PmRadioGroupEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "radio-group",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-range-slider",
@@ -15154,7 +15905,7 @@
           "translatable": true,
           "property": "error",
           "type": "string",
-          "description": "Custom error message. Setting it marks the field invalid."
+          "description": "Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back."
         },
         {
           "name": "size",
@@ -15289,7 +16040,18 @@
       "types": [
         "PmRangeSliderEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "range-slider",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-rating",
@@ -15370,7 +16132,7 @@
           "translatable": true,
           "property": "error",
           "type": "string",
-          "description": "Custom error message. Setting it marks the field invalid."
+          "description": "Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back."
         },
         {
           "name": "required",
@@ -15482,7 +16244,18 @@
       "types": [
         "PmRatingEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "rating",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-relative-time",
@@ -15640,7 +16413,18 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "relative-time",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-result",
@@ -15813,7 +16597,18 @@
       ],
       "methods": [],
       "types": [],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "result",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-scheduler",
@@ -16026,7 +16821,18 @@
         "SchedulerView",
         "PmSchedulerEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "scheduler",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-scroll-area",
@@ -16198,7 +17004,18 @@
       "types": [
         "PmScrollAreaEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "scroll-area",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-segment",
@@ -16325,13 +17142,24 @@
       "types": [
         "PmSegmentedEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "segment",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-segmented",
       "className": "PmSegmented",
       "module": "@prismora/elements/segmented",
-      "description": "Segmented control: pick one of a few options (view switchers, filters). Radio-group semantics, form-associated.\n\nMore options than fit scroll sideways: arrows with a mouse, a swipe on touch (the edges fade where it goes on), and\nthe chosen option is brought to the middle of the row.",
+      "description": "Segmented control: pick one of a few options (view switchers, filters). Radio-group semantics, form-associated.\n\nMore options than fit scroll sideways: arrows with a mouse, a swipe on touch (the edges fade where it goes on), and\nthe chosen option is brought to the middle of the row.\n\nThe first option is chosen until a `value` is set, and stays so while it is there. A `value` is kept while the\noptions change: when none has it, nothing is chosen or sent, and when one has it again it is chosen again.",
       "formAssociated": true,
       "attributes": [
         {
@@ -16346,7 +17174,7 @@
           "translatable": true,
           "property": "error",
           "type": "string",
-          "description": "Custom error message. Setting it marks the field invalid."
+          "description": "Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back."
         },
         {
           "name": "required",
@@ -16514,13 +17342,24 @@
       "types": [
         "PmSegmentedEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "segmented",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-select",
       "className": "PmSelect",
       "module": "@prismora/elements/select",
-      "description": "Native-backed select for picking one option from a short list, with the platform picker on phones.\n\nOptions are light-DOM `<option>` / `<optgroup>` children (or the `options` property) mirrored into a native\n`<select>`, so it keeps the platform picker on phones and full keyboard/autofill support on desktop (customizable\nvia `appearance: base-select` where supported). Set `placeholder` for an empty first choice. For search,\nmulti-select or creating values use `<pm-combobox>`.\n\nNative mobile (`mobile` on it or an ancestor, such as `<html mobile>`) on a phone: the choices open as Prismora's\nbottom sheet (a themed list, swiped down to close, a search field for long lists) instead of the platform's menu.\n\nLanguage menus preserve each option's `lang` and `dir`. Add `data-keywords` to an option for aliases\nin a searchable sheet, or use `keywords` in the options array.\n\nOptions from an API: `src=\"/api/countries\"` with `options-path`, `value-key`, `label-key` and `group-key` (or the\n`loader` property and `mapOption`) loads them once on connect, showing a loading and an error state; `reload()`\nloads them again. A `value` set before they arrive is kept.",
+      "description": "Native-backed select for picking one option from a short list, with the platform picker on phones.\n\nOptions are light-DOM `<option>` / `<optgroup>` children (or the `options` property) mirrored into a native\n`<select>`, so it keeps the platform picker on phones and full keyboard/autofill support on desktop (customizable\nvia `appearance: base-select` where supported). Set `placeholder` for an empty first choice. For search,\nmulti-select or creating values use `<pm-combobox>`.\n\nNative mobile (`mobile` on it or an ancestor, such as `<html mobile>`) on a phone: the choices open as Prismora's\nbottom sheet (a themed list, swiped down to close, a search field for long lists) instead of the platform's menu.\n\nLanguage menus preserve each option's `lang` and `dir`. Add `data-keywords` to an option for aliases\nin a searchable sheet, or use `keywords` in the options array.\n\nOptions from an API: `src=\"/api/countries\"` with `options-path`, `value-key`, `label-key` and `group-key` (or the\n`loader` property and `mapOption`) loads them once on connect, showing a loading and an error state; `reload()`\nloads them again.\n\nA `value` is kept while the options change: before they arrive, while the list is empty for a moment, and when it\nlacks the value. Until an option has it the field is empty (the `placeholder`, or blank), sends nothing and is\nmissing when `required`. With no `value` and no `placeholder` it starts as a native select does: at the option\nmarked `selected`, else at the first one, and stays there while that one is offered. An option with an empty value\n(`<option value=\"\">Choose…</option>`) is a prompt: it can be on show, and a `required` select still needs a choice.",
       "formAssociated": true,
       "attributes": [
         {
@@ -16545,7 +17384,7 @@
           "translatable": true,
           "property": "placeholder",
           "type": "string",
-          "description": "Hint text shown while empty (not a replacement for `label`)."
+          "description": "Empty first choice shown until a value is picked (required selects then fail validation until chosen)."
         },
         {
           "name": "autocomplete",
@@ -16558,7 +17397,7 @@
           "property": "options",
           "type": "json",
           "tsType": "(string | SelectOption | { group: string; options: (string | SelectOption)[] })[]",
-          "description": "Choices as data: strings, `{ value, label, disabled }`, or `{ group, options: [...] }`."
+          "description": "Choices as data: strings, `{ value, label, disabled }`, or `{ group, options: [...] }`. Values are compared as text: `1` is the same as `\"1\"`."
         },
         {
           "name": "src",
@@ -16622,7 +17461,7 @@
           "translatable": true,
           "property": "error",
           "type": "string",
-          "description": "Custom error message. Setting it marks the control invalid."
+          "description": "Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back."
         },
         {
           "name": "size",
@@ -16816,7 +17655,18 @@
         "SelectOption",
         "PmSelectEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "select",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-share-button",
@@ -17001,7 +17851,18 @@
       "types": [
         "PmShareButtonEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "share-button",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-signature",
@@ -17036,7 +17897,7 @@
           "translatable": true,
           "property": "error",
           "type": "string",
-          "description": "Custom error message. Setting it marks the field invalid."
+          "description": "Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back."
         },
         {
           "name": "required",
@@ -17198,7 +18059,18 @@
       "types": [
         "PmSignatureEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "signature",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-skeleton",
@@ -17327,7 +18199,18 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "skeleton",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-slider",
@@ -17415,7 +18298,7 @@
           "translatable": true,
           "property": "error",
           "type": "string",
-          "description": "Custom error message. Setting it marks the control invalid."
+          "description": "Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back."
         },
         {
           "name": "size",
@@ -17566,14 +18449,26 @@
       "types": [
         "PmFormControlEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "slider",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-sortable",
       "className": "PmSortable",
       "module": "@prismora/elements/sortable",
-      "description": "List whose rows can be reordered by dragging or with the keyboard.\n\nDrag rows with a pointer (from a `[data-handle]` if present, else the whole row), or with the keyboard: focus a\nrow, Space to pick it up, ↑/↓ to move, Space to drop, Esc to cancel. Moves are announced. Children keep their own\nmarkup; `value` lists their `data-value`s in order.",
+      "description": "List whose rows can be reordered by dragging or with the keyboard.\n\nDrag rows with a pointer (from a `[data-handle]` if present, else the whole row), or with the keyboard: focus a\nrow, Space to pick it up, ↑/↓ to move, Space to drop, Esc to cancel. A finger that swipes over the rows scrolls the\npage: it picks a row up by holding still for a moment, or at once by its `[data-handle]`. Moves are announced.\nChildren keep their own markup, and controls in a row their own clicks and keys; `value` lists their `data-value`s\nin order.",
       "formAssociated": false,
+      "ownClass": "pm-sortable",
       "attributes": [
         {
           "name": "label",
@@ -17614,16 +18509,16 @@
       "tag": "pm-sparkline",
       "className": "PmSparkline",
       "module": "@prismora/elements/sparkline",
-      "description": "Sparkline: a small trend chart without axes, for stat cards and table cells.\n\nTakes the colour of its `tone`. With a `label` it is announced with its first and last value; without one it is\ndecorative. Size with `--pm-sparkline-width` / `--pm-sparkline-height`.",
+      "description": "Sparkline: a small trend chart without axes, for stat cards and table cells.\n\nTakes the colour of its `tone`. With a `label` it is announced with its first and last value; without one it is\ndecorative. A missing value (`null`, or an empty place as in `values=\"3,,4\"`) is a gap in the line. Size with\n`--pm-sparkline-width` / `--pm-sparkline-height`.",
       "formAssociated": false,
       "attributes": [
         {
           "name": "values",
           "property": "values",
           "type": "json",
-          "tsType": "number[]",
+          "tsType": "(number | null | undefined)[]",
           "default": "[]",
-          "description": "The numbers to plot, in order: `values=\"3,5,4,8\"` or an array property."
+          "description": "The numbers to plot, in order: `values=\"3,5,4,8\"` or an array property. `null` is a gap."
         },
         {
           "name": "type",
@@ -17733,7 +18628,18 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "sparkline",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-spinner",
@@ -17851,7 +18757,18 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "spinner",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-splitter",
@@ -18030,7 +18947,18 @@
       "types": [
         "PmSplitterEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "splitter",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-stat",
@@ -18209,7 +19137,18 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "stat",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-status",
@@ -18343,7 +19282,18 @@
       ],
       "methods": [],
       "types": [],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "status",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-step",
@@ -18488,7 +19438,18 @@
       "types": [
         "PmStepsEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "step",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-steps",
@@ -18633,7 +19594,18 @@
       "types": [
         "PmStepsEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "steps",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-switch",
@@ -18688,7 +19660,7 @@
           "translatable": true,
           "property": "error",
           "type": "string",
-          "description": "Custom error message. Setting it marks the control invalid."
+          "description": "Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back."
         },
         {
           "name": "size",
@@ -18839,7 +19811,18 @@
       "types": [
         "PmCheckboxEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "switch",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-tab",
@@ -18847,19 +19830,8 @@
       "module": "@prismora/elements/tabs",
       "description": "A tab in `pm-tabs`; matched to the `pm-tab-panel` at the same index.",
       "formAssociated": false,
+      "ownClass": "pm-tab",
       "attributes": [
-        {
-          "name": "closable",
-          "property": "closable",
-          "type": "boolean",
-          "description": "Show a close button (also closes with Delete)."
-        },
-        {
-          "name": "disabled",
-          "property": "disabled",
-          "type": "boolean",
-          "description": "Skipped by keyboard and not selectable."
-        },
         {
           "name": "count",
           "property": "count",
@@ -18884,6 +19856,18 @@
           "property": "countLabel",
           "type": "string",
           "description": "What the count means for screen readers; `{count}` is filled in (\"{count} unread\")."
+        },
+        {
+          "name": "closable",
+          "property": "closable",
+          "type": "boolean",
+          "description": "Show a close button (also closes with Delete)."
+        },
+        {
+          "name": "disabled",
+          "property": "disabled",
+          "type": "boolean",
+          "description": "Skipped by keyboard and not selectable."
         }
       ],
       "properties": [],
@@ -18894,7 +19878,16 @@
           "description": "Tab label (add an icon or a pm-badge for counts)."
         }
       ],
-      "parts": [],
+      "parts": [
+        {
+          "name": "count",
+          "description": "The count badge."
+        },
+        {
+          "name": "close",
+          "description": "The close button."
+        }
+      ],
       "methods": [],
       "types": [
         "TabsAlign",
@@ -18908,6 +19901,7 @@
       "module": "@prismora/elements/tabs",
       "description": "Panel for the `pm-tab` at the same index. Hidden with `hidden=until-found` when supported.",
       "formAssociated": false,
+      "ownClass": "pm-tabpanel",
       "attributes": [],
       "properties": [],
       "events": [],
@@ -18932,7 +19926,7 @@
         "R"
       ],
       "module": "@prismora/elements/table",
-      "description": "Basic table: columns and rows in, an accessible table out.\n\nSortable columns (natural, locale-aware), Intl formatting by column `type`, sticky header, striped/hover rows,\nloading skeleton, empty state, and labelled cards in narrow containers. About a third the size of\n`<pm-data-table>`; use that for search, filters, selection, paging, pinned/resizable columns, grouping and\nediting. For zero JS, style a plain `<table class=\"pm-table\">`.\n\nCell content, first match wins: `render(row)` (text, DOM node or Lit template) → a light-DOM `<template\ndata-cell=\"key\">` with `{{field}}` placeholders (values are escaped; also `{{value}}`, `{{text}}`) →\n`format(value, row)` → Intl formatting by `type` (number, currency, percent, bytes, date, datetime, time, boolean)\nwith `formatOptions`, `prefix`/`suffix` → the plain value (arrays joined, objects as JSON). Headers:\n`renderHeader(col)` → `<template data-header=\"key\">` → `label` (always the accessible name). `cellClass`,\n`headerClass` and `wrap` style columns.",
+      "description": "Basic table: columns and rows in, an accessible table out.\n\nSortable columns (natural, locale-aware), Intl formatting by column `type`, sticky header, striped/hover rows,\nloading skeleton, empty state, and labelled cards in narrow containers. About a third the size of\n`<pm-data-table>`; use that for search, filters, selection, paging, pinned/resizable columns, grouping and\nediting. For zero JS, style a plain `<table class=\"pm-table\">`.\n\nWith `row-clickable` a click on a row fires `pm-row-click`, and so does a button over the whole row that Tab\nreaches, for the keyboard and for screen readers. Its name is the row's first cell, or the cell of the column with\n`stack: 'title'`. Buttons, links and fields in a cell keep their own clicks.\n\nCell content, first match wins: `render(row)` (text, DOM node or Lit template) → a light-DOM `<template\ndata-cell=\"key\">` with `{{field}}` placeholders (values are escaped; also `{{value}}`, `{{text}}`) →\n`format(value, row)` → Intl formatting by `type` (number, currency, percent, bytes, date, datetime, time, boolean)\nwith `formatOptions`, `prefix`/`suffix` → the plain value (arrays joined, objects as JSON). Headers:\n`renderHeader(col)` → `<template data-header=\"key\">` → `label` (always the accessible name). `cellClass`,\n`headerClass` and `wrap` style columns.",
       "formAssociated": false,
       "attributes": [
         {
@@ -18984,8 +19978,8 @@
           "translatable": true,
           "property": "emptyText",
           "type": "string",
-          "default": "No results",
-          "description": "Text shown when there is nothing to list."
+          "default": "Nothing here",
+          "description": "Shown when there are no rows. Say \"No results\" here when your own search or filter left none."
         },
         {
           "name": "stack",
@@ -19116,7 +20110,7 @@
         },
         {
           "name": "pm-row-click",
-          "description": "A row was clicked (with `row-clickable`).",
+          "description": "A row was clicked, or its button was pressed with the keyboard (with `row-clickable`).",
           "detail": "{ row: R; index: number }"
         }
       ],
@@ -19133,7 +20127,18 @@
         "TableColumn",
         "SortState"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "table",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-tabs",
@@ -19305,7 +20310,19 @@
         "TabsAlign",
         "PmTabsEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "tabs",
+        "props": [
+          "variant",
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-tag",
@@ -19493,13 +20510,25 @@
       "types": [
         "PmTagEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "tag",
+        "props": [
+          "variant",
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-textarea",
       "className": "PmTextarea",
       "module": "@prismora/elements/textarea",
-      "description": "Multi-line text input that grows with content (between `rows` and `max-rows`). `show-count` adds a live\ncharacter counter (announced politely near the limit). Ctrl/⌘+Enter submits the form.",
+      "description": "Multi-line text input that grows with content (between `rows` and `max-rows`). `show-count` adds a live\ncharacter counter (announced politely near the limit).\n\nCtrl/⌘+Enter submits the form by pressing its first submit button.",
       "formAssociated": true,
       "attributes": [
         {
@@ -19538,7 +20567,7 @@
           "name": "autocomplete",
           "property": "autocomplete",
           "type": "string",
-          "description": "Browser autofill hint (the HTML `autocomplete` token)."
+          "description": "Autofill hint (the HTML `autocomplete`). With `off` the browser does not keep the text for Back or a reload either."
         },
         {
           "name": "name",
@@ -19572,7 +20601,7 @@
           "translatable": true,
           "property": "error",
           "type": "string",
-          "description": "Custom error message. Setting it marks the control invalid."
+          "description": "Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back."
         },
         {
           "name": "size",
@@ -19723,13 +20752,24 @@
       "types": [
         "PmFormControlEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "textarea",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-theme-settings",
       "className": "PmThemeSettings",
       "module": "@prismora/elements/theme-settings",
-      "description": "Display settings for the people using your app: colour mode, theme, surface, corners and density (sliders, any\nvalue), text size, motion and theme transition.\n\nIt has a Reset button. Put it in a drawer or on a settings page.\n\nOn its own it sets the attributes on `<html>` and saves the choices where the no-flash script and\n`ThemeController` read them, so they apply before the first paint on the next visit. Give it a `controller`\n(a `ThemeController`) to drive that instead, with its view transitions, in sync with the rest of your app.",
+      "description": "Display settings for the people using your app: colour mode, theme, surface, corners and density (sliders, any\nvalue), text size, motion and theme transition.\n\nIt has a Reset button. Put it in a drawer or on a settings page. A slider starts at what your theme says, and the\ncolour mode is off while a theme is chosen that has only one.\n\nOn its own it sets the attributes on `<html>` and saves the choices where the no-flash script and\n`ThemeController` read them, so they apply before the first paint on the next visit. Give it a `controller`\n(a `ThemeController`) to drive that instead, with its view transitions, in sync with the rest of your app.",
       "formAssociated": false,
       "attributes": [
         {
@@ -19852,13 +20892,24 @@
         "ThemeSettingsController",
         "PmThemeSettingsEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "theme-settings",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-theme-switch",
       "className": "PmThemeSwitch",
       "module": "@prismora/elements/theme-switch",
-      "description": "Light / dark / system switch.\n\nOn its own it sets `data-mode` on `<html>` and saves the choice where the no-flash script and `ThemeController`\nread it, and it shows the page's mode whoever set it: two switches on a page agree. Give it a `controller` (a `ThemeController`) to stay in sync with the rest of your app and across tabs.\n\n`variant=\"toggle\"` is one button that flips between light and dark; the default shows all three choices, or the\nones in `modes` (`modes=\"light dark\"` leaves out System: the device's mode applies until one is picked).",
+      "description": "Light / dark / system switch.\n\nOn its own it sets `data-mode` on `<html>` and saves the choice where the no-flash script and `ThemeController`\nread it, and it shows the page's mode whoever set it: two switches on a page agree. Give it a `controller` (a `ThemeController`) to stay in sync with the rest of your app and across tabs.\n\nWith a theme made for one scheme (`scheme: 'dark'`) there is nothing to switch: it is off, shows that scheme and says\nwhy. It is back with a theme that has both.\n\n`variant=\"toggle\"` is one button that flips between light and dark; the default shows all three choices, or the\nones in `modes` (`modes=\"light dark\"` leaves out System: the device's mode applies until one is picked).",
       "formAssociated": false,
       "attributes": [
         {
@@ -20006,7 +21057,18 @@
         "ThemeSwitchController",
         "PmThemeSwitchEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "theme-switch",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-time-picker",
@@ -20120,7 +21182,7 @@
           "translatable": true,
           "property": "error",
           "type": "string",
-          "description": "Custom error message. Setting it marks the control invalid."
+          "description": "Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back."
         },
         {
           "name": "size",
@@ -20280,7 +21342,18 @@
       "types": [
         "PmTimePickerEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "time-picker",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-timeline",
@@ -20391,7 +21464,18 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "timeline",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-timeline-item",
@@ -20524,7 +21608,18 @@
       "parts": [],
       "methods": [],
       "types": [],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "timeline-item",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-toaster",
@@ -20799,7 +21894,7 @@
       "events": [
         {
           "name": "pm-change",
-          "description": "The section being read changed.",
+          "description": "The section being read changed. The first one is told with the frame that shows the list.",
           "detail": "{ id: string }"
         }
       ],
@@ -20825,7 +21920,18 @@
       "types": [
         "PmTocEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "toc",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-toggle",
@@ -20988,13 +22094,24 @@
         "PmToggleGroupEvents",
         "PmToggleEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "toggle",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-toggle-group",
       "className": "PmToggleGroup",
       "module": "@prismora/elements/toggle-group",
-      "description": "Toggle button group (text formatting, filters, view options).\n\nSingle selection by default (click again to clear); `multiple` allows several. Value is the pressed toggles'\nvalues, comma-separated with `multiple` (`values` is the same as a list). Arrow keys move between toggles (roving tabindex), Space/Enter toggles.\nForm-associated.",
+      "description": "Toggle button group (text formatting, filters, view options).\n\nSingle selection by default (click again to clear); `multiple` allows several. Value is the pressed toggles'\nvalues, comma-separated with `multiple` (`values` is the same as a list). Arrow keys move between toggles (roving tabindex), Space/Enter toggles.\nForm-associated.\n\nThe value is kept while the toggles change. One that no toggle has is not pressed, sent or counted, and is\npressed again when a toggle has it.",
       "formAssociated": true,
       "attributes": [
         {
@@ -21009,7 +22126,7 @@
           "translatable": true,
           "property": "error",
           "type": "string",
-          "description": "Custom error message. Setting it marks the field invalid."
+          "description": "Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back."
         },
         {
           "name": "value",
@@ -21179,7 +22296,7 @@
         {
           "name": "values",
           "tsType": "string[]",
-          "description": "The pressed values as a list, each exactly as its toggle has it. Setting it sets `value` (joined with commas);\nread `values` when a toggle's value can hold a comma."
+          "description": "The pressed values as a list, each exactly as its toggle has it. Setting it sets `value` (joined with commas);\nread `values` when a toggle's value can hold a comma. The list also holds a value that no toggle has now."
         }
       ],
       "events": [
@@ -21206,14 +22323,26 @@
         "PmToggleGroupEvents",
         "PmToggleEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "toggle-group",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-toolbar",
       "className": "PmToolbar",
       "module": "@prismora/elements/toolbar",
-      "description": "Toolbar that groups related controls into one Tab stop, moved through with the arrow keys.\n\nUses role=\"toolbar\"; Home/End jump to the ends.\n\nLight DOM, so it works around any buttons, toggles or inputs. Separate groups with `<pm-divider\norientation=\"vertical\">`. Narrower than its controls (a phone), it stays one row that is swiped, its edges fading\nwhere there is more; `wrap` lets it wrap onto more rows instead (the whole of a short toolbar in sight).",
+      "description": "Toolbar that groups related controls into one Tab stop, moved through with the arrow keys.\n\nUses role=\"toolbar\"; Home/End jump to the ends. Tab comes to the first control, and later to the one used last.\n\nLight DOM, so it works around any buttons, toggles, selects or inputs. Every control that is shown and enabled takes\npart, one that is hidden later or in a menu, popover or dialog beside its button does not. The keys go on through a\ntext field once its caret is at the end, and through a toggle group or a segmented control without choosing (Space\nand Enter choose). Separate groups with `<pm-divider orientation=\"vertical\">`. Narrower than its controls (a phone),\nit stays one row that is swiped, its edges fading where there is more; `wrap` lets it wrap onto more rows instead\n(the whole of a short toolbar in sight).",
       "formAssociated": false,
+      "ownClass": "pm-toolbar",
       "attributes": [
         {
           "name": "label",
@@ -21341,6 +22470,7 @@
       "module": "@prismora/elements/tooltip",
       "description": "Tooltip for a trigger referenced by `for`.\n\nUses `popover=\"hint\"` + interest (hover/focus/long-press), hoverable and Esc-dismissible (WCAG 1.4.13). Sets\n`aria-describedby` (or `aria-labelledby` for icon-only triggers without a name).",
       "formAssociated": false,
+      "ownClass": "pm-tooltip",
       "attributes": [
         {
           "name": "for",
@@ -21627,7 +22757,7 @@
       "tag": "pm-transfer",
       "className": "PmTransfer",
       "module": "@prismora/elements/transfer",
-      "description": "Transfer list: move items between \"available\" and \"selected\" (assign permissions, pick table columns).\n\nTick items and use the arrow buttons, or double-click an item to move it. In each list: Up and Down move, Space\nticks, Enter moves the ticked items across, Ctrl+A ticks all. `value` is the selected values joined with commas,\n`values` the same as a list. Form-associated: submits one entry per selected item.",
+      "description": "Transfer list: move items between \"available\" and \"selected\" (assign permissions, pick table columns).\n\nTick items and use the arrow buttons, or double-click an item to move it. In each list: Up and Down move, Space\nticks, Enter moves the ticked items across, Ctrl+A ticks all. `value` is the selected values joined with commas,\n`values` the same as a list. Form-associated: submits one entry per selected item.\n\nThe selected values are kept while `options` change. One that no option has is not listed, submitted or counted; it\nstays in `values`, and is listed again when an option has it.",
       "formAssociated": true,
       "attributes": [
         {
@@ -21636,7 +22766,7 @@
           "type": "json",
           "tsType": "TransferOption[]",
           "default": "[]",
-          "description": "Every item that can be chosen."
+          "description": "Every item that can be chosen. Values are compared as text: `1` is the same as `\"1\"`."
         },
         {
           "name": "value",
@@ -21670,7 +22800,7 @@
           "translatable": true,
           "property": "error",
           "type": "string",
-          "description": "Custom error message. Setting it marks the field invalid."
+          "description": "Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back."
         },
         {
           "name": "required",
@@ -21840,13 +22970,24 @@
         "TransferOption",
         "PmTransferEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "transfer",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-tree",
       "className": "PmTree",
       "module": "@prismora/elements/tree",
-      "description": "Tree view (file browsers, nested navigation).\n\nFull keyboard support per the WAI-ARIA tree pattern: ↑/↓ move, → expands or enters, ← collapses or goes to the\nparent, Home/End, Enter/Space select, type-ahead. `selection=\"checkbox\"`: tri-state checkboxes that cascade to\nchildren and parents (Space toggles; `values` lists checked leaves). `filter` shows matching items and their\nancestors, highlighted. `lazy` items load children on first expand (`pm-load`).\n\nChildren from an API: set `src` (`src=\"/api/folders/{value}/children\"`, `{value}` is the expanded item's value)\nor the `loader` property (`async (item, { signal }) => items`); the tree then builds the child items itself from\n`label-key`, `value-key`, `lazy-key` (has children to load), `icon-key` and `children-key` (nested items), or from\n`mapItem`. Failures collapse the item again and fire `pm-load-error`.\n\nControls inside an item (a button or an input in its `end` or `label` slot) keep their own clicks and keys: they\nneither select the item nor move through the tree.",
+      "description": "Tree view (file browsers, nested navigation).\n\nFull keyboard support per the WAI-ARIA tree pattern: ↑/↓ move, → expands or enters, ← collapses or goes to the\nparent, Home/End, Enter/Space select, type-ahead. `selection=\"checkbox\"`: tri-state checkboxes that cascade to\nchildren and parents (Space toggles; `values` lists checked leaves). `filter` shows matching items and their\nancestors, highlighted. `lazy` items load children on first expand (`pm-load`).\n\nChildren from an API: set `src` (`src=\"/api/folders/{value}/children\"`, `{value}` is the expanded item's value)\nor the `loader` property (`async (item, { signal }) => items`); the tree then builds the child items itself from\n`label-key`, `value-key`, `lazy-key` (has children to load), `icon-key` and `children-key` (nested items), or from\n`mapItem`. Failures collapse the item again and fire `pm-load-error`.\n\nThe tree is one Tab stop: the selected item, or the one that had the focus last. Controls inside an item (a button\nor an input in its `end` or `label` slot) keep their own clicks and keys: they neither select the item nor move\nthrough the tree. Tab goes on to the controls of the active item.",
       "formAssociated": false,
       "attributes": [
         {
@@ -22068,7 +23209,18 @@
         "PmTreeEvents",
         "PmTreeItemEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "tree",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-tree-item",
@@ -22258,27 +23410,39 @@
       "parts": [],
       "methods": [
         "childItems",
-        "toggle"
+        "toggle",
+        "focus"
       ],
       "types": [
         "TreeItemData",
         "PmTreeEvents",
         "PmTreeItemEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "tree-item",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-tree-select",
       "className": "PmTreeSelect",
       "module": "@prismora/elements/tree-select",
-      "description": "Tree select: choose from a hierarchy shown as an expandable tree in a dropdown (folders, departments, categories).\n\nSingle choice by default; `multiple` adds tick boxes, and ticking a parent ticks everything under it. Up and\nDown move, Right opens a branch, Left closes it, Enter or Space chooses, typing in the search box filters.\n`value` is the choice, or the ticked items joined with commas when `multiple`; `values` is the same as a list.\nForm-associated: submits the value (one entry per ticked item when `multiple`).",
+      "description": "Tree select: choose from a hierarchy shown as an expandable tree in a dropdown (folders, departments, categories).\n\nSingle choice by default; `multiple` adds tick boxes, and ticking a parent ticks everything under it. Up and\nDown move, Right opens a branch, Left closes it, Enter or Space chooses, typing in the search box filters.\n`value` is the choice, or the ticked items joined with commas when `multiple`; `values` is the same as a list.\nForm-associated: submits the value (one entry per ticked item when `multiple`).\n\nThe search shows each match with its parents and what is under it, and starts at the match: Enter takes it. A\nparent ticked during a search takes the items under it that are on screen.\n\nThe value is kept while `options` change. A value that no option has is not shown, submitted or counted; it stays\nin `values`, and is shown again when an option has it.",
       "formAssociated": true,
       "attributes": [
         {
           "name": "values",
           "property": "values",
           "type": "string",
-          "description": "The chosen values as a list: the ticked items with `multiple`, otherwise the one choice (or none). Setting it\nsets `value` (joined with commas); read `values` when an option's value can hold a comma. The\n`values='[\"a\",\"b\"]'` attribute of 0.2.0 still works; prefer `value=\"a,b\"`."
+          "description": "The chosen values as a list: the ticked items with `multiple`, otherwise the one choice (or none). Setting it\nsets `value` (joined with commas); read `values` when an option's value can hold a comma. The list also holds a\nvalue that no option has now. The `values='[\"a\",\"b\"]'` attribute of 0.2.0 still works; prefer `value=\"a,b\"`."
         },
         {
           "name": "transition",
@@ -22303,7 +23467,7 @@
           "type": "json",
           "tsType": "TreeOption[]",
           "default": "[]",
-          "description": "Nested options: `{ value, label, children? }`. Values must be unique across all levels."
+          "description": "Nested options: `{ value, label, children? }`. Values must be unique across all levels, and are compared as text: `1` is the same as `\"1\"`."
         },
         {
           "name": "value",
@@ -22353,7 +23517,7 @@
           "translatable": true,
           "property": "error",
           "type": "string",
-          "description": "Custom error message. Setting it marks the field invalid."
+          "description": "Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back."
         },
         {
           "name": "size",
@@ -22512,7 +23676,18 @@
         "TreeOption",
         "PmTreeSelectEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "tree-select",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-typewriter",
@@ -22689,7 +23864,18 @@
       "types": [
         "PmTypewriterEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "typewriter",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-virtual-list",
@@ -22738,7 +23924,7 @@
           "translatable": true,
           "property": "emptyText",
           "type": "string",
-          "default": "Nothing to show",
+          "default": "Nothing here",
           "description": "Shown when there are no items."
         },
         {
@@ -22852,7 +24038,18 @@
       "types": [
         "PmVirtualListEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "virtual-list",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-wizard",
@@ -23022,7 +24219,18 @@
         "WizardStrings",
         "PmWizardEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "wizard",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-wizard-step",
@@ -23143,7 +24351,18 @@
         "WizardStrings",
         "PmWizardEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "wizard-step",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     },
     {
       "tag": "pm-zoom",
@@ -23347,7 +24566,18 @@
       "types": [
         "PmZoomEvents"
       ],
-      "examples": []
+      "examples": [],
+      "themed": {
+        "name": "zoom",
+        "props": [
+          "tone",
+          "surface",
+          "radius",
+          "density",
+          "motion",
+          "elevation"
+        ]
+      }
     }
   ]
 }

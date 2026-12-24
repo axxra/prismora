@@ -51,17 +51,18 @@ export const radiusBase: Record<string, number> = Object.fromEntries(Object.entr
 export const RADIUS_ROLES = { surface: 2, control: 1, chip: 0.5 } as const;
 
 /**
- * Older names of corner settings, each now a set of numbers (`radius: 'soft'` is `radius: { base: 12 }`).
+ * Older names of corner settings, each now a set of numbers (`radius: 'soft'` is `radius: { base: 12, control: 1 }`).
+ * Every name sets both, so that it draws the same inside a page or a section with another one.
  * @deprecated Since 0.10: set `radius` to a number (the base radius in pixels) or `{ base, surface, control, chip }`.
  * `data-radius="<name>"` keeps working until 1.0.
  */
 export const RADIUS_ALIASES = {
-  none: { base: 0 },
-  sharp: { base: 4 },
-  rounded: { base: 8 },
-  soft: { base: 12 },
+  none: { base: 0, control: 1 },
+  sharp: { base: 4, control: 1 },
+  rounded: { base: 8, control: 1 },
+  soft: { base: 12, control: 1 },
   pill: { base: 8, control: 10 },
-} as const satisfies Record<string, { base: number; control?: number | undefined }>;
+} as const satisfies Record<string, { base: number; control: number }>;
 /** @deprecated Since 0.10, removed in 1.0: a name of `RADIUS_ALIASES`. Use a number. */
 export type RadiusPreset = keyof typeof RADIUS_ALIASES;
 /**
@@ -329,13 +330,9 @@ export function tunedDeclarations(): string[] {
     `--pm-radius-surface: calc(${r} * ${controlVar('--pm-radius-surface-ratio')});`,
     `--pm-radius-control: calc(${r} * ${controlVar('--pm-radius-control-ratio')});`,
     `--pm-radius-chip: calc(${r} * ${controlVar('--pm-radius-chip-ratio')});`,
-    // A badge or a count: round at the default corners (four chips is more than half its height), square with
-    // square corners, and in between in step with every other corner.
+    // A small label of an app's own (Prismora's badges and counts take the chip corner): round at the default corners
+    // (four chips is more than half its height), square with square corners, and in between in step with every other corner.
     `--pm-radius-pill: calc(${r} * ${controlVar('--pm-radius-chip-ratio')} * 4);`,
-    // A control's corner is a squircle while it is small next to the control's height, and turns into a plain round
-    // end as it reaches half the height (a pill): superellipse 2 at a quarter of the height or less, 1 at half.
-    // tan(atan2(a, b)) is a / b as a number, for two lengths.
-    '--pm-corner-control: superellipse(clamp(1, calc(3 - 4 * tan(atan2(var(--pm-radius-control), var(--pm-control-height-md)))), 2));',
   );
   for (const [k, v] of Object.entries(space)) if (k !== '0' && k !== 'px') d.push(`--pm-space-${k}: calc(${v} * ${controlVar('--pm-spacing')});`);
   for (const k of Object.keys(TYPE_STEPS)) d.push(`--pm-font-size-${k}: ${typeStep(TYPE_STEPS[k] ?? 0)};`);
@@ -358,12 +355,14 @@ export function tunedDeclarations(): string[] {
   for (const [k, v] of Object.entries(ICON_STEPS)) d.push(`--pm-icon-${k}: calc(${controlVar('--pm-icon-base')} * ${v});`);
   // The focus ring, drawn by one rule (base.css, and the recipes for where it sits elsewhere): its line, and the
   // offset that puts it inside a box (rows, cells and tabs in a list or a bar, where outside it would be cut off).
-  d.push(`--pm-ring: ${controlVar('--pm-ring-width')} solid var(--pm-color-ring);`, `--pm-ring-inset: calc(-1 * ${controlVar('--pm-ring-width')});`);
+  d.push(`--pm-ring: ${controlVar('--pm-ring-width')} solid var(--pm-sf-ring, var(--pm-color-ring));`, `--pm-ring-inset: calc(-1 * ${controlVar('--pm-ring-width')});`);
   // The one heavier line: a check box's edge, a thumb's rim, a chosen tab's mark, an accent bar beside a quote.
   d.push(`--pm-border-width-strong: calc(${controlVar('--pm-border-width')} * 2);`);
   // The room a focus ring needs outside its box: a box that clips (scrolls) keeps this much inside its edges, so the
   // ring of what is at its edge is drawn whole.
   d.push(`--pm-ring-room: calc(${controlVar('--pm-ring-width')} + max(0px, ${controlVar('--pm-ring-offset')}));`);
+  // The ground a ring brings along, as a shadow: what floats over a picture or over what scrolls has it under its ring.
+  d.push('--pm-ring-band: 0 0 0 calc(var(--pm-ring-room) + 1px) var(--pm-sf-opaque);');
   d.push(...motionDeclarations());
   return d;
 }

@@ -49,7 +49,7 @@ export default function MotionPage() {
 <p>Apply entry motion to a heading or illustration. Keep buttons and form fields outside the moving element, so a tap started during scrolling lands on the same control. The slide preset respects reduced motion.</p>
 <Code code={`<section>
   <h2 data-animate="slide-up">Details</h2>
-  <button class="pm-button" type="button">Open details</button>
+  <pm-button>Open details</pm-button>
 </section>`} />
 <h2 class="s-motion-page" id="visibility">Pause decorative loops</h2>
 <p class="s-motion-page">The marquee, carousel autoplay and typewriter wait outside the viewport or in a hidden tab. Returning to the page preserves a manual pause. For a custom decoration, combine <code>inView</code> with the browser’s visibility event. Keep controls outside the moving area and keep text readable with animation disabled.</p>

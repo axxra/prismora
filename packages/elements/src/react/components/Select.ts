@@ -10,11 +10,11 @@ import { createComponent } from '../create-component';
 export interface SelectProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
   /** How its list opens and closes (see the Transitions docs); unset, it scales from the field. */
   transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
-  /** Hint text shown while empty (not a replacement for `label`). */
+  /** Empty first choice shown until a value is picked (required selects then fail validation until chosen). */
   placeholder?: string;
   /** Browser autofill hint, as on a native select (e.g. "country", "shipping country"). */
   autocomplete?: string;
-  /** Choices as data: strings, `{ value, label, disabled }`, or `{ group, options: [...] }`. */
+  /** Choices as data: strings, `{ value, label, disabled }`, or `{ group, options: [...] }`. Values are compared as text: `1` is the same as `"1"`. */
   options?: NonNullable<PmSelect['options']>;
   /** URL of the options (JSON). */
   src?: string;
@@ -34,7 +34,7 @@ export interface SelectProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   label?: string;
   /** Help text under the field, linked to it for screen readers. */
   hint?: string;
-  /** Custom error message. Setting it marks the control invalid. */
+  /** Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back. */
   error?: string;
   /** Control size. */
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';

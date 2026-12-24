@@ -30,7 +30,7 @@ export interface RangeSliderProps extends Omit<React.HTMLAttributes<HTMLElement>
   disabled?: boolean;
   /** Text after values in the output, e.g. "€" or " km". */
   unit?: string;
-  /** Custom error message. Setting it marks the field invalid. */
+  /** Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back. */
   error?: string;
   /** Thumb and track size. */
   size?: 'sm' | 'md' | 'lg';

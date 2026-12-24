@@ -1,6 +1,7 @@
 /**
  * Sample post of the article page. Replace `post`, `sections` and `related` with what your CMS returns: the table
- * of contents is built from `sections`, and the page and `behavior.ts` read nothing else.
+ * of contents is built from `sections`. Replace `subscribe` with a request to your server. The page and `behavior.ts`
+ * read nothing else.
  */
 
 export const post = {
@@ -41,9 +42,14 @@ export const sections = [
 
 export const related = [
   { title: 'A budget for every page', text: 'How a failing test keeps our pages fast.', category: 'Engineering', minutes: '4 min read', icon: 'gauge', tone: 'accent' },
-  { title: 'Search that forgives typing mistakes', text: 'What we learned moving search to the server.', category: 'Product', minutes: '7 min read', icon: 'search', tone: 'info' },
-  { title: 'Passkeys, one month in', text: 'Who uses them, and what surprised us.', category: 'Security', minutes: '5 min read', icon: 'key', tone: 'success' },
+  { title: 'Roadmaps that show their numbers', text: 'Every goal now carries the metric it moves.', category: 'Product', minutes: '4 min read', icon: 'target', tone: 'info' },
+  { title: 'Zero-downtime database migrations', text: 'Four billion rows, and no maintenance window.', category: 'Engineering', minutes: '9 min read', icon: 'database', tone: 'success' },
 ];
+
+/** Adds the address to your list, after a moment. In your app ask your server, and throw when it did not work: the page says so and lets the person try again. */
+export function subscribe(_email: string): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 700));
+}
 
 export const data = {
   post,

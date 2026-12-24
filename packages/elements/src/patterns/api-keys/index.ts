@@ -17,7 +17,7 @@ const page = `<header class="pm-page-header">
     <pm-button icon-start="plus" data-action="new">Create key</pm-button>
   </div>
 </header>
-<pm-alert tone="success" icon="key" heading="Copy your new key now" data-ref="reveal" hidden>
+<pm-alert live tone="success" icon="key" heading="Copy your new key now" data-ref="reveal" hidden>
   <div class="pm-stack pm-gap-3">
     <p>This is the only time the whole key is shown. Store it in a secret manager: if it is lost, revoke it and create another.</p>
     <pm-input label="New key" hide-label readonly data-ref="secret"></pm-input>
@@ -46,17 +46,18 @@ const page = `<header class="pm-page-header">
 </pm-card>`;
 
 const dialogs = `<pm-dialog heading="Create an API key" description="Give each key only the permissions it needs." data-ref="new-dialog">
-  <form class="pm-stack" novalidate data-ref="new-form">
-    <pm-input label="Name" placeholder="Production server" hint="Where the key is used, so you know which one to revoke." required data-ref="new-name"></pm-input>
-    <pm-checkbox-group label="Permissions" value="read" required data-ref="new-scopes">
+  <form class="pm-stack" method="post" novalidate data-ref="new-form">
+    <pm-alert live tone="danger" heading="The key was not created" data-ref="failed" hidden>Check your connection and try again.</pm-alert>
+    <pm-input name="key" label="Name" placeholder="Production server" hint="Where the key is used, so you know which one to revoke." required data-ref="new-name"></pm-input>
+    <pm-checkbox-group name="scopes" label="Permissions" value="read" required data-ref="new-scopes">
       <template each="scopes" as="scope">
         <pm-choice value="{{scope.value}}" description="{{scope.description}}">{{scope.label}}</pm-choice>
       </template>
     </pm-checkbox-group>
-    <pm-select label="Expires after" value="90" options="{{expiries}}" data-ref="new-expiry"></pm-select>
+    <pm-select name="expiry" label="Expires after" value="90" options="{{expiries}}" data-ref="new-expiry"></pm-select>
   </form>
   <pm-button slot="footer" variant="outline" tone="neutral" data-action="cancel-new">Cancel</pm-button>
-  <pm-button slot="footer" data-action="create">Create key</pm-button>
+  <pm-button slot="footer" data-action="create" data-ref="create">Create key</pm-button>
 </pm-dialog>
 <pm-dialog heading="API key" data-ref="key-dialog">
   <pm-description-list divided label="Key details">

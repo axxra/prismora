@@ -6,6 +6,9 @@
  * application template starts; the workspaces and palette entries are `app-shell/data.ts`.
  */
 import { data as shellData } from './app-shell/data';
+import { messages } from './inbox/data';
+import { notifications } from './notifications/data';
+import { orders } from './orders/data';
 import { displayControls, displayDrawer } from './display-settings';
 import { indent } from '../indent';
 
@@ -20,9 +23,9 @@ type NavItem = [page: ShellPage, href: string, label: string, icon: string, coun
 const NAV: [group: string, items: NavItem[]][] = [
   ['Workspace', [
     ['dashboard', '/dashboard', 'Overview', 'home'],
-    ['orders', '/orders', 'Orders', 'box', [12, '{count} new']],
+    ['orders', '/orders', 'Orders', 'box', [orders.filter((o) => o.status === 'Pending').length, '{count} pending']],
     ['customers', '/customer', 'Customers', 'users'],
-    ['inbox', '/inbox', 'Inbox', 'inbox', [4, '{count} unread']],
+    ['inbox', '/inbox', 'Inbox', 'inbox', [messages.filter((m) => m.folder === 'inbox' && !m.read).length, '{count} unread']],
     ['tickets', '/tickets', 'Tickets', 'life-buoy'],
   ]],
   ['Work', [
@@ -46,8 +49,8 @@ const NAV: [group: string, items: NavItem[]][] = [
 
 /** Pages that are not in the navigation but are in the palette. */
 const MORE: [href: string, label: string, keywords: string][] = [
-  ['/orders/4821', 'Order #4821', 'order grace hopper shipping refund'],
-  ['/invoices/INV-2061', 'Invoice INV-2061', 'invoice receipt print pay'],
+  ['/orders/4862', 'Order #4862', 'order grace hopper shipping refund'],
+  ['/invoices/INV-4861', 'Invoice INV-4861', 'invoice alan turing receipt print pay'],
   ['/security/two-factor', 'Two-factor authentication', 'security 2fa mfa authenticator recovery codes'],
   ['/profile', 'Profile', 'account me avatar'],
   ['/notifications', 'Notifications', 'alerts bell'],
@@ -84,9 +87,9 @@ export function shell(current: ShellPage | undefined, content: string, opts: She
     </pm-nav>
     <div class="pm-app-side-footer">
       <pm-card class="pm-app-full" size="sm" surface="gradient">
-        <span class="pm-weight-semibold">Upgrade to Business</span>
-        <p class="pm-text-sm pm-muted">SSO, audit log and priority support.</p>
-        <pm-button slot="footer" size="sm" href="/pricing">See plans</pm-button>
+        <span class="pm-weight-semibold">Storage is 86% full</span>
+        <p class="pm-text-sm pm-muted">214 of 250 GB are in use.</p>
+        <pm-button slot="footer" size="sm" href="/usage">See usage</pm-button>
       </pm-card>
     </div>
   </aside>
@@ -95,7 +98,7 @@ export function shell(current: ShellPage | undefined, content: string, opts: She
       ${workspaceButton('start')}
       <pm-button slot="search" class="pm-app-search" variant="outline" tone="neutral" icon-start="search" commandfor="command-palette" command="--open" aria-haspopup="dialog"><span class="pm-app-search-text">Search or jump to…</span><pm-kbd slot="end" data-ref="shortcut">Ctrl+K</pm-kbd></pm-button>
       ${displayControls('end', 'md')}
-      <pm-indicator slot="end" count="3" label="{count} unread"><pm-button variant="ghost" tone="neutral" icon icon-start="bell" label="Notifications" href="/notifications"></pm-button></pm-indicator>
+      <pm-indicator slot="end" count="${notifications.filter((n) => n.unread).length}" label="{count} unread"><pm-button variant="ghost" tone="neutral" icon icon-start="bell" label="Notifications" href="/notifications"></pm-button></pm-indicator>
       <pm-button slot="end" variant="ghost" tone="neutral" icon label="Account menu" popovertarget="account-menu" aria-haspopup="menu"><pm-avatar slot="start" name="Ada Lovelace" size="sm" status="online"></pm-avatar></pm-button>
       <pm-menu slot="end" id="account-menu">
         <a role="menuitem" href="/profile">Profile</a>
@@ -129,7 +132,7 @@ function workspaceButton(slot: '' | 'start'): string {
 
 /** The workspaces, with a tick on the open one, and "Create workspace". */
 const workspaceMenu = (() => {
-  const item = (w: (typeof shellData.workspaces)[number]) => `<button role="menuitemradio" aria-checked="${w.id === shellData.current}" data-workspace="${w.id}"><pm-avatar name="${w.name}" size="xs" shape="square"></pm-avatar><span class="pm-stack pm-gap-0 pm-grow"><span class="pm-truncate">${w.name}</span><span class="pm-text-xs pm-muted">${w.plan} · ${w.members} ${w.members === 1 ? 'member' : 'members'}</span></span></button>`;
+  const item = (w: (typeof shellData.workspaces)[number]) => `<button role="menuitemradio" aria-checked="${w.id === shellData.current}" data-workspace="${w.id}"><pm-avatar name="${w.name}" size="xs" shape="square"></pm-avatar><span class="pm-stack pm-gap-0 pm-grow"><span>${w.name}</span><span class="pm-text-xs pm-muted">${w.plan} · ${w.members} ${w.members === 1 ? 'member' : 'members'}</span></span></button>`;
   return `<pm-menu slot="start" id="workspace-menu" class="pm-workspace-menu" data-tick="end" data-ref="workspace-menu">
         <div role="group" aria-labelledby="workspace-menu-label">
           <span class="pm-menu-label" id="workspace-menu-label">Workspaces</span>

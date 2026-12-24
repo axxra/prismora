@@ -3,9 +3,11 @@ import { html, nothing, type ReactiveController, type ReactiveControllerHost, ty
 import { msg } from './messages';
 import { fold, type OptionText } from './option-text';
 import { enableSheetDrag } from './sheet';
-import { attachBelow, hidePopup, showPopup } from './floating';
+import { attachBelow, hidePopup, placeBelow, showPopup } from './floating';
 import { nextId } from './id';
 import { PanelPresence } from './transition';
+import { lineIcon } from './named-icon';
+import { CHECK } from './shapes';
 
 /** One choice of a {@link ListPicker}. */
 export interface PickerOption extends OptionText {
@@ -20,21 +22,18 @@ export interface PickerOption extends OptionText {
 
 export interface ListPickerConfig {
   options(): PickerOption[];
-  value(): string;
+  /** The value of the option on show; undefined when none is. */
+  value(): string | undefined;
   choose(value: string): void;
   /** Accessible name of the list. */
   label(): string;
   /** A search field at the top of the list (long lists: countries, time zones). */
   searchable?(): boolean;
-  /** "No matches" text. */
-  empty?(): string;
   /** The list closed: `chosen` when an option was picked (an inline editor cancels otherwise). */
   closed?(chosen: boolean): void;
 }
 
 type Host = ReactiveControllerHost & HTMLElement & { renderRoot: HTMLElement | DocumentFragment };
-
-const CHECK = html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
 
 
 /**
@@ -204,10 +203,13 @@ export class ListPicker implements ReactiveController {
 
   hostUpdated() {
     const popup = this.#host.renderRoot.querySelector<HTMLElement>(`#${this.id}`);
-    if (!popup) return;
+    // Its control is not drawn any more (the cell or the column is gone): there is nothing to choose for.
+    if (!popup) { this.close(); return; }
     this.#panel.sync(popup);
     if (this.open && this.#anchor) {
       showPopup(popup);
+      // Attached, it follows a scroll and a resize. What the host has just drawn may have moved the control too.
+      if (this.#detach && !popup.hasAttribute('data-sheet')) placeBelow(popup, this.#anchor, {});
       this.#detach ??= attachBelow(popup, this.#anchor, { sheet: true, drag: (el) => enableSheetDrag(el, () => this.close(true)) });
       popup.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' });
     } else {
@@ -236,12 +238,12 @@ export class ListPicker implements ReactiveController {
           aria-disabled=${o.disabled ? 'true' : nothing} ?data-active=${i === this.active}
           @pointermove=${() => { if (this.active !== i && !o.disabled) { this.active = i; this.#host.requestUpdate(); } }}
           @click=${() => this.#pick(o)}>
-          <span class="pm-option-check">${CHECK}</span>
+          <span class="pm-option-check">${lineIcon(CHECK)}</span>
           ${o.lead ? html`<span class="pm-option-lead" aria-hidden="true">${o.lead}</span>` : nothing}
           <span class="pm-option-label">${o.label}</span>
           ${o.hint ? html`<span class="pm-option-hint">${o.hint}</span>` : nothing}</li>`)}
       </ul>
-      ${this.open && !rows.length ? html`<div class="pm-listbox-empty" role="status">${this.#cfg.empty?.() ?? msg(this.#host, 'No matches')}</div>` : nothing}
+      ${this.open && !rows.length ? html`<div class="pm-listbox-empty" role="status">${msg(this.#host, this.query ? 'No results' : 'Nothing here')}</div>` : nothing}
     </div>`;
   }
 }

@@ -1,4 +1,5 @@
 import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../light-element';
+import { ownClass } from '../own-class';
 import { byId, invokerOf } from '../id-ref';
 import { fallbackPosition } from '../position';
 import { transitionSheet } from '../transition-sheet';
@@ -42,7 +43,6 @@ export class PmMenu extends SafeHTMLElement<PmMenuEvents> {
    */
   declare readonly $events: PmMenuEvents;
   connectedCallback() {
-    this.classList.add('pm-menu');
     this.setAttribute('role', 'menu');
     if (!this.hasAttribute('popover')) this.setAttribute('popover', 'auto');
     this.addEventListener('toggle', this.#onToggle);
@@ -175,7 +175,8 @@ const MENU_ATTRS = { mobile: INHERITED, transition: TRANSITIONS } as const;
 export interface PmMenu extends AttributeProps<typeof MENU_ATTRS>, ContextProps {}
 attributeProperties(PmMenu, MENU_ATTRS);
 contextAttributes(PmMenu);
-defineElement('pm-menu', PmMenu, [transitionSheet, overlayCss, popoverCss, sheetCss]);
+ownClass(PmMenu, 'pm-menu');
+defineElement('pm-menu', PmMenu, [], [transitionSheet, overlayCss, popoverCss, sheetCss]);
 
 declare global {
   interface HTMLElementTagNameMap {

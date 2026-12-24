@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmSwitch } from '@prismora/elements/switch';
   import '@prismora/elements/switch';
-  import { split } from './props';
+  import { followReset, give, split } from './props';
 
   interface Props {
     checked?: boolean;
@@ -31,16 +31,18 @@
     [key: string]: unknown;
   }
 
-  let { checked = $bindable(), children, onPmChange, ...rest }: Props = $props();
+  let { checked = $bindable(), checked: given, children, onPmChange, ...rest }: Props = $props();
   function sync(e: Event) { if (e.target !== e.currentTarget) return; checked = (e.target as unknown as Record<string, Props['checked']>)['checked']; }
   const handlePmChange = (e: Event) => { sync(e); onPmChange?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { hideLabel: 'hide-label' };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { checked: 'checked', indeterminate: 'indeterminate', required: 'required', disabled: 'disabled', readonly: 'readonly', hideLabel: 'hide-label' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
+  $effect(() => followReset(element, rest, 'checked', () => given, (v) => { checked = v; }));
 </script>
 
-<pm-switch bind:this={element} {...out.attrs} checked={checked}
+<pm-switch bind:this={element} {...out.attrs} {...given === undefined ? {} : { checked }}
   onpm-change={handlePmChange}
 >{@render children?.()}</pm-switch>

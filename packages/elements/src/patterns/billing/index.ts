@@ -7,14 +7,14 @@ const page = `<pm-alert tone="warning" icon="credit-card" heading="Your card exp
   Update it to keep your plan after {{card.expires}}.
   <pm-button slot="actions" size="sm" variant="outline" tone="neutral" data-action="card">Update card</pm-button>
 </pm-alert>
-<pm-alert tone="danger" heading="Your plan ends on {{renews}}" data-ref="ending" hidden>
+<pm-alert live tone="danger" heading="Your plan ends on {{renews}}" data-ref="ending" hidden>
   After that the workspace moves to Starter. Nothing is deleted.
   <pm-button slot="actions" size="sm" variant="outline" tone="neutral" data-action="keep-plan">Keep the plan</pm-button>
 </pm-alert>
 <div class="pm-page-header">
   <div>
     <h1 class="pm-page-title">Billing</h1>
-    <p class="pm-muted">Your plan, how you pay, and your invoices.</p>
+    <p class="pm-text-sm pm-muted">Your plan, how you pay, and your invoices.</p>
   </div>
 </div>
 <div class="pm-grid pm-items-start" data-min="lg" data-fit>
@@ -77,22 +77,22 @@ const dialogs = `<pm-dialog heading="Change plan" description="The change applie
   <pm-button slot="footer" data-action="save-plan">Change plan</pm-button>
 </pm-dialog>
 <pm-dialog heading="Update card" description="A demo: any number that passes the card check is accepted. Try 4111 1111 1111 1111." data-ref="card-dialog">
-  <form class="pm-stack" novalidate data-ref="card-form">
+  <form class="pm-stack" method="post" novalidate data-ref="card-form">
     <pm-input label="Name on the card" autocomplete="cc-name" value="{{card.name}}" required data-ref="card-name"></pm-input>
-    <pm-input label="Card number" inputmode="numeric" autocomplete="cc-number" mask="9999 9999 9999 9999" placeholder="1234 1234 1234 1234" icon-start="credit-card" required data-ref="card-number"></pm-input>
+    <pm-input label="Card number" inputmode="numeric" autocomplete="cc-number" mask="9999 9999 9999 9999 999" placeholder="1234 1234 1234 1234" icon-start="credit-card" required data-ref="card-number"></pm-input>
     <div class="pm-field-row">
       <pm-input label="Expires" inputmode="numeric" autocomplete="cc-exp" mask="99/99" placeholder="MM/YY" required data-ref="card-exp"></pm-input>
-      <pm-input label="Security code" inputmode="numeric" autocomplete="cc-csc" mask="999" placeholder="123" required data-ref="card-code"></pm-input>
+      <pm-input label="Security code" inputmode="numeric" autocomplete="cc-csc" mask="9999" placeholder="123" required data-ref="card-code"></pm-input>
     </div>
   </form>
   <pm-button slot="footer" variant="outline" tone="neutral" data-action="close-card">Cancel</pm-button>
   <pm-button slot="footer" data-action="save-card">Save card</pm-button>
 </pm-dialog>
 <pm-dialog heading="Billing details" data-ref="details-dialog">
-  <form class="pm-stack" novalidate data-ref="details-form">
-    <pm-input label="Billing email" type="email" autocomplete="email" value="{{details.email}}" required hint="Invoices are sent here." data-ref="edit-email"></pm-input>
-    <pm-input label="Company" autocomplete="organization" value="{{details.company}}" required data-ref="edit-company"></pm-input>
-    <pm-input label="Tax number" value="{{details.taxId}}" data-ref="edit-tax"></pm-input>
+  <form class="pm-stack" method="post" novalidate data-ref="details-form">
+    <pm-input name="email" label="Billing email" type="email" autocomplete="email" value="{{details.email}}" required hint="Invoices are sent here." data-ref="edit-email"></pm-input>
+    <pm-input name="company" label="Company" autocomplete="organization" value="{{details.company}}" required data-ref="edit-company"></pm-input>
+    <pm-input name="tax" label="Tax number" value="{{details.taxId}}" data-ref="edit-tax"></pm-input>
   </form>
   <pm-button slot="footer" variant="outline" tone="neutral" data-action="close-details">Cancel</pm-button>
   <pm-button slot="footer" data-action="save-details">Save</pm-button>

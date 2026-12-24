@@ -18,9 +18,13 @@ export type SignUpData = typeof data;
 /** Addresses that already have an account, to show that answer. Your server decides this in a real app. */
 const taken = ['ada@lumen.example'];
 
-/** The demo's answer to a new account, after a short wait. */
-export function register(email: string): Promise<{ ok: boolean; taken?: boolean }> {
+/**
+ * The demo's answer to a new account, after a short wait. It gets every field of the form. Throw when the request
+ * fails: the page then says that the account was not created.
+ */
+export function register(account: FormData): Promise<{ ok: boolean; taken?: boolean }> {
+  const email = String(account.get('email')).trim().toLowerCase();
   return new Promise((resolve) => {
-    setTimeout(() => resolve(taken.includes(email.toLowerCase()) ? { ok: false, taken: true } : { ok: true }), 600);
+    setTimeout(() => resolve(taken.includes(email) ? { ok: false, taken: true } : { ok: true }), 600);
   });
 }

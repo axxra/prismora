@@ -2,13 +2,14 @@
  * Site + theme generator end-to-end on the static build (apps/site/build).
  */
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import pixelmatch from 'pixelmatch';
 import { type Browser, type Page } from 'playwright-core';
 import { PNG } from 'pngjs';
 import { importThemeUrl } from '../packages/mcp/src/tools';
 import type { PmDialog } from '../packages/elements/src/components/dialog';
+import { STYLE_COLORS, STYLE_CONTROLS, type ThemeConfig, buildThemeCss, decodeTheme, encodeTheme, figmaLibrary, parseThemeConfig } from '../packages/elements/src/theme';
 import { VERSION } from '../packages/elements/src/version';
 import { DOC_NAV } from '../apps/site/src/lib/docs';
 import { versionList } from '../apps/site/src/lib/versions';
@@ -473,6 +474,38 @@ describe('site', () => {
     } finally { await close(); }
   });
 
+  test('search says that its index is on the way or did not come, and tries again', async () => {
+    let answer: 'late' | 'none' | 'there' = 'late';
+    const asked: string[] = [];
+    let release = () => {};
+    const { page, close } = await open('/docs', { before: (p) => p.route('**/search.json', async (route) => {
+      asked.push(answer);
+      if (answer === 'late') await new Promise<void>((done) => { release = done; });
+      if (answer === 'there') await route.continue();
+      else await route.abort();
+    }) });
+    try {
+      const search = page.locator('#site-search');
+      const says = search.locator('[role=status]');
+      await page.getByRole('button', { name: 'Search', exact: true }).first().click();
+      await search.locator('input').waitFor({ state: 'visible' });
+      expect(await says.textContent()).toBe('Loading…');
+      await page.keyboard.type('mod');
+      expect(await says.textContent()).toBe('Loading…');
+      release();
+      await eventually(async () => expect(await says.textContent()).toContain("didn't load"));
+      answer = 'none';
+      await page.keyboard.type('a');
+      await eventually(async () => { expect(asked).toEqual(['late', 'none']); expect(await says.textContent()).toContain("didn't load"); });
+      answer = 'there';
+      await page.keyboard.type('l');
+      await search.locator('[role=option][data-active]', { hasText: 'Dialog' }).waitFor();
+      await page.keyboard.type(' xyzzy');
+      await eventually(async () => expect(await says.textContent()).toContain('Nothing found'));
+      expect(asked).toEqual(['late', 'none', 'there']);
+    } finally { await close(); }
+  });
+
   test('decoration waits for visibility and a single pause stops every visible scene', async () => {
     const { page, errors, close } = await open('/', { phone: true, reducedMotion: 'no-preference' });
     try {
@@ -591,7 +624,8 @@ describe('site', () => {
       await page.getByRole('button', { name: 'Reset to defaults' }).click();
       await page.waitForFunction(() => !document.documentElement.hasAttribute('data-surface'));
       expect(await tuned()).toEqual([]);
-      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pm-theme')!).tune)).toBeNull();
+      // Nothing is left of what was chosen.
+      expect(await page.evaluate(() => localStorage.getItem('pm-theme'))).toBe('{}');
       expect(errors).toEqual([]);
     } finally { await close(); }
   });
@@ -1176,6 +1210,96 @@ describe('site', () => {
     } finally { await comp.close(); }
   });
 
+  test('a search in a gallery and its filters stay in the address: Back, a reload and a sent link show the same cards', async () => {
+    for (const [path, word, category, more] of [['/components', 'snackbar', 'Overlays', ''], ['/examples', 'log in', 'Account', 'validation']] as const) {
+      const { page, errors, close } = await open(path);
+      try {
+        const field = page.locator('search.gallery-filter:not(.narrow) input');
+        const cards = () => page.locator('main .grid .pm-card-title').allTextContents();
+        const all = (await cards()).length;
+        await field.fill(word);
+        await page.locator('search.gallery-filter:not(.narrow) .cats button', { hasText: category }).click();
+        if (more) await page.locator('select[name="tag"]').selectOption(more);
+        const found = await cards();
+        expect(found.length).toBeGreaterThan(0);
+        expect(found.length).toBeLessThan(all / 4);
+        const address = new URL(page.url());
+        expect(Object.fromEntries(address.searchParams)).toEqual({ q: word, cat: category, ...(more && { tag: more }) });
+        const same = async (p: Page) => {
+          // Without a graphics card WebKit takes seconds for the view transition of a hundred cards.
+          await eventually(async () => expect(await p.locator('main .grid .pm-card-title').allTextContents()).toEqual(found), SETTLE);
+          expect(await p.locator('search.gallery-filter:not(.narrow) input').inputValue()).toBe(word);
+          expect(await p.locator('search.gallery-filter:not(.narrow) .cats [aria-pressed="true"]').textContent()).toContain(category);
+          if (more) expect(await p.locator('select[name="tag"]').inputValue()).toBe(more);
+          expect(p.url()).toBe(address.href);
+        };
+        await page.locator('main .grid .pm-card-title').first().click();
+        await page.waitForURL((url) => url.pathname.startsWith(`${path}/`));
+        await page.goBack();
+        await same(page);
+        await page.reload();
+        await same(page);
+        // Taken back, the address is the plain one again; a category that does not exist is none.
+        await field.fill('');
+        await page.locator('search.gallery-filter:not(.narrow) .cats button').first().click();
+        if (more) await page.locator('select[name="tag"]').selectOption('');
+        await eventually(() => expect(page.url()).toBe(address.origin + path));
+        await page.goto(`${address.origin}${path}?cat=Nowhere`);
+        await hydrated(page);
+        expect((await cards()).length).toBe(all);
+        expect(errors).toEqual([]);
+      } finally { await close(); }
+    }
+  });
+
+  test('a link to the gallery that is open shows all of it, and Back what was searched for', async () => {
+    for (const path of ['/components', '/examples']) {
+      const { page, errors, close } = await open(`${path}?q=table`, { reducedMotion: 'reduce' });
+      const state = async () => ({
+        address: page.url().slice(base.length),
+        text: await page.locator('search.gallery-filter:not(.narrow) input').inputValue(),
+        cards: await page.locator('main .grid .pm-card-title').count(),
+      });
+      try {
+        await eventually(async () => expect((await state()).text).toBe('table'));
+        const searched = await state();
+        await page.locator(`header a[href="${path}"]:visible`).first().click();
+        await eventually(async () => expect(await state()).toMatchObject({ address: path, text: '' }));
+        expect((await state()).cards).toBeGreaterThan(searched.cards * 2);
+        await page.goBack();
+        await eventually(async () => expect(await state()).toEqual(searched));
+        expect(errors).toEqual([]);
+      } finally { await close(); }
+    }
+  });
+
+  test('a search in a gallery stays when Back is pressed before the page of a card has started', async () => {
+    const { page, close } = await open('/components', { reducedMotion: 'reduce' });
+    const shown = page.locator('main .grid .pm-card-title');
+    const held = async (what: RegExp) => {
+      const { promise, resolve } = Promise.withResolvers<void>();
+      await page.route(what, async (route) => { await promise; await route.continue(); });
+      return resolve;
+    };
+    try {
+      await page.locator('search.gallery-filter:not(.narrow) input').fill('snackbar');
+      await page.waitForURL(/\/components\?q=snackbar$/);
+      const found = await shown.allTextContents();
+      // The card's page starts while the gallery is on its way back.
+      const start = await held(/\/components\/(\[tag\]|%5Btag%5D)\/(\+|%2B)page-[^/]*\.js$/);
+      const arrive = await held(/\/components\?q=snackbar$/);
+      await shown.first().click();
+      await page.waitForURL((url) => url.pathname.startsWith('/components/'));
+      const script = await page.locator('fyrqo-island[data-e="TagPage"]').getAttribute('data-c');
+      await page.goBack();
+      start();
+      await page.evaluate(async (src) => { await import(String(src)); await new Promise((done) => setTimeout(done)); }, script);
+      arrive();
+      await eventually(async () => expect(await shown.allTextContents()).toEqual(found));
+      expect(page.url()).toBe(`${base}/components?q=snackbar`);
+    } finally { await close(); }
+  });
+
   test('the components and templates pages have the same search and filter, and the numbers add up', async () => {
     const read = async (path: string, word: string, none: string) => {
       const { page, errors, close } = await open(path);
@@ -1355,6 +1479,42 @@ describe('site', () => {
     });
   }
 
+  test('generator: the screen it starts with comes back whole after another one, and after the other mode', async () => {
+    for (const phone of [false, true]) {
+      const { page, errors, close } = await open('/generator', phone);
+      try {
+        const shown = () => page.locator('.pane').evaluateAll((panes) => panes.map((pane) => [pane.getAttribute('data-mode'), pane.querySelectorAll('.ex-show > section > h2').length, pane.querySelectorAll('pm-alert').length]));
+        const pick = (label: string) => page.locator('pm-select[label="Preview screen"] select').selectOption({ label });
+        // A wide screen gets its second pane when the page starts: the server's HTML holds the light one.
+        await eventually(async () => expect((await shown()).map(([mode]) => mode)).toEqual(phone ? ['light'] : ['light', 'dark']));
+        const both = await shown();
+        const [light] = both;
+        expect(light![1]).toBeGreaterThan(5);
+        for (let round = 0; round < 2; round++) {
+          await pick('Pricing');
+          await eventually(async () => expect((await shown()).map(([, sections]) => sections)).toEqual(both.map(() => 0)));
+          await pick('All components');
+          await eventually(async () => expect(await shown()).toEqual(both));
+        }
+        // Its elements are alive, also those that register when they come near the screen: a tab can be chosen.
+        const tabs = page.locator('.pane[data-mode="light"] pm-tabs').first();
+        await tabs.scrollIntoViewIfNeeded();
+        await tabs.getByRole('tab', { name: 'Preview' }).click();
+        await tabs.getByRole('tab', { name: 'Preview', selected: true }).waitFor();
+        if (!phone) {
+          const mode = (name: string) => page.locator('.gen-toolbar').getByRole('radio', { name, exact: true }).click();
+          await mode('Dark');
+          await eventually(async () => expect((await shown()).map(([m, sections]) => [m, sections])).toEqual([['dark', light![1]]]));
+          await mode('Light');
+          await eventually(async () => expect(await shown()).toEqual([light!]));
+          await mode('Light + dark');
+          await eventually(async () => expect(await shown()).toEqual(both));
+        }
+        expect(errors).toEqual([]);
+      } finally { await close(); }
+    }
+  });
+
   test('generator: a first tap during loading keeps the saved theme in history exactly once', async () => {
     const gate = Promise.withResolvers<void>();
     const seed = '#029899';
@@ -1382,6 +1542,56 @@ describe('site', () => {
       ]);
       expect(errors).toEqual([]);
     } finally { gate.resolve(); await close(); }
+  });
+
+  // These pages load the sheets of what they show. (assets.ts of the site: SHELL and FRONT_PAGES.) What this names is
+  // of a component whose sheet the page does not have.
+  for (const path of ['/', '/docs', '/generator']) test(`${path} looks the same with the stylesheet of every component`, async () => {
+    const whole = readdirSync(join(SITE_BUILD, '_pm')).find((file) => /^prismora\.[a-f0-9]+\.css$/.test(file));
+    expect(whole).toBeDefined();
+    for (const phone of [false, true]) {
+      const { page, errors, close } = await open(path, { phone, reducedMotion: 'reduce' });
+      try {
+        // Further down, more islands start.
+        await page.evaluate(async () => {
+          for (let y = document.body.scrollHeight; y > -innerHeight; y -= innerHeight) {
+            scrollTo(0, y);
+            await new Promise(requestAnimationFrame);
+          }
+        });
+        await updated(page);
+        const changed = await page.evaluate(async (href) => {
+          const names = [...getComputedStyle(document.body)].filter((name) => !name.startsWith('--'));
+          const looks = () => {
+            // Laid out anew, at the start of every animation.
+            document.documentElement.style.display = 'none';
+            void document.body.offsetWidth;
+            document.documentElement.style.display = '';
+            for (const animation of document.getAnimations()) if (animation.timeline === document.timeline) {
+              animation.pause();
+              animation.currentTime = 0;
+            }
+            return [...document.body.querySelectorAll('*')].flatMap((el) => ['', '::before', '::after'].map((part) => {
+              const style = getComputedStyle(el, part);
+              const drawn = !part || !['none', 'normal'].includes(style.content);
+              return { of: `${el.localName}.${el.classList}${part}`, values: drawn ? names.map((name) => style.getPropertyValue(name)) : [] };
+            }));
+          };
+          const before = looks();
+          const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href });
+          const loaded = new Promise((done) => { link.onload = done; });
+          document.querySelector('link[href*="/_pm/prismora-shell."]')?.after(link);
+          await loaded;
+          return looks().flatMap(({ of, values }, i) => {
+            const old = before[i]?.values ?? [];
+            const other = names.flatMap((name, n) => values[n] === old[n] ? [] : [`${name}: ${old[n]} -> ${values[n]}`]);
+            return other.length ? [`${of} { ${other.join('; ')} }`] : [];
+          });
+        }, `/_pm/${whole}`);
+        expect(changed).toEqual([]);
+        expect(errors).toEqual([]);
+      } finally { await close(); }
+    }
   });
 
   test('generator: the preview follows its page heading and ships only the component choices', async () => {
@@ -1651,6 +1861,13 @@ describe('theme generator', () => {
       const viaMcp = await importThemeUrl(url);
       const exported = await until(async () => (await page.locator('.exp pre').textContent()) ?? '', (text) => text.trimEnd() === viaMcp.css.trimEnd());
       expect(exported.trimEnd()).toBe(viaMcp.css.trimEnd());
+      // Figma reads a file per mode, so its download is those files together.
+      await page.locator('.exp pm-segment', { hasText: 'Figma' }).click();
+      await eventually(async () => expect(await page.locator('.exp pre').textContent()).toContain('"colorSpace": "srgb"'));
+      const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download' }).click()]);
+      expect(download.suggestedFilename()).toBe('my-theme-figma.zip');
+      const archive = readFileSync(await download.path(), 'latin1');
+      for (const [name, mode] of figmaLibrary(viaMcp.config)) expect(archive).toContain(`${name}${JSON.stringify(mode, null, 2)}`);
       expect(errors).toEqual([]);
     } finally { await close(); }
   });
@@ -1727,6 +1944,388 @@ describe('theme generator', () => {
       await page.locator('summary:text-is("Presets")').click();
       await page.getByRole('button', { name: 'Save current' }).click();
       expect(await page.locator('p.s-generator-page[aria-live]').textContent()).toContain('Could not save');
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('a theme with any name is drawn, shared, saved and there again after a reload', async () => {
+    const { page, errors, close } = await open('/generator');
+    const saved = () => page.evaluate((): string[] => JSON.parse(localStorage.getItem('pm-gen-saved') ?? '[]').map((s: { name: string }) => s.name));
+    const name = page.locator('#g-name');
+    const save = async () => {
+      if (!await page.getByRole('button', { name: 'Save current' }).isVisible()) await page.locator('summary:text-is("Presets")').click();
+      await page.getByRole('button', { name: 'Save current' }).click();
+    };
+    try {
+      await name.waitFor({ state: 'attached' });
+      for (const [i, [label, colour]] of ([['Smith & Sons (dark)', '#0ea5e9'], ["Ali's v1.2 / beta 🌅", '#e11d48'], ['हिन्दी */ </style>', '#15803d']] as const).entries()) {
+        const before = await accentBg(page);
+        await name.fill(label);
+        // The preview still follows the controls.
+        await seedField(page).fill(colour);
+        await seedField(page).press('Enter');
+        await eventually(async () => expect(await accentBg(page)).not.toBe(before));
+        await save();
+        expect(await until(saved, (names) => names[0] === label)).toHaveLength(i + 1);
+        await page.waitForURL(/#t=1\./, { timeout: SETTLE });
+        await eventually(async () => expect((await importThemeUrl(page.url())).config.name).toBe(label));
+        await page.goto(`${base}/generator`);
+        await hydrated(page);
+        await eventually(async () => expect(await name.inputValue()).toBe(label));
+        await page.locator('summary:text-is("Presets")').click();
+        await page.getByRole('button', { name: label, exact: true }).waitFor({ timeout: SETTLE });
+      }
+      expect(await saved()).toHaveLength(3);
+      // A named theme too: chosen in the preview, it is drawn in its own colours.
+      await page.locator('summary', { hasText: 'Named themes' }).click();
+      await page.getByLabel('New theme name').fill("Ocean's «blue» [2]");
+      await page.getByRole('button', { name: 'Add', exact: true }).click();
+      await eventually(async () => expect(await page.locator('.pane').first().getAttribute('data-theme')).toBe("preview Ocean's «blue» [2]"));
+      expect(await page.locator('.pane').first().evaluate((el) => getComputedStyle(el).colorScheme)).toBe('dark');
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  // The names a theme writes, and those it leaves to the defaults of the elements. The speed of motion is the visitor's own.
+  const TOKENS = [...new Set([
+    ...buildThemeCss({ seed: '#6d4aff' }, { includeSurfaces: false }).matchAll(/--pm-[\w-]+(?=:)/g),
+  ].map((m) => m[0]).concat([...STYLE_CONTROLS, ...STYLE_COLORS].map((c) => c.token)))].filter((name) => name !== '--pm-motion-scale');
+  /** What the tokens give to the properties that use them. Their text can differ for the same value: the site's own sheets are minified. */
+  const tokensOf = (p: Page, selector: string) => p.locator(selector).first().evaluate((el, names) => {
+    const uses = ['color', 'width', 'opacity', 'z-index', 'box-shadow', 'background-image', 'filter', 'border-style', 'font-family', 'font-weight', 'line-height', 'letter-spacing', 'transition', 'outline', 'corner-shape'];
+    const probe = (name?: string) => {
+      const i = document.createElement('i');
+      if (name) i.style.cssText = uses.map((use) => `${use}: var(${name})`).join('; ');
+      return i;
+    };
+    const box = document.createElement('div');
+    box.style.cssText = 'all: initial; display: none';
+    const none = probe();
+    const probes = names.map((name) => [name, probe(name)] as const);
+    box.append(none, ...probes.map(([, i]) => i));
+    el.append(box);
+    try {
+      const unset = getComputedStyle(none);
+      return Object.fromEntries(probes.map(([name, i]) => {
+        const style = getComputedStyle(i);
+        const given = uses.filter((use) => style.getPropertyValue(use) !== unset.getPropertyValue(use)).map((use) => `${use}: ${style.getPropertyValue(use)}`);
+        // The site draws its text in faces with the measure of Inter until that has loaded. Engines write the names of
+        // fonts with and without quotes. A value that no property here takes stays as the file has it, spaces and all.
+        return [name, (given.join('; ') || style.getPropertyValue(name).replace(/\s+/g, ' ').replace(/ ?, ?/g, ', ').trim()).replace(/["']?Inter Arial["']?, ["']?Inter DejaVu["']?, /g, '')];
+      }));
+    } finally { box.remove(); }
+  }, TOKENS);
+  /** The same names in an app that loads only the exported theme, in a window of the size of `like`. `html`: attributes of its first tag. */
+  const appTokens = async (like: Page, config: ThemeConfig, html = '') => {
+    const app = await browser.newContext({ viewport: like.viewportSize() });
+    try {
+      const page = await app.newPage();
+      await page.setContent(`<!DOCTYPE html><html data-mode="light" ${html}><body></body></html>`);
+      for (const content of [readFileSync(join(import.meta.dir, '../packages/elements/css/dist/foundation.css'), 'utf8'), buildThemeCss(config)]) await page.addStyleTag({ content });
+      return await tokensOf(page, 'html');
+    } finally { await app.close(); }
+  };
+  /** A visitor of the site with a theme and settings of their own. */
+  const settled = JSON.stringify({ mode: 'light', theme: 'ocean', surface: 'glass', tune: { '--pm-radius': '20px', '--pm-density': '0.7', '--pm-shadow-strength': '2' } });
+
+  test.each<[string, ThemeConfig]>([
+    ['one colour', { seed: '#0a7f3f' }],
+    ['neumorphic with corners', { seed: '#b45309', surface: 'neumorphic', radius: { base: 12 }, neutralChroma: 0.025, currentMark: 'bar' }],
+    ['a named theme that the site has, too', { seed: '#0a7f3f', density: 1.2, shadow: { depth: 2 }, themes: { ocean: { seed: '#d9480f', radius: { base: 0 } } } }],
+  ])('the preview is the exported theme, and the site around it stays as the visitor has set it: %s', async (_, config) => {
+    const { page, errors, close } = await open('/generator', { before: (p) => p.addInitScript((theme) => localStorage.setItem('pm-theme', theme), settled) });
+    try {
+      const around = await tokensOf(page, 'html');
+      expect(around['--pm-radius']).toContain('width: 20px');
+      expect(around['--pm-density']).toContain('opacity: 0.7');
+      await page.goto(`${base}/generator#t=${await encodeTheme(config)}`);
+      await page.reload();
+      await hydrated(page);
+      const exported = await appTokens(page, config);
+      await until(() => tokensOf(page, '.gen-scope'), (now) => now['--pm-accent-9'] === exported['--pm-accent-9']);
+      expect(await tokensOf(page, '.gen-scope')).toEqual(exported);
+      expect(await tokensOf(page, 'html')).toEqual(around);
+      if (config.themes) {
+        await page.locator('pm-select[label="Preview theme"]').evaluate((el) => { (el as HTMLElement & { value: string }).value = 'ocean'; el.dispatchEvent(new CustomEvent('pm-change', { detail: { value: 'ocean' } })); });
+        await eventually(async () => expect((await tokensOf(page, '.pane'))['--pm-radius']).toContain('width: 0px'));
+        expect(await tokensOf(page, '.pane')).toEqual(await appTokens(page, config, 'data-theme="ocean"'));
+        expect(await tokensOf(page, 'html')).toEqual(around);
+      }
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test.each<[string, Record<string, unknown>]>([
+    ['nothing changed', {}],
+    ['every kind of choice', { theme: 'sunset', surface: 'glass', font: 'figtree', textSize: 'lg', tune: { '--pm-radius': '6px', '--pm-density': '0.9', '--pm-glass-blur': '30px', '--pm-type-ratio': '1.25' } }],
+  ])('Export of Display settings is the look on screen: %s', async (_, prefs) => {
+    const { page, errors, close } = await open('/docs', { before: (p) => p.addInitScript((saved) => localStorage.setItem('pm-theme', saved), JSON.stringify({ mode: 'light', theme: null, ...prefs })) });
+    try {
+      await page.getByRole('button', { name: 'Display settings' }).click();
+      const text = await until(async () => (await page.locator('.site-export-out').textContent()) ?? '', (config) => config.includes('defineTheme('));
+      const config = parseThemeConfig(JSON.parse(text.slice(text.indexOf('defineTheme(') + 12, text.lastIndexOf(');'))));
+      const onScreen = await tokensOf(page, 'html');
+      const inApp = await appTokens(page, config, /<html ([^>]*)>/.exec(text)?.[1]);
+      // Until a font is chosen, the site draws code in the face of the device. An app may load the theme's own.
+      if (!prefs.font) inApp['--pm-font-mono'] = onScreen['--pm-font-mono'] ?? '';
+      expect(onScreen).toEqual(inApp);
+      if (prefs.textSize) expect(text).toContain('<html data-text-size="lg">');
+      const css = await page.locator('pm-copy-button[label="Copy CSS"]').evaluate((el) => el.getAttribute('value') ?? (el as HTMLElement & { value: string }).value);
+      expect(css).toContain(`--pm-radius: ${prefs.tune ? '6px' : '15px'};`);
+      expect(css).toContain(prefs.surface ? 'data-surface="glass" data-font="figtree" data-text-size="lg"' : 'data-surface="neumorphic"');
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('a link is opened as it is, and the theme it replaces is in the History', async () => {
+    const own = { name: 'my shop', seed: '#d946ef' };
+    const config: ThemeConfig = { seed: { l: 0.55, c: 0.18, h: 30 } };
+    const link = `/generator#t=${await encodeTheme(config)}`;
+    const { page, errors, close } = await open(link, { before: (p) => p.addInitScript((stored) => {
+      if (!localStorage.getItem('pm-gen-config')) localStorage.setItem('pm-gen-config', stored);
+    }, JSON.stringify(own)) });
+    const past = () => page.evaluate((): { config: ThemeConfig }[] => JSON.parse(localStorage.getItem('pm-gen-history') ?? '[]'));
+    const exported = async () => {
+      await page.locator('pm-button[commandfor="export-dlg"]').click();
+      const text = await until(async () => (await page.locator('.exp pre').textContent()) ?? '', (css) => css.includes('--pm-accent-9'));
+      await page.keyboard.press('Escape');
+      return text.trimEnd();
+    };
+    try {
+      await eventually(async () => expect((await past()).map((h) => h.config)).toEqual([own]));
+      expect(await exported()).toBe(buildThemeCss(config).trimEnd());
+      // The same link again is the theme that is open: nothing is replaced.
+      await page.reload();
+      await hydrated(page);
+      expect(await past()).toHaveLength(1);
+      // Colours given as numbers have a name in the list, too.
+      await page.locator('.rand-main').click();
+      await eventually(async () => expect(await past()).toHaveLength(2));
+      await page.locator('.hist-btn').click();
+      expect(await page.locator('.history .pm-list-heading').allTextContents()).toEqual([expect.stringMatching(/^#[0-9a-f]{6}$/), '#d946ef']);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('a link pasted into the address of the open generator opens its theme, and Back opens the one before it', async () => {
+    const { page, errors, close } = await open('/generator');
+    const seed = async (value: string) => { await eventually(async () => expect(await seedField(page).inputValue()).toBe(value)); };
+    try {
+      await seedField(page).fill('#0ea5e9');
+      await seedField(page).press('Enter');
+      await page.waitForURL(/#t=1\./, { timeout: SETTLE });
+      await page.goto(`${base}/generator#t=${await encodeTheme({ name: 'theirs', seed: '#15803d' })}`);
+      await seed('#15803d');
+      await page.goBack();
+      await seed('#0ea5e9');
+      // What is changed now is stored and written into the address, as before.
+      await page.locator('#g-name').fill('mine');
+      await eventually(async () => expect((await importThemeUrl(page.url())).config.name).toBe('mine'));
+      await page.locator('.hist-btn').click();
+      expect(await page.locator('.history .pm-list-heading').allTextContents()).toEqual(['#15803d', '#0ea5e9']);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('two tabs of the generator keep what is saved in the other one', async () => {
+    const { page, errors, close } = await open('/generator');
+    const other = await page.context().newPage();
+    other.on('pageerror', (e) => errors.push(e.message));
+    const stored = (key: string) => page.evaluate((k): number => (JSON.parse(localStorage.getItem(k) ?? '[]') as unknown[]).length, key);
+    const saved = (tab: Page) => tab.locator('#gen-settings [aria-label^="Delete "]').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
+    try {
+      await other.goto(`${base}/generator`);
+      await hydrated(other);
+      for (const [i, tab] of [page, other, page].entries()) {
+        await tab.locator('#g-name').fill(`Theme ${i}`);
+        if (i < 2) await tab.locator('summary:text-is("Presets")').click();
+        await tab.getByRole('button', { name: 'Save current' }).click();
+        await tab.locator('.rand-main').click();
+        for (const one of [page, other]) await eventually(async () => expect(await saved(one)).toHaveLength(i + 1));
+        await eventually(async () => expect(await stored('pm-gen-history')).toBe(i + 1));
+      }
+      expect(await saved(other)).toEqual(['Delete Theme 2', 'Delete Theme 1', 'Delete Theme 0']);
+      await other.getByRole('button', { name: 'Delete Theme 0' }).click();
+      await eventually(async () => expect(await saved(page)).toEqual(['Delete Theme 2', 'Delete Theme 1']));
+      expect(await stored('pm-gen-saved')).toBe(2);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('a logo as SVG gives its colours, and a picture that cannot be read says so', async () => {
+    const { page, errors, close } = await open('/generator');
+    const give = (name: string, mimeType: string, text: string) => page.locator('.controls input[type="file"]').setInputFiles({ name, mimeType, buffer: Buffer.from(text) });
+    const says = async (text: string) => { await eventually(async () => expect(await page.locator('p.s-generator-page[aria-live]').textContent()).toContain(text)); };
+    const svg = (inside: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${inside}</svg>`;
+    try {
+      await page.locator('summary:text-is("From an image")').click();
+      await give('logo.svg', 'image/svg+xml', svg('<path fill="#0a7f3f" d="M0 0h24v24H0z"/>'));
+      await eventually(async () => expect(await seedField(page).inputValue()).toBe('#0a7f3f'));
+      await give('photo.png', 'image/png', 'no picture');
+      await says('Could not read that picture');
+      await give('blank.svg', 'image/svg+xml', svg(''));
+      await says('That picture is empty');
+      expect(await seedField(page).inputValue()).toBe('#0a7f3f');
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('the keyboard keeps its place when an earlier theme is restored and when one is deleted', async () => {
+    const { page, errors, close } = await open('/generator');
+    const kept = page.locator('#gen-settings [aria-label^="Delete "]');
+    const place = async (text: string) => { await eventually(async () => expect(await page.evaluate(() => document.activeElement?.textContent)).toContain(text)); };
+    try {
+      await page.locator('.rand-main').click();
+      await page.locator('.hist-btn button').press('Enter');
+      await page.locator('.hist-restore').press('Enter');
+      await place('History');
+      await page.locator('.hist-btn button').press('Enter');
+      await page.getByRole('button', { name: 'Clear history' }).press('Enter');
+      await place('History');
+      await page.locator('summary:text-is("Presets")').press('Enter');
+      await page.getByRole('button', { name: 'Save current' }).press('Enter');
+      await kept.press('Enter');
+      await eventually(async () => expect(await kept.count()).toBe(0));
+      await place('Presets');
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('an earlier theme without the named theme on show is shown as itself', async () => {
+    const { page, errors, close } = await open('/generator', { before: (p) => p.addInitScript(() => {
+      localStorage.setItem('pm-gen-config', JSON.stringify({ name: 'shop', seed: '#d946ef', themes: { night: { scheme: 'dark', seed: '#a78bfa' } } }));
+      localStorage.setItem('pm-gen-history', JSON.stringify([{ at: 1, config: { name: 'plain', seed: '#15803d' } }]));
+    }) });
+    const pane = page.locator('.pane').first();
+    try {
+      await page.locator('summary', { hasText: 'Named themes' }).click();
+      await page.getByRole('button', { name: 'Preview', exact: true }).click();
+      await eventually(async () => expect(await pane.locator('.pane-label').textContent()).toBe('light · night'));
+      await page.locator('.hist-btn').click();
+      await page.locator('.hist-restore').click();
+      await eventually(async () => expect(await pane.locator('.pane-label').textContent()).toBe('light'));
+      expect(await pane.getAttribute('data-theme')).toBeNull();
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  for (const what of ['the theme of a link', 'a link without a theme']) test(`what is pressed while ${what} is still being read counts, and loses nothing`, async () => {
+    const theme = (seed: string): ThemeConfig => ({ name: seed, seed });
+    const link = `/generator#t=${what === 'the theme of a link' ? await encodeTheme(theme('#0a7f3f')) : `1.${Buffer.from(Bun.deflateSync('no theme')).toString('base64url')}`}`;
+    const kept = { 'pm-gen-config': theme('#0a7f3f'), 'pm-gen-saved': [{ name: 'shop', config: theme('#d946ef') }], 'pm-gen-history': [{ at: 1, config: theme('#111111') }] };
+    const { page, errors, close } = await open(link, { started: false, before: async (p) => {
+      await p.addInitScript((stored) => {
+        for (const [key, value] of Object.entries(stored)) if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(value));
+        // Reading the link ends when the test says so.
+        const Real = DecompressionStream;
+        const gate = new Promise<void>((go) => addEventListener('test-read', () => go(), { once: true }));
+        window.DecompressionStream = class extends Real {
+          constructor(format: CompressionFormat) {
+            super(format);
+            const { readable } = this;
+            Object.defineProperty(this, 'readable', { value: readable.pipeThrough(new TransformStream({ transform: async (chunk, to) => { await gate; to.enqueue(chunk); } })) });
+          }
+        };
+      }, kept);
+    } });
+    const themes = (key: string) => page.evaluate((k): string[] => (JSON.parse(localStorage.getItem(k) ?? '[]') as { config: { seed: string } }[]).map((t) => t.config.seed), key);
+    try {
+      await hydrated(page);
+      await page.locator('summary:text-is("Presets")').click();
+      await page.getByRole('button', { name: 'Save current' }).click();
+      await eventually(async () => expect(await themes('pm-gen-saved')).toEqual(['#0a7f3f', '#d946ef']));
+      await page.locator('.rand-main').click();
+      await page.evaluate(() => dispatchEvent(new Event('test-read')));
+      await eventually(async () => expect(await themes('pm-gen-history')).toEqual(['#0a7f3f', '#111111']));
+      // The theme the visitor asked for is the one on the page, in the browser's storage and in the address.
+      const made = await until(() => page.evaluate(() => JSON.parse(localStorage.getItem('pm-gen-config') ?? '{}') as ThemeConfig), (c) => c.seed !== '#0a7f3f');
+      await eventually(async () => expect(await decodeTheme(new URL(page.url()).hash.slice('#t='.length))).toEqual(made));
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('"Auto-fix", a picture and a second save with the same name leave the theme before them to go back to', async () => {
+    const pinned = { name: 'my-theme', seed: '#0a7f3f', pins: { 'accent-11': '#ffff00' } };
+    const { page, errors, close } = await open('/generator', { before: (p) => p.addInitScript((stored) => {
+      if (!localStorage.getItem('pm-gen-config')) localStorage.setItem('pm-gen-config', stored);
+    }, JSON.stringify(pinned)) });
+    const seeds = (key: string) => page.evaluate((k): string[] => (JSON.parse(localStorage.getItem(k) ?? '[]') as { name?: string; config: { seed: string } }[]).map((t) => `${t.name ?? ''} ${t.config.seed}`.trim()), key);
+    try {
+      await page.locator('summary:text-is("Presets")').click();
+      const save = page.getByRole('button', { name: 'Save current' });
+      await save.click();
+      await eventually(async () => expect(await seeds('pm-gen-saved')).toEqual(['my-theme #0a7f3f']));
+      await page.getByRole('button', { name: /Auto-fix/ }).click();
+      await eventually(async () => expect(await seeds('pm-gen-history')).toEqual(['#0a7f3f']));
+      await save.click();
+      await eventually(async () => expect(await seeds('pm-gen-saved')).toEqual(['my-theme 2 #0a7f3f', 'my-theme #0a7f3f']));
+      // The same theme again is saved already.
+      await save.click();
+      await eventually(async () => expect(await page.locator('p.s-generator-page[aria-live]').textContent()).toContain('saved as “my-theme 2”'));
+      expect(await seeds('pm-gen-saved')).toHaveLength(2);
+      await page.locator('summary:text-is("From an image")').click();
+      const picture = new PNG({ width: 8, height: 8 });
+      for (let i = 0; i < picture.data.length; i += 4) picture.data.set([255, 0, 0, 255], i);
+      await page.locator('.controls input[type="file"]').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: PNG.sync.write(picture) });
+      await eventually(async () => expect(await seeds('pm-gen-history')).toHaveLength(2));
+      expect(await seedField(page).inputValue()).toMatch(/^#f/);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
+  test('the settings have the same layout beside the preview and in the sheet of a phone, and a preset shows its colours', async () => {
+    const layout = (p: Page) => p.evaluate(() => {
+      const fields = document.querySelector('#gen-settings .sec')!.children;
+      const [first, second] = [fields[0]!.getBoundingClientRect(), fields[1]!.getBoundingClientRect()];
+      const presets = document.querySelector<HTMLElement>('#gen-settings .presets')!;
+      presets.closest('details')!.open = true;
+      return {
+        gap: Math.round(second.top - first.bottom),
+        columns: getComputedStyle(presets).gridTemplateColumns.split(' ').length,
+        colours: [...presets.querySelectorAll('.dots > *')].map((dot) => dot.getBoundingClientRect().width > 6),
+      };
+    });
+    const wide = await open('/generator');
+    const phone = await open('/generator', true);
+    try {
+      await wide.page.locator('#gen-settings .presets').waitFor({ state: 'attached' });
+      const beside = await layout(wide.page);
+      expect(beside).toEqual({ gap: 12, columns: 2, colours: Array.from({ length: 16 }, () => true) });
+      await tap(phone.page.locator('pm-fab.gen-open'));
+      await phone.page.locator('#gen-settings .sec').first().waitFor({ state: 'visible' });
+      await eventually(async () => expect(await layout(phone.page)).toEqual(beside));
+      expect([...wide.errors, ...phone.errors]).toEqual([]);
+    } finally { await wide.close(); await phone.close(); }
+  });
+
+  test('a stored theme that cannot be read is shown, kept by the next save, and deleted only by a person', async () => {
+    const odd = { name: 'From another version', config: { seed: 'color(display-p3 1 0 0)' } };
+    const last = { seed: '#0ea5e9', typography: { sans: 'Foo; bar' } };
+    const { page, errors, close } = await open('/generator', {
+      before: (p) => p.addInitScript(({ list, config }) => {
+        if (localStorage.getItem('pm-gen-saved')) return;
+        localStorage.setItem('pm-gen-saved', list);
+        localStorage.setItem('pm-gen-config', config);
+      }, { list: JSON.stringify([odd, { name: 'Good', config: { seed: '#15803d' } }]), config: JSON.stringify(last) }),
+    });
+    const stored = () => page.evaluate((): unknown[] => JSON.parse(localStorage.getItem('pm-gen-saved') ?? '[]'));
+    const lost = page.locator('.unread');
+    try {
+      // The theme last worked on is the next to be written over, so it is among the saved ones now.
+      await eventually(async () => expect(await page.locator('p.s-generator-page[aria-live]').textContent()).toContain('Your last theme cannot be read'));
+      await page.locator('summary:text-is("Presets")').click();
+      expect(await lost.allTextContents()).toEqual([expect.stringMatching(/^Your last theme cannot be read by this version\. It is kept\..*typography\.sans/), expect.stringMatching(/^From another version cannot be read .*theme\.seed/)]);
+      await page.locator('#g-name').fill('Next');
+      await page.getByRole('button', { name: 'Save current' }).click();
+      const kept = await until(stored, (list) => list.length === 4);
+      expect(kept).toEqual([{ name: 'Next', config: expect.anything() }, { name: 'Good', config: { seed: '#15803d' } }, { name: 'Your last theme', config: last }, odd]);
+      await page.reload();
+      await hydrated(page);
+      await page.locator('summary:text-is("Presets")').click();
+      await eventually(async () => expect(await lost.count()).toBe(2));
+      await page.getByRole('button', { name: 'Delete From another version' }).click();
+      expect(await until(stored, (list) => list.length === 3)).not.toContainEqual(odd);
+      expect(await lost.count()).toBe(1);
       expect(errors).toEqual([]);
     } finally { await close(); }
   });
@@ -1809,6 +2408,26 @@ describe('theme generator', () => {
 });
 
 describe('load', () => {
+  test('a phone loads no script for what it does not show: the menu of versions, which a wide screen loads when someone points at it', async () => {
+    for (const phone of [true, false]) {
+      const asked: string[] = [];
+      const { page, errors, close } = await open('/docs', { phone, before: async (p) => { p.on('request', (r) => { if (/\/VersionMenu-[^/]*\.js$/.test(r.url())) asked.push(r.url()); }); } });
+      try {
+        await page.waitForLoadState('networkidle');
+        expect(asked, phone ? 'phone' : 'wide').toEqual([]);
+        expect(await page.locator('.version-btn').isVisible()).toBe(!phone);
+        if (!phone) {
+          await page.locator('.version-btn').hover();
+          await eventually(async () => expect(asked).toHaveLength(1));
+          // The first press opens it, whether its script is there yet or not.
+          await page.locator('.version-btn').click();
+          await page.locator('#site-versions:popover-open').waitFor();
+        }
+        expect(errors).toEqual([]);
+      } finally { await close(); }
+    }
+  });
+
   // The server cannot know the width or what the scripts will define, so the page it sends must already have the
   // layout the started page will have: nothing may move when the scripts run (the "flicker" after load). Layout shift
   // is measured by Chromium only; elsewhere this test has nothing to read and passes.

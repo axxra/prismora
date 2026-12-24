@@ -4,6 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmAccordionItem } from '@prismora/elements/accordion';
   import '@prismora/elements/accordion';
+  import { split } from './props';
 
   interface Props {
     heading?: string;
@@ -33,9 +34,11 @@
   const handlePmOpenEnd = (e: Event) => { onPmOpenEnd?.(e as CustomEvent); };
   const handlePmCloseStart = (e: Event) => { onPmCloseStart?.(e as CustomEvent); };
   const handlePmCloseEnd = (e: Event) => { onPmCloseEnd?.(e as CustomEvent); };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { open: 'open', disabled: 'disabled' };
 </script>
 
-<pm-accordion-item {...rest}
+<pm-accordion-item {...split(rest, ATTR).attrs}
   onpm-toggle={handlePmToggle}
   onpm-open-start={handlePmOpenStart}
   onpm-open-end={handlePmOpenEnd}

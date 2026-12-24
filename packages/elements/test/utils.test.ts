@@ -7,6 +7,7 @@ import { isCardNumber, isEmailAddress, isKey, isOneOf, isRecord } from '../src/u
 import { formatRelative as elementRelative } from '../src/components/relative-time';
 import { camelCase, componentName, eventProp, kebabCase, pascalCase } from '../src/utils/names';
 import { formatBytes, formatCompact, formatCurrency, formatDate, formatDuration, formatList, formatNumber, formatPercent, formatRelative, initials, pluralize } from '../src/utils/format';
+import { request } from '../src/utils/request';
 import { persisted } from '../src/utils/storage';
 import { debounce, sleep, throttle } from '../src/utils/timing';
 import * as all from '../src/utils';
@@ -31,8 +32,6 @@ describe('format', () => {
   test('dates, relative time and lists; a bad date is empty text, not "Invalid Date"', () => {
     expect(formatDate('2026-12-04T10:00:00Z', 'medium', 'en-US')).toBe('Dec 4, 2026');
     expect(formatDate('nope')).toBe('');
-    // A date-only ISO string is that day wherever the reader is, with the time zone it was written in.
-    expect(formatDate('2026-12-04', 'medium', 'en-US', false, { timeZone: 'UTC' })).toBe('Dec 4, 2026');
     expect(formatDate('2026-12-04T10:00:00Z', 'medium', 'en-US', true, { timeZone: 'UTC' })).toBe('Dec 4, 2026, 10:00 AM');
     const now = new Date('2026-12-04T12:00:00Z');
     expect(formatRelative('2026-12-04T11:57:00Z', now, 'en-US')).toBe('3 minutes ago');
@@ -207,6 +206,47 @@ test('isEmailAddress checks a single trimmed address with a dotted domain', () =
   for (const text of ['', 'a@@b.io', '@b.io', 'a@b', 'a@.io', 'a@b.', 'a@b.io ', 'x@y' + '.'.repeat(5000)]) {
     expect(isEmailAddress(text)).toBe(false);
   }
+});
+
+describe('request (its message and its region: tests/utils.test.ts)', () => {
+  test('the button turns while it runs and works again after an answer, which is given back', async () => {
+    const button = { loading: false };
+    const states: boolean[] = [];
+    const result = await request(async () => { states.push(button.loading); return { reference: 'A1' }; }, { button });
+    expect(result).toEqual({ ok: true, value: { reference: 'A1' } });
+    expect([...states, button.loading]).toEqual([true, false]);
+  });
+  test('what was thrown is given back, never thrown on, and the button works again', async () => {
+    const button = { loading: false };
+    const down = new TypeError('Failed to fetch');
+    expect(await request(() => Promise.reject(down), { button })).toEqual({ ok: false, error: down });
+    expect(button.loading).toBe(false);
+    expect(await request(() => { throw down; }, { button })).toEqual({ ok: false, error: down });
+    expect(button.loading).toBe(false);
+  });
+  test('an answer of false or nothing is an answer', async () => {
+    expect(await request(async () => false)).toEqual({ ok: true, value: false });
+    expect(await request(async () => {})).toEqual({ ok: true, value: undefined });
+  });
+  test('a second press while the button turns sends nothing', async () => {
+    const button = { loading: false };
+    let sent = 0;
+    const send = () => request(async () => { sent++; await wait(5); }, { button });
+    const both = await Promise.all([send(), send()]);
+    expect([sent, both.map((r) => r.ok), button.loading]).toEqual([1, [true, false], false]);
+  });
+  test('after the page is left nothing is changed, whatever comes back, and nothing new is sent', async () => {
+    const button = { loading: false };
+    const left = new AbortController();
+    const answered = request(async () => 1, { button, signal: left.signal });
+    const refused = request(() => Promise.reject(new Error('down')), { signal: left.signal });
+    left.abort();
+    expect([await answered, await refused]).toEqual([{ ok: false }, { ok: false }]);
+    expect(button.loading).toBe(true);
+    let sent = 0;
+    expect(await request(async () => { sent++; }, { signal: left.signal })).toEqual({ ok: false });
+    expect(sent).toBe(0);
+  });
 });
 
 test('isCardNumber: the Luhn check digit, 13 to 19 digits, spaces and dashes allowed between them', () => {

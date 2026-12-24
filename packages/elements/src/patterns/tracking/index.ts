@@ -3,14 +3,13 @@ import { definePattern } from '../types';
 import { setup } from './behavior';
 import { data } from './data';
 
-const page = `<div class="pm-stack pm-gap-0">
+const page = `<div class="pm-shell">
 ${storeHeader('{{cart}}')}
 <main class="pm-site-section" data-space="sm">
   <div class="pm-page-header">
     <div>
       <pm-breadcrumb label="Breadcrumb">
-        <pm-breadcrumb-item href="/sign-in">Account</pm-breadcrumb-item>
-        <pm-breadcrumb-item href="/orders">Orders</pm-breadcrumb-item>
+        <pm-breadcrumb-item href="/">Shop</pm-breadcrumb-item>
         <pm-breadcrumb-item current>Order {{order}}</pm-breadcrumb-item>
       </pm-breadcrumb>
       <div class="pm-cluster">
@@ -46,7 +45,7 @@ ${storeHeader('{{cart}}')}
           <pm-skeleton shape="text" lines="2"></pm-skeleton>
           <pm-skeleton height="12rem"></pm-skeleton>
         </div>
-        <pm-alert data-show="error" tone="danger" heading="The carrier did not answer">
+        <pm-alert live data-show="error" tone="danger" heading="The carrier did not answer">
           The last scans we have are kept. Try again in a moment.
           <pm-button slot="actions" size="sm" tone="danger" variant="outline" data-action="retry">Try again</pm-button>
         </pm-alert>
@@ -82,6 +81,7 @@ ${storeHeader('{{cart}}')}
               </pm-list-item>
             </template>
           </pm-list>
+          <div class="pm-cluster pm-justify-between pm-text-sm"><span class="pm-muted">Delivery</span><span class="pm-tabular">{{shipping}}</span></div>
           <div class="pm-cluster pm-justify-between pm-weight-semibold"><span>Paid</span><span class="pm-tabular">{{total}}</span></div>
         </div>
       </pm-card>
@@ -91,13 +91,13 @@ ${storeHeader('{{cart}}')}
 ${storeFooter}
 </div>
 <pm-dialog heading="Change delivery" description="The driver gets the change at once." data-ref="change-dialog">
-  <form class="pm-stack" novalidate data-ref="change-form">
-    <pm-radio-group label="Where should we leave it?" value="{{delivery}}" data-ref="choice">
+  <form class="pm-stack" method="post" novalidate data-ref="change-form">
+    <pm-radio-group name="place" label="Where should we leave it?" value="{{delivery}}" data-ref="choice">
       <template each="deliveries" as="option">
         <pm-radio value="{{option.value}}" description="{{option.description}}">{{option.label}}</pm-radio>
       </template>
     </pm-radio-group>
-    <pm-input label="Neighbour’s house number and name" data-ref="detail" hidden></pm-input>
+    <pm-input name="detail" label="Neighbour’s house number and name" data-ref="detail" hidden></pm-input>
   </form>
   <pm-button slot="footer" variant="outline" tone="neutral" data-action="cancel-change">Cancel</pm-button>
   <pm-button slot="footer" data-action="save-change">Save</pm-button>

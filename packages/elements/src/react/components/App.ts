@@ -46,4 +46,4 @@ export interface AppProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCha
   onPmDetailToggle?: (event: CustomEvent<EventDetail<PmApp, 'pm-detail-toggle'>>) => void;
   children?: React.ReactNode;
 }
-export const App = /* @__PURE__ */ createComponent<PmApp, AppProps>('pm-app', { onPmLayoutChange: 'pm-layout-change', onPmCollapse: 'pm-collapse', onPmNavToggle: 'pm-nav-toggle', onPmDetailToggle: 'pm-detail-toggle' }, () => import('@prismora/elements/app'), 'mobileNav tabletNav maxTabs detailOpen', '', 'mobile');
+export const App = /* @__PURE__ */ createComponent<PmApp, AppProps>('pm-app', { onPmLayoutChange: 'pm-layout-change', onPmCollapse: 'pm-collapse', onPmNavToggle: 'pm-nav-toggle', onPmDetailToggle: 'pm-detail-toggle' }, () => import('@prismora/elements/app'), 'mobileNav tabletNav maxTabs detailOpen', '', 'mobile', false, 'pm-app');

@@ -18,7 +18,7 @@ export interface EditorProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   placeholder?: string;
   /** Help text under the editor. */
   hint?: string;
-  /** Custom error message. Setting it marks the field invalid. */
+  /** Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back. */
   error?: string;
   /** The form cannot be submitted while the editor is empty. */
   required?: boolean;
@@ -46,4 +46,4 @@ export interface EditorProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   onPmChange?: (event: CustomEvent<EventDetail<PmEditor, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Editor = /* @__PURE__ */ createComponent<PmEditor, EditorProps>('pm-editor', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/editor'));
+export const Editor = /* @__PURE__ */ createComponent<PmEditor, EditorProps>('pm-editor', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/editor'), '', '', '', true, 'pm-editor');

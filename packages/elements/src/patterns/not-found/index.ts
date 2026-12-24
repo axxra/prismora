@@ -17,17 +17,17 @@ const page = `<main class="pm-centered-page" style="--pm-container: 36rem">
   <pm-card heading="Find what you were looking for">
     <div class="pm-stack">
       <form role="search" novalidate data-ref="form">
-        <pm-input type="search" label="Search the site" hide-label placeholder="Search the site" icon-start="search" clearable data-ref="search"></pm-input>
+        <pm-input type="search" name="q" label="Search the site" hide-label placeholder="Search the site" icon-start="search" clearable data-ref="search"></pm-input>
       </form>
       <pm-list divided label="Pages" data-ref="pages">
         <template each="pages" as="page">
-          <pm-list-item icon-start="{{page.icon}}" icon-end="chevron-right" heading="{{page.title}}" description="{{page.text}}" href="{{page.href}}" hidden="{{page.extra}}"></pm-list-item>
+          <pm-list-item icon-start="{{page.icon}}" icon-end="chevron-right" heading="{{page.title}}" href="{{page.href}}" hidden="{{page.extra}}"><span class="pm-text-sm pm-muted">{{page.text}}</span></pm-list-item>
         </template>
       </pm-list>
       <p class="pm-text-sm pm-muted" data-ref="none" hidden>Nothing matches. Try another word, or <a href="/contact">ask us</a>.</p>
     </div>
   </pm-card>
-  <p class="pm-text-sm pm-muted pm-text-center">Did a link on our site bring you here? <pm-button variant="link" size="sm" data-action="report" data-ref="report">Report the broken link</pm-button></p>
+  <p class="pm-text-sm pm-muted pm-text-center">Did a link on our site bring you here? <pm-button variant="link" size="sm" data-action="report" data-ref="report">Report the broken link</pm-button><span data-ref="reported" hidden>We know about it now. Thank you.</span></p>
 </main>
 ${displayCorner}`;
 

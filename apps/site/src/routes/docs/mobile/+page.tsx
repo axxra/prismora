@@ -13,6 +13,16 @@ export default function MobilePage() {
 <p>Sizes follow the width of the window, so a phone turned sideways or a narrow desktop window gets the layout that fits it.</p>
 <h2 id="app-shell">App shell</h2>
 <p><code>&lt;pm-app&gt;</code>{' '}lays out the navigation, the bar, the page and an optional detail pane, and picks the right navigation for the screen. It never moves or wraps your elements, so it is safe in every framework.</p>
+<Code code={`import '@prismora/elements/app';
+import '@prismora/elements/nav';
+import '@prismora/elements/input';
+import '@prismora/elements/button';
+// The pm-app-… classes (prismora.css and core.css have them):
+import '@prismora/elements/css/components/app.css';
+import { registerIcons } from '@prismora/elements/icon';
+import { bell, box, home, users, zap } from '@prismora/icons';
+
+registerIcons([bell, box, home, users, zap]);`} />
 <Code code={`<pm-app mobile collapsible persist="my-app">
   <aside class="pm-app-side" aria-label="Workspace">
     <a class="pm-brand" href="/"><pm-icon name="zap"></pm-icon><span class="pm-brand-name">Lumen</span></a>
@@ -58,6 +68,8 @@ export default function MobilePage() {
 <tr><td>Menu, context menu</td><td>Anchored popover</td><td>Action sheet with large rows; a long press opens context menus</td></tr>
 <tr><td>Nav on its own</td><td>Sidebar</td><td>Bottom tab bar; parents open a sheet (<code>mobile-variant="sidebar" | "none"</code>)</td></tr>
 <tr><td>Data table</td><td colspan={2}>Rows become labelled cards in narrow containers (<code>stack="never"</code>{' '}keeps scrolling)</td></tr>
+<tr><td>Sortable list, kanban</td><td colspan={2}>A swipe scrolls. Holding a row or a card for a moment picks it up; a{' '}<code>[data-handle]</code>{' '}in a row drags at once</td></tr>
+<tr><td>Scroll area, virtual list, chat</td><td colspan={2}>The page scrolls on when there is nothing (more) to scroll inside. Only what opens over the page keeps it still</td></tr>
 <tr><td>Pagination</td><td colspan={2}>Collapses to ‹ 5 / 20 ›</td></tr>
 <tr><td>Command palette</td><td colspan={2}>Full-width top sheet, so the keyboard never covers results</td></tr>
 <tr><td>Toasts</td><td colspan={2}>Full width, swipe sideways to dismiss, sit above the tab bar</td></tr>
@@ -80,7 +92,7 @@ export default function MobilePage() {
 autoNative();            // native when installed (home screen, Capacitor, Trusted Web Activity)
 autoNative('touch');     // native on every touch device
 setMobile(true);         // always: the same as <html mobile>`} />
-<p>Add{' '}<code>viewport-fit=cover</code>{' '}to the viewport meta tag, so the safe-area insets (<code>--pm-safe-top</code>,{' '}<code>--pm-safe-bottom</code>) are available. A tab bar publishes its height as{' '}<code>--pm-bottom-inset</code>{' '}on the root for your own floating elements.</p>
+<p>Add{' '}<code>viewport-fit=cover</code>{' '}to the viewport meta tag, so the page is drawn to the edges of the screen and the safe-area insets are available:{' '}<code>--pm-safe-top</code>,{' '}<code>--pm-safe-bottom</code>{' '}and, for the two sides of a phone held sideways,{' '}<code>--pm-safe-x</code>. The app shell, the bars, the page and site classes, drawers, dialogs, toasts, floating buttons and what opens over a page draw their ground to the edge and keep text and controls out of the insets. In a full-width part of your own, write{' '}<code>padding-inline: max(var(--pm-gutter), var(--pm-safe-x))</code>. A part that does not reach the edges, such as a shell inside a frame, needs none of it: set{' '}<code>--pm-safe-x: 0px</code>{' '}there. A tab bar publishes its height as{' '}<code>--pm-bottom-inset</code>{' '}on the root for your own floating elements.</p>
 <h2 id="helpers">Helpers for app-like pages</h2>
 <p>Small functions in{' '}<code>@prismora/elements/native</code>{' '}(also exported from the package root). Each does nothing where the browser lacks the feature, and all are safe during server rendering.</p>
 <Code code={`import { isStandalone, syncThemeColor, trackKeyboard, onBack, haptic } from '@prismora/elements/native';

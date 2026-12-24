@@ -8,11 +8,6 @@
       border: 0; background: none; color: inherit;
       font: inherit; font-weight: var(--pm-font-weight-medium); text-align: start;
     }
-    & :where(.pm-collapsible-chevron) {
-      flex: none; inline-size: 1em; block-size: 1em;
-      transition: rotate var(--pm-duration-move-fast) var(--pm-ease-standard);
-    }
-    &:where([data-open]) :where(.pm-collapsible-chevron) { rotate: 180deg; }
     /* Closed is a grid row of no height, so the content animates to its own height without measuring. */
     & :where(.pm-collapsible-body) {
       display: grid; grid-template-rows: 0fr;

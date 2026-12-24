@@ -25,7 +25,7 @@
 - **Phone and desktop from one markup.** Responsive by default (touch-sized targets, stacked tables, compact pagination, safe areas); add `mobile` to `<html>`, an area or one component for native-style patterns on phones: bottom sheets, swipe to close, a bottom tab bar.
 - **Server rendering.** Keep essential content in the initial HTML. Applications using Lit SSR can opt into [declarative shadow DOM](https://www.prismora.design/docs/ssr#declarative-shadow-dom) for selected elements. Use `SSR.shadow` from `@prismora/elements/ssr` to check support.
 - **Design handoff.** [Build a Figma variables collection](docs/figma.md) for a custom theme or import the light and dark token files attached to the release.
-- **Ship only what you import.** Every element, its CSS and every icon are separate modules; bundlers keep only what you use (one button ≈ 12 KB gzip including Lit). Native controls such as menus and popovers can load without the Lit template renderer. The size tests build real Vite entries.
+- **Ship only what you import.** Every element, its CSS and every icon are separate modules; bundlers keep only what you use (one button ≈ 13 KB gzip including Lit). Native controls such as menus and popovers can load without the Lit template renderer. The size tests build real Vite entries.
 - **Over 1,100 icons** in 23 categories, plus 3,263 brand marks. One stroke style (drawn by Lucide), one named export each.
 - **Every framework.** Plain CSS + web components, with generated typed wrappers for React 18.2+, Vue 3.3+, Svelte 5.25.6+, Solid 1.8+ (and Solid 2) and Angular 20+, each tested on its oldest release and on the newest one every day ([supported versions](https://www.prismora.design/docs/frameworks#supported-versions)). Works in [Fyrqo](https://www.fyrqo.com), Astro, Next.js, Nuxt, SvelteKit, Qwik and plain HTML; [`examples/`](examples) has a tested reference app for each.
 - **Motion.** Spring easings as CSS `linear()`, `@starting-style` entry/exit, scroll-driven reveals, view transitions; reduced-motion aware.
@@ -49,7 +49,7 @@ in [`examples/`](examples). For scripts and agents, pass the answers as flags
 npm install @prismora/elements   # one package: elements, CSS, theme, and the React, Vue, Svelte, Solid and Angular wrappers
 ```
 ```js
-import '@prismora/elements/css/foundation.css';   // tokens, theme, base (≈16 KB gzip)
+import '@prismora/elements/css/foundation.css';   // tokens, theme, base (≈18 KB gzip)
 import '@prismora/elements/card';        // import only the elements you use;
 import '@prismora/elements/input';       // each brings its own CSS
 import '@prismora/elements/button';

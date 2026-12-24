@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmRadioGroup } from '@prismora/elements/radio-group';
   import '@prismora/elements/radio-group';
-  import { split } from './props';
+  import { followReset, give, split } from './props';
 
   interface Props {
     orientation?: 'vertical' | 'horizontal';
@@ -31,16 +31,18 @@
     [key: string]: unknown;
   }
 
-  let { value = $bindable(), children, onPmChange, ...rest }: Props = $props();
+  let { value = $bindable(), value: given, children, onPmChange, ...rest }: Props = $props();
   function sync(e: Event) { if (e.target !== e.currentTarget) return; value = (e.target as unknown as Record<string, Props['value']>)['value']; }
   const handlePmChange = (e: Event) => { sync(e); onPmChange?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { hideLabel: 'hide-label' };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { required: 'required', disabled: 'disabled', readonly: 'readonly', hideLabel: 'hide-label' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
+  $effect(() => followReset(element, rest, 'value', () => given, (v) => { value = v; }));
 </script>
 
-<pm-radio-group bind:this={element} {...out.attrs} value={value}
+<pm-radio-group bind:this={element} {...out.attrs} {...given === undefined ? {} : { value }}
   onpm-change={handlePmChange}
 >{@render children?.()}</pm-radio-group>

@@ -22,15 +22,13 @@
   @supports (position-area: block-end) {
     :where(.pm-notify:not([data-sheet])) { position-area: block-end span-inline-start; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline; }
   }
-  :where(.pm-notify-title) { margin: 0; font-weight: var(--pm-font-weight-semibold); }
+  :where(.pm-notify-title) { margin: 0; font-weight: var(--pm-font-weight-heading); }
   :where(.pm-notify-day) { margin: var(--pm-space-3) var(--pm-space-2) var(--pm-space-1); color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-semibold); }
   :where(.pm-notify-list) { display: grid; gap: var(--pm-space-0-5); margin: 0; padding: 0; list-style: none; }
   :where(.pm-notify-hit) {
     box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--pm-space-3);
     inline-size: 100%; min-block-size: var(--pm-touch-min, 2.75rem); padding: var(--pm-space-2);
     border: 0; background: transparent; color: inherit; font: inherit; text-align: start; text-decoration: none;
-    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); } }
-    &:active { background: var(--pm-sf-active); }
   }
   :where(.pm-notify-icon) {
     display: grid; place-items: center; inline-size: var(--pm-space-8); block-size: var(--pm-space-8);
@@ -50,7 +48,6 @@
     inline-size: var(--pm-space-2); block-size: var(--pm-space-2); margin-block-start: calc((1lh - var(--pm-space-2)) / 2); background: var(--pm-color-accent-solid); box-shadow: var(--pm-sf-bezel); }
   :where(.pm-notify) :where(.pm-empty-state) { padding: var(--pm-space-8) var(--pm-space-4); }
   @media (forced-colors: active) {
-    :where(.pm-notify-dot) { background: CanvasText; }
     @media (hover: hover) { :where(.pm-notify-hit:hover) { outline: var(--pm-border-width, 1px) solid CanvasText; } }
   }
 }

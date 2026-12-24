@@ -12,4 +12,5 @@ export const optionText = (el: HTMLElement): OptionText => ({
   keywords: el.dataset['keywords'] ?? el.title,
 });
 
+/** Text as a search compares it: without accents and case. */
 export const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();

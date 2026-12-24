@@ -1,20 +1,15 @@
 /* Tree view — <ul class="pm-tree" role="tree"><li role="treeitem" aria-expanded>…</li></ul> */
 @layer pm.components {
-  /* State and press (motion.css's words): colours change smoothly, and it gives a little when pressed. */
-  :where(.pm-tree-row) { transition: var(--pm-transition-state), var(--pm-transition-press); }
-  :where(.pm-tree-row):where(:active):where(:not(:disabled, [aria-disabled="true"])) { scale: var(--pm-press-scale-sm); }
   :where(.pm-tree) { margin: 0; padding: 0; list-style: none; }
+  :where(.pm-tree-empty) { margin: 0; }
   :where(.pm-tree-row) {
     display: flex;
     align-items: center;
     gap: var(--pm-space-1-5);
     min-block-size: calc(var(--pm-control-height-sm) - 2px);
     padding-inline: calc(var(--pm-space-2) + var(--_depth, 0) * var(--pm-tree-indent, 1.25rem)) var(--pm-space-2);
-    border-radius: var(--pm-radius-control);
     color: var(--pm-color-fg);
-    cursor: pointer;
     user-select: none;
-    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); } }
     /* The chosen item (an open file, a folder shown beside): marked the theme's way (theme/current.ts). */
     &[aria-selected="true"], &[data-selected] {
       position: relative; background-color: var(--pm-current-bg); --_press: var(--pm-current-press) var(--pm-sf-line-press); box-shadow: var(--_press, inset 0 0 0 var(--pm-current-edge-width, 0px) var(--pm-sf-border)); color: var(--pm-current-fg); font-weight: var(--pm-font-weight-medium);
@@ -29,8 +24,6 @@
     block-size: 1rem;
     flex: none;
     color: var(--pm-color-fg-muted);
-    transition: rotate var(--pm-duration-move-fast) var(--pm-ease-standard);
-    &[data-open] { rotate: 90deg; }
     &[data-leaf] { visibility: hidden; }
   }
   :where(.pm-tree-group) { margin: 0; padding: 0; list-style: none; }
@@ -47,7 +40,7 @@
 
     background: var(--pm-sf-control-bg);
     color: var(--pm-color-accent-on-solid, white);
-    &:is([data-state="checked"], [data-state="mixed"]) { background: var(--pm-color-accent-solid); border-color: var(--pm-color-accent-solid); }
+    &:is([data-state="checked"], [data-state="mixed"]) { border-color: var(--pm-color-accent-mark, var(--pm-color-accent-solid)); }
     @media (forced-colors: active) { &:is([data-state="checked"], [data-state="mixed"]) { background: Highlight; color: HighlightText; } }
   }
   :where(.pm-tree-spinner) {

@@ -1,6 +1,7 @@
+import { afterTask, together } from './look';
 import type { Refresh } from './messages';
 import { shared } from './shared';
-import { parentScope } from './locale';
+import { builtIn, parentScope } from './locale';
 
 /** Follow the inheritance path through slots and shadow hosts, including live slot changes. */
 export function watchAncestors(el: Element, visit: (node: Element) => void, clear: VoidFunction, update: VoidFunction) {
@@ -15,9 +16,10 @@ export function watchAncestors(el: Element, visit: (node: Element) => void, clea
       const node: Element = next;
       visit(node);
       // A slot can change without a disconnect. Watch the shadow root until assignment.
-      const slot = node.assignedSlot;
-      (slot ?? node.parentElement?.shadowRoot)?.addEventListener('slotchange', () => {
-        if (slot === node.assignedSlot) return;
+      const slot = builtIn(node, 'assignedSlot');
+      const parent = builtIn(node, 'parentElement');
+      (slot ?? (parent && builtIn(parent, 'shadowRoot')))?.addEventListener('slotchange', () => {
+        if (slot === builtIn(node, 'assignedSlot')) return;
         stop();
         connect();
         update();
@@ -29,41 +31,48 @@ export function watchAncestors(el: Element, visit: (node: Element) => void, clea
   return stop;
 }
 
-// Lit draws siblings one after another. Resolve their inherited defaults together,
-// before reflection or shadow DOM writes invalidate the next computed style.
-export function flushTheme(group?: Set<Refresh>) {
-  if (group?.size) Array.from(group, (read) => read()).forEach((apply) => apply?.());
-}
-
 const scopes = shared('languageScopes', () => new WeakMap<Node, Set<Refresh>>());
 export const refreshLanguage = (node: Node) => scopes.get(node)?.forEach((refresh) => refresh(true));
 const observers = new WeakMap<Document, MutationObserver>();
 const isSheet = (node: EventTarget | null) => node instanceof Element && node.matches('style,link[rel~=stylesheet i]');
+/** The type of the record tells it: a form has its fields as properties, so one with a field called `nodeType` would not. */
+const ofAttribute = (r: MutationRecord): r is MutationRecord & { target: Element; attributeName: string } => r.type === 'attributes';
+
+/** Follows the styles of a document for all its elements. It is given none of them: its listeners would hold that one for good. */
+function follow(doc: Document): MutationObserver {
+  const observer = new MutationObserver((records) => {
+    const now = new Set<Refresh>();
+    const later = new Set<Refresh>();
+    const ask = (node: Node, looks: Set<Refresh>) => scopes.get(node)?.forEach((look) => looks.add(look));
+    for (const r of records) {
+      if (ofAttribute(r)) {
+        const { target, attributeName } = r;
+        const value = builtIn(target, 'getAttribute').call(target, attributeName);
+        // Writing the current locale, class or style again changes nothing.
+        if (value === r.oldValue) continue;
+        // A script can write an inline style in every frame. Defaults that it names are read now. From any other custom
+        // property a default can be worked out: that is read with the next frame, before it is painted.
+        const has = (text: string) => attributeName !== 'style' || (r.oldValue + ' ' + value).includes(text);
+        if (attributeName === 'lang' || attributeName === 'dir') refreshLanguage(target);
+        else if (has('--pm-default-')) ask(target, now);
+        else if (has('--')) ask(target, later);
+      // A script preload in the head must not read every mounted component's computed style.
+      } else if ([r.target, r.target.parentNode, ...r.addedNodes, ...r.removedNodes].some(isSheet)) ask(doc.documentElement, now);
+    }
+    together(now);
+    if (later.size) requestAnimationFrame(() => later.forEach(afterTask));
+  });
+  observers.set(doc, observer);
+  observer.observe(doc.head, { childList: true, subtree: true, characterData: true });
+  doc.addEventListener('load', (e) => {
+    if (isSheet(e.target)) together(scopes.get(doc.documentElement) ?? []);
+  }, true);
+  return observer;
+}
 
 export function watchTheme(el: Element, refresh: Refresh) {
   const doc = el.ownerDocument;
-  let observer = observers.get(doc);
-  if (!observer) {
-    const refreshAll = () => flushTheme(scopes.get(doc.documentElement));
-    observer = new MutationObserver((records) => {
-      const pending = new Set<Refresh>();
-      let all = false;
-      for (const r of records) {
-        // Reapplying the current locale must not redraw every descendant.
-        if (r.attributeName === 'lang' || r.attributeName === 'dir') {
-          if (r.target instanceof Element && r.target.getAttribute(r.attributeName) !== r.oldValue) refreshLanguage(r.target);
-        } else if (r.type === 'attributes') scopes.get(r.target)?.forEach((fn) => pending.add(fn));
-        // A script preload in the head must not read every mounted component's computed style.
-        else if ([r.target, r.target.parentNode, ...r.addedNodes, ...r.removedNodes].some(isSheet)) all = true;
-      }
-      if (all) refreshAll(); else flushTheme(pending);
-    });
-    observers.set(doc, observer);
-    observer.observe(doc.head, { childList: true, subtree: true, characterData: true });
-    doc.addEventListener('load', (e) => {
-      if (isSheet(e.target)) refreshAll();
-    }, true);
-  }
+  const observer = observers.get(doc) ?? follow(doc);
   const groups: Set<Refresh>[] = [];
   return watchAncestors(el, (node) => {
     let group = scopes.get(node);
@@ -75,7 +84,7 @@ export function watchTheme(el: Element, refresh: Refresh) {
   }, () => {
     for (const group of groups) group.delete(refresh);
     groups.length = 0;
-  }, () => { refresh()?.(); refresh(true); });
+  }, () => { afterTask(refresh); refresh(true); });
 }
 
 // Light DOM controls keep their nodes when the locale changes (selection and focus can be in them).

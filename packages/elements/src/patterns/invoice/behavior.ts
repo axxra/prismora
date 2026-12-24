@@ -1,10 +1,10 @@
 /**
- * Behaviour of the invoice page: print (in light colours, whatever the theme), download, send by email and mark as
- * paid.
+ * Behaviour of the invoice page: print, download, send by email and mark as paid.
  *
  * It uses only the DOM and the elements' own properties, methods and events, so the same file works in React, Vue,
  * Svelte, Solid, Angular and plain HTML. Elements are found by `data-ref`, buttons by `data-action`.
- * What prints is set by CSS: the app's navigation and bars and anything marked `data-print="hide"` stay on screen.
+ * What prints is set by CSS: the app's navigation and bars and anything marked `data-print="hide"` stay on screen, and
+ * the page is printed in its light colours, whatever mode it is in.
  */
 import { isEmailAddress } from '../../utils/validate';
 import type { PmInput } from '../../components/input';
@@ -17,8 +17,7 @@ import { toast } from '../../toast';
 import { downloadFile } from '../../utils/download';
 import { type InvoiceData, invoiceText, money } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
-import { closestTarget, refs } from '../../utils/dom';
-
+import { closestTarget, keepFocus, refs } from '../../utils/dom';
 
 export function setup(root: HTMLElement, data: InvoiceData): () => void {
   // The shell around the page: workspace switcher and command palette.
@@ -28,16 +27,6 @@ export function setup(root: HTMLElement, data: InvoiceData): () => void {
   const ref = refs(root);
   const dialog = ref<PmDialog>('send-dialog');
   let paid = false;
-
-  /* ---- Printing: paper is light, so a dark theme is switched to light while the page prints ---- */
-  const html = document.documentElement;
-  let mode: string | null | undefined;
-  addEventListener('beforeprint', () => { mode = html.getAttribute('data-mode'); html.setAttribute('data-mode', 'light'); }, on);
-  addEventListener('afterprint', () => {
-    if (mode === undefined) return;
-    if (mode === null) html.removeAttribute('data-mode'); else html.setAttribute('data-mode', mode);
-    mode = undefined;
-  }, on);
 
   /* ---- Sending by email ---- */
   const to = ref<PmInput>('send-to');
@@ -71,7 +60,7 @@ export function setup(root: HTMLElement, data: InvoiceData): () => void {
   root.addEventListener('click', (e) => {
     const button = closestTarget<HTMLElement>(e, '[data-action]');
     const run = button && actions[button.dataset['action'] ?? ''];
-    if (run) run();
+    if (run) keepFocus(() => run());
   }, on);
 
   return () => { off.abort(); stopShell(); };

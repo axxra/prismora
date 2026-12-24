@@ -4,8 +4,8 @@ import { definePattern } from '../types';
 import { setup } from './behavior';
 import { data } from './data';
 
-const page = `${reportHeader('Traffic', true)}
-<div class="pm-stack pm-gap-4" data-state="ready" data-ref="region">
+const page = `<div class="pm-stack pm-gap-6" data-state="ready" data-ref="region">
+${reportHeader('Traffic', true)}
   <div class="pm-bento pm-gap-4" data-show="ready">
     <template each="kpis" as="kpi">
       <pm-card size="sm" data-span="3" data-kpi="{{kpi.id}}">
@@ -20,11 +20,11 @@ const page = `${reportHeader('Traffic', true)}
     <pm-card data-span="4" heading="Sources" description="Select a slice to filter the pages">
       <pm-chart type="donut" label="Visits by source" height="200" labels="{{sourceLabels}}" values="{{sources}}" data-ref="sources"></pm-chart>
     </pm-card>
-    <pm-card data-span="8" heading="Top pages">
+    <pm-card data-span="12" heading="Top pages">
       <pm-data-table label="Top pages" row-key="page" stack="auto" page-size="6" columns="{{pageColumns}}" rows="{{pages}}" data-ref="pages">
         <pm-select slot="toolbar" label="Source" hide-label size="sm" value="all" options="{{sourceOptions}}" data-ref="source"></pm-select>
         <pm-input slot="toolbar" type="search" label="Search pages" hide-label placeholder="Search pages" icon-start="search" size="sm" clearable data-ref="search"></pm-input>
-        <span slot="toolbar" class="pm-text-sm pm-muted" role="status" data-ref="page-count">16 pages</span>
+        <span slot="toolbar" class="pm-text-sm pm-muted" role="status" data-ref="page-count">{{pageCount}}</span>
       </pm-data-table>
     </pm-card>
     <pm-card data-span="4" heading="Sign-up funnel" description="From a visit to a paying customer">
@@ -41,10 +41,10 @@ const page = `${reportHeader('Traffic', true)}
         </template>
       </ol>
     </pm-card>
-    <pm-card data-span="6" heading="Devices">
+    <pm-card data-span="4" heading="Devices">
       <pm-chart type="bar" label="Visits by device" height="220" hide-legend labels="{{deviceLabels}}" values="{{devices}}" data-ref="devices"></pm-chart>
     </pm-card>
-    <pm-card data-span="6" heading="Countries" description="Share of all visitors">
+    <pm-card data-span="4" heading="Countries" description="Share of all visitors">
       <ul class="pm-stack pm-gap-3" role="list" data-ref="countries">
         <template each="countries" as="country">
           <li class="pm-stack pm-gap-1">
@@ -70,7 +70,7 @@ const page = `${reportHeader('Traffic', true)}
   <pm-empty-state data-show="empty" bordered icon="bar-chart" heading="No visits recorded yet" heading-level="2" description="Add the tracking snippet to your site. The first numbers appear within a minute of the first visit.">
     <pm-button href="/settings" icon-start="code">Get the snippet</pm-button>
   </pm-empty-state>
-  <pm-alert data-show="error" tone="danger" heading="Traffic could not be loaded">
+  <pm-alert live data-show="error" tone="danger" heading="Traffic could not be loaded">
     The analytics service did not answer.
     <pm-button slot="actions" size="sm" tone="danger" variant="outline" data-action="retry">Try again</pm-button>
   </pm-alert>

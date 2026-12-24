@@ -1,9 +1,11 @@
 import { msg as translate } from '../messages';
-import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
+import { controlOf } from '../control-of';
 import { buildUrl, fetchJson, field, isAbort, pick } from '../remote';
 import treeCss from '../styles/tree';
-import { namedIcon } from '../named-icon';
+import { arrowIcon, namedIcon } from '../named-icon';
+import { AFTER } from '../shapes';
 
 /** One tree item as data (for `appendItems`, `loader` results via `mapItem`). */
 export interface TreeItemData {
@@ -36,8 +38,9 @@ export interface PmTreeEvents {
  * `label-key`, `value-key`, `lazy-key` (has children to load), `icon-key` and `children-key` (nested items), or from
  * `mapItem`. Failures collapse the item again and fire `pm-load-error`.
  *
- * Controls inside an item (a button or an input in its `end` or `label` slot) keep their own clicks and keys: they
- * neither select the item nor move through the tree.
+ * The tree is one Tab stop: the selected item, or the one that had the focus last. Controls inside an item (a button
+ * or an input in its `end` or `label` slot) keep their own clicks and keys: they neither select the item nor move
+ * through the tree. Tab goes on to the controls of the active item.
  * @tag pm-tree
  * @slot - `pm-tree-item` elements (nest them for children).
  * @fires pm-select - An item was selected.
@@ -48,8 +51,8 @@ export interface PmTreeEvents {
  */
 export class PmTree extends PmElement<PmTreeEvents> {
   static override componentName = 'tree';
-  static override styles = [...PmElement.styles, treeCss, css`:host { display: block; } .pm-tree-empty { margin: 0; padding: var(--pm-space-3); color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); }`];
-  static override properties: PropertyDeclarations = { label: {}, value: { reflect: true }, selection: { reflect: true }, filter: {}, emptyText: { attribute: 'empty-text' }, _empty: { state: true },
+  static override styles = [...PmElement.styles, treeCss, css`:host { display: block; }`];
+  static override properties: PropertyDeclarations = { label: {}, value: { reflect: true }, values: { attribute: false, noAccessor: true, state: true }, selection: { reflect: true }, filter: {}, emptyText: { attribute: 'empty-text' }, _empty: { state: true },
     src: {}, loader: { attribute: false }, mapItem: { attribute: false }, childrenPath: { attribute: 'children-path' }, labelKey: { attribute: 'label-key' },
     valueKey: { attribute: 'value-key' }, lazyKey: { attribute: 'lazy-key' }, iconKey: { attribute: 'icon-key' }, childrenKey: { attribute: 'children-key' } };
   declare label?: string | undefined;
@@ -83,13 +86,14 @@ export class PmTree extends PmElement<PmTreeEvents> {
   #loads = new AbortController();
   #saved = new Map<PmTreeItem, boolean>();
   #seeded = false;
+  constructor() { super(); this._empty = false; }
 
   get #checkbox() { return this.selection === 'checkbox'; }
   /** Values of checked leaf items (checkbox mode). */
   get values(): string[] { return [...this.querySelectorAll<PmTreeItem>('pm-tree-item')].filter((i) => i.checked && i.isLeaf).map((i) => i.itemValue); }
   /** Check the leaves with these values (checkbox mode). */
   set values(v: string[]) {
-    const want = new Set(v);
+    const want = new Set(v || []);
     for (const i of this.querySelectorAll<PmTreeItem>('pm-tree-item')) if (i.isLeaf) i.checked = want.has(i.itemValue);
     this.#derive();
   }
@@ -205,10 +209,14 @@ export class PmTree extends PmElement<PmTreeEvents> {
     if (this.label) this.setAttribute('aria-label', this.label);
     if (this.#checkbox) this.setAttribute('aria-multiselectable', 'true'); else this.removeAttribute('aria-multiselectable');
     return html`<div class="pm-tree" part="base"><slot @slotchange=${this.#sync}></slot>
-      ${this._empty ? html`<p class="pm-tree-empty" role="status">${this.emptyText ?? translate(this, 'No matches')}</p>` : nothing}</div>`;
+      ${this._empty ? html`<p class="pm-tree-empty" role="status">${this.emptyText ?? translate(this, 'No results')}</p>` : nothing}</div>`;
   }
 
-  protected override updated() { this.#sync(); }
+  protected override updated(changed: PropertyValues<this>) {
+    this.#sync();
+    // An item draws its box and the text that was looked for from the tree.
+    if (changed.has('selection') || changed.has('filter')) for (const it of this.querySelectorAll<PmTreeItem>('pm-tree-item')) it.requestUpdate();
+  }
 
   /** Items currently visible (ancestors expanded), in order. */
   visibleItems(): PmTreeItem[] {
@@ -232,22 +240,38 @@ export class PmTree extends PmElement<PmTreeEvents> {
       this.#derive();
     }
     this.#applyFilter(all);
-    for (const it of all) it.requestUpdate();
     const visible = this.visibleItems();
-    const active = visible.find((i) => i.selected) ?? visible[0];
-    for (const it of all) it.tabIndex = it === active ? 0 : -1;
+    this.#stop(visible.find((i) => i.selected) ?? (this.#active && visible.includes(this.#active) ? this.#active : visible[0]));
   };
 
-  #focusItem(it: PmTreeItem | undefined) {
-    if (!it) return;
-    for (const i of this.querySelectorAll<PmTreeItem>('pm-tree-item')) i.tabIndex = -1;
-    it.tabIndex = 0;
-    it.focus();
+  /** The item Tab goes to. */
+  #active?: PmTreeItem | undefined;
+  /**
+   * Makes one item the Tab stop. The folders around it get no `tabindex` at all: a negative one on an element with a
+   * shadow root takes everything in it out of the Tab order, the items nested in it too (HTML's focus navigation scopes).
+   */
+  #stop(item: PmTreeItem | undefined) {
+    this.#active = item;
+    for (const i of this.querySelectorAll<PmTreeItem>('pm-tree-item')) {
+      i._around = i !== item && i.contains(item ?? null);
+      if (i._around) i.removeAttribute('tabindex'); else i.tabIndex = i === item ? 0 : -1;
+    }
+  }
+  /**
+   * An item closed, or its children changed: Tab still finds the active item, or `near` when that one went out of sight.
+   * @ignore
+   */
+  keepStop(near: PmTreeItem) {
+    const shown = (item?: Element | null): boolean => item instanceof PmTreeItem && !item.hidden
+      && (item.parentElement === this || (item.parentElement instanceof PmTreeItem && item.parentElement.expanded && shown(item.parentElement)));
+    const active = this.#active;
+    if (!shown(active)) this.#stop(shown(near) ? near : this.visibleItems()[0]);
+    else if (active?.parentElement?.closest('pm-tree-item[tabindex]')) this.#stop(active);
   }
 
   #onFocus = (e: FocusEvent) => {
     const it = (e.target as Element).closest?.('pm-tree-item');
-    if (it instanceof PmTreeItem) for (const i of this.querySelectorAll<PmTreeItem>('pm-tree-item')) i.tabIndex = i === it ? 0 : -1;
+    if (it instanceof PmTreeItem && it !== this.#active) this.#stop(it);
   };
 
   #onActivate = (e: Event) => {
@@ -267,29 +291,25 @@ export class PmTree extends PmElement<PmTreeEvents> {
 
   #onKey = (e: KeyboardEvent) => {
     // A field inside an item (an inline rename) keeps its keys: typing, arrows and Enter are its own.
-    for (const node of e.composedPath()) {
-      if (node instanceof PmTreeItem) break;
-      if (node instanceof Element && node.matches(CONTROL)) return;
-    }
     const cur = (e.target as Element).closest?.('pm-tree-item');
-    if (!(cur instanceof PmTreeItem)) return;
+    if (!(cur instanceof PmTreeItem) || controlOf(e, cur)) return;
     const vis = this.visibleItems();
     const i = vis.indexOf(cur);
     const rtl = getComputedStyle(this).direction === 'rtl';
     const key = rtl ? ({ ArrowLeft: 'ArrowRight', ArrowRight: 'ArrowLeft' } as Record<string, string>)[e.key] ?? e.key : e.key;
     const parent = cur.parentElement instanceof PmTreeItem ? cur.parentElement : undefined;
     switch (key) {
-      case 'ArrowDown': this.#focusItem(vis[i + 1]); break;
-      case 'ArrowUp': this.#focusItem(vis[i - 1]); break;
-      case 'Home': this.#focusItem(vis[0]); break;
-      case 'End': this.#focusItem(vis[vis.length - 1]); break;
+      case 'ArrowDown': vis[i + 1]?.focus(); break;
+      case 'ArrowUp': vis[i - 1]?.focus(); break;
+      case 'Home': vis[0]?.focus(); break;
+      case 'End': vis.at(-1)?.focus(); break;
       case 'ArrowRight':
         if (!cur.isLeaf && !cur.expanded) cur.toggle(true);
-        else if (!cur.isLeaf) this.#focusItem(cur.childItems()[0]);
+        else if (!cur.isLeaf) cur.childItems()[0]?.focus();
         break;
       case 'ArrowLeft':
         if (!cur.isLeaf && cur.expanded) cur.toggle(false);
-        else this.#focusItem(parent);
+        else parent?.focus();
         break;
       case ' ':
         if (this.#checkbox) { this.setChecked(cur, !cur.checked); break; }
@@ -304,7 +324,7 @@ export class PmTree extends PmElement<PmTreeEvents> {
           clearTimeout(this.#typedTimer);
           this.#typedTimer = setTimeout(() => (this.#typed = ''), 500);
           const order = [...vis.slice(i + 1), ...vis.slice(0, i + 1)];
-          this.#focusItem(order.find((it) => it.labelText.toLowerCase().startsWith(this.#typed)));
+          order.find((it) => it.labelText.toLowerCase().startsWith(this.#typed))?.focus();
           break;
         }
         return;
@@ -312,9 +332,6 @@ export class PmTree extends PmElement<PmTreeEvents> {
     e.preventDefault();
   };
 }
-
-/** Controls whose clicks are their own, not the item's. */
-const CONTROL = 'button, a[href], input, select, textarea, label, [contenteditable]:not([contenteditable="false"]), [role="button"], [role="menuitem"]';
 
 export interface PmTreeItemEvents { 'pm-toggle': { expanded: boolean } }
 /** What an item fires for its tree: `pm-load` is documented there, and only the tree hears `pm-tree-activate`. */
@@ -333,21 +350,22 @@ type ItemSignals = Pick<PmTreeEvents, 'pm-load'> & { 'pm-tree-activate': { item:
  */
 export class PmTreeItem extends PmElement<PmTreeItemEvents & ItemSignals> {
   static override componentName = 'tree-item';
+  // --_reveal is said to the slotted action, for a page whose reset gives every button its opacity (reset.css reads it).
   static override styles = [...PmElement.styles, treeCss, css`
     :host { display: block; outline: none; }
     :host(:focus-visible) > .pm-tree-row { outline: var(--pm-ring); outline-offset: var(--pm-ring-inset); }
-    :host([disabled]) > .pm-tree-row { opacity: 0.5; cursor: not-allowed; }
-    .pm-tree-row > slot[name="end"]::slotted([data-reveal]) { opacity: 0; transition: opacity var(--pm-duration-fast, 0.15s) ease; }
-    @media (hover: hover) { .pm-tree-row:hover > slot[name="end"]::slotted([data-reveal]) { opacity: 1; } }
-    :host(:focus-visible) > .pm-tree-row > slot[name="end"]::slotted([data-reveal]),
+    .pm-tree-row > slot[name="end"] { --_reveal: 0; }
+    .pm-tree-row > slot[name="end"]::slotted([data-reveal]) { opacity: var(--_reveal); transition: opacity var(--pm-duration-fast, 0.15s) ease; }
     .pm-tree-row > slot[name="end"]::slotted([data-reveal]:focus-visible),
     .pm-tree-row > slot[name="end"]::slotted([data-reveal][aria-expanded="true"]) { opacity: 1; }
-    @media (hover: none) { .pm-tree-row > slot[name="end"]::slotted([data-reveal]) { opacity: 1; } }
+    @media (hover: hover) { .pm-tree-row:hover > slot[name="end"] { --_reveal: 1; } }
+    :host(:focus-visible) > .pm-tree-row > slot[name="end"] { --_reveal: 1; }
+    @media (hover: none) { .pm-tree-row > slot[name="end"] { --_reveal: 1; } }
   `];
   static override properties: PropertyDeclarations = { icon: { reflect: true },
     label: {}, value: {}, expanded: { type: Boolean, reflect: true }, selected: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true },
     checked: { type: Boolean, reflect: true }, indeterminate: { type: Boolean, reflect: true }, lazy: { type: Boolean, reflect: true }, loading: { type: Boolean, reflect: true },
-    _hasChildren: { state: true },
+    _hasChildren: { state: true }, _around: { state: true },
   };
   /** Registered icon name (see `registerIcons`); an `icon` slot overrides it. */
   declare icon?: string | undefined;
@@ -365,7 +383,9 @@ export class PmTreeItem extends PmElement<PmTreeItemEvents & ItemSignals> {
   declare selected: boolean;
   declare disabled: boolean;
   declare _hasChildren: boolean;
-  constructor() { super(); this.expanded = false; this.selected = false; this.disabled = false; this.checked = false; this.indeterminate = false; this.lazy = false; this.loading = false; this._hasChildren = false; }
+  /** The tree's active item is nested in this one: its own controls stay out of the Tab order. */
+  declare _around: boolean;
+  constructor() { super(); this.expanded = false; this.selected = false; this.disabled = false; this.checked = false; this.indeterminate = false; this.lazy = false; this.loading = false; this._hasChildren = false; this._around = false; }
 
   get itemValue(): string { return this.value ?? this.labelText; }
   get labelText(): string { return this.label ?? ''; }
@@ -388,9 +408,20 @@ export class PmTreeItem extends PmElement<PmTreeItemEvents & ItemSignals> {
     }
   }
 
-  protected override updated() {
+  /** A folder around the active item has no `tabindex` (see PmTree): to take the focus itself it needs one. */
+  override focus(options?: FocusOptions) {
+    if (!this.hasAttribute('tabindex')) this.tabIndex = -1;
+    super.focus(options);
+  }
+
+  protected override willUpdate(changed: PropertyValues<this>) {
+    super.willUpdate(changed);
+    this._hasChildren = this.childItems().length > 0;
+  }
+  protected override updated(changed: PropertyValues<this>) {
     this.setAttribute('aria-level', String(this.depth + 1));
     const tree = this.closest('pm-tree') as PmTree | null;
+    if (changed.has('expanded') && !this.expanded) tree?.keepStop(this);
     if (tree?.selection === 'checkbox') { this.setAttribute('aria-checked', this.indeterminate ? 'mixed' : String(this.checked)); this.removeAttribute('aria-selected'); }
     else { this.removeAttribute('aria-checked'); this.setAttribute('aria-selected', String(this.selected)); }
     if (this.loading) this.setAttribute('aria-busy', 'true'); else this.removeAttribute('aria-busy');
@@ -411,25 +442,29 @@ export class PmTreeItem extends PmElement<PmTreeItemEvents & ItemSignals> {
   override render() {
     const tree = this.closest('pm-tree') as PmTree | null;
     const box = tree?.selection === 'checkbox';
-    return html`<div class="pm-tree-row" part="row" style="--_depth: ${this.depth}" ?data-selected=${this.selected && !box}
+    const tab = this._around ? '-1' : nothing;
+    return html`<div class="pm-tree-row" part="row" style="--_depth: ${this.depth}" ?data-selected=${this.selected && !box} ?data-disabled=${this.disabled}
         @click=${this.#onRow}>
         <span class="pm-tree-toggle" part="toggle" ?data-open=${this.expanded} ?data-leaf=${!this._hasChildren && !this.lazy}
           @click=${this.#onToggle} aria-hidden="true">${this.loading
             ? html`<span class="pm-tree-spinner"></span>`
-            : html`<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>`}</span>
+            : arrowIcon(AFTER)}</span>
         ${box ? html`<span class="pm-tree-check" part="checkbox" aria-hidden="true" data-state=${this.indeterminate ? 'mixed' : this.checked ? 'checked' : 'unchecked'}>${this.indeterminate
           ? html`<svg viewBox="0 0 24 24" width="0.8em" height="0.8em" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 12h12"/></svg>`
           : this.checked ? html`<svg viewBox="0 0 24 24" width="0.8em" height="0.8em" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>` : nothing}</span>` : nothing}
         <slot name="icon">${namedIcon(this.icon)}</slot>
-        <span part="label" style="flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap"><slot name="label">${this.#label()}</slot></span>
-        <slot name="end"></slot>
+        <span part="label" style="flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap"><slot name="label" tabindex=${tab}>${this.#label()}</slot></span>
+        <slot name="end" tabindex=${tab}></slot>
       </div>
       <div class="pm-tree-group" role="group" part="group" ?hidden=${!this.expanded}><slot @slotchange=${this.#onChildren}></slot></div>`;
   }
 
   #onChildren = () => {
-    this._hasChildren = this.childItems().length > 0;
+    const kids = this.childItems();
+    this._hasChildren = kids.length > 0;
     if (this._hasChildren && this.loading) this.loading = false;
+    for (const k of kids) if (!k._around && !k.hasAttribute('tabindex')) k.tabIndex = -1;
+    (this.closest('pm-tree') as PmTree | null)?.keepStop(this);
   };
 
   #onToggle = (e: Event) => { e.stopPropagation(); this.toggle(); this.focus(); };
@@ -437,10 +472,7 @@ export class PmTreeItem extends PmElement<PmTreeItemEvents & ItemSignals> {
   #onRow = (e: Event) => {
     if (this.disabled) return;
     // A control in the row (a "more" button, a rename field) was clicked: the click is its own.
-    for (const n of e.composedPath()) {
-      if (n === e.currentTarget) break;
-      if (n instanceof Element && n.matches(CONTROL)) return;
-    }
+    if (controlOf(e, e.currentTarget)) return;
     e.stopPropagation();
     this.focus();
     const box = (this.closest('pm-tree') as PmTree | null)?.selection === 'checkbox';

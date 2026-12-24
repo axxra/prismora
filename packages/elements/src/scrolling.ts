@@ -46,13 +46,15 @@ export class OuterScrollController implements ReactiveController {
  */
 export const MIN_INNER_SCROLL = 128;
 
-/** Lets `area` grow to its content when it would only scroll a sliver (see `MIN_INNER_SCROLL`). */
-export function fitShortOverflow(area: HTMLElement | null | undefined): void {
+/** Lets `area` grow to its content when it would only scroll a sliver (see `MIN_INNER_SCROLL`): what to change, after a look at it. */
+export function fitShortOverflow(area: HTMLElement | null | undefined): VoidFunction | undefined {
   if (!area) return;
-  const fit = area.hasAttribute('data-fit');
-  if (fit) area.removeAttribute('data-fit');
-  const extra = area.scrollHeight - area.clientHeight;
-  const short = extra > 0 && extra < MIN_INNER_SCROLL;
-  if (short) area.setAttribute('data-fit', '');
-  else if (fit && area.scrollTop) area.scrollTop = 0;
+  const short = () => { const extra = area.scrollHeight - area.clientHeight; return extra > 0 && extra < MIN_INNER_SCROLL; };
+  if (!area.hasAttribute('data-fit')) return short() ? () => area.setAttribute('data-fit', '') : undefined;
+  return () => {
+    // Grown to its content it does not say how much would overflow.
+    area.removeAttribute('data-fit');
+    if (short()) area.setAttribute('data-fit', '');
+    else if (area.scrollTop) area.scrollTop = 0;
+  };
 }

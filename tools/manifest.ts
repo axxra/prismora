@@ -141,11 +141,12 @@ function propertyOnly(className: string, file: string): Set<string> {
   const body = next < 0 ? src.slice(start) : src.slice(start, start + 1 + next);
   // A public get / set pair: settable from outside, so a wrapper offers it as a property.
   // One marked @deprecated in the comment just above its getter is left out: a wrapper should not offer it.
+  const deprecated = new Set<string>();
   for (const m of body.matchAll(/^\s+set\s+(\w+)\s*\(/gm)) {
     const get = body.search(new RegExp(`^\\s+get\\s+${m[1]}\\s*\\(`, 'm'));
     if (get < 0) continue;
     const doc = body.slice(0, get).match(/\/\*\*(?:(?!\*\/)[\s\S])*\*\/\s*$/)?.[0] ?? '';
-    if (!/@deprecated/.test(doc)) out.add(m[1]!);
+    (/@deprecated/.test(doc) ? deprecated : out).add(m[1]!);
   }
   const at = body.search(/\bstatic\s+(?:override\s+)?properties\b/);
   const open = at < 0 ? -1 : body.indexOf('{', body.indexOf('=', at));
@@ -156,7 +157,7 @@ function propertyOnly(className: string, file: string): Set<string> {
     if (body[i] === '{') depth++;
     else if (body[i] === '}' && --depth === 0) { end = i; break; }
   }
-  for (const m of body.slice(open + 1, end).matchAll(/(\w+)\s*:\s*\{([^{}]*)\}/g)) if (/\battribute\s*:\s*false\b/.test(m[2]!)) out.add(m[1]!);
+  for (const m of body.slice(open + 1, end).matchAll(/(\w+)\s*:\s*\{([^{}]*)\}/g)) if (/\battribute\s*:\s*false\b/.test(m[2]!) && !deprecated.has(m[1]!)) out.add(m[1]!);
   return out;
 }
 
@@ -326,7 +327,8 @@ for (const mod of cem.modules) {
     const home = (m: Declared) => (m.inheritedFrom ? modulePath(m.inheritedFrom.module) : file);
     const doc: string = d.description ?? '';
     const examples = [...doc.matchAll(/@example\s+([\s\S]*?)(?=\n\s*@|\s*$)/g)].map((m) => (m[1] ?? '').trim());
-    const description = doc.replace(/@example[\s\S]*/g, '').trim();
+    // The analyzer leaves the tags out, so an `@` in it is text: `ada@example.com`.
+    const description = doc.trim();
     const fields: Field[] = d.members ?? [];
     const attributes: ApiAttribute[] = ((d.attributes ?? []) as Attribute[])
       .filter((a) => !a.name.startsWith('_'))
@@ -381,6 +383,7 @@ for (const mod of cem.modules) {
     const events: ApiEvent[] = fired.map((e) => ({ name: e.name, description: e.description, detail: typed?.map.get(e.name) }));
     const generic = typeParameters(d.name, file);
     const dataTypes = [...attributes.filter((a) => a.type === 'json').map((a) => a.tsType ?? ''), ...propertyFields.map((m) => m.type?.text ?? '')];
+    const ownClass = new RegExp(`^ownClass\\(${d.name}, '(pm-[\\w-]+)'\\);`, 'm').exec(source(file))?.[1];
     components.push({
       tag: d.tagName,
       className: d.name,
@@ -388,6 +391,8 @@ for (const mod of cem.modules) {
       module: `@prismora/elements/${file.replace(/^src\/components\//, '').replace(/\.ts$/, '')}`,
       description,
       formAssociated: (d.members ?? []).some((m: { name: string; static?: boolean | undefined }) => m.name === 'formAssociated' && m.static),
+      ...(new RegExp(`^writesChildren\\(${d.name}\\);`, 'm').test(source(file)) ? { writesChildren: true as const } : {}),
+      ...(ownClass ? { ownClass } : {}),
       attributes,
       properties,
       events,
@@ -411,6 +416,32 @@ const rootNames = new Map([...source('src/index.ts').matchAll(/^export\s+(?:type
 const unexported = components.flatMap((c) => c.types.filter((t) => !rootNames.has(t)).map((t) => `${t} (${c.module.replace('@prismora/elements/', '')})`));
 if (unexported.length) throw new Error(`packages/elements/src/index.ts does not export these types of its elements: ${[...new Set(unexported)].join(', ')}. Add them as \`export type { … }\`.`);
 for (const c of components) c.types = c.types.map((t) => rootNames.get(t) ?? t);
+
+/*
+ * What an element takes from a theme (`components` of a theme config): its class names itself (`static componentName =
+ * 'button'`), and takes its design-context attributes and each prop in its `themed` list or read with
+ * `defaultFor('…')`. The type of the config is written from this (component-defaults.ts, below), and the command line
+ * and the MCP server name a prop that no element reads.
+ */
+for (const c of components) {
+  const file = join('src/components', `${c.module.replace('@prismora/elements/', '')}.ts`);
+  if (!existsSync(join(pkg, file))) continue;
+  const all = source(file);
+  // The element's own class body: a module may hold several elements (an accordion and its items).
+  const start = all.search(new RegExp(`class ${c.className}\\b`));
+  if (start < 0) continue;
+  const next = all.slice(start + 1).search(/\n(?:export )?class /);
+  const text = next < 0 ? all.slice(start) : all.slice(start, start + 1 + next);
+  const name = /static (?:override )?componentName = '([a-z-]+)'/.exec(text)?.[1];
+  if (!name) continue;
+  // The props it reads from the theme: its `themed` list (mirrored to data-*), and any it reads itself.
+  const themed = /static (?:override )?themed = \[([^\]]*)\]/.exec(text)?.[1] ?? '';
+  const read = new Set([...text.matchAll(/defaultFor\('([a-zA-Z]+)'\)/g), ...themed.matchAll(/'([a-zA-Z]+)'/g)].map((m) => m[1]!));
+  const props = c.attributes.filter((a) => a.context || read.has(a.property)).map((a) => a.property);
+  if (!props.length) continue;
+  if (components.some((other) => other.themed?.name === name)) throw new Error(`Two elements take theme defaults as '${name}': give each its own componentName`);
+  c.themed = { name, props };
+}
 
 writeFileSync(join(pkg, 'custom-elements.json'), `${JSON.stringify(cem, null, 2)}\n`);
 
@@ -447,33 +478,12 @@ ${attributes.join('\n')}
 export const PROPERTY_NAMES: Record<string, string> = ${JSON.stringify(names, null, 2)};
 `);
 
-/*
- * The theme's per-element defaults (`components` of a theme config), typed from the elements themselves: an element
- * takes defaults when its class names itself (`static componentName = 'button'`), for its design-context attributes
- * and for each prop in its `themed` list or read with `defaultFor('…')`. Values are the attribute's own values. So a prop an element does
- * not read from the theme, or a value it does not take, is a type error in the config.
- */
-const defaultsOf: string[] = [];
+// The theme's per-element defaults, typed from the elements themselves (`themed`, above). Values are the attribute's own
+// values: a prop an element does not read from the theme, or a value it does not take, is a type error in the config.
 const valueType = (a: ApiAttribute) => (a.values?.length ? a.values.map((v) => `'${v}'`).join(' | ') : a.type === 'number' ? 'number | string' : 'string');
-for (const c of components) {
-  const file = join('src/components', `${c.module.replace('@prismora/elements/', '')}.ts`);
-  if (!existsSync(join(pkg, file))) continue;
-  const all = source(file);
-  // The element's own class body: a module may hold several elements (an accordion and its items).
-  const start = all.search(new RegExp(`class ${c.className}\\b`));
-  if (start < 0) continue;
-  const next = all.slice(start + 1).search(/\n(?:export )?class /);
-  const text = next < 0 ? all.slice(start) : all.slice(start, start + 1 + next);
-  const name = /static (?:override )?componentName = '([a-z-]+)'/.exec(text)?.[1];
-  if (!name) continue;
-  // The props it reads from the theme: its `themed` list (mirrored to data-*), and any it reads itself.
-  const themed = /static (?:override )?themed = \[([^\]]*)\]/.exec(text)?.[1] ?? '';
-  const read = new Set([...text.matchAll(/defaultFor\('([a-zA-Z]+)'\)/g), ...themed.matchAll(/'([a-zA-Z]+)'/g)].map((m) => m[1]!));
-  const props = c.attributes.filter((a) => a.context || read.has(a.property));
-  if (!props.length) continue;
-  if (defaultsOf.some((d) => d.includes(`'${name}'?:`))) throw new Error(`Two elements take theme defaults as '${name}': give each its own componentName`);
-  defaultsOf.push(`  /** <${c.tag}> */\n  '${name}'?: { ${props.map((a) => `${a.property}?: ${valueType(a)} | undefined`).join('; ')} } | undefined;`);
-}
+const defaultsOf = components.flatMap(({ tag, themed, attributes }) => (themed
+  ? [`  /** <${tag}> */\n  '${themed.name}'?: { ${attributes.filter((a) => themed.props.includes(a.property)).map((a) => `${a.property}?: ${valueType(a)} | undefined`).join('; ')} } | undefined;`]
+  : []));
 writeFileSync(join(pkg, 'src/theme/component-defaults.ts'), `// Generated by tools/manifest.ts from the elements' attributes and their \`defaultFor\` reads — do not edit.
 
 /**

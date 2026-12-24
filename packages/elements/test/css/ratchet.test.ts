@@ -6,11 +6,11 @@ import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import recorded from './raw-lengths.json' with { type: 'json' };
-import { withoutComments } from '../../../../tools/css-rules';
+import { styleRules, withoutComments } from '../../../../tools/css-rules';
 
 const dir = join(import.meta.dir, '../../css/src/components');
 /** Transitions still written out by hand rather than named in the motion vocabulary. Only lower it. */
-const HAND_TRANSITIONS = 56;
+const HAND_TRANSITIONS = 38;
 const strip = (css: string) => withoutComments(css, true);
 const files = readdirSync(dir).filter((f) => f.endsWith('.css')).sort().map((f) => {
   const raw = readFileSync(join(dir, f), 'utf8');
@@ -85,6 +85,27 @@ describe('component CSS follows the foundation', () => {
     expect(own.length).toBeLessThanOrEqual(HAND_TRANSITIONS);
   });
 
+  /** What still answers the mouse in a sheet of its own, and why it is none of the recipes. It may only get shorter. */
+  const HOVER: Record<string, string> = {
+    'button.css --_bg': 'the fills of a button are those of its variant', 'table.css --_row': 'the row paints its cells, and not while the rows scroll',
+    'card.css box-shadow': 'a card that is pressed lifts', 'data-table.css box-shadow': 'a cell that can be edited shows the field it becomes',
+    'data-table.css background': 'the handle of a column is a thin line', 'splitter.css background': 'the bar of a splitter is a thin line',
+    'data-table.css opacity': 'the button is there under the mouse only', 'inline-edit.ts opacity': 'the pencil is there under the mouse only',
+    'site.css border-inline-start-color': 'the line beside a point of the page', 'steps.css text-decoration': 'the words of a step belong to the button over its number', 'notification-center.css outline': 'forced colours show no fill',
+  };
+  test('how a part answers the mouse is decided in recipes.css', () => {
+    // A sheet that wrote its own fill, text colour, line or shadow for `:hover` is how twenty of them came to differ.
+    const LOOK = /^(?:background(?:-color|-image)?|color|border(?:-[a-z-]+)?|box-shadow|outline(?:-color)?|text-decoration(?:-[a-z]+)?|opacity|scale|filter|--_(?:bg|row))$/;
+    const own = new Set<string>();
+    const read = (file: string, css: string) => {
+      for (const { selector, properties } of styleRules(css)) if (selector.includes(':hover')) for (const p of properties) if (LOOK.test(p)) own.add(`${file} ${p}`);
+    };
+    for (const { f, raw } of files) read(f, raw);
+    const elements = join(import.meta.dir, '../../src/components');
+    for (const f of readdirSync(elements).filter((f) => f.endsWith('.ts'))) for (const [, css = ''] of readFileSync(join(elements, f), 'utf8').matchAll(/css`([^`]*)`/g)) read(f, css.replace(/\$\{[^}]*\}/g, ''));
+    expect([...own].sort()).toEqual(Object.keys(HOVER).sort());
+  });
+
   // What a state is, not a setting a component could undo: each with its reason.
   const STATES: Record<string, string> = {
     none: 'no shadow at elevation 0',
@@ -93,6 +114,40 @@ describe('component CSS follows the foundation', () => {
     '1': 'no scaling: the page enters at its size',
     '-1': 'a direction flipped for right-to-left text',
   };
+  // Characters that are drawn as they are, each for its reason; what stands for a thing is drawn (src/shapes.ts), as
+  // no two fonts have the same cross, and some have none.
+  const CHARACTERS: Record<string, string> = {
+    'css/field.css *': 'the mark of a field that has to be filled in, as print has it',
+    'css/stat.css ↑': 'said in a line of text, before its figure',
+    'css/stat.css ↓': 'said in a line of text, before its figure',
+    'css/steps.css !': 'stands where the others have a number',
+    'css/toc.css ·': 'between two words of a line',
+    'block-editor/toolbar.ts ⌘': 'what is written on the key',
+    'components/command.ts ↑': 'what is written on the key',
+    'components/command.ts ↓': 'what is written on the key',
+    'components/command.ts ↵': 'what is written on the key',
+    'table-core.ts ✓': 'the value of a cell, which is copied and exported as text',
+    'utils/dom.ts ⌘': 'what is written on the key',
+    'utils/dom.ts ⌃': 'what is written on the key',
+    'utils/dom.ts ⌥': 'what is written on the key',
+    'utils/dom.ts ⇧': 'what is written on the key',
+    'utils/dom.ts ↵': 'what is written on the key',
+  };
+  test('an icon is drawn, never a letter of a font', () => {
+    const src = join(import.meta.dir, '../../src');
+    const found = new Set(files.flatMap(({ f, css }) => [...css.matchAll(/content:\s*["']([^"']+)["']/g)].map((m) => (m[1] ?? '').trim()).filter((c) => c && !/[\p{L}\p{N}]/u.test(c)).map((c) => `css/${f} ${c}`)));
+    // In the elements: a string that is one symbol, or a symbol alone between two tags.
+    const SYMBOL = '[\\u2190-\\u21ff\\u2300-\\u23ff\\u25a0-\\u27bf\\u2b00-\\u2bff\\u2039\\u203a«»×•⋮⋯ℹ]\\ufe0f?';
+    const alone = new RegExp(`(['"\`])(${SYMBOL})\\1|>\\s*(${SYMBOL}|[+−–!?])\\s*<`, 'g');
+    for (const f of readdirSync(src, { recursive: true, encoding: 'utf8' })) {
+      if (!f.endsWith('.ts') || /^(?:styles|icons|patterns)\/|^catalog\.ts$/.test(f)) continue;
+      for (const m of readFileSync(join(src, f), 'utf8').replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '').matchAll(alone)) found.add(`${f} ${(m[2] ?? m[3] ?? '').trim()}`);
+    }
+    expect([...found].filter((c) => !CHARACTERS[c])).toEqual([]);
+    // One that is drawn now leaves the list.
+    expect(Object.keys(CHARACTERS).filter((c) => !found.has(c))).toEqual([]);
+  });
+
   test('a component reads a public setting (--pm-*) and never sets one to a value of its own', () => {
     // An app sets --pm-dialog-width, --pm-check-size or --pm-listbox-max on the page or a section. A component that
     // set one on itself (`--pm-dialog-width: 36rem`) would undo that without a word: its own default goes in the

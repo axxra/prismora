@@ -11,4 +11,4 @@ export interface TabPanelProps extends Omit<React.HTMLAttributes<HTMLElement>, '
 
   children?: React.ReactNode;
 }
-export const TabPanel = /* @__PURE__ */ createComponent<PmTabPanel, TabPanelProps>('pm-tab-panel', { }, () => import('@prismora/elements/tabs'));
+export const TabPanel = /* @__PURE__ */ createComponent<PmTabPanel, TabPanelProps>('pm-tab-panel', { }, () => import('@prismora/elements/tabs'), '', '', '', false, 'pm-tabpanel');

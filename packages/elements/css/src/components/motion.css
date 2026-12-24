@@ -13,9 +13,6 @@
   /* Heights and widths can move to and from auto (a region opening to its content), where the browser can. */
   :where(:root) { interpolate-size: allow-keywords; }
 
-  /* Links and disclosure summaries change colour smoothly; elements that draw their own motion override this. */
-  :where(a[href], summary) { transition: var(--pm-transition-state); }
-
   /* ---------- The same words for your own markup ---------- */
   /* Press: <button class="pm-press">. */
   :where(.pm-press) { transition: var(--pm-transition-state), var(--pm-transition-press); }

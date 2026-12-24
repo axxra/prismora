@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmTree } from '@prismora/elements/tree';
   import '@prismora/elements/tree';
-  import { split } from './props';
+  import { give, split } from './props';
 
   interface Props {
     label?: string;
@@ -45,11 +45,12 @@
   const handlePmCheck = (e: Event) => { onPmCheck?.(e as CustomEvent); };
   const handlePmLoad = (e: Event) => { onPmLoad?.(e as CustomEvent); };
   const handlePmLoadError = (e: Event) => { onPmLoadError?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { emptyText: 'empty-text', childrenPath: 'children-path', labelKey: 'label-key', valueKey: 'value-key', lazyKey: 'lazy-key', iconKey: 'icon-key', childrenKey: 'children-key' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
 </script>
 
 <pm-tree bind:this={element} {...out.attrs}

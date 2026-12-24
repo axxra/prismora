@@ -19,9 +19,8 @@ import type { PmDialog } from '../../components/dialog';
 import { toast } from '../../toast';
 import type { ProfileData } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
-import { closestTarget, refs } from '../../utils/dom';
+import { closestTarget, keepFocus, refs } from '../../utils/dom';
 import { optionOf } from '../../utils/collection';
-
 
 export function setup(root: HTMLElement, data: ProfileData): () => void {
   // The shell around the page: workspace switcher and command palette.
@@ -110,7 +109,7 @@ export function setup(root: HTMLElement, data: ProfileData): () => void {
   };
   root.addEventListener('click', (e) => {
     const button = closestTarget<HTMLElement>(e, '[data-action]');
-    if (button) actions[button.dataset['action'] ?? '']?.(button);
+    if (button) keepFocus(() => actions[button.dataset['action'] ?? '']?.(button));
   }, on);
   root.addEventListener('pm-copy', () => toast({ title: 'Email address copied', id: 'copied' }), on);
 

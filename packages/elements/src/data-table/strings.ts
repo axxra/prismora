@@ -1,10 +1,13 @@
 /** UI text; override any of it with the `strings` property (e.g. for translations). `{n}`-style placeholders are filled in. */
 export const DATA_TABLE_STRINGS = {
   search: 'Search',
+  /** For a table without rows; without one it is "No results" after a search or a filter and "Nothing here" otherwise. */
   empty: 'No results',
   selectAll: 'Select all rows on this page',
   selectRow: 'Select row',
   selected: '{n} selected',
+  /** After the count: selected rows on another page, or hidden by a search. */
+  notShown: '{n} not shown',
   selectAllMatching: 'Select all {n}',
   clearSelection: 'Clear selection',
   columns: 'Columns',
@@ -30,6 +33,8 @@ export const DATA_TABLE_STRINGS = {
   resize: 'Resize {label}',
   expand: 'Show details',
   total: 'Total',
+  /** Instead of `total`, when the rows are one page of a server's and it sent no `aggregates`. */
+  pageTotal: 'Total of this page',
   range: '{from}–{to} of {total}',
   pages: '{label} pages',
   loadError: "Couldn't load data.",

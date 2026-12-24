@@ -1,4 +1,4 @@
-import type { Surface, ThemeConfig } from '@prismora/elements/theme';
+import type { RadiusOptions, Surface, ThemeConfig } from '@prismora/elements/theme';
 import { SYSTEM_STACKS } from '@prismora/fonts';
 
 // Keep the text's measure while the variable face arrives. The local faces
@@ -12,6 +12,9 @@ export const SITE_TEXT = { sans, display: sans };
  */
 export const SITE_SURFACE = 'neumorphic' satisfies Surface;
 
+/** 15 px for cards, panels, overlays and controls; chips (keys, inline code) half that. */
+export const SITE_CORNERS = { base: 15, surface: 1, control: 1, chip: 0.5 } satisfies RadiusOptions;
+
 /** The site's own theme: the default seed plus showcase themes selectable in the header. */
 export const SITE_THEME: ThemeConfig = {
   name: 'prismora-site',
@@ -20,8 +23,7 @@ export const SITE_THEME: ThemeConfig = {
   secondary: '#ec4899',
   harmony: 'analogous',
   surface: SITE_SURFACE,
-  // Corners: 15 px for cards, panels, overlays and controls; chips (keys, inline code) half that.
-  radius: { base: 15, surface: 1, control: 1, chip: 0.5 },
+  radius: SITE_CORNERS,
   // Where you are, pressed in as a key that is on: the neumorphic surface's press (the fill alone on a surface a
   // visitor picks that draws none).
   currentMark: 'pressed',

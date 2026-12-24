@@ -7,7 +7,7 @@ import { createComponent } from '../create-component';
 
 /** Breadcrumb entry (a link, or plain text for the current page). — `<pm-breadcrumb-item>` */
 export interface BreadcrumbItemProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
-  /** Link target: renders a link instead of a button. */
+  /** Where the step leads. Any address but one that runs script (`javascript:`). */
   href?: string;
   /** Marks the current page (set automatically on the last item). */
   current?: boolean;

@@ -3,21 +3,21 @@ import { definePattern } from '../types';
 import { setup } from './behavior';
 import { data } from './data';
 
-const page = `<div class="pm-stack pm-gap-0">
+const page = `<div class="pm-shell">
 ${siteHeader()}
-<main class="pm-site-section" data-space="sm">
+<main class="pm-site-section" data-space="sm" data-state="ready" data-ref="region">
   <div class="pm-page-header">
     <div>
       <span class="pm-eyebrow">Status</span>
       <h1 class="pm-page-title">Lumen system status</h1>
-      <p class="pm-text-sm pm-muted" role="status" data-ref="checked">Checked {{checked}}</p>
+      <p class="pm-text-sm pm-muted" role="status" data-show="ready" data-ref="checked">Checked {{checked}}</p>
     </div>
     <div class="pm-page-actions">
       <pm-button variant="outline" tone="neutral" icon-start="refresh" data-action="refresh">Refresh</pm-button>
       <pm-button icon-start="bell" href="#subscribe-title">Get updates</pm-button>
     </div>
   </div>
-  <div class="pm-stack" data-state="ready" data-ref="region">
+  <div class="pm-stack">
     <pm-alert data-show="ready" tone="{{overall.tone}}" heading="{{overall.heading}}">{{incident.title}}. {{incident.impact}}</pm-alert>
     <pm-card data-show="ready">
       <div class="pm-stack">
@@ -50,7 +50,7 @@ ${siteHeader()}
       <pm-skeleton shape="text" lines="5"></pm-skeleton>
       <pm-skeleton height="12rem"></pm-skeleton>
     </div>
-    <pm-alert data-show="error" tone="danger" heading="The status could not be loaded">
+    <pm-alert live data-show="error" tone="danger" heading="The status could not be loaded">
       This page could not reach the monitoring service. That does not mean Lumen is down.
       <pm-button slot="actions" size="sm" tone="danger" variant="outline" data-action="refresh">Try again</pm-button>
     </pm-alert>
@@ -101,11 +101,12 @@ ${siteHeader()}
       <pm-card size="sm">
         <div class="pm-stack pm-gap-3">
           <h2 id="subscribe-title" class="pm-section-title">Get updates</h2>
-          <form class="pm-stack" novalidate data-ref="form">
+          <form class="pm-stack" method="post" novalidate data-ref="form">
             <pm-input label="Email" type="email" name="email" autocomplete="email" icon-start="mail" required hint="An email when an incident starts, changes or ends." data-ref="email"></pm-input>
-            <pm-button type="submit">Subscribe</pm-button>
+            <pm-alert live tone="danger" heading="You are not subscribed yet" data-ref="failed" hidden>Check your connection and try again.</pm-alert>
+            <pm-button type="submit" data-ref="submit">Subscribe</pm-button>
           </form>
-          <pm-alert tone="success" heading="You are subscribed" data-ref="subscribed" hidden>
+          <pm-alert live tone="success" heading="You are subscribed" data-ref="subscribed" hidden>
             <span data-ref="subscribed-text"></span>
             <pm-button slot="actions" size="sm" variant="outline" tone="neutral" data-action="unsubscribe">Undo</pm-button>
           </pm-alert>

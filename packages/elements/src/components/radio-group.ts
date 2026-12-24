@@ -3,6 +3,8 @@ import { html, nothing, type PropertyDeclarations } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { SafeHTMLElement, defineElement } from '../light-element';
+import { textOf } from '../choices';
+import { msg } from '../messages';
 import { PmChoiceGroup } from './choice-group';
 import type { PmFormControlEvents } from './form-control';
 import checkboxCss from '../styles/checkbox';
@@ -18,6 +20,9 @@ export interface PmRadioGroupEvents extends PmFormControlEvents { 'pm-input': ne
  * Declare choices as `<pm-radio value="x">Label</pm-radio>` children; the group renders native radios in one shadow
  * root so arrow-key navigation and `name` grouping work natively. `variant="card"` shows each choice as a selectable
  * card; add `description` to a `<pm-radio>` for a second line.
+ *
+ * The `value` is kept while the choices change: when no radio has it, none is chosen and nothing is sent, and
+ * when one has it again it is chosen again.
  * @tag pm-radio-group
  * @example <pm-radio-group label="Plan" name="plan" value="pro"><pm-radio value="free">Free</pm-radio><pm-radio value="pro">Pro</pm-radio></pm-radio-group>
  */
@@ -47,14 +52,29 @@ export class PmRadioGroup extends PmChoiceGroup<PmRadioGroupEvents> {
     this.#observer?.disconnect();
   }
   #read() {
-    const replacing = this.#items.length > 0;
     this.#items = [...this.querySelectorAll('pm-radio')].map((r) => ({
       value: r.getAttribute('value') ?? '',
       label: r.textContent?.trim() ?? '',
       description: r.getAttribute('description') ?? '',
       disabled: r.hasAttribute('disabled'),
     }));
-    if (replacing && this.value && !this.#items.some(i => i.value === this.value)) this.value = '';
+  }
+
+  /** A held value that no radio has is not sent; as the form's state it still comes back with the page. */
+  protected override syncFormValue() {
+    const held = textOf(this.value);
+    this.setFormValue(held && !this.#items.some((it) => it.value === held) ? null : held, held);
+  }
+  /**
+   * The browser checks the radios, so the one for a value that was just set is checked first. Without a radio there is
+   * no input to ask, and a required choice is missing all the same.
+   */
+  protected override syncValidity(set?: PropertyKey) {
+    const value = set === 'value';
+    if (value) for (const radio of this.renderRoot.querySelectorAll('input')) radio.checked = radio.value === textOf(this.value);
+    if (this.control) super.syncValidity(value ? undefined : set);
+    else if (this.required && !this.off) this.internals.setValidity({ valueMissing: true }, msg(this, 'Please choose an option.'));
+    else this.internals.setValidity({});
   }
 
   protected override get control() {
@@ -63,11 +83,12 @@ export class PmRadioGroup extends PmChoiceGroup<PmRadioGroupEvents> {
 
   override render() {
     const name = this.controlId;
+    const held = textOf(this.value);
     return this.group(
       this.#items.map(
       (it, i) => html`<label class="pm-check-label" ?data-card=${this.variant === 'card'} data-size=${ifDefined(this.size)}>
-            <input type="radio" class="pm-radio" name=${name} value=${it.value}
-              .checked=${live(it.value === this.value)}
+            <input type="radio" class="pm-radio" name=${name} value=${it.value} ?data-invalid=${this.showInvalid}
+              .checked=${live(it.value === held)}
               ?disabled=${this.off || it.disabled}
               ?required=${this.required && i === 0}
               @click=${(e: Event) => { if (this.readonly) e.preventDefault(); }}

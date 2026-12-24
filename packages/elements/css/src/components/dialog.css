@@ -2,10 +2,9 @@
 @layer pm.components {
   /* ---------- Dialog ---------- */
   :where(.pm-dialog) {
-    inline-size: min(100% - 2rem, var(--_dw, calc(var(--pm-dialog-width, 32rem) * var(--_dw-scale, 1))));
+    inline-size: min(100% - 2 * max(1rem, var(--pm-safe-x, 0px)), var(--_dw, calc(var(--pm-dialog-width, 32rem) * var(--_dw-scale, 1))));
     max-block-size: min(100dvh - 2rem, 48rem);
     border-radius: var(--pm-radius-surface);
-    corner-shape: squircle;
     /* Role: scales in (motion.css, transition="scale"). */
     --_t-in-sc: var(--_t-scale-in);
     --_t-out-sc: var(--_t-scale-out);
@@ -13,12 +12,18 @@
   /* Padding, header, body and footer are the same in a drawer (a dialog at an edge). */
   :where(.pm-dialog, .pm-drawer) {
     --_pad: calc(var(--pm-space-6) * var(--pm-density, 1));
-    padding: var(--_pad);
+    /* The screen's inset at a side it stands at (drawer.css says which): what is inside keeps clear of it. */
+    --_at-start: initial;
+    --_at-end: initial;
+    --_pad-start: max(var(--_pad), var(--_at-start, 0px));
+    --_pad-end: max(var(--_pad), var(--_at-end, 0px));
+    padding-block: var(--_pad);
+    padding-inline: var(--_pad-start) var(--_pad-end);
     & > :where(header) { display: grid; gap: var(--pm-space-1); margin-block-end: var(--pm-space-4); }
     /* The close button in the corner; in a sheet, level with the title under the grab handle. */
-    & > :where(.pm-dialog-close) { position: absolute; inset-block-start: var(--pm-space-3); inset-inline-end: var(--pm-space-3); }
+    & > :where(.pm-dialog-close) { position: absolute; inset-block-start: var(--pm-space-3); inset-inline-end: max(var(--pm-space-3), var(--_at-end, 0px)); }
     &:where([data-sheet]) > :where(.pm-dialog-close) { inset-block-start: calc(var(--pm-sheet-top, 1.75rem) - var(--pm-space-1)); }
-    & :where(h1, h2, .pm-dialog-title) { font-weight: var(--pm-font-weight-semibold); }
+    & :where(h1, h2, .pm-dialog-title) { font-weight: var(--pm-font-weight-heading); }
     & :where(.pm-dialog-description) { color: var(--pm-color-fg-muted); }
     /* The footer never gives up height to the body and stays above what the body scrolls (a positioned part inside
        it, a slider's thumb or a raised control, would otherwise paint over the actions). */
@@ -39,8 +44,10 @@
     & > :where(.pm-dialog-body) {
       flex: 1 1 auto;
       min-block-size: 0;
-      margin: calc(var(--pm-space-3) * -1) calc(var(--_pad) * -1);
-      padding: var(--pm-space-3) var(--_pad);
+      margin-block: calc(var(--pm-space-3) * -1);
+      margin-inline: calc(var(--_pad-start) * -1) calc(var(--_pad-end) * -1);
+      padding-block: var(--pm-space-3);
+      padding-inline: var(--_pad-start) var(--_pad-end);
       overflow-y: auto;
       overscroll-behavior: contain;
     }

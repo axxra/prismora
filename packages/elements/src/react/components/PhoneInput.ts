@@ -18,7 +18,8 @@ export interface PhoneInputProps extends Omit<React.HTMLAttributes<HTMLElement>,
   placeholder?: string;
   /** Accessible name of the country picker (default "Country"). */
   countryLabel?: string;
-  /** Autofill hint of the number field (default `tel-national`). */
+  /** Autofill hint of the number field (default `tel`: the browser brings the number with its country). With `tel-national`
+it leaves the country out, and the number is read in the country that is shown. */
   autocomplete?: string;
   /** Form field name: the value is submitted under it. */
   name?: string;
@@ -28,7 +29,7 @@ export interface PhoneInputProps extends Omit<React.HTMLAttributes<HTMLElement>,
   label?: string;
   /** Help text under the field, linked to it for screen readers. */
   hint?: string;
-  /** Custom error message. Setting it marks the control invalid. */
+  /** Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back. */
   error?: string;
   /** Control size. */
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';

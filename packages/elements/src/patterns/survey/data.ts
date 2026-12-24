@@ -30,8 +30,8 @@ export function followUp(score: number): { label: string; required: boolean } {
   return { label: 'What do you like most?', required: false };
 }
 
-/** The demo's "send the answers". */
-export function send(_answers: Record<string, string>): Promise<void> {
+/** The demo's "send the answers". It gets every field of the form. Throw when the request fails: the page then says so. */
+export function send(_answers: FormData): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 700));
 }
 

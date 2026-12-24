@@ -12,10 +12,9 @@
     overflow: hidden;
     &::-webkit-progress-bar { background: transparent; }
     &::-webkit-progress-value {
-      background: var(--pm-sf-solid-image), var(--pm-tone-mark, var(--pm-tone-text));
       @media not (prefers-reduced-motion) { transition: inline-size calc(var(--pm-duration-slow) * var(--pm-motion-move, 1)) var(--pm-ease-standard); }
     }
-    &::-moz-progress-bar { background: var(--pm-tone-mark, var(--pm-tone-text)); }
+    &::-moz-progress-bar { /* its look: recipes.css */ }
     /* Indeterminate: a sliding bar; slowed (not removed) for reduced motion */
     &:indeterminate {
       background: linear-gradient(90deg, transparent, var(--pm-tone-mark, var(--pm-tone-text)), transparent) 0 0 / 40% 100% no-repeat, var(--pm-sf-active);
@@ -25,6 +24,7 @@
       &::-moz-progress-bar { background: transparent; }
     }
   }
+  :where(.pm-progress-head) { margin-block-end: var(--pm-space-1-5); }
   :where(.pm-progress[data-size="sm"]) { --_h: 0.25rem; }
   :where(.pm-progress[data-size="lg"]) { --_h: 0.75rem; }
   @keyframes pm-progress-slide {

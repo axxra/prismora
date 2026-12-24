@@ -3,6 +3,8 @@
  * One component, one markup: on phone-sized viewports overlays become bottom sheets that can be swiped down.
  */
 import { switchedOff } from './attribute-properties';
+import { holdPage } from './hold-page';
+import { builtIn } from './locale';
 import { reducedMotion } from './reduced-motion';
 import { shared } from './shared';
 
@@ -55,12 +57,11 @@ export function onMobileChange(fn: () => void): () => void {
 
 /** Native mobile patterns enabled for `el` (nearest `mobile` attribute up the composed tree, else the global). */
 export function isMobile(el?: Element | null): boolean {
-  let n: Node | null | undefined = el;
-  while (n) {
-    if (n instanceof Element && n.hasAttribute('mobile')) {
-      return !switchedOff(n.getAttribute('mobile'));
-    }
-    n = n.parentNode ?? (n as ShadowRoot).host;
+  for (let n: Element | null = el ?? null; n;) {
+    const mobile = builtIn(n, 'getAttribute').call(n, 'mobile');
+    if (mobile !== null) return !switchedOff(mobile);
+    const parent = builtIn(n, 'parentNode');
+    n = typeof ShadowRoot !== 'undefined' && parent instanceof ShadowRoot ? parent.host : builtIn(n, 'parentElement');
   }
   return state.on;
 }
@@ -70,12 +71,18 @@ export function isCompact(el?: Element | null): boolean {
   return isPhone() && isMobile(el);
 }
 
+/** Presses a sheet leaves alone: a field, and what lies over the sheet although it is in it (a submenu, a second dialog). */
+const NOT_THE_SHEET = 'input, textarea, select, [contenteditable], [role="slider"], [popover], dialog';
+
 /**
  * Drag a bottom sheet down to dismiss it (pointer/touch). Starts from the grab handle area (top 2.5rem), or
- * anywhere while the sheet's content is scrolled to the top. Releasing past 30% of its height, or flicking down
- * quickly, calls `onDismiss`; otherwise it springs back. Returns a cleanup function.
+ * anywhere while the sheet's content is scrolled to the top, but not on a field nor on what follows the finger itself
+ * (`touch-action: none`: a signature, a colour area, a handle to sort by). Releasing past 30% of its height, or flicking
+ * down quickly, calls `onDismiss`; otherwise it springs back. While a popover is open as a sheet, the page behind it is
+ * held (`holdPage`): a press beside it calls `beside`, or `onDismiss` when there is none. Returns a cleanup function.
  */
-export function enableSheetDrag(sheet: HTMLElement, onDismiss: () => void, opts: { enabled?: () => boolean; canDismiss?: () => boolean } = {}): () => void {
+export function enableSheetDrag(sheet: HTMLElement, onDismiss: () => void, opts: { enabled?: () => boolean; canDismiss?: () => boolean; beside?: () => void } = {}): () => void {
+  let startX = 0;
   let startY = 0;
   let lastY = 0;
   let lastT = 0;
@@ -96,11 +103,12 @@ export function enableSheetDrag(sheet: HTMLElement, onDismiss: () => void, opts:
 
   const down = (e: PointerEvent) => {
     if (e.button !== 0 || !sheet.hasAttribute('data-sheet') || (opts.enabled && !opts.enabled())) return;
-    const path = e.composedPath() as Element[];
-    if (path.some((n) => n instanceof Element && n.matches?.('input, textarea, select, [contenteditable], [role="slider"], input[type=range]'))) return;
+    const path = e.composedPath();
+    if (path.slice(0, path.indexOf(sheet)).some((n) => n instanceof Element && (n.matches(NOT_THE_SHEET) || getComputedStyle(n).touchAction === 'none'))) return;
     const r = sheet.getBoundingClientRect();
     const onHandle = e.clientY - r.top < 40;
     if (!onHandle && scrollTopOf(path) > 0) return;
+    startX = e.clientX;
     startY = lastY = e.clientY;
     lastT = e.timeStamp;
     velocity = 0;
@@ -111,7 +119,9 @@ export function enableSheetDrag(sheet: HTMLElement, onDismiss: () => void, opts:
     if (e.pointerId !== pointer) return;
     const dy = e.clientY - startY;
     if (!dragging) {
-      if (dy < 6) { if (dy < -6) pointer = -1; return; }
+      // Up scrolls the content, sideways is for a row in it.
+      const dx = Math.abs(e.clientX - startX);
+      if (dy < 6 || dx > dy) { if (dy < -6 || dx > 6) pointer = -1; return; }
       dragging = true;
       sheet.setAttribute('data-dragging', '');
       try { sheet.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
@@ -139,11 +149,25 @@ export function enableSheetDrag(sheet: HTMLElement, onDismiss: () => void, opts:
       sheet.style.translate = '';
     }
   };
+  // While a finger drags the sheet, the browser must not scroll with it: it would take the finger and end the drag.
+  const touch = (e: TouchEvent) => { if (dragging && e.cancelable) e.preventDefault(); };
+  let release: (() => void) | undefined;
+  const hold = () => {
+    release?.();
+    release = sheet.matches('[popover][data-sheet]:popover-open') ? holdPage(sheet, opts.beside ?? onDismiss) : undefined;
+  };
   sheet.addEventListener('pointerdown', down);
   sheet.addEventListener('pointermove', move);
   sheet.addEventListener('pointerup', up);
   sheet.addEventListener('pointercancel', up);
+  sheet.addEventListener('touchmove', touch, { passive: false });
+  sheet.addEventListener('toggle', hold);
+  // Pickers come here when they are open already.
+  hold();
   return () => {
+    release?.();
+    sheet.removeEventListener('toggle', hold);
+    sheet.removeEventListener('touchmove', touch);
     sheet.removeEventListener('pointerdown', down);
     sheet.removeEventListener('pointermove', move);
     sheet.removeEventListener('pointerup', up);

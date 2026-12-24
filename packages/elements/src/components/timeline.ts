@@ -58,12 +58,6 @@ export class PmTimelineItem extends PmElement {
       </div>
     </div>`;
   }
-
-  protected override firstUpdated() {
-    if (this.hasAttribute('data-pm-ssr') && this.querySelector(':scope > [slot="icon"]')) {
-      this.renderRoot.querySelector('[data-empty]')?.removeAttribute('data-empty');
-    }
-  }
 }
 
 defineElement('pm-timeline', PmTimeline);

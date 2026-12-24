@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmAlert } from '@prismora/elements/alert';
   import '@prismora/elements/alert';
-  import { split } from './props';
+  import { give, split } from './props';
 
   interface Props {
     icon?: string;
@@ -30,11 +30,12 @@
 
   let {  children, onPmDismiss, iconSlot, actions, ...rest }: Props = $props();
   const handlePmDismiss = (e: Event) => { onPmDismiss?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { dismissLabel: 'dismiss-label' };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { dismissible: 'dismissible', live: 'live', dismissLabel: 'dismiss-label' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
 </script>
 
 <pm-alert bind:this={element} {...out.attrs}

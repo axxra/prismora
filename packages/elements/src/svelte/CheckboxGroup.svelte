@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmCheckboxGroup } from '@prismora/elements/checkbox-group';
   import '@prismora/elements/checkbox-group';
-  import { split } from './props';
+  import { followReset, give, split } from './props';
 
   interface Props {
     orientation?: 'vertical' | 'horizontal';
@@ -29,7 +29,7 @@
     elevation?: '0' | '1' | '2' | '3' | '4' | '5';
     /** The chosen values as a list, each exactly as its option has it. Setting it sets `value` (joined with commas).
 `value` is the short way to write a selection (`value="a,b"`, or a JSON array); read `values` when an option's
-value can hold a comma. */
+value can hold a comma. The list also holds a chosen value that no option has now. */
     values?: PmCheckboxGroup['values'];
     onPmChange?: (event: CustomEvent<EventDetail<PmCheckboxGroup, 'pm-change'>>) => void;
 
@@ -37,16 +37,18 @@ value can hold a comma. */
     [key: string]: unknown;
   }
 
-  let { value = $bindable(), children, onPmChange, ...rest }: Props = $props();
+  let { value = $bindable(), value: given, children, onPmChange, ...rest }: Props = $props();
   function sync(e: Event) { if (e.target !== e.currentTarget) return; value = (e.target as unknown as Record<string, Props['value']>)['value']; }
   const handlePmChange = (e: Event) => { sync(e); onPmChange?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { hideLabel: 'hide-label' };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { required: 'required', disabled: 'disabled', readonly: 'readonly', hideLabel: 'hide-label' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
+  $effect(() => followReset(element, rest, 'value', () => given, (v) => { value = v; }));
 </script>
 
-<pm-checkbox-group bind:this={element} {...out.attrs} value={value}
+<pm-checkbox-group bind:this={element} {...out.attrs} {...given === undefined ? {} : { value }}
   onpm-change={handlePmChange}
 >{@render children?.()}</pm-checkbox-group>

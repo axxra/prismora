@@ -8,7 +8,7 @@ import { data } from './data';
  * `<main>` if your layout has none) and remove the display settings, which your shell has already.
  */
 const page = `<div class="pm-stack pm-gap-0">
-<main class="pm-site-section" data-space="sm" style="--pm-gap: var(--pm-space-6)">
+<main class="pm-site-section" data-space="sm" style="--pm-gap: var(--pm-space-6)" data-state="ready" data-ref="region">
   <header class="pm-page-header">
     <div>
       <pm-breadcrumb label="Breadcrumb">
@@ -19,7 +19,7 @@ const page = `<div class="pm-stack pm-gap-0">
       <p class="pm-text-sm pm-muted">{{plan}} plan · <span data-ref="period-label">{{periodLabel}}</span></p>
     </div>
     <div class="pm-page-actions">
-      <pm-button variant="outline" tone="neutral" icon-start="download" data-action="export">Export</pm-button>
+      <pm-button data-show="ready loading" variant="outline" tone="neutral" icon-start="download" data-action="export">Export</pm-button>
       <pm-button variant="ghost" tone="neutral" icon icon-start="refresh" label="Refresh" data-action="refresh"></pm-button>
       ${displayControls('', 'md')}
     </div>
@@ -29,8 +29,8 @@ const page = `<div class="pm-stack pm-gap-0">
     <pm-segment value="last">Last month</pm-segment>
     <pm-segment value="quarter">Last 3 months</pm-segment>
   </pm-segmented>
-  <div class="pm-stack pm-gap-6" data-state="ready" data-ref="region">
-    <pm-alert data-show="ready" tone="warning" heading="Close to the limits of your plan" data-ref="warning">
+  <div class="pm-stack pm-gap-6">
+    <pm-alert data-show="ready" tone="warning" heading="Check the limits of your plan" data-ref="warning">
       <span data-ref="warning-text">{{warning}}</span>
       <pm-button slot="actions" size="sm" variant="outline" tone="warning" href="/billing">See plans</pm-button>
     </pm-alert>
@@ -70,7 +70,7 @@ const page = `<div class="pm-stack pm-gap-0">
     <pm-empty-state data-show="empty" bordered icon="bar-chart" heading="No usage yet" heading-level="2" description="Requests, storage and runs show here from the first call to the API.">
       <pm-button variant="outline" tone="neutral" href="/docs">Read the quick start</pm-button>
     </pm-empty-state>
-    <pm-alert data-show="error" tone="danger" heading="Usage could not be loaded">
+    <pm-alert live data-show="error" tone="danger" heading="Usage could not be loaded">
       The metering service did not answer. Your plan is not affected.
       <pm-button slot="actions" size="sm" tone="danger" variant="outline" data-action="retry">Try again</pm-button>
     </pm-alert>

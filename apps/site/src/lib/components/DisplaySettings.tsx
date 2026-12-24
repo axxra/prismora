@@ -42,9 +42,9 @@ export function DisplaySettings({ prefs, controller, dir, setDir }: {
     const changed = computed(() => prefs.value.mode !== 'system' || !!prefs.value.theme || !!dir.value || !!prefs.value.tune || OPTIONS.some((o) => !!prefs.value[o.key]) || Object.keys(colour.value).length > 0);
     /** Everything back to the defaults: the theme's choices and tuning, the colours, the direction. */
     const resetAll = () => { setDir(''); setColour({ seed: undefined, neutralChroma: undefined, contrast: undefined, tokens: undefined }); void controller.value?.reset(); };
-    /** The panel's values to take into an app: as CSS, and as a theme config with the colours. */
-    const css = computed(() => exportCss(prefs.value.tune, colour.value));
-    const config = computed(() => exportConfig(prefs.value.tune, colour.value));
+    /** The look on screen to take into an app: as CSS, and as a theme config with the colours. */
+    const css = computed(() => exportCss(prefs.value, colour.value));
+    const config = computed(() => exportConfig(prefs.value, colour.value));
     // Fine-tuning: the style controls (light, shadows, borders, the surface's own), saved with the other choices.
     const tuned = (c: StyleControl) => { const v = prefs.value.tune?.[c.token]; return v === undefined ? undefined : parseFloat(v); };
     const tune = (c: StyleControl, value: number | null) => void controller.value?.tune({ [c.token]: value });
@@ -71,9 +71,9 @@ export function DisplaySettings({ prefs, controller, dir, setDir }: {
 <TuningPanel surface={surface.value} get={tuned} set={tune} textSize={prefs.value.textSize} setTextSize={(v) => setOpt('textSize', v ?? '')} motion={prefs.value.motion} setMotion={(v) => setOpt('motion', v ?? '')} /></div>
 <div class="site-settings-foot" slot="footer"><button class="pm-button site-reset" type="button" data-variant="soft" data-size="sm" disabled={!changed.value} onClick={resetAll}><Raw html={icon(rotateCcw)} />{' '}Reset to defaults</button>{' '}
 <button class="pm-button site-export" type="button" data-variant="soft" data-size="sm" popovertarget="site-export"><Raw html={icon(download)} />{' '}Export</button>
-<div class="pm-popover site-export-pop" id="site-export" popover="auto" data-transition="slide-up"><div class="site-export-body"><p class="pm-caption">The values of this panel as CSS for your stylesheet, or as a theme config with the colours.</p>
-<div class="pm-cluster"><pm-copy-button value={css.value} label="Copy CSS" variant="soft" size="sm" show-label></pm-copy-button>{' '}
-<pm-copy-button value={config.value} label="Copy theme config" variant="soft" size="sm" show-label></pm-copy-button></div>
-<pre class="site-export-out" tabindex="0" aria-label="The values as CSS"><code>{css.value}</code></pre></div></div></div></>
+<div class="pm-popover site-export-pop" id="site-export" popover="auto" data-transition="slide-up"><div class="site-export-body"><p class="pm-caption">The look of this page for your app: a theme config with the colours, or CSS for your stylesheet.</p>
+<div class="pm-cluster"><pm-copy-button value={config.value} label="Copy theme config" variant="soft" size="sm" show-label></pm-copy-button>{' '}
+<pm-copy-button value={css.value} label="Copy CSS" variant="soft" size="sm" show-label></pm-copy-button></div>
+<pre class="site-export-out" tabindex="0" aria-label="The theme config"><code>{config.value}</code></pre></div></div></div></>
   )
 }

@@ -41,6 +41,15 @@ export const page = {
   },
 }
 
+/** A path as the navs compare it: without the slash a folder's address ends with. */
+export const pathOf = (url: URL): string => url.pathname.replace(/(.)\/$/, '$1')
+
+/**
+ * Whether the address is that of the page at `path`. It is another page's once the reader pressed Back or Forward: the
+ * page they leave is still there until the other one has loaded, and it can even start in that time.
+ */
+export const isOpen = (path: string): boolean => pathOf(new URL(location.href)) === path
+
 /** The page being opened while the next one loads, or null. */
 export const navigating = {
   get to(): { url: URL } | null {
@@ -56,6 +65,12 @@ export const goto = (href: string): Promise<void> => navigate(href)
 export function replaceState(url: string): void {
   history.replaceState(history.state, '', url)
   syncUrl()
+}
+
+/** Keeps what the page at `path` shows in the query of its address, without a navigation. */
+export function writeQuery(path: string, query: URLSearchParams): void {
+  const next = `${location.pathname}${query.size ? `?${query}` : ''}${location.hash}`
+  if (isOpen(path) && next !== `${location.pathname}${location.search}${location.hash}`) replaceState(next)
 }
 
 /*

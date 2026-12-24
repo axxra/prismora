@@ -5,12 +5,12 @@
     justify-items: center;
     gap: var(--pm-space-2);
     padding: var(--pm-space-8) var(--pm-space-6);
-    border: var(--pm-border-width-strong) dashed var(--pm-color-border-strong);
+    border: var(--pm-border-width-strong) dashed var(--pm-sf-control-border);
     background: var(--pm-sf-subtle);
     color: var(--pm-color-fg-muted);
     text-align: center;
-    transition: border-color var(--pm-duration-fast), background-color var(--pm-duration-fast);
-    &:hover, &[data-dragging] { border-color: var(--pm-tone-solid); background: var(--pm-tone-soft); color: var(--pm-color-fg); }
+    /* A file is held over it: let go here. */
+    &[data-dragging] { border-color: var(--pm-tone-mark, var(--pm-tone-solid)); background: var(--pm-tone-soft); color: var(--pm-color-fg); }
     & :where(.pm-dropzone-icon) { display: grid; place-items: center; inline-size: calc(var(--pm-space-10) + var(--pm-space-1)); block-size: calc(var(--pm-space-10) + var(--pm-space-1)); background: var(--pm-tone-soft); outline: var(--pm-border-width, 1px) solid color-mix(in oklab, var(--pm-tone-border) var(--pm-sf-soft-line), transparent); outline-offset: calc(-1 * var(--pm-border-width, 1px)); color: var(--pm-tone-text); }
     & :where(strong) { color: var(--pm-tone-text); }
   }
@@ -34,10 +34,10 @@
 /* Upload progress and status */
 @layer pm.components {
   :where(.pm-file-progress) { display: block; block-size: 4px; background: var(--pm-sf-active); overflow: hidden; }
-  :where(.pm-file-progress) > :where(span) { display: block; block-size: 100%; border-radius: inherit; background: var(--pm-color-accent-solid); @media (prefers-reduced-motion: no-preference) { transition: inline-size var(--pm-duration-move) var(--pm-ease-standard); } }
+  :where(.pm-file-progress) > :where(span) { display: block; block-size: 100%; @media (prefers-reduced-motion: no-preference) { transition: inline-size var(--pm-duration-move) var(--pm-ease-standard); } }
   :where(.pm-file[data-status="done"]) :where(.pm-file-meta) { color: var(--pm-color-success-text); }
   :where(.pm-file-error) { color: var(--pm-color-danger-text); }
-  :where(.pm-file[data-status="error"]) { border-color: var(--pm-color-danger-border, var(--pm-color-danger-solid)); }
+  :where(.pm-file[data-status="error"]) { border-color: var(--pm-color-danger-border); }
   /* Read-only: the value shows and can be focused, but nothing invites a change. */
   :where(.pm-dropzone[data-readonly]) { border-style: solid; }
 }

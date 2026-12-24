@@ -46,8 +46,6 @@ export interface PmTimePickerEvents extends PmFormControlEvents { 'pm-input': ne
 export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
   static override componentName = 'time-picker';
   static override styles = [...PmFormControl.styles, transitionSheet, inputCss, listboxCss, sheetCss, timePickerCss, css`
-    .pm-input-group > .pm-input { padding-inline-end: var(--pm-control-height-md); }
-    .trigger { position: absolute; inset-inline-end: var(--pm-space-1); }
     .popup { padding: var(--pm-space-2); }
     .popup[data-sheet] { padding: calc(var(--pm-space-6) + var(--pm-space-1)) var(--pm-space-4) max(var(--pm-space-4), var(--pm-safe-bottom, 0px)); }
     .popup[data-sheet]:popover-open { display: grid; justify-items: center; }
@@ -102,12 +100,13 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
     return !!time && ((!!min && time < min) || (!!max && time > max));
   }
 
-  protected override syncValidity() {
+  protected override syncValidity(set?: PropertyKey) {
     const c = this.control;
     if (!c) return;
+    // Typed text belongs to the value it was typed over: one that a script has just set replaces it.
+    if (set === 'value') this._text = undefined;
     let msg = '';
-    if (this.error) msg = this.error;
-    else if (this._text !== undefined && this._text.trim() && !parseTime(localTimeText(this._text, this.#locale))) msg = translate(this, 'Enter a valid time.');
+    if (this._text !== undefined && this._text.trim() && !parseTime(localTimeText(this._text, this.#locale))) msg = translate(this, 'Enter a valid time.');
     else if (this.value && this.#out(this.value)) msg = translate(this, 'Choose a time between {min} and {max}.', { min: this.#fmt(this.min) || '…', max: this.#fmt(this.max) || '…' });
     if (msg) this.internals.setValidity({ customError: true }, msg, c);
     else if (this.required && !this.value) this.internals.setValidity({ valueMissing: true }, translate(this, 'Please choose a time.'), c);
@@ -224,10 +223,10 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
           aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(this.describedBy())} role="combobox" aria-haspopup="listbox" aria-expanded=${this.open ? 'true' : 'false'}
           @input=${(e: Event) => { this._text = (e.target as HTMLInputElement).value; }} @change=${() => this.#commitText()} @blur=${() => { this.#commitText(); this.onBlur(); }}
           @keydown=${(e: KeyboardEvent) => { if (e.key === 'ArrowDown' && e.altKey) { e.preventDefault(); this.show(); } else if (e.key === 'Enter') this.#commitText(); }} />
-        <button type="button" class="pm-input-action trigger" part="trigger" aria-label=${translate(this, 'Choose time')} ?disabled=${this.off || this.readonly}
+        <span class="pm-input-actions"><button type="button" class="pm-input-action" part="trigger" aria-label=${translate(this, 'Choose time')} ?disabled=${this.off || this.readonly}
           @click=${() => this.toggle()}>
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-        </button>
+        </button></span>
       </div>
       <div class="pm-listbox-popup popup" popover="manual" part="popup" role="dialog" aria-label=${this.label ? translate(this, 'Choose {label}', { label: this.label }) : translate(this, 'Choose time')}
         @keydown=${(e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.hide(true); } }}

@@ -1,4 +1,5 @@
 import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../light-element';
+import { ownClass } from '../own-class';
 import { byId, invokerOf } from '../id-ref';
 import { fallbackPosition } from '../position';
 import { transitionSheet } from '../transition-sheet';
@@ -57,7 +58,6 @@ export class PmPopover extends SafeHTMLElement<PmPopoverEvents> {
   #hideTimer = 0;
 
   connectedCallback() {
-    this.classList.add('pm-popover');
     if (!this.hasAttribute('popover')) this.setAttribute('popover', 'auto');
     this.addEventListener('toggle', this.#onToggle);
     this.addEventListener('beforetoggle', this.#onBefore);
@@ -144,7 +144,11 @@ export class PmPopover extends SafeHTMLElement<PmPopoverEvents> {
     }, 200);
   };
   #onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Escape' && this.matches(':popover-open')) { clearTimeout(this.#showTimer); this.hidePopover(); }
+    if (e.key !== 'Escape' || !this.matches(':popover-open')) return;
+    // The card and nothing else: a dialog or a bar around it takes the next one.
+    e.preventDefault();
+    clearTimeout(this.#showTimer);
+    this.hidePopover();
   };
   #onToggle = (e: ToggleEvent) => {
     if (e.newState !== 'open' || this.#hover || this.hasAttribute('data-sheet')) return;
@@ -157,7 +161,8 @@ const POPOVER_ATTRS = { trigger: ['click', 'hover'], for: String, placement: ['b
 export interface PmPopover extends AttributeProps<typeof POPOVER_ATTRS>, ContextProps {}
 attributeProperties(PmPopover, POPOVER_ATTRS);
 contextAttributes(PmPopover);
-defineElement('pm-popover', PmPopover, [transitionSheet, overlayCss, popoverCss, sheetCss]);
+ownClass(PmPopover, 'pm-popover');
+defineElement('pm-popover', PmPopover, [], [transitionSheet, overlayCss, popoverCss, sheetCss]);
 
 declare global {
   interface HTMLElementTagNameMap {

@@ -49,7 +49,7 @@ const page = `<div class="pm-page-header">
             </div>
             <p>{{post.text}}</p>
             <template if="post.photo">
-              <div class="pm-art" data-tone="{{post.photo.tone}}" role="img" aria-label="{{post.photo.label}}"><pm-icon name="{{post.photo.icon}}"></pm-icon></div>
+              <div class="pm-art" data-size="cover" data-tone="{{post.photo.tone}}" role="img" aria-label="{{post.photo.label}}"><pm-icon name="{{post.photo.icon}}"></pm-icon></div>
             </template>
             <div class="pm-cluster pm-gap-2">
               <pm-toggle size="sm" variant="ghost" pressed="{{post.liked}}" data-like><pm-icon name="heart"></pm-icon><span>{{post.likes}}</span><span class="pm-visually-hidden"> likes</span></pm-toggle>
@@ -73,7 +73,7 @@ const page = `<div class="pm-page-header">
   <pm-empty-state data-show="empty" bordered icon="users" heading="Nothing from people you follow yet" heading-level="2" description="Follow neighbours from For you, or write the first post yourself.">
     <pm-button variant="outline" tone="neutral" data-action="for-you">Show For you</pm-button>
   </pm-empty-state>
-  <pm-alert data-show="error" tone="danger" heading="The feed could not be loaded">
+  <pm-alert live data-show="error" tone="danger" heading="The feed could not be loaded">
     Check your connection. Posts you have written are kept.
     <pm-button slot="actions" size="sm" tone="danger" variant="outline" data-action="retry">Try again</pm-button>
   </pm-alert>
@@ -83,15 +83,15 @@ const after = `<pm-dialog mobile heading="Comments" data-ref="comments">
   <div class="pm-stack">
     <pm-list label="Comments" divided data-ref="thread"></pm-list>
     <p class="pm-muted" data-ref="no-comments" hidden>No comments yet. Be the first.</p>
-    <form class="pm-cluster pm-items-start" novalidate data-ref="reply-form">
-      <pm-input class="pm-grow" label="Your comment" hide-label placeholder="Write a comment…" data-ref="reply"></pm-input>
+    <form class="pm-cluster pm-items-start" method="post" novalidate data-ref="reply-form">
+      <pm-input class="pm-grow" name="reply" label="Your comment" hide-label placeholder="Write a comment…" data-ref="reply"></pm-input>
       <pm-button type="submit" icon icon-start="send" label="Send the comment"></pm-button>
     </form>
   </div>
 </pm-dialog>
 <pm-dialog mobile heading="New post" description="Seen by people in your neighbourhood." data-ref="compose">
-  <form class="pm-stack" novalidate data-ref="compose-form">
-    <pm-textarea label="What is happening?" rows="4" maxlength="500" show-count required data-ref="draft"></pm-textarea>
+  <form class="pm-stack" method="post" novalidate data-ref="compose-form">
+    <pm-textarea name="text" label="What is happening?" rows="4" maxlength="500" show-count required data-ref="draft"></pm-textarea>
   </form>
   <pm-button slot="footer" variant="outline" tone="neutral" data-action="cancel-compose">Cancel</pm-button>
   <pm-button slot="footer" icon-start="send" data-action="publish">Post</pm-button>

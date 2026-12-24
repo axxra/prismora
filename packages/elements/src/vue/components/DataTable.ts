@@ -80,9 +80,9 @@ export const DataTable = /* @__PURE__ */ defineComponent({
     return () => {
       const p: Record<string, unknown> = { ...attrs, onVnodeUpdated: restoreDefaults };
       for (const [k, v] of Object.entries(props)) {
-        if (v === undefined || k === 'modelValue') continue;
+        if (!(v != null && k !== 'modelValue' && ((v as unknown) !== false || k === 'columnMenu'))) continue;
         if (/^(?:selected|sorts|filters|renderDetail|strings|loader|mapRow|sort|state)$/.test(k)) p[`.${k}`] = v;
-        else p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : k === 'columnMenu' ? 'false' : undefined) : (v as unknown) === false && k !== 'columnMenu' ? undefined : v;
+        else p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : 'false') : (v as unknown) === true ? '' : v;
       }
       p['onPm-sort'] = (ev: CustomEvent<EventDetail<PmDataTable<any>, 'pm-sort'>>) => { emit('pm-sort', ev); };
       p['onPm-filter'] = (ev: CustomEvent<EventDetail<PmDataTable<any>, 'pm-filter'>>) => { emit('pm-filter', ev); };

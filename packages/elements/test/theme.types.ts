@@ -18,6 +18,16 @@ export function config(): ThemeConfig[] {
     defineTheme({ seed: '#7c5cff', components: { button: { label: 'Go' } } }),
     // @ts-expect-error: no element takes theme defaults by this name
     defineTheme({ seed: '#7c5cff', components: { buton: { variant: 'soft' } } }),
+    // A named theme takes what the page takes.
+    defineTheme({ seed: '#7c5cff', themes: { night: { radius: 12, density: 0.9, motion: 0.5, currentMark: 'soft', typography: { font: 'inter' }, components: { button: { variant: 'soft' } } } } }),
+    // @ts-expect-error: not an option of the theme
+    defineTheme({ seed: '#7c5cff', sufrace: 'glass' }),
+    // @ts-expect-error: not an option of a named theme
+    defineTheme({ seed: '#7c5cff', themes: { night: { sufrace: 'glass' } } }),
+    // @ts-expect-error: no font pairing has this name
+    defineTheme({ seed: '#7c5cff', typography: { font: 'Inter' } }),
+    // @ts-expect-error: no step of a colour scale has this name
+    defineTheme({ seed: '#7c5cff', pins: { 'acent-9': '#7c5cff' } }),
   ];
 }
 

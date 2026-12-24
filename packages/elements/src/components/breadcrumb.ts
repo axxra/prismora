@@ -1,4 +1,4 @@
-import { safeUrl } from '../safe-url';
+import { appUrl } from '../safe-url';
 import { defaultMessage, msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
@@ -64,13 +64,15 @@ export class PmBreadcrumbItem extends PmElement<ItemSignals> {
     .pm-breadcrumb-more + .sep::before { content: var(--pm-breadcrumb-separator, "/"); color: var(--pm-color-border-strong); }
   `];
   static override properties: PropertyDeclarations = { href: {}, current: { type: Boolean, reflect: true }, _active: { state: true }, collapsedBefore: { type: Boolean, attribute: false } };
+  /** Where the step leads. Any address but one that runs script (`javascript:`). */
   declare href?: string | undefined;
   /** Marks the current page (set automatically on the last item). */
   declare current: boolean;
   declare _active: boolean;
-  protected override updated(changed: PropertyValues<this>) {
-    super.updated(changed);
-    if (changed.has('current') && this.parentElement instanceof PmBreadcrumb) this.parentElement.requestUpdate();
+  protected override willUpdate(changed: PropertyValues<this>) {
+    super.willUpdate(changed);
+    // As it starts the trail has read it already.
+    if (this.hasUpdated && changed.has('current') && this.parentElement instanceof PmBreadcrumb) this.parentElement.requestUpdate();
   }
   declare collapsedBefore: boolean;
   constructor() { super(); this.current = false; this.collapsedBefore = false; }
@@ -83,7 +85,7 @@ export class PmBreadcrumbItem extends PmElement<ItemSignals> {
       : nothing;
     const current = this.parentElement instanceof PmBreadcrumb ? this._active : this.current;
     const link = this.href && !current
-      ? html`<a class="pm-breadcrumb-link" part="link" href=${safeUrl(this.href) ?? nothing}><slot></slot></a>`
+      ? html`<a class="pm-breadcrumb-link" part="link" href=${appUrl(this.href) ?? nothing}><slot></slot></a>`
       : html`<span class="pm-breadcrumb-link" part="link" aria-current=${current ? 'page' : nothing}><slot></slot></span>`;
     return html`${more}${link}`;
   }

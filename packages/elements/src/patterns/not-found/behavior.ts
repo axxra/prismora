@@ -8,10 +8,9 @@
  */
 import type { PmList } from '../../components/list';
 import type { PmInput } from '../../components/input';
-import type { PmButton } from '../../components/button';
 import { toast } from '../../toast';
 import type { NotFoundData } from './data';
-import { closestTarget, refs } from '../../utils/dom';
+import { closestTarget, keepFocus, refs } from '../../utils/dom';
 
 export function setup(root: HTMLElement, data: NotFoundData): () => void {
   const off = new AbortController();
@@ -43,7 +42,7 @@ export function setup(root: HTMLElement, data: NotFoundData): () => void {
     const action = closestTarget<HTMLElement>(e, '[data-action]')?.dataset['action'];
     if (action === 'back') history.back();
     if (action === 'report') {
-      Object.assign(ref<PmButton>('report'), { disabled: true, textContent: 'Reported. Thank you.' });
+      keepFocus(() => { ref('report').hidden = true; ref('reported').hidden = false; }, () => ref('reported'));
       toast({ title: 'Broken link reported', description: `We will fix the link to ${location.pathname}.`, tone: 'success' });
     }
   }, on);

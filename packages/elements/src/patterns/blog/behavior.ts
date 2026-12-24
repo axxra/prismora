@@ -11,9 +11,10 @@ import type { PmSegmented } from '../../components/segmented';
 import type { PmResult } from '../../components/result';
 import type { PmPagination } from '../../components/pagination';
 import type { PmInput } from '../../components/input';
-import type { BlogData } from './data';
-import { closestTarget, refs } from '../../utils/dom';
-
+import type { PmButton } from '../../components/button';
+import { type BlogData, reload, subscribe } from './data';
+import { closestTarget, keepFocus, refs } from '../../utils/dom';
+import { request } from '../../utils/request';
 
 export function setup(root: HTMLElement, data: BlogData): () => void {
   const off = new AbortController();
@@ -58,38 +59,34 @@ export function setup(root: HTMLElement, data: BlogData): () => void {
     ref('posts-title').scrollIntoView({ block: 'start' });
   }, on);
 
-  /* ---- Loading and error states: "Try again" shows the skeleton, then the posts ---- */
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const reload = () => {
-    region.dataset['state'] = 'loading';
-    clearTimeout(timer);
-    timer = setTimeout(() => { region.dataset['state'] = 'ready'; show(); }, 600);
-  };
+  const retry = async () => { if ((await request(reload, { region, signal: off.signal })).ok) show(); };
 
   /* ---- Subscribe ---- */
   const email = ref<PmInput>('email');
   const form = ref<HTMLFormElement>('form');
-  form.addEventListener('submit', (e) => {
+  const done = ref<PmResult>('done');
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const address = email.value.trim();
     email.error = !address ? 'Enter your email.' : isEmailAddress(address) ? '' : 'Enter a full email address, like you@company.com.';
     if (email.error) { email.focus(); return; }
-    ref<PmResult>('done').description = `New posts go to ${address}, once a week at most.`;
-    form.hidden = true;
-    ref<PmResult>('done').hidden = false;
+    const sent = await request(() => subscribe(address), { button: ref<PmButton>('submit'), failed: ref('failed'), signal: off.signal });
+    if (!sent.ok) return;
+    done.description = `New posts go to ${address}, once a week at most.`;
+    keepFocus(() => { form.hidden = true; done.hidden = false; }, () => done);
   }, on);
   email.addEventListener('pm-input', () => { if (email.error) email.error = ''; }, on);
 
   const actions: Record<string, () => void> = {
     clear: () => search.clear(),
-    retry: reload,
-    again: () => { form.reset(); email.value = ''; form.hidden = false; ref<PmResult>('done').hidden = true; email.focus(); },
+    retry: () => void retry(),
+    again: () => { form.reset(); email.value = ''; form.hidden = false; done.hidden = true; email.focus(); },
   };
   root.addEventListener('click', (e) => {
     const button = closestTarget<HTMLElement>(e, '[data-action]');
-    if (button && root.contains(button)) actions[button.dataset['action'] ?? '']?.();
+    if (button && root.contains(button)) keepFocus(() => actions[button.dataset['action'] ?? '']?.());
   }, on);
 
   show();
-  return () => { clearTimeout(timer); off.abort(); };
+  return () => off.abort();
 }

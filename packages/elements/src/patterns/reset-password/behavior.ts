@@ -12,8 +12,8 @@ import type { PmInput } from '../../components/input';
 import type { PmCheckbox } from '../../components/checkbox';
 import type { PmButton } from '../../components/button';
 import { type ResetData, change, rules } from './data';
-import { part, refs } from '../../utils/dom';
-
+import { keepFocus, part, refs } from '../../utils/dom';
+import { request } from '../../utils/request';
 
 export function setup(root: HTMLElement, data: ResetData): () => void {
   const off = new AbortController();
@@ -21,7 +21,7 @@ export function setup(root: HTMLElement, data: ResetData): () => void {
   const ref = refs(root);
   const password = ref<PmInput>('password');
   const repeat = ref<PmInput>('repeat');
-  const submit = ref<PmButton>('submit');
+  const done = ref<PmResult>('done');
 
   /* ---- Rules: a line per rule, green with a tick when met ---- */
   const check = () => {
@@ -47,13 +47,13 @@ export function setup(root: HTMLElement, data: ResetData): () => void {
     const wrong = [password, repeat].find((field) => field.error);
     if (wrong) { wrong.focus(); return; }
     const others = ref<PmCheckbox>('others').checked;
-    submit.loading = true;
-    await change(password.value, others);
-    if (off.signal.aborted) return;
-    submit.loading = false;
-    for (const part of ['form', 'intro']) ref(part).hidden = true;
-    ref<PmResult>('done').description = others ? 'Every other device is signed out. Sign in with the new password.' : 'Sign in with the new password.';
-    ref<PmResult>('done').hidden = false;
+    const changed = await request(() => change(password.value, others), { button: ref<PmButton>('submit'), failed: ref('failed'), signal: off.signal });
+    if (!changed.ok) return;
+    done.description = others ? 'Every other device is signed out. Sign in with the new password.' : 'Sign in with the new password.';
+    keepFocus(() => {
+      for (const part of ['form', 'intro']) ref(part).hidden = true;
+      done.hidden = false;
+    }, () => done);
   }, on);
 
   return () => off.abort();

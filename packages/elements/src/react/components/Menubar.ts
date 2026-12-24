@@ -24,4 +24,4 @@ export interface MenubarProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
 
   children?: React.ReactNode;
 }
-export const Menubar = /* @__PURE__ */ createComponent<PmMenubar, MenubarProps>('pm-menubar', { }, () => import('@prismora/elements/menubar'));
+export const Menubar = /* @__PURE__ */ createComponent<PmMenubar, MenubarProps>('pm-menubar', { }, () => import('@prismora/elements/menubar'), '', '', '', false, 'pm-menubar');

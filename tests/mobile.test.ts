@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { join } from 'node:path';
 import { CATALOG } from '../packages/elements/src/catalog';
 import { type Browser, type Page, devices } from 'playwright-core';
-import { eventually, launch, rendering, serve, settle, tap } from './serve';
+import { BROWSER, eventually, launch, rendering, serve, settle, tap } from './serve';
 
 setDefaultTimeout(20_000);
 let browser: Browser;
@@ -443,3 +443,79 @@ describe('enlarged text at 320 px (GPT audit B17, enlarged-text overflow)', () =
   test('no page errors', () => { expect(failures).toEqual([]); });
 });
 
+/**
+ * Three levels on a phone: two columns fit side by side at 390 px, and fewer at 320. A finger reaches all of them: the
+ * column that opens comes into view, and a swipe over the columns moves the list, also back to the first one once a
+ * value is chosen. A swipe is real touch input, which a test can only give Chrome; the others show what allows it.
+ */
+describe('pm-cascader: three levels with a finger', () => {
+  const PLACES = [
+    { value: 'eu', label: 'Europe', children: [{ value: 'de', label: 'Germany', children: [{ value: 'ber', label: 'Berlin' }] }, { value: 'fr', label: 'France', children: [{ value: 'par', label: 'Paris' }] }] },
+    { value: 'as', label: 'Asia', children: [{ value: 'jp', label: 'Japan', children: [{ value: 'tyo', label: 'Tokyo' }] }] },
+  ];
+  for (const [width, mode, dir] of [[390, 'web', 'ltr'], [390, 'native', 'rtl'], [320, 'web', 'rtl'], [320, 'native', 'ltr']] as const) {
+    test(`${width} px, ${mode}, ${dir}: down to the third level, and back to the first`, async () => {
+      const ctx = await browser.newContext({ viewport: { width, height: 780 }, hasTouch: true, isMobile: true });
+      const phone = await ctx.newPage();
+      phone.setDefaultTimeout(10_000);
+      await phone.goto(`http://localhost:${server.port}/tests/fixtures/width.html`);
+      await phone.waitForFunction(() => !!customElements.get('pm-cascader'));
+      await phone.evaluate(([mode, dir, options]) => {
+        document.documentElement.dir = dir;
+        document.getElementById('stage')!.innerHTML = `<pm-cascader name="city" label="City" mobile="${mode === 'native'}"></pm-cascader>`;
+        document.querySelector('pm-cascader')!.options = options;
+      }, [mode, dir, PLACES] as const);
+      const field = phone.locator('pm-cascader');
+      const row = (value: string) => field.locator(`#o-${value}`);
+      /** The whole row is on the screen, where a finger can read and press it. */
+      const inView = (value: string) => eventually(async () => {
+        const r = (await row(value).boundingBox())!;
+        expect([r.x >= 0, r.x + r.width <= width], `${value} from ${Math.round(r.x)} to ${Math.round(r.x + r.width)} of ${width}`).toEqual([true, true]);
+      });
+      /** A finger drags the list towards its first column, over a row. */
+      const swipeBack = async (over: string) => {
+        const { y, height } = (await row(over).boundingBox())!;
+        const [from, to] = dir === 'ltr' ? [40, width - 40] : [width - 40, 40];
+        const cdp = await ctx.newCDPSession(phone);
+        const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y: y + height / 2 }] });
+        await touch('touchStart', from);
+        for (let i = 1; i <= 12; i++) {
+          await touch('touchMove', from + ((to - from) * i) / 12);
+          await phone.evaluate(() => new Promise((frame) => { requestAnimationFrame(frame); }));
+        }
+        await touch('touchEnd');
+        await cdp.detach();
+      };
+
+      await tap(field.locator('button'));
+      await settle(phone);
+      await tap(row('eu'));
+      await inView('de');
+      await tap(row('de'));
+      await inView('ber');
+      await tap(row('ber'));
+      expect(await field.evaluate((el) => (el as HTMLElement & { value: string }).value)).toBe('ber');
+
+      // With a value it opens at the last level.
+      await settle(phone);
+      await tap(field.locator('button'));
+      await settle(phone);
+      await inView('ber');
+      if (BROWSER === 'chromium') {
+        await swipeBack('ber');
+        await inView('eu');
+        await inView('as');
+        await tap(row('as'));
+        await inView('jp');
+        await tap(row('jp'));
+        await inView('tyo');
+      } else {
+        expect(await field.evaluate((el) => {
+          const panel = el.shadowRoot!.querySelector('.pm-cascader-panel')!;
+          return [getComputedStyle(panel).touchAction, ...[...panel.querySelectorAll(':scope > .pm-listbox')].map((c) => getComputedStyle(c).getPropertyValue('overscroll-behavior-x'))];
+        })).toEqual(['auto', 'auto', 'auto', 'auto']);
+      }
+      await ctx.close();
+    });
+  }
+});

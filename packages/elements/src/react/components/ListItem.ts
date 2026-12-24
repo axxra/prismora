@@ -16,7 +16,7 @@ export interface ListItemProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   heading?: string;
   /** Supporting text under the title. */
   description?: string;
-  /** Make the whole row a link. */
+  /** Make the whole row a link. Any address but one that runs script (`javascript:`). */
   href?: string;
   /** Open a link in the current tab or in an isolated tab. */
   target?: '_blank' | '_self';

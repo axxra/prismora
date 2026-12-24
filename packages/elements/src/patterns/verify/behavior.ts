@@ -13,8 +13,8 @@ import type { PmCheckbox } from '../../components/checkbox';
 import type { PmButton } from '../../components/button';
 import type { PmAlert } from '../../components/alert';
 import { type VerifyData, check, resend } from './data';
-import { closestTarget, refs } from '../../utils/dom';
-
+import { closestTarget, keepFocus, refs } from '../../utils/dom';
+import { request } from '../../utils/request';
 
 export function setup(root: HTMLElement, data: VerifyData): () => void {
   const off = new AbortController();
@@ -25,7 +25,8 @@ export function setup(root: HTMLElement, data: VerifyData): () => void {
   const again = ref<PmButton>('resend');
   let left = data.tries;
   let app = false;
-  let busy = false;
+  /** Counts the codes that were asked for: a wrong one that is answered after the next was asked for costs no try. */
+  let round = 0;
   let timer: ReturnType<typeof setInterval> | undefined;
 
   const lock = (locked: boolean) => {
@@ -36,24 +37,25 @@ export function setup(root: HTMLElement, data: VerifyData): () => void {
 
   /* ---- Checking the code ---- */
   const verify = async () => {
-    if (busy || code.disabled) return;
+    if (code.disabled) return;
     if (!/^\d{6}$/.test(code.value)) { code.error = 'Enter all 6 digits.'; code.focus(); return; }
-    busy = true;
-    submit.loading = true;
-    const right = await check(code.value);
-    if (off.signal.aborted) return;
-    busy = false;
-    submit.loading = false;
-    if (right) {
-      for (const part of ['form', 'intro', 'demo', 'help', 'locked']) ref(part).hidden = true;
-      const trusted = ref<PmCheckbox>('trust').checked;
-      ref<PmResult>('done').description = trusted ? 'This device is trusted for 30 days.' : 'You are asked for a code again next time.';
-      ref<PmResult>('done').hidden = false;
+    const trusted = ref<PmCheckbox>('trust').checked;
+    const mine = round;
+    const answer = await request(() => check(code.value, trusted), { button: submit, failed: ref('failed'), signal: off.signal });
+    if (answer.ok && answer.value) {
+      const done = ref<PmResult>('done');
+      done.description = trusted ? 'This device is trusted for 30 days.' : 'You are asked for a code again next time.';
+      keepFocus(() => {
+        for (const part of ['form', 'intro', 'help', 'locked']) ref(part).hidden = true;
+        done.hidden = false;
+      }, () => done);
       return;
     }
+    if (mine !== round) { ref('failed').hidden = true; return; }
+    if (!answer.ok) return;
     left -= 1;
     code.value = '';
-    if (left <= 0) { code.error = ''; lock(true); return; }
+    if (left <= 0) { code.error = ''; keepFocus(() => lock(true), () => ref('unlock')); return; }
     code.error = `That code is not right. ${left} ${left === 1 ? 'try' : 'tries'} left.`;
     code.focus();
   };
@@ -73,33 +75,32 @@ export function setup(root: HTMLElement, data: VerifyData): () => void {
       if (seconds <= 0) { again.disabled = false; clearInterval(timer); }
     }, 1000);
   };
-  const actions: Record<string, () => void | Promise<void>> = {
-    resend: async () => {
-      if (again.disabled) return;
-      again.loading = true;
-      await resend();
-      if (off.signal.aborted) return;
-      again.loading = false;
+  /** Ask for the next code: the app's, or the one on the phone. */
+  const askFor = (inApp: boolean, lead: string) => {
+    round++;
+    app = inApp;
+    ref('title').textContent = app ? 'Open your authenticator app' : 'Check your phone';
+    ref('lead').textContent = lead;
+    ref<PmButton>('method').textContent = app ? 'Send a code to my phone' : 'Use an authenticator app';
+    again.hidden = app;
+    ref('failed').hidden = true;
+    Object.assign(code, { value: '', error: '' });
+    code.focus();
+  };
+  const actions: Record<string, (button: PmButton) => void | Promise<void>> = {
+    resend: async (button) => {
+      const sent = await request(resend, { button, failed: ref('failed'), signal: off.signal });
+      if (!sent.ok) return;
       left = data.tries;
       lock(false);
-      Object.assign(code, { value: '', error: '' });
-      ref('lead').textContent = `We sent a new code to ${data.phone}. It works for 10 minutes.`;
       wait();
-      code.focus();
+      askFor(false, `We sent a new code to ${data.phone}. It works for 10 minutes.`);
     },
-    method: () => {
-      app = !app;
-      ref('title').textContent = app ? 'Open your authenticator app' : 'Check your phone';
-      ref('lead').textContent = app ? 'Enter the 6-digit code the app shows for Lumen.' : `Enter the 6-digit code we sent to ${data.phone}. It works for 10 minutes.`;
-      ref<PmButton>('method').textContent = app ? 'Send a code to my phone' : 'Use an authenticator app';
-      again.hidden = app;
-      Object.assign(code, { value: '', error: '' });
-      code.focus();
-    },
+    method: () => askFor(!app, app ? `Enter the 6-digit code we sent to ${data.phone}. It works for 10 minutes.` : 'Enter the 6-digit code the app shows for Lumen.'),
   };
   root.addEventListener('click', (e) => {
-    const button = closestTarget<HTMLElement>(e, '[data-action]');
-    if (button) void actions[button.dataset['action'] ?? '']?.();
+    const button = closestTarget<PmButton>(e, '[data-action]');
+    if (button && !button.disabled) keepFocus(() => actions[button.dataset['action'] ?? '']?.(button));
   }, on);
 
   return () => { off.abort(); clearInterval(timer); };

@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmPagination } from '@prismora/elements/pagination';
   import '@prismora/elements/pagination';
-  import { split } from './props';
+  import { give, split } from './props';
 
   interface Props {
     prevLabel?: string;
@@ -34,11 +34,12 @@
 
   let {  children, onPmChange, ...rest }: Props = $props();
   const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { prevLabel: 'prev-label', nextLabel: 'next-label', pageSize: 'page-size', hrefTemplate: 'href-template' };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { prevLabel: 'prev-label', nextLabel: 'next-label', pageSize: 'page-size', hrefTemplate: 'href-template', disabled: 'disabled' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
 </script>
 
 <pm-pagination bind:this={element} {...out.attrs}

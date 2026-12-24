@@ -25,9 +25,9 @@ const page = `<div class="pm-auth">
       <h1 class="pm-text-3xl pm-heading">Welcome back</h1>
       <p class="pm-muted">Sign in to your workspace. New here? <a href="/sign-up">Create an account</a></p>
     </div>
-    <pm-alert tone="danger" heading="Sign-in failed" data-ref="error" hidden><span data-ref="error-text"></span></pm-alert>
-    <pm-alert tone="info" data-ref="notice" hidden><span data-ref="notice-text"></span></pm-alert>
-    <form class="pm-stack" novalidate data-ref="form">
+    <pm-alert live tone="danger" heading="Sign-in failed" data-ref="error" hidden><span data-ref="error-text"></span></pm-alert>
+    <pm-alert live tone="info" data-ref="notice" hidden><span data-ref="notice-text"></span></pm-alert>
+    <form class="pm-stack" method="post" novalidate data-ref="form">
       <pm-input label="Email" type="email" name="email" autocomplete="username webauthn" icon-start="mail" required data-ref="email"></pm-input>
       <div class="pm-stack pm-gap-4" data-ref="password-part">
         <pm-input label="Password" type="password" name="password" autocomplete="current-password" password-toggle required data-ref="password"></pm-input>
@@ -43,7 +43,7 @@ const page = `<div class="pm-auth">
       <pm-button variant="outline" tone="neutral" icon-start="fingerprint" data-action="passkey" data-ref="passkey">Sign in with a passkey</pm-button>
       <pm-button variant="outline" tone="neutral" icon-start="building" data-action="sso" data-ref="sso">Use single sign-on</pm-button>
     </div>
-    <pm-result status="success" heading="You are signed in" heading-level="2" data-ref="done" hidden>
+    <pm-result status="success" heading="You are signed in" heading-level="1" data-ref="done" hidden>
       <pm-button href="/dashboard" icon-end="arrow-right">Go to the dashboard</pm-button>
     </pm-result>
     <p class="pm-text-xs pm-muted">By signing in you accept the <a href="/terms">terms</a> and the <a href="/privacy">privacy policy</a></p>

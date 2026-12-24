@@ -5,7 +5,9 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { defineElement } from '../base';
 import { PmFormControl, type PmFormControlEvents } from './form-control';
 import inputCss from '../styles/input';
-import { namedIcon } from '../named-icon';
+import { beforePaint } from '../look';
+import { lineIcon, namedIcon } from '../named-icon';
+import { CLOSE } from '../shapes';
 import { showFilled, slotHidden } from '../slot';
 
 export interface PmInputEvents extends PmFormControlEvents { 'pm-clear': void }
@@ -52,6 +54,7 @@ export class PmInput extends PmFormControl<PmInputEvents> {
   declare _revealed: boolean;
   declare type: string;
   declare placeholder?: string | undefined;
+  /** Autofill hint (the HTML `autocomplete`). With `off` the browser does not keep the text for Back or a reload either. */
   declare autocomplete?: string | undefined;
   /** Virtual keyboard to show on touch devices (the HTML `inputmode`). */
   declare inputmode?: string | undefined;
@@ -78,6 +81,10 @@ export class PmInput extends PmFormControl<PmInputEvents> {
     this.strength = false;
   }
 
+  /** Also when the app shows the password as text (`type="text"`) with a button of its own: it stays a password. */
+  #password = false;
+  protected override get secret(): boolean { return (this.#password ||= this.type === 'password') || super.secret; }
+
   protected override onInput(e: Event) {
     const el = e.target as HTMLInputElement;
     if (this.mask) el.value = applyMask(el.value, this.mask);
@@ -95,26 +102,24 @@ export class PmInput extends PmFormControl<PmInputEvents> {
   }
   #observe() {
     if (typeof ResizeObserver === 'undefined') return;
-    this.#ro = new ResizeObserver(() => this.#measure());
+    this.#ro = new ResizeObserver(() => this.#measure()?.());
     this.#ro.observe(this.renderRoot.querySelector('.pm-input-group')!);
   }
   override disconnectedCallback() { super.disconnectedCallback(); this.#ro?.disconnect(); }
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed);
-    this.#measure();
+    beforePaint(this, this.#measure);
   }
   /** Pad the input by the real width of adornments and action buttons. */
-  #measure() {
+  #measure = () => {
     const g = this.renderRoot.querySelector<HTMLElement>('.pm-input-group');
     if (!g) return;
     const w = (sel: string) => g.querySelector<HTMLElement>(sel)?.offsetWidth ?? 0;
-    const start = w('[data-slot="start"]');
-    const endSlot = w('[data-slot="end"]');
+    const end = w('[data-slot="end"]');
     const actions = w('.pm-input-actions');
-    if (start) g.style.setProperty('--_start', `${start}px`); else g.style.removeProperty('--_start');
-    g.style.setProperty('--_end-slot', `${endSlot}px`);
-    if (endSlot + actions) g.style.setProperty('--_end', `${endSlot + actions + (actions && !endSlot ? 4 : 0)}px`); else g.style.removeProperty('--_end');
-  }
+    const widths = { '--_start': w('[data-slot="start"]'), '--_end-slot': end, '--_end': end + actions + (actions && !end ? 4 : 0) };
+    return () => { for (const [name, width] of Object.entries(widths)) if (width) g.style.setProperty(name, `${width}px`); else g.style.removeProperty(name); };
+  };
 
   #clear() {
     this.value = '';
@@ -124,12 +129,13 @@ export class PmInput extends PmFormControl<PmInputEvents> {
     this.control?.focus();
   }
 
+  // A meter in four steps: the ground, the colours and the height of one.
   #strength() {
     const score: number = this.value ? passwordStrength(this.value) : -1;
     const tone = ['danger', 'danger', 'warning', 'success', 'success'][Math.max(score, 0)];
     const text = (['Too short', 'Weak', 'Fair', 'Good', 'Strong'] as const)[score];
     return html`<span part="strength" style="display:grid;grid-template-columns:repeat(4,1fr) auto;align-items:center;gap:calc(var(--pm-space-1) * 0.75);font-size:var(--pm-font-size-xs);color:var(--pm-color-fg-muted)">
-      ${[1, 2, 3, 4].map((n) => html`<span style="block-size:4px;border-radius:var(--pm-radius-control);background:${score >= n ? `var(--pm-color-${tone}-solid)` : 'var(--pm-sf-well);box-shadow:var(--pm-sf-well-shadow)'}"></span>`)}
+      ${[1, 2, 3, 4].map((n) => html`<span style="block-size:max(0.25rem,var(--pm-sf-track-min));border-radius:var(--pm-radius-control);background:${score >= n ? `var(--pm-sf-solid-image),var(--pm-color-${tone}-mark,var(--pm-color-${tone}-text))` : 'var(--pm-sf-active);box-shadow:var(--pm-sf-well-shadow)'}"></span>`)}
       <span aria-live="polite" style="min-inline-size:5em;text-align:end">${text ? html`<span class="pm-visually-hidden">${translate(this, 'Password strength: {strength}', { strength: translate(this, text) })}</span><span aria-hidden="true">${translate(this, text)}</span>` : nothing}</span>
     </span>`;
   }
@@ -137,7 +143,7 @@ export class PmInput extends PmFormControl<PmInputEvents> {
   override render() {
     const adornment = (name: 'start' | 'end', icon?: string) => {
       const hidden = slotHidden(this, name, !!icon);
-      if (hidden && !this.hasAttribute('data-pm-ssr')) return nothing;
+      if (hidden && !this.blind) return nothing;
       return html`<span data-slot=${name} .hidden=${isServer && !icon ? true : hidden}><slot name=${name} @slotchange=${showFilled}>${namedIcon(icon)}</slot></span>`;
     };
     const editable = !this.off && !this.readonly;
@@ -176,7 +182,7 @@ export class PmInput extends PmFormControl<PmInputEvents> {
       />
       ${showClear || showToggle ? html`<span class="pm-input-actions">
         ${showClear ? html`<button type="button" class="pm-input-action" part="clear" aria-label=${translate(this, 'Clear')} @click=${this.#clear}>
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>` : nothing}
+          ${lineIcon(CLOSE)}</button>` : nothing}
         ${showToggle ? html`<button type="button" class="pm-input-action" part="password-toggle" aria-pressed=${this._revealed ? 'true' : 'false'}
             aria-label=${this._revealed ? translate(this, 'Hide password') : translate(this, 'Show password')} @click=${() => { this._revealed = !this._revealed; }}>
           ${this._revealed

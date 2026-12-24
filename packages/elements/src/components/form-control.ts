@@ -2,7 +2,10 @@ import { language } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, type Size } from '../base';
 import fieldCss from '../styles/field';
+import { countsNow } from '../counts-now';
+import { fieldError } from '../field-error';
 import { drawFormDisabled } from '../form-disabled';
+import { isSecret, keptState } from '../kept-state';
 
 export type NativeControl = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 
@@ -48,7 +51,7 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
   declare label?: string | undefined;
   /** Help text under the field, linked to it for screen readers. */
   declare hint?: string | undefined;
-  /** Custom error message. Setting it marks the control invalid. */
+  /** Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back. */
   declare error?: string | undefined;
   /** Control size. */
   declare size?: Size | undefined;
@@ -62,6 +65,8 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
   declare hideLabel: boolean;
 
   protected internals = this.attachInternals();
+  #kept = keptState(this, this.internals, () => this.secret);
+  #error = fieldError(this, () => this.error);
   // One control per shadow root. A process counter would disconnect the hydrated label
   // from its field on the second server request, or whenever rendering order changed.
   protected controlId = 'ctl';
@@ -85,7 +90,18 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
     // The first time only. Read again on a move, an emptied field looked new and was given its default back.
     if (this.#connected) return;
     this.#connected = true;
-    if (!this.value) this.value = this.getAttribute('value') ?? '';
+    // A 0 that a script has set is a value (an id, an amount).
+    if (this.value == null || this.value === '') this.value = this.getAttribute('value') ?? '';
+  }
+
+  /** What a script sets counts at once: the form value and the validity are of this moment, and one draw follows. */
+  override requestUpdate(...args: Parameters<PmElement['requestUpdate']>): void {
+    super.requestUpdate(...args);
+    const [set] = args;
+    if (set === 'error' && this.#error.set(!this.hasUpdated && this.hasAttribute('error'))) super.requestUpdate();
+    if (!countsNow(this, set)) return;
+    this.syncFormValue();
+    this.#check(set);
   }
 
   protected get control(): NativeControl | null {
@@ -109,11 +125,31 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
    * it sends the default, not the draft that was discarded.
    */
   formResetCallback() {
-    this.value = this.getAttribute('value') ?? '';
     this.#touched = false;
+    this.#error.reset();
+    this.requestUpdate();
+    this.toDefault();
     this.settle();
   }
-  formStateRestoreCallback(state: string) { this.value = state; }
+  /** Put back the value that the page gave the field. */
+  protected toDefault() { this.value = this.getAttribute('value') ?? ''; }
+  /** Back or a reload: the browser gives back what it kept of the field. */
+  formStateRestoreCallback(state: string, reason?: string) {
+    const text = this.#kept.read(state, reason);
+    if (text === undefined) return;
+    this.restore(text);
+    // An error in the page is about the value that the page has.
+    this.#ended(this.#error.end());
+  }
+  /** Take the text that `setFormValue` gave the browser to keep. */
+  protected restore(text: string) { this.value = text; }
+  /**
+   * Not for the browser to keep: a password, a one-time code, a field with `autocomplete="off"`. A browser keeps no
+   * native field of these kinds either: after Back the next person at the computer would find it there.
+   */
+  protected get secret(): boolean { return isSecret(this); }
+  /** What the form sends, and the text that stands for it in the tab's history. */
+  protected setFormValue(value: string | FormData | null, text: string) { this.#kept.write(value, text); }
   /**
    * The browser's word on whether the control is disabled now: by its own attribute or by a fieldset around it.
    * It is kept apart from `disabled`. Copied there, a fieldset that was turned off would leave the control with a
@@ -129,6 +165,7 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
    * `form.checkValidity()` (an autosave, submit on change) got the value before this one. So the draw comes first.
    */
   protected override emit<K extends keyof E & string>(name: K, detail?: E[K], opts?: EventInit): boolean {
+    this.#ended(this.#error.event(name));
     this.settle();
     return super.emit(name, detail, opts);
   }
@@ -141,24 +178,36 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
       const control = this.control;
       if (control && control.value !== this.#displayed) control.value = this.#displayed;
     }
-    const shown = this.showInvalid && this.internals.validationMessage;
+    const shown = this.fieldMessage;
     this.syncFormValue();
-    this.syncValidity();
+    this.#check();
     // The message was rendered before the validity of this value was known: render again when that changed it,
     // so a message never lingers until the next (unrelated) update and moves the page then.
-    if (shown !== (this.showInvalid && this.internals.validationMessage)) this.requestUpdate();
+    if (shown !== this.fieldMessage) this.requestUpdate();
   }
 
   protected syncFormValue() {
-    this.internals.setFormValue(this.value, this.value);
+    this.setFormValue(this.value, this.value);
   }
 
-  protected syncValidity() {
+  /** Write the validity: the field's own check, and in its place the app's `error` while that holds. */
+  #check(set?: PropertyKey) {
+    this.syncValidity(set === 'error' ? undefined : set);
+    const error = this.#error.holds();
+    // A group whose options have not come yet has nothing to point at, and its error counts all the same.
+    if (error) this.internals.setValidity({ customError: true }, error, this.control ?? undefined);
+  }
+  /** The app's error is over: what the field says of its new value is worked out before it is drawn. */
+  #ended(over: boolean) { if (over) { this.#check(); this.requestUpdate(); } }
+
+  /** The field's own check. `set` is the property a script has just set, when it is not of the last draw. */
+  protected syncValidity(set?: PropertyKey) {
     const c = this.control;
     if (!c) return;
-    if (this.error) {
-      this.internals.setValidity({ customError: true }, this.error, c);
-    } else if (!c.validity.valid) {
+    // The browser checks the control inside. It is given a text here; anything else is drawn now, not after the step.
+    if (set === 'value' && this.#displayed !== undefined) { if (c.value !== this.value) c.value = this.value; }
+    else if (set) { this.settle(); return; }
+    if (!c.validity.valid) {
       // Browsers can report an invalid state before they have a message (e.g. a control inside a hidden or
       // re-rendering subtree); setValidity throws on an empty message, so fall back to a generic one.
       const fallback = c.validity.valueMissing ? 'Please fill in this field.' : 'Please check this value.';
@@ -169,9 +218,11 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
     }
   }
 
-  protected get showInvalid() {
-    return Boolean(this.error) || (this.#touched && !this.internals.validity.valid);
+  /** What is said under the field: an `error` that holds, a problem of the value, an `error` the app has not taken back. */
+  protected get fieldMessage(): string {
+    return this.#error.holds() || (this.#touched && this.internals.validationMessage) || this.#error.said();
   }
+  protected get showInvalid() { return Boolean(this.fieldMessage); }
 
   protected onInput(e: Event) {
     const control = e.target as NativeControl;
@@ -206,7 +257,7 @@ export class PmFormControl<E extends PmFormControlEvents = PmFormControlEvents> 
     this.#displayed = displayed;
     const hintId = `${this.controlId}-hint`;
     const errId = `${this.controlId}-err`;
-    const message = this.error || (this.showInvalid ? this.internals.validationMessage : '');
+    const message = this.fieldMessage;
     return html`<div class="pm-field" part="field">
       ${this.label
         ? html`<label for=${this.controlId} part="label" class=${this.hideLabel ? 'pm-visually-hidden' : ''}

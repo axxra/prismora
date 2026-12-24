@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmInput } from '@prismora/elements/input';
   import '@prismora/elements/input';
-  import { split } from './props';
+  import { followReset, give, split } from './props';
 
   interface Props {
     mask?: string;
@@ -51,19 +51,21 @@
     [key: string]: unknown;
   }
 
-  let { value = $bindable(), children, onPmClear, onPmInput, onPmChange, end, start, ...rest }: Props = $props();
+  let { value = $bindable(), value: given, children, onPmClear, onPmInput, onPmChange, end, start, ...rest }: Props = $props();
   function sync(e: Event) { if (e.target !== e.currentTarget) return; value = (e.target as unknown as Record<string, Props['value']>)['value']; }
   const handlePmClear = (e: Event) => { onPmClear?.(e as CustomEvent); };
   const handlePmInput = (e: Event) => { sync(e); onPmInput?.(e as CustomEvent); };
   const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { iconStart: 'icon-start', iconEnd: 'icon-end', passwordToggle: 'password-toggle', showCount: 'show-count', hideLabel: 'hide-label' };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { strength: 'strength', iconStart: 'icon-start', iconEnd: 'icon-end', clearable: 'clearable', passwordToggle: 'password-toggle', showCount: 'show-count', required: 'required', disabled: 'disabled', readonly: 'readonly', hideLabel: 'hide-label' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
+  $effect(() => followReset(element, rest, 'value', () => given, (v) => { value = v; }));
 </script>
 
-<pm-input bind:this={element} {...out.attrs} value={value}
+<pm-input bind:this={element} {...out.attrs} {...given === undefined ? {} : { value }}
   onpm-clear={handlePmClear}
   onpm-input={handlePmInput}
   onpm-change={handlePmChange}

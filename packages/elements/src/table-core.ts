@@ -1,4 +1,4 @@
-import { localDate } from './local-date';
+import { isDay } from './local-date';
 /**
  * Shared by <pm-table> (basic) and <pm-data-table> (advanced): column type, natural sorting and locale formatting.
  * Kept small and free of side effects so the basic table stays light.
@@ -7,6 +7,8 @@ import { html } from 'lit';
 import type { Tone } from './base';
 import { byteSize } from './byte-size';
 import { localeOf } from './locale';
+import { lineIcon } from './named-icon';
+import { EITHER, FALL, RISE } from './shapes';
 
 export type Row = Record<string, unknown>;
 export type SortDirection = 'asc' | 'desc';
@@ -26,7 +28,10 @@ export interface TableColumn<R extends Row = Row> {
   tones?: Record<string, Tone> | undefined;
   /** ISO 4217 code for `type: 'currency'` (default USD). */
   currency?: string | undefined;
-  /** Intl options merged into the type's formatter (JSON-friendly), e.g. `{ "maximumFractionDigits": 0 }` or `{ "dateStyle": "long" }`. */
+  /**
+   * Intl options merged into the type's formatter (JSON-friendly), e.g. `{ "maximumFractionDigits": 0 }` or
+   * `{ "dateStyle": "long" }`. A `timeZone` moves moments; a day (`2026-12-03`) or a clock time (`09:30`) stays as it is.
+   */
   formatOptions?: Intl.NumberFormatOptions & Intl.DateTimeFormatOptions | undefined;
   /** Text around the formatted value, e.g. prefix "~" or suffix " kg". */
   prefix?: string | undefined;
@@ -97,16 +102,18 @@ function fmt(given: string | undefined, type: ColumnType, currency?: string, ext
   }
   return f;
 }
-/** "09:30" or "09:30:15" as a Date today (for `type: 'time'`). */
-const timeOf = (v: string) => { const m = v.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/); if (!m) return null; const d = new Date(); d.setHours(+m[1]!, +m[2]!, +(m[3] ?? 0), 0); return d; };
+/** "09:30" or "09:30:15" as a Date in UTC (for `type: 'time'`). */
+const timeOf = (v: string) => { const m = v.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/); if (!m) return null; const d = new Date(); d.setUTCHours(+m[1]!, +m[2]!, +(m[3] ?? 0), 0); return d; };
 
 function typed(value: unknown, col: TableColumn<Row>, locale?: string): unknown {
   const t = col.type;
   const o = col.formatOptions;
   if (t === 'date' || t === 'datetime' || t === 'time') {
     const clock = t === 'time' && typeof value === 'string' ? timeOf(value) : undefined;
-    const d = value instanceof Date ? value : clock ?? localDate(value as string | number);
-    return Number.isNaN(d.getTime()) ? String(value) : (fmt(locale, t, undefined, o) as Intl.DateTimeFormat).format(d);
+    const d = value instanceof Date ? value : clock ?? new Date(value as string | number);
+    // A day ("2026-12-03") or a clock time alone is in no time zone: read and written in UTC, none can move it.
+    const options = clock || isDay(value) ? { ...o, timeZone: 'UTC' } : o;
+    return Number.isNaN(d.getTime()) ? String(value) : (fmt(locale, t, undefined, options) as Intl.DateTimeFormat).format(d);
   }
   if (t === 'number' || t === 'currency' || t === 'percent' || t === 'bytes') {
     const n = typeof value === 'number' ? value : Number(value);
@@ -121,8 +128,8 @@ function typed(value: unknown, col: TableColumn<Row>, locale?: string): unknown 
 }
 
 /** Display value for a cell (no templates): `format`, else Intl by `type` (+ `formatOptions`), plus prefix/suffix. */
-export function formatValue<R extends Row>(value: unknown, col: TableColumn<R>, row: R, locale?: string): unknown {
-  if (col.format) return col.format(value, row);
+export function formatValue<R extends Row>(value: unknown, col: TableColumn<R>, row: R | undefined, locale?: string): unknown {
+  if (col.format && row) return col.format(value, row);
   if (value == null || value === '') return '';
   const v = typed(value, col as TableColumn<Row>, locale);
   return col.prefix || col.suffix ? `${col.prefix ?? ''}${String(v)}${col.suffix ?? ''}` : v;
@@ -157,13 +164,17 @@ function fillTemplate(tpl: HTMLTemplateElement, data: Record<string, unknown>): 
 const tplOf = (host: Element | undefined, kind: 'cell' | 'header', key: string) =>
   host?.querySelector?.<HTMLTemplateElement>(`:scope > template[data-${kind}="${CSS.escape(key)}"]`) ?? null;
 
-/** Cell content, first match wins: `render(row)` → `<template data-cell="key">` → formatted value. */
-export function cellContent<R extends Row>(col: TableColumn<R>, row: R, locale?: string, host?: Element): unknown {
-  if (col.render) return col.render(row);
+/**
+ * Cell content, first match wins: `render(row)` → `<template data-cell="key">` → formatted value. `hosts` is called when
+ * the application gives more than text (an element, a template): that can hold a state of its own.
+ */
+export function cellContent<R extends Row>(col: TableColumn<R>, row: R, locale?: string, host?: Element, hosts?: () => void): unknown {
+  const given = (content: unknown) => { if (content && typeof content === 'object') hosts?.(); return content; };
+  if (col.render) return given(col.render(row));
   const value = row[col.key];
-  const text = formatValue(value, col, row, locale);
+  const text = given(formatValue(value, col, row, locale));
   const tpl = tplOf(host, 'cell', col.key);
-  if (tpl) return fillTemplate(tpl, { ...row, value, text, key: col.key, label: col.label });
+  if (tpl) return given(fillTemplate(tpl, { ...row, value, text, key: col.key, label: col.label }));
   if (col.type === 'badge' && text !== '') {
     const tone = col.tones?.[String(value)] ?? 'neutral';
     return html`<span class="pm-badge" data-tone=${tone}>${text}</span>`;
@@ -184,15 +195,7 @@ export const noWrap = <R extends Row>(c: TableColumn<R>) => c.wrap === false || 
 export const isNumeric = <R extends Row>(c: TableColumn<R>) => c.type === 'number' || c.type === 'currency' || c.type === 'percent' || c.type === 'bytes';
 export const alignOf = <R extends Row>(c: TableColumn<R>) => c.align ?? (isNumeric(c) ? 'end' : undefined);
 
-export const SORT_ICON = (dir?: SortDirection) => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${
-  dir === 'asc' ? html`<path d="M12 19V5M6 11l6-6 6 6"/>` : dir === 'desc' ? html`<path d="M12 5v14M6 13l6 6 6-6"/>` : html`<path d="M8 9l4-4 4 4M8 15l4 4 4-4"/>`}</svg>`;
-
-/** Accept JSON strings for array properties (attribute-style values passed as properties by some frameworks). */
-export function parseArray<T>(v: unknown): T[] {
-  if (Array.isArray(v)) return v as T[];
-  if (typeof v === 'string') { try { const p = JSON.parse(v); return Array.isArray(p) ? p : []; } catch { return []; } }
-  return [];
-}
+export const SORT_ICON = (dir?: SortDirection) => lineIcon(dir === 'asc' ? RISE : dir === 'desc' ? FALL : EITHER);
 
 /** Re-render the host when `<template data-cell|data-header>` children are added or removed. */
 export function watchTemplates(host: HTMLElement & { requestUpdate(): void }): MutationObserver | undefined {

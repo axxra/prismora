@@ -3,7 +3,7 @@ import { definePattern } from '../types';
 import { setup } from './behavior';
 import { data } from './data';
 
-const page = `<div class="pm-stack pm-gap-0">
+const page = `<div class="pm-shell">
 ${siteHeader('blog')}
 <main class="pm-site-section" data-space="sm">
   <div class="pm-site-intro">
@@ -26,19 +26,19 @@ ${siteHeader('blog')}
       </div>
     </article>
   </pm-card>
-  <section class="pm-stack" aria-labelledby="posts-title">
+  <section class="pm-stack" aria-labelledby="posts-title" data-state="ready" data-ref="region">
     <div class="pm-section-header">
       <h2 id="posts-title" class="pm-section-title" data-ref="posts-title">All posts</h2>
-      <span class="pm-text-sm pm-muted" role="status" data-ref="summary">{{summary}}</span>
+      <span class="pm-text-sm pm-muted" role="status" data-show="ready empty" data-ref="summary">{{summary}}</span>
     </div>
     <pm-filter-bar label="Search posts" placeholder="Search posts" data-ref="search">
-      <pm-segmented label="Category" value="all" size="sm" data-ref="category">
+      <pm-segmented label="Category" value="all" data-ref="category">
         <template each="categories" as="c">
-          <pm-segment value="{{c.value}}">{{c.label}} <span class="pm-text-xs pm-muted pm-tabular">{{c.count}}</span></pm-segment>
+          <pm-segment value="{{c.value}}">{{c.label}} <span class="pm-text-xs pm-muted pm-tabular" data-show="ready empty">{{c.count}}</span></pm-segment>
         </template>
       </pm-segmented>
     </pm-filter-bar>
-    <div class="pm-stack" data-state="ready" data-ref="region">
+    <div class="pm-stack">
       <div class="pm-grid" data-min="lg" data-show="ready" data-ref="posts">
         <template each="posts" as="post">
           <pm-card size="sm" data-slug="{{post.slug}}" hidden="{{post.later}}">
@@ -64,7 +64,7 @@ ${siteHeader('blog')}
       <pm-empty-state data-show="empty" bordered icon="search" heading="No post matches" heading-level="3" description="Try another category or fewer words.">
         <pm-button variant="outline" tone="neutral" data-action="clear">Clear filters</pm-button>
       </pm-empty-state>
-      <pm-alert data-show="error" tone="danger" heading="Posts could not be loaded">
+      <pm-alert live data-show="error" tone="danger" heading="Posts could not be loaded">
         The blog did not answer. Your filters are kept.
         <pm-button slot="actions" size="sm" tone="danger" variant="outline" data-action="retry">Try again</pm-button>
       </pm-alert>
@@ -73,10 +73,11 @@ ${siteHeader('blog')}
   <div class="pm-cta">
     <h2>A post a week, in your inbox</h2>
     <p class="pm-lead">Engineering and product notes. No marketing, unsubscribe in one click.</p>
-    <form class="pm-cluster pm-justify-center pm-items-start" novalidate data-ref="form">
+    <form class="pm-cluster pm-justify-center pm-items-start" method="post" novalidate data-ref="form">
       <pm-input type="email" name="email" label="Email" hide-label placeholder="you@company.com" autocomplete="email" icon-start="mail" required data-ref="email"></pm-input>
-      <pm-button type="submit">Subscribe</pm-button>
+      <pm-button type="submit" data-ref="submit">Subscribe</pm-button>
     </form>
+    <pm-alert live tone="danger" heading="You are not subscribed yet" data-ref="failed" hidden>Check your connection and try again.</pm-alert>
     <pm-result status="success" heading="You are subscribed" heading-level="3" data-ref="done" hidden>
       <pm-button variant="link" data-action="again">Use another address</pm-button>
     </pm-result>

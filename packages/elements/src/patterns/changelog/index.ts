@@ -3,7 +3,7 @@ import { definePattern } from '../types';
 import { setup } from './behavior';
 import { data } from './data';
 
-const page = `<div class="pm-stack pm-gap-0">
+const page = `<div class="pm-shell">
 ${siteHeader()}
 <main class="pm-site-section" data-space="sm">
   <div class="pm-site-intro">
@@ -47,11 +47,12 @@ ${siteHeader()}
     </div>
     <aside class="pm-stack pm-sticky-side" aria-label="Follow the changelog" style="--pm-sticky-top: 5rem">
       <pm-card heading="Get the changes by email">
-        <form class="pm-stack" novalidate data-ref="form">
+        <form class="pm-stack" method="post" novalidate data-ref="form">
           <pm-input label="Email" type="email" name="email" autocomplete="email" icon-start="mail" required hint="One email per release. Stop any time." data-ref="email"></pm-input>
+          <pm-alert live tone="danger" heading="You are not subscribed yet" data-ref="failed" hidden>Check your connection and try again.</pm-alert>
           <pm-button type="submit" data-ref="submit">Subscribe</pm-button>
         </form>
-        <pm-alert tone="success" heading="You are subscribed" data-ref="subscribed" hidden>
+        <pm-alert live tone="success" heading="You are subscribed" data-ref="subscribed" hidden>
           <span data-ref="subscribed-text"></span>
           <pm-button slot="actions" size="sm" variant="outline" tone="neutral" data-action="unsubscribe">Undo</pm-button>
         </pm-alert>

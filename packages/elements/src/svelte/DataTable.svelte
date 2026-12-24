@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmDataTable } from '@prismora/elements/data-table';
   import '@prismora/elements/data-table';
-  import { split } from './props';
+  import { give, split } from './props';
 
   let {  children, onPmSort, onPmFilter, onPmSelectionChange, onPmExport, onPmPage, onPmRowClick, onPmExpand, onPmCellEdit, onPmStateChange, onPmColumnResize, onPmLoad, onPmLoadError, onPmEndReached, empty, toolbar, ...rest }: {
     transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
@@ -45,7 +45,7 @@
     density?: 'compact' | 'comfortable' | 'spacious';
     motion?: 'none' | 'reduced' | 'full';
     elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-    /** Selected row keys. */
+    /** Selected row keys. A key without a row is kept, and not counted until its row is there. */
     selected?: PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['selected'];
     /** Sort levels, first wins. */
     sorts?: PmDataTable<object extends R ? (PmDataTable extends PmDataTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['sorts'];
@@ -95,11 +95,12 @@
   const handlePmLoad = (e: Event) => { onPmLoad?.(e as CustomEvent); };
   const handlePmLoadError = (e: Event) => { onPmLoadError?.(e as CustomEvent); };
   const handlePmEndReached = (e: Event) => { onPmEndReached?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { rowKey: 'row-key', pageSize: 'page-size', emptyText: 'empty-text', rowClickable: 'row-clickable', columnPicker: 'column-picker', columnMenu: 'column-menu', groupBy: 'group-by', pinnedRows: 'pinned-rows', maxHeight: 'max-height', pageSizes: 'page-sizes', rowsPath: 'rows-path', totalPath: 'total-path' };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { rowKey: 'row-key', selectable: 'selectable', pageSize: 'page-size', manual: 'manual', loading: 'loading', striped: 'striped', emptyText: 'empty-text', rowClickable: 'row-clickable', searchable: 'searchable', columnPicker: 'column-picker', exportable: 'exportable', columnMenu: 'column-menu', groupBy: 'group-by', expandable: 'expandable', pinnedRows: 'pinned-rows', maxHeight: 'max-height', pageSizes: 'page-sizes', rowsPath: 'rows-path', totalPath: 'total-path' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR, ['columnMenu']));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
 </script>
 
 <pm-data-table bind:this={element} {...out.attrs}

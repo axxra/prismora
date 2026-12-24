@@ -10,8 +10,8 @@ const aside = `<aside class="pm-auth-aside" aria-label="About Lumen">
   <figure class="pm-quote">
     <blockquote class="pm-text-2xl pm-weight-medium">“We replaced three tools, and the planning meeting got thirty minutes shorter.”</blockquote>
     <figcaption>
-      <pm-avatar name="Grace Hopper"></pm-avatar>
-      <span class="pm-stack pm-gap-0"><strong>Grace Hopper</strong><span class="pm-muted">VP Product, Northwind</span></span>
+      <pm-avatar name="Edith Clarke"></pm-avatar>
+      <span class="pm-stack pm-gap-0"><strong>Edith Clarke</strong><span class="pm-muted">VP Product, Northwind</span></span>
     </figcaption>
   </figure>
   <ul class="pm-stack pm-gap-3 pm-text-sm" role="list">

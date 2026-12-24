@@ -10,9 +10,8 @@ import { isEmailAddress } from '../../utils/validate';
 import type { PmResult } from '../../components/result';
 import type { PmButton } from '../../components/button';
 import { type ForgotData, send } from './data';
-import { closestTarget, refs } from '../../utils/dom';
-
-type Button = HTMLElement & { loading: boolean; disabled: boolean };
+import { closestTarget, keepFocus, refs } from '../../utils/dom';
+import { request } from '../../utils/request';
 
 export function setup(root: HTMLElement, data: ForgotData): () => void {
   const off = new AbortController();
@@ -24,14 +23,15 @@ export function setup(root: HTMLElement, data: ForgotData): () => void {
   let address = '';
   let timer: ReturnType<typeof setInterval> | undefined;
 
-  const show = (done: boolean) => {
-    for (const part of ['form', 'intro']) ref(part).hidden = done;
-    ref<PmResult>('done').hidden = !done;
-  };
+  const done = ref<PmResult>('done');
+  const show = (sent: boolean) => keepFocus(() => {
+    for (const part of ['form', 'intro']) ref(part).hidden = sent;
+    done.hidden = !sent;
+  }, () => (sent ? done : email));
   /** "Send it again" is allowed after a wait, so the link cannot be asked for in a loop. */
   const wait = () => {
     let seconds = data.wait;
-    again.disabled = true;
+    keepFocus(() => { again.disabled = true; }, () => done);
     again.textContent = `Send it again in ${seconds} s`;
     clearInterval(timer);
     timer = setInterval(() => {
@@ -40,12 +40,12 @@ export function setup(root: HTMLElement, data: ForgotData): () => void {
       if (seconds <= 0) { again.disabled = false; clearInterval(timer); }
     }, 1000);
   };
-  const deliver = async (button: Button) => {
-    button.loading = true;
-    await send(address);
-    if (off.signal.aborted) return;
-    button.loading = false;
-    ref<PmResult>('done').description = `If ${address} has an account, a link is on its way. It works for ${data.minutes} minutes.`;
+  const deliver = async (button: PmButton) => {
+    const sent = await request(() => send(address), { button, failed: ref('failed'), signal: off.signal });
+    // Gone back to the form for another address while the link was sent again: nothing is said about the first one.
+    if (button === again && done.hidden) { ref('failed').hidden = true; return; }
+    if (!sent.ok) return;
+    done.description = `If ${address} has an account, a link is on its way. It works for ${data.minutes} minutes.`;
     show(true);
     wait();
   };
@@ -62,7 +62,7 @@ export function setup(root: HTMLElement, data: ForgotData): () => void {
   root.addEventListener('click', (e) => {
     const action = closestTarget<HTMLElement>(e, '[data-action]')?.dataset['action'];
     if (action === 'again' && !again.disabled) void deliver(again);
-    if (action === 'other') { clearInterval(timer); show(false); email.focus(); }
+    if (action === 'other') { clearInterval(timer); ref('failed').hidden = true; show(false); }
   }, on);
 
   return () => { off.abort(); clearInterval(timer); };

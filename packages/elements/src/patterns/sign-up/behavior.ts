@@ -12,8 +12,8 @@ import type { PmInput } from '../../components/input';
 import type { PmButton } from '../../components/button';
 import type { PmAlert } from '../../components/alert';
 import { type SignUpData, register } from './data';
-import { closestTarget, refs } from '../../utils/dom';
-
+import { closestTarget, keepFocus, refs } from '../../utils/dom';
+import { request } from '../../utils/request';
 
 export function setup(root: HTMLElement, _data: SignUpData): () => void {
   const off = new AbortController();
@@ -23,13 +23,13 @@ export function setup(root: HTMLElement, _data: SignUpData): () => void {
   const email = ref<PmInput>('email');
   const password = ref<PmInput>('password');
   const terms = ref<HTMLElement & { checked: boolean; error?: string; focus(): void }>('terms');
-  const submit = ref<PmButton>('submit');
   const form = ref<HTMLFormElement>('form');
+  const done = ref<PmResult>('done');
 
-  const show = (done: boolean) => {
-    for (const part of ['form', 'intro']) ref(part).hidden = done;
-    ref<PmResult>('done').hidden = !done;
-  };
+  const show = (created: boolean) => keepFocus(() => {
+    for (const part of ['form', 'intro']) ref(part).hidden = created;
+    done.hidden = !created;
+  }, () => (created ? done : email));
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -41,12 +41,10 @@ export function setup(root: HTMLElement, _data: SignUpData): () => void {
     terms.error = terms.checked ? '' : 'Agree to the terms to continue.';
     const wrong = [name, email, password, terms].find((field) => field.error);
     if (wrong) { wrong.focus(); return; }
-    submit.loading = true;
-    const result = await register(address);
-    if (off.signal.aborted) return;
-    submit.loading = false;
-    if (result.taken) { ref<PmAlert>('taken').hidden = false; email.focus(); return; }
-    ref<PmResult>('done').description = `We sent a 6-digit code to ${address}. It works for 10 minutes.`;
+    const answer = await request(() => register(new FormData(form)), { button: ref<PmButton>('submit'), failed: ref('failed'), signal: off.signal });
+    if (!answer.ok) return;
+    if (answer.value.taken) { ref<PmAlert>('taken').hidden = false; email.focus(); return; }
+    done.description = `We sent a 6-digit code to ${address}. It works for 10 minutes.`;
     show(true);
   }, on);
   for (const field of [name, email, password]) field.addEventListener('pm-input', () => { if (field.error) field.error = ''; }, on);
@@ -54,10 +52,8 @@ export function setup(root: HTMLElement, _data: SignUpData): () => void {
 
   root.addEventListener('click', (e) => {
     if (!closestTarget(e, '[data-action="again"]')) return;
-    submit.focus();
     form.reset();
     show(false);
-    email.focus();
   }, on);
 
   return () => off.abort();

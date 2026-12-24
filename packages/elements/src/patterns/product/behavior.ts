@@ -19,9 +19,8 @@ import type { PmDialog } from '../../components/dialog';
 import type { PmTabs } from '../../components/tabs';
 import { toast } from '../../toast';
 import { type ProductData, type Review, inStock, summary } from './data';
-import { closestTarget, refs } from '../../utils/dom';
+import { closestTarget, keepFocus, refs } from '../../utils/dom';
 import { optionOf } from '../../utils/collection';
-
 
 export function setup(root: HTMLElement, data: ProductData): () => void {
   const off = new AbortController();
@@ -46,7 +45,7 @@ export function setup(root: HTMLElement, data: ProductData): () => void {
     quantity.max = Math.max(1, Math.min(10, left));
     if (Number(quantity.value) > quantity.max) quantity.value = `${quantity.max}`;
     add.disabled = left === 0;
-    add.textContent = left === 0 ? `${c.label}, ${s.label} is sold out` : 'Add to cart';
+    add.textContent = left === 0 ? 'Sold out' : 'Add to cart';
     for (const art of root.querySelectorAll<HTMLElement>('[data-ref="photos"] .pm-art')) art.dataset['tone'] = c.tone;
     return { c, s, left };
   };
@@ -106,7 +105,8 @@ export function setup(root: HTMLElement, data: ProductData): () => void {
     name.error = name.value.trim() ? '' : 'Enter your name.';
     title.error = title.value.trim() ? '' : 'Add a title.';
     text.error = text.value.trim().length >= 10 ? '' : 'Write at least a sentence.';
-    if (rating.error || name.error || title.error || text.error) return;
+    const wrong = [rating, name, title, text].find((field) => field.error);
+    if (wrong) { wrong.focus(); return; }
     const review: Review = { name: name.value.trim(), rating: Number(rating.value), date: 'Just now', title: title.value.trim(), text: text.value.trim() };
     all = [review, ...all];
     const card = make('pm-card', { size: 'sm' }, '', [make('div', {}, 'pm-stack pm-gap-2', [
@@ -139,7 +139,7 @@ export function setup(root: HTMLElement, data: ProductData): () => void {
   };
   root.addEventListener('click', (e) => {
     const button = closestTarget<HTMLElement>(e, '[data-action]');
-    if (button) actions[button.dataset['action'] ?? '']?.();
+    if (button) keepFocus(() => actions[button.dataset['action'] ?? '']?.());
   }, on);
 
   return () => off.abort();

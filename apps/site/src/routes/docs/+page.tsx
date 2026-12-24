@@ -62,10 +62,12 @@ npx @prismora/cli list patterns            # every template`} />
 <Code code={`npm install @prismora/elements
 # one package: the elements, the CSS, the theme engine and every framework wrapper (@prismora/elements/react, /vue, /svelte, /solid, /angular)`} />
 <h3 id="2-load-the-foundation-then-import-what-you-use">2. Load the foundation, then import what you use</h3>
-<Code code={`import '@prismora/elements/css/foundation.css';  // tokens, default theme, base styles (≈16 KB gzip)
+<Code code={`import '@prismora/elements/css/foundation.css';  // tokens, default theme, base styles (≈18 KB gzip)
 import '@prismora/elements/card';       // each import registers one element
 import '@prismora/elements/input';      // and brings that element's own CSS
-import '@prismora/elements/button';`} />
+import '@prismora/elements/button';
+// Only for plain markup with the class .pm-button:
+import '@prismora/elements/css/components/button.css';`} />
 <p>Your bundle contains only the elements you import. Framework wrappers do this for you:{' '}<code>import{' '}{'{'}{' '}Button{' '}{'}'}{' '}from '@prismora/elements/react'</code>{' '}ships only the button. For quick prototypes,{' '}<code>import '@prismora/elements/css'</code>{' '}and{' '}<code>import '@prismora/elements/define'</code>{' '}load everything.</p>
 <h3 id="3-use-it">3. Use it</h3>
 <Code code={`<pm-card heading="Welcome" surface="glass">
@@ -91,8 +93,8 @@ export default defineTheme({
 <Code code={`npx @prismora/cli theme build prismora.theme.ts -o src/prismora.theme.css`} />
 <p>For a smaller base with a complete custom theme, load <code>@prismora/elements/css/base.css</code> before
 your generated theme and import only the elements you use. It keeps the reset, focus and accessibility rules,
-motion, surface helpers and tones. Add <code>@prismora/elements/css/layout.css</code> for layout helpers
-or <code>@prismora/elements/css/typography.css</code> for prose. Fonts are separate.</p>
+motion, surface helpers and tones. For classes in your own markup, add <code>@prismora/elements/css/layout.css</code> (layout helpers)
+or <code>@prismora/elements/css/typography.css</code> (prose). Fonts are separate.</p>
 <p>When you load this complete theme, switch the base import in step 2 to <code>@prismora/elements/css/foundation-core.css</code>, then import your <code>prismora.theme.css</code>. See <a href="/docs/theming#stylesheets">the stylesheet guide</a> for plain HTML and partial themes.</p>
 <p>Next, check <a href="/docs/mobile">phone layouts</a>, set <a href="/docs/localization">component languages</a> and run <a href="/docs/cli"><code>prismora doctor --imports</code></a> before changing registrations.</p>
 <h2 id="prevent-theme-flashing">Prevent theme flashing</h2>
@@ -110,6 +112,6 @@ or <code>@prismora/elements/css/typography.css</code> for prose. Fonts are separ
 <tr><td><code>radius</code></td><td>none · sharp · rounded · soft · pill (deprecated: set the number,{' '}<code>style="--pm-radius: 12px"</code>)</td></tr>
 <tr><td><code>density</code></td><td>compact · comfortable · spacious (deprecated:{' '}<code>style="--pm-density: 0.9"</code>)</td></tr>
 <tr><td><code>motion</code></td><td>none · reduced · full</td></tr></tbody></table>
-<p><code>tone</code>,{' '}<code>surface</code>,{' '}<code>radius</code>,{' '}<code>density</code>{' '}and{' '}<code>motion</code>{' '}are contextual. Set them on an ancestor with <code>data-*</code>. Elements that support the setting inherit the nearest value.</p></>
+<p><code>tone</code>,{' '}<code>surface</code>,{' '}<code>radius</code>,{' '}<code>density</code>{' '}and{' '}<code>motion</code>{' '}are contextual. Set them on an ancestor with <code>data-*</code>. Elements that support the setting inherit the nearest value. For the corners and the density of a section, write the numbers with <a href="/docs/theming#parameters"><code>data-tune</code></a>: <code>{'<section data-tune style="--pm-radius: 12px">'}</code>.</p></>
   )
 }

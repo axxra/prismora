@@ -16,12 +16,15 @@ import type { PmAvatar } from '../../components/avatar';
 import type { PmApp } from '../../components/app';
 import type { PmDataTable } from '../../components/data-table';
 import type { PmDialog } from '../../components/dialog';
+import type { PmStat } from '../../components/stat';
 import { confirm } from '../../confirm';
 import { toast } from '../../toast';
-import { CHANNELS, type Order, type OrdersData, day, money } from './data';
+import { CHANNELS, type Order, type OrdersData, day, loadOrders, money, stats, statuses } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
-import { closestTarget, part, refs } from '../../utils/dom';
+import { closestTarget, keepFocus, part, refs } from '../../utils/dom';
 import { isOneOf } from '../../utils/validate';
+import { localDay } from '../../utils/format';
+import { request } from '../../utils/request';
 
 const TONES: Record<Order['status'], string> = { Paid: 'success', Shipped: 'info', Pending: 'warning', Refunded: 'neutral', Cancelled: 'danger' };
 
@@ -39,7 +42,6 @@ export function setup(root: HTMLElement, data: OrdersData): () => void {
   const app = root.querySelector<PmApp>('pm-app');
   let orders: Order[] = [...data.orders];
   let open: Order | undefined;
-  let timer: ReturnType<typeof setTimeout> | undefined;
 
   /* ---- Filters: status, channel, dates and search narrow the rows the table gets ---- */
   const filtered = () => {
@@ -52,15 +54,23 @@ export function setup(root: HTMLElement, data: OrdersData): () => void {
       && (!from || o.date >= from) && (!to || o.date <= to)
       && words.every((w) => `${o.id} ${o.customer} ${o.city} ${o.email}`.toLowerCase().includes(w)));
   };
-  const apply = () => {
+  /** Shows the orders as they are now: the rows the filters let through, the numbers above them and the counts in the tabs. */
+  const paint = () => {
     const rows = filtered();
     table.rows = rows;
-    table.page = 1;
+    for (const { id, value, delta } of stats(orders)) {
+      const stat = root.querySelector<PmStat>(`[data-stat="${id}"] pm-stat`);
+      if (stat) Object.assign(stat, { value, delta });
+    }
+    for (const tab of statuses(orders)) part(root, `[data-count="${tab.value}"]`).textContent = tab.count;
     if (region.dataset['state'] !== 'loading' && region.dataset['state'] !== 'error') region.dataset['state'] = rows.length ? 'ready' : 'empty';
     const narrowed = rows.length !== orders.length;
     ref('summary').textContent = narrowed ? `${rows.length} of ${orders.length} orders` : `${orders.length} orders`;
     ref<PmButton>('clear').hidden = !narrowed;
+    syncBulk();
   };
+  /** A filter changed: from the first page again. */
+  const apply = () => { table.page = 1; paint(); };
   for (const name of ['status', 'channel', 'dates']) ref(name).addEventListener('pm-change', apply, on);
   ref<PmInput>('search').addEventListener('pm-input', apply, on);
   const clear = () => {
@@ -68,29 +78,30 @@ export function setup(root: HTMLElement, data: OrdersData): () => void {
     apply();
   };
 
-  /* ---- Loading and error states: "Refresh" shows the skeleton, then the rows again ---- */
-  const refresh = () => {
-    region.dataset['state'] = 'loading';
-    clearTimeout(timer);
-    timer = setTimeout(() => { region.dataset['state'] = 'ready'; apply(); }, 700);
+  /* ---- Refresh and "Try again" ask for the orders again ---- */
+  const refresh = async () => {
+    const answer = await request(loadOrders, { region, signal: off.signal });
+    if (!answer.ok) return;
+    orders = answer.value;
+    apply();
   };
 
-  /* ---- Selection and bulk actions ---- */
-  const selected = () => [...table.selected].map(String);
+  /* ---- Selection and bulk actions: they act on the picked orders that are in the list ---- */
+  const selected = () => (table.rows ?? []).filter((o) => table.selected?.has(o.id));
   const syncBulk = () => {
-    const none = !table.selected?.size;
+    const none = !selected().length;
     for (const button of root.querySelectorAll<HTMLElement>('[data-bulk]')) button.hidden = none;
   };
   table.addEventListener('pm-selection-change', syncBulk, on);
   const setStatus = (ids: string[], status: Order['status']) => {
     orders = orders.map((o) => (ids.includes(o.id) ? { ...o, status } : o));
-    apply();
+    paint();
     const shown = open && ids.includes(open.id) ? orders.find((o) => o.id === open?.id) : undefined;
-    if (shown) show(shown);
+    if (shown) fill(shown);
   };
 
   /* ---- Detail pane: a row opens it ---- */
-  const show = (order: Order) => {
+  const fill = (order: Order) => {
     open = order;
     ref('detail-title').textContent = `Order ${order.id}`;
     ref('detail-meta').textContent = `${day(order.date)} · ${order.channel}`;
@@ -108,9 +119,8 @@ export function setup(root: HTMLElement, data: OrdersData): () => void {
     ref('detail-delivery').textContent = order.status === 'Shipped' ? `On its way to ${order.city}` : order.status === 'Paid' ? 'Ready to ship' : 'Nothing to deliver';
     part<HTMLElement>(root, '[data-action="mark-paid"]').hidden = order.status !== 'Pending';
     part<HTMLElement>(root, '[data-action="refund"]').hidden = order.status !== 'Paid' && order.status !== 'Shipped';
-    app?.showDetail();
   };
-  table.addEventListener('pm-row-click', (e) => show(e.detail.row), on);
+  table.addEventListener('pm-row-click', (e) => { fill(e.detail.row); app?.showDetail(); }, on);
 
   /* ---- Create dialog ---- */
   const dialog = ref<PmDialog>('new-order');
@@ -121,9 +131,9 @@ export function setup(root: HTMLElement, data: OrdersData): () => void {
     const f = new FormData(form);
     const customer = String(f.get('customer') ?? '').trim();
     const channel = String(f.get('channel') ?? 'Store');
-    const next = Math.max(...orders.map((o) => Number(o.id.slice(1)))) + 1;
+    const next = Math.max(0, ...orders.map((o) => Number(o.id.slice(1)))) + 1;
     orders = [{
-      id: `#${next}`, customer, email: String(f.get('email') ?? ''), city: 'In person', date: new Date().toISOString().slice(0, 10),
+      id: `#${next}`, customer, email: String(f.get('email') ?? ''), city: 'In person', date: localDay(new Date()),
       channel: isOneOf(CHANNELS, channel) ? channel : 'Store', status: 'Pending', items: Number(f.get('items')) || 1, total: Number(f.get('total')) || 0,
     }, ...orders];
     form.reset();
@@ -139,7 +149,17 @@ export function setup(root: HTMLElement, data: OrdersData): () => void {
     'cancel-new': () => void dialog.close(),
     refresh,
     clear,
-    'bulk-paid': () => { const ids = selected(); setStatus(ids, 'Paid'); table.clearSelection(); toast({ title: `${ids.length} marked as paid`, tone: 'success' }); },
+    'bulk-paid': () => {
+      const picked = selected();
+      // Only an order that waits for payment can be paid; the others stay as they are.
+      const ids = picked.filter((o) => o.status === 'Pending').map((o) => o.id);
+      const others = picked.length - ids.length;
+      const kept = `${others} ${others === 1 ? 'order was' : 'orders were'} not waiting for payment.`;
+      if (!ids.length) { toast({ title: 'Nothing to mark as paid', description: kept }); return; }
+      setStatus(ids, 'Paid');
+      table.clearSelection();
+      toast({ title: `${ids.length} marked as paid`, tone: 'success', ...(others ? { description: kept } : {}) });
+    },
     'bulk-export': () => table.exportCsv('orders-selected.csv', { selectedOnly: true }),
     'close-detail': () => app?.hideDetail(),
     'mark-paid': () => { if (open) { setStatus([open.id], 'Paid'); toast({ title: `Order ${open.id} marked as paid`, tone: 'success' }); } },
@@ -155,9 +175,9 @@ export function setup(root: HTMLElement, data: OrdersData): () => void {
   root.addEventListener('click', (e) => {
     const button = closestTarget<HTMLElement>(e, '[data-action]');
     const run = button && actions[button.dataset['action'] ?? ''];
-    if (run) void run();
+    if (run) keepFocus(() => run());
   }, on);
 
   syncBulk();
-  return () => { off.abort(); clearTimeout(timer); stopShell(); };
+  return () => { off.abort(); stopShell(); };
 }

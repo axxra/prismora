@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmZoom } from '@prismora/elements/zoom';
   import '@prismora/elements/zoom';
-  import { split } from './props';
+  import { give, split } from './props';
 
   interface Props {
     label?: string;
@@ -31,11 +31,12 @@
 
   let {  children, onPmZoomChange, ...rest }: Props = $props();
   const handlePmZoomChange = (e: Event) => { onPmZoomChange?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { hideControls: 'hide-controls', zoomInLabel: 'zoom-in-label', zoomOutLabel: 'zoom-out-label', resetLabel: 'reset-label' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
 </script>
 
 <pm-zoom bind:this={element} {...out.attrs}

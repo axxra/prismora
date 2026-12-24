@@ -1,7 +1,9 @@
-import type { PropertyDeclarations } from 'lit';
+import type { PropertyDeclarations, PropertyValues } from 'lit';
 import { PmElement } from '../base';
 import type { FieldValidity } from '../field-validity';
+import { countsNow } from '../counts-now';
 import { drawFormDisabled } from '../form-disabled';
+import { keptState } from '../kept-state';
 
 export { toList } from '../value-list';
 
@@ -22,6 +24,7 @@ export class PmFieldElement<E extends object = Record<never, never>> extends PmE
   declare readonly: boolean;
 
   protected readonly internals: ElementInternals = this.attachInternals();
+  #kept = keptState(this, this.internals);
   /** Set by the subclass: the controller that turns its value into validity, hint and error. */
   protected declare readonly field: FieldValidity;
 
@@ -41,6 +44,7 @@ export class PmFieldElement<E extends object = Record<never, never>> extends PmE
    * `new FormData(form)` or asks `form.checkValidity()` then gets this value, not the one before.
    */
   protected override emit<K extends keyof E & string>(name: K, detail?: E[K], opts?: EventInit): boolean {
+    if (this.field.error.event(name)) this.requestUpdate();
     this.settle();
     this.field.sync();
     return super.emit(name, detail, opts);
@@ -51,6 +55,32 @@ export class PmFieldElement<E extends object = Record<never, never>> extends PmE
    * `new FormData(form)` or `requestSubmit()` right after it does not send the draft that was discarded.
    */
   protected resetDone(): void { this.field.reset(); this.settle(); this.field.sync(); }
+
+  /** What a script sets counts at once: the form value and the validity are of this moment, and one draw follows. */
+  override requestUpdate(...args: Parameters<PmElement['requestUpdate']>): void {
+    super.requestUpdate(...args);
+    const [set] = args;
+    if (set === 'error' && this.field.error.set(!this.hasUpdated && this.hasAttribute('error'))) super.requestUpdate();
+    if (!countsNow(this, set)) return;
+    this.syncFormValue();
+    this.field.sync();
+  }
+  protected override updated(changed: PropertyValues<this>): void { super.updated(changed); this.syncFormValue(); }
+  /** Write what the form sends now. It is read before the draw too, when a script has set the value. */
+  protected syncFormValue(): void {}
+
+  /** Back or a reload: the browser gives back what it kept of the field. */
+  formStateRestoreCallback(state: string, reason?: string): void {
+    const text = this.#kept.read(state, reason);
+    if (text === undefined) return;
+    this.restore(text);
+    // An error in the page is about the value that the page has.
+    if (this.field.error.end()) this.requestUpdate();
+  }
+  /** Take the text that `setFormValue` gave the browser to keep. A control whose value is no text has nothing to take. */
+  protected restore(_text: string): void {}
+  /** What the form sends, and the text that stands for it in the tab's history. */
+  protected setFormValue(value: string | FormData | null, text: string): void { this.#kept.write(value, text); }
 
   override focus(options?: FocusOptions) { if (!this.off) this.field.focus(options); }
 

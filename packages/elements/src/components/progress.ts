@@ -15,11 +15,8 @@ export class PmProgress extends PmElement {
     css`
       :host { display: block; }
       .pm-progress { display: block; }
-      .head { display: flex; justify-content: space-between; gap: var(--pm-space-2); margin-block-end: var(--pm-space-1-5, 0.375rem);
-        font-size: var(--pm-font-size-sm); font-weight: 500; color: var(--pm-color-fg); }
-      .value { color: var(--pm-color-fg-muted); font-variant-numeric: tabular-nums; }
       :host([variant="circular"]) { display: inline-block; }
-      .ring { --_s: 2.75rem; position: relative; display: inline-grid; place-items: center; inline-size: var(--_s); block-size: var(--_s); color: var(--pm-tone-solid); }
+      .ring { --_s: 2.75rem; position: relative; display: inline-grid; place-items: center; inline-size: var(--_s); block-size: var(--_s); color: var(--pm-tone-mark, var(--pm-tone-solid)); }
       .ring[data-size="sm"] { --_s: 1.75rem; } .ring[data-size="lg"] { --_s: 4.5rem; }
       .ring svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; rotate: -90deg; }
       .ring .track { stroke: var(--pm-sf-active); }
@@ -71,7 +68,7 @@ export class PmProgress extends PmElement {
     }
     // The label and progress share one private shadow root. Keep their ID stable across server requests.
     return html`${head || (this.showValue && pct != null)
-        ? html`<div class="head"><label for="progress">${head ? this.label : ''}</label>${this.showValue && pct != null ? html`<span class="value" aria-hidden="true">${pct}%</span>` : nothing}</div>`
+        ? html`<div class="pm-progress-head"><label for="progress">${head ? this.label : ''}</label>${this.showValue && pct != null ? html`<span class="pm-progress-value" aria-hidden="true">${pct}%</span>` : nothing}</div>`
         : nothing}
       <progress part="base" id="progress" class="pm-progress" data-size=${ifDefined(this.size)} max=${this.max}
       value=${ifDefined(this.value ?? undefined)} aria-label=${ifDefined(head ? undefined : this.label)}></progress>`;

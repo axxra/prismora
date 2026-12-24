@@ -38,7 +38,7 @@ export const Scheduler = /* @__PURE__ */ defineComponent({
   setup(props, { attrs, slots, emit }) {
     return () => {
       const p: Record<string, unknown> = { ...attrs, onVnodeUpdated: restoreDefaults };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : undefined) : (v as unknown) === false ? undefined : v;
+      for (const [k, v] of Object.entries(props)) if (v != null && k !== 'modelValue' && ((v as unknown) !== false)) p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : 'false') : (v as unknown) === true ? '' : v;
       p['onPm-event-click'] = (ev: CustomEvent<EventDetail<PmScheduler, 'pm-event-click'>>) => { emit('pm-event-click', ev); };
       p['onPm-slot-click'] = (ev: CustomEvent<EventDetail<PmScheduler, 'pm-slot-click'>>) => { emit('pm-slot-click', ev); };
       p['onPm-navigate'] = (ev: CustomEvent<EventDetail<PmScheduler, 'pm-navigate'>>) => { emit('pm-navigate', ev); };

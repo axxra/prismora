@@ -22,7 +22,9 @@ function catalog(values: MessageCatalogs): Catalog {
     for (const [key, value] of Object.entries(entries)) {
       if (typeof value !== 'string' || !value.trim() || slots(key) !== slots(value)) throw new TypeError(`Invalid ${code} message: ${key}`);
     }
-    result.set(code, { ...entries });
+    // Until 0.18: a pack from before "Nothing here" says it in the words it has.
+    const before = entries['Nothing to show'] ?? entries['No results'];
+    result.set(code, { ...(before && { 'Nothing here': before }), ...entries });
   }
   return result;
 }

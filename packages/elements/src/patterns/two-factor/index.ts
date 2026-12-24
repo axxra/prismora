@@ -14,7 +14,7 @@ const page = `<header class="pm-page-header">
   </div>
 </header>
 <pm-card data-ref="setup">
-  <form novalidate data-ref="form">
+  <form method="post" novalidate data-ref="form">
     <pm-wizard label="Turn on two-factor authentication" data-ref="wizard">
       <pm-wizard-step label="Method" description="App or text message">
         <pm-radio-group label="How do you want to get codes?" name="method" variant="card" value="app" required data-ref="method">
@@ -33,11 +33,14 @@ const page = `<header class="pm-page-header">
             <p class="pm-text-sm pm-muted">Account: {{account}}</p>
           </div>
         </div>
-        <pm-alert tone="info" icon="smartphone" heading="We sent a code" data-ref="texted" hidden>A 6-digit code is on its way to <span data-ref="texted-to">your phone</span>. It works for 10 minutes.</pm-alert>
+        <pm-alert live tone="info" icon="smartphone" heading="We sent a code" data-ref="texted" hidden>A 6-digit code is on its way to <span data-ref="texted-to">your phone</span>. It works for 10 minutes.</pm-alert>
       </pm-wizard-step>
       <pm-wizard-step label="Verify" description="Enter a code">
-        <pm-alert tone="info" icon="info">This is a demo: the code is 123456.</pm-alert>
-        <pm-pin-input label="6-digit code" length="6" separator="3" required data-ref="code"></pm-pin-input>
+        <template if="demo">
+          <pm-alert tone="info" icon="info">{{demo}}</pm-alert>
+        </template>
+        <pm-alert live tone="danger" heading="We could not check the code" data-ref="failed" hidden>Check your connection and try again.</pm-alert>
+        <pm-pin-input name="code" label="6-digit code" length="6" separator="3" required data-ref="code"></pm-pin-input>
       </pm-wizard-step>
       <pm-wizard-step label="Recovery codes" description="For a lost phone">
         <p>Each code signs you in once if you lose your phone. Keep them somewhere safe, away from your password.</p>
@@ -60,10 +63,11 @@ const page = `<header class="pm-page-header">
   <pm-card heading="Your settings">
     <pm-description-list divided label="Two-factor settings">
       <pm-description-item label="Method"><span data-ref="summary-method">Authenticator app</span></pm-description-item>
-      <pm-description-item label="Turned on">{{since}}</pm-description-item>
-      <pm-description-item label="Recovery codes"><span data-ref="summary-codes">10 of 10 left</span></pm-description-item>
+      <pm-description-item label="Turned on"><span data-ref="since">{{since}}</span></pm-description-item>
+      <pm-description-item label="Recovery codes"><span data-ref="summary-codes">{{codesLeft}}</span></pm-description-item>
     </pm-description-list>
-    <pm-button slot="footer" variant="outline" tone="neutral" icon-start="refresh" data-action="new-codes">New recovery codes</pm-button>
+    <pm-alert live tone="danger" heading="You still have your old codes" data-ref="codes-failed" hidden>We could not make new ones. Try again in a moment.</pm-alert>
+    <pm-button slot="footer" variant="outline" tone="neutral" icon-start="refresh" data-action="new-codes" data-ref="new-codes">New recovery codes</pm-button>
     <pm-button slot="footer" variant="outline" tone="danger" icon-start="shield-off" data-action="turn-off">Turn off</pm-button>
   </pm-card>
 </div>`;

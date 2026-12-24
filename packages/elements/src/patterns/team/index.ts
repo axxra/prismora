@@ -6,7 +6,7 @@ import { data } from './data';
 const page = `<div class="pm-page-header">
   <div>
     <h1 class="pm-page-title">Team</h1>
-    <p class="pm-muted" data-ref="seats">{{seatsText}}</p>
+    <p class="pm-text-sm pm-muted" data-ref="seats">{{seatsText}}</p>
   </div>
   <pm-button icon-start="user-plus" data-action="invite">Invite people</pm-button>
 </div>
@@ -57,9 +57,9 @@ const page = `<div class="pm-page-header">
 </pm-tabs>`;
 
 const dialogs = `<pm-dialog heading="Invite people" description="They get an email with a link to join." data-ref="invite-dialog">
-  <form class="pm-stack" novalidate data-ref="invite-form">
-    <pm-textarea label="Email addresses" rows="3" placeholder="name@company.com" hint="One per line, or with commas between them." required data-ref="emails"></pm-textarea>
-    <pm-radio-group label="Role" value="Editor" variant="card" data-ref="invite-role">
+  <form class="pm-stack" method="post" novalidate data-ref="invite-form">
+    <pm-textarea name="emails" label="Email addresses" rows="3" placeholder="name@company.com" hint="One per line, or with commas between them." required data-ref="emails"></pm-textarea>
+    <pm-radio-group name="role" label="Role" value="Editor" variant="card" data-ref="invite-role">
       <template each="roles" as="role">
         <pm-radio value="{{role.value}}" description="{{role.description}}">{{role.label}}</pm-radio>
       </template>
@@ -72,7 +72,7 @@ const dialogs = `<pm-dialog heading="Invite people" description="They get an ema
   <div class="pm-stack">
     <div class="pm-cluster pm-gap-4">
       <pm-avatar name="Member" size="lg" data-ref="member-avatar"></pm-avatar>
-      <span class="pm-stack pm-gap-0 pm-grow"><strong data-ref="member-name"></strong><span class="pm-text-sm pm-muted pm-truncate" data-ref="member-email"></span></span>
+      <span class="pm-stack pm-gap-0 pm-grow"><strong data-ref="member-name"></strong><span class="pm-text-sm pm-muted" data-ref="member-email"></span></span>
     </div>
     <pm-select label="Role" options="{{roles}}" data-ref="member-role"></pm-select>
     <pm-switch label="Suspended" hint="A suspended member keeps the seat but cannot sign in." data-ref="member-suspended"></pm-switch>

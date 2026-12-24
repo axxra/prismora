@@ -41,11 +41,27 @@ export function icon(data: IconData, opts: IconOptions = {}): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${esc(size)}" height="${esc(size)}" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" class="pm-icon${opts.class ? ` ${esc(opts.class)}` : ''}" data-icon="${esc(String(data.name))}" style="${scale}stroke-width:${esc(String(sw))};flex:none" ${a11y}>${data.body}</svg>`;
 }
 
+const SVG = 'http://www.w3.org/2000/svg';
+const PLAIN: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"' };
+
 /** Same as `icon()` but returns an SVGElement (browser only). */
 export function iconElement(data: IconData, opts: IconOptions = {}): SVGSVGElement {
-  const t = document.createElement('template');
-  t.innerHTML = icon(data, opts);
-  return t.content.firstElementChild as SVGSVGElement;
+  const markup = icon(data, opts);
+  // Every icon of this package is a flat row of closed shapes. Those become nodes: a page with Trusted Types takes no
+  // markup in a string. A drawing of your own can have groups and text, so the browser reads it.
+  if (!/^(<\w+( [\w-]+="[^"<>&]*")*\s*\/>)*$/.test(data.body)) {
+    const t = document.createElement('template');
+    t.innerHTML = markup;
+    return t.content.firstElementChild as SVGSVGElement;
+  }
+  const svg = document.createElementNS(SVG, 'svg');
+  for (const [, tag = '', attributes = ''] of markup.matchAll(/<(\w+)\b([^<>]*)>/g)) {
+    const el = tag === 'svg' ? svg : svg.appendChild(document.createElementNS(SVG, tag));
+    for (const [, name = '', value = ''] of attributes.matchAll(/ ([\w-]+)="([^"]*)"/g)) {
+      el.setAttributeNS(name === 'xmlns' ? 'http://www.w3.org/2000/xmlns/' : null, name, value.replace(/&\w+;/g, (c) => PLAIN[c] ?? c));
+    }
+  }
+  return svg;
 }
 
 /** CSS `mask-image` value, for icons in pure CSS (e.g. `mask: var(--x) center / contain no-repeat`). */

@@ -11,13 +11,16 @@
   /* Overlays keep their content as children. Until the element is defined (its script has not run yet, or the page
      was rendered on a server) that content would sit in the page and move it. */
   :where(pm-dialog, pm-drawer, pm-menu, pm-popover, pm-tooltip, pm-command, pm-fab):not(:defined, [data-pm-ssr]) { display: none; }
-  /* A code block holds its code as text: until the element is defined it keeps the lines, in the well it will be
-     drawn in, instead of running them together. */
   /* Code reads from the start of the line, in a centred section too (a hero, a pm-site-intro's neighbours). */
   :where(pm-code-block, .pm-code) { text-align: start; }
+  /* until drawn: a code block holds its code as text. Until the element is defined it keeps the lines, in the well it
+     will be drawn in, instead of running them together. A defined block that waits to come near the screen looks the
+     same: tools/build-css.ts writes these rules for it (:state(undrawn)) into a sheet that the element adds to the page. */
   :where(pm-code-block):not(:defined) {
-    /* Room above the lines for the bar the defined block draws (label, Wrap, Copy: 2.25rem), and the same line height. */
-    display: block; overflow: auto; padding: calc((var(--pm-control-height-sm) + var(--pm-control-height-md)) / 2 + var(--pm-space-4)) var(--pm-space-4) var(--pm-space-4);
+    /* Room above the lines for the bar the block will draw (label, Wrap, Copy: 2.25rem; on a touch screen its buttons
+       are higher and set it), and the same line height. */
+    --_room: max((var(--pm-control-height-sm) + var(--pm-control-height-md)) / 2, (var(--pm-control-height-xs) + var(--pm-control-height-sm)) / 2 + var(--pm-border-width, 1px));
+    display: block; overflow: auto; padding: calc(var(--_room) + var(--pm-space-4)) var(--pm-space-4) var(--pm-space-4);
     line-height: 1.6; border-radius: var(--pm-radius-surface);
     background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow); color: var(--pm-color-fg);
     font-family: var(--pm-font-mono); font-size: var(--pm-font-size-sm); white-space: pre;
@@ -25,6 +28,30 @@
   /* A compact block has no bar: the room it keeps is for Copy at the end of the line, and its prompt is drawn already. */
   :where(pm-code-block[compact]):not(:defined) { padding: var(--pm-space-3) calc(var(--pm-space-2) * 2 + calc(var(--pm-space-12) + var(--pm-space-1))) var(--pm-space-3) var(--pm-space-4); overflow: hidden; }
   :where(pm-code-block[compact][prompt]):not(:defined)::before { content: attr(prompt) " "; color: var(--pm-color-accent-text); }
+  /* A code block of highlighted <pre> children draws its well and bar in its shadow root: until it is defined (and
+     without JavaScript) the server's <pre> is drawn as the block will draw it, in the well under a bar of the same
+     height that shows the label, so the code does not move when it starts. Buttons for the bar (slot="actions") wait
+     for it. */
+  :where(pm-code-block:has(> pre)):not(:defined) {
+    /* The pre already scales the surrounding text by the theme's code size. Match the upgraded host. */
+    font-size: inherit;
+    /* Not the text block's room above the lines (above): the bar is drawn here, and the <pre> keeps its own padding. */
+    display: grid; grid-template-columns: minmax(0, 1fr); padding: 0; overflow: hidden; white-space: normal;
+    &::before {
+      content: attr(label); display: flex; align-items: center; box-sizing: border-box; min-block-size: var(--_room); padding-inline: var(--pm-space-4) var(--pm-space-2);
+      border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border); background: var(--pm-sf-subtle);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.04em;
+    }
+    & > :where(pre) { margin: 0; padding: var(--pm-space-4); overflow: auto; tab-size: 2; font-family: var(--pm-font-mono); font-size: var(--pm-font-size-sm); line-height: 1.6; }
+    & > :where([slot]) { display: none; }
+    /* The switch between versions is higher than the other buttons of the bar, on a touch screen higher than the bar. */
+    &:where(:has(> pre[data-variant] ~ pre[data-variant])) { --_room: max((var(--pm-control-height-sm) + var(--pm-control-height-md)) / 2, var(--pm-control-height-xs) + 2 * var(--pm-space-0-5) + var(--pm-border-width, 1px)); }
+    /* Compact: no bar, and less room around the lines. */
+    &:where([compact])::before { content: none; }
+    &:where([compact]) > :where(pre) { padding-block: var(--pm-space-3); }
+  }
+  /* end until drawn */
   /* A copy button draws its button in its shadow root: until it is defined it holds the box of that button (an icon
      button of its size, sm by default), so the command or code beside it does not move when it starts. */
   :where(pm-copy-button):not(:defined, [data-pm-ssr]) { --_h: var(--pm-control-height-sm); display: inline-block; vertical-align: middle; inline-size: var(--_h); block-size: var(--_h); }
@@ -34,10 +61,10 @@
   /* A theme switch draws everything in its shadow root, so until it is defined it has no size, and a header around it
      moves when it gets one. It holds its box instead: the segmented default (three icon segments of the small size with
      space-3 each side, 2px gaps, 3px padding) or the toggle (one square icon button), at the height of its size (the
-     control height every other control of that size has; sm also sets the segmented control's smaller type). Labels
+     control height every other control of that size has). Labels
      and fewer modes differ in width, and keep the plain behaviour. */
   :where(pm-theme-switch):not(:defined) {
-    display: inline-block; vertical-align: middle; --_h: var(--pm-control-height-md);
+    display: inline-block; vertical-align: middle; --_h: var(--pm-control-height-md); font-size: var(--pm-font-size-sm);
   }
   /* themeSwitchFallback brings its own well at the live control's intrinsic size. */
   :where(pm-theme-switch:not([variant], [modes], [show-labels], :has(*))):not(:defined) {
@@ -55,7 +82,7 @@
   /* A segmented control keeps its segments as children: laid out as the defined control lays them out (the .pm-segmented
      well's padding and gaps, each segment's padding and height), so it is the same size before and after. */
   :where(pm-segmented:not([full])):not(:defined, [data-pm-ssr]) {
-    --_h: var(--pm-control-height-md); --_inset: calc(var(--pm-space-1) * 0.75); display: inline-flex; gap: var(--pm-space-0-5); padding: var(--_inset); vertical-align: middle;
+    --_h: var(--pm-control-height-md); --_inset: calc(var(--pm-space-1) * 0.75); display: inline-flex; gap: var(--pm-space-0-5); padding: var(--_inset); vertical-align: middle; font-size: var(--pm-font-size-sm);
     /* The well it sits in, as the defined control draws it: otherwise the track appears when the element starts. */
     border-radius: var(--pm-radius-control);
     background: var(--pm-sf-well); box-shadow: var(--pm-sf-well-shadow);
@@ -64,8 +91,8 @@
        when it did. Its well is painted where the defined one is, above the shadow of what stands before it. */
     position: relative; box-sizing: border-box; max-inline-size: 100%; overflow: hidden;
   }
-  :where(pm-theme-switch[size="sm"], pm-segmented[size="sm"]):not(:defined, [data-pm-ssr]) { --_h: var(--pm-control-height-sm); font-size: var(--pm-font-size-sm); }
-  :where(pm-theme-switch[size="lg"], pm-segmented[size="lg"], pm-copy-button[size="lg"]):not(:defined, [data-pm-ssr]) { --_h: var(--pm-control-height-lg); }
+  :where(pm-theme-switch[size="sm"], pm-segmented[size="sm"]):not(:defined, [data-pm-ssr]) { --_h: var(--pm-control-height-sm); }
+  :where(pm-theme-switch[size="lg"], pm-segmented[size="lg"], pm-copy-button[size="lg"]):not(:defined, [data-pm-ssr]) { --_h: var(--pm-control-height-lg); font-size: var(--pm-font-size-md); }
   :where(pm-segmented:not([full])):not(:defined, [data-pm-ssr]) > :where(pm-segment) {
     display: inline-flex; align-items: center; justify-content: center; gap: 0.4em;
     /* Inset in the well, as .pm-segment: the well is a control's height (a finger's on a touch screen, where control
@@ -89,7 +116,8 @@
     &:where([size="lg"]) { --_h: var(--pm-control-height-lg); --_px: calc(var(--pm-space-5) * var(--pm-density, 1)); --_fs: var(--pm-font-size-md); }
     &:where([size="xl"]) { --_h: var(--pm-control-height-xl); --_px: calc(var(--pm-space-6) * var(--pm-density, 1)); --_fs: var(--pm-font-size-lg); }
     &:where([full]) { display: flex; inline-size: 100%; }
-    &:where([icon]) { padding-inline: 0; }
+    &:where([icon], [variant="link"]) { padding-inline: 0; }
+    &:where([variant="link"]) { min-inline-size: var(--pm-touch-min, 0px); }
     &:where([icon-start])::before, &:where([icon-end])::after {
       content: ''; inline-size: 1.15em; block-size: 1.15em; flex: none;
     }
@@ -106,14 +134,17 @@
     &[size="xs"] { --_h: var(--pm-control-height-xs); }
     &[size="sm"] { --_h: var(--pm-control-height-sm); }
     &[size="lg"] { --_h: var(--pm-control-height-lg); }
+    &[size="xl"] { --_h: var(--pm-control-height-xl); }
   }
-  /* The options of a combobox are data, never text on the page. A combobox of links (<a href> children: a version
-     switcher, "jump to") keeps its links in view instead: until it is defined, the current link (aria-current) is
-     drawn in the box of the field the defined element draws, and the others wait for it. With no script at all every
-     link shows, one under the other in the same box, so the choice works without JavaScript. */
-  :where(pm-combobox):not(:defined) > :where(option, optgroup) { display: none; }
-  :where(pm-combobox:has(> a[href])):not(:defined) {
-    &::after { content: none; }
+  /* The options of a select or a combobox are data, never text on the page. A combobox of links (<a href> children: a
+     version switcher, "jump to") keeps its links in view instead: until it is defined, the current link (aria-current)
+     is drawn in the box of the field the defined element draws, and the others wait for it. With no script at all every
+     link shows, one under the other in the same box, so the choice works without JavaScript. A defined element shows
+     none of its children, so the rules for them leave `:defined` out: with it a browser styles every link of a page
+     again when an element around it is defined, whatever its tag. */
+  :where(pm-select, pm-combobox) > :where(option, optgroup, hr) { display: none; }
+  :where(pm-combobox:has(> a[href])):not(:defined)::after { content: none; }
+  :where(pm-combobox:has(> a[href])) {
     & > :where(a) {
       display: flex; align-items: center; box-sizing: border-box; min-block-size: var(--_h); padding-inline: var(--pm-space-3);
       border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border); border-radius: var(--pm-radius-control);
@@ -122,14 +153,16 @@
     & > :where(a[aria-current]:not([aria-current="false"])) { color: var(--pm-current-fg); font-weight: var(--pm-font-weight-medium); }
   }
   @media (scripting: enabled) {
-    :where(pm-combobox:has(> a[href])):not(:defined) > :where(a:not([aria-current]), a[aria-current="false"]) { display: none; }
+    :where(pm-combobox:has(> a[href])) > :where(a:not([aria-current]), a[aria-current="false"]) { display: none; }
   }
   /* A nav filter draws its field above the navigation it wraps: until it is defined the navigation keeps the room
      the field will take (a field and the gap under it), so the links do not move down when it starts. With no
      script there is no field, and no room for one. A table of contents with `collapse` keeps its links in view
      until it is defined, so a page without script still has them. */
-  /* A context menu's region is a block, from the stylesheet: no style attribute for a page's own rules to fight. */
-  :where(pm-nav-filter, pm-context-menu) { display: block; }
+  /* A context menu's region and a form are blocks, from the stylesheet: no style attribute for a page's own rules to
+     fight, and the same before the script. */
+  :where(pm-nav-filter, pm-context-menu, pm-form) { display: block; }
+  :where(pm-tour) { display: contents; }
   @media (scripting: enabled) {
     :where(pm-nav-filter):not(:defined) { padding-block-start: calc(var(--pm-control-height-md) + var(--pm-space-3)); }
   }
@@ -153,34 +186,30 @@
   :where(pm-tabs[align="center"]):not(:defined) { justify-content: center; }
   :where(pm-tabs[align="end"]):not(:defined) { justify-content: flex-end; }
   :where(pm-tabs[align="stretch"]):not(:defined) > :where(pm-tab) { flex: 1 1 0; justify-content: center; }
-  /* A code block of highlighted <pre> children draws its well and bar in its shadow root: until it is defined (and
-     without JavaScript) the server's <pre> is drawn as the block will draw it, in the well under a bar of the same
-     height that shows the label, so the code does not move when it starts. Of several versions (<pre data-variant>)
-     the first shows; the reader's saved choice is shown instead by the stylesheet codeVariantScript writes. Buttons
-     for the bar (slot="actions") wait for it. */
-  :where(pm-code-block:has(> pre)):not(:defined) {
-    /* The pre already scales the surrounding text by the theme's code size. Match the upgraded host. */
-    font-size: inherit;
-    /* Not the text block's room above the lines (above): the bar is drawn here, and the <pre> keeps its own padding. */
-    display: grid; grid-template-columns: minmax(0, 1fr); padding: 0; overflow: hidden; white-space: normal;
-    &::before {
-      content: attr(label); display: flex; align-items: center; box-sizing: border-box; min-block-size: calc((var(--pm-control-height-sm) + var(--pm-control-height-md)) / 2); padding-inline: var(--pm-space-4) var(--pm-space-2);
-      border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-border); background: var(--pm-sf-subtle);
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-      color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.04em;
-    }
-    & > :where(pre) { margin: 0; padding: var(--pm-space-4); overflow: auto; tab-size: 2; font-family: var(--pm-font-mono); font-size: var(--pm-font-size-sm); line-height: 1.6; }
-    & > :where(pre[data-variant] ~ pre[data-variant], [slot]) { display: none; }
-  }
-  /* A select's and a combobox's options are its children: until it is defined they would show as a list. */
-  :where(pm-select, pm-combobox):not(:defined) > * { display: none; }
+  /* Of several versions (<pre data-variant>) the first shows until the element is there to choose; the reader's saved
+     choice is shown instead by the stylesheet codeVariantScript writes. */
+  :where(pm-code-block):not(:defined) > :where(pre[data-variant] ~ pre[data-variant]) { display: none; }
   :where(h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd) { margin-block: 0; }
   :where(ul[role="list"], ol[role="list"]) { list-style: none; margin: 0; padding: 0; }
   :where(img, picture, video, canvas, svg) { display: block; max-inline-size: 100%; block-size: auto; }
   :where(input, button, textarea, select) { font: inherit; letter-spacing: inherit; }
   :where(button) { color: inherit; }
   :where(textarea:not([rows])) { min-block-size: 6em; }
+  /* What an element says of itself (`:host`) and of what stands in it (`::slotted()`) loses to every rule of the page,
+     whatever its layer. A reset in a layer before `pm` (Tailwind's Preflight: `* { margin: 0; padding: 0; border: 0 solid }`)
+     took the space, the overlap, the lines and the padding below. Said once more here they come after it, and before
+     every rule of an app. */
+  :where(pm-divider) { margin-block: var(--pm-divider-space, var(--pm-space-4)); }
+  :where(pm-divider[orientation="vertical"]) { margin-block: 0; margin-inline: var(--pm-divider-space, var(--pm-space-3)); }
+  :where(pm-avatar-group) > :where(:not(:first-child)) { margin-inline-start: calc(var(--_overlap, 0.5rem) * -1); }
+  :where(pm-button[data-group]:not([data-group="first"])) { margin-inline-start: -1px; }
+  :where(pm-list[divided]) > :where(pm-list-item:not(:nth-last-child(1 of pm-list-item:not([hidden])))) { border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-groove); }
+  :where(pm-command) > :where(pm-command-item) { padding-block: var(--pm-space-1-5); }
+  :where(pm-code-block) > :where(pre) { padding: var(--pm-space-4); }
+  :where(pm-code-block[compact]) > :where(pre) { padding-block: var(--pm-space-3); }
+  :where(pm-tree-item) > :where([slot="end"][data-reveal]:not(:focus-visible, [aria-expanded="true"])) { opacity: var(--_reveal, 1); }
+  :where(pm-compare) > :where(*) { block-size: 100%; }
   :where([class^="pm-"], [class*=" pm-"]),
   :where([class^="pm-"], [class*=" pm-"])::before,
-  :where([class^="pm-"], [class*=" pm-"])::after { box-sizing: border-box; }
+  :where([class^="pm-"], [class*=" pm-"])::after { box-sizing: border-box; corner-shape: var(--pm-corner-shape, round); }
 }

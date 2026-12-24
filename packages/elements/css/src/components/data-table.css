@@ -27,11 +27,25 @@
 
   /* Header cell: label, pin mark, actions; resize handle on the edge */
   :where(.pm-dt-th) { display: flex; align-items: center; gap: var(--pm-space-1); min-inline-size: 0; }
-  :where(.pm-dt-th) > :where(.pm-sort, .pm-dt-label) { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+  :where(.pm-dt-th) :where(.pm-sort, .pm-dt-label) { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+  /* A column is as wide as its label and the arrow. With less room a faint arrow, which only says that the column sorts,
+     gives way as a whole (it goes to a second line, and one line is all that is seen), then the end of the label. */
+  :where(.pm-dt-th) > :where(.pm-sort:not([data-custom-head])), :where(thead:has(.pm-sort)) :where(.pm-dt-th) > :where(.pm-dt-label) {
+    line-height: max(1lh, calc(var(--pm-control-height-xs) - 2 * var(--pm-space-0-5))); /* one for every label, so all stand on one line */
+  }
+  :where(.pm-dt-th) > :where(.pm-sort:not([data-custom-head])) {
+    inline-size: max-content;
+    max-block-size: calc(1lh + 2 * var(--pm-space-0-5));
+    align-content: start;
+    &:where(:not([data-dir])) { flex-wrap: wrap; }
+  }
   :where(.pm-data-table thead th) {
     position: relative;
-    &:where([data-align="end"]) :where(.pm-dt-th) { justify-content: flex-end; }
-    &:where([data-align="center"]) :where(.pm-dt-th) { justify-content: center; }
+    /* Over the values: at the end the label comes last, the arrow, the pin and the menu before it (the keyboard keeps the
+       order of the document). */
+    &:where([data-align="end"]) :where(.pm-dt-th) { flex-direction: row-reverse; }
+    &:where([data-align="end"]) :where(.pm-dt-colmenu) { inset-inline: var(--pm-space-1) auto; }
+    &:where([data-align="center"]) :where(.pm-dt-th, .pm-sort) { justify-content: center; }
   }
   :where(.pm-dt-level) { color: var(--pm-tone-text); font-weight: var(--pm-font-weight-bold); }
   :where(.pm-dt-pinmark) { display: inline-flex; color: var(--pm-color-fg-muted); }
@@ -45,15 +59,25 @@
     border: 0;
     background: none;
     color: var(--pm-color-fg-muted);
-    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); color: var(--pm-color-fg); } }
   }
-  :where(.pm-dt-colmenu) { margin-inline-start: auto; }
+  /* The menu of a column stands at the edge of its head, over the padding of the cell, and ::after keeps the rest of its
+     room: as much as an icon takes. On a touch screen it is always there. With a mouse it is shown while the head is
+     pointed at or its menu is open, and when the keyboard comes to the head. Where there is no other room it takes that of
+     the faint arrow. So no column is wider for it, and none moves: a percentage adds nothing to the width of a column. A
+     label in the middle has the same room before it (::before), which is the first to go. */
+  :where(.pm-dt-colmenu) { position: absolute; inset-block: 0; inset-inline-end: var(--pm-space-1); margin-block: auto; }
+  :where(.pm-dt-th:has(> .pm-dt-colmenu))::after,
+  :where([data-align="center"] .pm-dt-th:has(> .pm-dt-colmenu))::before {
+    content: ""; flex: none; inline-size: var(--pm-icon-sm);
+    margin-inline-start: calc(var(--pm-control-height-xs) - var(--pm-space-3) - var(--pm-icon-sm));
+  }
   @media (hover: hover) {
-    :where(th:not(:hover, :focus-within) .pm-dt-colmenu:not([aria-expanded="true"])) { opacity: 0; }
-  }
-  :where(.pm-dt-expand) {
-    & :where(svg) { @media (prefers-reduced-motion: no-preference) { transition: rotate var(--pm-duration-move-fast) var(--pm-ease-standard); } }
-    &[aria-expanded="true"] :where(svg) { rotate: 90deg; }
+    :where(th:not(:hover, :has(:focus-visible, .pm-dt-colmenu[aria-expanded="true"])) .pm-dt-colmenu) { opacity: 0; }
+    :where(.pm-dt-th:has(> .pm-sort))::before, :where(.pm-dt-th:has(> .pm-sort))::after { inline-size: 0; }
+    :where(th:is(:hover, :has(:focus-visible, .pm-dt-colmenu[aria-expanded="true"]))) :where(.pm-dt-th:has(> .pm-sort)) {
+      &::before, &::after { inline-size: min(100%, var(--pm-icon-sm)); }
+      &::before { flex-shrink: 99999; }
+    }
   }
   :where(.pm-dt-resizer) {
     position: absolute;
@@ -78,9 +102,10 @@
     & :where([data-pin]) { position: sticky; z-index: 1; }
     & :where([data-pin], tbody.pm-dt-pinned td) {
       background-color: var(--pm-sf-opaque);
-      background-image: linear-gradient(var(--_row, transparent), var(--_row, transparent));
       background-clip: border-box; /* under a see-through border too: nothing that scrolls by shows through it */
     }
+    /* Over that the row's own colour, whole, and the lit line that every cell has (table.css). */
+    & :where(tbody [data-pin], tbody.pm-dt-pinned td) { background-image: linear-gradient(var(--pm-sf-groove-lit) 0 0), linear-gradient(var(--_row) 0 0); background-size: 100% 1px, auto; background-repeat: no-repeat, repeat; }
     & :where(thead [data-pin]) { z-index: 2; background-image: linear-gradient(var(--pm-sf-subtle), var(--pm-sf-subtle)); }
     & :where([data-pin="start"][data-pin-edge]:dir(ltr), [data-pin="end"][data-pin-edge]:dir(rtl)) { box-shadow: var(--_line, 0 0 #0000), inset calc(0px - var(--pm-border-width, 1px)) 0 0 var(--pm-color-border), var(--pm-space-1-5) 0 var(--pm-space-2) calc(-1 * var(--pm-space-1-5)) var(--pm-shadow-color); }
     & :where([data-pin="end"][data-pin-edge]:dir(ltr), [data-pin="start"][data-pin-edge]:dir(rtl)) { box-shadow: var(--_line, 0 0 #0000), inset var(--pm-border-width, 1px) 0 0 var(--pm-color-border), calc(-1 * var(--pm-space-1-5)) 0 var(--pm-space-2) calc(-1 * var(--pm-space-1-5)) var(--pm-shadow-color); }
@@ -128,7 +153,6 @@
     font-size: var(--pm-font-size-sm);
     font-weight: var(--pm-font-weight-regular);
     &::placeholder { color: var(--pm-color-fg-muted); }
-    &:focus-visible { border-color: var(--pm-color-ring); }
     @media (pointer: coarse) { font-size: max(1rem, var(--pm-font-size-sm)); }
   }
   /* The choices (filters, rows per page, the cell editor) are buttons that open Prismora's list (listbox.css): the
@@ -140,18 +164,16 @@
     text-align: start;
     -webkit-tap-highlight-color: transparent;
     & > :where(.pm-dt-select-text) { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    &:where([aria-expanded="true"]) { border-color: var(--pm-color-ring); }
     padding-inline-end: calc(var(--pm-space-2) + 1.25em);
     background-image: var(--pm-chevron, var(--_chevron));
     background-repeat: no-repeat;
     background-position: right var(--pm-space-2) center;
     background-size: 1em;
-    cursor: pointer;
     &:dir(rtl) { background-position: left var(--pm-space-2) center; }
   }
   :where(.pm-dt-editor) { margin-block: calc(var(--pm-space-1) * -1); }
   :where(td[data-editable]) { cursor: text; }
-  @media (hover: hover) { :where(.pm-table-scroll:not([data-scrolling])) :where(td[data-editable]:hover) { box-shadow: inset 0 0 0 var(--pm-border-width, 1px) var(--pm-color-border-strong); } } /* paused while rows scroll, like row hover */
+  @media (hover: hover) { :where(.pm-table-scroll:not([data-scrolling])) :where(td[data-editable]:hover) { box-shadow: inset 0 0 0 var(--pm-border-width, 1px) var(--pm-color-accent-border-strong); } } /* paused while rows scroll, like row hover */
 
   /* Group and detail rows */
   :where(.pm-dt-group) > :where(td) { padding-block: var(--pm-space-1-5); background: var(--pm-sf-neutral); }
@@ -165,9 +187,6 @@
     background: none;
     color: var(--pm-color-fg);
     font: inherit;
-    & :where(svg) { @media (prefers-reduced-motion: no-preference) { transition: rotate var(--pm-duration-move-fast) var(--pm-ease-standard); } }
-    &[aria-expanded="true"] :where(svg) { rotate: 90deg; }
-    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); } }
   }
   :where(.pm-dt-group-label) { color: var(--pm-color-fg-muted); }
   :where(.pm-dt-group-count) { padding: 0 0.45em; background: var(--pm-sf-raise-bg); color: var(--pm-color-fg-muted); font-variant-numeric: tabular-nums; }
@@ -195,15 +214,15 @@
     align-items: center;
     flex: 1 1 12rem;
     max-inline-size: 20rem;
-    & > :where(svg) { position: absolute; inset-inline-start: var(--pm-space-2); color: var(--pm-color-fg-muted); pointer-events: none; }
-    & > :where(.pm-dt-input) { padding-inline-start: calc(var(--pm-space-8) - var(--pm-space-0-5)); }
+    & > :where(svg) { position: absolute; inset-inline-start: calc(var(--pm-space-2) + var(--pm-border-width, 1px)); color: var(--pm-color-fg-muted); pointer-events: none; }
+    & > :where(.pm-dt-input) { padding-inline-start: calc(2 * var(--pm-space-2) + var(--pm-icon-sm)); }
   }
   :where(.pm-dt-pagesize) { inline-size: auto; }
   /* Sort and filter: a button of the narrow layout (cards) only; wider, the header row has them. */
   :where(.pm-dt-tools) { display: none; }
   :where(.pm-dt-count) {
     min-inline-size: var(--pm-space-5); padding-inline: var(--pm-space-1);
-    background: var(--pm-color-accent-solid); color: var(--pm-color-accent-on-solid); line-height: var(--pm-space-5); text-align: center;
+    line-height: var(--pm-space-5); text-align: center;
   }
   :where(.pm-dt-btn) {
     display: inline-flex;
@@ -215,8 +234,7 @@
     color: var(--pm-color-fg);
     font: inherit;
     font-size: var(--pm-font-size-sm);
-    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); } }
-    &[data-variant="link"] { min-block-size: 0; padding: 0 var(--pm-space-1); border: 0; background: none; color: var(--pm-color-accent-text); text-decoration: underline; text-underline-offset: 2px; }
+    &:where([data-variant="link"]) { --_hover-fg: var(--pm-color-accent-text); min-block-size: 0; padding: 0 var(--pm-space-1); border: 0; background: none; color: var(--pm-color-accent-text); text-decoration: underline; text-underline-offset: 2px; }
   }
   :where(.pm-dt-alert) {
     display: flex; align-items: center; justify-content: space-between; gap: var(--pm-space-3);
@@ -260,31 +278,17 @@
     & > :where(.pm-dt-btn) { inline-size: 100%; justify-content: center; margin-block-start: var(--pm-space-1); }
   }
   :where(.pm-dt-menuitem) {
-    display: flex;
-    align-items: center;
     inline-size: 100%;
-    padding: 0 var(--pm-space-2-5);
     border: 0;
     background: none;
     color: inherit;
-    font: inherit;
-    text-align: start;
-    &:hover:not(:disabled), &:focus-visible { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); }
-    &:disabled { opacity: 0.45; }
     &[aria-current="true"] { color: var(--pm-current-fg); font-weight: var(--pm-font-weight-semibold); }
   }
   :where(.pm-dt-picker) { display: grid; gap: var(--pm-space-0-5); margin: 0; padding: 0; border: 0; }
-  :where(.pm-dt-check) {
-    display: flex;
-    align-items: center;
-    gap: var(--pm-space-2);
-    padding: 0 var(--pm-space-2);
-    @media (hover: hover) { &:hover { background: var(--pm-sf-hover); } }
-  }
 
   @media (forced-colors: active) {
     :where(.pm-data-table) :where([data-pin], tfoot td, tbody.pm-dt-pinned td) { background: Canvas; }
-    :where(.pm-dt-resizer:focus-visible)::after, :where(.pm-dt-progress)::after { background: Highlight; }
+    :where(.pm-dt-resizer):is(:hover, :focus-visible)::after, :where(.pm-dt-progress)::after { background: Highlight; }
   }
 }
 
@@ -300,7 +304,6 @@
       /* The total is one card: one line above it, not one per cell. */
       & :where(tfoot td) { border-block-start: 0; }
       & :where(tfoot tr) { border-block-start: var(--pm-border-width-strong) solid var(--pm-color-border-strong); }
-      & :where(thead th) { box-shadow: none; }
       /* The rows come first: one toolbar line (search, then icon buttons); the toolbar's own actions under it. */
       /* The sort buttons of every header row (a column group makes two) flow as one list; the filters go under it. */
       & :where(thead) { display: none; flex-wrap: wrap; align-items: center; gap: var(--pm-space-2) var(--pm-space-4); padding: var(--pm-space-2) var(--pm-space-3); }
@@ -314,6 +317,7 @@
       & :where(.pm-dt-filters td:empty) { display: none; }
       /* Column actions (pin, move, group) belong to the column layout, which cards do not have. */
       & :where(.pm-dt-resizer, .pm-dt-pinmark, .pm-dt-colmenu) { display: none; }
+      & :where(.pm-dt-th)::after { content: none; }
       & :where(td[data-merged]) { display: grid; }
       /* A spanning cell is one row's again in a card: no fill of its own over the card. */
       & :where(td[rowspan]) { background: none; }

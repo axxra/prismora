@@ -1,4 +1,4 @@
-import { safeUrl } from '../safe-url';
+import { appUrl } from '../safe-url';
 import toneCss from '../styles/tone';
 import { msg as translate } from '../messages';
 import { css, html, nothing, svg, type PropertyDeclarations, type PropertyValues, type SVGTemplateResult } from 'lit';
@@ -84,7 +84,7 @@ export class PmNotificationCenter extends PmElement<PmNotificationCenterEvents> 
   constructor() { super(); this.notifications = []; this.open = false; this.strings = {}; }
 
   #t(key: keyof NotificationStrings) { return this.strings?.[key] ?? translate(this, NOTIFICATION_STRINGS[key]); }
-  get #items(): NotificationItem[] { return Array.isArray(this.notifications) ? this.notifications.filter((n) => n && typeof n === 'object' && n.id != null) : []; }
+  get #items(): NotificationItem[] { return this.notifications.filter((n) => n && typeof n === 'object' && n.id != null); }
   get #panel() { return this.renderRoot.querySelector<HTMLElement>('.pm-notify'); }
   get #trigger() { return this.renderRoot.querySelector<HTMLElement>('[part="trigger"]'); }
 
@@ -129,7 +129,8 @@ export class PmNotificationCenter extends PmElement<PmNotificationCenterEvents> 
     const shown = panel.matches(':popover-open');
     if (this.open && !shown) {
       try { (panel.showPopover as (o?: { source?: HTMLElement | undefined }) => void)({ source: this.#trigger ?? undefined }); } catch { try { panel.showPopover(); } catch { /* no popover support */ } }
-    } else if (!this.open && shown) {
+    } else if (!this.open && shown && changed.get('open')) {
+      // One that starts closed closes nothing: the bell opens its panel without a script too.
       try { panel.hidePopover(); } catch { /* already closed */ }
     }
   }
@@ -151,7 +152,9 @@ export class PmNotificationCenter extends PmElement<PmNotificationCenterEvents> 
     if (open !== this.open) this.open = open;
     // Closed with focus inside (Escape, a choice): it goes back to the bell, not to the page.
     if (!open && panel.contains((this.renderRoot as ShadowRoot).activeElement)) this.#trigger?.focus();
-    if (open) {
+    // Opened before the script came, on a page from a server (`visitor.ts` tells of it): they may be in a field by now.
+    const elsewhere = !e.isTrusted && document.activeElement !== this && document.activeElement !== document.body;
+    if (open && !elsewhere && !panel.contains((this.renderRoot as ShadowRoot).activeElement)) {
       // Focus goes to the first notification (or the panel's first button), as it does into a menu.
       const first = panel.querySelector<HTMLElement>('.pm-notify-hit') ?? panel.querySelector<HTMLElement>('button:not([disabled])');
       first?.focus();
@@ -184,8 +187,8 @@ export class PmNotificationCenter extends PmElement<PmNotificationCenterEvents> 
       </span>
       ${n.read ? nothing : html`<span class="pm-notify-dot" aria-hidden="true"></span><span class="pm-visually-hidden">, ${this.#t('unreadItem')}</span>`}`;
     return html`<li class="pm-notify-item" part="item" ?data-unread=${!n.read}>
-      ${safeUrl(n.href)
-        ? html`<a class="pm-notify-hit" href=${safeUrl(n.href) ?? nothing} @click=${() => this.#choose(n)}>${inner}</a>`
+      ${appUrl(n.href)
+        ? html`<a class="pm-notify-hit" href=${appUrl(n.href) ?? nothing} @click=${() => this.#choose(n)}>${inner}</a>`
         : html`<button type="button" class="pm-notify-hit" @click=${() => this.#choose(n)}>${inner}</button>`}
     </li>`;
   }

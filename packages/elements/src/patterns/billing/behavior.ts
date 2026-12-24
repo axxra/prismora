@@ -25,7 +25,7 @@ import { downloadFile } from '../../utils/download';
 import { type BillingData, type Invoice, PERIODS, cost, invoiceText, money } from './data';
 import { setup as setupShell } from '../app-shell/behavior';
 import { formatDate } from '../../utils/format';
-import { closestTarget, refs } from '../../utils/dom';
+import { closestTarget, keepFocus, refs } from '../../utils/dom';
 
 type Field = HTMLElement & { value: string; error?: string; focus(): void };
 
@@ -71,7 +71,7 @@ export function setup(root: HTMLElement, data: BillingData): () => void {
   };
 
   /* ---- Card: checked like a payment form ---- */
-  const saveCard = () => {
+  const saveCard = async () => {
     const name = ref<PmInput>('card-name');
     const number = ref<PmInput>('card-number');
     const exp = ref<PmInput>('card-exp');
@@ -83,17 +83,21 @@ export function setup(root: HTMLElement, data: BillingData): () => void {
     name.error = name.value.trim() ? '' : 'Enter the name on the card.';
     number.error = isCardNumber(digits) ? '' : 'This card number is not valid. Check the digits.';
     exp.error = !/^\d\d\/\d\d$/.test(exp.value) ? 'Enter the month and year, like 08/29.' : expired ? 'This card has expired.' : '';
-    code.error = /^\d{3}$/.test(code.value) ? '' : 'Enter the 3 digits on the back.';
+    const amex = /^3[47]/.test(digits);
+    code.error = code.value.length === (amex ? 4 : 3) ? '' : `Enter the ${amex ? '4 digits on the front' : '3 digits on the back'}.`;
     const wrong = [name, number, exp, code].find((field) => field.error);
     if (wrong) { wrong.focus(); return; }
-    const brand = digits.startsWith('4') ? 'Visa' : /^5[1-5]|^2[2-7]/.test(digits) ? 'Mastercard' : /^3[47]/.test(digits) ? 'American Express' : 'Card';
+    const brand = digits.startsWith('4') ? 'Visa' : /^5[1-5]|^2[2-7]/.test(digits) ? 'Mastercard' : amex ? 'American Express' : 'Card';
     ref('card-text').textContent = `${brand} ending in ${digits.slice(-4)}`;
     Object.assign(ref<PmBadge>('card-expires'), { tone: 'neutral', textContent: `Expires ${exp.value}` });
-    ref<PmAlert>('expiring').hidden = true;
-    void dialog('card').close();
+    // The whole number and the code do not stay in the page.
+    ref<HTMLFormElement>('card-form').reset();
+    // The dialog gives the focus back to the button that opened it. When that is the alert's, it goes on to the card's own.
+    await dialog('card').close();
+    keepFocus(() => { ref<PmAlert>('expiring').hidden = true; });
     toast({ title: 'Card saved', description: `${brand} ending in ${digits.slice(-4)}`, tone: 'success' });
   };
-  ref<HTMLFormElement>('card-form').addEventListener('submit', (e) => { e.preventDefault(); saveCard(); }, on);
+  ref<HTMLFormElement>('card-form').addEventListener('submit', (e) => { e.preventDefault(); void saveCard(); }, on);
 
   /* ---- Billing details ---- */
   const saveDetails = () => {
@@ -183,7 +187,7 @@ export function setup(root: HTMLElement, data: BillingData): () => void {
   };
   root.addEventListener('click', (e) => {
     const button = closestTarget<HTMLElement>(e, '[data-action]');
-    if (button) void actions[button.dataset['action'] ?? '']?.();
+    if (button) keepFocus(() => actions[button.dataset['action'] ?? '']?.());
   }, on);
 
   return () => { off.abort(); stopShell(); };

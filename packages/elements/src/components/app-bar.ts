@@ -1,12 +1,16 @@
-import { safeUrl } from '../safe-url';
+import { appUrl } from '../safe-url';
 import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
+import { beforePaint } from '../look';
 import { type AppSize, appSize, onAppSize } from '../app/layout';
 import { inheritedBoolean } from '../attribute-properties';
 import { isMobile, onMobileChange } from '../sheet';
+import { showFilled, slotHidden } from '../slot';
 import appBarCss from '../styles/app-bar';
 import type { PmApp } from './app';
+import { lineIcon } from '../named-icon';
+import { BEFORE } from '../shapes';
 
 export interface PmAppBarEvents {
   'pm-back': void;
@@ -44,7 +48,7 @@ export class PmAppBar extends PmElement<PmAppBarEvents> {
   static override properties: PropertyDeclarations = {
     heading: {}, back: { reflect: true }, showBack: { attribute: 'show-back' }, navToggle: { type: Boolean, attribute: 'nav-toggle', reflect: true },
     titleMode: { attribute: 'title-mode' }, menuLabel: { attribute: 'menu-label' }, backLabel: { attribute: 'back-label' }, mobile: { reflect: true, converter: inheritedBoolean },
-    _size: { state: true }, _native: { state: true }, _scrolled: { state: true }, _pageTitle: { state: true }, _hasSearch: { state: true },
+    _size: { state: true }, _native: { state: true }, _scrolled: { state: true },
   };
   /** Title text. Default: the text of the page's `<h1>`. */
   declare heading?: string | undefined;
@@ -69,14 +73,12 @@ export class PmAppBar extends PmElement<PmAppBarEvents> {
   declare _size: AppSize;
   declare _native: boolean;
   declare _scrolled: boolean;
-  declare _pageTitle: string;
-  declare _hasSearch: boolean;
   #off: (() => void)[] = [];
   #io?: IntersectionObserver | undefined;
   #watched?: Element | undefined;
   #app: PmApp | null = null;
 
-  constructor() { super(); this.navToggle = false; this._size = 'desktop'; this._native = false; this._scrolled = false; this._pageTitle = ''; this._hasSearch = false; }
+  constructor() { super(); this.navToggle = false; this._size = 'desktop'; this._native = false; this._scrolled = false; }
 
   override connectedCallback() {
     super.connectedCallback();
@@ -112,22 +114,23 @@ export class PmAppBar extends PmElement<PmAppBarEvents> {
 
   protected override updated() {
     // Watch the page heading while the title collapses into the bar.
-    const h1 = this.#collapsing ? this.#pageHeading : null;
-    if (h1 !== (this.#watched ?? null)) {
-      this.#io?.disconnect();
-      this.#watched = h1 ?? undefined;
-      if (h1 && typeof IntersectionObserver === 'function') {
-        const under = Math.ceil(this.getBoundingClientRect().height) || 56;
-        this.#io = new IntersectionObserver(([entry]) => {
-          // Gone above the bar (not below the fold): the bar takes over the title.
-          this._scrolled = !!entry && !entry.isIntersecting && entry.boundingClientRect.bottom <= under + 1;
-        }, { rootMargin: `-${under}px 0px 0px 0px` });
-        this.#io.observe(h1);
-      } else this._scrolled = false;
-    }
-    const text = this.heading ?? h1?.textContent?.trim() ?? this.#pageHeading?.textContent?.trim() ?? '';
-    if (text !== this._pageTitle) this._pageTitle = text;
+    const h1 = (this.#collapsing && this.#pageHeading) || undefined;
+    if (h1 === this.#watched) return;
+    this.#io?.disconnect();
+    this.#watched = h1;
+    if (h1 && typeof IntersectionObserver === 'function') beforePaint(this, this.#watch); else this._scrolled = false;
   }
+  #watch = () => {
+    const under = Math.ceil(this.getBoundingClientRect().height) || 56;
+    return () => {
+      this.#io?.disconnect();
+      this.#io = new IntersectionObserver(([entry]) => {
+        // Gone above the bar (not below the fold): the bar takes over the title.
+        this._scrolled = !!entry && !entry.isIntersecting && entry.boundingClientRect.bottom <= under + 1;
+      }, { rootMargin: `-${under}px 0px 0px 0px` });
+      if (this.#watched) this.#io.observe(this.#watched);
+    };
+  };
 
   #onMenu = () => {
     if (this.#app) this.#app.toggleNav();
@@ -143,21 +146,20 @@ export class PmAppBar extends PmElement<PmAppBarEvents> {
     const touch = this._native;
     const mode = this.titleMode ?? 'auto';
     const collapsing = this.#collapsing;
-    const title = mode === 'none' ? '' : collapsing ? this._pageTitle : (mode === 'inline' || this.heading) ? this._pageTitle : '';
+    const title = mode !== 'none' && (collapsing || mode === 'inline' || this.heading) ? this.heading ?? (this.blind ? '' : this.#pageHeading?.textContent?.trim()) : '';
     const toggle = this.navToggle ? (this.#app ? this.#app.navToggle : 'drawer') : null;
     const expanded = this.#app ? (toggle === 'collapse' ? !this.#app.collapsed : this.#app.navOpen) : undefined;
     const showBack = this.back !== undefined && this.back !== null && (this.showBack === 'always' || touch);
-    const chevron = html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>`;
     return html`<header class="pm-app-bar" part="base" ?data-touch=${touch} ?data-stack=${touch && this._size === 'phone'}>
       ${toggle ? html`<button type="button" class="pm-app-bar-btn" part="nav-toggle" aria-label=${this.menuLabel ?? translate(this, 'Menu')} aria-expanded=${expanded === undefined ? nothing : String(expanded)} @click=${this.#onMenu}>
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>` : nothing}
       ${showBack ? (this.back
-        ? html`<a class="pm-app-bar-btn" part="back" href=${safeUrl(this.back) ?? nothing} aria-label=${this.backLabel ?? translate(this, 'Back')} @click=${this.#onBack}>${chevron}</a>`
-        : html`<button type="button" class="pm-app-bar-btn" part="back" aria-label=${this.backLabel ?? translate(this, 'Back')} @click=${this.#onBack}>${chevron}</button>`) : nothing}
+        ? html`<a class="pm-app-bar-btn" part="back" href=${appUrl(this.back) ?? nothing} aria-label=${this.backLabel ?? translate(this, 'Back')} @click=${this.#onBack}>${lineIcon(BEFORE)}</a>`
+        : html`<button type="button" class="pm-app-bar-btn" part="back" aria-label=${this.backLabel ?? translate(this, 'Back')} @click=${this.#onBack}>${lineIcon(BEFORE)}</button>`) : nothing}
       <slot name="start"></slot>
       ${title ? html`<div class="pm-app-bar-title" part="title" aria-hidden=${collapsing ? 'true' : nothing} ?data-collapsing=${collapsing} ?data-shown=${collapsing && this._scrolled}>${title}</div>` : nothing}
       <slot></slot>
-      <div class="pm-app-bar-search" ?hidden=${!this._hasSearch}><slot name="search" @slotchange=${(e: Event) => { this._hasSearch = (e.target as HTMLSlotElement).assignedElements().length > 0; }}></slot></div>
+      <div class="pm-app-bar-search" .hidden=${slotHidden(this, 'search')}><slot name="search" @slotchange=${showFilled}></slot></div>
       <span class="pm-app-bar-space"></span>
       <slot name="end"></slot>
     </header>`;

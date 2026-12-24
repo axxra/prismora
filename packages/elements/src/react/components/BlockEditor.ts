@@ -18,7 +18,7 @@ export interface BlockEditorProps extends Omit<React.HTMLAttributes<HTMLElement>
   placeholder?: string;
   /** Help text under the editor. */
   hint?: string;
-  /** Error message; marks the editor invalid. */
+  /** Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back. */
   error?: string;
   /** Must have content. */
   required?: boolean;
@@ -51,4 +51,4 @@ export interface BlockEditorProps extends Omit<React.HTMLAttributes<HTMLElement>
   onPmChange?: (event: CustomEvent<EventDetail<PmBlockEditor, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const BlockEditor = /* @__PURE__ */ createComponent<PmBlockEditor, BlockEditorProps>('pm-block-editor', { onPmUploadError: 'pm-upload-error', onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/block-editor'), '', 'blocks');
+export const BlockEditor = /* @__PURE__ */ createComponent<PmBlockEditor, BlockEditorProps>('pm-block-editor', { onPmUploadError: 'pm-upload-error', onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/block-editor'), '', 'blocks', '', true, 'pm-block-editor');

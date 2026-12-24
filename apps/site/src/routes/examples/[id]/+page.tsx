@@ -15,6 +15,7 @@ import { FRAMEWORKS, snippet, pascalName, catalogEntry, type Framework } from '@
 import { error, type RequestContext } from 'fyrqo/server'
 import { PATTERNS, patternById } from '@prismora/elements/patterns'
 import { PATTERN_SOURCES } from '@prismora/elements/patterns/sources'
+import { supportFiles } from '#lib/server/template-files.ts'
 
 export const prerender = { entries: () => PATTERNS.map((p) => ({ id: p.id })) }
 
@@ -29,9 +30,12 @@ export const loader = ({ params }: RequestContext) => {
     used.add(catalogEntry(tag)?.childOf ?? tag)
   }
   const link = (item: (typeof PATTERNS)[number] | undefined) => item && { href: `/examples/${item.id}`, label: item.title }
+  const { behavior } = PATTERN_SOURCES[pattern.id] ?? {}
   return {
     pattern,
-    files: pattern.source ? PATTERN_SOURCES[pattern.id] : undefined,
+    support: supportFiles(pattern.id),
+    behavior: !!behavior,
+    registrations: behavior?.registrations,
     used: [...used].sort(),
     prev: link(PATTERNS[i - 1]),
     next: link(PATTERNS[i + 1]),
@@ -58,17 +62,14 @@ export default function IdPage(props: { data: PageData }) {
     const pageName = computed(() => `${pascalName(`pm-${p.value.id}`)}Page`);
     // Data-driven templates render from their data and run a behaviour module; the others are plain markup.
     const pageCode = computed(() => p.value.source
-      ? snippet(p.value.source, fw.value, pageName.value, { data: p.value.data, behavior: !!props.data.files?.behavior, registrations: props.data.files?.behavior?.registrations, from: `./prismora/${p.value.id}` })
+      ? snippet(p.value.source, fw.value, pageName.value, { data: p.value.data, behavior: props.data.behavior, registrations: props.data.registrations, from: `./prismora/${p.value.id}` })
       : fw.value === 'html' ? p.value.html : snippet(p.value.html, fw.value, pageName.value));
-    // Templates with working controls are three files: the page, its sample data and its behaviour.
-    const file = state<'page' | 'data' | 'behavior'>('page');
-    const files = computed(() => [
-      { id: 'page' as const, name: `${p.value.id}.${fw.value === 'html' ? 'html' : fw.value === 'react' || fw.value === 'solid' ? 'tsx' : fw.value === 'angular' ? 'component.ts' : fw.value}` },
-      ...(props.data.files?.data ? [{ id: 'data' as const, name: `prismora/${p.value.id}/data.ts` }] : []),
-      ...(props.data.files?.behavior ? [{ id: 'behavior' as const, name: `prismora/${p.value.id}/behavior.ts` }] : []),
-    ]);
-    const shown = computed(() => files.value.some((f) => f.id === file.value) ? file.value : 'page');
-    const code = computed(() => shown.value === 'page' ? pageCode.value : (props.data.files?.[shown.value]?.ts ?? pageCode.value));
+    // Templates with working controls are several files: the page, its sample data and its behaviour, and for an
+    // application page the app shell's.
+    const file = state('page');
+    const extension = computed(() => ({ html: 'html', react: 'tsx', vue: 'vue', svelte: 'svelte', solid: 'tsx', angular: 'component.ts' })[fw.value]);
+    const support = computed(() => props.data.support.find((f) => f.name === file.value));
+    const code = computed(() => support.value?.code ?? pageCode.value);
     // The preview alone is told the surface: the one picked here, else the one the site is in.
     const site = useSiteSurface();
     const query = computed(() => new URLSearchParams(Object.entries({ ...options.value, surface: options.value.surface || site.current }).filter(([, v]) => v) as [string, string][]).toString());
@@ -92,13 +93,13 @@ Native app: a labelled rail and a back button. Responsive web: an icon sidebar t
 Native app: a tab bar, a back button and bottom sheets. Responsive web: a menu drawer and breadcrumbs.
 </>)}</p></section>
 <section class="pm-stack" aria-labelledby="code-title"><h2 id="code-title">Code</h2>
-<p class="pm-muted">Copy it into a page of your app. Load the CSS and register the components once (see{' '}<a href="/docs/frameworks">framework setup</a>); links point at routes like{' '}<code>/orders</code>{' '}that you replace with your own.</p>
-{(files.value.length > 1) ? (<><p class="pm-muted">This template works: the page renders from{' '}<code>data.ts</code>{' '}(sample rows, replace them with your API) and{' '}<code>behavior.ts</code>{' '}makes its controls work. The behaviour file is the same in every framework.</p></>) : null}
+<p class="pm-muted">Copy it into a page of your app. Load the CSS and register the components once (see{' '}<a href="/docs/frameworks">framework setup</a>). The code brings the style sheets of its classes. Links point at routes like{' '}<code>/orders</code>{' '}that you replace with your own.</p>
+{(props.data.support.length) ? (<><p class="pm-muted">This template works: the page renders from{' '}<code>data.ts</code>{' '}(sample rows, replace them with your API) and{' '}<code>behavior.ts</code>{' '}makes its controls work. The behaviour file is the same in every framework.{p.value.app ? <>{' '}Copy all of the files: the behaviour also starts the app shell's.</> : null}</p></>) : null}
 <Segmented value={bindTo(fw)} options={FRAMEWORKS.map((f) => ({ value: f, label: FW_LABEL[f] }))} name="fw" label="Code framework" />
-{(files.value.length > 1) ? (<><Segmented value={shown.value} onchange={(v: string) => (file.value = v as typeof file.value)} options={files.value.map((f) => ({ value: f.id, label: f.name }))} name="file" label="File" /></>) : null}
-<Code code={code.value} label={`${p.value.title} template, ${shown.value === 'page' ? FW_LABEL[fw.value] : files.value.find((f) => f.id === shown.value)?.name}`} />
+{(props.data.support.length) ? (<><Segmented value={bindTo(file)} options={[{ value: 'page', label: `${p.value.id}.${extension.value}` }, ...props.data.support.map((f) => ({ value: f.name, label: f.name }))]} name="file" label="File" /></>) : null}
+<Code code={code.value} label={`${p.value.title} template, ${support.value?.name ?? FW_LABEL[fw.value]}`} />
 <div class="pm-grid tips"><div class="pm-stack tip pm-gap-2"><h3 class="pm-section-title">With the CLI</h3>
-{(files.value.length > 1) ? (<><Code code={`npx @prismora/cli add ${p.value.id} --write`} label="CLI command" />
+{(props.data.support.length) ? (<><Code code={`npx @prismora/cli add ${p.value.id} --write`} label="CLI command" />
 <p class="pm-text-sm pm-muted">Writes the page into your routes folder and both files into{' '}<code>prismora/{p.value.id}/</code>{p.value.app ? <>, and the app shell's into <code>prismora/app-shell/</code> (kept if you have them)</> : null}.</p></>) : (<><Code code={`npx @prismora/cli add ${p.value.id} --framework ${fw.value} -o src/pages/${p.value.id}.${fw.value === 'html' ? 'html' : fw.value === 'react' || fw.value === 'solid' ? 'tsx' : fw.value === 'angular' ? 'component.ts' : fw.value}`} label="CLI command" /></>)}</div>
 <div class="pm-stack tip pm-gap-2"><h3 class="pm-section-title">With an AI agent (MCP)</h3>
 <Code code={`scaffold_page({ pattern: "${p.value.id}", framework: "${fw.value}" })`} label="MCP tool call" /></div></div></section>

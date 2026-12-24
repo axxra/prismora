@@ -7,9 +7,10 @@ import type { LayoutProps, RequestContext } from 'fyrqo'
 import { setServerUrl } from '#lib/app-state.ts'
 import { SiteChrome } from '#lib/components/SiteChrome.tsx'
 import { NavLoading } from '#lib/components/NavLoading.tsx'
+import { VersionMenu } from '#lib/components/VersionMenu.tsx'
 import { SITE, absolute, fullTitle, ogImage, type PageMeta } from '#lib/seo-page.ts'
 import { metaFor } from '#lib/seo.ts'
-import { isArchiveBuild } from '#lib/versions.ts'
+import { isArchiveBuild, versionList } from '#lib/versions.ts'
 import { VERSION } from '@prismora/elements/version'
 import '#lib/server/icon-copies.ts'
 
@@ -80,7 +81,11 @@ export default function RootLayout(props: LayoutProps<ReturnType<typeof loader>>
   return (
     <>
       <a class="site-skip pm-button pm-visually-hidden" href="#main">Skip to content</a>
-      <SiteChrome archive={props.data.archive} bare={false} client:load />
+      {/* The menu of versions is an island of its own: phones don't show it, and a frozen site draws it in the header,
+          since its list can change. */}
+      <SiteChrome archive={props.data.archive} bare={false} client:load>
+        {props.data.archive ? null : <VersionMenu list={versionList(VERSION)} current={VERSION} client:interaction />}
+      </SiteChrome>
       <main id="main">{props.children}</main>
       <NavLoading />
       <footer class="site-footer">

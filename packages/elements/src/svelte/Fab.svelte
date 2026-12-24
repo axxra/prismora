@@ -4,6 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmFab } from '@prismora/elements/fab';
   import '@prismora/elements/fab';
+  import { split } from './props';
 
   interface Props {
     label?: string;
@@ -34,9 +35,11 @@
   const handlePmToggle = (e: Event) => { onPmToggle?.(e as CustomEvent); };
   const handlePmOpen = (e: Event) => { onPmOpen?.(e as CustomEvent); };
   const handlePmClose = (e: Event) => { onPmClose?.(e as CustomEvent); };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { extended: 'extended', open: 'open', inline: 'inline' };
 </script>
 
-<pm-fab {...rest}
+<pm-fab {...split(rest, ATTR).attrs}
   onpm-toggle={handlePmToggle}
   onpm-open={handlePmOpen}
   onpm-close={handlePmClose}

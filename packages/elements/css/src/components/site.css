@@ -7,7 +7,7 @@
   :where(.pm-site-header) {
     position: sticky; inset-block-start: 0; z-index: var(--pm-z-sticky);
     display: flex; align-items: center; gap: var(--pm-space-4);
-    padding: var(--pm-space-3) max(var(--pm-gutter), (100% - var(--pm-container, var(--pm-width-page))) / 2);
+    padding: var(--pm-space-3) max(var(--pm-gutter), var(--pm-safe-x, 0px), (100% - var(--pm-container, var(--pm-width-page))) / 2);
     border-block-end: var(--pm-border-width, 1px) solid var(--pm-color-border-subtle);
     background: color-mix(in oklab, var(--pm-sf-page) 82%, transparent);
     backdrop-filter: blur(var(--pm-blur-md)) saturate(1.4);
@@ -16,7 +16,6 @@
   :where(.pm-site-nav) :where(a) {
     padding: var(--pm-space-1-5) var(--pm-space-3);
     color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-medium); text-decoration: none;
-    @media (hover: hover) { &:hover { color: var(--pm-color-fg); background: var(--pm-sf-hover); } }
     /* The current page, marked the theme's way (theme/current.ts): a bar under it, a soft fill or a raised pill. */
     position: relative;
     &:where([aria-current="page"]) {
@@ -31,6 +30,9 @@
   :where(.pm-site-menu) { display: none; }
   /* Allow space for the wordmark, navigation, search and actions before expanding the bar. */
   @media (width < 60rem) {
+    /* With large text or a long name the actions take a line of their own rather than leave the window. */
+    :where(.pm-site-header) { flex-wrap: wrap; gap: var(--pm-space-1) var(--pm-space-2); }
+    /* .pm-site-wide is the foundation's (layout.css). It stays here too, for a page that imports this sheet alone. */
     :where(.pm-site-nav, .pm-site-wide) { display: none; }
     :where(.pm-site-nav) + :where(.pm-site-actions) { margin-inline-start: auto; }
     :where(.pm-site-menu) { display: inline-flex; }
@@ -45,11 +47,11 @@
   /* ---------- Section: page width, generous space above and below; .pm-site-intro is its centred heading block ---------- */
   :where(.pm-site-section) {
     display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-gap, var(--pm-space-10)); box-sizing: border-box;
-    inline-size: min(100% - 2 * var(--pm-gutter), var(--pm-container, var(--pm-width-page))); margin-inline: auto;
-    padding-block: var(--pm-section-space);
+    inline-size: min(100% - 2 * max(var(--pm-gutter), var(--pm-safe-x, 0px)), var(--pm-container, var(--pm-width-page))); margin-inline: auto;
+    padding-block: var(--pm-section-space); align-content: start;
     & > :where(*) { min-inline-size: 0; }
-    /* A link to a section stops below the sticky header. */
-    &, & :where([id]) { scroll-margin-block-start: var(--pm-space-20); }
+    /* A link to a section stops below the sticky header. In a .pm-shell the page itself leaves that room. */
+    &, & :where([id]) { scroll-margin-block-start: var(--_anchor, var(--pm-space-20)); }
     &:where([data-space="sm"]) { --pm-section-space: var(--pm-section-space-sm); }
     /* A reading-width block (questions, a form) sits in the middle. */
     & > :where(.pm-measure) { inline-size: 100%; margin-inline: auto; }
@@ -112,11 +114,9 @@
     & > :where(li) > :where(a) {
       /* A quiet underline says it is a link without a hover (touch screens); the accent comes on hover. */
       inline-size: fit-content; color: var(--pm-color-fg); font-weight: var(--pm-font-weight-semibold);
-      text-decoration: underline 1px var(--pm-color-border); text-underline-offset: 0.25em;
-      @media (hover: hover) { &:hover { color: var(--pm-color-accent-text); text-decoration-color: currentColor; } }
-      &:focus-visible { border-radius: var(--pm-radius-chip); }
+      text-decoration: underline 1px color-mix(in oklab, currentColor 35%, transparent); text-underline-offset: 0.25em; --_hover-fg: var(--pm-color-accent-text);
     }
-    & > :where(li):has(> a:hover, > a:focus-visible) { border-inline-start-color: var(--pm-color-accent-solid); }
+    & > :where(li):has(> a:hover, > a:focus-visible) { border-inline-start-color: var(--pm-color-accent-mark, var(--pm-color-accent-solid)); }
     & > :where(li) > :where(p) { margin: 0; color: var(--pm-color-fg-muted); line-height: var(--pm-line-height-relaxed); }
     @media (prefers-reduced-motion: no-preference) { & > :where(li) { transition: border-color var(--pm-duration-fast); } }
   }
@@ -125,7 +125,7 @@
   :where(.pm-hero) {
     position: relative; isolation: isolate; overflow: clip;
     display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--pm-space-6); text-align: center;
-    padding: var(--pm-hero-space) var(--pm-gutter) var(--pm-space-10);
+    padding: var(--pm-hero-space) max(var(--pm-gutter), var(--pm-safe-x, 0px)) var(--pm-space-10);
     /* The one larger headline of the page, in the heading weight (as .pm-display). */
     & > :where(h1, .pm-hero-title) { margin: 0; max-inline-size: 18ch; font-size: var(--pm-font-size-hero); line-height: 1.02; letter-spacing: var(--pm-tracking-tighter); }
     & > :where(.pm-lead) { margin: 0; max-inline-size: 40rem; }
@@ -141,7 +141,7 @@
      (equal by default). The headline is --pm-font-size-hero, the one size larger than a section heading. */
   :where(.pm-hero[data-layout="split"]) {
     justify-items: stretch; align-items: center; gap: var(--pm-space-10); text-align: start; box-sizing: border-box;
-    inline-size: min(100% - 2 * var(--pm-gutter), var(--pm-container, var(--pm-width-page))); margin-inline: auto; padding-inline: 0;
+    inline-size: min(100% - 2 * max(var(--pm-gutter), var(--pm-safe-x, 0px)), var(--pm-container, var(--pm-width-page))); margin-inline: auto; padding-inline: 0;
     overflow: visible;
     &::before { inset: -10% -15% auto; block-size: 40rem; background:
       radial-gradient(30% 40% at 72% 45%, color-mix(in oklab, var(--pm-color-accent-solid) 22%, transparent), transparent 70%),
@@ -167,8 +167,8 @@
     color: var(--pm-color-fg); text-decoration: none;
     & > :where(.pm-badge) { border-radius: var(--pm-radius-chip); }
     & > :where(svg, pm-icon):last-child { flex: none; color: var(--pm-color-fg-muted); }
-    @media (prefers-reduced-motion: no-preference) { transition: border-color var(--pm-duration-fast); & > :where(svg, pm-icon):last-child { transition: translate var(--pm-duration-move-fast) var(--pm-ease-standard); } }
-    @media (hover: hover) { &:hover { border-color: var(--pm-color-accent-border-strong); & > :where(svg, pm-icon):last-child { translate: 2px 0; color: var(--pm-color-accent-text); } } }
+    @media (prefers-reduced-motion: no-preference) { & > :where(svg, pm-icon):last-child { transition: translate var(--pm-duration-move-fast) var(--pm-ease-standard); } }
+    @media (hover: hover) { &:hover > :where(svg, pm-icon):last-child { translate: 2px 0; } }
   }
 
   /* ---------- Shell command: a command to copy, with a copy button and, if you give one, a prompt ----------
@@ -227,7 +227,7 @@
     box-sizing: border-box; padding: var(--pm-space-8) var(--pm-space-4);
   }
   /* Colour mode and display settings in the top corner of a page without a header (account, centred pages). */
-  :where(.pm-display-corner) { position: fixed; z-index: 10; inset-block-start: var(--pm-space-3); inset-inline-end: var(--pm-space-3); display: flex; gap: var(--pm-space-1); }
+  :where(.pm-display-corner) { position: fixed; z-index: 10; inset-block-start: var(--pm-space-3); inset-inline-end: max(var(--pm-space-3), var(--pm-safe-x, 0px)); display: flex; gap: var(--pm-space-1); }
   :where(.pm-auth-aside) {
     display: none; position: relative; isolation: isolate; overflow: clip;
     flex-direction: column; justify-content: space-between; gap: var(--pm-space-8);
@@ -256,7 +256,7 @@
   :where(.pm-docs) {
     --_docs-top: var(--pm-docs-top, 5rem);
     display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-8); align-items: start;
-    inline-size: min(100% - 2 * var(--pm-gutter), var(--pm-container, var(--pm-width-page)));
+    inline-size: min(100% - 2 * max(var(--pm-gutter), var(--pm-safe-x, 0px)), var(--pm-container, var(--pm-width-page)));
     margin-inline: auto; padding-block: var(--pm-space-8) var(--pm-space-16);
     & :where(.pm-docs-nav, .pm-docs-toc) { display: none; }
     /* One column under 50rem that never grows past the page: an auto track would take the widest part's min-content
@@ -287,16 +287,15 @@
   }
   /* Contents that collapse: above the article, closer to it than the columns are to each other. Until the element is
      defined the links would show in full and then fold away, so only the button's room is kept; with no script the
-     links are there for good. The undefined element is named outside :where(): the list's own sheet (toc.css) may
-     load after this one, and its zero-specificity display would otherwise show the links (the article then moved). */
+     links are there for good. The box shows nothing of what is in it: no rule for the links, because the browser would
+     style the content of every element that gets defined again for it. */
   @media (width < 72rem) {
     :where(.pm-docs):has(.pm-docs-toc pm-toc[collapse]) { row-gap: var(--pm-space-4); }
     :where(.pm-docs) :where(.pm-docs-toc:has(pm-toc[collapse])) { display: block; }
   }
   @media (width < 72rem) and (scripting: enabled) {
-    :where(.pm-docs-toc):has(pm-toc[collapse]) > :where(.pm-eyebrow),
-    :where(.pm-docs-toc) pm-toc[collapse]:not(:defined) > * { display: none; }
-    :where(.pm-docs-toc) pm-toc[collapse]:not(:defined) { display: block; padding-block-start: var(--pm-control-height-md); }
+    :where(.pm-docs-toc):has(pm-toc[collapse]) > :where(.pm-eyebrow) { display: none; }
+    :where(.pm-docs-toc pm-toc[collapse]):not(:defined) { display: block; block-size: 0; padding-block-start: var(--pm-control-height-md); overflow: clip; visibility: hidden; }
   }
   @media (50rem <= width < 72rem) {
     :where(.pm-docs):has(.pm-docs-toc pm-toc[collapse]) {
@@ -313,7 +312,7 @@
          back outside so the list stands where it did. */
       box-sizing: border-box; margin: calc(0px - var(--pm-ring-room));
       padding: var(--pm-ring-room) calc(var(--pm-space-2) + var(--pm-ring-room)) var(--pm-ring-room) var(--pm-ring-room);
-      overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
+      overflow: auto; scrollbar-width: thin;
     }
     :where(.pm-docs) :where(.pm-docs-open) { display: none; }
   }
@@ -328,9 +327,8 @@
   /* ---------- Skip link: the first thing in the page, shown only when it has focus, to jump past the header ----------
      <a class="pm-skip-link" href="#main">Skip to content</a> */
   :where(.pm-skip-link) {
-    position: fixed; z-index: var(--pm-z-toast); inset-block-start: var(--pm-space-2); inset-inline-start: var(--pm-space-2);
+    position: fixed; z-index: var(--pm-z-toast); inset-block-start: var(--pm-space-2); inset-inline-start: max(var(--pm-space-2), var(--pm-safe-x, 0px));
     display: inline-flex; align-items: center; min-block-size: var(--pm-control-height-md, 2.5rem); padding-inline: var(--pm-space-4);
- background: var(--pm-color-accent-solid); color: var(--pm-color-accent-on-solid);
     font-weight: var(--pm-font-weight-medium); text-decoration: none; box-shadow: var(--pm-sf-lift-3);
     &:not(:focus) { clip-path: inset(50%); inline-size: 1px; block-size: 1px; min-block-size: 0; padding: 0; overflow: hidden; white-space: nowrap; }
   }
@@ -365,7 +363,6 @@
     & > :where(a) {
       gap: var(--pm-space-1); color: var(--pm-color-fg); text-decoration: none;
       & :where(.pm-caption) { display: inline-flex; align-items: center; gap: var(--pm-space-1); }
-      @media (hover: hover) { &:hover :where(.pm-card-title) { color: var(--pm-color-accent-text); } }
     }
     /* The arrows say which way, for the eye only (screen readers have "Previous" and "Next"); they turn in RTL. */
     & > :where([rel~="prev"]) :where(.pm-caption)::before { content: "\2190" / ""; }
@@ -378,14 +375,18 @@
     :where(.pm-pager) > :where(a) { grid-column: 1 / -1; }
   }
 
-  /* ---------- Art: stands in for a product photo until yours is there; data-tone picks the colour ----------
-     <div class="pm-art" data-tone="accent" role="img" aria-label="Backpack, front"><pm-icon name="backpack"></pm-icon></div> */
+  /* ---------- Art: stands in for a picture until yours is there; data-tone picks the colour ----------
+     <div class="pm-art" data-tone="accent" role="img" aria-label="Backpack, front"><pm-icon name="backpack"></pm-icon></div>
+     data-size="cover" is wide and low, for the picture above an article or in a post; "sm" and "xs" are thumbnails.
+     The icon grows with the picture. */
   :where(.pm-art) {
-    display: grid; place-items: center; aspect-ratio: 4 / 3;
+    display: grid; place-items: center; aspect-ratio: 4 / 3; container-type: inline-size;
+    --pm-icon-size: clamp(var(--pm-icon-lg), 18cqi, 3 * var(--pm-icon-lg));
     background: linear-gradient(135deg in oklch, var(--pm-tone-soft, var(--pm-color-accent-soft)), color-mix(in oklab, var(--pm-tone-solid, var(--pm-color-accent-solid)) 30%, var(--pm-sf-opaque)));
     color: var(--pm-tone-text, var(--pm-color-accent-text)); font-size: var(--pm-font-size-hero);
+    &:where([data-size="cover"]) { aspect-ratio: 16 / 9; @media (width >= 40rem) { aspect-ratio: 21 / 9; } }
     &:where([data-size="sm"]) { flex: none; inline-size: 4rem; aspect-ratio: 1; }
-    &:where([data-size="xs"]) { flex: none; inline-size: var(--pm-control-height-md); aspect-ratio: 1; }
+    &:where([data-size="xs"]) { flex: none; inline-size: var(--pm-control-height-md); aspect-ratio: 1; --pm-icon-size: var(--pm-icon-sm); }
   }
 
   /* ---------- Logos: muted wordmarks in a row (or inside pm-marquee) ---------- */
@@ -484,12 +485,12 @@
   /* ---------- Footer: columns of links, then a bottom row ---------- */
   :where(.pm-site-footer) {
     display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-8);
-    padding: var(--pm-space-12) max(var(--pm-gutter), (100% - var(--pm-container, var(--pm-width-page))) / 2) var(--pm-space-8);
+    padding: var(--pm-space-12) max(var(--pm-gutter), var(--pm-safe-x, 0px), (100% - var(--pm-container, var(--pm-width-page))) / 2) var(--pm-space-8);
     border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border); background: var(--pm-sf-subtle);
     /* A column's heading names a group of links: a label heading (the size of an eyebrow, the weight of every heading). */
     & :where(h2, h3) { margin: 0; font-family: inherit; font-size: var(--pm-font-size-label); font-weight: var(--pm-font-weight-heading); letter-spacing: var(--pm-tracking-wide); }
     & :where(nav) { display: grid; align-content: start; gap: var(--pm-space-2); }
-    & :where(nav a) { color: var(--pm-color-fg-muted); text-decoration: none; @media (hover: hover) { &:hover { color: var(--pm-color-fg); text-decoration: underline; } } }
+    & :where(nav a) { color: var(--pm-color-fg-muted); text-decoration: none; }
   }
   :where(.pm-site-footer-cols) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: var(--pm-space-8); }
   :where(.pm-site-footer-cols) > :where(:first-child) { display: grid; align-content: start; gap: var(--pm-space-3); max-inline-size: 22rem; }
@@ -503,8 +504,10 @@
      <body class="pm-shell"><header class="pm-site-header">…</header><main>…</main><footer>…</footer></body>
      or a wrapper, where a layout cannot put a class on body: <div class="pm-shell">…</div>. The footer sits at the bottom of a short page, main never scrolls sideways (a wide table or code block scrolls
      inside itself), and a link to an id lands below a sticky header: set --pm-header-height to its height. */
-  :where(.pm-shell) { display: flex; flex-direction: column; min-block-size: 100dvh; margin: 0; }
-  :where(.pm-shell) > :where(main) { flex: 1 0 auto; min-inline-size: 0; overflow-x: clip; }
+  :where(.pm-shell) { --_anchor: 0; display: flex; flex-direction: column; min-block-size: 100dvh; margin: 0; }
+  :where(.pm-shell) > :where(main) { flex: 1 0 auto; min-inline-size: 0; }
+  /* A main that is a section itself ends where its cards end: their shadows and focus rings are not cut. */
+  :where(.pm-shell) > :where(main:not(.pm-site-section)) { overflow-x: clip; }
   :where(:root:has(.pm-shell)) { scroll-padding-block-start: calc(var(--pm-header-height, 4rem) + var(--pm-space-4)); }
 
   /* ---------- Page changes: the page moves, the header and a side list stay where they are ----------
@@ -566,7 +569,7 @@
   @keyframes pm-busy-show { from { visibility: hidden; } }
   @keyframes pm-busy-sweep { from { background-position-x: -60%; } to { background-position-x: 160%; } }
   :where(:root[data-busy]:not([data-busy=""]))::after {
-    content: attr(data-busy); position: fixed; inset: auto var(--pm-space-4) var(--pm-space-4) auto; z-index: var(--pm-z-toast);
+    content: attr(data-busy); position: fixed; inset: auto max(var(--pm-space-4), var(--pm-safe-x, 0px)) var(--pm-space-4) auto; z-index: var(--pm-z-toast);
     padding: var(--pm-space-2) var(--pm-space-3); background: var(--pm-sf-float-bg);
     animation: pm-busy-note 0s calc(var(--pm-duration-slower) * 4) both;
   }

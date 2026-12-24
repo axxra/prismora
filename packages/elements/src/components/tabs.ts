@@ -1,11 +1,15 @@
-import { css, html, type PropertyDeclarations, type PropertyValues } from 'lit';
+import { adoptStyles, css, html, nothing, render, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { overflowRowCss, revealInRow } from '../overflow-row';
 import { PmElement, nextId, SafeHTMLElement, defineElement } from '../base';
+import { ownClass } from '../own-class';
 import { countLabel, formatCount } from '../count';
 import tabsCss from '../styles/tabs';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
 import { placeIndicator } from '../indicator';
+import { beforePaint } from '../look';
+import { lineIcon } from '../named-icon';
+import { AFTER, BEFORE, CLOSE } from '../shapes';
 
 /** Where the tabs of `pm-tabs` stand in their row. */
 export type TabsAlign = 'start' | 'center' | 'end' | 'stretch';
@@ -36,7 +40,6 @@ export class PmTabs extends PmElement<PmTabsEvents> {
     // align: where the tabs stand in the row. "safe": a row too narrow for its tabs scrolls from its start, never
     // cutting the first ones off. Stretch shares the row out between the tabs (each tab's share is in tabs.css, which
     // the tabs themselves follow).
-    // On touch the row is swiped (its edges fade where it goes on): arrows only where there is a mouse.
     css`
       :host { display: block; }
       ::slotted(pm-tab-panel) { display: block; }
@@ -49,21 +52,8 @@ export class PmTabs extends PmElement<PmTabsEvents> {
       :host([align="end"]) .pm-tablist-wrap, :host([align="end"]) .pm-tablist { justify-content: safe flex-end; }
       :host([align="stretch"]) .pm-tablist-wrap > .pm-tablist { flex: 1 1 auto; }
       :host([orientation="vertical"]) .pm-tabs[data-orientation="vertical"] .pm-tablist { justify-content: flex-start; }
-      [data-orientation='vertical'] .pm-tablist { flex-direction: column; overflow: visible; border-block-end: 0; border-inline-end: var(--pm-current-track-width, 1px) solid var(--pm-color-border); }
-      .pm-tab-scroll { flex: none; display: grid; place-items: center; inline-size: 1.75rem; padding: 0; border: 0; border-block-end: var(--pm-current-track-width, 1px) solid var(--pm-color-border);
-        background: none; color: var(--pm-color-fg-muted); cursor: pointer; }
-      @media (hover: hover) { .pm-tab-scroll:hover { color: var(--pm-color-fg); } }
-      .pm-tab-scroll[hidden] { display: none; }
-      .pm-tab-scroll svg { inline-size: var(--pm-icon-sm); block-size: var(--pm-icon-sm); }
-      @media not ((hover: hover) and (pointer: fine)) { .pm-tab-scroll { display: none; } }
+      [data-orientation='vertical'] .pm-tablist { overflow: visible; }
       @media (prefers-reduced-motion: reduce) { .pm-tablist-wrap > .pm-tablist { scroll-behavior: auto; } }
-      .pm-tablist[data-variant='pills'] ::slotted(pm-tab) { border-radius: var(--pm-radius-control); min-block-size: var(--pm-control-height-sm); outline: var(--pm-border-width, 1px) solid transparent; }
-      .pm-tablist[data-variant='pills'] ::slotted(pm-tab[aria-selected='true']) {
-        background: var(--_tab-pill, var(--pm-sf-raise-bg));
-        color: var(--pm-color-fg);
-        box-shadow: var(--_tab-pill, var(--pm-sf-raise));
-        outline: var(--pm-border-width, 1px) solid var(--_tab-pill, var(--pm-sf-border));
-      }
     `,
   ];
   static override properties: PropertyDeclarations = {
@@ -89,7 +79,7 @@ export class PmTabs extends PmElement<PmTabsEvents> {
     this._over = { start: false, end: false };
   }
 
-  /** Tab attributes that change what `#sync` renders (count badges, close buttons, disabled state). */
+  /** Tab attributes that change a tab's width (its count, its close button) or whether it can be chosen. */
   #mo?: MutationObserver | undefined;
   override connectedCallback() {
     super.connectedCallback();
@@ -110,13 +100,37 @@ export class PmTabs extends PmElement<PmTabsEvents> {
   get #vertical() { return this.orientation === 'vertical' && !this.#narrow?.matches; }
   get #rtl() { return this.isConnected && getComputedStyle(this).direction === 'rtl'; }
   #list() { return this.renderRoot.querySelector<HTMLElement>('.pm-tablist'); }
-  #measure = () => {
+  /** Which ends of the row have more tabs past them. */
+  #more() {
     const l = this.#list();
-    if (!l || this.#vertical) { if (this._over.start || this._over.end) this._over = { start: false, end: false }; return; }
-    const max = l.scrollWidth - l.clientWidth;
+    if (!l || this.#vertical) return { start: false, end: false };
     const x = Math.abs(l.scrollLeft);
-    const next = { start: x > 1, end: max - x > 1 };
-    if (next.start !== this._over.start || next.end !== this._over.end) this._over = next;
+    return { start: x > 1, end: l.scrollWidth - l.clientWidth - x > 1 };
+  }
+  #setOver = (over = this.#more()) => { if (over.start !== this._over.start || over.end !== this._over.end) this._over = over; };
+  /** The tab that was chosen is still to come to the middle of the row (only the row scrolls, never the page). */
+  #reveal = false;
+  /** What follows from the sizes of the row and its tabs; the underline (or the raised pill) slides to the chosen one. */
+  #look = () => {
+    const list = this.#list();
+    const chosen = this.tabs[this.selected];
+    const over = this.#more();
+    const place = placeIndicator(list, chosen);
+    const reveal = this.#reveal ? revealInRow(list, chosen) : undefined;
+    return () => { this.#setOver(over); place?.(); reveal?.(); this.#reveal = false; };
+  };
+  /** Follows the sizes of the row and its tabs. */
+  #watch = () => {
+    const list = this.#list();
+    if (!list || !this.isConnected || typeof ResizeObserver === 'undefined') return;
+    this.#ro ??= new ResizeObserver(() => {
+      const before = this._over;
+      this.#look()();
+      // An arrow that comes or goes changes the row's own width. To report that in the frame that reported this one is a
+      // "ResizeObserver loop" error, which error monitors record.
+      if (this._over !== before) { this.#ro?.disconnect(); requestAnimationFrame(this.#watch); }
+    });
+    for (const el of [list, ...this.tabs]) this.#ro.observe(el);
   };
   #scrollBy(dir: -1 | 1) {
     const l = this.#list();
@@ -164,15 +178,18 @@ export class PmTabs extends PmElement<PmTabsEvents> {
   get panels(): HTMLElement[] { return [...this.querySelectorAll<HTMLElement>(':scope > pm-tab-panel')]; }
 
   override render() {
-    const arrow = (d: -1 | 1) => html`<button type="button" class="pm-tab-scroll" part="scroll-button" tabindex="-1" aria-hidden="true" ?hidden=${d < 0 ? !this._over.start : !this._over.end}
-      @click=${() => this.#scrollBy(d)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style=${d > 0 ? 'scale:-1 1' : ''}><path d="M15 6l-6 6 6 6"/></svg></button>`;
+    const { start, end } = this._over;
+    // The same on both sides reads the same in either direction.
+    const turned = start !== end && this.#rtl;
+    const arrow = (d: -1 | 1) => html`<button type="button" class="pm-tab-scroll" part="scroll-button" tabindex="-1" aria-hidden="true" ?hidden=${d < 0 ? !start : !end}
+      @click=${() => this.#scrollBy(d)}>${lineIcon(d < 0 ? BEFORE : AFTER)}</button>`;
     return html`<div class="pm-tabs" data-orientation=${this.#vertical ? 'vertical' : 'horizontal'}>
       <div class="pm-tablist-wrap">
         ${arrow(-1)}
         <div part="tablist" class="pm-tablist" role="tablist" aria-label=${ifDefined(this.label)} aria-orientation=${this.#vertical ? 'vertical' : 'horizontal'}
           data-variant=${ifDefined(this.themedValue('variant'))}
-          ?data-over-left=${this.#rtl ? this._over.end : this._over.start} ?data-over-right=${this.#rtl ? this._over.start : this._over.end}
-          @keydown=${this.#onKey} @click=${this.#onClick} @scroll=${this.#measure}>
+          ?data-over-left=${turned ? end : start} ?data-over-right=${turned ? start : end}
+          @keydown=${this.#onKey} @click=${this.#onClick} @scroll=${() => this.#setOver()}>
           <slot name="tab" @slotchange=${this.#sync}></slot>
         </div>
         ${arrow(1)}
@@ -184,13 +201,8 @@ export class PmTabs extends PmElement<PmTabsEvents> {
   override updated(changed: PropertyValues<this>) {
     super.updated(changed);
     if (changed.has('selected')) this.#sync();
-    const l = this.#list();
-    if (l && !this.#ro && typeof ResizeObserver !== 'undefined') {
-      this.#ro = new ResizeObserver(() => { this.#measure(); this.#place(); });
-      this.#ro.observe(l);
-      for (const t of this.tabs) this.#ro.observe(t);
-    }
-    this.#measure();
+    if (!this.#ro) this.#watch();
+    beforePaint(this, this.#look);
   }
 
   #sync = () => {
@@ -200,44 +212,17 @@ export class PmTabs extends PmElement<PmTabsEvents> {
     const focus = this.activation === 'manual' ? tabs.find(tab => tab.matches(':focus') && !tab.hasAttribute('disabled')) : undefined;
     tabs.forEach((tab, i) => {
       tab.slot = 'tab';
-      tab.classList.add('pm-tab');
       tab.setAttribute('role', 'tab');
       tab.id ||= nextId('tab');
       const on = i === this.selected;
       tab.setAttribute('aria-selected', String(on));
       tab.tabIndex = (focus ? focus === tab : on) ? 0 : -1;
       if (tab.hasAttribute('disabled')) tab.setAttribute('aria-disabled', 'true'); else tab.removeAttribute('aria-disabled');
-      const count = tab.getAttribute('count');
-      let badge = tab.querySelector<HTMLElement>(':scope > .pm-tab-count');
-      const text = count === null ? '' : formatCount(Number(count), Number(tab.getAttribute('max') ?? 99));
-      if (text && (text !== '0' || tab.hasAttribute('show-zero'))) {
-        if (!badge) {
-          badge = document.createElement('span');
-          badge.className = 'pm-tab-count';
-          tab.querySelector(':scope > .pm-tab-close')?.before(badge) ?? tab.append(badge);
-        }
-        badge.textContent = text;
-        // Read as part of the tab name ("Inbox 3"); an optional label explains it ("Inbox, 3 unread").
-        const label = tab.getAttribute('count-label');
-        if (label) { badge.setAttribute('aria-hidden', 'true'); tab.setAttribute('aria-description', countLabel(label, Number(count))); }
-        else { badge.removeAttribute('aria-hidden'); tab.removeAttribute('aria-description'); }
-      } else if (badge) { badge.remove(); tab.removeAttribute('aria-description'); }
-      const closable = tab.hasAttribute('closable');
-      let x = tab.querySelector<HTMLElement>(':scope > .pm-tab-close');
-      if (closable && !x) {
-        x = document.createElement('span');
-        x.className = 'pm-tab-close';
-        x.setAttribute('aria-hidden', 'true');
-        x.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M17 7L7 17M7 7l10 10"/></svg>';
-        tab.append(x);
-        tab.setAttribute('aria-keyshortcuts', 'Delete');
-      } else if (!closable && x) { x.remove(); tab.removeAttribute('aria-keyshortcuts'); }
       const panel = panels[i];
       if (panel) {
         panel.id ||= nextId('panel');
         panel.setAttribute('role', 'tabpanel');
         panel.setAttribute('aria-labelledby', tab.id);
-        panel.classList.add('pm-tabpanel');
         if (on) {
           panel.removeAttribute('hidden');
           if (!panel.querySelector('a, button, input, select, textarea, [tabindex]')) panel.tabIndex = 0;
@@ -251,10 +236,8 @@ export class PmTabs extends PmElement<PmTabsEvents> {
     });
     this.#slotted();
     requestAnimationFrame(this.#slotted);
-    this.#place();
+    beforePaint(this, this.#look);
   };
-  /** The underline (or the raised pill) slides to the chosen tab. */
-  #place = () => { placeIndicator(this.#list(), this.tabs[this.selected]); };
 
   /**
    * Chrome 158 leaves a panel out of the page when it is the only one hidden at the start: it is a child, the slot
@@ -273,9 +256,8 @@ export class PmTabs extends PmElement<PmTabsEvents> {
     if (focus) this.tabs[next]?.focus();
     if (next === this.selected) return;
     this.selected = next;
+    this.#reveal = true;
     if (focus) this.updateComplete.then(() => this.tabs[next]?.focus());
-    // The chosen tab to the middle of the row (only the row scrolls, never the page).
-    revealInRow(this.#list(), this.tabs[next]);
     this.emit('pm-change', { index: next });
   }
 
@@ -284,7 +266,7 @@ export class PmTabs extends PmElement<PmTabsEvents> {
     const tab = target.closest('pm-tab');
     const i = tab ? this.tabs.indexOf(tab as HTMLElement) : -1;
     if (i < 0) return;
-    if (target.closest('.pm-tab-close')) { e.stopPropagation(); this.close(i); return; }
+    if (e.composedPath().some((el) => el instanceof HTMLElement && el.classList.contains('pm-tab-close'))) { e.stopPropagation(); this.close(i); return; }
     this.select(i);
   };
 
@@ -307,7 +289,7 @@ export class PmTabs extends PmElement<PmTabsEvents> {
       for (const t of tabs) t.tabIndex = -1;
       tabs[to]!.tabIndex = 0;
       tabs[to]!.focus();
-      revealInRow(this.#list(), tabs[to]);
+      revealInRow(this.#list(), tabs[to])?.();
     } else this.select(to, true);
   };
 }
@@ -322,8 +304,42 @@ export class PmTabs extends PmElement<PmTabsEvents> {
  * @attr {boolean} show-zero - Keep the count badge at 0.
  * @attr {string} count-label - What the count means for screen readers; `{count}` is filled in ("{count} unread").
  * @slot - Tab label (add an icon or a pm-badge for counts).
+ * @csspart count - The count badge.
+ * @csspart close - The close button.
  */
-export class PmTab extends SafeHTMLElement {}
+export class PmTab extends SafeHTMLElement {
+  static get observedAttributes() { return ['count', 'max', 'show-zero', 'count-label', 'closable']; }
+  attributeChangedCallback() { this.#draw(); }
+
+  /**
+   * The count and the close button stand after the label in the tab's own shadow root. The children are the
+   * application's alone: its framework finds them as the server wrote them. A tab with neither has no shadow root.
+   */
+  #draw() {
+    const count = Number(this.getAttribute('count') ?? NaN);
+    const text = formatCount(count, Number(this.getAttribute('max') ?? 99));
+    const badge = text !== '' && (text !== '0' || this.hasAttribute('show-zero'));
+    const closable = this.hasAttribute('closable');
+    let root = this.shadowRoot;
+    if (!root) {
+      if (!badge && !closable) return;
+      root = this.attachShadow({ mode: 'open' });
+      adoptStyles(root, [...PmElement.styles, tabsCss]);
+    }
+    // Read as part of the tab's name ("Inbox 3"); a label explains it instead ("Inbox, 3 unread").
+    const label = badge ? this.getAttribute('count-label') : null;
+    this.#own('aria-description', label ? countLabel(label, count) : null);
+    this.#own('aria-keyshortcuts', closable ? 'Delete' : null);
+    render(html`<slot></slot>
+      ${badge ? html`<span class="pm-tab-count" part="count" aria-hidden=${label ? 'true' : nothing}>${text}</span>` : nothing}
+      ${closable ? html`<span class="pm-tab-close" part="close" aria-hidden="true">${lineIcon(CLOSE)}</span>` : nothing}`, root);
+  }
+  #given = new Set<string>();
+  /** Sets one of its attributes, and takes away only what it set itself. */
+  #own(name: string, value: string | null) {
+    if (value !== null) { this.setAttribute(name, value); this.#given.add(name); } else if (this.#given.delete(name)) this.removeAttribute(name);
+  }
+}
 /**
  * Panel for the `pm-tab` at the same index. Hidden with `hidden=until-found` when supported.
  * @tag pm-tab-panel
@@ -335,7 +351,9 @@ defineElement('pm-tabs', PmTabs);
 const TAB_ATTRS = { closable: Boolean, disabled: Boolean, count: Number, max: Number, 'show-zero': Boolean, 'count-label': String } as const;
 export interface PmTab extends AttributeProps<typeof TAB_ATTRS> {}
 attributeProperties(PmTab, TAB_ATTRS);
-defineElement('pm-tab', PmTab, [tabsCss]);
+ownClass(PmTab, 'pm-tab');
+defineElement('pm-tab', PmTab, [], [tabsCss]);
+ownClass(PmTabPanel, 'pm-tabpanel');
 defineElement('pm-tab-panel', PmTabPanel);
 
 declare global {

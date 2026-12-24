@@ -14,7 +14,7 @@ test('`false` is written for an inherited boolean and for one that is on unless 
     createElement(Menu, { mobile: false }),
     createElement(Dialog, { heading: 'Details', mobile: false }),
     createElement(DataTable, { label: 'Orders', columnMenu: false })));
-  // Before: <pm-menu></pm-menu> and <pm-data-table label="Orders"></pm-data-table>.
+  // Not <pm-menu class="pm-menu"></pm-menu> and <pm-data-table label="Orders"></pm-data-table>.
   expect(html.match(/mobile="false"/g)?.length).toBe(2);
   expect(html).toContain('column-menu="false"');
   expect(html).not.toMatch(/columnMenu|columnmenu/);
@@ -27,7 +27,7 @@ test('`true` and a prop left out are as they were, and an ordinary `false` is st
     createElement(DataTable, { label: 'Orders', columnMenu: true, selectable: false }),
     createElement(Button, { disabled: false, loading: false }, 'Save'),
     createElement(Input, { label: 'Name', hideLabel: false, required: false })));
-  expect(html).toContain('<pm-menu mobile=""></pm-menu><pm-menu></pm-menu>');
+  expect(html).toContain('<pm-menu mobile="" class="pm-menu"></pm-menu><pm-menu class="pm-menu"></pm-menu>');
   expect(html).toContain('column-menu=""');
   expect(html).not.toContain('="false"');
   expect(html).not.toMatch(/disabled|loading|selectable|hide-label|required/);

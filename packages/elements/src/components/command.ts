@@ -4,10 +4,13 @@ import { css, html, nothing, type PropertyDeclarations, type PropertyValues } fr
 import { PmElement, SafeHTMLElement, nextId } from '../base';
 import { defineShadow as defineElement } from '../register';
 import { followLink } from '../follow-link';
-import { namedIcon } from '../named-icon';
+import { lineIcon, namedIcon } from '../named-icon';
+import { fold } from '../option-text';
+import { SEARCH } from '../shapes';
 import { isMac } from '../is-mac';
 import { RemoteRequest, buildUrl, fetchJson, field, pick, type Loader } from '../remote';
-import { restoreModal } from '../top-layer';
+import { shortcutKey } from '../shortcut-key';
+import { pressOutside, restoreModal } from '../top-layer';
 import { ControlledPresence, type TransitionEvents, type TransitionName } from '../transition';
 import { transitionSheet } from '../transition-sheet';
 import badgeCss from '../styles/badge';
@@ -73,22 +76,50 @@ export type CommandGroupDisplay = 'heading' | 'inline';
 /** Server search for the palette: `async (query, { signal }) => items` (raw items are mapped with `mapItem` / `*-key`). */
 export type CommandLoader = Loader<string, unknown>;
 
+/** Rows drawn at first, more than any screen shows. The rest follow as the list is scrolled or walked through, so a palette of thousands opens as fast as a short one. */
+const ROWS = 100;
+
+const begins = (text: string, i: number) => !/[\p{L}\p{M}\p{N}_]/u.test(text.charAt(i - 1));
+
+/** Where `text` holds `query`: it is the whole text (5), its start (4), the start of a later word (3) or inside one (2). */
+function place(text: string, query: string): number {
+  if (text === query) return 5;
+  let best = 0;
+  for (let i = text.indexOf(query); i >= 0 && best < 3; i = text.indexOf(query, i + 1)) best = i ? begins(text, i) ? 3 : 2 : 4;
+  return best;
+}
+
+/** Whether `text` holds the letters of `word` in order from the start of a word, each near the one before or at the start of a later word: "crpr" and "cp" in "create project". */
+function abbreviates(text: string, word: string): boolean {
+  for (let from = text.indexOf(word.charAt(0)); from >= 0; from = text.indexOf(word.charAt(0), from + 1)) {
+    if (!begins(text, from)) continue;
+    let k = 1;
+    for (let i = from + 1, last = from; i < text.length && k < word.length; i++) {
+      if (text[i] === word[k] && (i - last <= 3 || begins(text, i))) { k++; last = i; }
+    }
+    if (k === word.length) return true;
+  }
+  return false;
+}
+
 /**
- * Fuzzy score: substring beats subsequence; 0 = no match. The description matches as a whole word run only (scored
- * last): a long text holds the letters of almost any query in order.
+ * How well an item answers a query: higher is better, 0 = not at all. Each word of the query must be in the item, in
+ * any order. The label counts more than a keyword, a keyword more than the description, a word's start more than its
+ * middle, and the query as one text more than its words apart. One word may also abbreviate the label. Case and
+ * accents are ignored.
  */
 export function commandScore(item: CommandItem, query: string): number {
-  const q = query.trim().toLowerCase();
+  const q = fold(query).trim().replace(/\s+/g, ' ');
   if (!q) return 1;
-  const hay = [item.label, ...(item.keywords ?? [])].join(' ').toLowerCase();
-  const i = hay.indexOf(q);
-  if (i === 0) return 4;
-  // A parenthesised acronym or slash-separated term also begins a word.
-  if (i > 0) return /[\p{L}\p{N}_]/u.test(hay.charAt(i - 1)) ? 2 : 3;
-  let k = 0;
-  for (const ch of hay) if (ch === q[k]) k++;
-  if (k === q.length) return 1;
-  return item.description?.toLowerCase().includes(q) ? 1 : 0;
+  const label = fold(item.label);
+  const keywords = (item.keywords ?? []).map(fold);
+  const description = fold(item.description ?? '');
+  const score = (text: string) => Math.max(place(label, text), ...keywords.map((k) => place(k, text) - 1.25), description.includes(text) ? 1 : 0);
+  const words = q.split(' ');
+  const whole = score(q);
+  if (words.length === 1) return whole || (abbreviates(label, q) ? 0.5 : 0);
+  const each = words.map(score);
+  return Math.max(whole, each.includes(0) ? 0 : (each.reduce((sum, n) => sum + n, 0) / words.length) * 0.9);
 }
 
 export interface PmCommandEvents extends TransitionEvents {
@@ -147,14 +178,14 @@ export class PmCommand extends PmElement<PmCommandEvents> {
   static override styles = [...PmElement.styles, transitionSheet, overlayCss, dialogCss, listboxCss, kbdCss, badgeCss, commandCss, css`:host { display: contents; }
     ::slotted(pm-command-item) { display: flex; flex: 1; align-items: center; gap: var(--pm-space-3); min-inline-size: 0; padding-block: var(--pm-space-1-5); }`];
   static override properties: PropertyDeclarations = {
-    open: { type: Boolean, reflect: true }, items: { attribute: false }, placeholder: {}, label: {}, shortcut: {}, emptyText: { attribute: 'empty-text' },
+    open: { type: Boolean, reflect: true }, items: { type: Array, attribute: false }, placeholder: {}, label: {}, shortcut: {}, emptyText: { attribute: 'empty-text' },
     src: {}, loader: { attribute: false }, mapItem: { attribute: false }, itemsPath: { attribute: 'items-path' }, valueKey: { attribute: 'value-key' },
     labelKey: { attribute: 'label-key' }, descriptionKey: { attribute: 'description-key' }, groupKey: { attribute: 'group-key' }, hrefKey: { attribute: 'href-key' }, resultsGroup: { attribute: 'results-group' },
     iconKey: { attribute: 'icon-key' }, imageKey: { attribute: 'image-key' }, metaKey: { attribute: 'meta-key' },
     transition: { reflect: true },
     groupDisplay: { attribute: 'group-display', reflect: true }, renderItem: { attribute: false },
     debounce: { type: Number }, minChars: { type: Number, attribute: 'min-chars' },
-    _query: { state: true }, _active: { state: true }, _remote: { state: true },
+    _query: { state: true }, _active: { state: true }, _remote: { state: true }, _rows: { state: true },
   };
   declare open: boolean;
   declare items: CommandItem[];
@@ -162,6 +193,7 @@ export class PmCommand extends PmElement<PmCommandEvents> {
   declare label: string;
   /** Global shortcut ("mod+k" by default; "mod" is ⌘ on Apple, Ctrl elsewhere). Set to "" to disable. */
   declare shortcut: string;
+  /** Shown instead of "No results" (after typing) and "Nothing here" (a palette without commands). */
   declare emptyText: string;
   /** Search URL; `{query}` is replaced with the URL-encoded text. Response: JSON. */
   declare src?: string | undefined;
@@ -199,7 +231,9 @@ export class PmCommand extends PmElement<PmCommandEvents> {
   declare minChars: number;
   declare _remote: CommandItem[];
   declare _query: string;
-  declare _active: number;
+  /** The item that the arrow keys or the pointer went to. Without one, or when it is gone: the first that can be chosen. */
+  declare _active: CommandItem | undefined;
+  declare _rows: number;
   #mo?: MutationObserver | undefined;
   #returnFocus?: HTMLElement | null | undefined;
 
@@ -207,7 +241,7 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     super();
     this.open = false; this.items = []; this.placeholder = 'Type a command or search…'; this.label = 'Command palette';
     this.resultsGroup = 'Results'; this.debounce = 200; this.minChars = 1; this._remote = [];
-    this.shortcut = 'mod+k'; this.emptyText = 'No results'; this._query = ''; this._active = 0;
+    this.shortcut = 'mod+k'; this.emptyText = 'No results'; this._query = ''; this._rows = ROWS;
     // Invoker commands: <pm-button commandfor="cmd" command="--open|--close|--toggle">
     this.addEventListener('command', (e) => {
       const cmd = (e as Event & { command?: string | undefined }).command;
@@ -241,7 +275,8 @@ export class PmCommand extends PmElement<PmCommandEvents> {
       return list.map((item) => this.mapItem?.(item) ?? this.#toItem(item));
     },
     done: (items, query) => { this._remote = items; this.emit('pm-load', { query, items }); },
-    failed: (error, query) => this.emit('pm-load-error', { query, error }),
+    // What is there answers another text.
+    failed: (error, query) => { this._remote = []; this.emit('pm-load-error', { query, error }); },
   });
   #toItem(item: unknown): CommandItem {
     if (item == null || typeof item !== 'object') return { value: String(item), label: String(item) };
@@ -265,21 +300,27 @@ export class PmCommand extends PmElement<PmCommandEvents> {
   }
   #onQuery(q: string) {
     this._query = q;
-    this._active = 0;
+    this._active = undefined;
+    this._rows = ROWS;
     if (!this.loader && !this.src) return;
     if (q.trim().length >= this.minChars) this.#search.request(q.trim());
-    else { this.#search.cancel(); this._remote = []; }
+    else this.#forget();
   }
+  /** Nothing is asked of the server any more, and nothing is left of what it said. */
+  #forget() { this.#search.cancel(); this.#search.error = undefined; this._remote = []; }
 
   /** Light-DOM items drawn as written, by the item they stand for: the name of the slot each one is shown through. */
   #written = new WeakMap<CommandItem, string>();
   /** Light-DOM items with an icon of their own markup (`<svg slot="icon">`): a copy drawn in the row, by item. */
   #iconMarkup = new WeakMap<CommandItem, Node>();
 
+  /** The items that its children gave. They go when the last child goes; items given as data stay. */
+  #own?: CommandItem[];
+
   #read() {
     const els = [...this.querySelectorAll<PmCommandItem>(':scope > pm-command-item')];
-    if (!els.length) return;
-    this.items = els.map((e) => {
+    if (!els.length && this.items !== this.#own) return;
+    this.items = this.#own = els.map((e) => {
       const iconEl = e.querySelector(':scope > [slot="icon"]');
       // Its own markup beyond an icon: shown as written (any markup), through a slot of the row.
       const written = [...e.children].some((c) => c !== iconEl);
@@ -311,7 +352,7 @@ export class PmCommand extends PmElement<PmCommandEvents> {
     const key = parts.pop();
     const mod = parts.includes('mod');
     const modOk = mod ? (isMac() ? e.metaKey : e.ctrlKey) : !(e.metaKey || e.ctrlKey);
-    if (modOk && e.key.toLowerCase() === key && e.shiftKey === parts.includes('shift') && e.altKey === parts.includes('alt')) {
+    if (modOk && shortcutKey(e) === key && e.shiftKey === parts.includes('shift') && e.altKey === parts.includes('alt')) {
       e.preventDefault();
       this.open ? this.hide() : this.show();
     }
@@ -340,24 +381,42 @@ export class PmCommand extends PmElement<PmCommandEvents> {
       // Server results are already filtered and ranked by the server.
       .concat(this._query.trim() ? this._remote.map((it) => ({ ...it, group: it.group ?? group })) : []);
   }
-  /** Results ordered by group (first appearance), for display and keyboard order. */
-  get #ordered() {
-    // Inline groups: one run of results in score order, each item labelled with its own group.
-    if (this.groupDisplay === 'inline') return [['', this.#results] as [string, CommandItem[]]];
+  /** Results ordered by group (first appearance), as they are drawn, and all of them in keyboard order. */
+  #groups: [group: string, items: CommandItem[]][] = [];
+  #flat: CommandItem[] = [];
+  protected override willUpdate(changed: PropertyValues<this>) {
+    super.willUpdate(changed);
+    // A step of the highlight and more rows leave the results as they are. To find them among thousands takes longer than to draw them.
+    if (changed.size && [...changed.keys()].every((key) => key === '_active' || key === '_rows')) return;
     const groups = new Map<string, CommandItem[]>();
-    for (const it of this.#results) { const g = it.group ?? ''; if (!groups.has(g)) groups.set(g, []); groups.get(g)!.push(it); }
-    return [...groups.entries()];
+    // Inline groups: one run of results in score order, each item labelled with its own group.
+    for (const it of this.#results) { const g = this.groupDisplay === 'inline' ? '' : it.group ?? ''; if (!groups.has(g)) groups.set(g, []); groups.get(g)!.push(it); }
+    this.#groups = [...groups];
+    this.#flat = this.#groups.flatMap(([, items]) => items);
+  }
+  /** The place of the active item. Results that arrive move it, or bring it again as another object. */
+  get #at() {
+    const on = this._active;
+    let at = on ? this.#flat.indexOf(on) : -1;
+    if (on && at < 0) at = this.#flat.findIndex((it) => it.value === on.value);
+    const it = this.#flat[at];
+    return it && !it.disabled ? at : this.#flat.findIndex((one) => !one.disabled);
   }
 
   protected override updated(changed: PropertyValues<this>) {
-    if (!changed.has('open')) { this.renderRoot.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' }); return; }
+    if (!changed.has('open')) {
+      // Not for more rows alone: they are drawn while the list is being scrolled away from the active one.
+      if (changed.size > 1 || !changed.has('_rows')) this.renderRoot.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' });
+      return;
+    }
     const d = this.#dialog;
     if (!d?.isConnected) return;
     if (this.open && !d.open) {
       this.#returnFocus = (document.activeElement as HTMLElement | null);
       this._query = '';
-      this._active = 0;
-      this._remote = [];
+      this._active = undefined;
+      this._rows = ROWS;
+      this.#forget();
       d.showModal();
       this.renderRoot.querySelector<HTMLInputElement>('input')?.focus();
       this.emit('pm-open');
@@ -370,6 +429,10 @@ export class PmCommand extends PmElement<PmCommandEvents> {
       void this.#presence.close(() => d.close());
     }
   }
+
+  #outside = pressOutside(() => true, () => this.hide());
+  /** Escape closes it as everything else does: with its exit, and the events around it. */
+  #onCancel = (e: Event) => { e.preventDefault(); this.hide(); };
 
   #onClose = () => {
     this.open = false;
@@ -386,15 +449,21 @@ export class PmCommand extends PmElement<PmCommandEvents> {
 
   #onKey(e: KeyboardEvent) {
     if (composing(e)) return;
-    const flat = this.#ordered.flatMap(([, items]) => items);
-    const enabled = (i: number) => flat[i] && !flat[i]!.disabled;
+    // What was typed a moment ago counts.
+    this.settle();
+    const flat = this.#flat;
+    const at = this.#at;
     const move = (dir: 1 | -1) => {
-      for (let n = 1; n <= flat.length; n++) { const i = (this._active + dir * n + flat.length) % flat.length; if (enabled(i)) { this._active = i; return; } }
+      for (let n = 1; n <= flat.length; n++) { const it = flat[(at + dir * n + flat.length) % flat.length]; if (it && !it.disabled) { this._active = it; return; } }
     };
     if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
-    else if (e.key === 'Home' && e.ctrlKey) { e.preventDefault(); this._active = 0; }
-    else if (e.key === 'Enter') { e.preventDefault(); const it = flat[this._active]; if (it) this.#choose(it); }
+    else if (e.key === 'Home' && e.ctrlKey) { e.preventDefault(); this._active = undefined; }
+    else if (e.key === 'Enter') { e.preventDefault(); const it = flat[at]; if (it) this.#choose(it); }
+  }
+
+  #onScroll(list: Element, count: number) {
+    if (this._rows < count && list.scrollTop + 2 * list.clientHeight > list.scrollHeight) this._rows += ROWS;
   }
 
   /** The inside of one result row: the app's `renderItem`, an item written as markup, or the palette's own layout. */
@@ -413,40 +482,43 @@ export class PmCommand extends PmElement<PmCommandEvents> {
       ? html`<span class="pm-command-text">${inlineGroup ? html`<span class="pm-command-group" part="group">${it.group}</span>` : nothing}<span class="pm-option-label">${it.label}</span>${it.description ? html`<span class="pm-command-description">${it.description}</span>` : nothing}</span>`
       : html`<span class="pm-option-label">${it.label}</span>`;
     return html`${start}${text}${it.badge ? html`<span class="pm-badge" part="badge">${it.badge}</span>` : nothing}${
-      it.meta ? html`<span class="pm-command-meta" part="meta">${it.meta}</span>` : nothing}${
-      it.shortcut ? html`<kbd class="pm-kbd" aria-hidden="true">${it.shortcut}</kbd>` : nothing}${
+      it.meta ? html`<span class="pm-command-meta" part="meta"><bdi>${it.meta}</bdi></span>` : nothing}${
+      it.shortcut ? html`<kbd class="pm-kbd" aria-hidden="true"><bdi>${it.shortcut}</bdi></kbd>` : nothing}${
       it.iconEnd ? html`<span class="pm-command-icon pm-command-end" part="icon-end" aria-hidden="true">${namedIcon(it.iconEnd)}</span>` : nothing}`;
   }
 
   override render() {
-    const ordered = this.#ordered;
     let idx = -1;
-    const flat = ordered.flatMap(([, items]) => items);
-    if (this._active >= flat.length) this._active = Math.max(0, flat.length - 1);
-    const activeId = flat.length ? `cmd-opt-${this._active}` : undefined;
+    const flat = this.#flat;
+    const at = this.#at;
+    const rows = Math.max(this._rows, at + 1);
+    const size = rows < flat.length ? flat.length : undefined;
+    const { pending } = this.#search;
+    const failed = !pending && !!this.#search.error;
+    // The number of results is for a screen reader. It hears what changes in a status that is there already.
+    const status = pending ? translate(this, 'Searching…') : failed ? translate(this, "Couldn't load results.")
+      : !flat.length ? defaultMessage(this, 'empty-text', this.emptyText, 'No results', this._query.trim() ? 'No results' : 'Nothing here') : this._query.trim() ? translate(this, 'Results: {count}', { count: flat.length }) : '';
     return html`<dialog class="pm-surface pm-dialog pm-command" part="dialog" aria-label=${defaultMessage(this, 'label', this.label, 'Command palette')} data-transition=${this.transition ?? nothing} @close=${this.#onClose}
-        @click=${(e: MouseEvent) => { if (e.target === e.currentTarget) this.hide(); }}>
+        @cancel=${this.#onCancel} @pointerdown=${this.#outside.down} @pointerup=${this.#outside.up}>
       <div class="pm-command-search">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        ${lineIcon(SEARCH)}
         <input part="input" name="search" type="text" role="combobox" aria-expanded="true" aria-controls="cmd-list" aria-autocomplete="list" autocomplete="off" spellcheck="false"
-          aria-label=${defaultMessage(this, 'label', this.label, 'Command palette')} placeholder=${defaultMessage(this, 'placeholder', this.placeholder, 'Type a command or search…')} .value=${this._query} aria-activedescendant=${activeId ?? nothing}
+          aria-label=${defaultMessage(this, 'label', this.label, 'Command palette')} placeholder=${defaultMessage(this, 'placeholder', this.placeholder, 'Type a command or search…')} .value=${this._query} aria-activedescendant=${at < 0 ? nothing : `cmd-opt-${at}`}
           @input=${(e: Event) => this.#onQuery((e.target as HTMLInputElement).value)} @keydown=${this.#onKey} />
       </div>
-      <div class="pm-listbox" role="listbox" id="cmd-list" aria-label=${defaultMessage(this, 'results-group', this.resultsGroup, 'Results')}>
-        ${ordered.map(([group, items], gi) => html`<div role="group" aria-labelledby=${group ? `cmd-g-${gi}` : nothing}>
+      <div class="pm-listbox" role="listbox" id="cmd-list" aria-label=${defaultMessage(this, 'results-group', this.resultsGroup, 'Results')}
+          @scroll=${(e: Event) => this.#onScroll(e.currentTarget as Element, flat.length)}>
+        ${this.#groups.map(([group, items], gi) => idx + 1 >= rows ? nothing : html`<div role="group" aria-labelledby=${group ? `cmd-g-${gi}` : nothing}>
           ${group ? html`<div class="pm-listbox-group" id=${`cmd-g-${gi}`} role="presentation">${group}</div>` : nothing}
-          ${items.map((it) => { idx++; const i = idx; return html`<div class="pm-option" role="option" id=${`cmd-opt-${i}`} aria-selected=${i === this._active ? 'true' : 'false'}
-            aria-disabled=${it.disabled ? 'true' : nothing} ?data-active=${i === this._active}
-            @pointermove=${() => { if (this._active !== i && !it.disabled) this._active = i; }} @click=${() => this.#choose(it)}>
-            ${this.#content(it, { active: i === this._active, query: this._query, index: i })}</div>`; })}
+          ${items.slice(0, rows - idx - 1).map((it) => { idx++; const i = idx; return html`<div class="pm-option" role="option" id=${`cmd-opt-${i}`} aria-selected=${i === at ? 'true' : 'false'}
+            aria-setsize=${size ?? nothing} aria-posinset=${size ? i + 1 : nothing} aria-disabled=${it.disabled ? 'true' : nothing} ?data-active=${i === at}
+            @pointermove=${() => { if (i !== at && !it.disabled) this._active = it; }} @click=${() => this.#choose(it)}>
+            ${this.#content(it, { active: i === at, query: this._query, index: i })}</div>`; })}
         </div>`)}
       </div>
-      ${this.#search.pending
-        ? html`<div class="pm-listbox-empty" role="status">${translate(this, 'Searching…')}</div>`
-        : this.#search.error
-          ? html`<div class="pm-listbox-empty" role="status" data-error>${translate(this, "Couldn't load results.")} <button type="button" class="pm-listbox-retry" @click=${() => this.#search.retry()}>${translate(this, 'Retry')}</button></div>`
-          : flat.length ? nothing : html`<div class="pm-listbox-empty" role="status">${defaultMessage(this, 'empty-text', this.emptyText, 'No results')}</div>`}
-      <div class="pm-command-foot" aria-hidden="true"><span><kbd class="pm-kbd">↑</kbd> <kbd class="pm-kbd">↓</kbd> navigate</span><span><kbd class="pm-kbd">↵</kbd> select</span><span><kbd class="pm-kbd">esc</kbd> close</span></div>
+      <div class=${flat.length && !pending && !failed ? 'pm-visually-hidden' : 'pm-listbox-empty'} role="status" ?data-error=${failed}>${status}${failed
+        ? html` <button type="button" class="pm-listbox-retry" @click=${() => this.#search.retry()}>${translate(this, 'Retry')}</button>` : nothing}</div>
+      <div class="pm-command-foot" aria-hidden="true"><span><kbd class="pm-kbd">↑</kbd> <kbd class="pm-kbd">↓</kbd> ${translate(this, 'navigate')}</span><span><kbd class="pm-kbd">↵</kbd> ${translate(this, 'select')}</span><span><kbd class="pm-kbd">esc</kbd> ${translate(this, 'close')}</span></div>
     </dialog>`;
   }
 }

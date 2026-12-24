@@ -40,6 +40,9 @@ export const inheritedBoolean = {
   toAttribute: (value: unknown): string | null => (value === undefined || value === null ? null : value ? '' : 'false'),
 };
 
+/** What is given for a text: a number is written out, `true` is the attribute alone, and `false` is none. */
+export const givenText = (value: unknown): string => (value == null || typeof value === 'boolean' ? '' : String(value));
+
 export function attributeProperties(ctor: { prototype: object }, attributes: Readonly<Record<string, AttributeType>>): void {
   for (const [name, type] of Object.entries(attributes)) {
     const property = camelCase(name);
@@ -56,8 +59,11 @@ export function attributeProperties(ctor: { prototype: object }, attributes: Rea
         return value === null ? undefined : type === Number ? Number(value) : value;
       },
       set(this: HTMLElement, value: unknown) {
-        const text = type === INHERITED ? inheritedBoolean.toAttribute(value) : value === null || value === undefined || value === false ? null : value === true ? '' : String(value);
-        if (this.getAttribute(name) === text) return;
+        // As in the attribute, the text "false" is off.
+        const given = type === INHERITED && typeof value === 'string' ? inheritedBoolean.fromAttribute(value) : value;
+        const text = type === INHERITED ? inheritedBoolean.toAttribute(given) : given == null || given === false ? null : given === true ? '' : String(given);
+        // An error that is set again counts again, also the same text (field-error.ts).
+        if (name !== 'error' && this.getAttribute(name) === text) return;
         if (text === null) this.removeAttribute(name); else this.setAttribute(name, text);
       },
     });

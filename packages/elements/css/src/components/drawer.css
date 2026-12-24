@@ -3,10 +3,12 @@
   /* ---------- Drawer / sheet (dialog anchored to an edge) ---------- */
   :where(.pm-drawer) {
     --_size: min(100vw, var(--pm-drawer-size, 24rem));
+    --_at-end: var(--pm-safe-x, 0px);
     margin: 0;
     max-inline-size: none;
     max-block-size: none;
-    inline-size: var(--_size);
+    /* Wider by what the inset takes, so its content keeps its width. */
+    inline-size: min(100vw, var(--_size) + var(--_pad-start) + var(--_pad-end) - 2 * var(--_pad));
     block-size: 100dvh;
     inset-block: 0;
     inset-inline: auto 0;
@@ -26,6 +28,8 @@
   :where(.pm-drawer[data-size="lg"]) { --_size: min(100vw, var(--pm-width-narrow)); }
   :where(.pm-drawer[data-size="full"]) { --_size: 100vw; }
   :where(.pm-drawer[data-side="start"]) {
+    --_at-start: var(--pm-safe-x, 0px);
+    --_at-end: initial;
     inset-inline: 0 auto;
     border-inline-start: 0;
     border-inline-end: var(--pm-border-width, 1px) solid var(--pm-sf-border);
@@ -50,6 +54,7 @@
     border-end-start-radius: var(--pm-radius-surface);
     border-end-end-radius: var(--pm-radius-surface);
   }
+  :where(.pm-drawer:is([data-side="top"], [data-side="bottom"], [data-size="full"])) { --_at-start: var(--pm-safe-x, 0px); --_at-end: var(--pm-safe-x, 0px); }
   /* A top or bottom drawer is as wide as the screen; `full` makes it as tall as the screen too. */
   :where(.pm-drawer[data-size="full"]:is([data-side="top"], [data-side="bottom"])) { block-size: 100dvh; max-block-size: none; border-radius: 0; }
   /* mobile-variant="fullscreen" on a phone in native mode: the whole screen, still sliding in from its side. */

@@ -38,7 +38,7 @@ export class PmTypewriter extends PmElement<PmTypewriterEvents> {
   static override componentName = 'typewriter';
   static override styles = [...PmElement.styles, typewriterCss, css`:host { display: inline; } .sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }`];
   static override properties: PropertyDeclarations = {
-    words: { converter: wordList }, speed: { type: Number }, deleteSpeed: { type: Number, attribute: 'delete-speed' }, hold: { type: Number },
+    words: { type: Array, converter: wordList }, speed: { type: Number }, deleteSpeed: { type: Number, attribute: 'delete-speed' }, hold: { type: Number },
     once: { type: Boolean }, paused: { type: Boolean, reflect: true }, noCursor: { type: Boolean, attribute: 'no-cursor' }, label: {},
     _text: { state: true }, _busy: { state: true },
   };

@@ -1,8 +1,8 @@
-import { safeUrl } from '../safe-url';
+import { appUrl } from '../safe-url';
 import toneCss from '../styles/tone';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
-import { slotState } from '../slot';
+import { isSentence, slotState } from '../slot';
 import listCss from '../styles/list';
 import { namedIcon } from '../named-icon';
 
@@ -52,6 +52,8 @@ export interface PmListItemEvents {
 /**
  * One list row. With `href` the row is a link; with `interactive` it is a button that fires `pm-select`.
  *
+ * The description of such a row is one line, as a press shows the rest. Any other row shows all of its text.
+ *
  * `tone` colours the row's text and leading icon (`tone="danger"` for "Sign out" or "Delete account"); the
  * description and the trailing meta stay muted.
  *
@@ -74,6 +76,7 @@ export class PmListItem extends PmElement<PmListItemEvents> {
   static override styles = [...PmElement.styles, toneCss, listCss, css`
     :host { display: block; border-radius: var(--pm-radius-control); }
     .pm-list-item, .pm-list-swipe { border-radius: inherit; }
+    slot[data-text] { display: block; }
   `];
   static override properties: PropertyDeclarations = { iconStart: { attribute: 'icon-start', reflect: true }, iconEnd: { attribute: 'icon-end', reflect: true },
     heading: {}, description: {}, href: {}, target: {}, value: {}, interactive: { type: Boolean }, selected: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true },
@@ -88,7 +91,7 @@ export class PmListItem extends PmElement<PmListItemEvents> {
   declare iconEnd?: string | undefined;
   declare heading?: string | undefined;
   declare description?: string | undefined;
-  /** Make the whole row a link. */
+  /** Make the whole row a link. Any address but one that runs script (`javascript:`). */
   declare href?: string | undefined;
   /** Open a link in the current tab or in an isolated tab. */
   declare target?: '_blank' | '_self' | undefined;
@@ -207,16 +210,17 @@ export class PmListItem extends PmElement<PmListItemEvents> {
   #activate() { if (!this.disabled) this.emit('pm-select', { value: this.value ?? this.heading }); }
   override render() {
     const start = slotState(this, () => !!this.iconStart || !!this.querySelector(':scope > [slot="start"]'));
+    const text = slotState(this, () => !this.blind && isSentence(this));
     const body = html`<span class="pm-list-start" part="start" ?hidden=${!start.value}><slot name="start" @slotchange=${start.changed}>${namedIcon(this.iconStart)}</slot></span>
       <span class="pm-list-body">
         ${this.heading ? html`<span class="pm-list-heading" part="heading">${this.heading}</span>` : nothing}
         ${this.description ? html`<span class="pm-list-desc" part="description">${this.description}</span>` : nothing}
-        <slot></slot>
+        <slot ?data-text=${text.value} @slotchange=${text.changed}></slot>
       </span>`;
     const end = html`<span class="pm-list-end" part="end"><slot name="end">${namedIcon(this.iconEnd)}</slot></span>`;
     const cls = 'pm-list-main';
     const main = this.href && !this.disabled
-      ? html`<a class=${cls} href=${safeUrl(this.href) ?? nothing} target=${this.target ?? nothing} rel=${this.target === '_blank' ? 'noopener noreferrer' : nothing} aria-current=${this.selected ? 'page' : nothing}>${body}</a>`
+      ? html`<a class=${cls} href=${appUrl(this.href) ?? nothing} target=${this.target ?? nothing} rel=${this.target === '_blank' ? 'noopener noreferrer' : nothing} aria-current=${this.selected ? 'page' : nothing}>${body}</a>`
       : this.interactive
         ? html`<button type="button" class=${cls} ?disabled=${this.disabled} aria-pressed=${this.selected ? 'true' : nothing} @click=${this.#activate}>${body}</button>`
         : html`<div class=${cls}>${body}</div>`;

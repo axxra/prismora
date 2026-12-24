@@ -116,6 +116,8 @@ export default function AiResponsesPage() {
 
     const server = `import Anthropic from '@anthropic-ai/sdk';
   import { uiPrompt } from '@prismora/elements/ai';
+  // Your own code: who is signed in, how much one person may ask, and the conversation so far.
+  import { mayAsk, readConversation, saveConversation, signedIn } from './visitors';
 
   const client = new Anthropic();
   // Your own instructions, then how to answer with components. Declare the actions your app handles;
@@ -124,45 +126,64 @@ export default function AiResponsesPage() {
 
   \${uiPrompt({ actions: [{ name: 'book_demo', about: 'Book a product demo', params: '{ name: string; time: string }' }] })}\`;
 
-  // POST /api/chat: the answer goes to the browser as it is written.
+  // POST /api/chat with a question: the answer goes to the browser as it is written.
   export async function POST(request: Request) {
-    const { messages } = await request.json();
+    const visitor = await signedIn(request);
+    if (!visitor) return new Response('Sign in first.', { status: 401 });
+    if (!(await mayAsk(visitor))) return new Response('Too many questions. Try again later.', { status: 429 });
+    // One new text is all the browser may add. Who said what before is known here, not there: a message with the
+    // role "system" sent by a stranger would rank above your own instructions.
+    const question = (await request.text()).trim();
+    if (!question || question.length > 4000) return new Response('Ask in 1 to 4,000 characters.', { status: 400 });
+    const messages: Anthropic.MessageParam[] = [...(await readConversation(visitor)), { role: 'user', content: question }];
+
     const stream = client.messages.stream({
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
       max_tokens: 64000,
       cache_control: { type: 'ephemeral' },   // the prompt is the same in every request
       system,
       messages,
     });
     const encoder = new TextEncoder();
-    const body = new ReadableStream({
+    const answer = new ReadableStream({
       async start(controller) {
-        for await (const event of stream) {
-          if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') controller.enqueue(encoder.encode(event.delta.text));
+        try {
+          for await (const event of stream) {
+            if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') controller.enqueue(encoder.encode(event.delta.text));
+          }
+          const { content, stop_reason } = await stream.finalMessage();
+          if (stop_reason === 'refusal') controller.enqueue(encoder.encode('\\n\\nSorry, I cannot help with that.'));
+          else await saveConversation(visitor, [...messages, { role: 'assistant', content }]);
+          controller.close();
+        } catch (error) {
+          controller.error(error);
         }
-        controller.close();
       },
+      cancel: () => stream.abort(),   // the reader has left: the model stops, and so does the bill
     });
-    return new Response(body, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+    return new Response(answer, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
   }`;
     const browser = `import '@prismora/elements/ai-response';
 
   const answer = document.querySelector('pm-ai-response');
-  const messages = [];
 
-  async function ask(text) {
-    messages.push({ role: 'user', content: text });
-    const response = await fetch('/api/chat', { method: 'POST', body: JSON.stringify({ messages }) });
-    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  async function ask(question) {
+    const response = await fetch('/api/chat', { method: 'POST', body: question });
+    if (!response.ok) return showProblem(await response.text());   // your own code
     answer.value = '';
     answer.streaming = true;
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      answer.write(value);                 // redraws only what changed
+    try {
+      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        answer.write(value);               // redraws only what changed
+      }
+    } catch {
+      showProblem('The connection broke. Ask again.');
+    } finally {
+      answer.streaming = false;
     }
-    answer.streaming = false;
-    messages.push({ role: 'assistant', content: answer.value });
   }
 
   // A button with an action, a suggestion or a sent form. Nothing happens unless you do it here.
@@ -198,7 +219,7 @@ export default function AiResponsesPage() {
 
   const { name, description, schema } = uiTool();     // show_ui, with the JSON Schema of every component
   const stream = client.messages.stream({
-    model: 'claude-opus-5-5',
+    model: 'claude-opus-5-6',
     max_tokens: 64000,
     system,
     messages,
@@ -313,13 +334,14 @@ A form checks its required fields before it reports, and is locked once it was s
 <li>Unfinished Markdown is read as what it will become: an open code fence is a code block,{' '}<code>**bol</code>{' '}is bold.</li>
 <li>The element sets{' '}<code>aria-busy</code>{' '}while it streams. Put it in a{' '}<code>pm-chat-message</code>{' '}for the announcement of a finished answer.</li></ul>
 <h2 class="s-ai-responses-page" id="safety">Safety</h2>
-<p class="s-ai-responses-page">An answer is untrusted input: the model can be wrong, and text it read (a web page, a document, an email) can try to steer it.</p>
+<p class="s-ai-responses-page">An answer is untrusted input: the model can be wrong, and text it read (a web page, a document, an email) can try to steer it. What the browser sends to your server is untrusted too: anybody can call that address with anything.</p>
 <ul class="s-ai-responses-page"><li><strong>No HTML, ever.</strong>{' '}The answer is parsed into data and drawn with{' '}<code>createElement</code>{' '}and text nodes.{' '}<code>&lt;script&gt;</code>{' '}or{' '}<code>&lt;img onerror&gt;</code>{' '}in an answer shows as text.</li>
 <li><strong>Only the catalogue.</strong>{' '}Unknown components and props are left out; values are checked against their kind. There is no way to set a style, a class, an event handler or an arbitrary attribute.</li>
 <li><strong>Addresses are checked.</strong>{' '}Links may be http(s), mailto, tel or paths of your site; pictures http(s) or inline PNG, JPEG, GIF and WebP. Never{' '}<code>javascript:</code>{' '}or{' '}<code>data:</code>{' '}documents. Links to other sites open in a new tab without access to yours.</li>
 <li><strong>Pictures can leak.</strong>{' '}The address of a picture is requested as soon as it is drawn, and can carry text from the conversation to another server. Set{' '}<code>images="off"</code>, or allow only your own hosts with{' '}<code>allowUrl</code>, when the model reads content you do not control.</li>
 <li><strong>Limits.</strong>{' '}At most {UI_LIMITS.nodes} components and {UI_LIMITS.depth} levels of nesting in one block (<code>UI_LIMITS</code>; give <code>checkUi</code> others).</li>
-<li><strong>Actions are yours.</strong>{' '}Nothing is sent or changed until your{' '}<code>pm-action</code>{' '}handler does it.</li></ul>
+<li><strong>Actions are yours.</strong>{' '}Nothing is sent or changed until your{' '}<code>pm-action</code>{' '}handler does it.</li>
+<li><strong>The chat address is yours to guard.</strong>{' '}Every question is paid by you. Ask for a sign-in, limit how often and how much one person may ask, and take only the new question from the browser, as the <a href="#start">quick start</a> does. A page that sends the whole conversation can also send orders in your name (the role{' '}<code>system</code>), answers the model never gave, and files.</li></ul>
 <Code lang="markup" code={limits} />
 <h2 class="s-ai-responses-page" id="frameworks">Frameworks</h2>
 <p class="s-ai-responses-page">The element has a wrapper in every framework package, like every other component:</p>
@@ -368,7 +390,7 @@ The report separates answers accepted without repairs from those that also conta
 <tr><td><code>uiSchema(options)</code>,{' '}<code>uiTool(options)</code></td><td>JSON Schema of the components, and the{' '}<code>show_ui</code>{' '}tool that carries it.</td></tr>
 <tr><td><code>checkUi(value, limits?)</code></td><td>Cleans what a model wrote:{' '}<code>{'{ nodes, problems }'}</code>.</td></tr>
 <tr><td><code>uiOf(value)</code></td><td>The components of an answer: a{' '}<code>ui</code>{' '}block as it is, the{' '}<code>show_ui</code>{' '}tool's input without its{' '}<code>{'{ ui }'}</code>.</td></tr>
-<tr><td><code>renderMarkdown(text, options?)</code>,{' '}<code>renderUi(ui, options?)</code></td><td>Draw without the element; return a fragment.</td></tr>
+<tr><td><code>renderMarkdown(text, options?)</code>,{' '}<code>renderUi(ui, options?)</code></td><td>Draw without the element; return a fragment. It uses the classes for layout and text. The element brings their rules; here, with{' '}<code>base.css</code>{' '}alone, load{' '}<code>layout.css</code>{' '}and{' '}<code>typography.css</code>.</td></tr>
 <tr><td><code>watchActions(root, report)</code></td><td>Reports the actions used inside what you drew.</td></tr>
 <tr><td><code>parseMarkdown</code>,{' '}<code>parsePartial</code>,{' '}<code>safeUrl</code></td><td>The parts, for your own renderer.</td></tr>
 <tr><td><code>UI_CATALOG</code>,{' '}<code>UI_TYPES</code></td><td>The components and their props, as data.</td></tr></tbody></table>

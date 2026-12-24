@@ -2,6 +2,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import '@prismora/elements/chat';
+  import { split } from './props';
 
   interface Props {
     from?: 'me' | 'them';
@@ -27,8 +28,10 @@
   }
 
   let {  children, avatar, actions, ...rest }: Props = $props();
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { streaming: 'streaming', typing: 'typing' };
 </script>
 
-<pm-chat-message {...rest}
+<pm-chat-message {...split(rest, ATTR).attrs}
   
 >{@render children?.()}{#if avatar}<div slot="avatar" style="display: contents">{@render avatar()}</div>{/if}{#if actions}<div slot="actions" style="display: contents">{@render actions()}</div>{/if}</pm-chat-message>

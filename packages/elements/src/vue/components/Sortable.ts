@@ -18,8 +18,8 @@ export const Sortable = /* @__PURE__ */ defineComponent({
   },
   setup(props, { attrs, slots, emit }) {
     return () => {
-      const p: Record<string, unknown> = { ...attrs, onVnodeUpdated: restoreDefaults };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[k] = (v as unknown) === false ? undefined : v;
+      const p: Record<string, unknown> = { ...attrs, class: ['pm-sortable', attrs['class']], onVnodeUpdated: restoreDefaults };
+      for (const [k, v] of Object.entries(props)) if (v != null && k !== 'modelValue' && ((v as unknown) !== false)) p[k] = (v as unknown) === true ? '' : v;
       p['onPm-reorder'] = (ev: CustomEvent<EventDetail<PmSortable, 'pm-reorder'>>) => { emit('pm-reorder', ev); };
       return h('pm-sortable', p, slots.default?.());
     };

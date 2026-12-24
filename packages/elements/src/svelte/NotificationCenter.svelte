@@ -4,6 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmNotificationCenter } from '@prismora/elements/notification-center';
   import '@prismora/elements/notification-center';
+  import { split } from './props';
 
   interface Props {
     transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
@@ -40,9 +41,11 @@
   const handlePmOpenEnd = (e: Event) => { onPmOpenEnd?.(e as CustomEvent); };
   const handlePmCloseStart = (e: Event) => { onPmCloseStart?.(e as CustomEvent); };
   const handlePmCloseEnd = (e: Event) => { onPmCloseEnd?.(e as CustomEvent); };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { open: 'open' };
 </script>
 
-<pm-notification-center {...rest}
+<pm-notification-center {...split(rest, ATTR).attrs}
   onpm-select={handlePmSelect}
   onpm-read={handlePmRead}
   onpm-open={handlePmOpen}

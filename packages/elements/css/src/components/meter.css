@@ -4,14 +4,12 @@
 @layer pm.components {
   :where(.pm-meter) {
     --_h: 0.5rem;
-    display: grid; gap: var(--pm-space-2); min-inline-size: 0;
+    display: grid; gap: var(--pm-space-1-5); min-inline-size: 0;
     &:where([data-size="sm"]) { --_h: 0.25rem; }
     &:where([data-size="lg"]) { --_h: 0.75rem; }
-    & :where(.pm-meter-head) { display: flex; justify-content: space-between; gap: var(--pm-space-3); color: var(--pm-color-fg); }
-    & :where(.pm-meter-value) { color: var(--pm-color-fg-muted); font-variant-numeric: tabular-nums; }
-    & :where(.pm-meter-track) { position: relative; block-size: max(var(--_h), var(--pm-sf-track-min)); background: var(--pm-sf-well); overflow: hidden; }
+    & :where(.pm-meter-track) { position: relative; block-size: max(var(--_h), var(--pm-sf-track-min)); background: var(--pm-sf-active); overflow: hidden; }
     & :where(.pm-meter-fill) {
-      block-size: 100%; inline-size: var(--_pct, calc(var(--pm-value, 0) * 1%)); border-radius: inherit; background: var(--_fill, var(--pm-tone-mark, var(--pm-tone-text)));
+      block-size: 100%; inline-size: var(--_pct, calc(var(--pm-value, 0) * 1%));
       @media (prefers-reduced-motion: no-preference) { transition: inline-size var(--pm-duration-move) var(--pm-ease-standard); }
     }
     &:where([data-level="good"]) { --_fill: var(--pm-color-success-mark, var(--pm-color-success-text)); }
@@ -27,12 +25,8 @@
       mask: repeating-linear-gradient(to right, #000 0 calc((100% + 3px) / var(--_n) - 3px), transparent 0 calc((100% + 3px) / var(--_n)));
     }
     /* The steps still to go. On outline, which has no fills, they are drawn in the line colour (a ring is cut by the mask). */
-    &:where([data-segments]) :where(.pm-meter-track)::before { content: ""; position: absolute; inset: 0; background: color-mix(in oklab, var(--pm-sf-border) calc(var(--pm-sf-soft-line) * 0.45), var(--pm-sf-neutral)); }
+    &:where([data-segments]) :where(.pm-meter-track)::before { content: ""; position: absolute; inset: 0; background: color-mix(in oklab, var(--pm-sf-border) calc(var(--pm-sf-soft-line) * 0.45), var(--pm-sf-active)); }
     &:where([data-segments]) :where(.pm-meter-fill) { position: relative; border-radius: 0; }
-    @media (forced-colors: active) {
-      & :where(.pm-meter-track) { border: var(--pm-border-width, 1px) solid CanvasText; }
-      & :where(.pm-meter-fill) { background: Highlight; }
-    }
   }
   @keyframes pm-meter-grow { from { scale: 0 1; } }
 

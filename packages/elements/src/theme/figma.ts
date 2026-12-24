@@ -1,13 +1,16 @@
-import { ROLES, toHex, toSrgb, type Oklch, type Palette } from '@prismora/elements/color';
-import { durations } from '@prismora/elements/motion';
-import {
-  DEFAULT_THEME, STYLE_CONTROLS, controlDefault, controlValue, resolveThemes, tuningOptions,
-  type ParamId, type ThemeConfig,
-} from '@prismora/elements/theme';
+/**
+ * A theme as Figma variables: one design tokens file per mode, which is what "Import mode" in Figma reads.
+ */
+import { ROLES, toHex, toSrgb, type Oklch, type Palette } from '../color/index';
+import { durations } from '../motion/index';
 import {
   FONT_PAIRINGS, HEADING_STEPS, ICON_STEPS, RADIUS_ROLES, TYPE_STEPS, blur, controlSteps,
   fontFamily, fontStack, fontWeight, radiusSteps, space, width, zIndex, type FontPairing,
-} from '@prismora/elements/tokens';
+} from '../tokens/index';
+import { resolveThemes, tuningOptions } from './build';
+import { DEFAULT_THEME, type NamedTheme, type ThemeConfig, type Typography } from './config';
+import { STYLE_CONTROLS, controlDefault, controlValue, type ParamId } from './controls';
+import { parseThemeConfig } from './validate';
 
 // Figma's native mode importer accepts a subset of DTCG. All modes of one collection
 // must agree on names and types. Each file is self-contained, including aliases.
@@ -19,6 +22,7 @@ type Token = { $description: string } & (
   | { $type: 'dimension'; $value: Alias | { value: number; unit: 'px' } }
   | { $type: 'duration'; $value: { value: number; unit: 's' } }
 );
+/** One mode of the collection: the variables by group and name. */
 export type FigmaMode = Record<string, Record<string, Token>>;
 
 function rounded(n: number): number {
@@ -73,34 +77,36 @@ function property(group: unknown, name: string): unknown {
   return group && typeof group === 'object' && Object.hasOwn(group, name) ? Reflect.get(group, name) : undefined;
 }
 
-function fonts(config: ThemeConfig): Record<string, Token> {
-  const t = config.typography;
-  const pairing: FontPairing | undefined = Object.entries(FONT_PAIRINGS).find(([id]) => id === t?.font)?.[1];
+const firstFamily = (stack = '') => {
+  const match = /^\s*(?:'([^']+)'|"([^"]+)"|([^,()]+)(?=,|$))/.exec(stack);
+  return (match?.[1] ?? match?.[2] ?? match?.[3])?.trim();
+};
+
+const withPairing = (t: Typography): Typography & { pairing?: FontPairing | undefined } => ({ ...t, pairing: t.font && FONT_PAIRINGS[t.font] });
+/** The fonts of a theme: those it names itself or with its pairing, else those of the page around it. */
+function fonts(own: Typography, page: Typography): Record<string, Token> {
   const group: Record<string, Token> = {};
+  const from = [own, page].map(withPairing);
   for (const role of ['sans', 'display', 'serif', 'mono'] as const) {
-    const stack = t?.[role] ?? (pairing ? fontStack(pairing.families[role], role) : fontFamily[role]);
-    // Figma accepts one family per token. CSS fallback stacks cannot be imported.
-    const match = /^\s*(?:'([^']+)'|"([^"]+)"|([^,()]+))/.exec(stack ?? '');
-    const first = (match?.[1] ?? match?.[2] ?? match?.[3])?.trim();
-    if (!first || /^(?:var|env)$/i.test(first)) throw new Error(`Expected a font family for ${role}`);
+    const [stack = fontFamily[role]] = from.flatMap((t) => t[role] ?? (t.pairing ? fontStack(t.pairing.families[role], role) : []));
+    // Figma accepts one family per token. CSS fallback stacks cannot be imported, nor can `var(--font)`.
+    const first = [stack, fontFamily[role]].map(firstFamily).find(Boolean) ?? 'system-ui';
     group[role] = { $description: `--pm-font-${role}`, $type: 'fontFamily', $value: first };
   }
-  const body = t?.body ?? pairing?.body ?? 'sans';
-  if (body !== 'sans' && body !== 'serif') throw new Error('Unknown body font role');
+  const [body = 'sans'] = from.flatMap((t) => t.body ?? (t.pairing ? t.pairing.body ?? 'sans' : []));
   group['body'] = { $description: '--pm-font-body', $type: 'fontFamily', $value: `{font.${body}}` };
   return group;
 }
 
 function dimensions(config: ThemeConfig, name: string, root: number): FigmaMode {
-  const options = { ...config, ...tuningOptions(config) };
-  const named = name === 'default' ? undefined : config.themes?.[name];
+  const named: NamedTheme = (name === 'default' ? undefined : config.themes?.[name]) ?? {};
+  const [own, page] = [named, config].map((c) => ({ ...c, ...tuningOptions(c) }));
   const controls: Record<string, Token> = {};
   const settings = new Map<ParamId, number>();
   for (const c of STYLE_CONTROLS) {
-    const raw = property(property(named, c.group), c.key) ?? property(property(options, c.group), c.key);
+    const raw = property(property(own, c.group), c.key) ?? property(property(page, c.group), c.key);
     const css = controlValue(c, raw);
-    if (raw !== undefined && css === undefined) throw new Error(`Invalid style control ${c.id}`);
-    const n = css === undefined ? controlDefault(c, named?.surface ?? config.surface) : Number.parseFloat(css);
+    const n = css === undefined ? controlDefault(c, named.surface ?? config.surface) : Number.parseFloat(css);
     settings.set(c.id, n);
     controls[c.token.slice('--pm-'.length)] = c.unit === 'px' || c.unit === 'rem'
       ? dimension(c.token, c.unit === 'px' ? n : root * n)
@@ -139,7 +145,7 @@ function dimensions(config: ThemeConfig, name: string, root: number): FigmaMode 
     };
   }
   return {
-    controls, radius, duration, font: fonts(config), 'font-size': text,
+    controls, radius, duration, font: fonts(named.typography ?? {}, config.typography ?? {}), 'font-size': text,
     'font-weight': numbers('font-weight', { ...fontWeight, heading: at('typography.headingWeight') }),
     space: group('space', space, (n, key) => key === 'px' ? n : n * at('space.scale')),
     width: group('width', width, (n) => n),
@@ -150,20 +156,25 @@ function dimensions(config: ThemeConfig, name: string, root: number): FigmaMode 
   };
 }
 
-/** One native Figma import per active scheme, in a stable order, with no dependency on a document or network. */
+/**
+ * The files of a theme for Figma, by name: one per mode (`default-light.tokens.json`), which **Import mode** reads.
+ * Figma names a mode after its file, so a theme's name keeps its letters and digits, and two that agree get a number.
+ * Lengths are pixels, with `rootPx` for one rem.
+ */
 export function figmaLibrary(config: ThemeConfig = DEFAULT_THEME, rootPx = 16): Map<string, FigmaMode> {
   if (!Number.isFinite(rootPx) || rootPx <= 0) throw new Error('Root size must be a positive number of pixels');
+  const theme = parseThemeConfig({ ...DEFAULT_THEME, ...config });
   const modes = new Map<string, FigmaMode>();
-  const names = new Set<string>();
-  for (const theme of resolveThemes({ ...DEFAULT_THEME, ...config })) {
-    const name = theme.name;
-    if (!/^[a-z0-9_-]+$/i.test(name) || names.has(name.toLowerCase())) throw new Error(`Invalid or duplicate theme name: ${name}`);
-    names.add(name.toLowerCase());
-    if (!['both', 'light', 'dark'].includes(theme.scheme)) throw new Error(`Invalid scheme for ${name}`);
-    const shared = dimensions(config, name, rootPx);
+  const files = new Set<string>();
+  for (const { name, ...resolved } of resolveThemes(theme)) {
+    const words = name.replace(/[^\p{L}\p{M}\p{N}_]+/gu, '-').replace(/^-+|-+$/g, '') || 'theme';
+    let file = words;
+    for (let n = 2; files.has(file.toLowerCase()); n++) file = `${words}-${n}`;
+    files.add(file.toLowerCase());
+    const shared = dimensions(theme, name, rootPx);
     for (const scheme of ['light', 'dark'] as const) {
-      if (theme.scheme !== 'both' && theme.scheme !== scheme) continue;
-      modes.set(`${name}-${scheme}.tokens.json`, { ...colors(theme[scheme]), ...shared });
+      if (resolved.scheme !== 'both' && resolved.scheme !== scheme) continue;
+      modes.set(`${file}-${scheme}.tokens.json`, { ...colors(resolved[scheme]), ...shared });
     }
   }
   return modes;

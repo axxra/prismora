@@ -1,10 +1,12 @@
 import { msg as translate } from '../messages';
-import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
+import { shownValues, textOf, withHidden } from '../choices';
 import { FieldValidity } from '../field-validity';
 import { PmFieldElement } from './field-element';
 import fieldCss from '../styles/field';
 import toggleCss from '../styles/toggle';
+import { childrenState } from '../slot';
 import { ValueList } from '../value-list';
 
 export interface PmToggleGroupEvents { 'pm-change': { value: string; values: string[] } }
@@ -15,6 +17,9 @@ export interface PmToggleGroupEvents { 'pm-change': { value: string; values: str
  * Single selection by default (click again to clear); `multiple` allows several. Value is the pressed toggles'
  * values, comma-separated with `multiple` (`values` is the same as a list). Arrow keys move between toggles (roving tabindex), Space/Enter toggles.
  * Form-associated.
+ *
+ * The value is kept while the toggles change. One that no toggle has is not pressed, sent or counted, and is
+ * pressed again when a toggle has it.
  * @tag pm-toggle-group
  * @slot - `pm-toggle` elements.
  * @fires pm-change - Pressed toggles changed. `detail.value` is `detail.values` joined with commas.
@@ -22,8 +27,8 @@ export interface PmToggleGroupEvents { 'pm-change': { value: string; values: str
  */
 export class PmToggleGroup extends PmFieldElement<PmToggleGroupEvents> {
   static override componentName = 'toggle-group';
-  static override styles = [...PmFieldElement.styles, fieldCss, toggleCss, css`:host { display: inline-flex; } .pm-field { justify-items: start; }`];
-  static override properties: PropertyDeclarations = { hint: {}, error: {},
+  static override styles = [...PmFieldElement.styles, fieldCss, toggleCss, css`:host { display: inline-flex; vertical-align: middle; } .pm-field { justify-items: start; }`];
+  static override properties: PropertyDeclarations = { hint: {}, error: {}, values: { attribute: false, noAccessor: true, state: true },
     value: { reflect: true }, name: { reflect: true }, label: {}, multiple: { type: Boolean }, required: { type: Boolean, reflect: true },
     size: { reflect: true }, variant: { reflect: true }, orientation: { reflect: true }, disabled: { type: Boolean, reflect: true },
   };
@@ -50,10 +55,10 @@ export class PmToggleGroup extends PmFieldElement<PmToggleGroupEvents> {
   declare disabled: boolean;
   /** Help text under the field, linked to it for screen readers. */
   declare hint?: string | undefined;
-  /** Custom error message. Setting it marks the field invalid. */
+  /** Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back. */
   declare error?: string | undefined;
   protected override readonly field = new FieldValidity(this, this.internals, {
-    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.values.length && !this.off && !this.readonly,
+    hint: () => this.hint, error: () => this.error, missing: () => this.required && !this.#shown().length && !this.off && !this.readonly,
     missingMessage: () => translate(this, 'Please choose an option.'), anchor: () => this.#toggles().find((t) => t.tabIndex === 0),
   });
   /** The value when first connected: `value` is reflected, so on a move the attribute is the current one. */
@@ -63,9 +68,9 @@ export class PmToggleGroup extends PmFieldElement<PmToggleGroupEvents> {
   #pressed = new ValueList();
   /**
    * The pressed values as a list, each exactly as its toggle has it. Setting it sets `value` (joined with commas);
-   * read `values` when a toggle's value can hold a comma.
+   * read `values` when a toggle's value can hold a comma. The list also holds a value that no toggle has now.
    */
-  get values(): string[] { return this.#pressed.read(this.value); }
+  get values(): string[] { return this.#pressed.read(this.value, this.multiple); }
   // Another list can have the same text (['a,b'] and ['a', 'b'] are both "a,b"): it is drawn and sent all the same.
   set values(v: string[]) { this.value = this.#pressed.write(v); this.requestUpdate(); }
 
@@ -76,55 +81,59 @@ export class PmToggleGroup extends PmFieldElement<PmToggleGroupEvents> {
     this.addEventListener('click', this.#onClick);
   }
   formResetCallback() { this.value = this.#default ?? ''; this.resetDone(); }
-  formStateRestoreCallback(v: string) { this.value = v; }
+  protected override restore(text: string) { this.value = this.multiple ? this.#pressed.write(text) : text; }
 
   #toggles() { return [...this.querySelectorAll<PmToggle>(':scope > pm-toggle')]; }
+  #offered() { return new Set(this.#toggles().map((t) => textOf(t.value))); }
+  /** The held values that a toggle has now: what is pressed, sent and counted (see choices.ts). */
+  #shown() { return shownValues(this.values, this.#offered()); }
 
   override render() {
     const group = html`<div class="pm-toggle-group" part="base" role="group" aria-label=${this.label ?? nothing} ?data-readonly=${this.readonly} data-size=${this.size ?? nothing}
       aria-describedby=${this.field.describedBy ?? nothing}
-      data-variant=${this.variant ?? nothing} data-orientation=${this.orientation ?? nothing}><slot @slotchange=${this.#sync}></slot></div>`;
+      data-variant=${this.variant ?? nothing} data-orientation=${this.orientation ?? nothing}><slot @slotchange=${childrenState(this).changed}></slot></div>`;
     return this.hint || this.field.message ? html`<div class="pm-field" part="field">${group}${this.field.messages()}</div>` : group;
   }
-  protected override updated() {
+  protected override updated(changed: PropertyValues<this>) {
     this.#sync();
+    // The toggles draw the group's size and look.
+    if (changed.has('size') || changed.has('variant')) for (const t of this.#toggles()) t.requestUpdate?.();
+    super.updated(changed);
+  }
+  /** A held value that no toggle has is not sent; as the form's state it still comes back with the page. */
+  protected override syncFormValue() {
+    const shown = this.#shown();
     if (this.multiple && this.name) {
       const fd = new FormData();
-      for (const v of this.values) fd.append(this.name, v);
-      this.internals.setFormValue(fd, this.#pressed.state(this.value));
-    } else this.internals.setFormValue(this.value || null);
+      for (const v of shown) fd.append(this.name, v);
+      this.setFormValue(fd, this.#pressed.state(this.value));
+    } else this.setFormValue(shown.join(',') || null, textOf(this.value));
   }
-
-  #populated = false;
-  #sync = () => {
+  #sync() {
     const ts = this.#toggles();
-    if (this.#populated) {
-      const offered = new Set(ts.map(item => item.value));
-      const kept = this.values.filter(v => offered.has(v));
-      if (kept.length !== this.values.length) this.values = kept;
-    }
-    this.#populated = ts.length > 0;
-    const vals = this.values;
-    const focusable = ts.find((t) => vals.includes(t.value) && !t.disabled) ?? ts.find((t) => !t.disabled);
+    const shown = this.#shown();
+    const pressed = (t: PmToggle) => shown.includes(textOf(t.value));
+    const focusable = ts.find((t) => pressed(t) && !t.disabled) ?? ts.find((t) => !t.disabled);
     for (const t of ts) {
-      t.pressed = vals.includes(t.value);
+      t.pressed = pressed(t);
       t.groupDisabled = this.off;
+      t.groupReadonly = this.readonly;
       t.tabIndex = t === focusable && !this.off ? 0 : -1;
     }
-  };
+  }
 
   #toggle(t: PmToggle) {
     if (t.disabled || this.off || this.readonly) return;
-    const vals = this.values;
-    let next: string[];
-    if (this.multiple) next = vals.includes(t.value) ? vals.filter((v) => v !== t.value) : [...vals, t.value];
-    else next = vals.includes(t.value) ? (this.required ? vals : []) : [t.value];
-    const order = this.#toggles().map((x) => x.value);
-    next.sort((a, b) => order.indexOf(a) - order.indexOf(b));
-    if (next.length === vals.length && next.every((v, i) => v === vals[i])) return;
-    this.values = next;
+    const value = textOf(t.value);
+    const offered = this.#offered();
+    const shown = this.#shown();
+    const on = !shown.includes(value);
+    if (!on && !this.multiple && this.required) return;
+    // In the order of the toggles.
+    const next = [...offered].filter((v) => (v === value ? on : this.multiple && shown.includes(v)));
+    this.values = this.multiple ? withHidden(next, this.values, offered) : next;
     this.field.touch();
-    this.emit('pm-change', { value: this.value, values: next });
+    this.emit('pm-change', { value: this.value, values: this.values });
   }
 
   #onClick = (e: Event) => {
@@ -160,11 +169,11 @@ export interface PmToggleEvents { 'pm-change': { pressed: boolean } }
  */
 export class PmToggle extends PmElement<PmToggleEvents> {
   static override componentName = 'toggle';
-  static override styles = [...PmFieldElement.styles, toggleCss, css`:host { display: inline-flex; border-radius: var(--pm-radius-control); outline: none; }
-    :host(:focus-visible) .pm-toggle { outline: var(--pm-ring); outline-offset: var(--pm-ring-offset); } .pm-toggle { inline-size: 100%; }`];
+  static override styles = [...PmFieldElement.styles, toggleCss, css`:host { display: inline-flex; vertical-align: middle; border-radius: var(--_corner, var(--pm-radius-control)); outline: none; }
+    :host(:focus-visible) { position: relative; z-index: 1; } :host(:focus-visible) .pm-toggle { outline: var(--pm-ring); outline-offset: var(--pm-ring-offset); } .pm-toggle { inline-size: 100%; }`];
   static override properties: PropertyDeclarations = {
     value: { reflect: true }, label: {}, pressed: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true },
-    size: { reflect: true }, variant: { reflect: true }, groupDisabled: { attribute: false },
+    size: { reflect: true }, variant: { reflect: true }, groupDisabled: { type: Boolean, attribute: false }, groupReadonly: { type: Boolean, attribute: false },
   };
   declare value: string;
   /** Accessible name for icon-only toggles. */
@@ -175,7 +184,8 @@ export class PmToggle extends PmElement<PmToggleEvents> {
   declare size?: 'sm' | 'md' | 'lg' | undefined;
   declare variant?: 'outline' | 'ghost' | 'soft' | undefined;
   declare groupDisabled: boolean;
-  constructor() { super(); this.value = ''; this.pressed = false; this.disabled = false; this.groupDisabled = false; }
+  declare groupReadonly: boolean;
+  constructor() { super(); this.value = ''; this.pressed = false; this.disabled = false; this.groupDisabled = false; this.groupReadonly = false; }
   get #standalone() { return !(this.parentElement instanceof PmToggleGroup); }
   override connectedCallback() {
     super.connectedCallback();
@@ -192,8 +202,12 @@ export class PmToggle extends PmElement<PmToggleEvents> {
   #onKey = (e: KeyboardEvent) => {
     if (this.#standalone && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); this.click(); }
   };
-  protected override updated(changed: Map<PropertyKey, unknown>) {
-    if ((changed.has('value') || changed.has('disabled')) && this.parentElement instanceof PmToggleGroup) this.parentElement.requestUpdate();
+  protected override willUpdate(changed: PropertyValues<this>) {
+    super.willUpdate(changed);
+    // As it starts the group has read it already.
+    if (this.hasUpdated && (changed.has('value') || changed.has('disabled')) && this.parentElement instanceof PmToggleGroup) this.parentElement.requestUpdate();
+  }
+  protected override updated() {
     this.setAttribute('aria-pressed', String(this.pressed));
     if (this.label) this.setAttribute('aria-label', this.label);
     if (this.disabled || this.groupDisabled) this.setAttribute('aria-disabled', 'true');
@@ -202,7 +216,7 @@ export class PmToggle extends PmElement<PmToggleEvents> {
   override render() {
     const group = this.parentElement instanceof PmToggleGroup ? this.parentElement : undefined;
     return html`<span class="pm-toggle" part="base" data-size=${this.size ?? group?.size ?? nothing} data-variant=${this.variant ?? group?.variant ?? nothing}
-      ?data-pressed=${this.pressed} ?data-disabled=${this.disabled || this.groupDisabled}><slot></slot></span>`;
+      ?data-pressed=${this.pressed} ?data-disabled=${this.disabled || this.groupDisabled} ?data-readonly=${this.groupReadonly}><slot></slot></span>`;
   }
 }
 

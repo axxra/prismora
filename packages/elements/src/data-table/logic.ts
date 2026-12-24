@@ -37,7 +37,7 @@ export function matchNumber(v: unknown, q: string): boolean {
 export function numberQuery(q: string, locale?: string, percent = false) {
   const fmt = new Intl.NumberFormat(locale, { style: percent ? 'percent' : 'decimal', minimumFractionDigits: 1 });
   const symbols = fmt.formatToParts(-12345.6);
-  let text = localDigits(q, fmt.resolvedOptions().locale);
+  let text = localDigits(q);
   for (const { type, value } of symbols) {
     if (type === 'group') text = text.split('..').map(side => side.replaceAll(value, '')).join('..');
     if (type === 'decimal') text = text.replaceAll(value, '.');
@@ -68,10 +68,10 @@ export function groupItems<R extends Row>(rows: R[], groupBy: string | undefined
 
 /**
  * Row spans for columns with `merge`: per column, `spans[i]` is the rowspan of item i (0 = covered by the cell above).
- * Runs stop at group headers and after rows for which `breakAfter(row)` is true (e.g. an expanded detail row).
+ * Runs stop at group headers and between two rows for which `breakAfter(row, next)` is true (e.g. an expanded detail row).
  * Text is equal as the table's `locale` sorts it.
  */
-export function mergeSpans<R extends Row>(cols: DataTableColumn<R>[], items: DataTableItem<R>[], breakAfter: (row: R) => boolean = () => false, locale?: string): Map<string, number[]> {
+export function mergeSpans<R extends Row>(cols: DataTableColumn<R>[], items: DataTableItem<R>[], breakAfter: (row: R, next: R) => boolean = () => false, locale?: string): Map<string, number[]> {
   const spans = new Map<string, number[]>();
   for (const c of cols) {
     if (!c.merge) continue;
@@ -84,7 +84,7 @@ export function mergeSpans<R extends Row>(cols: DataTableColumn<R>[], items: Dat
       while (j < items.length) {
         const next = items[j]!;
         const prev = items[j - 1]!;
-        if (next.type !== 'row' || (prev.type === 'row' && breakAfter(prev.row)) || !eq(it.row, next.row)) break;
+        if (next.type !== 'row' || (prev.type === 'row' && breakAfter(prev.row, next.row)) || !eq(it.row, next.row)) break;
         arr[j] = 0;
         j++;
       }

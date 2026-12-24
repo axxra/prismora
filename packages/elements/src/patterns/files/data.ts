@@ -1,6 +1,7 @@
 /**
- * Sample data for the Files page. Replace `folders` and `files` with your storage API's: the tree, the breadcrumb,
- * the storage meter and both views are worked out from them, and the page and `behavior.ts` read nothing else.
+ * Sample data for the Files page. Replace `folders` and `files` with your storage API's, `loadFiles` with the request that
+ * brings them again, and `QUOTA` and `ELSEWHERE` with your plan's numbers: the tree, the breadcrumb, the storage meter and
+ * both views are worked out from them, and the page and `behavior.ts` read nothing else.
  */
 import type { DataTableColumn } from '../../data-table/types';
 import { formatDate } from '../../utils/format';
@@ -8,7 +9,7 @@ import { formatDate } from '../../utils/format';
 export type FileKind = 'Folder' | 'Document' | 'Image' | 'Spreadsheet' | 'Video' | 'PDF';
 
 export interface Folder { id: string; name: string; /** `null` for a folder at the top. */ parent: string | null }
-export interface StoredFile { id: string; name: string; folder: string; kind: Exclude<FileKind, 'Folder'>; /** Bytes. */ size: number; /** ISO date. */ modified: string; owner: string }
+export interface StoredFile { id: string; name: string; folder: string; kind: Exclude<FileKind, 'Folder'>; /** Bytes. */ size: number; /** ISO date. */ modified: string; owner: string; /** The file itself, once it was uploaded here. */ content?: Blob }
 
 /** A row of either view: a folder or a file, with what the views show. A type alias: table rows are plain records. */
 export type Entry = { id: string; name: string; kind: FileKind; icon: string; size: string; modified: string; owner: string };
@@ -34,8 +35,8 @@ const ROWS: Row[] = [
   ['Budget 2027.xlsx', 'finance', 'Spreadsheet', 96_256, '2026-12-07', 'Margaret Hamilton'],
   ['Forecast Q1.xlsx', 'finance', 'Spreadsheet', 71_680, '2026-11-30', 'Margaret Hamilton'],
   ['INV-2061.pdf', 'invoices', 'PDF', 148_480, '2026-12-01', 'Margaret Hamilton'],
-  ['INV-2049.pdf', 'invoices', 'PDF', 151_552, '2026-11-01', 'Margaret Hamilton'],
-  ['INV-2037.pdf', 'invoices', 'PDF', 146_432, '2026-10-01', 'Margaret Hamilton'],
+  ['INV-2059.pdf', 'invoices', 'PDF', 151_552, '2026-11-01', 'Margaret Hamilton'],
+  ['INV-2057.pdf', 'invoices', 'PDF', 146_432, '2026-10-01', 'Margaret Hamilton'],
   ['Homepage.fig', 'design', 'Document', 18_874_368, '2026-12-09', 'Linus Torvalds'],
   ['Onboarding flow.png', 'design', 'Image', 1_258_291, '2026-12-03', 'Linus Torvalds'],
   ['Logo.svg', 'brand', 'Image', 8_192, '2026-09-14', 'Hedy Lamarr'],
@@ -45,6 +46,11 @@ const ROWS: Row[] = [
   ['Product shoot.jpg', 'photos', 'Image', 7_340_032, '2026-10-30', 'Grace Hopper'],
 ];
 export const files: StoredFile[] = ROWS.map(([name, folder, kind, size, modified, owner], i) => ({ id: `f${i + 1}`, name, folder, kind, size, modified, owner }));
+
+/** The folders and files again, after a moment. In your app ask your API, and throw when no answer comes: the page says so and offers another try. */
+export function loadFiles(): Promise<{ folders: Folder[]; files: StoredFile[] }> {
+  return new Promise((resolve) => setTimeout(() => resolve({ folders, files }), 700));
+}
 
 export const ICONS: Record<FileKind, string> = { Folder: 'folder', Document: 'file-text', Image: 'image', Spreadsheet: 'file-spreadsheet', Video: 'file-video', PDF: 'file-text' };
 
@@ -76,9 +82,15 @@ const columns: DataTableColumn<Entry>[] = [
   { key: 'owner', label: 'Owner', sortable: true, stack: 'hide' },
 ];
 
-/** Storage of the plan, in bytes. */
-const QUOTA = 10 * 1024 ** 3;
-const used = files.reduce((sum, f) => sum + f.size, 0);
+/** The plan's storage, and what is used of it outside these files, in bytes. */
+const QUOTA = 250 * 1024 ** 3;
+const ELSEWHERE = 229_000_000_000;
+
+/** What the meter shows: "214 GB of 250 GB", in amber from 80% and in red from 95%. */
+export function storage(list: StoredFile[]): { used: number; quota: number; low: number; high: number; text: string } {
+  const used = list.reduce((sum, f) => sum + f.size, ELSEWHERE);
+  return { used, quota: QUOTA, low: 0.8 * QUOTA, high: 0.95 * QUOTA, text: `${bytes(used)} of ${bytes(QUOTA)}` };
+}
 
 export const data = {
   folders,
@@ -89,7 +101,7 @@ export const data = {
   columns,
   /** The tree in the side column: the folders at the top, each with its own. */
   tree: folders.filter((f) => f.parent === ROOT).map((f) => ({ id: f.id, name: f.name, children: folders.filter((c) => c.parent === f.id).map((c) => ({ id: c.id, name: c.name })) })),
-  storage: { used, quota: QUOTA, text: `${bytes(used)} of ${bytes(QUOTA)}` },
+  storage: storage(files),
   kinds: [{ value: 'all', label: 'All kinds' }, ...(['Folder', 'Document', 'PDF', 'Image', 'Spreadsheet', 'Video'] as const).map((k) => ({ value: k as string, label: k === 'Folder' ? 'Folders' : `${k}s` }))],
 };
 

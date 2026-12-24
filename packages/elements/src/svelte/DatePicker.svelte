@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmDatePicker } from '@prismora/elements/date-picker';
   import '@prismora/elements/date-picker';
-  import { split } from './props';
+  import { followReset, give, split } from './props';
 
   interface Props {
     mobile?: boolean;
@@ -46,19 +46,21 @@
     [key: string]: unknown;
   }
 
-  let { value = $bindable(), children, onPmOpen, onPmClose, onPmChange, ...rest }: Props = $props();
+  let { value = $bindable(), value: given, children, onPmOpen, onPmClose, onPmChange, ...rest }: Props = $props();
   function sync(e: Event) { if (e.target !== e.currentTarget) return; value = (e.target as unknown as Record<string, Props['value']>)['value']; }
   const handlePmOpen = (e: Event) => { onPmOpen?.(e as CustomEvent); };
   const handlePmClose = (e: Event) => { onPmClose?.(e as CustomEvent); };
   const handlePmChange = (e: Event) => { sync(e); onPmChange?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { hideFooter: 'hide-footer', todayLabel: 'today-label', clearLabel: 'clear-label', presetsLabel: 'presets-label', hideLabel: 'hide-label' };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { range: 'range', hideFooter: 'hide-footer', todayLabel: 'today-label', clearLabel: 'clear-label', presetsLabel: 'presets-label', open: 'open', required: 'required', disabled: 'disabled', readonly: 'readonly', hideLabel: 'hide-label' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
+  $effect(() => followReset(element, rest, 'value', () => given, (v) => { value = v; }));
 </script>
 
-<pm-date-picker bind:this={element} {...out.attrs} value={value}
+<pm-date-picker bind:this={element} {...out.attrs} {...given === undefined ? {} : { value }}
   onpm-open={handlePmOpen}
   onpm-close={handlePmClose}
   onpm-change={handlePmChange}

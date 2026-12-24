@@ -1,4 +1,5 @@
 import { SafeHTMLElement, defineElement, contextAttributes, type ContextProps } from '../light-element';
+import { ownClass } from '../own-class';
 import { byId } from '../id-ref';
 import { transitionSheet } from '../transition-sheet';
 import popoverCss from '../styles/popover';
@@ -17,7 +18,6 @@ import { attributeProperties, type AttributeProps } from '../attribute-propertie
 export class PmMenubar extends SafeHTMLElement {
   static get observedAttributes() { return ['label']; }
   connectedCallback() {
-    this.classList.add('pm-menubar');
     this.setAttribute('role', 'menubar');
     this.#label();
     this.addEventListener('keydown', this.#onKey);
@@ -105,7 +105,8 @@ const MENUBAR_ATTRS = { label: String } as const;
 export interface PmMenubar extends AttributeProps<typeof MENUBAR_ATTRS>, ContextProps {}
 attributeProperties(PmMenubar, MENUBAR_ATTRS);
 contextAttributes(PmMenubar);
-defineElement('pm-menubar', PmMenubar, [transitionSheet, popoverCss]);
+ownClass(PmMenubar, 'pm-menubar');
+defineElement('pm-menubar', PmMenubar, [], [transitionSheet, popoverCss]);
 
 declare global {
   interface HTMLElementTagNameMap {

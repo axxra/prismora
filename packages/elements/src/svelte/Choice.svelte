@@ -2,6 +2,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import '@prismora/elements/checkbox-group';
+  import { split } from './props';
 
   interface Props {
     value?: string;
@@ -14,8 +15,10 @@
   }
 
   let {  children, ...rest }: Props = $props();
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { disabled: 'disabled' };
 </script>
 
-<pm-choice {...rest}
+<pm-choice {...split(rest, ATTR).attrs}
   
 >{@render children?.()}</pm-choice>

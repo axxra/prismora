@@ -4,6 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmSegmented } from '@prismora/elements/segmented';
   import '@prismora/elements/segmented';
+  import { followReset, split } from './props';
 
   interface Props {
     hint?: string;
@@ -28,11 +29,15 @@
     [key: string]: unknown;
   }
 
-  let { value = $bindable(), children, onPmChange, ...rest }: Props = $props();
+  let { value = $bindable(), value: given, children, onPmChange, ...rest }: Props = $props();
   function sync(e: Event) { if (e.target !== e.currentTarget) return; value = (e.target as unknown as Record<string, Props['value']>)['value']; }
   const handlePmChange = (e: Event) => { sync(e); onPmChange?.(e as CustomEvent); };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { required: 'required', full: 'full', disabled: 'disabled', readonly: 'readonly' };
+  let element: HTMLElement | undefined = $state();
+  $effect(() => followReset(element, rest, 'value', () => given, (v) => { value = v; }));
 </script>
 
-<pm-segmented {...rest} value={value}
+<pm-segmented bind:this={element} {...split(rest, ATTR).attrs} {...given === undefined ? {} : { value }}
   onpm-change={handlePmChange}
 >{@render children?.()}</pm-segmented>

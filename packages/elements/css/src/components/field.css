@@ -13,28 +13,30 @@
       font-size: var(--pm-font-size-sm);
       font-weight: var(--pm-font-weight-medium);
     }
-    & :where(.pm-hint) { color: var(--pm-color-fg-muted); }
-    & :where(.pm-error) {
-      display: flex;
-      gap: 0.4em;
-      align-items: center;
-      color: var(--pm-color-danger-text);
-      /* Not colour alone: an icon marks the error (WCAG 1.4.1). */
-      &::before {
-        content: "";
-        flex: none;
-        inline-size: 1.15em;
-        block-size: 1.15em;
-        background: currentColor;
-        mask: var(--pm-icon-alert, var(--_icon-alert)) center / contain no-repeat;
-        @media (forced-colors: active) { forced-color-adjust: none; background: CanvasText; }
-      }
-      &:is([hidden], :empty) { display: none; }
-    }
     &:not(:has(:user-invalid, [aria-invalid="true"])) :where(.pm-error[data-auto]) { display: none; }
   }
-  /* A group of choices: the fieldset is the field and its legend the label. */
-  :where(fieldset.pm-field) { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+  /* The hint and what is wrong, also where there is no field around them (a checkbox, a switch). */
+  :where(.pm-hint) { color: var(--pm-color-fg-muted); }
+  :where(.pm-error) {
+    display: flex;
+    gap: 0.4em;
+    align-items: center;
+    color: var(--pm-color-danger-text);
+    /* Not colour alone: an icon marks the error (WCAG 1.4.1). */
+    &::before {
+      content: "";
+      flex: none;
+      inline-size: 1.15em;
+      block-size: 1.15em;
+      background: currentColor;
+      mask: var(--pm-icon-alert, var(--_icon-alert)) center / contain no-repeat;
+      @media (forced-colors: active) { forced-color-adjust: none; background: CanvasText; }
+    }
+    &:is([hidden], :empty) { display: none; }
+  }
+  /* A group of choices: the fieldset is the field and its legend the label. It is no grid: Safari's engine counts the
+     legend of one among its rows or not, whatever it laid out before, and the choices jump by the gap. */
+  :where(fieldset.pm-field) { display: flex; flex-direction: column; margin: 0; padding: 0; border: 0; min-inline-size: 0; }
   :where(fieldset.pm-field) > :where(legend) { padding: 0; margin-block-end: var(--pm-space-1-5); font-weight: var(--pm-font-weight-medium); }
   :where(.pm-label[data-required])::after,
   :where(.pm-field:has(:required) > label)::after { content: " *" / ""; color: var(--pm-color-danger-text); }

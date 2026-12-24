@@ -15,8 +15,9 @@ import type { PmInput } from '../../components/input';
 import type { PmButton } from '../../components/button';
 import type { PmDialog } from '../../components/dialog';
 import { toast } from '../../toast';
-import { type FeedData, type Post, commentText } from './data';
-import { closestTarget, part, refs } from '../../utils/dom';
+import { type Comment, type FeedData, type Post, commentText, loadNewer, loadOlder, loadPosts } from './data';
+import { closestTarget, keepFocus, part, refs } from '../../utils/dom';
+import { request } from '../../utils/request';
 
 type Toggle = HTMLElement & { pressed: boolean };
 
@@ -27,10 +28,8 @@ export function setup(root: HTMLElement, data: FeedData): () => void {
   const region = ref('region');
   const list = ref('posts');
   const view = ref<PmSegmented>('view');
-  const posts = new Map<string, Post>([...data.posts, ...data.incoming, ...data.older].map((p) => [p.id, structuredClone(p)]));
+  const posts = new Map<string, Post>();
   let person = '';
-  let refreshed = false;
-  let page = 1;
   let serial = 0;
   let open = '';
 
@@ -40,6 +39,9 @@ export function setup(root: HTMLElement, data: FeedData): () => void {
     el.append(...children);
     return el;
   };
+  /** Keep a copy of each post, whose likes and comments change here. */
+  const keep = (list: Post[]) => list.map((p) => { const own = structuredClone(p); posts.set(own.id, own); return own; });
+  keep(data.posts);
   /** The same card the page draws for a post, for posts that arrive later. */
   const card = (p: Post) => {
     const like = make('pm-toggle', { size: 'sm', variant: 'ghost', pressed: p.liked }, '', [
@@ -61,7 +63,7 @@ export function setup(root: HTMLElement, data: FeedData): () => void {
     ];
     if (p.photo) {
       const art = make('div', {}, 'pm-art', [make('pm-icon', { name: p.photo.icon })]);
-      Object.assign(art.dataset, { tone: p.photo.tone });
+      Object.assign(art.dataset, { size: 'cover', tone: p.photo.tone });
       art.setAttribute('role', 'img');
       art.setAttribute('aria-label', p.photo.label);
       body.push(art);
@@ -103,15 +105,16 @@ export function setup(root: HTMLElement, data: FeedData): () => void {
   const sheet = ref<PmDialog>('comments');
   const thread = ref<PmList>('thread');
   const reply = ref<PmInput>('reply');
+  const commentRow = ({ author, text, time }: Comment) => make('pm-list-item', { heading: author, description: text }, '', [
+    make('pm-avatar', { name: author, size: 'sm', slot: 'start' }),
+    make('span', { textContent: time, slot: 'end' }, 'pm-text-xs pm-muted'),
+  ]);
   const showComments = (id: string) => {
     const p = posts.get(id);
     if (!p) return;
     open = id;
     sheet.setAttribute('heading', `Comments on ${p.author}’s post`);
-    thread.replaceChildren(...p.comments.map((c) => make('pm-list-item', { heading: c.author, description: c.text }, '', [
-      make('pm-avatar', { name: c.author, size: 'sm', slot: 'start' }),
-      make('span', { textContent: c.time, slot: 'end' }, 'pm-text-xs pm-muted'),
-    ])));
+    thread.replaceChildren(...p.comments.map(commentRow));
     thread.hidden = !p.comments.length;
     ref('no-comments').hidden = !!p.comments.length;
     reply.value = '';
@@ -124,11 +127,9 @@ export function setup(root: HTMLElement, data: FeedData): () => void {
     if (!text) { reply.focus(); return; }
     const p = posts.get(open);
     if (!p) return;
-    p.comments.push({ author: data.me, text, time: 'Just now' });
-    thread.append(make('pm-list-item', { heading: data.me, description: text }, '', [
-      make('pm-avatar', { name: data.me, size: 'sm', slot: 'start' }),
-      make('span', { textContent: 'Just now', slot: 'end' }, 'pm-text-xs pm-muted'),
-    ]));
+    const comment = { author: data.me, text, time: 'Just now' };
+    p.comments.push(comment);
+    thread.append(commentRow(comment));
     thread.hidden = false;
     ref('no-comments').hidden = true;
     reply.value = '';
@@ -155,30 +156,34 @@ export function setup(root: HTMLElement, data: FeedData): () => void {
   ref<HTMLFormElement>('compose-form').addEventListener('submit', (e) => { e.preventDefault(); publish(); }, on);
 
   /* ---- Newer posts (pull down or Refresh) and older ones (Load more) ---- */
-  const refresh = async () => {
-    const button = ref<PmButton>('refresh');
-    button.loading = true;
-    await new Promise((done) => setTimeout(done, 600));
-    if (off.signal.aborted) return;
-    button.loading = false;
-    if (refreshed) { toast({ title: 'You are up to date', tone: 'neutral' }); return; }
-    refreshed = true;
-    for (const p of [...data.incoming].reverse()) { const post = posts.get(p.id); if (post) list.prepend(card(post)); }
+  const retry = async () => {
+    const answer = await request(loadPosts, { region, signal: off.signal });
+    if (!answer.ok) return;
+    posts.clear();
+    list.replaceChildren(...keep(answer.value).map(card));
     paint();
-    toast({ title: `${data.incoming.length} new ${data.incoming.length === 1 ? 'post' : 'posts'}`, tone: 'info' });
+  };
+  /** Say that a request failed. One without an error was not sent, as the same one is on its way (the button, then a pull), or the page is gone. */
+  const missed = (answer: { error?: unknown }, title: string) => { if ('error' in answer) toast({ title, description: 'Check your connection and try again.', tone: 'danger', id: 'missed' }); };
+  const refresh = async () => {
+    const answer = await request(loadNewer, { button: ref<PmButton>('refresh'), signal: off.signal });
+    if (!answer.ok) { missed(answer, 'New posts could not be loaded'); return; }
+    const found = keep(answer.value.filter((p) => !posts.has(p.id)));
+    if (!found.length) { toast({ title: 'You are up to date', tone: 'neutral' }); return; }
+    list.prepend(...found.map(card));
+    paint();
+    toast({ title: `${found.length} new ${found.length === 1 ? 'post' : 'posts'}`, tone: 'info' });
   };
   ref<PmPullRefresh>('pull').addEventListener('pm-refresh', (e) => e.detail.waitUntil(refresh()), on);
   const more = async () => {
     const button = ref<PmButton>('more');
-    button.loading = true;
-    await new Promise((done) => setTimeout(done, 500));
-    if (off.signal.aborted) return;
-    button.loading = false;
-    page++;
-    for (const p of data.older) { const post = posts.get(p.id); if (post) list.append(card(post)); }
-    button.hidden = true;
-    ref('end').hidden = false;
-    paint();
+    const last = [...list.querySelectorAll<HTMLElement>('[data-post]')].at(-1)?.dataset['post'] ?? '';
+    const answer = await request(() => loadOlder(last), { button, signal: off.signal });
+    if (!answer.ok) { missed(answer, 'Older posts could not be loaded'); return; }
+    const cards = keep(answer.value.posts).map(card);
+    list.append(...cards);
+    // The button goes with the last page: the first of the new posts is what the person asked for.
+    keepFocus(() => { button.hidden = !answer.value.more; ref('end').hidden = answer.value.more; paint(); }, () => cards.find((c) => !c.hidden) ?? ref('end'));
   };
 
   const actions: Record<string, (el: HTMLElement) => void> = {
@@ -189,17 +194,14 @@ export function setup(root: HTMLElement, data: FeedData): () => void {
     'cancel-compose': () => void compose.close(),
     publish,
     refresh: () => void refresh(),
-    more: () => { if (page === 1) void more(); },
+    more: () => void more(),
     everyone: () => { person = ''; paint(); },
     'for-you': () => { view.value = 'all'; person = ''; region.dataset['state'] = 'ready'; paint(); },
-    retry: () => {
-      region.dataset['state'] = 'loading';
-      setTimeout(() => { if (!off.signal.aborted) { region.dataset['state'] = 'ready'; paint(); } }, 600);
-    },
+    retry: () => void retry(),
   };
   root.addEventListener('click', (e) => {
     const button = closestTarget<HTMLElement>(e, '[data-action]');
-    if (button) actions[button.dataset['action'] ?? '']?.(button);
+    if (button) keepFocus(() => actions[button.dataset['action'] ?? '']?.(button));
   }, on);
 
   return () => off.abort();

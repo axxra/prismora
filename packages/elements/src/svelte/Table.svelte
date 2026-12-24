@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmTable } from '@prismora/elements/table';
   import '@prismora/elements/table';
-  import { split } from './props';
+  import { give, split } from './props';
 
   let {  children, onPmSort, onPmRowClick, empty, ...rest }: {
     columns?: NonNullable<PmTable<object extends R ? (PmTable extends PmTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['columns']>;
@@ -34,11 +34,12 @@
   } = $props();
   const handlePmSort = (e: Event) => { onPmSort?.(e as CustomEvent); };
   const handlePmRowClick = (e: Event) => { onPmRowClick?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { emptyText: 'empty-text', maxHeight: 'max-height', rowClickable: 'row-clickable' };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { striped: 'striped', loading: 'loading', emptyText: 'empty-text', maxHeight: 'max-height', rowClickable: 'row-clickable', manual: 'manual' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
 </script>
 
 <pm-table bind:this={element} {...out.attrs}

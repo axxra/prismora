@@ -4,6 +4,8 @@ import { PmElement, defineElement } from '../base';
 import { regionSheet, transitionSheet } from '../transition-sheet';
 import collapsibleCss from '../styles/collapsible';
 import { Presence, type TransitionEvents, type TransitionName } from '../transition';
+import { arrowIcon } from '../named-icon';
+import { DOWN } from '../shapes';
 
 export interface PmCollapsibleEvents extends TransitionEvents { 'pm-toggle': { open: boolean }; 'pm-open': void; 'pm-close': void }
 
@@ -116,7 +118,7 @@ export class PmCollapsible extends PmElement<PmCollapsibleEvents> {
     const trigger = html`<button type="button" class="pm-collapsible-trigger" part="trigger" aria-expanded=${this.open ? 'true' : 'false'} aria-controls="body"
       ?disabled=${this.disabled} @click=${() => this.toggle()}>${preview
         ? html`<span>${this.open ? (this.lessLabel ?? translate(this, 'Show less')) : (this.moreLabel ?? translate(this, 'Show more'))}</span>`
-        : html`<slot name="trigger">${this.heading}</slot>`}<svg class="pm-collapsible-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>`;
+        : html`<slot name="trigger">${this.heading}</slot>`}${arrowIcon(DOWN, 'pm-collapsible-chevron')}</button>`;
     const body = html`<div class="pm-collapsible-body" id="body" part="content"><div class="pm-collapsible-inner" ?inert=${!preview && !this.open} @focusin=${this.#focusIn}><slot></slot></div></div>`;
     return html`<div class="pm-collapsible" ?data-open=${this.open || this.#leaving} data-transition=${this.transition ?? 'expand'} ?data-preview=${preview} ?data-fits=${preview && this._fits}
       style=${preview ? `--_preview:${this.previewSize}` : nothing}>${preview ? [body, trigger] : [trigger, body]}</div>`;

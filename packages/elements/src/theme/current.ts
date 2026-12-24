@@ -37,7 +37,7 @@ export const DEFAULT_CURRENT_MARK: CurrentMark = 'track';
 export function currentColorDeclarations(): string[] {
   return [
     '--pm-current-fg: var(--pm-tone-text);',
-    '--pm-current-mark: var(--pm-tone-solid);',
+    '--pm-current-mark: var(--pm-tone-mark, var(--pm-tone-solid));',
     '--pm-current-bg: color-mix(in oklab, color-mix(in oklab, var(--pm-sf-raise-bg) calc(var(--pm-current-raise) * 100%), var(--pm-tone-soft)) calc((var(--pm-current-fill) + var(--pm-current-raise)) * 100%), transparent);',
   ];
 }
@@ -53,16 +53,20 @@ export function currentSwitchDeclarations(mark: CurrentMark = DEFAULT_CURRENT_MA
 }
 
 /**
- * The widths of the bar, the track and the pill's edge, and the colours, worked out from the switches. Declared at
- * the root and once more in every scope that changes the mark: a var() resolves where it is declared.
+ * The widths of the bar, the track and the pill's edge, worked out from the switches and the border width. A var()
+ * resolves where it is declared: they are declared wherever one of the two may be set.
  */
-export function currentDerivedDeclarations(): string[] {
+export function currentWidthDeclarations(): string[] {
   return [
     '--pm-current-mark-width: calc(var(--pm-current-bar) * var(--pm-border-width-strong));',
     '--pm-current-track-width: calc(var(--pm-current-track) * var(--pm-border-width, 1px));',
     '--pm-current-edge-width: calc(var(--pm-current-raise) * var(--pm-border-width, 1px));',
-    ...currentColorDeclarations(),
   ];
+}
+
+/** The widths and the colours: what a scope that changes the mark declares once more. */
+export function currentDerivedDeclarations(): string[] {
+  return [...currentWidthDeclarations(), ...currentColorDeclarations()];
 }
 
 /** The declarations of one way of marking: its switches and what is worked out from them. */

@@ -35,9 +35,9 @@ export const VirtualList = /* @__PURE__ */ defineComponent({
     return () => {
       const p: Record<string, unknown> = { ...attrs, onVnodeUpdated: restoreDefaults };
       for (const [k, v] of Object.entries(props)) {
-        if (v === undefined || k === 'modelValue') continue;
+        if (!(v != null && k !== 'modelValue' && ((v as unknown) !== false))) continue;
         if (/^(?:renderItem)$/.test(k)) p[`.${k}`] = v;
-        else p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = (v as unknown) === false ? undefined : v;
+        else p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = (v as unknown) === true ? '' : v;
       }
       p['onPm-end'] = (ev: CustomEvent<EventDetail<PmVirtualList, 'pm-end'>>) => { emit('pm-end', ev); };
       p['onPm-select'] = (ev: CustomEvent<EventDetail<PmVirtualList, 'pm-select'>>) => { emit('pm-select', ev); };

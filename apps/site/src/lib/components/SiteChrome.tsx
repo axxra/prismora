@@ -1,4 +1,4 @@
-import { computed, onMount, signal } from 'fyrqo'
+import { computed, type JSX, onMount, signal } from 'fyrqo'
 import { attach, each, lazyPanel, state, watch } from '#lib/reactive.ts'
 import { page, afterNavigate, beforeNavigate } from '#lib/app-state.ts'
 import { SITE_SURFACE } from '#lib/themes.ts'
@@ -22,9 +22,9 @@ import { followNavigation } from '@prismora/elements/app-transition'
  * The site chrome, one island for every page: the version notice of a frozen site, Prismora's app bar with the main
  * nav (a row on wide screens, a slide-in panel on narrow ones on the web, the bottom tab bar in native mode), the
  * site search, Display settings, and the start-up (elements, saved theme, `data-hydrated`). A preview alone
- * (`bare`) has only the start-up.
+ * (`bare`) has only the start-up. The children are the menu of versions (a frozen site draws its own).
  */
-export function SiteChrome(props: { archive: boolean; bare: boolean }) {
+export function SiteChrome(props: { archive: boolean; bare: boolean; children?: JSX.Element }) {
     const own = versionList(VERSION);
     // Starts from this build (a frozen copy knows no later release); the newest list replaces it once fetched.
     const versions = state<VersionList>(props.archive ? { ...own, latest: '' } : own);
@@ -139,12 +139,15 @@ export function SiteChrome(props: { archive: boolean; bare: boolean }) {
     // includes the fonts of the pairings the page uses, which are asked for at once and held up by nothing else.
     onMount(() => {
       const fonts = watchPairingFonts();
-      void start().then(() => { if (!stopped) step('fonts'); return fonts; }).then(() => {
-        if (stopped) return;
-        step('done');
-        document.documentElement.dataset.hydrated = '';
+      // A task of its own: on a slow phone the page can answer between the header's start and that of the elements.
+      const timer = setTimeout(() => {
+        void start().then(() => { if (!stopped) step('fonts'); return fonts; }).then(() => {
+          if (stopped) return;
+          step('done');
+          document.documentElement.dataset.hydrated = '';
+        });
       });
-      return () => { stopped = true; saved?.dispose(); };
+      return () => { clearTimeout(timer); stopped = true; saved?.dispose(); };
     });
 
     // Browser chrome (address bar, status bar) follows the page background of the chosen theme and mode.
@@ -206,7 +209,7 @@ This is the documentation of{' '}<strong>Prismora{' '}{versionLine(VERSION)}</st
 <header class="pm-app-bar site-header" data-site-chrome><div class="pm-container site-bar"><button class="pm-app-bar-btn site-menu-btn" type="button" aria-haspopup="dialog" aria-label="Menu" onClick={() => openSheet('site-menu')} innerHTML={icon(menu)} />
 <div class="site-brand-group"><a class="pm-brand brand" href="/" aria-label="Prismora home"><img src="/mark.svg" alt="" width="30" height="30" />{' '}
 <span class="pm-brand-name">prismora</span></a>{' '}
-<span class="site-wide-only"><VersionMenu list={versions.value} current={VERSION} archive={props.archive} /></span></div>
+<span class="site-wide-only">{props.archive ? <VersionMenu list={versions.value} current={VERSION} archive /> : props.children}</span></div>
 {/* The main nav: a row in the bar on wide screens, the bottom tab bar in native mode; on narrow screens on the
            web it is in the drawer below. All three are always in the page and site.css shows one, by the width and by
            the phone layout saved on <html>, so the first paint is the final one on every screen (the server knows

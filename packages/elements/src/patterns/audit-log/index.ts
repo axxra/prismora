@@ -3,31 +3,31 @@ import { definePattern } from '../types';
 import { setup } from './behavior';
 import { data } from './data';
 
-const page = `<header class="pm-page-header">
-  <div>
-    <pm-breadcrumb label="Breadcrumb">
-      <pm-breadcrumb-item href="/settings">Settings</pm-breadcrumb-item>
-      <pm-breadcrumb-item current>Audit log</pm-breadcrumb-item>
-    </pm-breadcrumb>
-    <h1 class="pm-page-title">Audit log</h1>
-    <p class="pm-text-sm pm-muted">Who did what in this workspace, and when. Events are kept for {{retention}} days.</p>
-  </div>
-  <div class="pm-page-actions">
-    <pm-button variant="outline" tone="neutral" icon-start="download" data-action="export">Export CSV</pm-button>
-  </div>
-</header>
-<section class="pm-section" aria-label="Events">
-  <pm-filter-bar label="Search events" placeholder="Action, target or IP address" data-ref="filters">
-    <pm-select label="Who" hide-label size="sm" value="all" options="{{actors}}" data-ref="actor"></pm-select>
-    <pm-select label="Area" hide-label size="sm" value="all" options="{{areas}}" data-ref="area"></pm-select>
-    <pm-segmented label="Result" value="all" size="sm" data-ref="result">
-      <pm-segment value="all">All</pm-segment>
-      <pm-segment value="Failed">Failed</pm-segment>
-    </pm-segmented>
-    <pm-date-picker label="Dates" hide-label range size="sm" placeholder="Any date" data-ref="dates"></pm-date-picker>
-    <pm-button slot="end" variant="ghost" tone="neutral" size="sm" icon icon-start="refresh" label="Refresh" data-action="refresh"></pm-button>
-  </pm-filter-bar>
-  <div class="pm-stack" data-state="ready" data-ref="region">
+const page = `<div class="pm-stack pm-gap-6" data-state="ready" data-ref="region">
+  <header class="pm-page-header">
+    <div>
+      <pm-breadcrumb label="Breadcrumb">
+        <pm-breadcrumb-item href="/settings">Settings</pm-breadcrumb-item>
+        <pm-breadcrumb-item current>Audit log</pm-breadcrumb-item>
+      </pm-breadcrumb>
+      <h1 class="pm-page-title">Audit log</h1>
+      <p class="pm-text-sm pm-muted">Who did what in this workspace, and when. Events are kept for {{retention}} days.</p>
+    </div>
+    <div class="pm-page-actions">
+      <pm-button data-show="ready loading" variant="outline" tone="neutral" icon-start="download" data-action="export">Export CSV</pm-button>
+    </div>
+  </header>
+  <section class="pm-section" aria-label="Events">
+    <pm-filter-bar label="Search events" placeholder="Action, target or IP address" data-ref="filters">
+      <pm-select label="Who" hide-label value="all" options="{{actors}}" data-ref="actor"></pm-select>
+      <pm-select label="Area" hide-label value="all" options="{{areas}}" data-ref="area"></pm-select>
+      <pm-segmented label="Result" value="all" data-ref="result">
+        <pm-segment value="all">All</pm-segment>
+        <pm-segment value="Failed">Failed</pm-segment>
+      </pm-segmented>
+      <pm-date-picker label="Dates" hide-label range placeholder="Any date" data-ref="dates"></pm-date-picker>
+      <pm-button slot="end" variant="ghost" tone="neutral" icon icon-start="refresh" label="Refresh" data-action="refresh"></pm-button>
+    </pm-filter-bar>
     <pm-data-table data-show="ready" data-ref="table" label="Audit events" row-key="id" row-clickable column-picker stack="auto" page-size="12" page-sizes="[12,25,50]" columns="{{columns}}" rows="{{entries}}">
       <span slot="toolbar" class="pm-text-sm pm-muted" role="status" data-ref="summary">{{summary}}</span>
     </pm-data-table>
@@ -38,12 +38,12 @@ const page = `<header class="pm-page-header">
     <pm-empty-state data-show="empty" bordered icon="search" heading="No events match" heading-level="2" description="Try another person, area or date range, or fewer words.">
       <pm-button variant="outline" tone="neutral" data-action="clear">Clear filters</pm-button>
     </pm-empty-state>
-    <pm-alert data-show="error" tone="danger" heading="The audit log could not be loaded">
+    <pm-alert live data-show="error" tone="danger" heading="The audit log could not be loaded">
       The server did not answer. Your filters are kept.
       <pm-button slot="actions" size="sm" tone="danger" variant="outline" data-action="refresh">Try again</pm-button>
     </pm-alert>
-  </div>
-</section>`;
+  </section>
+</div>`;
 
 const detail = `<div class="pm-stack pm-gap-5">
   <header class="pm-cluster pm-items-start">

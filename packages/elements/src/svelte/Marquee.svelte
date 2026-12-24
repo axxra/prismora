@@ -2,7 +2,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import '@prismora/elements/marquee';
-  import { split } from './props';
+  import { give, split, start } from './props';
 
   interface Props {
     label?: string;
@@ -27,13 +27,14 @@
   }
 
   let {  children, ...rest }: Props = $props();
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { pauseLabel: 'pause-label', playLabel: 'play-label' };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { vertical: 'vertical', reverse: 'reverse', paused: 'paused', fade: 'fade', pauseLabel: 'pause-label', playLabel: 'play-label' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
 </script>
 
-<pm-marquee bind:this={element} {...out.attrs}
+<pm-marquee defer-hydration="" use:start bind:this={element} {...out.attrs}
   
 >{@render children?.()}</pm-marquee>

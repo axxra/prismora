@@ -18,16 +18,16 @@ export const departments: { value: 'all' | Department; label: string }[] = [
 ];
 
 export const team: Member[] = [
-  { name: 'Ada Lovelace', role: 'Co-founder, CEO', department: 'Product', place: 'London' },
-  { name: 'Alan Turing', role: 'Co-founder, CTO', department: 'Engineering', place: 'Manchester' },
-  { name: 'Grace Hopper', role: 'Head of Engineering', department: 'Engineering', place: 'New York' },
-  { name: 'Katherine Johnson', role: 'Data Engineer', department: 'Engineering', place: 'Remote' },
-  { name: 'Hedy Lamarr', role: 'Head of Design', department: 'Design', place: 'Vienna' },
-  { name: 'Margaret Hamilton', role: 'Product Manager', department: 'Product', place: 'Boston' },
-  { name: 'Linus Torvalds', role: 'Staff Engineer', department: 'Engineering', place: 'Remote' },
+  { name: 'Emmy Noether', role: 'Co-founder, CEO', department: 'Product', place: 'Berlin' },
+  { name: 'Frances Allen', role: 'Co-founder, CTO', department: 'Engineering', place: 'New York' },
+  { name: 'Ada Lovelace', role: 'Lead Engineer', department: 'Engineering', place: 'London' },
+  { name: 'Margaret Hamilton', role: 'Engineering Manager', department: 'Engineering', place: 'Remote' },
+  { name: 'Alan Turing', role: 'Frontend Engineer', department: 'Engineering', place: 'London' },
+  { name: 'Katherine Johnson', role: 'Data Analyst', department: 'Product', place: 'Remote' },
+  { name: 'Hedy Lamarr', role: 'Head of Design', department: 'Design', place: 'Lisbon' },
+  { name: 'Grace Hopper', role: 'Design Lead', department: 'Design', place: 'New York' },
   { name: 'Mina Park', role: 'Product Designer', department: 'Design', place: 'Seoul' },
-  { name: 'Tim Berners-Lee', role: 'Customer Success Lead', department: 'Customers', place: 'Geneva' },
-  { name: 'Radia Perlman', role: 'Support Engineer', department: 'Customers', place: 'Remote' },
+  { name: 'Joan Clarke', role: 'Customer Success Lead', department: 'Customers', place: 'London' },
 ];
 
 export const data = {
@@ -38,7 +38,7 @@ export const data = {
     { value: 12000, suffix: '+', label: 'teams plan with Lumen' },
   ],
   history: [
-    { year: '2019', title: 'A spreadsheet too many', text: 'Ada and Alan start Lumen after a planning meeting that needed four tools and two hours.', icon: 'sparkles', tone: 'accent' },
+    { year: '2019', title: 'A spreadsheet too many', text: 'Emmy and Frances start Lumen after a planning meeting that needed four tools and two hours.', icon: 'sparkles', tone: 'accent' },
     { year: '2020', title: 'The first hundred teams', text: 'Roadmaps and boards in one place, and a waiting list longer than the team could answer.', icon: 'users', tone: 'info' },
     { year: '2022', title: 'Metrics beside the plan', text: 'Goals get the number they should move, and launches get a before and after.', icon: 'bar-chart', tone: 'success' },
     { year: '2024', title: 'On every phone', text: 'The phone app ships with offline drafts, and half of all updates now come from it.', icon: 'smartphone', tone: 'secondary' },

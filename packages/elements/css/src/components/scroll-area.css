@@ -13,7 +13,7 @@
 @property --_sa-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @layer pm.components {
   :where(.pm-scroll-area) {
-    overflow: auto; overscroll-behavior: contain; max-block-size: var(--pm-scroll-height, 20rem);
+    overflow: auto; max-block-size: var(--pm-scroll-height, 20rem);
     scrollbar-width: thin; scrollbar-color: var(--pm-color-border-strong) transparent;
     /* It clips: room inside its edges for the focus ring of what is at them, given back outside. */
     padding: var(--pm-ring-room); margin: calc(0px - var(--pm-ring-room));
@@ -32,6 +32,8 @@
 
   /* One direction only: a row of cards scrolls sideways, a column never does. */
   :where(.pm-scroll-area[data-orientation="horizontal"]) { overflow-x: auto; overflow-y: hidden; max-block-size: none; }
+  /* A row with more to show (it can be focused then): a swipe past its end does not go back a page. */
+  :where(.pm-scroll-area[data-orientation="horizontal"][tabindex]) { overscroll-behavior-x: contain; }
   :where(.pm-scroll-area[data-orientation="vertical"]) { overflow-x: hidden; overflow-y: auto; }
 
   /* The element's box: the scrolling part and the shadows drawn over its edges. */
@@ -90,10 +92,6 @@
     opacity: 0; pointer-events: none;
     &[data-side="start"] { inset-inline-start: var(--pm-space-1); }
     &[data-side="end"] { inset-inline-end: var(--pm-space-1); }
-    &[data-side="start"] > :where(svg) { scale: -1 1; }
-    &:dir(rtl) > :where(svg) { scale: -1 1; }
-    &[data-side="start"]:dir(rtl) > :where(svg) { scale: 1 1; }
-    & > :where(svg) { inline-size: var(--pm-icon-sm); block-size: var(--pm-icon-sm); stroke-width: var(--pm-icon-stroke, 2); }
     &[data-shown] { opacity: 1; pointer-events: auto; }
   }
 
@@ -106,21 +104,17 @@
 /* A row that swipes: what is in it stays on one row (a wrapping row of buttons, chips or tabs does not wrap), as wide
    as it needs and at least as wide as the box. Off (its `when` does not match) it lays out as usual. Outside any layer,
    in the page's own sheet: a layout class (.pm-cluster, in the utilities layer) would win over a layered rule, and
-   ::slotted() loses to every rule of the page. Zero specificity, so an app's own rule still decides. */
-:where(pm-scroll-area[orientation="horizontal"]:defined:not([data-off])) > * {
-  flex-wrap: nowrap; inline-size: max-content; min-inline-size: 100%;
-}
-/* Before its script runs, a row that swipes is one already, so nothing moves when it starts: always without `when`, and
-   with the phone width Prismora's own layouts use (40rem). Another query lays the row out once the script has read it. */
+   ::slotted() loses to every rule of the page. Zero specificity, so an app's own rule still decides.
+   Before its script runs, a row that swipes is one already, so nothing moves when it starts: always without `when`, and
+   with the phone width Prismora's own layouts use (40rem). Another query lays the row out once the script has read it.
+   The rules for what is in the row do not ask for `:defined`: a browser would style the content of every element that
+   gets defined again, whatever its tag. */
 @media (scripting: enabled) {
-  :where(pm-scroll-area[orientation="horizontal"]:not(:defined, [when])) {
-    display: block; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin;
-    & > * { flex-wrap: nowrap; inline-size: max-content; min-inline-size: 100%; }
-  }
+  :where(pm-scroll-area[orientation="horizontal"]:not([when], :defined)) { display: block; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+  :where(pm-scroll-area[orientation="horizontal"]:not([when])) > * { flex-wrap: nowrap; inline-size: max-content; min-inline-size: 100%; }
   @media (width < 40rem) {
-    :where(pm-scroll-area[orientation="horizontal"][when="(width < 40rem)"]:not(:defined)) {
-      display: block; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin;
-      & > * { flex-wrap: nowrap; inline-size: max-content; min-inline-size: 100%; }
-    }
+    :where(pm-scroll-area[orientation="horizontal"][when="(width < 40rem)"]:not(:defined)) { display: block; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+    :where(pm-scroll-area[orientation="horizontal"][when="(width < 40rem)"]) > * { flex-wrap: nowrap; inline-size: max-content; min-inline-size: 100%; }
   }
 }
+:where(pm-scroll-area[orientation="horizontal"][data-on]) > * { flex-wrap: nowrap; inline-size: max-content; min-inline-size: 100%; }

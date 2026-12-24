@@ -6,7 +6,7 @@ import { PmFieldElement } from './field-element';
 import fieldCss from '../styles/field';
 import ratingCss from '../styles/rating';
 
-const STAR = html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"/></svg>`;
+const STAR = html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"/></svg>`;
 
 export interface PmRatingEvents { 'pm-change': { value: number } }
 
@@ -18,7 +18,7 @@ export interface PmRatingEvents { 'pm-change': { value: number } }
  */
 export class PmRating extends PmFieldElement<PmRatingEvents> {
   static override componentName = 'rating';
-  static override styles = [...PmFieldElement.styles, fieldCss, ratingCss, css`:host { display: inline-flex; } .pm-field { justify-items: start; }`];
+  static override styles = [...PmFieldElement.styles, fieldCss, ratingCss, css`:host { display: inline-flex; vertical-align: middle; } .pm-field { justify-items: start; }`];
   static override properties: PropertyDeclarations = {
     value: { type: Number, reflect: true }, max: { type: Number }, name: { reflect: true }, label: {}, size: { reflect: true },
     readonly: { type: Boolean, reflect: true }, disabled: { type: Boolean, reflect: true }, clearable: { type: Boolean }, _hover: { state: true },
@@ -42,7 +42,7 @@ export class PmRating extends PmFieldElement<PmRatingEvents> {
   declare clearable: boolean;
   /** Help text under the field, linked to it for screen readers. */
   declare hint?: string | undefined;
-  /** Custom error message. Setting it marks the field invalid. */
+  /** Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back. */
   declare error?: string | undefined;
   /** The form cannot be submitted until a value is chosen. */
   declare required: boolean;
@@ -57,13 +57,17 @@ export class PmRating extends PmFieldElement<PmRatingEvents> {
 
   override connectedCallback() { super.connectedCallback(); this.#default ??= Number(this.getAttribute('value') ?? 0); }
   formResetCallback() { this.value = this.#default ?? 0; this.resetDone(); }
-  formStateRestoreCallback(v: string) { this.value = Number(v); }
+  protected override restore(text: string) { this.value = Number(text); }
   protected override willUpdate(changed: PropertyValues<this>) {
     super.willUpdate(changed);
-    this.max = Number.isFinite(this.max) ? Math.min(100, Math.max(1, Math.floor(this.max))) : 5;
-    this.value = Number.isFinite(this.value) ? Math.min(this.max, Math.max(0, this.value)) : 0;
+    [this.value, this.max] = this.#fit();
   }
-  protected override updated() { this.internals.setFormValue(this.value ? String(this.value) : null); }
+  /** `value` and `max` as the stars can show them. */
+  #fit(): [number, number] {
+    const max = Number.isFinite(this.max) ? Math.min(100, Math.max(1, Math.floor(this.max))) : 5;
+    return [Number.isFinite(this.value) ? Math.min(max, Math.max(0, this.value)) : 0, max];
+  }
+  protected override syncFormValue() { const [value] = this.#fit(); this.setFormValue(value ? String(value) : null, String(value)); }
 
   #set(v: number, focus = false) {
     if (this.readonly || this.off) return;

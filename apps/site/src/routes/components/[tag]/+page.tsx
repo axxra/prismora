@@ -24,7 +24,7 @@ import { error, type RequestContext } from 'fyrqo/server'
 import { TOP_LEVEL, catalogEntry as catalogEntryOf, component as componentOf } from '#lib/api.ts'
 import { CATALOG } from '@prismora/elements/catalog'
 import { PATTERNS } from '@prismora/elements/patterns'
-import { setServerUrl } from '#lib/app-state.ts'
+import { isOpen, setServerUrl, writeQuery } from '#lib/app-state.ts'
 
 export const prerender = { entries: () => TOP_LEVEL.map((e) => ({ tag: e.tag.replace(/^pm-/, '') })) }
 
@@ -79,9 +79,11 @@ export default function TagPage(props: { data: PageData; url: URL }) {
     const values = state<Record<string, string | boolean>>({});
     // Reset playground when navigating between components.
     // A link can carry the playground state: /components/button?variant=soft&loading=1
+    const slug = computed(() => api.value.tag.replace(/^pm-/, ''));
+    const path = () => `/components/${slug.value}`;
     const fromUrl = () => {
       const out: Record<string, string | boolean> = {};
-      if (typeof location === 'undefined') return out;
+      if (typeof location === 'undefined' || !isOpen(path())) return out;
       const q = new URLSearchParams(location.search);
       for (const c of controls.value) {
         const v = q.get(c.name);
@@ -100,8 +102,7 @@ export default function TagPage(props: { data: PageData; url: URL }) {
       const q = new URLSearchParams();
       for (const [k, v] of Object.entries(values.value)) if (v !== start.value[k] && v !== '' && !(v === false && !(k in start.value))) q.set(k, v === true ? '1' : v === false ? '0' : v);
       for (const k of Object.keys(start.value)) if (!(k in values.value)) q.set(k, '0');
-      const next = `${location.pathname}${q.size ? `?${q}` : ''}${location.hash}`;
-      if (next !== `${location.pathname}${location.search}${location.hash}`) history.replaceState(history.state, '', next);
+      writeQuery(path(), q);
     });
 
     // Apply only what the user changed, so the demo's other instances keep their own attributes until a control is used.
@@ -109,7 +110,6 @@ export default function TagPage(props: { data: PageData; url: URL }) {
     /** What the controls changed, the same for the demo on this page and the one in a device frame. */
     const changedValues = computed(() => Object.fromEntries(Object.entries(values.value).filter(([k, v]) => v !== start.value[k])));
     const markup = computed(() => applyAttrs(entry.value.demo, api.value.tag, changedValues.value));
-    const slug = computed(() => api.value.tag.replace(/^pm-/, ''));
     const fullScreen = computed(() => `/components/${slug.value}/preview?${new URLSearchParams([...(Object.entries({ ...options.value, surface: options.value.surface || site.current }).filter(([, v]) => v) as [string, string][]), ...propsToQuery(changedValues.value), ['full', '1']])}`);
     /** Short summary as the intro; the details get their own section below the demo. */
     const doc = computed(() => splitDoc(api.value.description));

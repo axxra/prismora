@@ -1,12 +1,13 @@
 /**
  * Sample cart of the cart page. Replace `lines`, `deliveries` and `codes` with what your store returns: the
- * totals are worked out by `totals`, and the page and `behavior.ts` read nothing else.
+ * totals are worked out by `totals`, and the page and `behavior.ts` read nothing else. They are what the visitor sees
+ * while choosing: your server works out what is paid.
  */
 import { formatCurrency } from '../../utils/format';
 
 export interface Line { id: string; name: string; variant: string; price: number; quantity: number; max: number; icon: string; tone: string }
 export const lines: Line[] = [
-  { id: 'backpack', name: 'Field backpack', variant: 'Violet, 24 L', price: 129, quantity: 1, max: 10, icon: 'backpack', tone: 'accent' },
+  { id: 'backpack', name: 'Field backpack', variant: 'Violet, 24 L', price: 129, quantity: 1, max: 8, icon: 'backpack', tone: 'accent' },
   { id: 'pouches', name: 'Travel pouch set', variant: 'Sand, set of 3', price: 39, quantity: 2, max: 6, icon: 'package', tone: 'warning' },
   { id: 'tag', name: 'Leather luggage tag', variant: 'Teal', price: 14, quantity: 1, max: 4, icon: 'tag', tone: 'info' },
 ];
@@ -19,7 +20,7 @@ export const deliveries = [
 /** Standard delivery is free from this amount. */
 export const FREE_FROM = 250;
 /** Discount codes and the share they take off. Your server checks these in a real store. */
-export const codes: Record<string, number> = { WELCOME10: 0.1, FIELD20: 0.2 };
+export const codes: Record<string, number> = { WELCOME10: 0.1, WINTER20: 0.2 };
 
 export const money = (n: number) => formatCurrency(n, 'USD', 'en-US');
 

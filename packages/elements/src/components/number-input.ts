@@ -6,7 +6,9 @@ import { defineElement } from '../base';
 import inputCss from '../styles/input';
 import numberCss from '../styles/number-input';
 import { PmFormControl } from './form-control';
+import { lineIcon } from '../named-icon';
 import { stepValue } from '../number-step';
+import { MINUS, PLUS } from '../shapes';
 
 /**
  * Number input with − / + steppers. Arrow keys step, Page Up/Down step ×10; min/max/step are validated natively.
@@ -17,8 +19,8 @@ import { stepValue } from '../number-step';
 export class PmNumberInput extends PmFormControl {
   static override componentName = 'number-input';
   static override styles = [...PmFormControl.styles, inputCss, numberCss, css``];
-  static override properties: PropertyDeclarations = { decreaseLabel: { attribute: 'decrease-label' }, increaseLabel: { attribute: 'increase-label' },
-    min: { type: Number }, max: { type: Number }, step: { converter: (s: string | null) => s === 'any' ? s : Number(s ?? 1) }, placeholder: {}, hideButtons: { type: Boolean, attribute: 'hide-buttons' },
+  static override properties: PropertyDeclarations = { valueAsNumber: { attribute: false, noAccessor: true, state: true }, decreaseLabel: { attribute: 'decrease-label' }, increaseLabel: { attribute: 'increase-label' },
+    min: { type: Number }, max: { type: Number }, step: { type: Number, converter: (s: string | null) => s === 'any' ? s : Number(s ?? 1) }, placeholder: {}, hideButtons: { type: Boolean, attribute: 'hide-buttons' },
   };
   declare min?: number | undefined;
   /** Name of the minus button (default "Decrease"), for another language. */
@@ -63,7 +65,7 @@ export class PmNumberInput extends PmFormControl {
     const off = this.off || this.readonly;
     return this.field(html`<div class="pm-number" data-size=${this.size ?? nothing}>
       ${this.hideButtons ? nothing : html`<button type="button" class="pm-number-step" data-dir="down" tabindex="-1" aria-label=${this.decreaseLabel ?? translate(this, 'Decrease')}
-        ?disabled=${off || atMin} @click=${() => this.stepBy(-1)}>−</button>`}
+        ?disabled=${off || atMin} @click=${() => this.stepBy(-1)}>${lineIcon(MINUS)}</button>`}
       <input data-control part="control" class="pm-input" data-custom-controls id=${this.controlId} type="number"
         value=${isServer ? this.value : nothing}
         name=${ifDefined(this.name)} min=${ifDefined(this.min)} max=${ifDefined(this.max)} step=${this.step}
@@ -73,7 +75,7 @@ export class PmNumberInput extends PmFormControl {
         aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(this.describedBy())}
         @keydown=${this.#onKey} @input=${this.onInput} @change=${() => this.onChange()} @blur=${this.onBlur} />
       ${this.hideButtons ? nothing : html`<button type="button" class="pm-number-step" data-dir="up" tabindex="-1" aria-label=${this.increaseLabel ?? translate(this, 'Increase')}
-        ?disabled=${off || atMax} @click=${() => this.stepBy(1)}>+</button>`}
+        ?disabled=${off || atMax} @click=${() => this.stepBy(1)}>${lineIcon(PLUS)}</button>`}
     </div>`, this.value);
   }
 }

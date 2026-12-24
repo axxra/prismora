@@ -1,6 +1,7 @@
 /**
  * Sample shop of the store home. Replace `departments`, `products`, `arrivals` and `perks` with what your store
- * returns, and `cart` with the number of items in the visitor's cart. The page and `behavior.ts` read nothing else.
+ * returns, `cart` with the number of items in the visitor's cart, and `subscribe` with a request to your server. The
+ * page and `behavior.ts` read nothing else.
  * Replace the `.pm-art` placeholders in the page with your photos.
  */
 import { formatCurrency } from '../../utils/format';
@@ -28,7 +29,7 @@ const money = (n: number) => formatCurrency(n, 'USD', 'en-US', { maximumFraction
 const product = (p: Omit<Product, 'priceText'>): Product => ({ ...p, priceText: money(p.price) });
 
 export const products: Product[] = [
-  product({ id: 'field-backpack', name: 'Field backpack', department: 'bags', variant: 'Violet · 24 L', price: 129, rating: 4.6, icon: 'backpack', tone: 'accent', badge: 'Best seller', badgeTone: 'accent' }),
+  product({ id: 'field-backpack', name: 'Field backpack', department: 'bags', variant: 'Violet · 24 L', price: 129, rating: 4, icon: 'backpack', tone: 'accent', badge: 'Best seller', badgeTone: 'accent' }),
   product({ id: 'weekender', name: 'Weekender duffel', department: 'travel', variant: 'Sand · 40 L', price: 179, rating: 4.8, icon: 'luggage', tone: 'warning', badge: 'New', badgeTone: 'success' }),
   product({ id: 'commuter', name: 'Commuter brief', department: 'bags', variant: 'Teal · 14 L', price: 149, rating: 4.4, icon: 'briefcase', tone: 'info', badge: '', badgeTone: 'neutral' }),
   product({ id: 'market-tote', name: 'Market tote', department: 'bags', variant: 'Sand · 18 L', price: 59, rating: 4.7, icon: 'shopping-bag', tone: 'warning', badge: '', badgeTone: 'neutral' }),
@@ -37,7 +38,7 @@ export const products: Product[] = [
 ];
 
 export const departments = [
-  { id: 'bags', title: 'Bags', text: 'Backpacks, totes and briefs for every day.', count: '24 styles', href: '/bags', icon: 'backpack', tone: 'accent' },
+  { id: 'bags', title: 'Bags', text: 'Backpacks, totes and briefs for every day.', count: '18 styles', href: '/bags', icon: 'backpack', tone: 'accent' },
   { id: 'travel', title: 'Travel', text: 'Duffels and cabin cases that fit the overhead bin.', count: '11 styles', href: '/travel', icon: 'plane', tone: 'info' },
   { id: 'accessories', title: 'Accessories', text: 'Wallets, pouches and tags in the same canvas.', count: '18 styles', href: '/accessories', icon: 'tag', tone: 'warning' },
   { id: 'sale', title: 'Sale', text: 'Last colours of the season, up to 30% off.', count: '9 styles', href: '/sale', icon: 'percent', tone: 'danger' },
@@ -53,14 +54,19 @@ export const arrivals = [
 ];
 
 export const perks = [
-  { icon: 'truck', title: 'Free delivery over $100', text: 'Order before 3 pm and it leaves today.' },
+  { icon: 'truck', title: 'Free delivery from $250', text: 'Order before 3 pm and it leaves today.' },
   { icon: 'rotate-ccw', title: 'Free returns for 30 days', text: 'Hand it in at any post office.' },
   { icon: 'shield-check', title: 'Repairs for life', text: 'Send it back and we mend it, at no cost.' },
   { icon: 'recycle', title: 'Recycled canvas', text: 'Made from 60 plastic bottles a bag.' },
 ];
 
+/** Adds the address to your list, after a moment. In your app ask your server, and throw when it did not work: the page says so and lets the person try again. */
+export function subscribe(_email: string): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 700));
+}
+
 export const data = {
-  cart: 2,
+  cart: 4,
   promoCode: 'WINTER20',
   departments,
   products,

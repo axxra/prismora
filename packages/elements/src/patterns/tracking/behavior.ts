@@ -15,10 +15,10 @@ import type { PmInput } from '../../components/input';
 import type { PmBadge } from '../../components/badge';
 import type { PmDialog } from '../../components/dialog';
 import { toast } from '../../toast';
-import { closestTarget, refs } from '../../utils/dom';
-import type { ScanEvent, TrackingData } from './data';
+import { closestTarget, keepFocus, refs } from '../../utils/dom';
+import { request } from '../../utils/request';
+import { type ScanEvent, type TrackingData, loadScans } from './data';
 import { optionOf } from '../../utils/collection';
-
 
 export function setup(root: HTMLElement, data: TrackingData): () => void {
   const off = new AbortController();
@@ -26,8 +26,7 @@ export function setup(root: HTMLElement, data: TrackingData): () => void {
   // A top-layer dialog may be rendered outside the page root in an app: look in the document too.
   const ref = <T extends Element = HTMLElement>(name: string) => (root.querySelector(`[data-ref="${name}"]`) ? refs(root)<T>(name) : refs(document)<T>(name));
   const region = ref('region');
-  const queue: ScanEvent[] = [...data.upcoming];
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let last = data.events[0]?.datetime ?? '';
 
   /* ---- A new scan: on the timeline, the steps, the map and the headline ---- */
   const show = (scan: ScanEvent) => {
@@ -43,16 +42,13 @@ export function setup(root: HTMLElement, data: TrackingData): () => void {
     if (done) for (const el of root.querySelectorAll<HTMLElement & { disabled: boolean }>('[data-action="change"], [data-ref="notify"]')) el.disabled = true;
   };
 
-  /* ---- Refresh: the loading state, then whatever the carrier reported ---- */
-  const refresh = () => {
-    region.dataset['state'] = 'loading';
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      region.dataset['state'] = 'ready';
-      const next = queue.shift();
-      if (next) show(next);
-      toast({ title: next ? next.heading : 'No new updates', description: next ? next.place : 'We check with the carrier every 15 minutes.', id: 'tracking', tone: next ? 'info' : 'neutral' });
-    }, 600);
+  /* ---- Refresh: whatever the carrier reported since the last scan ---- */
+  const refresh = async () => {
+    const answer = await request(() => loadScans(last), { region, signal: off.signal });
+    if (!answer.ok) return;
+    for (const scan of answer.value) { show(scan); last = scan.datetime; }
+    const newest = answer.value.at(-1);
+    toast({ title: newest ? newest.heading : 'No new updates', description: newest ? newest.place : 'We check with the carrier every 15 minutes.', id: 'tracking', tone: newest ? 'info' : 'neutral' });
   };
 
   /* ---- Text me when it is close ---- */
@@ -86,18 +82,18 @@ export function setup(root: HTMLElement, data: TrackingData): () => void {
   ref<HTMLFormElement>('change-form').addEventListener('submit', (e) => { e.preventDefault(); save(); }, on);
 
   const actions: Record<string, () => void> = {
-    refresh,
-    retry: refresh,
+    refresh: () => void refresh(),
+    retry: () => void refresh(),
     change: () => { follow(); void dialog.show(); },
     'cancel-change': () => void dialog.close(),
     'save-change': save,
   };
   const onClick = (e: Event) => {
     const button = closestTarget<HTMLElement>(e, '[data-action]');
-    if (button) actions[button.dataset['action'] ?? '']?.();
+    if (button) keepFocus(() => actions[button.dataset['action'] ?? '']?.());
   };
   root.addEventListener('click', onClick, on);
   if (!root.contains(dialog)) dialog.addEventListener('click', onClick, on);
 
-  return () => { clearTimeout(timer); off.abort(); };
+  return () => off.abort();
 }

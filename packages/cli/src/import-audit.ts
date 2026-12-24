@@ -6,6 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { fyrqoElements } from './fyrqo';
 import { importAliases } from './import-aliases';
+import { roots, skip } from './sources';
 
 const ALL = new Set(['@prismora/elements', '@prismora/elements/define']);
 const modules = new Map(COMPONENTS.map((c) => [c.tag, c.module]));
@@ -16,9 +17,7 @@ for (const [tag, id] of modules) {
   tagsByModule.set(id, tags);
 }
 const extensions = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.mts', '.cjs', '.cts', '.vue', '.svelte', '.astro', '.html'];
-const roots = new Set(['src', 'app', 'pages', 'routes', 'components', 'views', 'lib']);
 const displayPath = (path: string) => JSON.stringify(path.split('?')[0] ?? '').slice(1, -1);
-const skip = new Set(['node_modules', 'vendor', 'build', 'dist', 'coverage', 'tests', '__tests__']);
 
 interface Source {
   file: string;

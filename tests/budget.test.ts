@@ -15,6 +15,12 @@ const gz = (p: string) => Bun.gzipSync(readFileSync(join(import.meta.dir, '..', 
 // transitions on window.Prismora 1.4 KB, so the JS budget rose by 0.5 KB.
 // + page blocks and layout helpers for templates (page, page header, filter bar, section, bento, master-detail,
 // centred page, state regions, gap and alignment classes; layout.css, page-only) ≈ 0.7 KB.
+// 0.17.0, every file: one look for what parts of every element do (pointed at, pressed, on, chosen, off, in focus), with a
+// form for forced colours, more contrast and paper, written once as recipes and carried by each sheet that draws such a
+// part; parameters set in `style`; the room beside a notch. The elements also keep what was typed, how long an error counts
+// and what a form's reset gives back, tell a screen reader what changed, and can be drawn on a server. Measured before and
+// after: base 3.9 to 4.8, layout 3.5 to 3.6, foundation-core 8.3 to 9.3, foundation 16.5 to 18, theme 8.3 to 8.6, prismora
+// 57.1 to 61.7, core 48.8 to 53.1, utilities 3.1 to 3.3, the standalone file 261.5 to 292.7, theme/browser 3.9 to 4.5.
 const BUDGETS: [file: string, kb: number][] = [
   // + page layout for templates (split, switcher, scroll lanes, app shell; layout.css, page-only) ≈ 0.8 KB.
   // + app-shell drawer for phones in responsive web (popover sidebar + menu button) ≈ 0.2 KB.
@@ -53,10 +59,13 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.7 (Unreleased): the theme's current-item mark and quiet tone (written once for every tone), the ring room,
   // touch-size links and chip rows, the script focus rule, a heading link that stays in its column and the theme
   // switch and segmented stand-ins at their touch size. Measured: 16.37 KB with them.
-  ['packages/elements/css/dist/base.css', 3.9],
-  ['packages/elements/css/dist/layout.css', 3.4],
-  ['packages/elements/css/dist/foundation-core.css', 8.2], // 8.06 KiB with a theme supplied separately.
-  ['packages/elements/css/dist/foundation.css', 16.4], // -0.2 (Unreleased): Lightning CSS minifies what ships. +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
+  // +0.1 (Unreleased): a grid of cards leaves no row half empty where its cards pair up, a text or a field in a row keeps
+  // some room before the row wraps, a pane's body scrolls, and a word wider than its box breaks (layout.css, base.css).
+  // Measured: 16.36 KB before, 16.47 with them.
+  ['packages/elements/css/dist/base.css', 4.8],
+  ['packages/elements/css/dist/layout.css', 3.6],
+  ['packages/elements/css/dist/foundation-core.css', 9.3], // 8.27 KiB with a theme supplied separately.
+  ['packages/elements/css/dist/foundation.css', 18], // -0.2 (Unreleased): Lightning CSS minifies what ships. +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
   // +0.4 KB (0.2.0): style controls. Shadows, glass, gradient and neumorphic surfaces are no longer fixed values: each
   // is worked out from the light direction, shadow depth, softness, strength and colour, and the surface's own
   // controls (packages/elements/src/theme/controls.ts), and worked out again wherever a surface is set.
@@ -75,7 +84,7 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.4 (Unreleased): the current-item mark (`currentMark`: its switches at the root and in each data-current-mark
   // scope, what is worked out from them once), the strong border width, the ring room and inset, the named loop speeds
   // and the quiet tone. Measured: 8.25 KB with them.
-  ['packages/elements/css/dist/theme.css', 8.3],
+  ['packages/elements/css/dist/theme.css', 8.6],
   // + indicator, tab/nav counts, list swipe actions, pull to refresh, server-data loading/error states ≈ 1.1 KB CSS;
   // + remote data (combobox, command, data table, select, tree), indicator, pull to refresh, swipe ≈ 6.7 KB JS.
   // +4.5 KB (2026-12): chart, sparkline, meter, description list, banner, image, chat, form summary, choice cards and page helpers.
@@ -169,7 +178,10 @@ const BUDGETS: [file: string, kb: number][] = [
   // keep its content on one row, `when` turning it off, and the row before the script runs. Measured: 56.6 KB.
   // +0.1 (0.11.1): a corner inside a well is never under the chip corner (max(min(chip, box), box − inset)), in ten
   // rules. Measured: 56.7 KB.
-  ['packages/elements/css/dist/prismora.css', 56.7],
+  // +0.4 (Unreleased): the foundation's rules above, three choices side by side or below each other, a breadcrumb on one
+  // line, the whole text of a list row that opens nothing, a site header whose actions wrap, wide covers and the footer
+  // at the bottom of a short page. Measured: 56.61 KB before, 57.05 with them.
+  ['packages/elements/css/dist/prismora.css', 61.7],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -221,9 +233,11 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.1 (Unreleased): the same as prismora.css above. Measured: 47.8 KB.
   // +0.1 (Unreleased): the same as prismora.css above. Measured: 47.9 KB.
   // +0.3 (Unreleased): the same as prismora.css above. Measured: 48.2 KB.
-  ['packages/elements/css/dist/core.css', 48.2],
+  // +0.6 (Unreleased): the same as prismora.css above. Measured: 48.3 KB before (over the old budget already), 48.75 with
+  // them.
+  ['packages/elements/css/dist/core.css', 53.1],
   // Opt-in utility classes; not part of the bundles above.
-  ['packages/elements/css/dist/utilities.css', 3.1],
+  ['packages/elements/css/dist/utilities.css', 3.3],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
   // +17 KB (2026-12): 17 new elements (chart is the largest). Per-element imports are unchanged: see treeshake.test.ts.
   // +24 KB (2026-12): 13 more elements (editor, scheduler, QR encoder, tree select, cascader, transfer, tour, menubar,
@@ -325,13 +339,21 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.1 (0.11.1): the inner-corner floor in the element sheets, as prismora.css above. Measured: 263.6 KB.
   // Live theme defaults add 0.4 KB gzip across all elements. Measured 263.9 KB.
   // 0.16.0. Reduced shared CSS and dependencies including the bundled license notice.
-  ['packages/elements/dist/prismora.standalone.js', 257.6],
+  // +0.3 (Unreleased): dates with the month in words +0.4, phone numbers read as people write them (the trunk prefixes and
+  // exit codes) +0.5, one Tab stop in the code field +0.1. Measured: 256.8 KB before, 257.9 with them.
+  // +0.7 (Unreleased): what a native field does for its form and its page (as tests/treeshake.test.ts): the text that is
+  // kept for Back +0.4, what a script sets counts at once +0.5, how long an `error` counts +0.5. Measured: 256.81 KB
+  // before, 258.25 with them.
+  // +0.8 (Unreleased): the data table draws its rows by key (lit's `repeat`), so that an edit, the focus and an open list
+  // stay with their row. It keeps the selection while rows are away and shows a server's totals. Rows open with the
+  // keyboard, and a finger scrolls over a sortable list. Measured: 256.81 KB before, 258.44 with them.
+  ['packages/elements/dist/prismora.standalone.js', 292.7],
   // The theme controller without a bundler (dist/theme/browser.js): what a page that saves a visitor's choices loads.
   // -0.3 (Unreleased): it reads the parameters' numbers (theme/params.ts), not their labels and descriptions.
   // Measured: 4.01 KB before, 3.73 after.
   // +0.1 (Unreleased): the preferences a page was written with (<html data-motion>, …) are kept, and come back on a
   // reset. Measured: 3.91 KB.
-  ['packages/elements/dist/theme/browser.js', 3.9],
+  ['packages/elements/dist/theme/browser.js', 4.5],
 ];
 
 describe('size budgets (gzip KB)', () => {

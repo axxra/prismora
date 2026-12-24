@@ -22,6 +22,7 @@ export type MdBlock = (
   | { t: 'ui'; text: string; open: boolean }
   | { t: 'list'; ordered: boolean; start: number; items: { task?: boolean | undefined; blocks: MdBlock[] }[] }
   | { t: 'quote'; note?: MdNote | undefined; blocks: MdBlock[] }
+  /** A row has the cells its line has: fewer than the head where the line ends early, never more. */
   | { t: 'table'; head: MdInline[][]; align: ('start' | 'center' | 'end' | undefined)[]; rows: MdInline[][][] }
   | { t: 'hr' }
 ) & {
@@ -31,20 +32,27 @@ export type MdBlock = (
 
 const UI_LANGS = new Set(['ui', 'prismora', 'pm-ui']);
 const FENCE = /^ {0,3}(`{3,}|~{3,})\s*([\w+#.-]*)/;
-const HEADING = /^ {0,3}(#{1,6})[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/;
+const HEADING = /^ {0,3}(#{1,6})[ \t]+/;
 const RULE = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
 const QUOTE = /^ {0,3}>[ \t]?/;
 const ITEM = /^( {0,3})([-*+]|\d{1,9}[.)])([ \t]+|$)/;
-const DIVIDER = /^[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
+const DIVIDER = /^[ \t]*(?:\|[ \t]*)?:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*(?:\|[ \t]*)?$/;
 const NOTE = /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*$/i;
 
 /* ---- Inline ---- */
 
-/** Text inside a block: emphasis, code, links, images, line breaks. Unclosed marks run to the end of the text. */
-export function parseInline(src: string): MdInline[] { return inline(src, 0); }
+/** An error in one part of an answer is shown there as text. It is still an error: the page's handlers hear of it. */
+export const failed = (error: unknown): void => { if (typeof reportError === 'function') reportError(error); else console.error(error); };
+
+/**
+ * Text inside a block: emphasis, code, links, images, line breaks. Unclosed marks run to the end of the text.
+ * A text that cannot be read stays as it was written, so it never takes the rest of the answer with it.
+ */
+export function parseInline(src: string): MdInline[] { try { return inline(src, 0); } catch (error) { failed(error); return [src]; } }
 function inline(src: string, depth: number): MdInline[] {
   if (depth >= 24) return [src];
   const unclosed = new Set<string>();
+  let brackets: Map<number, number> | undefined;
   const out: MdInline[] = [];
   let text = '';
   const flush = () => { if (text) { out.push(text); text = ''; } };
@@ -68,9 +76,9 @@ function inline(src: string, depth: number): MdInline[] {
     if (ch === '\n') {
       flush();
       const last = out[out.length - 1];
+      if (typeof last === 'string') out[out.length - 1] = last.trimEnd();
       // Two spaces before the line break make it a real one.
-      if (typeof last === 'string' && / {2,}$/.test(last)) { out[out.length - 1] = last.replace(/ +$/, ''); out.push({ t: 'br' }); }
-      else { if (typeof last === 'string') out[out.length - 1] = last.replace(/ +$/, ''); text = ' '; }
+      if (typeof last === 'string' && last.endsWith('  ')) out.push({ t: 'br' }); else text = ' ';
       i++;
       while (src[i] === ' ') i++;
       continue;
@@ -84,7 +92,8 @@ function inline(src: string, depth: number): MdInline[] {
     if (ch === '!' || ch === '[') {
       const image = ch === '!';
       if (!image || src[i + 1] === '[') {
-        const link = readLink(src, image ? i + 1 : i);
+        const at = image ? i + 1 : i;
+        const link = readLink(src, at, (brackets ??= bracketPairs(src, at)).get(at));
         if (link) {
           flush();
           out.push(image ? { t: 'img', src: link.href, alt: link.label } : { t: 'a', href: link.href, c: inline(link.label, depth + 1) });
@@ -93,14 +102,8 @@ function inline(src: string, depth: number): MdInline[] {
         }
       }
     }
-    if (ch === 'h' && /^https?:\/\//.test(rest) && !/[\w/]$/.test(text)) {
-      let url = /^https?:\/\/[^\s<>]+/.exec(rest)![0];
-      // Punctuation at the end belongs to the sentence; a closing bracket belongs to the address only when it opened one.
-      for (;;) {
-        const last = url[url.length - 1]!;
-        if (/[.,;:!?'"\]]/.test(last) || (last === ')' && (url.match(/\(/g)?.length ?? 0) < (url.match(/\)/g)?.length ?? 0))) url = url.slice(0, -1);
-        else break;
-      }
+    const url = ch === 'h' ? bareUrl(rest) : undefined;
+    if (url && !/[\w/]$/.test(text)) {
       flush();
       out.push({ t: 'a', href: url, c: [url] });
       i += url.length;
@@ -155,21 +158,37 @@ function findClose(src: string, from: number, mark: string): number {
   return -1;
 }
 
-/** `[label](address "title")` starting at the `[`. */
-function readLink(src: string, at: number): { label: string; href: string; end: number } | undefined {
-  let depth = 0;
-  let i = at;
-  for (; i < src.length; i++) {
-    const ch = src[i]!;
-    if (ch === '\\') { i++; continue; }
-    if (ch === '[') depth++;
-    else if (ch === ']' && --depth === 0) break;
+/** The address `rest` starts with. `https://` with nothing behind it is a word like any other. */
+function bareUrl(rest: string): string | undefined {
+  const url = /^https?:\/\/[^\s<>]+/.exec(rest)?.[0] ?? '';
+  // Punctuation at the end belongs to the sentence; a closing bracket belongs to the address only when it opened one.
+  let spare = url.split(')').length - url.split('(').length;
+  let end = url.length;
+  while (/[.,;:!?'"\]]/.test(url.charAt(end - 1)) || (url.charAt(end - 1) === ')' && spare-- > 0)) end--;
+  return url.slice(0, end).split('://')[1] ? url.slice(0, end) : undefined;
+}
+
+/** For each `[` from `at` on, the `]` that closes it. Found once for a text, so one with many brackets reads as fast as any other. */
+function bracketPairs(src: string, at: number): Map<number, number> {
+  const pairs = new Map<number, number>();
+  const open: number[] = [];
+  for (let i = at; i < src.length; i++) {
+    if (src[i] === '\\') i++;
+    else if (src[i] === '[') open.push(i);
+    else if (src[i] === ']') { const start = open.pop(); if (start !== undefined) pairs.set(start, i); }
   }
-  if (depth !== 0 || src[i + 1] !== '(') return undefined;
-  const m = /^\(\s*(<[^>\n]*>|(?:[^\s()\\]|\\.|\([^\s()]*\))*)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/.exec(src.slice(i + 1));
-  if (!m) return undefined;
-  const href = m[1]!.replace(/^<|>$/g, '').replace(/\\(.)/g, '$1');
-  return { label: src.slice(at + 1, i), href, end: i + 1 + m[0].length };
+  return pairs;
+}
+
+/** `[label](address "title")` from the `[` at `at` to the `]` at `close`. */
+function readLink(src: string, at: number, close: number | undefined): { label: string; href: string; end: number } | undefined {
+  if (close === undefined) return undefined;
+  const address = /^\(\s*(<[^>\n]*>|(?:[^\s()\\]|\\.|\([^\s()]*\))*)/.exec(src.slice(close + 1));
+  if (!address) return undefined;
+  const end = close + 1 + address[0].length;
+  const rest = /^(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/.exec(src.slice(end));
+  if (!rest) return undefined;
+  return { label: src.slice(at + 1, close), href: address[1]!.replace(/^<|>$/g, '').replace(/\\(.)/g, '$1'), end: end + rest[0].length };
 }
 
 /* ---- Blocks ---- */
@@ -186,6 +205,14 @@ const cells = (line: string): string[] => {
   out.push(cell.trim());
   return out;
 };
+
+/** A heading's text without the `##` that may close it. */
+function headingText(line: string): string {
+  const text = line.trimEnd();
+  let end = text.length;
+  while (text[end - 1] === '#') end--;
+  return /[ \t]/.test(text.charAt(end - 1)) ? text.slice(0, end).trimEnd() : text;
+}
 
 /** Does this line start a block that ends a paragraph? */
 const startsBlock = (line: string) => FENCE.test(line) || HEADING.test(line) || RULE.test(line) || QUOTE.test(line) || /^ {0,3}([-*+]|\d{1,9}[.)])[ \t]+\S/.test(line);
@@ -218,7 +245,7 @@ function blocks(lines: string[], top = false, depth = 0): MdBlock[] {
       continue;
     }
     const heading = HEADING.exec(line);
-    if (heading) { i++; push({ t: 'h', level: heading[1]!.length, c: parseInline(heading[2]!) }, from); continue; }
+    if (heading) { i++; push({ t: 'h', level: heading[1]!.length, c: parseInline(headingText(line.slice(heading[0].length))) }, from); continue; }
     if (RULE.test(line)) { i++; push({ t: 'hr' }, from); continue; }
 
     if (QUOTE.test(line)) {
@@ -236,8 +263,7 @@ function blocks(lines: string[], top = false, depth = 0): MdBlock[] {
         i += 2;
         const rows: MdInline[][][] = [];
         while (i < lines.length && lines[i]!.trim() && lines[i]!.includes('|')) {
-          const row = cells(lines[i++]!);
-          rows.push(head.map((_, n) => parseInline(row[n] ?? '')));
+          rows.push(cells(lines[i++]!).slice(0, head.length).map((c) => parseInline(c)));
         }
         push({ t: 'table', head: head.map((c) => parseInline(c)), align, rows }, from);
         continue;
@@ -262,8 +288,9 @@ function blocks(lines: string[], top = false, depth = 0): MdBlock[] {
             // A blank line stays in the item only when text indented to the item follows it.
             let ahead = i + 1;
             while (ahead < lines.length && !lines[ahead]!.trim()) ahead++;
-            if (ahead < lines.length && /^ */.exec(lines[ahead]!)![0].length >= indent) { body.push(''); i++; continue; }
-            break;
+            if (ahead === lines.length || /^ */.exec(lines[ahead]!)![0].length < indent) break;
+            for (; i < ahead; i++) body.push('');
+            continue;
           }
           const lead = /^ */.exec(next)![0].length;
           if (lead >= indent) { body.push(next.slice(indent)); i++; continue; }

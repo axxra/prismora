@@ -1,4 +1,4 @@
-import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
 import avatarCss from '../styles/avatar';
 
@@ -13,9 +13,9 @@ export class PmAvatarGroup extends PmElement {
   // On neumorphic the stack rises as one piece; each avatar keeps only its ring, so none shades the next.
   // The overlap follows the size, so initials are never covered by the next avatar.
   static override styles = [...PmElement.styles, avatarCss, css`
-    :host { display: inline-flex; }
+    :host { display: inline-flex; vertical-align: middle; }
     [part='base'] { display: inline-flex; align-items: center; border-radius: var(--pm-radius-control); box-shadow: var(--pm-sf-line-raise); }
-    ::slotted(*) { box-shadow: 0 0 0 var(--pm-border-width-strong) var(--pm-sf-opaque); border-radius: 50%; --pm-sf-line-raise: 0 0 0 transparent; }
+    ::slotted(*) { box-shadow: 0 0 0 var(--pm-border-width-strong) var(--pm-sf-opaque); border-radius: 50%; corner-shape: round; --pm-sf-line-raise: 0 0 0 transparent; }
     :host { --_overlap: 0.5rem; }
     :host([size='xs']) { --_overlap: 0.25rem; }
     :host([size='sm']) { --_overlap: 0.375rem; }
@@ -42,7 +42,7 @@ export class PmAvatarGroup extends PmElement {
     </div>`;
   }
 
-  protected override updated() { this.#layout(); }
+  protected override willUpdate(changed: PropertyValues<this>) { super.willUpdate(changed); this.#layout(); }
 
   /** The avatars whose size the group set. */
   #sized = new WeakSet<Element>();

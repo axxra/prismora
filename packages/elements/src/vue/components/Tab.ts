@@ -11,18 +11,18 @@ export const Tab = /* @__PURE__ */ defineComponent({
   name: 'PmTab',
   inheritAttrs: false,
   props: {
-    closable: { type: Boolean as PropType<boolean>, default: undefined },
-    disabled: { type: Boolean as PropType<boolean>, default: undefined },
     count: { type: Number as PropType<number>, default: undefined },
     max: { type: Number as PropType<number>, default: undefined },
     showZero: { type: Boolean as PropType<boolean>, default: undefined },
     countLabel: { type: String as PropType<string>, default: undefined },
+    closable: { type: Boolean as PropType<boolean>, default: undefined },
+    disabled: { type: Boolean as PropType<boolean>, default: undefined },
   },
   emits: [],
   setup(props, { attrs, slots, emit }) {
     return () => {
-      const p: Record<string, unknown> = { ...attrs, onVnodeUpdated: restoreDefaults };
-      for (const [k, v] of Object.entries(props)) if (v !== undefined && k !== 'modelValue') p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : undefined) : (v as unknown) === false ? undefined : v;
+      const p: Record<string, unknown> = { ...attrs, class: ['pm-tab', attrs['class']], onVnodeUpdated: restoreDefaults };
+      for (const [k, v] of Object.entries(props)) if (v != null && k !== 'modelValue' && ((v as unknown) !== false)) p[(typeof v !== 'object' && typeof v !== 'function' && ATTR[k]) || k] = typeof v === 'boolean' && ATTR[k] ? (v ? '' : 'false') : (v as unknown) === true ? '' : v;
       return h('pm-tab', p, slots.default?.());
     };
   },

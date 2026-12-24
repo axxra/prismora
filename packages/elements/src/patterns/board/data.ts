@@ -102,6 +102,8 @@ export const data = {
   labelOptions: labels.map((l) => ({ value: l, label: l })),
   stages: columns.map((c) => ({ value: c.id, label: c.title })),
   priorities: ['High', 'Medium', 'Low'],
+  /** Line above the board; the page updates it as filters change. */
+  summary: `${tasks.length} tasks`,
   progress: Math.round((finished.length / tasks.length) * 100),
   progressText: `${finished.length} of ${tasks.length} tasks done · ${finished.reduce((n, t) => n + t.points, 0)} of ${tasks.reduce((n, t) => n + t.points, 0)} points`,
 };

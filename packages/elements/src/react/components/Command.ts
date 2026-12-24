@@ -16,7 +16,7 @@ export interface CommandProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
   label?: string;
   /** Global shortcut ("mod+k" by default; "mod" is ⌘ on Apple, Ctrl elsewhere). Set to "" to disable. */
   shortcut?: string;
-  /** Text shown when there is nothing to list. */
+  /** Shown instead of "No results" (after typing) and "Nothing here" (a palette without commands). */
   emptyText?: string;
   /** Search URL; `{query}` is replaced with the URL-encoded text. Response: JSON. */
   src?: string;

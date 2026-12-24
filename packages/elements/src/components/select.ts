@@ -1,5 +1,6 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { HeldValue, normalizeOptions, textOf } from '../choices';
 import { msg } from '../messages';
 import { optionText, type OptionText } from '../option-text';
 import { defineElement } from '../base';
@@ -15,6 +16,8 @@ import { COMPACT_QUERY, isCompact, onMobileChange } from '../sheet';
 import { type TransitionEvents, type TransitionName } from '../transition';
 
 export interface SelectOption extends OptionText { value: string; label?: string | undefined; disabled?: boolean }
+/** One choice as it is drawn; `selected` is the mark of an `<option selected>`. */
+type Choice = SelectOption & { label: string; group?: string | undefined; selected?: boolean };
 
 export interface PmSelectEvents extends PmFormControlEvents, TransitionEvents {
   'pm-load': { options: (SelectOption & { group?: string | undefined })[] };
@@ -37,7 +40,13 @@ export interface PmSelectEvents extends PmFormControlEvents, TransitionEvents {
  *
  * Options from an API: `src="/api/countries"` with `options-path`, `value-key`, `label-key` and `group-key` (or the
  * `loader` property and `mapOption`) loads them once on connect, showing a loading and an error state; `reload()`
- * loads them again. A `value` set before they arrive is kept.
+ * loads them again.
+ *
+ * A `value` is kept while the options change: before they arrive, while the list is empty for a moment, and when it
+ * lacks the value. Until an option has it the field is empty (the `placeholder`, or blank), sends nothing and is
+ * missing when `required`. With no `value` and no `placeholder` it starts as a native select does: at the option
+ * marked `selected`, else at the first one, and stays there while that one is offered. An option with an empty value
+ * (`<option value="">Choose…</option>`) is a prompt: it can be on show, and a `required` select still needs a choice.
  * @tag pm-select
  * @fires pm-load - Options arrived from the server.
  * @fires pm-load-error - Loading options failed.
@@ -49,11 +58,9 @@ export interface PmSelectEvents extends PmFormControlEvents, TransitionEvents {
  * @example <pm-select label="Plan"><option value="pro">Pro</option><option value="team">Team</option></pm-select>
  */
 export class PmSelect extends PmFormControl<PmSelectEvents> {
-  // The sheet's trigger: a button that looks like the select (its text, the chevron).
+  // The sheet's trigger: a button that looks like the select. Its arrow is every trigger's (recipes.css).
   static override styles = [...PmFormControl.styles, transitionSheet, inputCss, selectCss, listboxCss, sheetCss, css`
-    .pm-select[data-trigger] { display: flex; align-items: center; inline-size: 100%; text-align: start; background-image: var(--pm-chevron, var(--_chevron));
-      background-repeat: no-repeat; background-size: 1em; background-position: right var(--_px) center; padding-inline-end: calc(var(--_px) + 1.5em); }
-    .pm-select[data-trigger]:dir(rtl) { background-position: left var(--_px) center; }
+    .pm-select[data-trigger] { display: flex; align-items: center; gap: var(--pm-space-2); inline-size: 100%; text-align: start; }
     .pm-select[data-trigger] > span { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .pm-select[data-trigger][data-empty] > span { color: var(--pm-color-fg-muted); }
   `];
@@ -63,13 +70,13 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
     placeholder: {}, autocomplete: {}, options: { type: Array }, src: {}, loader: { attribute: false }, mapOption: { attribute: false },
     optionsPath: { attribute: 'options-path' }, valueKey: { attribute: 'value-key' }, labelKey: { attribute: 'label-key' }, groupKey: { attribute: 'group-key' },
   };
-  /** Empty first choice shown until a value is picked (required selects then fail validation until chosen). */
   /** How its list opens and closes (see the Transitions docs); unset, it scales from the field. */
   declare transition?: TransitionName | undefined;
+  /** Empty first choice shown until a value is picked (required selects then fail validation until chosen). */
   declare placeholder?: string | undefined;
   /** Browser autofill hint, as on a native select (e.g. "country", "shipping country"). */
   declare autocomplete?: string | undefined;
-  /** Choices as data: strings, `{ value, label, disabled }`, or `{ group, options: [...] }`. */
+  /** Choices as data: strings, `{ value, label, disabled }`, or `{ group, options: [...] }`. Values are compared as text: `1` is the same as `"1"`. */
   declare options?: (string | SelectOption | { group: string; options: (string | SelectOption)[] })[];
   /** URL of the options (JSON). */
   declare src?: string | undefined;
@@ -90,45 +97,62 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
       const data = this.loader ? await this.loader(ctx) : await fetchJson(this.src!, ctx.signal);
       const list = pick(data, this.optionsPath);
       if (!Array.isArray(list)) throw new Error(`Expected a list${this.optionsPath ? ` at "${this.optionsPath}"` : ''} of options`);
-      return list.map((item) => this.mapOption?.(item) ?? this.#toOption(item));
+      return normalizeOptions(list.map((item) => this.mapOption?.(item) ?? this.#toOption(item)));
     },
     done: (opts) => {
       const groups = new Map<string | undefined, SelectOption[]>();
       for (const o of opts) { if (!groups.has(o.group)) groups.set(o.group, []); groups.get(o.group)!.push(o); }
       this.options = [...groups].flatMap(([g, list]): NonNullable<PmSelect['options']> => (g ? [{ group: g, options: list }] : list));
-      this.#read(true, true);
       this.emit('pm-load', { options: opts });
     },
     failed: (error) => this.emit('pm-load-error', { error }),
   });
-  #toOption(item: unknown): SelectOption & { group?: string | undefined } {
-    if (item == null || typeof item !== 'object') return { value: String(item), label: String(item) };
-    const value = String(field(item, [this.valueKey, 'value', 'id']) ?? '');
+  #toOption(item: unknown): SelectOption & { group?: string | undefined } | string {
+    if (item == null || typeof item !== 'object') return textOf(item);
+    const value = textOf(field(item, [this.valueKey, 'value', 'id']));
     const group = field(item, [this.groupKey, 'group']);
-    return { value, label: String(field(item, [this.labelKey, 'label', 'name', 'title']) ?? value), ...(group != null ? { group: String(group) } : {}),
+    return { value, label: textOf(field(item, [this.labelKey, 'label', 'name', 'title']) ?? value), ...(group != null ? { group: String(group) } : {}),
       ...((item as { disabled?: unknown }).disabled ? { disabled: true } : {}) };
   }
   /** Load the options from `src` / `loader` again. */
   reload() { if (this.src || this.loader) this.#remote.request(null, true); }
   #observer?: MutationObserver | undefined;
-  #options: (SelectOption & { group?: string | undefined })[] = [];
+  #options: Choice[] = [];
+  /** The option on show: the one of the held value, or the default. Undefined: the field is empty. */
+  #shown: Choice | undefined;
+  /** What the app or a person set, apart from the default that `value` has while nobody did. */
+  #held = new HeldValue();
   /** Native mobile on a phone: a bottom sheet of the choices instead of the platform's menu. */
   #sheet = false;
   #compact?: MediaQueryList | undefined;
   #offMobile?: (() => void) | undefined;
   #checkSheet = () => { const next = isCompact(this); if (next !== this.#sheet) { this.#sheet = next; this.#picker.close(); this.requestUpdate(); } };
   #picker = new ListPicker(this as never, {
-    options: () => this.#options.map((o) => ({ ...o, label: o.label ?? o.value, hint: o.group })),
-    value: () => this.value ?? '',
+    options: () => this.#options.map((o) => ({ ...o, hint: o.group })),
+    value: () => this.#shown?.value,
     choose: (v) => { if (this.readonly) return; this.value = v; this.emit('pm-input', { value: v }); this.onChange(); },
     label: () => this.label ?? this.placeholder ?? msg(this, 'Options'),
     searchable: () => this.#options.length > 12,
   });
 
+  // An equal value counts too: an app that sets the option on show holds it. Other options are read at once: a form
+  // that is sent in the same step has their value. (`#held` is not there yet when the base class starts `value` as empty.)
+  override requestUpdate(...args: Parameters<PmFormControl['requestUpdate']>): void {
+    if (#held in this) {
+      if (args[0] === 'value') this.#held.heard(this.value);
+      else if (args[0] === 'options') this.#read();
+    }
+    super.requestUpdate(...args);
+  }
+
   override connectedCallback(): void {
-    super.connectedCallback();
+    // The base class writes an empty value where there is none: nobody set that one.
+    this.#held.own(() => super.connectedCallback());
     this.#read();
-    this.#observer = new MutationObserver((records) => { this.#read(records.some(optionGone)); this.requestUpdate(); });
+    this.#observer = new MutationObserver((changes) => {
+      // Its own attributes are its properties, which ask for a draw themselves.
+      if (changes.some((c) => c.target !== this || c.type !== 'attributes')) { this.#read(); this.requestUpdate(); }
+    });
     this.#observer.observe(this, { childList: true, subtree: true, characterData: true, attributes: true });
     this.#compact = matchMedia(COMPACT_QUERY);
     this.#compact.addEventListener('change', this.#checkSheet);
@@ -142,19 +166,32 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
     this.#offMobile?.();
   }
 
-  /** The sheet's trigger is a button: a required select with no choice is missing a value all the same. */
+  /** Back to the `value` of the markup, or to the default when it has none. */
+  protected override toDefault() {
+    super.toDefault();
+    if (!this.hasAttribute('value')) this.#held.value = undefined;
+  }
+
+  /** A held value that is not offered is not sent; as the form's state it still comes back with the page. */
+  protected override syncFormValue() {
+    this.#show();
+    const held = textOf(this.value);
+    this.setFormValue(held && !this.#shown ? null : held, held);
+  }
+
+  /** Missing is an empty field and a prompt, wherever it is in the list. A sheet's trigger, a button, knows of neither. */
   protected override syncValidity() {
-    if (!this.#sheet) { super.syncValidity(); return; }
     const anchor = this.control ?? undefined;
-    if (this.error) this.internals.setValidity({ customError: true }, this.error, anchor);
-    else if (this.required && !this.value && !this.off) this.internals.setValidity({ valueMissing: true }, msg(this, 'Please select an item in the list.'), anchor);
-    else this.internals.setValidity({});
+    if (!this.required || this.off || this.#shown?.value) this.internals.setValidity({});
+    // A native select that finds itself empty says so in the reader's language.
+    else if (!this.#sheet && !anchor?.validity.valid) super.syncValidity();
+    else this.internals.setValidity({ valueMissing: true }, msg(this, 'Please select an item in the list.'), anchor);
   }
 
   #sheetTrigger() {
     const a = this.#picker.triggerAttrs();
-    const chosen = this.#options.find((o) => o.value === this.value);
-    const text = chosen ? (chosen.label ?? chosen.value) : this.#remote.loading ? msg(this, 'Loading…') : (this.placeholder ?? '');
+    const chosen = this.#shown;
+    const text = chosen ? chosen.label : this.#remote.loading ? msg(this, 'Loading…') : (this.placeholder ?? '');
     return html`<button type="button" data-control data-trigger part="control" class="pm-select" id=${this.controlId}
       data-size=${ifDefined(this.size)} ?data-empty=${!chosen} ?disabled=${this.off} role="combobox" aria-haspopup="listbox"
       aria-expanded=${a.expanded} aria-controls=${a.controls} aria-activedescendant=${a.active ?? nothing}
@@ -165,39 +202,41 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
       @blur=${this.onBlur}><span lang=${chosen?.lang || nothing} dir=${chosen?.dir || nothing}>${text}</span></button>${this.#picker.render()}`;
   }
 
-  /**
-   * The options, from `options` or the `<option>` children. `reconcile`: the options were replaced (`options` set,
-   * an option removed, a list loaded), so a value that is no longer offered goes: what the
-   * select shows, what it holds and what it sends stay one. It becomes the placeholder (empty, which `required`
-   * refuses), else the first option that can be chosen, as a native select shows. Options still arriving (the parser,
-   * a list loading) are not a replacement. A completed empty response clears the old value.
-   */
-  #read(reconcile = false, loaded = false) {
-    const replacing = loaded || this.#options.length > 0;
-    const opts = [...this.querySelectorAll('option')];
-    const norm = (o: string | SelectOption, group?: string) => (typeof o === 'string' ? { value: o, label: o, group } : { ...o, label: o.label ?? o.value, group });
+  /** The options, from `options` or the `<option>` children, and the one that is on show among them. */
+  #read() {
     this.#options = this.options?.length
-      ? this.options.flatMap((o) => (typeof o === 'object' && 'group' in o ? o.options.map((x) => norm(x, o.group)) : [norm(o)]))
-      : opts.map((o) => ({ ...optionText(o), value: o.value, label: o.label || o.textContent?.trim() || o.value, disabled: o.disabled || !!o.closest('optgroup:disabled'), group: (o.parentElement as HTMLOptGroupElement | null)?.closest('optgroup')?.label }));
-    if (!this.value && !this.placeholder && !((this.src || this.loader) && !this.options?.length)) {
-      const selected = opts.find((o) => !o.disabled && o.selected && o.hasAttribute('selected'))?.value ?? this.#options.find(o => !o.disabled)?.value;
-      if (selected !== undefined) this.value = selected;
-    }
-    if (reconcile && this.value && (replacing || this.#options.length) && (loaded || !this.#remote.loading) && !this.#options.some((o) => o.value === this.value)) {
-      this.value = this.placeholder ? '' : (this.#options.find((o) => !o.disabled)?.value ?? '');
-    }
+      ? this.options.flatMap((o): Choice[] => (typeof o === 'object' && 'options' in o ? normalizeOptions(o.options).map((x) => ({ ...x, group: o.group })) : normalizeOptions([o])))
+      : [...this.querySelectorAll('option')].map((o) => ({ ...optionText(o), value: o.value, label: o.label || o.textContent?.trim() || o.value, disabled: o.disabled || !!o.closest('optgroup:disabled'),
+        selected: o.selected && o.hasAttribute('selected'), group: (o.parentElement as HTMLOptGroupElement | null)?.closest('optgroup')?.label }));
+    this.#show();
   }
+
+  /**
+   * The option on show (see choices.ts). While nobody set a value it is the default a native select has, and `value` is
+   * its value: the last one marked `selected`, even when it is disabled, else the first one that can be chosen. A
+   * prompt that comes first is taken without a mark: data has no way to mark one.
+   */
+  #show() {
+    const none = this.placeholder || ((this.src || this.loader) && !this.options?.length);
+    this.#shown = this.#held.shown(this.#options, (before) => (none ? undefined
+      : this.#options.filter((o) => o.selected).at(-1) ?? before ?? this.#options.find((o, i) => !o.disabled || (!i && !o.value))));
+    if (!this.#held.value) this.#held.take(this, this.#shown?.value ?? '');
+  }
+
+  /** The option under the mouse has the focus, as the active row of every other list: the keys go on from it. */
+  readonly #point = (e: PointerEvent) => {
+    const option = e.target;
+    if (e.pointerType !== 'touch' && option instanceof HTMLOptionElement && !option.disabled && !option.matches(':focus')) option.focus({ preventScroll: true });
+  };
+
   protected override willUpdate(changed: PropertyValues<this>) {
     super.willUpdate(changed);
     if ((changed.has('src') || changed.has('loader')) && (this.src || this.loader)) this.#remote.request(null, true);
-    if (changed.has('options')) {
-      if (typeof this.options === 'string') { try { this.options = JSON.parse(this.options); } catch { this.options = []; } }
-      this.#read(true);
-    }
+    this.#show();
   }
 
-  #groups(): [string | undefined, SelectOption[]][] {
-    const out: [string | undefined, SelectOption[]][] = [];
+  #groups(): [string | undefined, Choice[]][] {
+    const out: [string | undefined, Choice[]][] = [];
     for (const o of this.#options) {
       const last = out[out.length - 1];
       if (last && last[0] === o.group) last[1].push(o); else out.push([o.group, [o]]);
@@ -206,17 +245,23 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
-    super.updated(changed);
-    // The options are drawn by `selected` attributes, and an `<option>` reused for another value (a list replaced or
-    // loaded) can keep the browser's earlier choice in Firefox: the select then shows one value and holds another.
+    // The options are drawn by `selected` attributes. The browser keeps the choice of a person before them, Firefox
+    // that of an `<option>` reused for another value, and an empty field has none. Before the validity is read.
     const select = this.renderRoot.querySelector('select');
-    const value = this.value ?? '';
-    if (select && select.value !== value && [...select.options].some((o) => o.value === value)) select.value = value;
+    if (select) {
+      const drawn = select.querySelector<HTMLOptionElement>('option[selected]');
+      if (!drawn) select.selectedIndex = -1;
+      else if (!drawn.selected) drawn.selected = true;
+    }
+    super.updated(changed);
   }
 
   override render() {
     if (this.#sheet) return this.field(this.#sheetTrigger());
-    const chosen = this.#options.find((o) => o.value === this.value);
+    const chosen = this.#shown;
+    const status = this.#options.length ? '' : this.#remote.loading ? msg(this, 'Loading…') : this.#remote.error ? msg(this, "Couldn't load options") : '';
+    // Exactly one option is marked, or none: a placeholder stays while the options load, unless a value waits for them.
+    const told = !!status && (!this.placeholder || !!this.value);
     return this.field(html`<select
       data-control
       lang=${chosen?.lang || nothing} dir=${chosen?.dir || nothing}
@@ -235,22 +280,17 @@ export class PmSelect extends PmFormControl<PmSelectEvents> {
       aria-readonly=${this.readonly ? 'true' : nothing}
       @input=${this.onInput}
       @change=${() => this.onChange()}
+      @pointermove=${this.#point}
     >
-      ${this.#remote.loading && !this.#options.length ? html`<option value="" selected disabled>${msg(this, 'Loading…')}</option>`
-        : this.#remote.error && !this.#options.length ? html`<option value="" selected disabled>${msg(this, "Couldn't load options")}</option>` : nothing}
-      ${this.placeholder ? html`<option value="" ?selected=${!this.value} disabled hidden>${this.placeholder}</option>` : nothing}
+      ${status ? html`<option value="" ?selected=${told} disabled>${status}</option>` : nothing}
+      ${this.placeholder ? html`<option value="" ?selected=${!chosen && !told} disabled hidden>${this.placeholder}</option>` : nothing}
       ${this.#groups().map(([g, list]) => {
-        const items = list.map((o) => html`<option lang=${o.lang || nothing} dir=${o.dir || nothing} value=${o.value} ?disabled=${o.disabled} ?selected=${o.value === this.value}>${o.label}</option>`);
+        const items = list.map((o) => html`<option lang=${o.lang || nothing} dir=${o.dir || nothing} value=${o.value} ?disabled=${o.disabled} ?selected=${o === chosen}>${o.label}</option>`);
         return g ? html`<optgroup label=${g}>${items}</optgroup>` : items;
       })}
     </select>`);
   }
 }
-
-/** A change that takes an option away: an `<option>` or `<optgroup>` removed (or a node holding one). */
-const optionGone = (r: MutationRecord) => (r.target instanceof HTMLOptionElement
-  || (r.type === 'characterData' && r.target.parentElement instanceof HTMLOptionElement))
-  || [...r.removedNodes].some((n) => n instanceof Element && (n.localName === 'option' || n.localName === 'optgroup' || !!n.querySelector('option')));
 
 defineElement('pm-select', PmSelect);
 

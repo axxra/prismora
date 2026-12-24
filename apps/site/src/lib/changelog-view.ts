@@ -1,6 +1,5 @@
 import { computed, currentScope, type ReadonlySignal, signal } from 'fyrqo';
-import { hashId, page } from '#lib/app-state.ts';
-import { pathOf } from '#lib/chrome.ts';
+import { hashId, page, pathOf } from '#lib/app-state.ts';
 import { deep } from '#lib/reactive.ts';
 import { afterNavigate as afterEveryNavigation } from 'fyrqo/navigation';
 

@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmCollapsible } from '@prismora/elements/collapsible';
   import '@prismora/elements/collapsible';
-  import { split } from './props';
+  import { give, split } from './props';
 
   interface Props {
     open?: boolean;
@@ -41,11 +41,12 @@
   const handlePmToggle = (e: Event) => { onPmToggle?.(e as CustomEvent); };
   const handlePmOpen = (e: Event) => { onPmOpen?.(e as CustomEvent); };
   const handlePmClose = (e: Event) => { onPmClose?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { previewSize: 'preview-size', moreLabel: 'more-label', lessLabel: 'less-label' };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { open: 'open', disabled: 'disabled', previewSize: 'preview-size', moreLabel: 'more-label', lessLabel: 'less-label' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
 </script>
 
 <pm-collapsible bind:this={element} {...out.attrs}

@@ -24,7 +24,11 @@ export interface DataTableColumn<R extends Row = Row> extends TableColumn<R> {
   merge?: (boolean | ((a: R, b: R) => boolean)) | undefined;
   /** Merge this cell across the next N-1 columns for a row (colspan). */
   colSpan?: ((row: R) => number) | undefined;
-  /** Footer summary over all filtered rows. */
+  /**
+   * Footer summary over all filtered rows; in a group header, over the group's rows. With server pages the table has one
+   * page of them, and says "Total of this page"; the footer shows what the server sends as `aggregates` instead. A
+   * function gets the rows here and may return any total it knows.
+   */
   aggregate?: ('sum' | 'avg' | 'min' | 'max' | 'count' | ((rows: R[]) => unknown)) | undefined;
   /** Inline editing (double-click, Enter or F2). Commits fire a cancelable `pm-cell-edit`. */
   editable?: (boolean | ((row: R) => boolean)) | undefined;
@@ -62,5 +66,9 @@ export interface DataTableQuery {
   sorts: SortState[];
 }
 
-/** A page of rows, with the total row count on the server (for paging). A bare array means "these are all the rows". */
-export type DataTableResult<R> = R[] | { rows: R[]; total?: number | undefined };
+/**
+ * A page of rows, with the total row count on the server (for paging) and the totals of all those rows for the footer, by
+ * column key (`{ amount: 1200 }`; a column with `aggregate` that has none stays empty). A bare array means "these are
+ * all the rows".
+ */
+export type DataTableResult<R> = R[] | { rows: R[]; total?: number | undefined; aggregates?: Record<string, unknown> | undefined };

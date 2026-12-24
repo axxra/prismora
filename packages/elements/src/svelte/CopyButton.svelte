@@ -4,7 +4,7 @@
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmCopyButton } from '@prismora/elements/copy-button';
   import '@prismora/elements/copy-button';
-  import { split } from './props';
+  import { give, split } from './props';
 
   interface Props {
     value?: string;
@@ -31,11 +31,12 @@
   let {  children, onPmCopy, onPmError, ...rest }: Props = $props();
   const handlePmCopy = (e: Event) => { onPmCopy?.(e as CustomEvent); };
   const handlePmError = (e: Event) => { onPmError?.(e as CustomEvent); };
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { copiedLabel: 'copied-label', showLabel: 'show-label' };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { copiedLabel: 'copied-label', showLabel: 'show-label', disabled: 'disabled' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
 </script>
 
 <pm-copy-button bind:this={element} {...out.attrs}

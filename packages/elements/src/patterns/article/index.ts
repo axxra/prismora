@@ -3,7 +3,7 @@ import { definePattern } from '../types';
 import { setup } from './behavior';
 import { data } from './data';
 
-const page = `<div class="pm-stack pm-gap-0">
+const page = `<div class="pm-shell">
 ${siteHeader('blog')}
 <main class="pm-site-section" data-space="sm">
   <div class="pm-split" data-side="end" style="--pm-side: 17rem; --pm-gap: var(--pm-space-10)">
@@ -23,7 +23,7 @@ ${siteHeader('blog')}
           <pm-copy-button size="sm" variant="outline" label="Copy the link to this post" show-label data-ref="share"></pm-copy-button>
         </div>
       </header>
-      <div class="pm-art" data-tone="accent" role="img" aria-label="A chart of the list time falling from 480 to 35 milliseconds"><pm-icon name="trending-down"></pm-icon></div>
+      <div class="pm-art" data-size="cover" data-tone="accent" role="img" aria-label="A chart of the list time falling from 480 to 35 milliseconds"><pm-icon name="trending-down"></pm-icon></div>
       <div class="pm-prose" data-ref="body">
         <template each="sections" as="section">
           <section aria-labelledby="{{section.id}}">
@@ -35,15 +35,16 @@ ${siteHeader('blog')}
         </template>
       </div>
       <pm-card surface="gradient">
-        <form class="pm-stack" novalidate data-ref="form">
+        <form class="pm-stack" method="post" novalidate data-ref="form">
           <div class="pm-stack pm-gap-1">
-            <h2 class="pm-section-title">More like this, once a month</h2>
+            <h2 class="pm-section-title">More like this, every week</h2>
             <p class="pm-muted">Engineering notes from the team. No marketing.</p>
           </div>
           <div class="pm-cluster pm-items-start">
             <pm-input class="pm-grow" label="Email" hide-label type="email" name="email" autocomplete="email" placeholder="you@company.com" icon-start="mail" required data-ref="email"></pm-input>
-            <pm-button type="submit">Subscribe</pm-button>
+            <pm-button type="submit" data-ref="submit">Subscribe</pm-button>
           </div>
+          <pm-alert live tone="danger" heading="You are not subscribed yet" data-ref="failed" hidden>Check your connection and try again.</pm-alert>
         </form>
         <pm-result status="success" heading="You are subscribed" heading-level="2" data-ref="done" hidden></pm-result>
       </pm-card>

@@ -2,7 +2,7 @@
 @layer pm.components {
   :where(.pm-chat) {
     position: relative; display: flex; flex-direction: column; gap: var(--pm-space-3);
-    min-block-size: 0; block-size: 100%; overflow-y: auto; overscroll-behavior: contain; padding: var(--pm-space-4);
+    min-block-size: 0; block-size: 100%; overflow-y: auto; padding: var(--pm-space-4);
     scrollbar-width: thin;
   }
   :where(.pm-chat-latest) { position: sticky; inset-block-end: 0; align-self: center; margin-block-start: auto; }
@@ -32,10 +32,13 @@
     align-self: flex-end; grid-template-columns: minmax(0, 1fr) auto;
     & :where(.pm-message-avatar) { grid-column: 2; }
     & :where(.pm-message-meta, .pm-message-bubble, .pm-message-status, .pm-message-actions) { grid-column: 1; justify-self: end; }
-    & :where(.pm-message-bubble) { background: var(--pm-tone-solid); color: var(--pm-tone-on-solid); border-end-start-radius: var(--pm-radius-surface); border-end-end-radius: var(--pm-radius-surface); }
+    & :where(.pm-message-bubble) { border-end-start-radius: var(--pm-radius-surface); border-end-end-radius: var(--pm-radius-surface); }
   }
   /* Plain variant: no bubble, full width (AI answers, long text). */
   :where(.pm-message[data-variant="plain"]) { max-inline-size: 100%; }
+  :where(.pm-message[data-variant="plain"]:not([data-from="me"])) :where(.pm-message-bubble) { justify-self: stretch; }
+  /* What it says can end in buttons of its own. */
+  :where(.pm-message[data-variant="plain"]) :where(.pm-message-actions) { & > :where(:not(slot)), & ::slotted(*) { margin-block-start: var(--pm-space-2); } }
   :where(.pm-message[data-variant="plain"]) :where(.pm-message-bubble) { padding: 0; background: none; box-shadow: none; color: var(--pm-color-fg); border-radius: 0; }
   :where(.pm-message-caret) { display: inline-block; inline-size: 0.5em; block-size: 1em; margin-inline-start: var(--pm-space-0-5); vertical-align: text-bottom; background: currentColor; border-radius: 1px; @media (prefers-reduced-motion: no-preference) { animation: pm-caret var(--pm-loop-blink) steps(2) infinite; } }
   :where(.pm-message-typing) { display: inline-flex; gap: var(--pm-space-1); padding-block: 0.35em; }
@@ -49,8 +52,7 @@
     display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: var(--pm-space-2);
     padding: var(--pm-space-2); border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border);
     background: var(--pm-sf-control-bg);
-    &:focus-within { border-color: var(--pm-tone-solid); }
-    &:where([data-disabled]) { opacity: 0.6; }
+    &:where([data-disabled]) { background: var(--pm-sf-opaque); } /* as an editor's: see block-editor.css */
     & :where(textarea) {
       grid-column: 2; inline-size: 100%; min-block-size: calc((var(--pm-control-height-sm) + var(--pm-control-height-md)) / 2); max-block-size: 12rem; padding: var(--pm-space-1-5) var(--pm-space-1); border: 0; resize: none;
       background: none; color: inherit; font: inherit; line-height: var(--pm-line-height-normal); field-sizing: content;

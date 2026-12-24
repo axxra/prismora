@@ -1,6 +1,5 @@
 /* Button — <button class="pm-button" data-variant="solid|soft|outline|ghost|link" data-tone data-size> */
 @layer pm.components {
-  /* State and press (motion.css's words): colours change smoothly, and it gives a little when pressed. */
   :where(.pm-button) {
     --_h: var(--pm-control-height-md);
     --_px: calc(var(--pm-space-4) * var(--pm-density, 1));
@@ -10,7 +9,7 @@
     --_fg: var(--pm-tone-on-solid);
     --_border: transparent;
     --_image: var(--pm-sf-solid-image);
-    --_shadow: var(--pm-sf-raise);
+    --_shadow: var(--_flat, var(--pm-sf-raise));
     --_shadow-active: var(--pm-sf-press);
 
     display: inline-flex;
@@ -18,11 +17,12 @@
     justify-content: center;
     gap: 0.5em;
     min-inline-size: var(--_h);
-    padding-inline: var(--_px);
+    padding: 0 var(--_px); /* none of the browser's own: Safari's is uneven, and the text stands high */
     border: var(--pm-border-width, 1px) solid var(--_border);
-    border-radius: var(--pm-radius-control);
-    background: var(--_image), var(--_bg);
+    background: var(--_image) border-box, var(--_bg);
     color: var(--_fg);
+    /* A label on a solid colour needs its ground on paper too, where a browser leaves grounds out. */
+    print-color-adjust: exact;
     box-shadow: var(--_shadow);
     font: inherit;
     font-size: var(--_fs);
@@ -32,20 +32,20 @@
     text-decoration: none;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
-    corner-shape: var(--pm-corner-control, squircle);
 
-    @media (hover: hover) { &:hover:not(:disabled, [aria-disabled="true"]) { --_bg: var(--_bg-hover); } }
-    &:active:not(:disabled, [aria-disabled="true"]) {
-      --_shadow: var(--_shadow-active);
-      scale: var(--pm-press-scale);
+    /* Its fills go by its variant, so they are its own: the hover's and the pressed one's (a box in a tone says both,
+       recipes.css). */
+    &:not(:disabled, [aria-disabled="true"]) {
+      @media (hover: hover) { &:hover { --_bg: var(--_bg-hover); } }
+      &:active { --_bg: var(--_bg-active, var(--_bg-hover)); --_shadow: var(--_shadow-active); }
+      /* On (a toggle): it stays pressed, as while it is held, in its highlight fill. Off (aria-pressed="false") and a
+         plain button are drawn as before; the current one of a set is the theme's current mark (theme/current.ts). */
+      &[aria-pressed="true"] {
+        --_shadow: var(--_shadow-active);
+        --_bg: var(--_bg-hover);
+      }
     }
-    /* On (a toggle): it stays pressed, as while it is held, in its highlight fill. Off (aria-pressed="false") and a
-       plain button are drawn as before; the current one of a set is the theme's current mark (theme/current.ts). */
-    &[aria-pressed="true"]:not(:disabled, [aria-disabled="true"]) {
-      --_shadow: var(--_shadow-active);
-      --_bg: var(--_bg-hover);
-    }
-    &:is(:disabled, [aria-disabled="true"]) { box-shadow: none; }
+    &:is(:disabled, [aria-disabled="true"]:not([data-loading])) { box-shadow: none; }
     /* Icons on the icon scale: small in xs to md buttons, medium in lg and xl ones (a pm-icon slotted in reads the same). */
     --pm-icon-size: var(--_icon, var(--pm-icon-sm));
     & > svg { inline-size: var(--pm-icon-size); block-size: var(--pm-icon-size); flex: none; }
@@ -55,6 +55,7 @@
   :where(.pm-button[data-variant="soft"]) {
     --_bg: color-mix(in oklab, var(--pm-tone-soft) var(--pm-sf-soft-mix), transparent);
     --_bg-hover: color-mix(in oklab, var(--pm-tone-soft-hover) var(--pm-sf-soft-mix), transparent);
+    --_bg-active: color-mix(in oklab, var(--pm-tone-soft-active) var(--pm-sf-soft-mix), transparent);
     --_fg: var(--pm-tone-text);
     --_image: none;
     /* Drawn by its line on outline, where fills are not how a piece is seen. */
@@ -62,32 +63,33 @@
   }
   :where(.pm-button[data-variant="outline"]) {
     --_bg: transparent;
-    --_bg-hover: var(--pm-tone-soft);
-    --_fg: var(--pm-tone-text);
-    --_border: var(--pm-tone-border-strong);
+    --_bg-hover: var(--_hover, var(--pm-tone-soft));
+    --_bg-active: var(--_active, var(--pm-tone-soft-hover));
+    --_fg: var(--_ink, var(--pm-tone-text));
+    --_border: var(--_ink, var(--pm-tone-border-strong));
     --_image: none;
-    --_shadow: var(--pm-sf-line-raise);
+    --_shadow: var(--_flat, var(--pm-sf-line-raise));
     --_shadow-active: var(--pm-sf-line-press);
   }
   /* The quietest action, in the page's text and hover fill unless a tone is written (--pm-tone-quiet): the accent is
      for solid, soft and link. */
   :where(.pm-button[data-variant="ghost"]) {
     --_bg: transparent;
-    --_bg-hover: var(--pm-tone-quiet-hover, var(--pm-tone-soft));
-    --_fg: var(--pm-tone-quiet, var(--pm-tone-text));
+    --_bg-hover: var(--_hover, var(--pm-tone-quiet-hover, var(--pm-tone-soft)));
+    --_bg-active: var(--_active, var(--pm-tone-quiet-active, var(--pm-tone-soft-hover)));
+    --_fg: var(--_ink, var(--pm-tone-quiet, var(--pm-tone-text)));
     --_image: none;
     /* Flat on every surface but neumorphic, where every button is a piece you press. */
-    --_shadow: var(--pm-sf-line-raise);
+    --_shadow: var(--_flat, var(--pm-sf-line-raise));
     --_shadow-active: var(--pm-sf-line-press);
   }
   :where(.pm-button[data-variant="link"]) {
     --_bg: transparent;
     --_bg-hover: transparent;
-    --_fg: var(--pm-tone-text);
+    --_fg: var(--_ink, var(--pm-tone-text));
     --_image: none;
     --_shadow: none;
     --_shadow-active: none;
-    --_px: 0;
     min-inline-size: 0;
     /* A short word is still a finger's width on a touch screen. */
     @media (pointer: coarse) { min-inline-size: var(--pm-touch-min); }
@@ -101,9 +103,11 @@
   :where(.pm-button[data-size="lg"]) { --_icon: var(--pm-icon-md); --_h: var(--pm-control-height-lg); --_px: calc(var(--pm-space-5) * var(--pm-density, 1)); --_fs: var(--pm-font-size-md); }
   :where(.pm-button[data-size="xl"]) { --_icon: var(--pm-icon-md); --_h: var(--pm-control-height-xl); --_px: calc(var(--pm-space-6) * var(--pm-density, 1)); --_fs: var(--pm-font-size-lg); }
 
+  /* A link begins where the text around it begins, at every size. */
+  :where(.pm-button:is([data-variant="link"], [data-icon])) { --_px: 0; }
+
   /* Icon-only button: square, needs aria-label */
   :where(.pm-button[data-icon]) {
-    --_px: 0;
     inline-size: var(--_h);
     /* The glyph is the whole label: a step larger than in a text button from md up. */
     --_icon: var(--pm-icon-md);
@@ -111,7 +115,8 @@
     &:where([data-size="lg"], [data-size="xl"]) { --_icon: var(--pm-icon-lg); }
   }
 
-  /* Loading: keep width, show spinner, block interaction */
+  /* Loading: keep width, show spinner, block interaction. Off meanwhile (aria-disabled), and the spinner says so: only
+     a disabled one is faded too. */
   :where(.pm-button[data-loading]) {
     position: relative;
     color: transparent;

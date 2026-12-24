@@ -36,8 +36,8 @@ export const sections: Section[] = [
   ] },
 ];
 
-/** Delivery fee, service share, smallest order and the time each way of getting the food takes. */
-export const fees = { delivery: 2.99, service: 0.05, minimum: 12, deliveryTime: '25–35 min', pickupTime: '15 min' };
+/** Delivery fee, service fee, smallest order and the time each way of getting the food takes. */
+export const fees = { delivery: 2.99, service: 1.5, minimum: 12, deliveryTime: '25–35 min', pickupTime: '15 min' };
 
 export const money = (n: number) => formatCurrency(n, 'USD', 'en-US');
 export const dishById = (id: string) => sections.flatMap((s) => s.dishes).find((d) => d.id === id);
@@ -51,7 +51,7 @@ export function totals(cart: Map<string, number>, mode: string) {
     items += quantity;
   }
   const delivery = mode === 'delivery' && items ? fees.delivery : 0;
-  const service = Math.round(subtotal * fees.service * 100) / 100;
+  const service = items ? fees.service : 0;
   return {
     items,
     itemsText: `${items} ${items === 1 ? 'item' : 'items'}`,
@@ -62,6 +62,14 @@ export function totals(cart: Map<string, number>, mode: string) {
     /** What is missing to the smallest order, or '' once it is reached. */
     short: subtotal && subtotal < fees.minimum ? money(fees.minimum - subtotal) : '',
   };
+}
+
+/**
+ * What "Try again" waits for, after a moment. In your app load the data of this page again (your framework has a way),
+ * and throw when no answer comes: the page says so and offers another try.
+ */
+export function reload(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 600));
 }
 
 export const data = {

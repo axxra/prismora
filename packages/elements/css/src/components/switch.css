@@ -14,6 +14,7 @@
     margin: 0;
     border: var(--pm-border-width, 1px) solid var(--pm-sf-control-border);
     background: var(--pm-sf-active);
+    --_rim: var(--pm-tone-border-strong);
 
     &::before {
       content: "";
@@ -24,14 +25,13 @@
       block-size: var(--_thumb);
       background: var(--pm-sf-raise-bg);
       /* Thumb outline keeps ≥ 3:1 against the off track */
-      box-shadow: 0 0 0 var(--pm-border-width, 1px) var(--pm-color-border-strong), var(--pm-sf-raise);
+      box-shadow: 0 0 0 var(--pm-border-width, 1px) var(--pm-sf-control-border), var(--pm-sf-raise);
       transition: translate var(--pm-duration-move) var(--pm-ease-spring), scale var(--pm-duration-move-fast) var(--pm-ease-spring);
     }
     /* Pressed, the thumb stretches a little toward where it goes (motion: press). */
     &:where(:active:not(:disabled))::before { scale: calc(2 - var(--pm-press-scale)) var(--pm-press-scale); }
     &:checked {
-      background: var(--pm-sf-solid-image), var(--pm-tone-solid);
-      border-color: var(--pm-tone-solid);
+      border-color: var(--pm-tone-mark, var(--pm-tone-solid));
       &::before {
         translate: calc(var(--_w) - var(--_thumb) - var(--_pad) * 2 - 2px) 0;
         background: var(--pm-tone-on-solid);

@@ -91,19 +91,19 @@ const page = `<pm-card surface="gradient">
 </div>`;
 
 const dialogs = `<pm-dialog heading="Edit profile" data-ref="edit-dialog">
-  <form class="pm-stack" novalidate data-ref="edit-form">
-    <pm-input label="Name" autocomplete="name" required data-ref="edit-name"></pm-input>
-    <pm-input label="Role" required data-ref="edit-role"></pm-input>
-    <pm-input label="Location" data-ref="edit-location"></pm-input>
-    <pm-textarea label="About" rows="4" maxlength="240" show-count data-ref="edit-bio"></pm-textarea>
+  <form class="pm-stack" method="post" novalidate data-ref="edit-form">
+    <pm-input name="name" label="Name" autocomplete="name" required data-ref="edit-name"></pm-input>
+    <pm-input name="role" label="Role" required data-ref="edit-role"></pm-input>
+    <pm-input name="location" label="Location" data-ref="edit-location"></pm-input>
+    <pm-textarea name="bio" label="About" rows="4" maxlength="240" show-count data-ref="edit-bio"></pm-textarea>
   </form>
   <pm-button slot="footer" variant="outline" tone="neutral" data-action="close-edit">Cancel</pm-button>
   <pm-button slot="footer" data-action="save">Save</pm-button>
 </pm-dialog>
 <pm-dialog heading="New message" data-ref="message-dialog">
-  <form class="pm-stack" novalidate data-ref="message-form">
+  <form class="pm-stack" method="post" novalidate data-ref="message-form">
     <p class="pm-muted">To <strong data-ref="message-to"></strong></p>
-    <pm-textarea label="Message" rows="4" maxlength="500" show-count required data-ref="message-text"></pm-textarea>
+    <pm-textarea name="message" label="Message" rows="4" maxlength="500" show-count required data-ref="message-text"></pm-textarea>
   </form>
   <pm-button slot="footer" variant="outline" tone="neutral" data-action="close-message">Cancel</pm-button>
   <pm-button slot="footer" icon-start="send" data-action="send">Send</pm-button>

@@ -2,14 +2,15 @@
  * Edge cases for every element of the component fixture, in a real browser: each parameter at its minimum and its
  * maximum, right to left, forced colours, reduced motion, long text, everything disabled, and the keyboard. Nothing
  * may scroll the page sideways, leave its parent's box, overlap the element beside it or clip its own text, and
- * every stop of the Tab key shows the focus ring. Phones are tests/mobile.test.ts and the templates' (this fixture
- * gives some elements a desktop width of their own).
+ * every stop of the Tab key shows the focus ring: one, and all of it. Phones are tests/mobile.test.ts and the templates'
+ * (this fixture gives some elements a desktop width of their own).
  */
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { join } from 'node:path';
 import type { Browser, Page } from 'playwright-core';
 import { PARAMS } from '../packages/elements/src/theme/params';
-import { launch, serve } from './serve';
+import { DEMOS, openLooks, ring } from './looks';
+import { launch, serve, settle } from './serve';
 
 setDefaultTimeout(120_000);
 let browser: Browser;
@@ -23,6 +24,34 @@ beforeAll(async () => {
 afterAll(async () => { await browser?.close(); server?.stop(true); });
 
 const URL = () => `http://localhost:${server.port}/tests/fixtures/components.html`;
+
+/** Rings with straight corners: the part itself has them, or shares its edge with the next one. */
+const SQUARE: [part: RegExp, why: string][] = [
+  [/^pm-data-table: .*>> td/, 'a cell of a table'],
+  [/^pm-button-group: /, 'a button between two others'],
+  [/^pm-list: .*pm-list-main/, 'a row between two lines'],
+];
+/** Goes on to what `key` focuses, and notes what is wrong with its ring: more than one, a side with a gap, or straight corners. */
+async function ringAt(page: Page, key: string, seen: Set<string>, wrong: string[]): Promise<boolean> {
+  await page.keyboard.press(key);
+  const got = await ring(page);
+  if (!got || seen.has(`${key} ${got.focus}`)) return !!got;
+  seen.add(`${key} ${got.focus}`);
+  const { focus, on, sides, corner } = got;
+  if (on.length > 1) wrong.push(`${key}: ${focus}: ${on.length} rings (${on.join(', ')})`);
+  if (sides.some((side) => side < 0.95)) wrong.push(`${key}: ${focus}: of the ring on ${on[0]}, its top, right, bottom and left side are drawn by ${sides.join(', ')}`);
+  if (on.length && corner < 1 && !SQUARE.some(([part]) => part.test(focus))) wrong.push(`${key}: ${focus}: the ring on ${on[0]} has straight corners`);
+  return true;
+}
+/** A page of demos on which the keyboard moves nothing but the focus. */
+async function openRings(html?: string): Promise<{ page: Page; errors: string[] }> {
+  const looks = await openLooks(browser, server.port, html, { deviceScaleFactor: 2 });
+  await looks.page.evaluate(() => {
+    document.documentElement.style.setProperty('--pm-motion-scale', '0');
+    document.head.appendChild(document.createElement('style')).textContent = 'html { overflow: hidden; } [data-demo]:not([data-here]) { display: none; }';
+  });
+  return looks;
+}
 
 async function open(options: Parameters<Browser['newContext']>[0] = {}): Promise<{ page: Page; errors: string[] }> {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce', ...options });
@@ -154,29 +183,113 @@ describe('edge cases', () => {
 
   test('everything that can be disabled is, and is dimmed the same way', async () => {
     const { page, errors } = await open();
-    const dims = await page.evaluate(async () => {
-      const off = [...document.querySelectorAll('*')].filter((el) => el.localName.startsWith('pm-') && 'disabled' in el && 'formAssociated' in el.constructor && el.constructor.formAssociated === true);
-      for (const el of off) el.setAttribute('disabled', '');
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      // The control inside each element that the recipe dims.
+    await page.evaluate(() => {
+      for (const el of document.querySelectorAll('*')) if (el.localName.startsWith('pm-') && 'disabled' in el && 'formAssociated' in el.constructor && el.constructor.formAssociated === true) el.setAttribute('disabled', '');
+    });
+    await settle(page);
+    const dims = await page.evaluate(() => {
+      // The controls inside each element: how strong each is, with all that is around it.
       const seen = new Set<string>();
-      for (const el of off) {
-        const inner = el.shadowRoot?.querySelector(':disabled, [aria-disabled="true"], [data-disabled]');
-        if (inner) seen.add(`${el.localName} ${getComputedStyle(inner).opacity}`);
+      for (const el of document.querySelectorAll('[disabled]')) {
+        for (const inner of el.shadowRoot?.querySelectorAll(':disabled, [aria-disabled="true"], [data-disabled]') ?? []) {
+          let strength = 1;
+          for (let e: Element | null = inner; e;) {
+            strength *= Number(getComputedStyle(e).opacity);
+            const root = e.getRootNode();
+            e = e.assignedSlot ?? e.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
+          }
+          // (What shows under the mouse only is not there now.)
+          if (inner.getClientRects().length && strength) seen.add(`${el.localName} ${strength.toFixed(2)} ${getComputedStyle(inner).cursor}`);
+        }
       }
       return [...seen];
     });
-    const opacities = new Set(dims.map((d) => d.split(' ')[1]));
     expect(dims.length).toBeGreaterThan(10);
-    expect([...opacities].filter((o) => o !== '0.55' && o !== '1'), dims.join('\n')).toEqual([]);
+    expect(dims.filter((d) => !d.endsWith(' 0.55 not-allowed'))).toEqual([]);
     expect(await problems(page)).toEqual([]);
     expect(errors).toEqual([]);
+  });
+
+  test('the focus has one ring, and all of it is seen: no edge cuts it, no neighbour covers it', async () => {
+    const { page, errors } = await openRings();
+    const wrong: string[] = [];
+    let stops = 0;
+    for (let d = 0; ; d++) {
+      const demo = await page.evaluate((d) => {
+        document.querySelector('[data-here]')?.removeAttribute('data-here');
+        const demo = document.querySelectorAll('[data-demo]')[d];
+        demo?.setAttribute('data-here', '');
+        window.scrollTo(0, 0);
+        return !!demo;
+      }, d);
+      if (!demo) break;
+      const seen = new Set<string>();
+      for (let stop = 0; stop < 60 && await ringAt(page, 'Tab', seen, wrong); stop++) {
+        // One of a group, whose others are reached with the arrow keys.
+        const more = await page.evaluate(() => {
+          let el = document.activeElement;
+          while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+          const root = el?.getRootNode();
+          return el?.getAttribute('tabindex') === '0' && (root instanceof Document || root instanceof ShadowRoot) && !!root.querySelector(`${el.localName}[tabindex="-1"]`);
+        });
+        if (more) for (const key of ['ArrowDown', 'ArrowRight']) await ringAt(page, key, seen, wrong);
+      }
+      stops += seen.size;
+      await page.evaluate(() => { let el = document.activeElement; while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement; if (el instanceof HTMLElement) el.blur(); });
+    }
+    expect(wrong).toEqual([]);
+    expect(stops).toBeGreaterThan(180);
+    expect(errors).toEqual([]);
+  });
+
+  test('so it has in what opens: a dialog, a panel, a picker, a list of commands', async () => {
+    const wrong: string[] = [];
+    const OPENS: [demo: string, by: string][] = [
+      ['pm-dialog', 'button'], ['pm-drawer', 'button'], ['pm-command', 'button'], ['pm-notification-center', 'button'],
+      ['pm-date-picker', 'button'], ['pm-color-picker', 'button'], ['pm-block-editor', '.pm-be-type'],
+    ];
+    for (const [tag, by] of OPENS) {
+      const demo = DEMOS.split('\n<section').map((s, i) => (i ? `<section${s}` : s)).find((s) => s.startsWith(`<section data-demo="${tag}"`));
+      const { page, errors } = await openRings(demo);
+      await page.evaluate(() => document.querySelector('[data-demo]')!.setAttribute('data-here', ''));
+      await page.locator('[data-here]').locator(by).first().click();
+      const seen = new Set<string>();
+      for (let stop = 0; stop < 8; stop++) await ringAt(page, 'Tab', seen, wrong);
+      if (seen.size < 2) wrong.push(`${tag}: nothing opened`);
+      expect(errors).toEqual([]);
+      await page.context().close();
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  test('nothing scrolls by a hair: what fits a box is not cut by its edge', async () => {
+    for (const width of [1280, 390]) {
+      const { page } = await openLooks(browser, server.port, undefined, { viewport: { width, height: 900 } });
+      const [boxes, off] = await page.evaluate(() => {
+        const boxes = window.looks.all().filter((el) => window.looks.visible(el) && /auto|scroll/.test(getComputedStyle(el).overflow));
+        const by = (more: number) => more > 0 && more <= 4;
+        const hair = (el: Element) => by(el.scrollHeight - el.clientHeight) || by(el.scrollWidth - el.clientWidth);
+        // A box with a height of its own can hold a text that is as long as that by chance: it counts with the height its content asks for.
+        const cut = (el: HTMLElement) => {
+          if (!hair(el)) return false;
+          const own = el.getAttribute('style');
+          for (const name of ['block-size', 'max-block-size']) el.style.setProperty(name, name === 'block-size' ? 'auto' : 'none', 'important');
+          const still = hair(el);
+          if (own === null) el.removeAttribute('style'); else el.setAttribute('style', own);
+          return still;
+        };
+        return [boxes.length, boxes.filter((el) => el instanceof HTMLElement && cut(el)).map((el) => window.looks.name(el))] as const;
+      });
+      expect(off).toEqual([]);
+      expect(boxes).toBeGreaterThan(20);
+    }
   });
 
   test('every stop of the Tab key shows the focus ring', async () => {
     const { page } = await open();
     const missing = new Set<string>();
-    for (let i = 0; i < 120; i++) {
+    let stops = 0;
+    for (; stops < 1000; stops++) {
       await page.keyboard.press('Tab');
       const r = await page.evaluate(() => {
         let el: Element | null = document.activeElement;
@@ -192,11 +305,75 @@ describe('edge cases', () => {
         const ringed = chain.some((x) => { const s = getComputedStyle(x); return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0; });
         const root = el.getRootNode();
         const host = root instanceof ShadowRoot ? root.host.localName : 'page';
-        return ringed ? '' : `${host} ${el.localName}.${[...el.classList].join('.')}`;
+        const { x, y, width, height } = el.getBoundingClientRect();
+        return { ringed, name: `${host} ${el.localName}.${[...el.classList].join('.')}`, clip: { x: Math.max(0, x - 8), y: Math.max(0, y - 8), width: width + 16, height: height + 16 } };
       });
       if (r === null) break;
-      if (r) missing.add(r);
+      if (r.ringed) continue;
+      // Or on a part that has no style to ask for (the thumb of a slider, the line of a splitter): the picture says it.
+      const picture = () => page.screenshot({ clip: r.clip, animations: 'disabled' });
+      const focused = await picture();
+      const back = await page.evaluateHandle(() => {
+        let el = document.activeElement;
+        while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+        if (el instanceof HTMLElement) el.blur();
+        return el;
+      });
+      if (focused.equals(await picture())) missing.add(r.name);
+      await back.evaluate((el) => { if (el instanceof HTMLElement) el.focus(); });
     }
+    // To the end of the page, once.
+    expect(stops).toBeWithin(150, 1000);
     expect([...missing]).toEqual([]);
+  });
+
+  test('a field may have any name: what is in its form still finds its language, its motion, the dialog around it and the bar it is in', async () => {
+    // On a phone, where a dialog also asks the page around it whether it is a sheet.
+    const phone = { viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference' } as const;
+    let { page } = await open(phone);
+    // A form has its fields as properties, and they come before its own: a field called `parentNode` is
+    // `form.parentNode`. Every name a form has is tried, without its event handlers and constants.
+    const names = await page.evaluate(() => {
+      const found = new Set<string>();
+      for (let proto: object | null = HTMLFormElement.prototype; proto; proto = Object.getPrototypeOf(proto) as object | null) for (const name of Object.getOwnPropertyNames(proto)) found.add(name);
+      return [...found].filter((name) => !/^on[a-z]+$|^[A-Z_]+$/.test(name));
+    });
+    expect(names.length).toBeGreaterThan(200);
+    const wrong: string[] = [];
+    for (const name of names) {
+      const seen = page.evaluate(async (name) => {
+        const box = document.getElementById('any-name') ?? document.body.appendChild(Object.assign(document.createElement('dialog'), { id: 'any-name' }));
+        box.innerHTML = '<form lang="de" data-motion="none"><pm-input label="City" value="Oslo"></pm-input><pm-format-number value="1234.5"></pm-format-number><pm-scroll-area>Text</pm-scroll-area><pm-dialog label="More"></pm-dialog></form>';
+        const form = box.firstElementChild!;
+        const input = box.querySelector('pm-input')!;
+        const number = box.querySelector('pm-format-number')!;
+        const area = box.querySelector('pm-scroll-area') as HTMLElement & { updateComplete: Promise<unknown>; scrollToStart(): void };
+        input.setAttribute('name', name);
+        // A bar finds its controls in a form as well.
+        box.insertAdjacentHTML('beforeend', `<pm-toolbar label="Tools"><button>Bold</button><form><input aria-label="Any"><button type="button">Find</button></form></pm-toolbar>`);
+        const tools = box.querySelector('pm-toolbar')!;
+        tools.querySelector('input')!.name = name;
+        if (!(box as HTMLDialogElement).open) (box as HTMLDialogElement).showModal();
+        const text = async () => { await 0; await (number as Element & { updateComplete?: Promise<unknown> }).updateComplete; return number.shadowRoot!.querySelector('span span')!.textContent; };
+        const german = await text();
+        Element.prototype.setAttribute.call(form, 'lang', 'en');
+        const english = await text();
+        await area.updateComplete;
+        const scrolls: unknown[] = [];
+        const { scrollTo } = Element.prototype;
+        Element.prototype.scrollTo = (options) => { scrolls.push(typeof options === 'object' && options.behavior); };
+        try { area.scrollToStart(); } finally { Element.prototype.scrollTo = scrollTo; }
+        input.focus();
+        const { toast } = (window as unknown as { Prismora: { toast(text: string): () => void } }).Prismora;
+        const close = toast('Saved');
+        const inDialog = !!box.querySelector('.pm-toast');
+        close();
+        return [german, english, ...scrolls, inDialog, tools.items.length].join(' ');
+      }, name).catch((e: unknown) => String(e).split('\n')[0]);
+      const result = await Promise.race([seen, new Promise<string>((done) => { setTimeout(() => done('the page hangs'), 5_000); })]);
+      if (result !== '1.234,5 1,234.5 auto true 3') wrong.push(`${name}: ${result}`);
+      if (result === 'the page hangs') ({ page } = await open(phone));
+    }
+    expect(wrong).toEqual([]);
   });
 });

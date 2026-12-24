@@ -1,6 +1,8 @@
 import { ROLES, type Oklch, toHex, toOklchString } from '../color/index';
 import { type ResolvedTheme, buildThemeCss, resolveThemes } from './build';
 import { DEFAULT_THEME, type ThemeConfig } from './config';
+import { figmaLibrary } from './figma';
+import { tokenGroup } from './names';
 
 const ok = (c: Oklch) => toOklchString(c, 'srgb');
 
@@ -27,8 +29,7 @@ type DtcgGroup = { [k: string]: DtcgToken | DtcgGroup };
 
 /** W3C Design Tokens (DTCG 2025.10) JSON with light/dark groups per theme. */
 export function toDTCG(config: ThemeConfig): DtcgGroup {
-  const out: DtcgGroup = {};
-  for (const t of resolveThemes({ ...DEFAULT_THEME, ...config })) {
+  return Object.fromEntries(resolveThemes({ ...DEFAULT_THEME, ...config }).map((t) => {
     const themeGroup: DtcgGroup = {};
     for (const mode of ['light', 'dark'] as const) {
       const p = t[mode];
@@ -45,9 +46,8 @@ export function toDTCG(config: ThemeConfig): DtcgGroup {
       g['semantic'] = sem;
       themeGroup[mode] = g;
     }
-    out[t.name] = themeGroup;
-  }
-  return out;
+    return [tokenGroup(t.name), themeGroup];
+  }));
 }
 
 function dtcgColor(c: Oklch) {
@@ -59,7 +59,7 @@ function dtcgColor(c: Oklch) {
   };
 }
 
-/** Figma Variables import format (one collection, a mode per theme × scheme). */
+/** The colours in one JSON file, all modes together, for tools that make variables of them. Figma itself imports the files of `figmaLibrary`. */
 export function toFigmaVariables(config: ThemeConfig) {
   const themes = resolveThemes({ ...DEFAULT_THEME, ...config });
   const modes = themes.flatMap((t) => (['light', 'dark'] as const).map((m) => ({ t, m, name: `${t.name}/${m}` })));
@@ -126,6 +126,16 @@ export const EXPORT_FORMATS = [
 ] as const satisfies readonly { id: string; label: string; filename: string }[];
 export type ExportFormat = (typeof EXPORT_FORMATS)[number]['id'];
 
+/** A file of an export: its name, and the text in it. */
+export interface ExportFile { name: string; content: string }
+
+/** The files to save for a format. It is one, except for Figma: that imports a file per mode. */
+export function exportFiles(config: ThemeConfig, format: ExportFormat): ExportFile[] {
+  if (format === 'figma') return [...figmaLibrary(config)].map(([name, mode]) => ({ name, content: `${JSON.stringify(mode, null, 2)}\n` }));
+  return EXPORT_FORMATS.filter((f) => f.id === format).map((f) => ({ name: f.filename, content: exportTheme(config, format) }));
+}
+
+/** An export as one text. For Figma that is the single file of `toFigmaVariables`; `exportFiles` has those it imports. */
 export function exportTheme(config: ThemeConfig, format: ExportFormat): string {
   switch (format) {
     case 'css':

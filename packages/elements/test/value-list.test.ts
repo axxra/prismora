@@ -7,6 +7,7 @@ describe('a selection behind a `value` text', () => {
     expect(toList('["Portland, OR","Salem"]')).toEqual(['Portland, OR', 'Salem']);
     expect(toList(' a, b ,,c ')).toEqual(['a', 'b', 'c']);
     expect(toList('[not json')).toEqual(['[not json']);
+    expect([toList(7), toList(0)]).toEqual([['7'], ['0']]);
     expect(toList(undefined)).toEqual([]);
   });
 

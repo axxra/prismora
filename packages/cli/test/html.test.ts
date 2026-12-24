@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 import { PATTERN_IDS, scaffoldPage, scaffoldShell } from '@prismora/mcp/tools';
-import { browserModule, htmlDocument } from '../src/html';
+import { browserModule, htmlDocument, withoutHtmlComments } from '../src/html';
+
+test('a page without its comments: over lines, two on a line, and one that nothing closes', () => {
+  expect(withoutHtmlComments('<a><!-- one\n<b> --><c><!----><d><!-- two --><e>')).toBe('<a><c><d><e>');
+  expect(withoutHtmlComments("<!-- a -->const mark = '<!--'; <b>")).toBe("const mark = '<!--'; <b>");
+  expect(withoutHtmlComments('<a>')).toBe('<a>');
+});
 
 describe('standalone HTML', () => {
   const js = new Bun.Transpiler({ loader: 'js' });
@@ -11,7 +17,7 @@ describe('standalone HTML', () => {
   }
 
   test('the generated page registers icons and elements created after the initial render', () => {
-    const entry = { standalone: true, file: 'index.html', head: '<head><title></title></head>' };
+    const entry = { standalone: true, file: 'index.html', tag: '<html lang="en">', head: '<head><title></title></head>' };
     const page = scaffoldPage('assistant', 'html', { js: true });
     const doc = htmlDocument(entry, page.title, page.code);
     for (const icon of ['thumbs-up', 'thumbs-down', 'rotate-ccw']) expect(doc).toContain(`"name":"${icon}"`);
@@ -31,7 +37,7 @@ describe('standalone HTML', () => {
   for (const name of [...PATTERN_IDS, 'app-shell']) {
     test(`${name} uses native modules and only its template icons`, () => {
       const page = name === 'app-shell' ? scaffoldShell('html', { js: true }) : scaffoldPage(name, 'html', { js: true });
-      const entry = { standalone: true, file: 'index.html', head: '<head><title></title></head>' };
+      const entry = { standalone: true, file: 'index.html', tag: '<html lang="en">', head: '<head><title></title></head>' };
       const doc = htmlDocument(entry, page.title, page.code);
       const script = doc.match(/<script type="module">\n([\s\S]*?)<\/script>/)?.[1];
       if (!script) throw new Error('Missing page script');

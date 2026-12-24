@@ -2,6 +2,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import '@prismora/elements/stat';
+  import { split } from './props';
 
   interface Props {
     icon?: string;
@@ -27,8 +28,10 @@
   }
 
   let {  children, iconSlot, ...rest }: Props = $props();
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { inverse: 'inverse' };
 </script>
 
-<pm-stat {...rest}
+<pm-stat {...split(rest, ATTR).attrs}
   
 >{@render children?.()}{#if iconSlot}<div slot="icon" style="display: contents">{@render iconSlot()}</div>{/if}</pm-stat>

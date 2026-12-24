@@ -24,6 +24,8 @@ import { DENSITY_PRESETS, FONT_PAIRINGS, RADIUS_PRESETS } from '@prismora/elemen
 import { DETECT_ORDER, KINDS } from '../../cli/src/init';
 import { FONTS } from '../../fonts/src/index';
 import { APPS } from '../../../tools/test-apps/apps';
+import { SERIES_COLORS, chartColor } from '../../elements/src/chart/series-style';
+import { withoutComments } from '../../../tools/css-rules';
 import { JOBS, NOT_HERE, SIZE_SUITES, jobs, matrix, plan, runs } from '../../../tools/preflight';
 
 const ROOT = join(import.meta.dir, '../../..');
@@ -255,8 +257,8 @@ describe('command line', () => {
 
   test('every kind has a fresh-app test and an init test', () => {
     expect(sorted(new Set(APPS.map((a) => a.framework))), 'Edit APPS in tools/test-apps/apps.ts: one app (or more) for every kind of KINDS in packages/cli/src/init.ts.').toEqual(sorted(kinds));
-    const cases = new Set([...read('packages/cli/test/cli.test.ts').matchAll(/^\s*kind: '([a-z-]+)'/gm)].map((m) => m[1]!));
-    expect(kinds.filter((k) => !cases.has(k)), 'Edit CASES in packages/cli/test/cli.test.ts: add an init case for these kinds.').toEqual([]);
+    const cases = new Set([...read('packages/cli/test/frameworks.ts').matchAll(/^\s*kind: '([a-z-]+)'/gm)].map((m) => m[1]!));
+    expect(kinds.filter((k) => !cases.has(k)), 'Edit CASES in packages/cli/test/frameworks.ts: add an init case for these kinds.').toEqual([]);
   });
 
   test('the theme a new project starts from sets what init asks for', () => {
@@ -291,6 +293,34 @@ describe('reference apps', () => {
   test('the guide counts them', () => {
     const said = /builds the (\d+) reference apps/.exec(read('AGENTS.md'))?.[1];
     expect(Number(said), 'Edit AGENTS.md ("builds the N reference apps"): N is the number of folders in examples/.').toBe(apps.length);
+  });
+});
+
+describe('tokens in prose', () => {
+  const files = (dir: string, type: RegExp): string[] => readdirSync(join(ROOT, dir), { recursive: true, encoding: 'utf8' }).filter((f) => type.test(f)).map((f) => `${dir}/${f}`);
+
+  test('every token that the docs name exists', () => {
+    // What a theme writes, and what a stylesheet or an element declares or reads. A comment is no proof.
+    const elements = files('packages/elements/src', /\.ts$/).filter((f) => !/\/src\/(?:patterns|styles)\//.test(f)).flatMap((f) => read(f).split('\n').filter((line) => !/^\s*(?:\/?\*|\/\/)/.test(line)));
+    const code = [buildThemeCss({ ...DEFAULT_THEME, components: { button: { variant: 'soft' } } }), ...files('packages/elements/css/src', /\.css$/).map((f) => withoutComments(read(f))), ...SERIES_COLORS.map((_, i) => chartColor(i)), ...elements].join('\n');
+    const known = new Set(code.match(/--pm-[a-z0-9]+(?:-[a-z0-9]+)*/g));
+    // The upgrade guide names what is gone.
+    const docs = [...files('apps/site/src', /\.tsx?$/).filter((f) => !f.includes('/upgrading/')), ...files('docs', /\.md$/), 'README.md', ...folders('packages').map((name) => `packages/${name}/README.md`).filter((f) => existsSync(join(ROOT, f)))];
+    // A name, whether it stands for a family (`--pm-space-*`, `--pm-font-size-<step>`), and short ones after it (`--pm-radius-surface · -control`).
+    const NAMES = /(--pm-[a-z0-9]+(?:-[a-z0-9]+)*)(-?(?:\*|<(?!\/)|&lt;|\$?\{))?((?:\s*[·…]\s*-[a-z0-9]+(?:-[a-z0-9]+)*)*)/g;
+    const wrong = docs.flatMap((file) => [...read(file).matchAll(NAMES)].flatMap(([, name = '', family, short = '']) => {
+      const stems = [name, ...[...name.matchAll(/-(?=[a-z0-9])/g)].map(({ index }) => name.slice(0, index))];
+      const missing = (short.match(/-[a-z0-9]+(?:-[a-z0-9]+)*/g) ?? []).filter((end) => !stems.some((stem) => known.has(stem + end)));
+      const found = family ? [...known].some((token) => token.startsWith(family.startsWith('-') ? `${name}-` : name)) : known.has(name);
+      return [...(found ? [] : [name]), ...missing.map((end) => `${name} … ${end}`)].map((token) => `${file}: ${token}`);
+    }));
+    expect([...new Set(wrong)], 'Name a token that a theme, a stylesheet or an element has.').toEqual([]);
+  });
+
+  test('the least size on a touch screen', () => {
+    const said = /on touch screens every size is at least (\d+) px/.exec(read('apps/site/src/routes/docs/tokens/+page.tsx'));
+    const least = [...read('packages/elements/css/src/base.css').matchAll(/--pm-touch-min(?:-sm)?: ([\d.]+)rem/g)].map(([, rem]) => Number(rem) * 16);
+    expect(least, 'Edit "on touch screens every size is at least N px" in apps/site/src/routes/docs/tokens/+page.tsx: --pm-touch-min and --pm-touch-min-sm of base.css.').toEqual([Number(said?.[1]), Number(said?.[1])]);
   });
 });
 

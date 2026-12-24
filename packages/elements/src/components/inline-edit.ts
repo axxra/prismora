@@ -29,13 +29,6 @@ export class PmInlineEdit extends PmElement<PmInlineEditEvents> {
   static override styles = [...PmElement.styles, toneCss, buttonCss, inputCss, css`
     :host { display: inline-flex; max-inline-size: 100%; vertical-align: middle; }
     .view { display: inline-flex; align-items: center; gap: var(--pm-space-1); max-inline-size: 100%; }
-    @media (pointer: coarse) { .text { min-block-size: var(--pm-touch-min); align-content: center; } }
-    .text {
-      min-inline-size: 2ch; padding: 0.15em 0.35em; margin-inline: -0.35em; border-radius: var(--pm-radius-chip); cursor: text;
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    }
-    @media (hover: hover) { .text:hover { background: var(--pm-sf-hover); box-shadow: var(--pm-sf-hover-shadow); } }
-    .text[data-empty] { color: var(--pm-color-fg-muted); font-style: italic; }
     .pencil { opacity: 0; }
     .view:hover .pencil, .pencil:focus-visible { opacity: 1; }
     @media (hover: none) { .pencil { opacity: 1; } }
@@ -134,7 +127,7 @@ export class PmInlineEdit extends PmElement<PmInlineEditEvents> {
     }
     const empty = !this.value;
     return html`<span class="view">
-      <span class="text" part="base" role="button" tabindex=${this.disabled ? -1 : 0} aria-label=${translate(this, '{label}: {value}. Edit', { label, value: empty ? (this.placeholder ?? translate(this, 'Empty')) : this.value })}
+      <span class="text pm-input-text" part="base" role="button" tabindex=${this.disabled ? -1 : 0} aria-label=${translate(this, '{label}: {value}. Edit', { label, value: empty ? (this.placeholder ?? translate(this, 'Empty')) : this.value })}
         aria-disabled=${this.disabled ? 'true' : nothing} ?data-empty=${empty} @click=${() => this.edit()}
         @keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'F2') { e.preventDefault(); this.edit(); } }}>${empty ? (this.placeholder ?? 'Empty') : this.value}</span>
       ${this.disabled ? nothing : html`<button type="button" class="pm-button pencil" data-variant="ghost" data-tone="neutral" data-size="xs" data-icon tabindex="-1" aria-hidden="true" @click=${() => this.edit()}>${icon('M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3zM14 7l3 3')}</button>`}

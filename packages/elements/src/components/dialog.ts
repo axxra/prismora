@@ -3,7 +3,7 @@ import { defaultMessage } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { PmElement, defineElement } from '../base';
-import { restoreModal } from '../top-layer';
+import { pressOutside, restoreModal } from '../top-layer';
 import { Presence, type TransitionEvents, type TransitionName } from '../transition';
 import { transitionSheet } from '../transition-sheet';
 import overlayCss from '../styles/overlay';
@@ -12,6 +12,9 @@ import dialogCss from '../styles/dialog';
 import sheetCss from '../styles/sheet';
 import { inheritedBoolean } from '../attribute-properties';
 import { COMPACT_QUERY, enableSheetDrag, isMobile, onMobileChange } from '../sheet';
+import { lineIcon } from '../named-icon';
+import { CLOSE } from '../shapes';
+import { showFilled, slotHidden } from '../slot';
 
 /** What made the user ask to close: the Escape key, a press outside, the close button, or a swipe down. */
 export type CloseReason = 'escape' | 'backdrop' | 'button' | 'swipe';
@@ -118,6 +121,14 @@ export class PmDialog extends PmElement<PmDialogEvents> {
     this._compact = false;
     this.dismiss = 'closerequest';
     this.closeLabel = 'Close';
+    // On its way out it takes no more presses of a person: the second click of a double click on "Save" would save twice.
+    const late = (e: MouseEvent | KeyboardEvent) => {
+      if (!this.#presence.closing || !e.isTrusted || ('key' in e && e.key !== 'Enter')) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+    this.addEventListener('click', late, { capture: true });
+    this.addEventListener('keydown', late, { capture: true });
     // Invoker commands: <button commandfor="my-dialog" command="--open|--close|--toggle">
     this.addEventListener('command', (e) => {
       const cmd = (e as Event & { command?: string | undefined }).command;
@@ -206,12 +217,6 @@ export class PmDialog extends PmElement<PmDialogEvents> {
     else void this.hide();
   }
 
-  #hasFooter = false;
-  #onFooterSlot = (e: Event) => {
-    const has = (e.target as HTMLSlotElement).assignedElements().length > 0;
-    if (has !== this.#hasFooter) { this.#hasFooter = has; this.requestUpdate(); }
-  };
-
   #onClose = () => {
     const d = this.dialog;
     // Opened again before this close was heard (see `show`): it is not closed.
@@ -227,23 +232,8 @@ export class PmDialog extends PmElement<PmDialogEvents> {
     void this.#request('escape');
   };
 
-  #onPointer = (() => {
-    let downOutside = false;
-    const outside = (e: PointerEvent) => {
-      if (!this.dialog || e.target !== this.dialog) return false;
-      const r = this.dialog.getBoundingClientRect();
-      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-    };
-    return {
-      // A press outside is handled here, not by the browser's light dismiss (`closedby="any"`), so it can be refused.
-      down: (e: PointerEvent) => { downOutside = this.dismiss === 'any' && outside(e); },
-      up: (e: PointerEvent) => {
-        if (!downOutside || !outside(e)) return;
-        downOutside = false;
-        void this.#request('backdrop');
-      },
-    };
-  })();
+  // A press outside is handled here, not by the browser's light dismiss (`closedby="any"`), so it can be refused.
+  #outside = pressOutside(() => this.dismiss === 'any', () => void this.#request('backdrop'));
 
   override render() {
     return html`<dialog
@@ -259,8 +249,8 @@ export class PmDialog extends PmElement<PmDialogEvents> {
       closedby=${this.dismiss === 'none' ? 'none' : 'closerequest'}
       @close=${this.#onClose}
       @cancel=${this.#onCancel}
-      @pointerdown=${this.#onPointer.down}
-      @pointerup=${this.#onPointer.up}
+      @pointerdown=${this.#outside.down}
+      @pointerup=${this.#outside.up}
     >
       ${this.heading || this.description
         ? html`<header role="presentation" style="padding-inline-end:${this.dismiss === 'none' ? '0' : '2.25rem'}">
@@ -272,10 +262,10 @@ export class PmDialog extends PmElement<PmDialogEvents> {
         ? nothing
         : html`<button type="button" part="close" class="pm-button pm-dialog-close" data-variant="ghost" data-tone="neutral" data-size="sm" data-icon
             aria-label=${defaultMessage(this, 'close-label', this.closeLabel, 'Close')}
-            @click=${() => void this.#request('button')}>✕</button>`}
+            @click=${() => void this.#request('button')}>${lineIcon(CLOSE)}</button>`}
       <div class="pm-dialog-body" part="body"><slot></slot></div>
-      <footer role="presentation" part="footer" ?hidden=${!this.#hasFooter}>
-        <slot name="footer" @slotchange=${this.#onFooterSlot}></slot>
+      <footer role="presentation" part="footer" .hidden=${slotHidden(this, 'footer')}>
+        <slot name="footer" @slotchange=${showFilled}></slot>
       </footer>
     </dialog>`;
   }

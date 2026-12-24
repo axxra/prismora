@@ -2,7 +2,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import '@prismora/elements/indicator';
-  import { split } from './props';
+  import { give, split } from './props';
 
   interface Props {
     count?: number;
@@ -28,11 +28,12 @@
   }
 
   let {  children, ...rest }: Props = $props();
-  // Props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { showZero: 'show-zero' };
+  // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
+  const ATTR: Record<string, string> = { dot: 'dot', showZero: 'show-zero', pulse: 'pulse', live: 'live' };
   let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  $effect(() => { if (element) Object.assign(element, out.props); });
+  let written: Record<string, unknown> = {};
+  $effect(() => { if (element) written = give(element, out.props, written); });
 </script>
 
 <pm-indicator bind:this={element} {...out.attrs}

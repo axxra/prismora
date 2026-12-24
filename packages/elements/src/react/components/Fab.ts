@@ -14,7 +14,7 @@ export interface FabProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCha
   icon?: string;
   /** Show the label next to the icon. */
   extended?: boolean;
-  /** Make the button a link (when it has no actions). */
+  /** Make the button a link (when it has no actions). Any address but one that runs script (`javascript:`). */
   href?: string;
   /** The speed dial is open. Setting it opens or closes it. */
   open?: boolean;

@@ -12,10 +12,11 @@ import type { PmSelect } from '../../components/select';
 import type { PmResult } from '../../components/result';
 import type { PmInput } from '../../components/input';
 import type { PmCheckbox } from '../../components/checkbox';
+import type { PmButton } from '../../components/button';
 import { type ContactData, send } from './data';
-import { closestTarget, refs } from '../../utils/dom';
+import { closestTarget, keepFocus, refs } from '../../utils/dom';
 import { optionOf } from '../../utils/collection';
-
+import { request } from '../../utils/request';
 
 export function setup(root: HTMLElement, data: ContactData): () => void {
   const off = new AbortController();
@@ -27,7 +28,7 @@ export function setup(root: HTMLElement, data: ContactData): () => void {
   const topic = ref<PmSelect>('topic');
   const invoice = ref<PmInput>('invoice');
   const message = ref<PmTextarea>('message');
-  const submit = ref<HTMLElement & { loading: boolean; focus(): void }>('submit');
+  const done = ref<PmResult>('done');
   const current = () => optionOf(data.topics, topic.value || data.topic);
 
   const showTopic = () => {
@@ -43,29 +44,24 @@ export function setup(root: HTMLElement, data: ContactData): () => void {
     const text = message.value.trim();
     name.error = name.value.trim() ? '' : 'Enter your name.';
     email.error = !address ? 'Enter your email.' : isEmailAddress(address) ? '' : 'Enter a full email address, like you@company.com.';
-    invoice.error = current().order && !/^INV-\d{4}-\d+$/i.test(invoice.value.trim()) ? 'Enter the number as it is on the invoice, like INV-2026-11.' : '';
+    invoice.error = current().order && !/^INV-\d+$/i.test(invoice.value.trim()) ? 'Enter the number as it is on the invoice, like INV-4861.' : '';
     message.error = text.length >= 20 ? '' : text ? `Add a little more detail (${text.length} of 20 characters).` : 'Write your message.';
     const wrong = [name, email, invoice, message].find((field) => field.error);
     if (wrong) { wrong.focus(); return; }
-    submit.loading = true;
-    const { reference } = await send({ name: name.value.trim(), email: address, topic: current().value, text });
-    if (off.signal.aborted) return;
-    submit.loading = false;
-    const copy = ref<PmCheckbox>('copy').checked;
-    ref<PmResult>('done').description = `Reference ${reference}. ${current().answer}${copy ? ` A copy is on its way to ${address}.` : ''}`;
-    form.hidden = true;
-    ref<PmResult>('done').hidden = false;
+    // Taken now: the form can say something else by the time the answer comes.
+    const next = `${current().answer}${ref<PmCheckbox>('copy').checked ? ` A copy is on its way to ${address}.` : ''}`;
+    const sent = await request(() => send(new FormData(form)), { button: ref<PmButton>('submit'), failed: ref('failed'), signal: off.signal });
+    if (!sent.ok) return;
+    done.description = `Reference ${sent.value.reference}. ${next}`;
+    keepFocus(() => { form.hidden = true; done.hidden = false; }, () => done);
   }, on);
   form.addEventListener('pm-input', (e) => { const field = e.target; if (field instanceof HTMLElement && 'error' in field && field.error) field.error = ''; }, on);
 
   root.addEventListener('click', (e) => {
     if (!closestTarget(e, '[data-action="again"]')) return;
-    submit.focus();
     form.reset();
     showTopic();
-    ref<PmResult>('done').hidden = true;
-    form.hidden = false;
-    message.focus();
+    keepFocus(() => { done.hidden = true; form.hidden = false; }, () => message);
   }, on);
 
   return () => off.abort();
