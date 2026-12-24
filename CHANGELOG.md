@@ -3,13 +3,13 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
-## 0.17.0 (2026-12-23)
+## 0.17.0 (2026-12-24)
 
 Go to 0.17 directly from 0.15 or earlier: it takes back two things that 0.16 refused. The [upgrade guide](https://www.prismora.design/docs/upgrading#v0-17) has every step.
 
 ### Security
 - Passwords, one-time codes and fields with `autocomplete="off"` are not kept for Back or a reload. Every other field gets its own value back.
-- Dropped content is cleaned as pasted content is, in `pm-editor` and `pm-block-editor`.
+- `pm-editor` cleans dropped content as it cleans pasted content. (`pm-block-editor` did already.)
 
 ### Added
 - `@prismora/elements/hydrate` takes over the markup of a page whose elements a server drew, with what the visitor typed, ticked or opened before the script came. Apps that draw elements on a server import it once, before the elements (**Migration**: [guide](https://www.prismora.design/docs/upgrading#v0-17-hydrate)).

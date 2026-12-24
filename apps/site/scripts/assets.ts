@@ -40,25 +40,34 @@ const modulesOnly = process.argv.includes('--modules');
 const { write, prune } = generatedFiles();
 const asset = (file: string, data: string | Uint8Array) => { if (!modulesOnly) write(file, data); };
 
-// The catalog and full examples demonstrate every class. The front pages use
-// only the shell, prose and form classes. Elements ship their shadow CSS separately.
+// The catalog and full examples demonstrate every class. Elements ship their shadow CSS separately.
 const css = readFileSync(require.resolve('@prismora/elements/css/core.css'));
 const cssHref = `/_pm/prismora.${hash(css)}.css`;
 asset(join(STATIC, cssHref), css);
 
 const fontFiles = new Map<string, string>();
-const shell = [
-  'transition', 'button', 'card', 'badge', 'avatar', 'alert', 'progress', 'spinner', 'skeleton', 'table',
-  'field', 'input', 'select', 'checkbox', 'switch', 'slider', 'tabs', 'accordion',
-  'overlay', 'popover', 'icon', 'kbd', 'separator', 'tag', 'stat', 'segmented', 'color-picker', 'toolbar', 'list', 'nav', 'indicator',
-  'chart', 'banner', 'code', 'helpers', 'app', 'app-bar', 'site',
+// The front pages load the shell, which is what they all show, and each what it shows besides: a first visit draws
+// sooner, and the next of these pages has little left to load. tests/site.test.ts names a rule that is missing.
+const SHELL = [
+  'transition', 'button', 'card', 'skeleton', 'table', 'field', 'input', 'select', 'checkbox', 'switch', 'slider',
+  'overlay', 'popover', 'icon', 'kbd', 'segmented', 'nav', 'indicator', 'code', 'helpers', 'app-bar', 'site',
 ];
-// Flatten the package's relative @imports before hashing and moving the sheet.
-const shellCss = ['foundation-core', ...shell.map((name) => `components/${name}`)]
-  .map((name) => linkedCss(join(dirname(require.resolve('@prismora/elements/css/core.css')), name + '.css')))
-  .join('\n');
-const shellHref = `/_pm/prismora-shell.${hash(shellCss)}.css`;
-asset(join(STATIC, shellHref), shellCss);
+const FRONT_PAGES = {
+  '/': ['badge', 'progress', 'tag', 'color-picker'],
+  '/docs': [],
+  '/generator': ['badge', 'avatar', 'progress', 'spinner', 'tabs', 'accordion', 'tag', 'color-picker', 'toolbar', 'list', 'tooltip'],
+};
+/** Component sheets as one file. The package's relative @imports are put in place before it is hashed and moved. */
+function sheetOf(name: string, files: readonly string[]): string {
+  const css = files.map((file) => linkedCss(join(dirname(require.resolve('@prismora/elements/css/core.css')), file + '.css'))).join('\n');
+  const href = `/_pm/prismora-${name}.${hash(css)}.css`;
+  asset(join(STATIC, href), css);
+  return href;
+}
+const components = (names: readonly string[]) => names.map((name) => `components/${name}`);
+const shellHref = sheetOf('shell', ['foundation-core', ...components(SHELL)]);
+const frontHrefs = Object.fromEntries(Object.entries(FRONT_PAGES).map(([path, own]) =>
+  [path, own.length ? [shellHref, sheetOf(path.slice(1) || 'home', components(own))] : [shellHref]]));
 
 // The pairings' fonts: @font-face rules, with the font files beside them. Not Bun.build: its CSS bundler inlines the
 // fonts as data URLs (a 3 MB stylesheet every visit downloaded), where a rule's font file is fetched only when a page
@@ -145,7 +154,7 @@ if (!modulesOnly) {
     JSON.stringify({ words: ICON_WORDS, brands: [...BRAND_ICONS].sort((a, b) => a.title.localeCompare(b.title, 'en')).map((b) => [b.name, b.title]) }),
   );
   // Drop superseded generated assets only after all replacements are ready.
-  prune(join(STATIC, '_pm'), /^prismora(?:-shell)?\.[a-f0-9]{12}\.css$/);
+  prune(join(STATIC, '_pm'), /^prismora(?:-[a-z]+)?\.[a-f0-9]{12}\.css$/);
   prune(fontsDir, /\.[a-f0-9]{12}\.(?:css|woff2?)$/);
   prune(join(STATIC, 'site-themes'), /^[a-f0-9]{12}\.css$/);
   prune(brandDir, /\.svg$/);
@@ -183,6 +192,6 @@ write(
 );
 write(
   join(GENERATED, 'assets.ts'),
-  `// Written by scripts/assets.ts. Do not edit.\nexport const PRISMORA_CSS_HREF = ${JSON.stringify(cssHref)};\nexport const PREVIEW_CSS_HREF = ${JSON.stringify(previewHref)};\nexport const SHELL_CSS_HREF = ${JSON.stringify(shellHref)};\nexport const PAIRING_FONTS_HREF: Readonly<Record<string, string>> = ${JSON.stringify(pairingFontsHref)};\nexport const SITE_THEMES_PATH = ${JSON.stringify(SITE_THEMES_PATH)};\n`,
+  `// Written by scripts/assets.ts. Do not edit.\nexport const PRISMORA_CSS_HREF = ${JSON.stringify(cssHref)};\nexport const PREVIEW_CSS_HREF = ${JSON.stringify(previewHref)};\nexport const FRONT_CSS_HREFS: Readonly<Record<string, readonly string[]>> = ${JSON.stringify(frontHrefs)};\nexport const PAIRING_FONTS_HREF: Readonly<Record<string, string>> = ${JSON.stringify(pairingFontsHref)};\nexport const SITE_THEMES_PATH = ${JSON.stringify(SITE_THEMES_PATH)};\n`,
 );
 console.log(modulesOnly ? `assets: modules, in ${Math.round(performance.now() - started)} ms` : `assets: ${BRAND_ICONS.length} brand marks, ${indexablePages().length} preview images, in ${Math.round(performance.now() - started)} ms`);

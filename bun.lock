@@ -27,7 +27,7 @@
         "@prismora/elements": "workspace:*",
         "@prismora/fonts": "workspace:*",
         "@prismora/icons": "workspace:*",
-        "fyrqo": "^0.23.0",
+        "fyrqo": "^0.23.1",
       },
       "devDependencies": {
         "@fontsource/inter": "^5.3.2",
@@ -77,7 +77,7 @@
       "dependencies": {
         "@prismora/elements": "workspace:*",
         "@prismora/fonts": "workspace:*",
-        "fyrqo": "^0.23.0",
+        "fyrqo": "^0.23.1",
       },
       "devDependencies": {
         "@prismora/cli": "workspace:*",
@@ -1722,7 +1722,7 @@
 
     "fuzzysort": ["fuzzysort@4.0.2", "", {}, "sha512-3c7yD6rK1EXIsqpcu1ZVzXJugODWNMzvUij6yTiziaAHrpNS8kzFOI9mJLE8pmG4K9JOaVgzQRgklfOEk8f4Tg=="],
 
-    "fyrqo": ["fyrqo@0.23.0", "", { "dependencies": { "oxc-parser": "^0.163.0" }, "bin": { "fyrqo": "bin/fyrqo.ts" } }, "sha512-94mE5+ga255Ufdd4TZxrniBDYX2lWtE5CFsPPT2Vk5V07V44hEZR1U3peDgmMQvu/Up9PL0fkJy4KW4UARC4/Q=="],
+    "fyrqo": ["fyrqo@0.23.1", "", { "dependencies": { "oxc-parser": "^0.163.0" }, "bin": { "fyrqo": "bin/fyrqo.ts" } }, "sha512-s6yr4/Hbo8rsMywsJGG+uYd+atlDKskL3cbEDJxEZDSQdSdmmdVFZCNwqo+7yF3/JZKxwluly8vUQ7P17Z2XAA=="],
 
     "generic-names": ["generic-names@4.0.0", "", { "dependencies": { "loader-utils": "^3.2.0" } }, "sha512-ySFolZQfw9FoDb3ed9d80Cm9f0+r7qj+HJkWjeD9RBfpxEVTlVhol+gvaQB/78WbwYfbnNh8nWHHBSlg072y6A=="],
 

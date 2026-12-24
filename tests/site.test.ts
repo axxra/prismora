@@ -2,7 +2,7 @@
  * Site + theme generator end-to-end on the static build (apps/site/build).
  */
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import pixelmatch from 'pixelmatch';
 import { type Browser, type Page } from 'playwright-core';
@@ -1506,6 +1506,56 @@ describe('site', () => {
       ]);
       expect(errors).toEqual([]);
     } finally { gate.resolve(); await close(); }
+  });
+
+  // These pages load the sheets of what they show. (assets.ts of the site: SHELL and FRONT_PAGES.) What this names is
+  // of a component whose sheet the page does not have.
+  for (const path of ['/', '/docs', '/generator']) test(`${path} looks the same with the stylesheet of every component`, async () => {
+    const whole = readdirSync(join(SITE_BUILD, '_pm')).find((file) => /^prismora\.[a-f0-9]+\.css$/.test(file));
+    expect(whole).toBeDefined();
+    for (const phone of [false, true]) {
+      const { page, errors, close } = await open(path, { phone, reducedMotion: 'reduce' });
+      try {
+        // Further down, more islands start.
+        await page.evaluate(async () => {
+          for (let y = document.body.scrollHeight; y > -innerHeight; y -= innerHeight) {
+            scrollTo(0, y);
+            await new Promise(requestAnimationFrame);
+          }
+        });
+        await updated(page);
+        const changed = await page.evaluate(async (href) => {
+          const names = [...getComputedStyle(document.body)].filter((name) => !name.startsWith('--'));
+          const looks = () => {
+            // Laid out anew, at the start of every animation.
+            document.documentElement.style.display = 'none';
+            void document.body.offsetWidth;
+            document.documentElement.style.display = '';
+            for (const animation of document.getAnimations()) if (animation.timeline === document.timeline) {
+              animation.pause();
+              animation.currentTime = 0;
+            }
+            return [...document.body.querySelectorAll('*')].flatMap((el) => ['', '::before', '::after'].map((part) => {
+              const style = getComputedStyle(el, part);
+              const drawn = !part || !['none', 'normal'].includes(style.content);
+              return { of: `${el.localName}.${el.classList}${part}`, values: drawn ? names.map((name) => style.getPropertyValue(name)) : [] };
+            }));
+          };
+          const before = looks();
+          const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href });
+          const loaded = new Promise((done) => { link.onload = done; });
+          document.querySelector('link[href*="/_pm/prismora-shell."]')?.after(link);
+          await loaded;
+          return looks().flatMap(({ of, values }, i) => {
+            const old = before[i]?.values ?? [];
+            const other = names.flatMap((name, n) => values[n] === old[n] ? [] : [`${name}: ${old[n]} -> ${values[n]}`]);
+            return other.length ? [`${of} { ${other.join('; ')} }`] : [];
+          });
+        }, `/_pm/${whole}`);
+        expect(changed).toEqual([]);
+        expect(errors).toEqual([]);
+      } finally { await close(); }
+    }
   });
 
   test('generator: the preview follows its page heading and ships only the component choices', async () => {

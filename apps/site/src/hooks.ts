@@ -1,6 +1,6 @@
 import { DEFAULT_THEME } from '@prismora/elements/theme';
 import type { Handle } from 'fyrqo/server';
-import { PREVIEW_CSS_HREF, PRISMORA_CSS_HREF, SHELL_CSS_HREF, SITE_THEMES_PATH } from '#lib/generated/assets.ts';
+import { FRONT_CSS_HREFS, PREVIEW_CSS_HREF, PRISMORA_CSS_HREF, SITE_THEMES_PATH } from '#lib/generated/assets.ts';
 import { EARLY_INSTALL, EARLY_RELEASE, NO_FLASH, SAVED_FONTS, shownPairingLinks } from '#lib/head-scripts.ts';
 import { structuredData } from '#lib/seo-page.ts';
 import { metaFor } from '#lib/seo.ts';
@@ -28,11 +28,11 @@ export const handle: Handle = async ({ ctx, resolve }) => {
   const script = path === '/docs/changelog' ? EARLY_RELEASE : path === '' ? EARLY_INSTALL : '';
   const early = script ? `<script>${script}</script>` : '';
   // The client router stages the destination stylesheets before swapping pages.
-  const styles = ['', '/docs', '/generator'].includes(path) ? SHELL_CSS_HREF : PRISMORA_CSS_HREF;
-  const generator = path === '/generator' ? `<link rel="stylesheet" href="${PREVIEW_CSS_HREF}">` : '';
+  const sheets = [...(FRONT_CSS_HREFS[path || '/'] ?? [PRISMORA_CSS_HREF]), ...(path === '/generator' ? [PREVIEW_CSS_HREF] : [])];
+  const styles = sheets.map((href) => `<link rel="stylesheet" href="${href}">`).join('');
   // Finish synchronous setup before the first stylesheet. A script between
   // blocking sheets stalls the HTML parser until the preceding CSS arrives.
-  const head = `<script>${NO_FLASH}</script><script>${SAVED_FONTS}</script>${early}<link id="pm-site-themes" rel="stylesheet" href="${SITE_THEMES_PATH}"><link rel="stylesheet" href="${styles}">${generator}${shownPairingLinks(html)}`;
+  const head = `<script>${NO_FLASH}</script><script>${SAVED_FONTS}</script>${early}<link id="pm-site-themes" rel="stylesheet" href="${SITE_THEMES_PATH}">${styles}${shownPairingLinks(html)}`;
   // Right after the charset and viewport Fyrqo writes first, before the page's own styles.
   html = html.replace(/(<meta name="viewport"[^>]*>)/, `$1${head}`);
   // Structured data for search engines, in the head (`</` inside JSON would end the script early).
