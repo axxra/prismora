@@ -25,6 +25,15 @@ const errors: string[] = [];
 /** The theme runtime bundled for a page (createTheme needs the colour engine, which the standalone file leaves out). */
 let themeBundle = '';
 
+/** A page of its own context, whose errors are collected. */
+async function open(): Promise<void> {
+  ctx = await browser.newContext({ viewport: { width: 1000, height: 800 } });
+  page = await ctx.newPage();
+  page.setDefaultTimeout(10_000);
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+}
+
 beforeAll(async () => {
   const built = await Bun.build({ entrypoints: [join(import.meta.dir, 'fixtures/workflows-theme.ts')], target: 'browser' });
   if (!built.success) throw new Error(built.logs.map(String).join('\n'));
@@ -32,16 +41,18 @@ beforeAll(async () => {
   server = serve(join(import.meta.dir, '..'));
   url = `http://localhost:${server.port}/tests/fixtures/workflows.html`;
   browser = await launch();
-  ctx = await browser.newContext({ viewport: { width: 1000, height: 800 } });
-  page = await ctx.newPage();
-  page.setDefaultTimeout(10_000);
-  page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await open();
   // Its own limit, not the tests' default: the first browser start on a CI runner takes about 10 s and now and then over 20.
 }, 60_000);
 afterAll(async () => { await browser?.close(); server?.stop(true); });
 
+let tests = 0;
 beforeEach(async () => {
+  // Firefox keeps something of every document that a page has shown, and stands still after some hundreds.
+  if (++tests % 100 === 0) {
+    await ctx.close();
+    await open();
+  }
   // A fresh document every time: going to the same address with another fragment (a test that followed a link) would keep the page.
   await page.goto('about:blank');
   await page.goto(url);

@@ -1479,6 +1479,44 @@ describe('site', () => {
     });
   }
 
+  test('generator: the screen it starts with comes back whole after another one, and after the other mode', async () => {
+    for (const phone of [false, true]) {
+      const { page, errors, close } = await open('/generator', phone);
+      try {
+        const shown = () => page.locator('.pane').evaluateAll((panes) => panes.map((pane) => [pane.getAttribute('data-mode'), pane.querySelectorAll('.ex-show > section > h2').length, pane.querySelectorAll('pm-alert').length]));
+        const pick = async (name: string) => {
+          await page.locator('pm-select[label="Preview screen"]').click();
+          await page.getByRole('option', { name, exact: true }).click();
+        };
+        const both = await shown();
+        const [light] = both;
+        expect(both.map(([mode]) => mode)).toEqual(phone ? ['light'] : ['light', 'dark']);
+        expect(light![1]).toBeGreaterThan(5);
+        for (let round = 0; round < 2; round++) {
+          await pick('Pricing');
+          await eventually(async () => expect((await shown()).map(([, sections]) => sections)).toEqual(both.map(() => 0)));
+          await pick('All components');
+          await eventually(async () => expect(await shown()).toEqual(both));
+        }
+        // Its elements are alive, also those that register when they come near the screen: a tab can be chosen.
+        const tabs = page.locator('.pane[data-mode="light"] pm-tabs').first();
+        await tabs.scrollIntoViewIfNeeded();
+        await tabs.getByRole('tab', { name: 'Preview' }).click();
+        await tabs.getByRole('tab', { name: 'Preview', selected: true }).waitFor();
+        if (!phone) {
+          const mode = (name: string) => page.locator('.gen-toolbar').getByRole('radio', { name, exact: true }).click();
+          await mode('Dark');
+          await eventually(async () => expect((await shown()).map(([m, sections]) => [m, sections])).toEqual([['dark', light![1]]]));
+          await mode('Light');
+          await eventually(async () => expect(await shown()).toEqual([light!]));
+          await mode('Light + dark');
+          await eventually(async () => expect(await shown()).toEqual(both));
+        }
+        expect(errors).toEqual([]);
+      } finally { await close(); }
+    }
+  });
+
   test('generator: a first tap during loading keeps the saved theme in history exactly once', async () => {
     const gate = Promise.withResolvers<void>();
     const seed = '#029899';
@@ -2372,6 +2410,26 @@ describe('theme generator', () => {
 });
 
 describe('load', () => {
+  test('a phone loads no script for what it does not show: the menu of versions, which a wide screen loads when someone points at it', async () => {
+    for (const phone of [true, false]) {
+      const asked: string[] = [];
+      const { page, errors, close } = await open('/docs', { phone, before: async (p) => { p.on('request', (r) => { if (/\/VersionMenu-[^/]*\.js$/.test(r.url())) asked.push(r.url()); }); } });
+      try {
+        await page.waitForLoadState('networkidle');
+        expect(asked, phone ? 'phone' : 'wide').toEqual([]);
+        expect(await page.locator('.version-btn').isVisible()).toBe(!phone);
+        if (!phone) {
+          await page.locator('.version-btn').hover();
+          await eventually(async () => expect(asked).toHaveLength(1));
+          // The first press opens it, whether its script is there yet or not.
+          await page.locator('.version-btn').click();
+          await page.locator('#site-versions:popover-open').waitFor();
+        }
+        expect(errors).toEqual([]);
+      } finally { await close(); }
+    }
+  });
+
   // The server cannot know the width or what the scripts will define, so the page it sends must already have the
   // layout the started page will have: nothing may move when the scripts run (the "flicker" after load). Layout shift
   // is measured by Chromium only; elsewhere this test has nothing to read and passes.

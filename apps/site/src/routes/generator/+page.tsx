@@ -1,11 +1,12 @@
 import './GeneratorPage.css'
-import { computed, For, onCleanup as onDestroy } from 'fyrqo'
+import { computed, For, onCleanup as onDestroy, type JSX } from 'fyrqo'
 import { attach, each, lazyPanel, snapshot, state, watch, onMount, bindTo } from '#lib/reactive.ts'
 import { Segmented } from '#lib/components/Segmented.tsx'
 import { NEUTRAL_CHROMA, extractColors, toHex, type Harmony } from '@prismora/elements/color'
 import { DEFAULT_THEME, SCALE_STEPS, decodeTheme, encodeTheme, resolveThemes, tuningOptions, type ModePreference, type ThemeConfig } from '@prismora/elements/theme'
 import { FONT_PAIRINGS } from '@prismora/elements/tokens'
 import { EXAMPLES, type ExampleId } from '#lib/examples/index.ts'
+import { Showcase } from '#lib/examples/Showcase.tsx'
 import { ColorField } from '#lib/generator/ColorField.tsx'
 import { OklchSliders } from '#lib/generator/OklchSliders.tsx'
 import { CvdFilters } from '#lib/generator/CvdFilters.tsx'
@@ -61,11 +62,13 @@ const sheetBelow = 62
 
 // A page island preloads its full import graph alongside the first paint. Keep
 // the complete preview in HTML and start the editor when visible or on input.
+// The screen that is shown first has no script of its own: as the island's children it stays the server's HTML, and
+// the start of the editor doesn't go through it.
 export default function GeneratorPage(props: { data: ReturnType<typeof loader> }) {
-  return <Generator data={props.data} client:visible />
+  return <Generator data={props.data} client:visible><Showcase uid="glight" /></Generator>
 }
 
-export function Generator(props: { data: ReturnType<typeof loader> }) {
+export function Generator(props: { data: ReturnType<typeof loader>; children?: JSX.Element }) {
   'use island';
   const STORE_KEY = 'pm-gen-config';
     const SAVED_KEY = 'pm-gen-saved';
@@ -610,7 +613,7 @@ Apply to{' '}
 <option value="tritanopia">Tritanopia</option><option value="achromatopsia">Achromatopsia</option></pm-select></div>
 <div class={`gen-scope panes${pristine.value ? ' gen-default' : ''}${view.value === 'split' ? ' split' : ''}`.trim()} style={vision.value === 'none' ? '' : `filter: url(#cvd-${vision.value})`}>
 <For each={view.value === 'split' ? (split.value ? ['light', 'dark'] : ['light']) : [view.value]}>{(mode) => (<div class="pane" data-mode={mode} data-theme={shownTheme.value === 'default' ? undefined : previewName(shownTheme.value)}><span class="pm-eyebrow pane-label">{mode}{shownTheme.value !== 'default' ? ` · ${shownTheme.value}` : ''}</span>{' '}
-{() => { const Screen = current.value.component; return <div ref={attach(prepareDemos)}><Screen uid={`g${mode}`} /></div> }}</div>)}</For></div>
+{() => { const Screen = current.value.component; return <div ref={attach(prepareDemos)}>{mode === 'light' && Screen === Showcase ? props.children : <Screen uid={`g${mode}`} />}</div> }}</div>)}</For></div>
 <div class="below" ref={attach(observeAnalysis)}>{analysis.value ? (<><section class="pm-stack pm-gap-3"><h2 class="pm-section-title">Palette</h2>
 <div class="pals"><PaletteView palettes={palettes.value} mode="light" theme={shownTheme.value} onpin={(k, hex) => addPin(k, hex)} />
 <PaletteView palettes={palettes.value} mode="dark" theme={shownTheme.value} onpin={(k, hex) => addPin(k, hex)} /></div></section>

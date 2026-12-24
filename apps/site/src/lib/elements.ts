@@ -74,7 +74,15 @@ async function request(roots: Iterable<Document | Element>): Promise<void> {
     tags.add('pm-icon');
     void loadIconsByName().catch(() => { icons = undefined; });
   }
-  await loadElements(...tags);
+  // A few at a time, each in a task of its own: asking for a module and the files it needs takes a slow phone some
+  // milliseconds, and the page can answer in between.
+  const wanted = [...tags];
+  const asked: Promise<boolean>[] = [];
+  while (wanted.length) {
+    if (asked.length) await new Promise((next) => { setTimeout(next); });
+    asked.push(loadElements(...wanted.splice(0, 3)));
+  }
+  await Promise.all(asked);
 }
 
 let watching = false;

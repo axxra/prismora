@@ -407,6 +407,8 @@ describe('surfaces', () => {
       const page = await ctx.newPage();
       await page.goto(`${base}/docs`);
       await hydrated(page);
+      // A code block draws once it has come near the screen: some frames after it is registered.
+      await page.waitForFunction(() => !!document.querySelector('pm-code-block')?.shadowRoot?.querySelector('[part="base"]'));
       const drawn = await page.evaluate(() => {
         const probe = document.createElement('div');
         document.body.append(probe);
