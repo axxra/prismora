@@ -1,7 +1,7 @@
 import { msg as translate } from '../messages';
 import toneCss from '../styles/tone';
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
-import { PmElement, defineElement } from '../base';
+import { PmElement, type Size, defineElement } from '../base';
 import buttonCss from '../styles/button';
 import segmentedCss from '../styles/segmented';
 import { MODE_ICONS } from '../theme/switch';
@@ -42,8 +42,8 @@ export class PmThemeSwitch extends PmElement<PmThemeSwitchEvents> {
     controller: { attribute: false, noAccessor: true }, _mode: { state: true }, _fixed: { state: true } };
   /** segmented (default: light, dark, system) or toggle (one button, light ↔ dark). */
   declare variant?: 'segmented' | 'toggle' | undefined;
-  /** sm, md (default) or lg: the height of every other control of the same size (a button, an input, a search trigger), in both variants. */
-  declare size?: 'sm' | 'md' | 'lg' | undefined;
+  /** xs, sm, md (default), lg or xl: the height of every other control of the same size (a button, an input, a search trigger), in both variants. */
+  declare size?: Size | undefined;
   /** Accessible name (default "Colour mode"). */
   declare label?: string | undefined;
   /** Show the words next to the icons. */

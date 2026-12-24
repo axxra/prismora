@@ -291,10 +291,10 @@ export class PmElement<E extends object = Record<never, never>> extends LitEleme
     if (this.isUpdatePending && this.hasUpdated) this.performUpdate();
   }
 
-  /** Dispatch a composed, bubbling custom event. */
+  /** Dispatch a composed, bubbling custom event. `{ cancelable: true }` where the answer is read, and only there: an app sees in `event.cancelable` whether it can stop what comes next. */
   protected emit<K extends keyof E & string>(name: K, detail?: E[K], opts: EventInit = {}): boolean {
     return this.dispatchEvent(
-      new CustomEvent(name, { detail, bubbles: true, composed: true, cancelable: true, ...opts }),
+      new CustomEvent(name, { detail, bubbles: true, composed: true, ...opts }),
     );
   }
 }

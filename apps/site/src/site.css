@@ -203,9 +203,19 @@ body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 
 
 
 /* Reference tables are Prismora's (class="pm-table"), top-aligned for multi-line cells; the names in them never
-   break mid-word, and on narrow screens a wide one scrolls sideways instead of widening the page. */
+   break mid-word, and on narrow screens a wide one scrolls sideways instead of widening the page. On a phone a table
+   of two columns has each name above its text: a long name took the whole width, and the text was out of sight. */
 .site-prose .pm-table :is(th, td) { vertical-align: top; }
 .site-prose .pm-table td > code:first-child { white-space: nowrap; }
+@media (width < 40rem) {
+  .site-prose .pm-table:not(:has(th:nth-child(3))) {
+    & thead { display: none; }
+    & :is(tbody, tr, td) { display: block; }
+    & td:first-child { border-block-end: 0; padding-block-end: 0; }
+    & td + td { background-image: none; } /* the line that is lit under an engraved one */
+    & td > code:first-child { white-space: normal; }
+  }
+}
 /* Fyrqo puts a page in <fyrqo-outlet>, and a page that is an island in <fyrqo-island> (both display: contents). */
 @media (width < 52rem) { :is(.site-prose, .site-prose > fyrqo-outlet, .site-prose > fyrqo-outlet > fyrqo-island) > table { display: block; overflow-x: auto; max-inline-size: 100%; } }
 

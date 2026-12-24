@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmAppBar } from '@prismora/elements/app-bar';
-  import '@prismora/elements/app-bar';
-  import { give, split } from './props';
+  import '#element/app-bar';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmAppBar | undefined;
     heading?: string;
     back?: string;
     showBack?: 'native' | 'always';
@@ -33,18 +35,19 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmBack, onPmNavToggle, start, search, end, ...rest }: Props = $props();
-  const handlePmBack = (e: Event) => { onPmBack?.(e as CustomEvent); };
-  const handlePmNavToggle = (e: Event) => { onPmNavToggle?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmBack, onPmNavToggle, start, search, end, ...rest }: Props = $props();
+  const handlePmBack = (e: Event) => { if (!ownEvent(e)) return; onPmBack?.(e as CustomEvent); };
+  const handlePmNavToggle = (e: Event) => { if (!ownEvent(e)) return; onPmNavToggle?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { showBack: 'show-back', navToggle: 'nav-toggle', titleMode: 'title-mode', menuLabel: 'menu-label', backLabel: 'back-label' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmAppBar | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
 </script>
 
 <pm-app-bar bind:this={element} {...out.attrs}
   onpm-back={handlePmBack}
   onpm-nav-toggle={handlePmNavToggle}
->{@render children?.()}{#if start}<div slot="start" style="display: contents">{@render start()}</div>{/if}{#if search}<div slot="search" style="display: contents">{@render search()}</div>{/if}{#if end}<div slot="end" style="display: contents">{@render end()}</div>{/if}</pm-app-bar>
+>{@render children?.()}{#if start}<div slot="start" class="pm-contents" style="display: contents">{@render start()}</div>{/if}{#if search}<div slot="search" class="pm-contents" style="display: contents">{@render search()}</div>{/if}{#if end}<div slot="end" class="pm-contents" style="display: contents">{@render end()}</div>{/if}</pm-app-bar>

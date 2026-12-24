@@ -158,6 +158,7 @@ const CURRENT_EXEMPT: { where: RegExp; reason: string }[] = [
   { where: /calendar|pickers|scheduler/, reason: 'today in a calendar is a date, not a place: it is ringed, and the chosen date filled' },
   { where: /carousel/, reason: 'a carousel\'s dot is a position, drawn longer in the mark colour' },
   { where: /data-current="accent"/, reason: 'a site bar\'s data-current="accent" is the choice of the accent\'s text for its current link, over the mark' },
+  { where: /pm-combobox:not\(:has\(/, reason: 'a combobox of links without a current one is an empty field before its script: nothing in it is marked' },
 ];
 /** Each rule's selector and its block (with what is nested in it), for selectors naming aria-current. */
 const currentRules = sources.flatMap(({ file, css, line }) => {

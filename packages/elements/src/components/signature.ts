@@ -58,18 +58,22 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
   });
   #strokes: Point[][] = [];
   #current: Point[] | null = null;
+  /** The pointer that draws the line. */
+  #by?: PointerEvent | undefined;
   #resize?: ResizeObserver | undefined;
   /** The pad as it was last laid out: a hidden one (a closed dialog, another step of a form) has no size of its own. */
   #pad: Size = { width: 0, height: 0 };
   /** The room the strokes take: the pad they were drawn on, or as far as the ones set by the app go. */
   #ink: Size = { width: 0, height: 0 };
+  /** Strokes that need more room than the pad has (it was wider when they were drawn) are drawn smaller, all of them. */
+  get #scale() { return Math.min(1, this.#pad.width / (this.#ink.width || 1), this.#pad.height / (this.#ink.height || 1)) || 1; }
 
   constructor() { super(); this.label = 'Signature'; this.required = false; this.disabled = false; this.lineWidth = 2; this.clearLabel = 'Clear'; this.hideLabel = false; this._empty = true; }
 
   get #canvas() { return this.renderRoot.querySelector<HTMLCanvasElement>('canvas')!; }
   /** True while nothing has been drawn. */
   get empty(): boolean { return this._empty; }
-  /** The strokes, as lists of points in CSS pixels (store these to redraw at any size). */
+  /** The strokes, as lists of points in CSS pixels (store these to redraw at any size: a smaller pad shows them smaller). */
   get strokes(): Point[][] { return this.#strokes.map((s) => s.map((p) => ({ ...p }))); }
   set strokes(v: Point[][]) {
     this.#strokes = (v || []).filter((s) => s.length).map((s) => s.map((p) => ({ x: p.x, y: p.y })));
@@ -121,8 +125,9 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
     this.requestUpdate();
   }
   #draw(ctx: CanvasRenderingContext2D, scale: number, colour: string) {
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.resetTransform();
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    ctx.scale(scale, scale);
     ctx.strokeStyle = colour; ctx.fillStyle = colour; ctx.lineWidth = this.lineWidth; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     for (const s of this.#current ? [...this.#strokes, this.#current] : this.#strokes) {
       if (s.length === 1) { ctx.beginPath(); ctx.arc(s[0]!.x, s[0]!.y, this.lineWidth / 2, 0, Math.PI * 2); ctx.fill(); continue; }
@@ -144,29 +149,35 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
     // Read before the canvas gets another size, which would have it worked out anew.
     const { color } = getComputedStyle(c);
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-    this.#draw(c.getContext('2d')!, ratio, color);
+    this.#draw(c.getContext('2d')!, ratio * this.#scale, color);
     // Strokes that were set before the pad was ever shown: the picture in the form gets the pad's size now.
     if (first && !this._empty) this.internals.setFormValue(this.toDataURL(), null);
   }
   #point(e: PointerEvent): Point {
     const r = this.#canvas.getBoundingClientRect();
-    return { x: Math.round((e.clientX - r.left) * 10) / 10, y: Math.round((e.clientY - r.top) * 10) / 10 };
+    const scale = this.#scale;
+    return { x: Math.round((e.clientX - r.left) / scale * 10) / 10, y: Math.round((e.clientY - r.top) / scale * 10) / 10 };
   }
   #down = (e: PointerEvent) => {
     if (this.off || this.readonly || (e.pointerType === 'mouse' && e.button !== 0)) return;
     e.preventDefault();
+    // One pointer draws a line. What else touches the pad meanwhile is a hand that rests on it; a pen takes over from that.
+    const by = this.#by;
+    if (by && this.#canvas.hasPointerCapture(by.pointerId) && (e.pointerType !== 'pen' || by.pointerType === 'pen')) return;
+    this.#by = e;
     this.#canvas.setPointerCapture(e.pointerId);
+    const scale = this.#scale;
+    this.#reach({ width: this.#pad.width / scale, height: this.#pad.height / scale });
     this.#current = [this.#point(e)];
-    this.#reach(this.#pad);
     this.#paint();
   };
   #move = (e: PointerEvent) => {
-    if (!this.#current) return;
+    if (!this.#current || e.pointerId !== this.#by?.pointerId) return;
     for (const ev of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) this.#current.push(this.#point(ev));
     this.#paint();
   };
-  #up = () => {
-    if (!this.#current) return;
+  #up = (e: PointerEvent) => {
+    if (!this.#current || e.pointerId !== this.#by?.pointerId) return;
     this.#strokes.push(this.#current);
     this.#current = null;
     this._empty = false;
@@ -174,10 +185,10 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
   };
 
   override render() {
-    const label = defaultMessage(this, 'label', this.label, 'Signature');
+    const [label, own] = this.named(this.label, 'Signature');
     const invalid = this.field.invalid;
     return html`<div class="pm-field" part="field">
-      <span class=${this.hideLabel ? 'pm-visually-hidden' : 'pm-label'} id="l" part="label" ?data-required=${this.required}>${label}</span>
+      <span class=${this.hideLabel || !own ? 'pm-visually-hidden' : 'pm-label'} id="l" part="label" ?data-required=${this.required}>${label}</span>
       <div class="pm-signature" part="base" ?data-invalid=${invalid} ?data-disabled=${this.off} ?data-readonly=${this.readonly} style=${this.height ? `--_height: ${this.height}` : nothing}>
         <canvas part="canvas" role="img" tabindex=${this.off ? -1 : 0} aria-labelledby="l" aria-describedby=${this.field.describedBy ?? nothing}
           aria-description=${this._empty ? (this.readonly ? translate(this, 'Empty.') : translate(this, 'Empty. Draw with a pointer or finger.')) : translate(this, 'Signed.')}

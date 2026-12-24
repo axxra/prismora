@@ -92,16 +92,13 @@ export class PmPinInput extends PmFormControl<PmPinInputEvents> {
   #onKey(i: number, e: KeyboardEvent) {
     if (this.off || (this.readonly && (e.key === 'Backspace' || e.key === 'Delete'))) return;
     const chars = [...this.value];
-    const rtl = getComputedStyle(this).direction === 'rtl';
-    const back = rtl ? 'ArrowRight' : 'ArrowLeft';
-    const fwd = rtl ? 'ArrowLeft' : 'ArrowRight';
     if (e.key === 'Backspace') {
       e.preventDefault();
       if (chars[i]) { chars.splice(i, 1); this.#setFrom(chars, i); }
       else if (i > 0) { chars.splice(i - 1, 1); this.#setFrom(chars, i - 1); }
     } else if (e.key === 'Delete') { e.preventDefault(); chars.splice(i, 1); this.#setFrom(chars, i); }
-    else if (e.key === back && i > 0) { e.preventDefault(); this.#cells()[i - 1]!.focus(); }
-    else if (e.key === fwd && i < this.length - 1) { e.preventDefault(); this.#cells()[i + 1]!.focus(); }
+    else if (e.key === 'ArrowLeft' && i > 0) { e.preventDefault(); this.#cells()[i - 1]!.focus(); }
+    else if (e.key === 'ArrowRight' && i < this.length - 1) { e.preventDefault(); this.#cells()[i + 1]!.focus(); }
     else if (e.key === 'Home') { e.preventDefault(); this.#cells()[0]!.focus(); }
     else if (e.key === 'End') { e.preventDefault(); this.#cells()[this.#next]!.focus(); }
   }
@@ -145,11 +142,11 @@ export class PmPinInput extends PmFormControl<PmPinInputEvents> {
       <input class="pm-input pm-pin-cell" part="cell" id=${i === 0 ? this.controlId : `${this.controlId}-${i}`}
         ?data-control=${i === 0} type=${this.mask ? 'password' : 'text'} inputmode=${this.type === 'numeric' ? 'numeric' : 'text'}
         autocomplete=${i === 0 ? 'one-time-code' : 'off'} maxlength=${i === 0 ? this.length : 1} tabindex=${i === stop ? 0 : -1} .value=${chars[i] ?? ''}
-        aria-label=${translate(this, 'Character {n} of {total}', { n: i + 1, total: this.length })} ?disabled=${this.off} ?readonly=${this.readonly}
+        aria-label=${translate(this, 'Character {n} of {total}', { n: i + 1, total: this.length })} ?required=${this.required} ?disabled=${this.off} ?readonly=${this.readonly}
         aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(i === 0 || i === this.#entry ? this.describedBy() : undefined)}
         @input=${(e: InputEvent) => this.#onInput(i, e)} @keydown=${(e: KeyboardEvent) => this.#onKey(i, e)}
         @paste=${(e: ClipboardEvent) => this.#onPaste(i, e)} @focus=${(e: FocusEvent) => this.#onFocus(i, e)} />`);
-    return this.field(html`<div class="pm-pin" part="group" role="group" aria-label=${ifDefined(this.label)} data-size=${this.size ?? nothing} @focusout=${this.#onLeave}>${cells}</div>`);
+    return this.field(html`<div class="pm-pin" part="group" role="group" aria-label=${this.named || nothing} data-size=${this.size ?? nothing} @focusout=${this.#onLeave}>${cells}</div>`);
   }
 }
 

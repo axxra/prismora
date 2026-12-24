@@ -28,14 +28,18 @@ export class PmNumberInput extends PmFormControl {
   /** Name of the plus button (default "Increase"). */
   declare increaseLabel?: string | undefined;
   declare max?: number | undefined;
-  /** Increment between allowed values. Use `any` for arbitrary decimal precision. */
+  /** Increment between allowed values, counted from `min` (else 0). Use `any` for arbitrary decimal precision. Without `min`, a value that the app gave is allowed as it is. */
   declare step: number | 'any';
   declare placeholder?: string | undefined;
   /** Hide the − / + buttons. */
   declare hideButtons: boolean;
   constructor() { super();
-    enterSubmits(this, () => this.internals.form); this.step = 1; this.hideButtons = false; }
+    enterSubmits(this, () => this.internals.form, this.onDone); this.step = 1; this.hideButtons = false; }
 
+  /** The value in a server's markup is a default to the browser, which would count the steps of what is typed next from it. */
+  protected override firstUpdated() { this.control?.removeAttribute('value'); }
+
+  /** The value as a number, `NaN` while the field is empty. Set it to write the value. */
   get valueAsNumber(): number { return this.value === '' ? Number.NaN : Number(this.value); }
   set valueAsNumber(n: number) { this.value = Number.isFinite(n) ? String(n) : ''; }
 
@@ -69,11 +73,11 @@ export class PmNumberInput extends PmFormControl {
       <input data-control part="control" class="pm-input" data-custom-controls id=${this.controlId} type="number"
         value=${isServer ? this.value : nothing}
         name=${ifDefined(this.name)} min=${ifDefined(this.min)} max=${ifDefined(this.max)} step=${this.step}
-        placeholder=${ifDefined(this.placeholder)} inputmode="decimal" data-size=${ifDefined(this.size)}
+        placeholder=${ifDefined(this.placeholder)} inputmode=${(this.min ?? -1) >= 0 ? 'decimal' : nothing} data-size=${ifDefined(this.size)}
         style=${this.hideButtons ? 'padding-inline: var(--_px); text-align: start' : ''}
         ?required=${this.required} ?disabled=${this.off} ?readonly=${this.readonly}
         aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(this.describedBy())}
-        @keydown=${this.#onKey} @input=${this.onInput} @change=${() => this.onChange()} @blur=${this.onBlur} />
+        @keydown=${this.#onKey} @input=${this.onInput} @change=${this.onDone} @blur=${this.onBlur} />
       ${this.hideButtons ? nothing : html`<button type="button" class="pm-number-step" data-dir="up" tabindex="-1" aria-label=${this.increaseLabel ?? translate(this, 'Increase')}
         ?disabled=${off || atMax} @click=${() => this.stepBy(1)}>${lineIcon(PLUS)}</button>`}
     </div>`, this.value);

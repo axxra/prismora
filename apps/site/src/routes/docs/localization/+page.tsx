@@ -79,10 +79,10 @@ if (section) provideMessages(section, { fr: { Copy: 'Dupliquer' } })
           <tr><td>Mobile select</td><td>Search, no matches and close</td><td>Sheet follows its scope, options keep their own direction</td><td>Escape closes and returns focus</td></tr>
           <tr><td>Combobox</td><td>Search, loading, errors, retry and removal</td><td>Option and selected text keep their metadata</td><td>Arrows, Enter and Escape</td></tr>
           <tr><td>Copy button and dialog</td><td>Copy, copied and close</td><td>Inherit from the surrounding page</td><td>Enter or Space activates a button. Escape closes a dismissible dialog</td></tr>
-          <tr><td>Calendar, date and time</td><td>Navigation, instructions and validation. Dates use the browser’s locale data</td><td>Calendar reverses horizontal movement in RTL</td><td>Arrows move, Enter selects</td></tr>
+          <tr><td>Calendar, date and time</td><td>Navigation, instructions and validation. Dates use the browser’s locale data and the Gregorian calendar. A year of the country’s own calendar can be typed</td><td>Calendar reverses horizontal movement in RTL</td><td>Arrows move, Enter selects</td></tr>
           <tr><td>Form fields, file upload and rating</td><td>Required, rejected and progress messages</td><td>Field labels inherit direction</td><td>Tab reaches the field. Native file selection and rating arrows</td></tr>
           <tr><td>Text and block editors</td><td>Formatting tools, links and commands</td><td>Toolbars inherit direction. User content stays unchanged</td><td>Tab to the toolbar and use arrow keys</td></tr>
-          <tr><td>Number and date displays</td><td>Browser formatting for the active locale</td><td>Inherit from the nearest scope</td><td>Read-only text</td></tr>
+          <tr><td>Number and date displays, countdown</td><td>Browser formatting for the active locale. Dates are Gregorian, as in the fields, unless the language tag names a calendar (<code>th-u-ca-buddhist</code>)</td><td>Inherit from the nearest scope</td><td>Read-only text</td></tr>
         </tbody>
       </table>
     </ScrollRegion>

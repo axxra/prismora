@@ -4,9 +4,12 @@
   import type { ClassValue } from 'svelte/elements';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmTooltip } from '@prismora/elements/tooltip';
-  import '@prismora/elements/tooltip';
+  import '#element/tooltip';
+  import { give, ownEvent, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmTooltip | undefined;
     for?: string;
     transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
@@ -25,14 +28,18 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, ...rest }: Props = $props();
-  const handlePmOpenStart = (e: Event) => { onPmOpenStart?.(e as CustomEvent); };
-  const handlePmOpenEnd = (e: Event) => { onPmOpenEnd?.(e as CustomEvent); };
-  const handlePmCloseStart = (e: Event) => { onPmCloseStart?.(e as CustomEvent); };
-  const handlePmCloseEnd = (e: Event) => { onPmCloseEnd?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, ...rest }: Props = $props();
+  const handlePmOpenStart = (e: Event) => { if (!ownEvent(e)) return; onPmOpenStart?.(e as CustomEvent); };
+  const handlePmOpenEnd = (e: Event) => { if (!ownEvent(e)) return; onPmOpenEnd?.(e as CustomEvent); };
+  const handlePmCloseStart = (e: Event) => { if (!ownEvent(e)) return; onPmCloseStart?.(e as CustomEvent); };
+  const handlePmCloseEnd = (e: Event) => { if (!ownEvent(e)) return; onPmCloseEnd?.(e as CustomEvent); };
+  let element: PmTooltip | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: {}, all: { ...rest } }, shown); });
 </script>
 
-<pm-tooltip {...rest} class={['pm-tooltip', rest.class]}
+<pm-tooltip bind:this={element} {...rest} class={['pm-tooltip', rest.class]}
   onpm-open-start={handlePmOpenStart}
   onpm-open-end={handlePmOpenEnd}
   onpm-close-start={handlePmCloseStart}

@@ -18,7 +18,8 @@
     &::placeholder { color: var(--pm-color-fg-muted); opacity: 1; }
   }
   :where(textarea.pm-input) {
-    padding-block: calc(var(--pm-space-2) * var(--pm-density, 1));
+    --_py: calc(var(--pm-space-2) * var(--pm-density, 1));
+    padding-block: var(--_py);
     line-height: var(--pm-line-height-normal);
     resize: vertical;
     field-sizing: content;

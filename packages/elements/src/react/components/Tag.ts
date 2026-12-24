@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmTag } from '@prismora/elements/tag';
 import { createComponent } from '../create-component';
+import '#element/tag';
 
 /** Tag / chip. Static label, removable token, or toggleable filter chip (`selectable`). — `<pm-tag>` */
-export interface TagProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface TagProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Registered icon name shown before the content (see `registerIcons`); a `start` slot overrides it. */
   iconStart?: string;
   /** Visual style. */
@@ -40,4 +41,4 @@ export interface TagProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCha
   onPmChange?: (event: CustomEvent<EventDetail<PmTag, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Tag = /* @__PURE__ */ createComponent<PmTag, TagProps>('pm-tag', { onPmRemove: 'pm-remove', onPmChange: 'pm-change' }, () => import('@prismora/elements/tag'), 'iconStart');
+export const Tag = /* @__PURE__ */ createComponent<PmTag, TagProps>('pm-tag', { onPmRemove: 'pm-remove', onPmChange: 'pm-change' }, 'iconStart:icon-start');

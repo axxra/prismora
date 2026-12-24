@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/toaster';
+import '#element/toaster';
 /** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
 const ATTR: Record<string, string> = { keepPosition: 'keep-position' };
 

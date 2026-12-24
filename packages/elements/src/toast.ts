@@ -6,13 +6,12 @@ import buttonCss from './styles/button';
 import overlayCss from './styles/overlay';
 import toastCss from './styles/toast';
 import { ControlledPresence, transitionName, type TransitionName } from './transition';
-import { focused } from './focused';
-import { builtIn, parentScope } from './locale';
 import { isPhone } from './sheet';
 import { shared } from './shared';
 import { drawIcon } from './draw-icon';
 import { CLOSE, toneShape } from './shapes';
-import { announce, modalAround } from './announce';
+import { announce } from './announce';
+import { followModal } from './top-layer';
 
 /* ------------------------------------------------------------------ */
 /* Toasts                                                              */
@@ -59,12 +58,6 @@ function toaster(): HTMLElement {
   return region;
 }
 const positionOf = (region: HTMLElement) => region.getAttribute('position') ?? 'bottom-end';
-
-// A top-layer popover is still inert if its DOM parent lies outside the active modal.
-// Follow focus through nested shadow trees and slots, including controls supplied by the app.
-function activeModal(): Element | undefined {
-  return modalAround(focused());
-}
 
 function restack(region: HTMLElement) {
   const position = positionOf(region);
@@ -176,7 +169,7 @@ export function toast(opts: ToastOptions | string): () => void {
     if (LIVE.get(id)?.el !== el) return;
     LIVE.delete(id);
     unwatch?.();
-    placement?.disconnect();
+    unfollow();
     const at = el.querySelector(':focus');
     if (at) {
       // Who uses the keyboard goes on with the next message. After a press that one would wait for the focus to leave it.
@@ -190,31 +183,21 @@ export function toast(opts: ToastOptions | string): () => void {
     current.onDismiss?.();
   }
 
-  let placement: MutationObserver | undefined;
-  function place() {
-    placement?.disconnect();
-    const modal = activeModal();
-    // Removing a dialog or its host skips the native close event. Watch only the modal's own
-    // attributes and direct child changes on its ancestor path, never the full document subtree.
-    if (modal) {
-      const root = modal.getRootNode();
-      if (root instanceof ShadowRoot) adoptShared(sheets, root);
-      placement = new MutationObserver(() => { if (!modal.matches(':modal')) place(); });
-      for (let n: Element | null = modal; n; n = parentScope(n)) {
-        placement.observe(n, { childList: n !== modal, attributes: n === modal });
-        const above = builtIn(n, 'parentNode');
-        if (above && !(above instanceof Element)) placement.observe(above, { childList: true });
-      }
-    }
+  const unfollow = followModal((modal) => {
+    const root = modal?.getRootNode();
+    if (root instanceof ShadowRoot) adoptShared(sheets, root);
+    // One that is there already does not come in a second time.
+    const moved = el.isConnected;
+    el.toggleAttribute('data-settled', moved);
     (modal ?? region).append(el);
     el.getRootNode().addEventListener('focusout', noteFocus, true);
     el.showPopover();
-  }
+    if (moved) { void getComputedStyle(el).display; el.removeAttribute('data-settled'); }
+  });
   const label = () => {
     if ('pmToaster' in region.dataset) region.ariaLabel = text('Notifications');
     close.ariaLabel = text('Close');
   };
-  place();
   label();
   const unwatch = language.watch?.(el, label);
   LIVE.set(id, { el, dismiss, update: render });

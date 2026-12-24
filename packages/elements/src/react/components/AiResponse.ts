@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmAiResponse } from '@prismora/elements/ai-response';
 import { createComponent } from '../create-component';
+import '#element/ai-response';
 
 /** An AI answer drawn as interface: Markdown and typed components (cards, tables, charts, forms), safe while it streams. — `<pm-ai-response>` */
-export interface AiResponseProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface AiResponseProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** The answer so far: Markdown, with components as JSON in fenced blocks of the language `ui`. Text inside the element is used when it is not set. */
   value?: string;
   /** Components as data: the input of the `show_ui` tool (`{ ui: [...] }`), a list of components, or their JSON text while it still arrives. Drawn after `value`. */
@@ -39,4 +40,4 @@ export interface AiResponseProps extends Omit<React.HTMLAttributes<HTMLElement>,
   onPmAction?: (event: CustomEvent<EventDetail<PmAiResponse, 'pm-action'>>) => void;
   children?: React.ReactNode;
 }
-export const AiResponse = /* @__PURE__ */ createComponent<PmAiResponse, AiResponseProps>('pm-ai-response', { onPmAction: 'pm-action' }, () => import('@prismora/elements/ai-response'), 'headingLevel', 'types actions allowUrl', '', true, 'pm-ai-response');
+export const AiResponse = /* @__PURE__ */ createComponent<PmAiResponse, AiResponseProps>('pm-ai-response', { onPmAction: 'pm-action' }, 'headingLevel:heading-level', 'types actions allowUrl', '', true, 'pm-ai-response');

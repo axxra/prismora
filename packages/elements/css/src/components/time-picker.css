@@ -1,6 +1,6 @@
 /* Time picker — hour / minute / period columns */
 @layer pm.components {
-  :where(.pm-time-cols) { display: flex; gap: var(--pm-space-1); }
+  :where(.pm-time-cols) { display: flex; gap: var(--pm-space-1); min-block-size: 0; }
   :where(.pm-time-col) {
     display: grid;
     align-content: start;

@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmTreeItem } from '@prismora/elements/tree';
-  import '@prismora/elements/tree';
-  import { split } from './props';
+  import '#element/tree';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmTreeItem | undefined;
     icon?: string;
     label?: string;
     value?: string;
@@ -34,12 +36,16 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmToggle, iconSlot, labelSlot, end, ...rest }: Props = $props();
-  const handlePmToggle = (e: Event) => { onPmToggle?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmToggle, iconSlot, labelSlot, end, ...rest }: Props = $props();
+  const handlePmToggle = (e: Event) => { if (!ownEvent(e)) return; onPmToggle?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { expanded: 'expanded', selected: 'selected', disabled: 'disabled', checked: 'checked', indeterminate: 'indeterminate', lazy: 'lazy', loading: 'loading' };
+  let element: PmTreeItem | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: {}, all: { ...rest } }, shown); });
 </script>
 
-<pm-tree-item {...split(rest, ATTR).attrs}
+<pm-tree-item bind:this={element} {...split(rest, ATTR).attrs}
   onpm-toggle={handlePmToggle}
->{@render children?.()}{#if iconSlot}<div slot="icon" style="display: contents">{@render iconSlot()}</div>{/if}{#if labelSlot}<div slot="label" style="display: contents">{@render labelSlot()}</div>{/if}{#if end}<div slot="end" style="display: contents">{@render end()}</div>{/if}</pm-tree-item>
+>{@render children?.()}{#if iconSlot}<div slot="icon" class="pm-contents" style="display: contents">{@render iconSlot()}</div>{/if}{#if labelSlot}<div slot="label" class="pm-contents" style="display: contents">{@render labelSlot()}</div>{/if}{#if end}<div slot="end" class="pm-contents" style="display: contents">{@render end()}</div>{/if}</pm-tree-item>

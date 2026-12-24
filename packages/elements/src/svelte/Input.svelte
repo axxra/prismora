@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmInput } from '@prismora/elements/input';
-  import '@prismora/elements/input';
-  import { followReset, give, split } from './props';
+  import '#element/input';
+  import { followReset, give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmInput | undefined;
     mask?: string;
     strength?: boolean;
     iconStart?: string;
@@ -51,17 +53,18 @@
     [key: string]: unknown;
   }
 
-  let { value = $bindable(), value: given, children, onPmClear, onPmInput, onPmChange, end, start, ...rest }: Props = $props();
-  function sync(e: Event) { if (e.target !== e.currentTarget) return; value = (e.target as unknown as Record<string, Props['value']>)['value']; }
-  const handlePmClear = (e: Event) => { onPmClear?.(e as CustomEvent); };
-  const handlePmInput = (e: Event) => { sync(e); onPmInput?.(e as CustomEvent); };
-  const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
+  let { ref = $bindable(), value = $bindable(), value: given, children, onPmClear, onPmInput, onPmChange, end, start, ...rest }: Props = $props();
+  function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
+  const handlePmClear = (e: Event) => { if (!ownEvent(e)) return; onPmClear?.(e as CustomEvent); };
+  const handlePmInput = (e: Event) => { if (!ownEvent(e)) return; sync(e); onPmInput?.(e as CustomEvent); };
+  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; onPmChange?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { strength: 'strength', iconStart: 'icon-start', iconEnd: 'icon-end', clearable: 'clearable', passwordToggle: 'password-toggle', showCount: 'show-count', required: 'required', disabled: 'disabled', readonly: 'readonly', hideLabel: 'hide-label' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmInput | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
   $effect(() => followReset(element, rest, 'value', () => given, (v) => { value = v; }));
 </script>
 
@@ -69,4 +72,4 @@
   onpm-clear={handlePmClear}
   onpm-input={handlePmInput}
   onpm-change={handlePmChange}
->{@render children?.()}{#if end}<div slot="end" style="display: contents">{@render end()}</div>{/if}{#if start}<div slot="start" style="display: contents">{@render start()}</div>{/if}</pm-input>
+>{@render children?.()}{#if end}<div slot="end" class="pm-contents" style="display: contents">{@render end()}</div>{/if}{#if start}<div slot="start" class="pm-contents" style="display: contents">{@render start()}</div>{/if}</pm-input>

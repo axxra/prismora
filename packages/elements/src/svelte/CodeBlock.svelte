@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmCodeBlock } from '@prismora/elements/code-block';
-  import '@prismora/elements/code-block';
-  import { give, split } from './props';
+  import '#element/code-block';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmCodeBlock | undefined;
     code?: string;
     language?: 'markup' | 'js' | 'css' | 'shell' | 'json' | 'text';
     label?: string;
@@ -33,18 +35,19 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmCopy, onPmChange, actions, ...rest }: Props = $props();
-  const handlePmCopy = (e: Event) => { onPmCopy?.(e as CustomEvent); };
-  const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmCopy, onPmChange, actions, ...rest }: Props = $props();
+  const handlePmCopy = (e: Event) => { if (!ownEvent(e)) return; onPmCopy?.(e as CustomEvent); };
+  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; onPmChange?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { lineNumbers: 'line-numbers', wrap: 'wrap', maxLines: 'max-lines', hideCopy: 'hide-copy', hideWrap: 'hide-wrap', compact: 'compact' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmCodeBlock | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
 </script>
 
 <pm-code-block bind:this={element} {...out.attrs}
   onpm-copy={handlePmCopy}
   onpm-change={handlePmChange}
->{@render children?.()}{#if actions}<div slot="actions" style="display: contents">{@render actions()}</div>{/if}</pm-code-block>
+>{@render children?.()}{#if actions}<div slot="actions" class="pm-contents" style="display: contents">{@render actions()}</div>{/if}</pm-code-block>

@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmMenubar } from '@prismora/elements/menubar';
 import { createComponent } from '../create-component';
+import '#element/menubar';
 
 /** Menu bar (role="menubar"): a row of buttons that each open a `<pm-menu>`, as in desktop applications. — `<pm-menubar>` */
-export interface MenubarProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface MenubarProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Accessible name of the bar. */
   label?: string;
   /** Colour role. Inherited by descendants unless they set their own. */
@@ -24,4 +25,4 @@ export interface MenubarProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
 
   children?: React.ReactNode;
 }
-export const Menubar = /* @__PURE__ */ createComponent<PmMenubar, MenubarProps>('pm-menubar', { }, () => import('@prismora/elements/menubar'), '', '', '', false, 'pm-menubar');
+export const Menubar = /* @__PURE__ */ createComponent<PmMenubar, MenubarProps>('pm-menubar', { }, '', '', '', false, 'pm-menubar');

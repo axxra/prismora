@@ -1,3 +1,4 @@
+import { invokerOf } from './id-ref';
 import { parentScope } from './locale';
 
 /**
@@ -10,20 +11,30 @@ export function focused(): Element | null {
   return el;
 }
 
+/** Whether the focus is in this element. */
+export const holdsFocus = (el: Element): boolean => {
+  const root = el.getRootNode();
+  return el.contains(root instanceof ShadowRoot ? root.activeElement : document.activeElement);
+};
+
 /** What had the focus when a popover opened. */
 const before = new WeakMap<EventTarget, Element | null>();
 
 /**
- * For the `beforetoggle` of a popover that can be in a shadow tree (a menu in a row of the data table): when it closes
- * with the focus in it, the focus goes back to where it was. The browser does this in the page's own tree. In a shadow
- * tree Chrome (seen in 159) does not, and no browser does when the focus is in a slotted element.
+ * For the `beforetoggle` of a popover: when it closes with the focus in it, the focus goes back to where it was. The
+ * browser does this only for the first of the popovers that are open, not for one that was opened in another (a
+ * submenu, a menu in a card). In a shadow tree (a menu in a row of the data table) Chrome (seen in 159) does not do it
+ * at all, and no browser does when the focus is in a slotted element. A button that Safari gave no focus as it was
+ * pressed is the one under the pointer.
  */
-export function focusGoesBack({ currentTarget: popover, newState }: ToggleEvent): void {
-  if (!(popover instanceof HTMLElement) || !(popover.getRootNode() instanceof ShadowRoot)) return;
+export function focusGoesBack({ currentTarget: popover, newState }: Pick<ToggleEvent, 'currentTarget' | 'newState'>): void {
+  if (!(popover instanceof HTMLElement)) return;
   let at = focused();
-  if (newState === 'open') { before.set(popover, at); return; }
+  if (newState === 'open') { before.set(popover, at && at !== document.body ? at : invokerOf(popover, (el) => el.matches(':hover'))); return; }
   while (at && at !== popover) at = parentScope(at);
   const back = before.get(popover);
   before.delete(popover);
-  if (at && back instanceof HTMLElement) back.focus({ preventScroll: true });
+  // The button may have gone with its row ("Delete"): the focus stays in the page with another one, if there is one.
+  const to = back && !back.isConnected ? invokerOf(popover) : back;
+  if (at && to instanceof HTMLElement) to.focus({ preventScroll: true });
 }

@@ -4,10 +4,12 @@
   import type { ClassValue } from 'svelte/elements';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmEditor } from '@prismora/elements/editor';
-  import '@prismora/elements/editor';
-  import { followReset, split, start } from './props';
+  import '#element/editor';
+  import { followReset, give, ownEvent, split, start, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmEditor | undefined;
     label?: string;
     name?: string;
     value?: string;
@@ -33,13 +35,16 @@
     [key: string]: unknown;
   }
 
-  let { value = $bindable(), value: given, children, onPmInput, onPmChange, ...rest }: Props = $props();
-  function sync(e: Event) { if (e.target !== e.currentTarget) return; value = (e.target as unknown as Record<string, Props['value']>)['value']; }
-  const handlePmInput = (e: Event) => { sync(e); onPmInput?.(e as CustomEvent); };
-  const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
+  let { ref = $bindable(), value = $bindable(), value: given, children, onPmInput, onPmChange, ...rest }: Props = $props();
+  function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
+  const handlePmInput = (e: Event) => { if (!ownEvent(e)) return; sync(e); onPmInput?.(e as CustomEvent); };
+  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; onPmChange?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { required: 'required', disabled: 'disabled', readonly: 'readonly' };
-  let element: HTMLElement | undefined = $state();
+  let element: PmEditor | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: {}, all: { ...rest } }, shown); });
   $effect(() => followReset(element, rest, 'value', () => given, (v) => { value = v; }));
 </script>
 

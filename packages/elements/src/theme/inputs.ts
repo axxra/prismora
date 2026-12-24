@@ -55,6 +55,7 @@ export const INPUTS = [
   s('--pm-app-rail', '<length>', ['4rem', '5rem'], 'pm-app', 'The width of a side navigation drawn as icons (4rem) or as a rail with labels (5rem).'),
   s('--pm-app-detail', '<length>', '24rem', 'pm-app', 'The width of the detail pane beside the content.'),
   s('--pm-nav-distance', '<percentage>', '28%', 'html[data-pm-nav]', 'How far a page pushed in or popped out slides, as a share of the screen.'),
+  pub('--pm-app-bar-height', '<length>', '3.5rem', 'pm-app', 'The height of the bar at the top of the shell (the bar publishes it), so what the page scrolls to stops below it.'),
   pub('--pm-bottom-inset', '<length>', ['0px', '4.5rem', '4.75rem'], 'pm-app, .pm-fab, .pm-toast, .pm-action-bar', "The height of a bar fixed to the bottom of the screen (a tab bar publishes it), so floating parts stay above it; a tab bar's own height when one is shown and has not published it."),
   pub('--pm-keyboard-inset', '<length>', '0px', '.pm-action-bar, pm-app', "The height of the on-screen keyboard, so a bar at the bottom stays above it."),
   // Docs and marketing layouts

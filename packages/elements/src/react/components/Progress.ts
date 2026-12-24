@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmProgress } from '@prismora/elements/progress';
 import { createComponent } from '../create-component';
+import '#element/progress';
 
 /** Progress bar or ring (`variant="circular"`); determinate when `value` is set, indeterminate otherwise. — `<pm-progress>` */
-export interface ProgressProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface ProgressProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Current value. */
   value?: number;
   /** Highest allowed value. */
@@ -36,4 +37,4 @@ export interface ProgressProps extends Omit<React.HTMLAttributes<HTMLElement>, '
 
   children?: React.ReactNode;
 }
-export const Progress = /* @__PURE__ */ createComponent<PmProgress, ProgressProps>('pm-progress', { }, () => import('@prismora/elements/progress'), 'hideLabel showValue');
+export const Progress = /* @__PURE__ */ createComponent<PmProgress, ProgressProps>('pm-progress', { }, 'hideLabel:hide-label showValue:show-value');

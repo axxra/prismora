@@ -1,6 +1,6 @@
 {
   "name": "@prismora/elements",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "license": "MIT",
   "description": "Prismora: web components (Lit), the layered CSS, tokens, the theme engine, colour and motion, and the React, Vue, Svelte, Solid and Angular wrappers. Work in any framework or plain HTML.",
   "type": "module",
@@ -68,6 +68,14 @@
     "./confirm": "./src/confirm.ts",
     "./highlight": "./src/highlight.ts",
     "./qr": "./src/qr.ts"
+  },
+  "imports": {
+    "#element/*": {
+      "workerd": "./src/no-element.ts",
+      "edge-light": "./src/no-element.ts",
+      "worker": "./src/no-element.ts",
+      "default": "./src/components/*.ts"
+    }
   },
   "customElements": "custom-elements.json",
   "files": [

@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmAvatar } from '@prismora/elements/avatar';
 import { createComponent } from '../create-component';
+import '#element/avatar';
 
 /** Avatar with image + initials fallback. — `<pm-avatar>` */
-export interface AvatarProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface AvatarProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Image URL; falls back to initials from `name` if it fails to load. */
   src?: string;
   /** Full name: used for alt text and initials. */
@@ -32,4 +33,4 @@ export interface AvatarProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
 
   children?: React.ReactNode;
 }
-export const Avatar = /* @__PURE__ */ createComponent<PmAvatar, AvatarProps>('pm-avatar', { }, () => import('@prismora/elements/avatar'));
+export const Avatar = /* @__PURE__ */ createComponent<PmAvatar, AvatarProps>('pm-avatar', { });

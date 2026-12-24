@@ -25,6 +25,7 @@ const WAITS: Record<string, number> = {
   // In these five every wait that is left shows that something does not happen, and says so beside it.
   'app.test.ts': 0, // was 23
   'components.test.ts': 7, // was 82
+  'layers.test.ts': 3, // a finger that stays down: the menu does not open a second time, or not at all; a dialog stays open
   'mobile.test.ts': 0, // was 24
   'site.test.ts': 6, // was 30
   'templates.test.ts': 1, // was 4

@@ -2,9 +2,12 @@ import { appUrl } from '../safe-url';
 import toneCss from '../styles/tone';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
-import { isSentence, slotState } from '../slot';
+import { isSentence } from '../sentence';
+import { slotState } from '../slot';
 import listCss from '../styles/list';
-import { namedIcon } from '../named-icon';
+import { msg as translate } from '../messages';
+import { lineIcon, namedIcon } from '../named-icon';
+import { MORE } from '../shapes';
 
 /**
  * List of rows (settings, inboxes, contacts, search results). Rows have leading media, a heading, a description and
@@ -59,11 +62,12 @@ export interface PmListItemEvents {
  *
  * Swipe actions (mail, chat and task apps): put buttons in the `swipe-start` / `swipe-end` slots. On touch screens
  * the row slides sideways to reveal them (one open row per list; a tap elsewhere closes it). They never depend on
- * swiping: moving keyboard or screen reader focus onto an action opens the row to that side, and `open` /
- * `close()` control it from code.
+ * swiping: the "…" button at the end of the row opens it with a click (one side after the other), moving keyboard or
+ * screen reader focus onto an action opens the row to that side, and `open` / `close()` control it from code.
  * @tag pm-list-item
  * @slot swipe-start - Actions revealed by swiping toward the end (e.g. Archive, Mark read).
  * @slot swipe-end - Actions revealed by swiping toward the start (e.g. Delete).
+ * @csspart more - The "…" button of a row with swipe actions.
  * @fires pm-swipe - The row opened to a side (or closed: `detail.side` is null).
  * @slot start - Leading avatar, icon or checkbox.
  * @slot - Extra content under the description.
@@ -183,7 +187,12 @@ export class PmListItem extends PmElement<PmListItemEvents> {
   #onClick = {
     handleEvent: (e: Event) => {
       if (this.#swiped) { this.#swiped = false; e.preventDefault(); e.stopPropagation(); return; }
-      if ((e.target as Element).closest?.('[slot^="swipe-"]')) queueMicrotask(() => this.close());
+      if ((e.target as Element).closest?.('.pm-list-more')) {
+        e.stopPropagation(); // The row under it does nothing with this click.
+        const sides = (['end', 'start'] as const).filter((side) => this.#width(side));
+        this.open = sides[this.open ? sides.indexOf(this.open) + 1 : 0] ?? null;
+      }
+      else if ((e.target as Element).closest?.('[slot^="swipe-"]')) queueMicrotask(() => this.close());
       // A tap on an open row closes it instead of activating it.
       else if (this.open) { e.preventDefault(); e.stopPropagation(); this.close(); }
     },
@@ -224,9 +233,11 @@ export class PmListItem extends PmElement<PmListItemEvents> {
       : this.interactive
         ? html`<button type="button" class=${cls} ?disabled=${this.disabled} aria-pressed=${this.selected ? 'true' : nothing} @click=${this.#activate}>${body}</button>`
         : html`<div class=${cls}>${body}</div>`;
-    const row = html`<div class="pm-list-item" part="base" data-tone=${this.themedValue('tone') ?? nothing} ?data-selected=${this.selected} ?data-disabled=${this.disabled}
-      ?data-interactive=${!!this.href || this.interactive}>${main}${end}</div>`;
     const swipe = slotState(this, () => this.#hasSwipe);
+    // Its actions are in the Tab order themselves.
+    const more = swipe.value ? html`<button type="button" class="pm-list-more" part="more" tabindex="-1" aria-label=${translate(this, 'Actions')} aria-expanded=${!!this.open} ?disabled=${this.disabled}>${lineIcon(MORE)}</button>` : nothing;
+    const row = html`<div class="pm-list-item" part="base" data-tone=${this.themedValue('tone') ?? nothing} ?data-selected=${this.selected} ?data-disabled=${this.disabled}
+      ?data-interactive=${!!this.href || this.interactive}>${main}${end}${more}</div>`;
     if (!swipe.value) return html`${row}<slot name="swipe-start" hidden @slotchange=${swipe.changed}></slot><slot name="swipe-end" hidden @slotchange=${swipe.changed}></slot>`;
     return html`<div class="pm-list-swipe" part="swipe" ?data-dragging=${this._drag !== undefined}
         style="--_x: 0px" @pointerdown=${this.#onDown} @pointermove=${this.#onMove} @pointerup=${this.#onUp} @pointercancel=${this.#onUp} @click=${this.#onClick}>

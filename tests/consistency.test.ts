@@ -919,6 +919,8 @@ const ARROWS: Record<string, { html: string; box: string; end?: true; first?: st
   'a folded table of contents': { html: '<pm-toc label="Here" collapse><nav class="pm-toc" aria-label="Here"><a href="#a">A</a></nav></pm-toc>', box: '.pm-toc-toggle > svg', points: 'down', press: '.pm-toc-toggle', then: 'up' },
   'the months of a calendar': { html: '<pm-calendar></pm-calendar>', box: '.pm-calendar-title > svg', points: 'down', press: '.pm-calendar-title', then: 'up' },
   'a submenu': { html: '<button popovertarget="menu">Open</button><pm-menu id="menu"><button role="menuitem" popovertarget="sub">Move</button><pm-menu id="sub"><button role="menuitem">Here</button></pm-menu></pm-menu>', first: 'button[popovertarget="menu"]', box: '[popovertarget="sub"]', end: true, points: 'after' },
+  'the field of a cascader': { html: '<pm-cascader label="A"></pm-cascader>', box: '.pm-picker-trigger', end: true, points: 'down' },
+  'the field of a list with branches': { html: '<pm-tree-select label="A"></pm-tree-select>', box: '.pm-picker-trigger', end: true, points: 'down' },
   'the next column of a cascader': { html: `<pm-cascader label="A" options='${OPTIONS}'></pm-cascader>`, first: '.pm-picker-trigger', box: '.pm-option', end: true, points: 'after' },
   'a branch of a list': { html: `<pm-tree-select label="A" options='${OPTIONS}'></pm-tree-select>`, first: '.pm-picker-trigger', box: '.pm-tree-twist', points: 'after', press: '.pm-tree-twist', then: 'down' },
   'a branch of a tree': { html: '<pm-tree label="A"><pm-tree-item label="A"><pm-tree-item label="B"></pm-tree-item></pm-tree-item></pm-tree>', box: '.pm-tree-toggle', points: 'after', press: '.pm-tree-toggle', then: 'down' },

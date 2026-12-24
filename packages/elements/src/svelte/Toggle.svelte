@@ -3,15 +3,17 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmToggle } from '@prismora/elements/toggle-group';
-  import '@prismora/elements/toggle-group';
-  import { split } from './props';
+  import '#element/toggle-group';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmToggle | undefined;
     value?: string;
     label?: string;
     pressed?: boolean;
     disabled?: boolean;
-    size?: 'sm' | 'md' | 'lg';
+    size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
     variant?: 'outline' | 'ghost' | 'soft';
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
     surface?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
@@ -25,12 +27,16 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmChange, ...rest }: Props = $props();
-  const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmChange, ...rest }: Props = $props();
+  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; onPmChange?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { pressed: 'pressed', disabled: 'disabled' };
+  let element: PmToggle | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: {}, all: { ...rest } }, shown); });
 </script>
 
-<pm-toggle {...split(rest, ATTR).attrs}
+<pm-toggle bind:this={element} {...split(rest, ATTR).attrs}
   onpm-change={handlePmChange}
 >{@render children?.()}</pm-toggle>

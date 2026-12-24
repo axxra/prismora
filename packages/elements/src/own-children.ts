@@ -46,3 +46,24 @@ function startAlone(el: HTMLElement) {
   });
   seen.observe(el);
 }
+
+/**
+ * Show parts of its own in the place of the children an element was given (the text editors: the children are the first
+ * text). The application's framework goes on to look for those children in the element, to change or to take them away.
+ * It finds them where they are now, out of the page: what it does there changes nothing a person has written since.
+ * Anything else that is in the element is handled as in any element: a library that compares two pages, or an extension
+ * of the browser, works with the children it sees.
+ */
+export function inPlaceOfChildren(el: HTMLElement, ...own: Node[]): void {
+  const given = document.createDocumentFragment();
+  given.append(...el.childNodes);
+  el.append(...own);
+  const { insertBefore, removeChild, replaceChild } = el;
+  const shown = (child: Node | null) => child?.parentNode === el;
+  el.appendChild = (node) => given.appendChild(node);
+  el.insertBefore = (node, next) => { insertBefore.call(shown(next) ? el : given, node, next); return node; };
+  el.removeChild = (node) => { removeChild.call(shown(node) ? el : given, node); return node; };
+  el.replaceChild = (node, old) => { replaceChild.call(shown(old) ? el : given, node, old); return old; };
+  // React writes a text that stands alone in an element like this.
+  Object.defineProperty(el, 'textContent', { configurable: true, get: () => own.map((node) => node.textContent).join(''), set: (text: string | null) => { given.textContent = text; } });
+}

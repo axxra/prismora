@@ -4,9 +4,12 @@
 import type * as React from 'react';
 import type { PmButton } from '@prismora/elements/button';
 import { createComponent } from '../create-component';
+import '#element/button';
 
 /** Button for actions, or a link styled as a button when `href` is set. — `<pm-button>` */
-export interface ButtonProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface ButtonProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
+  /** `id` of the form that it sends or resets, when it stands outside of it: in the footer of a dialog. */
+  form?: string;
   /** Registered icon name shown before the content (see `registerIcons`); a `start` slot overrides it. */
   iconStart?: string;
   /** Registered icon name shown after the content (see `registerIcons`); an `end` slot overrides it. */
@@ -55,4 +58,4 @@ reaches your handlers, no form is sent, no link is followed. It keeps the focus 
 
   children?: React.ReactNode;
 }
-export const Button = /* @__PURE__ */ createComponent<PmButton, ButtonProps>('pm-button', { }, () => import('@prismora/elements/button'), 'iconStart iconEnd');
+export const Button = /* @__PURE__ */ createComponent<PmButton, ButtonProps>('pm-button', { }, 'iconStart:icon-start iconEnd:icon-end');

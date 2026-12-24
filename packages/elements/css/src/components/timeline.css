@@ -18,8 +18,7 @@
       background: var(--pm-sf-groove);
       box-shadow: 1px 0 0 var(--pm-sf-groove-lit); /* cut into the surface on neumorphic */
     }
-    &:last-child { padding-block-end: 0; }
-    &:last-child::before { display: none; }
+    &:last-child { padding-block-end: 0; &::before { display: none; } }
     & :where(.pm-timeline-dot) {
       display: grid;
       place-items: center;
@@ -32,8 +31,8 @@
       outline: var(--pm-border-width, 1px) solid var(--pm-tone-border);
 
     }
-    & :where(.pm-timeline-dot:empty, .pm-timeline-dot[data-empty])::after { content: ""; inline-size: 0.5rem; block-size: 0.5rem; background: var(--pm-tone-solid); }
-    & :where(.pm-timeline-body) { display: grid; gap: var(--pm-space-1); padding-block-start: var(--pm-space-1); min-inline-size: 0; }
+    & :where(.pm-timeline-dot:empty, .pm-timeline-dot[data-empty])::after { content: ""; inline-size: 0.5rem; block-size: 0.5rem; background: var(--pm-tone-mark, var(--pm-tone-solid)); }
+    & :where(.pm-timeline-body) { display: grid; gap: var(--pm-space-1); padding-block-start: var(--pm-space-1); min-inline-size: 0; overflow-wrap: anywhere; }
     & :where(.pm-timeline-head) { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--pm-space-2); font-weight: var(--pm-font-weight-semibold); }
     & :where(time, .pm-timeline-time) { color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-regular, 400); }
     & :where(.pm-timeline-content) { color: var(--pm-color-fg-muted); }

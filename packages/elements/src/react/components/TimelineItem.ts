@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmTimelineItem } from '@prismora/elements/timeline';
 import { createComponent } from '../create-component';
+import '#element/timeline';
 
 /** One entry in a `<pm-timeline>`: a heading, time and details. — `<pm-timeline-item>` */
-export interface TimelineItemProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface TimelineItemProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Registered icon name (see `registerIcons`); an `icon` slot overrides it. */
   icon?: string;
   /** Title text. */
@@ -30,4 +31,4 @@ export interface TimelineItemProps extends Omit<React.HTMLAttributes<HTMLElement
 
   children?: React.ReactNode;
 }
-export const TimelineItem = /* @__PURE__ */ createComponent<PmTimelineItem, TimelineItemProps>('pm-timeline-item', { }, () => import('@prismora/elements/timeline'));
+export const TimelineItem = /* @__PURE__ */ createComponent<PmTimelineItem, TimelineItemProps>('pm-timeline-item', { });

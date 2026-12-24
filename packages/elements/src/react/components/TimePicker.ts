@@ -5,14 +5,16 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmTimePicker } from '@prismora/elements/time-picker';
 import { createComponent } from '../create-component';
+import { field } from '../field';
+import '#element/time-picker';
 
 /** Time picker: type a time ("14:30", "2:30 pm") or pick hours and minutes from a popup. — `<pm-time-picker>` */
-export interface TimePickerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface TimePickerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Native mobile pattern on phones; not set means as the ancestors say, `false` opts out. */
   mobile?: boolean;
   /** How its popup opens and closes: the `transition` attribute. */
   transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
-  /** Earliest time, "HH:MM". */
+  /** Earliest time, "HH:MM". Later than `max` it is a range over midnight: `min="22:00" max="06:00"` is a night. */
   min?: string;
   /** Latest time, "HH:MM". */
   max?: string;
@@ -30,7 +32,7 @@ export interface TimePickerProps extends Omit<React.HTMLAttributes<HTMLElement>,
   name?: string;
   /** Current value (submitted with the form). */
   value?: string;
-  /** Visible label (required for accessibility; use `hide-label` to visually hide it). */
+  /** Visible label (use `hide-label` to visually hide it). Without one the field is called what the page calls it: by `aria-labelledby` or `aria-label` on it, or by a `<label>` for it. */
   label?: string;
   /** Help text under the field, linked to it for screen readers. */
   hint?: string;
@@ -58,9 +60,11 @@ export interface TimePickerProps extends Omit<React.HTMLAttributes<HTMLElement>,
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  /** What the field starts with. From then on it holds its own value, and a form reset goes back to this one. */
+  defaultValue?: string;
   onPmOpen?: (event: CustomEvent<EventDetail<PmTimePicker, 'pm-open'>>) => void;
   onPmClose?: (event: CustomEvent<EventDetail<PmTimePicker, 'pm-close'>>) => void;
   onPmChange?: (event: CustomEvent<EventDetail<PmTimePicker, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const TimePicker = /* @__PURE__ */ createComponent<PmTimePicker, TimePickerProps>('pm-time-picker', { onPmOpen: 'pm-open', onPmClose: 'pm-close', onPmChange: 'pm-change' }, () => import('@prismora/elements/time-picker'), 'hourCycle hideLabel', '', 'mobile');
+export const TimePicker = /* @__PURE__ */ createComponent<PmTimePicker, TimePickerProps>('pm-time-picker', { onPmOpen: 'pm-open', onPmClose: 'pm-close', onPmChange: 'pm-change' }, 'hourCycle:hour-cycle hideLabel:hide-label', '', 'mobile', false, '', field);

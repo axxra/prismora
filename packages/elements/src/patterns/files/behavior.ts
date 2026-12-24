@@ -210,6 +210,7 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
     parent?.append(branch(made));
     if (parent) parent.expanded = true;
     await showSaved(folderDialog);
+    field.value = '';
     toast({ title: `Folder ${name} created`, tone: 'success' });
   };
   const one = () => picked()[0] ?? '';
@@ -265,7 +266,7 @@ export function setup(root: HTMLElement, data: FilesData): () => void {
     upload: () => uploadDialog.show(),
     'close-upload': () => void uploadDialog.close(),
     'save-upload': saveUpload,
-    'new-folder': () => { const f = ref<PmInput>('folder-name'); f.value = ''; f.error = ''; folderDialog.show(); },
+    'new-folder': () => folderDialog.show(),
     'close-folder': () => void folderDialog.close(),
     'save-folder': saveFolder,
     rename: () => { const f = ref<PmInput>('rename-name'); f.value = nameOf(one()); f.error = ''; renameDialog.show(); },

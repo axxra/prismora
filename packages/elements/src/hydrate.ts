@@ -12,7 +12,7 @@
  */
 import '@lit-labs/ssr-client/lit-element-hydrate-support.js';
 import { hydrate } from '@lit-labs/ssr-client';
-import type { PropertyValues } from 'lit';
+import { adoptStyles, type PropertyValues } from 'lit';
 import { PmElement } from './base';
 import { Served } from './hydration';
 import { Visited } from './visitor';
@@ -25,9 +25,11 @@ const served = new WeakMap<Node, Served>();
 /** The copies of them that read the markup (hydration.ts). */
 const twins = new WeakSet<Node>();
 
+const kindOf = (el: PmElement) => el.constructor as typeof PmElement;
+
 /** The properties an application gives an element: not the element's own state, nor another view of one of them (`values`). */
 const given = (el: PmElement): PropertyKey[] =>
-  [...(el.constructor as typeof PmElement).elementProperties].flatMap(([key, { state }]) => (state ? [] : [key]));
+  [...kindOf(el).elementProperties].flatMap(([key, { state }]) => (state ? [] : [key]));
 
 /** From here on the element keeps its markup, if that is there. */
 function take(el: PmElement): void {
@@ -55,10 +57,13 @@ class Steps extends PmElement<Record<string, unknown>> {
     super.connectedCallback();
   }
 
-  /** The styles are in the markup. */
+  /** The styles are in the markup, unless the page's policy refused them there (a `<style>` without the nonce). */
   protected override createRenderRoot(): HTMLElement | DocumentFragment {
     take(this);
-    return served.has(this) && this.shadowRoot ? this.shadowRoot : super.createRenderRoot();
+    const root = this.shadowRoot;
+    if (!root || !served.has(this)) return super.createRenderRoot();
+    if (!root.querySelector('style')?.sheet) adoptStyles(root, kindOf(this).elementStyles);
+    return root;
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {

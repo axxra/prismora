@@ -5,9 +5,11 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmTransfer } from '@prismora/elements/transfer';
 import { createComponent } from '../create-component';
+import { field } from '../field';
+import '#element/transfer';
 
 /** Transfer list: move items between "available" and "selected" (assign permissions, pick table columns). — `<pm-transfer>` */
-export interface TransferProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface TransferProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Every item that can be chosen. Values are compared as text: `1` is the same as `"1"`. */
   options?: NonNullable<PmTransfer['options']>;
   /** The selected values joined with commas, in the order they were added. Also accepts a list or a JSON array
@@ -49,9 +51,11 @@ export interface TransferProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  /** What the field starts with. From then on it holds its own value, and a form reset goes back to this one. */
+  defaultValue?: string;
   /** The selected values as a list, in the order they were added. Setting it sets `value`. */
   values?: PmTransfer['values'];
   onPmChange?: (event: CustomEvent<EventDetail<PmTransfer, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Transfer = /* @__PURE__ */ createComponent<PmTransfer, TransferProps>('pm-transfer', { onPmChange: 'pm-change' }, () => import('@prismora/elements/transfer'), 'sourceLabel targetLabel hideLabel', 'values');
+export const Transfer = /* @__PURE__ */ createComponent<PmTransfer, TransferProps>('pm-transfer', { onPmChange: 'pm-change' }, 'sourceLabel:source-label targetLabel:target-label hideLabel:hide-label', 'values', '', false, '', field);

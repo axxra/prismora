@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmCopyButton } from '@prismora/elements/copy-button';
 import { createComponent } from '../create-component';
+import '#element/copy-button';
 
 /** Copies text to the clipboard and confirms it (visually and to screen readers). — `<pm-copy-button>` */
-export interface CopyButtonProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface CopyButtonProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Text to copy. */
   value?: string;
   /** id of an element whose text (or value) is copied instead. */
@@ -40,4 +41,4 @@ export interface CopyButtonProps extends Omit<React.HTMLAttributes<HTMLElement>,
   onPmError?: (event: CustomEvent<EventDetail<PmCopyButton, 'pm-error'>>) => void;
   children?: React.ReactNode;
 }
-export const CopyButton = /* @__PURE__ */ createComponent<PmCopyButton, CopyButtonProps>('pm-copy-button', { onPmCopy: 'pm-copy', onPmError: 'pm-error' }, () => import('@prismora/elements/copy-button'), 'copiedLabel showLabel');
+export const CopyButton = /* @__PURE__ */ createComponent<PmCopyButton, CopyButtonProps>('pm-copy-button', { onPmCopy: 'pm-copy', onPmError: 'pm-error' }, 'copiedLabel:copied-label showLabel:show-label');

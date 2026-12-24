@@ -44,9 +44,13 @@ export default defineConfig({
   // 0.17.0 measures ~841 KB Brotli across the complete JS graph, including all examples, on-demand icon
   // groups and controls. Of the 44 KB over 0.16.1 the block editor and what the templates' own controls do take 17,
   // which only their pages load, and the states that every element's own sheet has now take most of the others.
+  // Unreleased, 840.8 to 866.5 KB: a dialog asks before each close and closes with its page, what a navigation gets later is
+  // followed, a screen reader hears what came of a press; fields do for their form what native ones do; the table; charts
+  // that measure their labels, an assistant's answer that grows in place, and both editors. Most of it loads with the page
+  // that has the element.
   // CSS covers the largest shared + page pair. The linked library and theme stylesheets
   // count separately in browser transfer measurements.
-  budgets: { clientJs: 845, css: 11 },
+  budgets: { clientJs: 867, css: 11 },
   app: {
     lang: 'en',
     head: [

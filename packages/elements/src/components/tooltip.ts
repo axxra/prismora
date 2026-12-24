@@ -49,7 +49,6 @@ export class PmTooltip extends SafeHTMLElement<PmTooltipEvents> {
   }
 
   connectedCallback() {
-    if (!this.id) this.id = nextId('tip');
     this.setAttribute('role', 'tooltip');
     const probe = document.createElement('div');
     probe.setAttribute('popover', 'hint');
@@ -68,13 +67,17 @@ export class PmTooltip extends SafeHTMLElement<PmTooltipEvents> {
   attributeChangedCallback() { if (this.isConnected) { this.#unwire(); this.#wire(); } }
 
   #wire() {
+    // Not later: for an element that stands in the page already, `for` is read before it is connected.
+    this.id ||= nextId('tip');
     const id = this.getAttribute('for');
     this.#trigger = id ? byId(this, id) : (this.previousElementSibling as HTMLElement | null);
     const t = this.#trigger;
     if (!t) return;
-    const name = (t.getAttribute('aria-label') ?? t.textContent ?? '').trim();
+    // An element names its control by its `label`.
+    const label: unknown = Reflect.get(t, 'label') ?? t.getAttribute('label');
+    const name = (t.getAttribute('aria-label') ?? (label ? String(label) : t.textContent) ?? '').trim();
     const text = (this.textContent ?? '').trim();
-    if (!name && !t.hasAttribute('aria-labelledby')) t.setAttribute('aria-labelledby', this.id);
+    if (!name && (t.getAttribute('aria-labelledby') ?? this.id) === this.id) t.setAttribute('aria-labelledby', this.id);
     else if (name !== text && !t.hasAttribute('aria-describedby')) t.setAttribute('aria-describedby', this.id);
     t.addEventListener('pointerenter', this.#scheduleShow);
     t.addEventListener('pointerleave', this.#scheduleHide);
@@ -85,6 +88,7 @@ export class PmTooltip extends SafeHTMLElement<PmTooltipEvents> {
   #unwire() {
     const t = this.#trigger;
     if (!t) return;
+    for (const name of ['aria-labelledby', 'aria-describedby']) if (t.getAttribute(name) === this.id) t.removeAttribute(name);
     t.removeEventListener('pointerenter', this.#scheduleShow);
     t.removeEventListener('pointerleave', this.#scheduleHide);
     t.removeEventListener('focusin', this.#showNow);

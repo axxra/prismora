@@ -1,9 +1,9 @@
 /**
- * @prismora/elements/react wrappers, first render. The wrapper imports its element on the client only, so React renders the
- * tag before it is defined. React then writes unknown props as attributes: `iconStart` became "iconstart" (not
- * icon-start) and an array became "[object Object]", so icons, hidden labels and table rows were missing until
- * something re-rendered. The wrapper now writes the element's own attribute names and sets objects and `false` as
- * properties once the element is defined. This suite renders before definition and checks both.
+ * @prismora/elements/react wrappers. A wrapper imports its element, so the first render has it finished; the editors, the
+ * chart and the data table are loaded when the first of them is on the page, and React renders their tag before it is
+ * defined, as a server does for all. React writes unknown props as attributes there: `iconStart` became "iconstart" (not
+ * icon-start) and an array "[object Object]". The wrapper writes the element's own attribute names, and sets objects and
+ * `false` as properties once the element is defined. This suite renders before and after the definition and checks both.
  */
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -13,7 +13,7 @@ import { type Browser, type Page } from 'playwright-core';
 import { onInHtml } from '../packages/elements/test/forms/booleans';
 import { CONTROLS } from '../packages/elements/test/forms/controls';
 import { booleansHtml, formsHtml, serverHtml } from '../packages/elements/test/react/hydrate-server';
-import { serve, launch, updated } from './serve';
+import { eventually, launch, serve, updated } from './serve';
 
 setDefaultTimeout(60_000);
 const dir = mkdtempSync(join(tmpdir(), 'prismora-react-'));
@@ -23,17 +23,23 @@ let page: Page;
 const errors: string[] = [];
 
 beforeAll(async () => {
-  const built = await Bun.build({
-    entrypoints: ['first-render.tsx', 'records.tsx', 'hydrate.ts', 'forms.tsx'].map((name) => join(import.meta.dir, `../packages/elements/test/react/${name}`)), outdir: dir, target: 'browser', splitting: true, minify: false,
-    define: { 'process.env.NODE_ENV': '"production"' },
-  });
-  if (!built.success) throw new Error(built.logs.map(String).join('\n'));
+  const build = async (mode: string, names: string[], outdir = dir) => {
+    const built = await Bun.build({
+      entrypoints: names.map((name) => join(import.meta.dir, `../packages/elements/test/react/${name}`)), outdir, target: 'browser', splitting: true, minify: false,
+      define: { 'process.env.NODE_ENV': JSON.stringify(mode) },
+    });
+    if (!built.success) throw new Error(built.logs.map(String).join('\n'));
+  };
+  await build('production', ['first-render.tsx', 'records.tsx', 'hydrate.ts', 'forms.tsx']);
+  await build('development', ['forms.tsx'], join(dir, 'development'));
   const html = (entry: string) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>React wrappers</title></head><body><div id="root"></div><script type="module" src="./${entry}.js"></script></body></html>`;
   writeFileSync(join(dir, 'index.html'), html('first-render'));
   writeFileSync(join(dir, 'records.html'), html('records'));
   // What a server sends: the app as React's server renderer writes it, hydrated by the same module in the browser.
   writeFileSync(join(dir, 'hydrate.html'), html('hydrate').replace('<div id="root"></div>', `<div id="root">${serverHtml()}</div>`));
-  writeFileSync(join(dir, 'forms.html'), html('forms').replace('<div id="root"></div>', `<div id="root">${formsHtml()}</div>`));
+  const forms = html('forms').replace('<div id="root"></div>', `<div id="root">${formsHtml()}</div>`);
+  writeFileSync(join(dir, 'forms.html'), forms);
+  writeFileSync(join(dir, 'development/forms.html'), forms);
   server = serve(dir);
   browser = await launch();
   page = await browser.newPage();
@@ -50,9 +56,9 @@ afterAll(async () => { await browser?.close(); server?.stop(true); rmSync(dir, {
 const prop = <T>(id: string, name: string) => page.evaluate(([i, n]) => (document.getElementById(i!) as unknown as Record<string, unknown>)[n!] as never, [id, name]) as Promise<T>;
 const attr = (id: string, name: string) => page.evaluate(([i, n]) => document.getElementById(i!)!.getAttribute(n!), [id, name]);
 
-test('the first render really is before the elements are defined, with the right attributes already in the DOM', async () => {
+test('the first render has the elements defined, except a heavy one, and the right attributes in the DOM', async () => {
   const early = await page.evaluate(() => (window as unknown as { __early: { defined: string[]; html: string } }).__early);
-  expect(early.defined).toEqual([]);
+  expect(early.defined).toEqual(['pm-input', 'pm-button', 'pm-switch']);
   expect(early.html).toContain('icon-start="search"');
   expect(early.html).toContain('hide-label=""');
   expect(early.html).toContain('page-size="5"');
@@ -290,6 +296,48 @@ describe('a form and its reset', () => {
     });
   }
 
+  for (const again of [false, true]) {
+    test(`a field with a start holds its own value, and a reset goes back to the start (${again ? 'made after the first page load' : 'on the first page load'})`, async () => {
+      await open(again);
+      const start = { screen: await screen('start'), sent: await page.evaluate(() => window.forms.sent('start')), native: 'Ada' };
+      expect(start.screen).toMatchObject({ input: '"Ada"', news: 'true', agree: 'false', rating: '2', number: '"2"' });
+      await enter('start');
+      const typed = await screen('start');
+      for (const [name, value] of Object.entries(typed)) expect({ [name]: value }).not.toEqual({ [name]: start.screen[name] });
+      await page.locator('#start').getByRole('button', { name: 'Change' }).click();
+      await page.waitForFunction(() => document.querySelector('#start output')!.textContent === 'two');
+      expect({ screen: await screen('start'), native: await native('start') }).toEqual({ screen: typed, native: 'Ada Lovelace' });
+      await page.locator('#start [type="reset"]').click();
+      await updated(page);
+      expect({ screen: await screen('start'), sent: await page.evaluate(() => window.forms.sent('start')), native: await native('start') }).toEqual(start);
+    });
+  }
+
+  test('what the app does not take of a change goes again, as on a field of React', async () => {
+    await open(false);
+    const shown = () => page.evaluate(() => {
+      const get = (name: string, prop: string): unknown => Reflect.get(document.querySelector(`#refusing [name="${name}"]`)!, prop);
+      return {
+        digits: [get('digits', 'value'), get('digits-native', 'value')], short: get('short', 'value'), price: get('price', 'value'),
+        agree: [get('agree', 'checked'), get('agree-native', 'checked')], state: JSON.parse(document.querySelector('#refusing output')!.textContent!) as unknown,
+      };
+    });
+    const type = async (name: string, keys: string) => {
+      await page.locator(`#refusing [name="${name}"]`).locator('input, textarea').press('End');
+      for (const key of keys) { await page.keyboard.press(key); await updated(page); }
+    };
+    await type('digits', '4z5');
+    await type('short', 'abcdefg');
+    await page.locator('#refusing [name="agree"] input').click();
+    await page.locator('#refusing [name="agree-native"]').click();
+    // A number that is being written, from an app that gives it back as text: "1." and "1.0" are 1 to it, and stay as they are.
+    await type('price', '.05');
+    await eventually(async () => expect(await shown()).toEqual({
+      digits: ['12345', '12345'], short: 'abcde', price: '1.05', agree: [false, false], state: { digits: '12345', short: 'abcde', price: 1.05 },
+    }));
+    expect(await page.evaluate(() => window.forms.entries(new FormData(document.querySelector<HTMLFormElement>('#refusing')!)))).toEqual(['digits=12345', 'digits-native=12345', 'short=abcde', 'price=1.05']);
+  });
+
   test('while a transition waits, the field on the screen keeps its handler and its value', async () => {
     await open(false);
     const notes = () => page.locator('#customers output').textContent();
@@ -312,6 +360,15 @@ describe('a form and its reset', () => {
   test('React found the HTML it expected', async () => {
     await open(false);
     expect(await page.evaluate(() => (window as unknown as { recoverable: string[] }).recoverable)).toEqual([]);
+    // Only the development build looks at every attribute. The elements start before React does, and write some of their own.
+    const development = await browser.newPage();
+    const said: string[] = [];
+    development.on('console', (m) => { if (/hydrat/.test(m.text())) said.push(m.text()); });
+    await development.goto(`http://localhost:${server.port}/development/forms.html`);
+    await development.waitForFunction(() => 'booleans' in window && document.querySelector('#record pm-input')?.shadowRoot);
+    await updated(development);
+    expect(said).toEqual([]);
+    await development.close();
   });
 });
 

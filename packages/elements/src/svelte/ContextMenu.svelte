@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmContextMenu } from '@prismora/elements/context-menu';
-  import '@prismora/elements/context-menu';
-  import { split } from './props';
+  import '#element/context-menu';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmContextMenu | undefined;
     mobile?: boolean;
     menu?: string;
     disabled?: boolean;
@@ -23,14 +25,18 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmClose, onPmOpen, ...rest }: Props = $props();
-  const handlePmClose = (e: Event) => { onPmClose?.(e as CustomEvent); };
-  const handlePmOpen = (e: Event) => { onPmOpen?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmClose, onPmOpen, ...rest }: Props = $props();
+  const handlePmClose = (e: Event) => { if (!ownEvent(e)) return; onPmClose?.(e as CustomEvent); };
+  const handlePmOpen = (e: Event) => { if (!ownEvent(e)) return; onPmOpen?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { disabled: 'disabled' };
+  let element: PmContextMenu | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: {}, all: { ...rest } }, shown); });
 </script>
 
-<pm-context-menu {...split(rest, ATTR).attrs}
+<pm-context-menu bind:this={element} {...split(rest, ATTR).attrs}
   onpm-close={handlePmClose}
   onpm-open={handlePmOpen}
 >{@render children?.()}</pm-context-menu>

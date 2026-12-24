@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmBackToTop } from '@prismora/elements/back-to-top';
 import { createComponent } from '../create-component';
+import '#element/back-to-top';
 
 /** Back to top: a floating button that appears after the page has been scrolled and returns to the top — `<pm-back-to-top>` */
-export interface BackToTopProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface BackToTopProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Pixels scrolled before the button appears (default 600). */
   threshold?: number;
   /** Accessible name (default "Back to top"). */
@@ -30,4 +31,4 @@ export interface BackToTopProps extends Omit<React.HTMLAttributes<HTMLElement>, 
 
   children?: React.ReactNode;
 }
-export const BackToTop = /* @__PURE__ */ createComponent<PmBackToTop, BackToTopProps>('pm-back-to-top', { }, () => import('@prismora/elements/back-to-top'));
+export const BackToTop = /* @__PURE__ */ createComponent<PmBackToTop, BackToTopProps>('pm-back-to-top', { });

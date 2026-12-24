@@ -3,10 +3,21 @@ import { msg as translate } from '../messages';
 import { SafeHTMLElement, defineElement } from '../light-element';
 import helpersCss from '../styles/helpers';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
+import { parentScope } from '../locale';
 import { submitButtons, type SubmitButton } from '../submit-button';
+import { focused } from '../focused';
+import { pageName } from '../page-label';
+import { isAbort } from '../remote';
 import { tunable } from '../tuned';
 
-type Field = HTMLElement & { name?: string | undefined; label?: string; error?: string | undefined; value?: unknown; validate?: (() => boolean) | undefined; checkValidity(): boolean; validity?: ValidityState | undefined; validationMessage?: string | undefined; willValidate?: boolean | undefined; loading?: boolean; disabled?: boolean | undefined };
+type Field = HTMLElement & { name?: string | undefined; label?: string; labels?: Iterable<Node> | null; error?: string | undefined; value?: unknown; validate?: (() => boolean) | undefined; checkValidity(): boolean; validity?: ValidityState | undefined; validationMessage?: string | undefined; willValidate?: boolean | undefined; loading?: boolean; disabled?: boolean | undefined };
+/** To a field that may be in a closed section or tab: that opens first, as for a word the browser finds there. */
+function goTo(el: HTMLElement) {
+  for (let up: Element | null = el; up; up = parentScope(up)) if (up instanceof HTMLDetailsElement) up.open = true;
+  el.dispatchEvent(new Event('beforematch'));
+  el.focus();
+}
+
 export interface FormSubmitDetail {
   form: HTMLFormElement;
   /** What the form sends, with the entry of the submit button that was pressed when it has a `name`. */
@@ -14,9 +25,11 @@ export interface FormSubmitDetail {
   /** Field values by name; a name used more than once becomes an array. */
   values: Record<string, FormDataEntryValue | FormDataEntryValue[]>;
   /**
-   * Keep the form busy until the promise settles. Resolve or reject with `{ errors: { field: 'message' } }` to show
-   * server errors: each goes on its field only while the field still holds what was sent (not after an edit, a reset,
-   * or another record in the form).
+   * Keep the form busy until the promise settles (all of them, when it is called more than once). Resolve or reject
+   * with `{ errors: { field: 'message' } }` to show server errors: each goes on its field only while the field still
+   * holds what was sent (not after an edit, a reset, or another record in the form). A message can be a list of texts,
+   * and `errors` a list of messages about the whole form. Any other rejection is a save that failed: the form says so
+   * (see `pm-error`), but for one that your app has called off (an `AbortError`).
    */
   waitUntil(promise: Promise<unknown>): void;
 }
@@ -24,7 +37,10 @@ export interface FormSubmitDetail {
 export interface PmFormEvents {
   'pm-submit': FormSubmitDetail;
   'pm-invalid': { fields: { name: string; label: string; message: string }[] };
+  'pm-error': { error: unknown };
 }
+/** What is wrong, and in which field. Without one it is about the whole form ("Your card was declined"). */
+interface Problem { el?: Field; name: string; label: string; message: string }
 
 /**
  * Form helper around a native `<form>`: validation summary, busy submit button and server errors.
@@ -46,10 +62,11 @@ export interface PmFormEvents {
  * field goes by the same rule, also without the helper: it stops the form until its value is changed.
  * @tag pm-form
  * @slot - One `<form>` with Prismora or native controls.
- * @attr {boolean} no-summary - Do not show the error summary; focus the first invalid field instead.
+ * @attr {boolean} no-summary - Do not list the fields with a problem; focus the first of them instead. What is about no field is still said at the top of the form.
  * @attr {string} summary-title - Heading of the error summary (default "Please fix 2 fields", with the number of fields that have a problem).
- * @fires pm-submit - The form is valid and was submitted.
+ * @fires pm-submit - The form is valid and was submitted. Cancel it to keep the browser from sending it to its `action`.
  * @fires pm-invalid - Submit was blocked. `detail.fields` lists the fields with a problem.
+ * @fires pm-error - A save given to `waitUntil` failed without `errors` (the network is down): `detail.error` is the reason. The form says that nothing was saved, and the reason goes to the page's error reports. Cancel it to say so yourself.
  * @example <pm-form><form><pm-input label="Email" name="email" type="email" required></pm-input><pm-button type="submit">Subscribe</pm-button></form></pm-form>
  */
 export class PmForm extends SafeHTMLElement<PmFormEvents> {
@@ -73,6 +90,8 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
   #swap?: MutationObserver | undefined;
   /** Resets so far: an answer to a save made before the last one is about a draft that was thrown away. */
   #resets = 0;
+  /** The person has changed something since the form was sent. */
+  #edited = false;
 
   /**
    * The native `<form>` inside, as it is now. An app can replace it (another record, a framework's `key`): the new
@@ -107,8 +126,12 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
     for (const type of EDITS) this.addEventListener(type, this.#onEdit);
     // Children can arrive after the element (the parser, a framework's render): look now and at every change.
     this.#adopt();
-    this.#swap = new MutationObserver(() => { this.#adopt(); });
-    this.#swap.observe(this, { childList: true, subtree: true });
+    this.#swap = new MutationObserver((changes) => {
+      this.#adopt();
+      // Another record in the same form: what was said is about the one before.
+      if (changes.some(({ target, type, oldValue }) => type === 'attributes' && target === this.#form && oldValue !== this.#form.getAttribute('action'))) this.#clear();
+    });
+    this.#swap.observe(this, { childList: true, subtree: true, attributeFilter: ['action'], attributeOldValue: true });
   }
   disconnectedCallback() { this.#unwatch?.();
     this.#swap?.disconnect();
@@ -118,8 +141,9 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
   }
 
   #fields(): Field[] { return this.form ? ([...this.form.elements] as Field[]).filter((el) => typeof el.checkValidity === 'function' && el.willValidate !== false) : []; }
+  /** What the page calls the field comes first: the `label` of some elements starts as "Choose". */
   #labelOf(el: Field) {
-    return el.label || el.getAttribute('aria-label') || (el as unknown as HTMLInputElement).labels?.[0]?.textContent?.trim() || el.getAttribute('name') || translate(this, 'Field');
+    return pageName(el) || el.label || el.getAttribute('name') || translate(this, 'Field');
   }
 
   /**
@@ -128,6 +152,7 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
    * a text field sends one as focus leaves it for the summary, for what was typed before the save.
    */
   #onEdit = (e: Event) => {
+    this.#edited = true;
     const el = e.target as Field;
     const shown = this.#server.get(el);
     if (shown && (e.type.endsWith('input') || !same(this.#sent(el), shown.sent))) this.#forgive(el);
@@ -147,56 +172,75 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
   };
 
   #updateSummary?: VoidFunction | undefined;
-  #summarise(problems: { el: Field; label: string; message: string }[]) {
+  /** Tell the app what is wrong, and show it. */
+  #refuse(problems: Problem[], stay = false) {
+    if (problems.length) this.dispatchEvent(new CustomEvent<PmFormEvents['pm-invalid']>('pm-invalid', { bubbles: true, composed: true, detail: { fields: problems.map(({ name, label, message }) => ({ name, label, message })) } }));
+    this.#summarise(problems, stay);
+  }
+  /**
+   * What is about the whole form stands first, as it was said; then the fields, each a link to it. The box takes the
+   * focus, or the first field when there is no box. With `stay` the focus stays with a person who has gone on: a screen
+   * reader says the message where they are (`role="alert"`).
+   */
+  #summarise(problems: Problem[], stay = false) {
     this.#updateSummary = undefined;
     this.querySelector('.pm-form-summary')?.remove();
-    if (!problems.length) return;
-    this.dispatchEvent(new CustomEvent<PmFormEvents['pm-invalid']>('pm-invalid', { bubbles: true, composed: true, detail: { fields: problems.map((p) => ({ name: p.el.getAttribute('name') ?? '', label: p.label, message: p.message })) } }));
-    if (this.hasAttribute('no-summary')) { problems[0]!.el.focus(); return; }
+    const fields = problems.flatMap(({ el, message }) => (el ? [{ el, message }] : []));
+    const listed = this.hasAttribute('no-summary') ? [] : fields;
+    if (!listed.length && fields.length === problems.length) { if (!stay && fields[0]) goTo(fields[0].el); return; }
     const box = document.createElement('div');
     box.className = 'pm-form-summary';
     box.setAttribute('role', 'alert');
     box.tabIndex = -1;
-    const title = document.createElement('strong');
-    const names: VoidFunction[] = [];
-    this.#updateSummary = () => {
-      for (const update of names) update();
-      title.textContent = this.getAttribute('summary-title') ?? (problems.length === 1 ? translate(this, 'Please fix 1 field') : translate(this, 'Please fix {n} fields', { n: problems.length }));
+    const texts: VoidFunction[] = [];
+    const add = (tag: string, to: Element, text: () => string) => {
+      const el = document.createElement(tag);
+      texts.push(() => { el.textContent = text(); });
+      to.append(el);
+      return el;
     };
-    const list = document.createElement('ul');
-    for (const p of problems) {
-      const li = document.createElement('li');
-      const a = document.createElement('a');
-      a.href = '#';
-      names.push(() => {
-        const message = messageOf(p.el) || p.message;
-        a.textContent = `${this.#labelOf(p.el)}: ${message}`;
-      });
-      a.addEventListener('click', (e) => { e.preventDefault(); p.el.focus(); p.el.scrollIntoView({ block: 'center', behavior: 'auto' }); });
-      li.append(a); list.append(li);
+    for (const { el, message } of problems) if (!el) add('div', box, () => (message === NOT_SAVED ? translate(this, NOT_SAVED) : message));
+    if (listed.length) {
+      add('strong', box, () => this.getAttribute('summary-title') ?? (listed.length === 1 ? translate(this, 'Please fix 1 field') : translate(this, 'Please fix {n} fields', { n: listed.length })));
+      const list = document.createElement('ul');
+      for (const { el, message } of listed) {
+        const li = document.createElement('li');
+        const a = add('a', li, () => `${this.#labelOf(el)}: ${messageOf(el) || message}`);
+        a.setAttribute('href', '#');
+        a.addEventListener('click', (e) => { e.preventDefault(); goTo(el); el.scrollIntoView({ block: 'center', behavior: 'auto' }); });
+        list.append(li);
+      }
+      box.append(list);
     }
+    this.#updateSummary = () => { for (const update of texts) update(); };
     this.#updateSummary();
-    box.append(title, list);
-    this.form!.prepend(box);
-    box.focus();
+    this.form?.prepend(box);
+    if (!stay) box.focus();
+    // Seen by somebody who is still in the form. Another place on the page is not scrolled away.
+    else if (this.contains(document.activeElement)) box.scrollIntoView({ block: 'nearest' });
   }
 
   /** Validate every field and show the summary. Returns true when the form is valid. */
   validate(): boolean {
-    const problems = this.#fields().filter((el) => !(el.validate ? el.validate() : el.checkValidity())).map((el) => ({ el, label: this.#labelOf(el), message: messageOf(el) || translate(this, 'Please check this value.') }));
-    this.#summarise(problems);
+    const problems = this.#fields().filter((el) => !(el.validate ? el.validate() : el.checkValidity())).map((el) => this.#problem(el, messageOf(el) || translate(this, 'Please check this value.')));
+    this.#refuse(problems);
     return problems.length === 0;
   }
+  #problem(el: Field, message: string): Problem { return { el, name: el.getAttribute('name') ?? '', label: this.#labelOf(el), message }; }
 
   /**
-   * Show errors from the server: `{ fieldName: 'message' }`. Unknown names are listed in the summary only.
+   * Show errors from the server: `{ fieldName: 'message' }`, or a list of messages for a field. A message under a name
+   * that no field has is about the whole form: it is said at the top of it, as it is. An empty one is no error.
    * Each error stays on its field until the field is edited, the form is reset or it is submitted again.
    */
-  setErrors(errors: Record<string, string>) {
-    const problems: { el: Field; label: string; message: string }[] = [];
-    for (const [name, message] of Object.entries(errors)) {
+  setErrors(errors: Record<string, string | readonly string[]>) { this.#show(Object.entries(errors)); }
+  #show(errors: [name: string, said: unknown][], stay = false) {
+    const problems: Problem[] = [];
+    for (const [name, said] of errors) {
+      const message = textOf(said);
+      if (!message) continue;
       const el = this.#fields().find((f) => f.getAttribute('name') === name);
-      if (!el) { problems.push({ el: this.form as unknown as Field, label: name, message }); continue; }
+      if (!el) { problems.push({ name, label: name, message }); continue; }
       this.#forgive(el);
       if (isNative(el)) {
         // A native control keeps a message until it is taken back: the helper does that on an edit, a reset and
@@ -208,9 +252,15 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
         // Only its own message: an error the app has set since is the app's.
         this.#server.set(el, { sent: this.#sent(el), undo: () => { if (el.error === message) { el.error = undefined; el.removeAttribute('error'); } } });
       }
-      problems.push({ el, label: this.#labelOf(el), message });
+      problems.push(this.#problem(el, message));
     }
-    this.#summarise(problems);
+    this.#refuse(problems, stay);
+  }
+  /** A save failed and its answer names no field. */
+  #failed(error: unknown): boolean {
+    if (!this.dispatchEvent(new CustomEvent<PmFormEvents['pm-error']>('pm-error', { bubbles: true, composed: true, cancelable: true, detail: { error } }))) return false;
+    reportError(error);
+    return true;
   }
 
   /**
@@ -258,31 +308,52 @@ export class PmForm extends SafeHTMLElement<PmFormEvents> {
     const data = entries(form, submitter);
     const values: FormSubmitDetail['values'] = {};
     for (const key of new Set(data.keys())) { const all = data.getAll(key); values[key] = all.length > 1 ? all : all[0]!; }
-    let pending: Promise<unknown> | undefined;
-    const ev = new CustomEvent<PmFormEvents['pm-submit']>('pm-submit', { bubbles: true, composed: true, cancelable: true, detail: { form, data, values, waitUntil: (p) => { pending = p; } } });
+    const pending: Promise<unknown>[] = [];
+    const ev = new CustomEvent<PmFormEvents['pm-submit']>('pm-submit', { bubbles: true, composed: true, cancelable: true, detail: { form, data, values, waitUntil: (p) => { pending.push(Promise.resolve(p)); } } });
     const go = this.dispatchEvent(ev);
-    if (!go || pending || !form.hasAttribute('action')) e.preventDefault();
-    if (!pending) return;
+    if (!go || pending.length || !form.hasAttribute('action')) e.preventDefault();
+    if (!pending.length) return;
     this.#setBusy(true);
     const save = (this.#save = {});
     // The record and the reset it was sent from: an answer that arrives after either changed is about another one.
     const action = form.getAttribute('action');
     const resets = this.#resets;
-    const done = (result: unknown) => {
+    const at = focused();
+    this.#edited = false;
+    void Promise.allSettled(pending).then((answers) => {
       // The form was replaced while this ran: the save and its errors were that form's.
-      if (this.#save !== save) return;
-      this.#save = null;
-      this.#setBusy(false);
-      const errors = (result as { errors?: Record<string, string> | undefined } | undefined)?.errors;
-      if (!errors || typeof errors !== 'object' || this.#resets !== resets || form.getAttribute('action') !== action) return;
+      const mine = this.#save === save;
+      if (mine) { this.#save = null; this.#setBusy(false); }
+      const errors = answers.map((a) => errorsOf(a.status === 'fulfilled' ? a.value : a.reason));
+      // The app hears of each failure, whatever has become of the form.
+      const failed = answers.filter((a, i) => a.status === 'rejected' && !errors[i]?.length && !isAbort(a.reason) && this.#failed(a.reason)).length > 0;
+      if (!mine || this.#resets !== resets || form.getAttribute('action') !== action) return;
       // Only on a field that still holds what was sent: one edited meanwhile holds a value the server never saw.
       const now = entries(form, null);
-      const sent = (name: string) => same(data.getAll(name), now.getAll(name)) || !this.#fields().some((f) => f.getAttribute('name') === name);
-      const current = Object.fromEntries(Object.entries(errors).filter(([name]) => sent(name)));
-      if (Object.keys(current).length) this.setErrors(current);
-    };
-    pending.then(done, done);
+      const current = errors.flat().filter(([name]) => same(data.getAll(name), now.getAll(name)) || !this.#fields().some((f) => f.getAttribute('name') === name));
+      // The person has gone on by now, to another place or in the form: no letter they type may be lost.
+      const focus = focused();
+      const stay = this.#edited || (focus !== at && focus !== document.body && focus !== null);
+      if (current.length) this.#show(current, stay);
+      else if (failed) this.#summarise([{ name: '', label: '', message: NOT_SAVED }], stay);
+    });
   };
+}
+
+const NOT_SAVED = 'Your changes were not saved. Try again.';
+/** What a server says of a field, as a text: many send a list of texts, some a record with a `message`. Nothing said is no error. */
+function textOf(said: unknown): string {
+  if (said == null) return '';
+  if (typeof said !== 'object') return String(said);
+  return 'message' in said ? textOf(said.message) : Object.values(said).map(textOf).filter(Boolean).join(' ');
+}
+/** The errors that an answer names: `{ errors: { field: 'message' } }`, or a list of what is wrong with the whole. */
+function errorsOf(answer: unknown): [name: string, message: string][] {
+  const errors = answer && typeof answer === 'object' && 'errors' in answer ? answer.errors : undefined;
+  // An AggregateError has a list of the reasons there: that is a save that failed.
+  if (!errors || answer instanceof Error && Array.isArray(errors)) return [];
+  const all: [string, unknown][] = typeof errors === 'object' ? Object.entries(errors) : [['', errors]];
+  return all.flatMap(([name, said]) => { const message = textOf(said); return message ? [[name, message]] : []; });
 }
 
 /** What the form sends, with the entry of the button that submitted it when it has a name. */

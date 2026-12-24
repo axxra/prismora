@@ -5,9 +5,11 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmRadioGroup } from '@prismora/elements/radio-group';
 import { createComponent } from '../create-component';
+import { field } from '../field';
+import '#element/radio-group';
 
 /** Radio group: choose one option from a short list. — `<pm-radio-group>` */
-export interface RadioGroupProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface RadioGroupProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Layout and arrow-key direction: horizontal or vertical. */
   orientation?: 'vertical' | 'horizontal';
   /** list (default) or card. */
@@ -16,7 +18,7 @@ export interface RadioGroupProps extends Omit<React.HTMLAttributes<HTMLElement>,
   name?: string;
   /** Current value (submitted with the form). */
   value?: string;
-  /** Visible label (required for accessibility; use `hide-label` to visually hide it). */
+  /** Visible label (use `hide-label` to visually hide it). Without one the field is called what the page calls it: by `aria-labelledby` or `aria-label` on it, or by a `<label>` for it. */
   label?: string;
   /** Help text under the field, linked to it for screen readers. */
   hint?: string;
@@ -44,7 +46,9 @@ export interface RadioGroupProps extends Omit<React.HTMLAttributes<HTMLElement>,
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  /** What the field starts with. From then on it holds its own value, and a form reset goes back to this one. */
+  defaultValue?: string;
   onPmChange?: (event: CustomEvent<EventDetail<PmRadioGroup, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const RadioGroup = /* @__PURE__ */ createComponent<PmRadioGroup, RadioGroupProps>('pm-radio-group', { onPmChange: 'pm-change' }, () => import('@prismora/elements/radio-group'), 'hideLabel');
+export const RadioGroup = /* @__PURE__ */ createComponent<PmRadioGroup, RadioGroupProps>('pm-radio-group', { onPmChange: 'pm-change' }, 'hideLabel:hide-label', '', '', false, '', field);

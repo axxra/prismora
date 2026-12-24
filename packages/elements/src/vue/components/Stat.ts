@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/stat';
+import '#element/stat';
 /** Stat / KPI: a labelled number with an optional change indicator. — `<pm-stat>` */
 export const Stat = /* @__PURE__ */ defineComponent({
   name: 'PmStat',

@@ -90,7 +90,7 @@
       font-family: var(--pm-font-sans);
       font-size: 0.85em;
     }
-    & :where(mark) { background: var(--pm-color-warning-soft); color: var(--_page, inherit); padding-inline: 0.15em; border-radius: var(--pm-radius-chip); }
+    & :where(mark) { background: var(--pm-color-warning-soft); color: var(--_page, inherit); padding-inline: 0.15em; border-radius: var(--pm-radius-chip); @media (forced-colors: active) { background: Mark; color: MarkText; } }
     & :where(abbr[title]) { text-decoration: underline dotted; cursor: help; }
     & :where(img, video, svg, canvas, iframe) { max-inline-size: 100%; block-size: auto; border-radius: var(--pm-radius-surface); }
     & :where(figure) { margin-inline: 0; }

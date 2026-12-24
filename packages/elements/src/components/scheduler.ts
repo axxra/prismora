@@ -1,4 +1,4 @@
-import { localDate } from '../local-date';
+import { dayOf, localDate } from '../local-date';
 import { defaultMessage, msg as translate } from '../messages';
 import toneCss from '../styles/tone';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
@@ -9,6 +9,7 @@ import { elementLocale } from '../locale';
 import { beforePaint } from '../look';
 import { lineIcon } from '../named-icon';
 import { AFTER, BEFORE, PLUS } from '../shapes';
+import { usable } from '../warn';
 
 export interface SchedulerEvent {
   id?: string | undefined;
@@ -38,6 +39,9 @@ export const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1
  */
 const clockMinutes = (t: Date, day: Date) => (t < startOfDay(day) ? 0 : t >= addDays(day, 1) ? 1440 : t.getHours() * 60 + t.getMinutes() + t.getSeconds() / 60);
 
+/** The minutes an event covers at least: its smallest height, 1.25rem, where an hour is 3rem high (scheduler.css). */
+const LINE = 25;
+
 /**
  * Lay out one day's timed events: minutes from the first shown hour, and side-by-side columns for overlaps.
  * Events are clipped to the visible hours; events entirely outside them are left out. Places are clock times (see
@@ -60,16 +64,18 @@ export function layoutDay(events: SchedulerEvent[], day: Date, startHour: number
   let cluster: Placed[] = [];
   let clusterEnd = 0;
   const close = () => { const n = Math.max(1, ...cluster.map((p) => p.column + 1)); for (const p of cluster) p.columns = n; cluster = []; };
+  // A short event is drawn as high as its line of text, so the next one stands beside it, not over it.
+  const drawnEnd = (p: Placed) => p.top + Math.max(p.height, LINE);
   for (const it of items) {
     const s = Math.max(it.from, from);
     const e = Math.max(s + 15, Math.min(it.to, to));
-    if (cluster.length && s >= clusterEnd) close();
+    if (cluster.length && s - from >= clusterEnd) close();
     // First column whose last event has ended.
     let column = 0;
-    while (cluster.some((p) => p.column === column && p.top + p.height > s - from)) column++;
+    while (cluster.some((p) => p.column === column && drawnEnd(p) > s - from)) column++;
     const p: Placed = { event: it.event, start: it.start, end: it.end, top: s - from, height: e - s, column, columns: 1 };
     cluster.push(p); placed.push(p);
-    clusterEnd = Math.max(clusterEnd, e);
+    clusterEnd = Math.max(clusterEnd, drawnEnd(p));
   }
   close();
   return placed;
@@ -88,6 +94,9 @@ export interface PmSchedulerEvents {
  * switches to one day when narrow (a month stays a month, with a count per day). In the month view each day's
  * number opens that day, and a day with more events than fit has a "more" button that does the same. Every event is a button named with its title and times; each day has an "Add"
  * button so new events do not depend on clicking the grid. The element shows events; your code stores them.
+ *
+ * On paper it is as high as its hours and as wide as the sheet, and leaves its buttons out. A setting that it cannot
+ * use (`week-start="8"`) is its default, and the console says so.
  *
  * Days the clocks change: the grid is the clock on the wall, in the time zone of the browser. An event at 10:00 is on
  * the 10:00 row and a click there says 10:00, on those days too. The hour skipped when the clocks go forward has its
@@ -114,7 +123,7 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
   };
   /** The events to show: { id, title, start, end, tone, allDay }. An array, or JSON in the attribute. */
   declare events: SchedulerEvent[];
-  /** A day in the period to show, as YYYY-MM-DD (default today). */
+  /** A day in the period to show, as YYYY-MM-DD (default today). A date and time is the day it has where the reader is. */
   declare date?: string | undefined;
   /** month, week (default) or day. Narrow containers show one day instead of a week. */
   declare view: SchedulerView;
@@ -122,7 +131,7 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
   declare startHour: number;
   /** Hour the grid ends at, 1 to 24 (default 20). */
   declare endHour: number;
-  /** First day of the week: 0 Sunday, 1 Monday (default). */
+  /** First day of the week: 0 Sunday, 1 Monday (default) to 6 Saturday. */
   declare weekStart: number;
   /** Accessible name of the calendar. */
   declare label: string;
@@ -165,18 +174,19 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
   #fit(width: number) { this._narrow = width < 544; }
 
   get #locale() { return elementLocale(this, this.locale); }
-  get #focus(): Date {
-    const m = this.date?.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : startOfDay(new Date(this._now));
+  get #focus(): Date { return localDate(dayOf(this, 'date', this.date) ?? isoDay(new Date(this._now))); }
+  get #mode(): SchedulerView {
+    const view = usable(this, 'view', this.view, ['month', 'week', 'day'].includes(this.view));
+    return view === 'month' ? 'month' : this._narrow || view === 'day' ? 'day' : 'week';
   }
-  get #mode(): SchedulerView { return this.view === 'month' ? 'month' : this._narrow || this.view === 'day' ? 'day' : 'week'; }
   /** The days on screen (in the month view, whole weeks from the one with the 1st to the one with the last day). */
   get days(): Date[] {
     const focus = this.#focus;
     const mode = this.#mode;
     if (mode === 'day') return [focus];
     const from = mode === 'month' ? new Date(focus.getFullYear(), focus.getMonth(), 1) : focus;
-    const first = addDays(from, -((from.getDay() - this.weekStart + 7) % 7));
+    const weekStart = usable(this, 'week-start', this.weekStart, [0, 1, 2, 3, 4, 5, 6].includes(this.weekStart)) ?? 1;
+    const first = addDays(from, -((from.getDay() - weekStart + 7) % 7));
     const last = mode === 'month' ? new Date(focus.getFullYear(), focus.getMonth() + 1, 0) : first;
     const weeks = Math.floor(Math.round((last.getTime() - first.getTime()) / 86_400_000) / 7) + 1;
     return Array.from({ length: 7 * weeks }, (_x, i) => addDays(first, i)).filter((d) => !this.hideWeekends || (d.getDay() !== 0 && d.getDay() !== 6));
@@ -251,9 +261,9 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
           const name = fmtFull.format(d);
           return html`<div class="pm-scheduler-cell" part="day" ?data-today=${sameDay(d, today)} ?data-outside=${d.getMonth() !== focus.getMonth()}
             @click=${(e: MouseEvent) => { if (!(e.target as HTMLElement).closest('button')) this.#slot(d, 120); }}>
-            <h3><button type="button" class="pm-scheduler-date" aria-label="${name}${sameDay(d, today) ? ', today' : ''}" @click=${() => open(d)}>${d.getDate()}</button></h3>
+            <h3><button type="button" class="pm-scheduler-date" aria-label=${name} aria-current=${sameDay(d, today) ? 'date' : nothing} @click=${() => open(d)}>${d.getDate()}</button></h3>
             ${shown.length ? html`<ul aria-label=${translate(this, 'Events on {date}', { date: name })}>${shown.map((ev) => html`<li><button type="button" class="pm-scheduler-event" part="event" data-short data-tone=${ev.tone ?? 'accent'}
-              @click=${() => this.emit('pm-event-click', { event: ev })}><b>${ev.title}</b><span class="pm-visually-hidden">, ${ev.allDay ? translate(this, 'all day') : translate(this, '{from} to {to}', { from: this.#time(new Date(ev.start)), to: this.#time(new Date(ev.end)) })}</span></button></li>`)}</ul>` : nothing}
+              @click=${() => this.emit('pm-event-click', { event: ev })}><b>${ev.title}</b><span class="pm-visually-hidden">, ${ev.allDay ? translate(this, 'all day') : translate(this, '{from} to {to}', { from: this.#time(localDate(ev.start)), to: this.#time(localDate(ev.end)) })}</span></button></li>`)}</ul>` : nothing}
             ${more ? html`<button type="button" class="pm-scheduler-more" aria-label=${translate(this, fit ? '{n} more on {date}' : more === 1 ? '1 event on {date}' : '{n} events on {date}', { n: more, date: name })} @click=${() => open(d)}>${fit ? `+${more}` : more}</button>` : nothing}
           </div>`;
         })}
@@ -264,8 +274,8 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
   override render() {
     const days = this.days;
     const loc = this.#locale;
-    this.#start = Math.max(0, Math.min(23, Math.trunc(this.startHour) || 0));
-    this.#end = Math.max(this.#start + 1, Math.min(24, Math.ceil(this.endHour) || 24));
+    this.#start = Math.trunc(usable(this, 'start-hour', this.startHour, this.startHour >= 0 && this.startHour < 24) ?? 7);
+    this.#end = Math.max(this.#start + 1, Math.ceil(usable(this, 'end-hour', this.endHour, this.endHour > 0 && this.endHour <= 24) ?? 20));
     // Keep configured hours on quiet days, extending the grid only for events in this period.
     if (this.#mode !== 'month' && days.length) {
       const first = days[0]!; const last = days.at(-1)!;
@@ -290,6 +300,7 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
       : new Intl.DateTimeFormat(loc, { calendar: 'gregory', day: 'numeric', month: 'short', year: 'numeric' }).formatRange(days[0]!, days[days.length - 1]!);
     const hourLabel = new Intl.DateTimeFormat(loc, { calendar: 'gregory', hour: 'numeric' });
     const nowMin = (today.getHours() - this.#start) * 60 + today.getMinutes();
+    const none = this.#any(days) ? '' : translate(this, 'Nothing here');
     // Short or all-day events show only their title; the time stays in the accessible name.
     const evButton = (ev: SchedulerEvent, range: string, style?: string, short = !style) => html`<button type="button" class="pm-scheduler-event" part="event" data-tone=${ev.tone ?? 'accent'} style=${style ?? nothing}
       ?data-short=${short} @click=${() => this.emit('pm-event-click', { event: ev })}><b>${ev.title}</b><span class=${short ? 'pm-visually-hidden' : ''}><span class="pm-visually-hidden">, </span>${range}</span></button>`;
@@ -327,7 +338,7 @@ export class PmScheduler extends PmElement<PmSchedulerEvents> {
           })}
         </div>
       </div>`}
-      ${this.#any(days) ? nothing : html`<p class="pm-scheduler-empty" role="status">${translate(this, 'Nothing here')}</p>`}
+      <div class=${none ? 'pm-scheduler-empty' : nothing} role="status">${none}</div>
     </section>`;
   }
 }

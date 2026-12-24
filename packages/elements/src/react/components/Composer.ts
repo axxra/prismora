@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmComposer } from '@prismora/elements/chat';
 import { createComponent } from '../create-component';
+import '#element/chat';
 
 /** Message composer: a text box that grows with its content and a send button. — `<pm-composer>` */
-export interface ComposerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface ComposerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** How its popup opens and closes: the `transition` attribute. */
   transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** Current value. */
@@ -46,4 +47,4 @@ export interface ComposerProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   onPmMention?: (event: CustomEvent<EventDetail<PmComposer, 'pm-mention'>>) => void;
   children?: React.ReactNode;
 }
-export const Composer = /* @__PURE__ */ createComponent<PmComposer, ComposerProps>('pm-composer', { onPmSend: 'pm-send', onPmStop: 'pm-stop', onPmInput: 'pm-input', onPmMention: 'pm-mention' }, () => import('@prismora/elements/chat'), 'sendLabel mentionsLabel');
+export const Composer = /* @__PURE__ */ createComponent<PmComposer, ComposerProps>('pm-composer', { onPmSend: 'pm-send', onPmStop: 'pm-stop', onPmInput: 'pm-input', onPmMention: 'pm-mention' }, 'sendLabel:send-label mentionsLabel:mentions-label');

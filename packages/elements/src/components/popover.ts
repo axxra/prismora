@@ -9,6 +9,7 @@ import sheetCss from '../styles/sheet';
 import { enableSheetDrag, isCompact } from '../sheet';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
 import { TRANSITIONS, followPopover, type TransitionEvents } from '../transition';
+import { holdsFocus } from '../focused';
 
 type Placement = 'bottom' | 'top' | 'start' | 'end';
 
@@ -139,7 +140,7 @@ export class PmPopover extends SafeHTMLElement<PmPopoverEvents> {
     clearTimeout(this.#showTimer);
     this.#hideTimer = window.setTimeout(() => {
       // Still in use: pointer over the card or the trigger, or focus inside the card.
-      if (this.matches(':hover') || this.#anchor?.matches(':hover') || this.contains(document.activeElement)) return;
+      if (this.matches(':hover') || this.#anchor?.matches(':hover') || holdsFocus(this)) return;
       try { if (this.matches(':popover-open')) this.hidePopover(); } catch { /* already closed */ }
     }, 200);
   };

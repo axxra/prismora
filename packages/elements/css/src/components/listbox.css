@@ -7,6 +7,8 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     list-style: none;
+    /* The room is the popup's (below). Handed on, each row would be styled again at every step of a page that scrolls. */
+    --_room: initial;
   }
   :where(.pm-listbox-popup) {
     position: fixed;
@@ -17,7 +19,10 @@
     background: var(--pm-sf-image), var(--pm-sf-float-bg);
     backdrop-filter: var(--pm-sf-float-backdrop);
     color: var(--pm-color-fg);
-    overflow: hidden;
+    /* No higher than the room beside its field (floating.ts writes it): its list scrolls, or the panel as a whole. */
+    overflow: hidden auto;
+    flex-flow: column;
+    &:where(:not([data-sheet])) { max-block-size: var(--_room); &:where(:popover-open) { display: flex; } }
     /* Role: scales in from the edge next to its field. Its states are drawn here, as overlay.css draws the other
        top-layer surfaces (the controls that open it do not load overlay.css). */
     --_t-in-sc: var(--_t-scale-in);
@@ -43,7 +48,8 @@
     & :where(.pm-option-check) { flex: none; display: grid; place-items: center; inline-size: var(--pm-icon-sm); color: var(--pm-tone-text); visibility: hidden; }
     & :where(.pm-option-label) { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     & :where(.pm-option-hint) { color: var(--pm-color-fg-muted); }
-    & :where(mark) { background: none; color: var(--pm-tone-text); font-weight: var(--pm-font-weight-semibold); }
+    /* No ground, so in forced colours the text's own colour: the browser's for a mark is made for the ground it has. */
+    & :where(mark) { background: none; color: var(--pm-tone-text); font-weight: var(--pm-font-weight-semibold); @media (forced-colors: active) { color: inherit; } }
     &[aria-selected="true"] :where(.pm-option-check) { visibility: visible; }
   }
   /* The list a select-like control opens (pm-phone-input's countries, pm-data-table's choices): as wide as its

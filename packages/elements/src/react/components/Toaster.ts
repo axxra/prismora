@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmToaster } from '@prismora/elements/toaster';
 import { createComponent } from '../create-component';
+import '#element/toaster';
 
 /** Where toasts appear and how many stack. Optional: `toast()` works without it. — `<pm-toaster>` */
-export interface ToasterProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface ToasterProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Accessible name of the region (default "Notifications"). */
   label?: string;
   /** Where toasts stack (default bottom-end). */
@@ -32,4 +33,4 @@ export interface ToasterProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
 
   children?: React.ReactNode;
 }
-export const Toaster = /* @__PURE__ */ createComponent<PmToaster, ToasterProps>('pm-toaster', { }, () => import('@prismora/elements/toaster'), 'keepPosition');
+export const Toaster = /* @__PURE__ */ createComponent<PmToaster, ToasterProps>('pm-toaster', { }, 'keepPosition:keep-position');

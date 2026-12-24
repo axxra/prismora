@@ -117,7 +117,7 @@ dialog.addEventListener('pm-close-start', (e) => {
 });`} />
 <p class="s-transitions-page">Where motion is reduced,{' '}<code>e.detail.reduced</code>{' '}is true: fade at most, or skip the animation.</p>
 <h2 class="s-transitions-page" id="pages">Page changes</h2>
-<Code code={`import { viewTransition } from '@prismora/elements';
+<Code code={`import { viewTransition } from '@prismora/elements/app-transition';
 await viewTransition(() => render(next), 'push', { transition: 'fade' });
 // custom: animate the view transition's pseudo-elements yourself
 await viewTransition(() => render(next), 'push', {

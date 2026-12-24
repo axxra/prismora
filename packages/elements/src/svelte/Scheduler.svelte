@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmScheduler } from '@prismora/elements/scheduler';
-  import '@prismora/elements/scheduler';
-  import { give, split } from './props';
+  import '#element/scheduler';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmScheduler | undefined;
     events?: NonNullable<PmScheduler['events']>;
     date?: string;
     view?: 'month' | 'week' | 'day';
@@ -31,16 +33,17 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmEventClick, onPmSlotClick, onPmNavigate, ...rest }: Props = $props();
-  const handlePmEventClick = (e: Event) => { onPmEventClick?.(e as CustomEvent); };
-  const handlePmSlotClick = (e: Event) => { onPmSlotClick?.(e as CustomEvent); };
-  const handlePmNavigate = (e: Event) => { onPmNavigate?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmEventClick, onPmSlotClick, onPmNavigate, ...rest }: Props = $props();
+  const handlePmEventClick = (e: Event) => { if (!ownEvent(e)) return; onPmEventClick?.(e as CustomEvent); };
+  const handlePmSlotClick = (e: Event) => { if (!ownEvent(e)) return; onPmSlotClick?.(e as CustomEvent); };
+  const handlePmNavigate = (e: Event) => { if (!ownEvent(e)) return; onPmNavigate?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { startHour: 'start-hour', endHour: 'end-hour', weekStart: 'week-start', hideWeekends: 'hide-weekends' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmScheduler | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
 </script>
 
 <pm-scheduler bind:this={element} {...out.attrs}

@@ -92,6 +92,10 @@ export class PmAppBar extends PmElement<PmAppBarEvents> {
         app.addEventListener(name, sync);
         this.#off.push(() => app.removeEventListener(name, sync));
       }
+      // What the page scrolls to stops below the bar: --pm-app-bar-height on the root.
+      const size = new ResizeObserver(() => document.documentElement.style.setProperty('--pm-app-bar-height', `${this.offsetHeight}px`));
+      size.observe(this);
+      this.#off.push(() => size.disconnect());
     }
     sync();
   }
@@ -102,6 +106,7 @@ export class PmAppBar extends PmElement<PmAppBarEvents> {
     this.#io?.disconnect();
     this.#io = undefined;
     this.#watched = undefined;
+    this.#mo?.disconnect();
   }
 
   /** The collapsing title is in use: the bar shows the title only after the page heading has left the screen. */
@@ -110,11 +115,26 @@ export class PmAppBar extends PmElement<PmAppBarEvents> {
     return mode === 'large' || (mode === 'auto' && this._native);
   }
   /** The page's heading: the first `<h1>` of the shell's page, or of the document. */
-  get #pageHeading() { return (this.#app ?? document).querySelector<HTMLElement>('main h1, .pm-app-content h1, h1'); }
+  get #pageHeading() {
+    const page = this.#app ?? document;
+    return page.querySelector<HTMLElement>('main h1, .pm-app-content h1') ?? page.querySelector<HTMLElement>('h1');
+  }
+  #mo?: MutationObserver | undefined;
+  /** The heading as it was last read. */
+  #read: { h1?: HTMLElement | null; text?: string | null | undefined } = {};
 
   protected override updated() {
+    const collapsing = this.#collapsing;
+    this.#read = {};
+    if (collapsing || (this.titleMode === 'inline' && !this.heading)) {
+      const h1 = this.#pageHeading;
+      this.#read = { h1, text: h1?.textContent };
+      // A router draws the next page: another heading, or the same one with other words.
+      this.#mo ??= new MutationObserver(() => { const now = this.#pageHeading; if (now !== this.#read.h1 || now?.textContent !== this.#read.text) this.requestUpdate(); });
+      this.#mo.observe(this.#app ?? document, { subtree: true, childList: true, characterData: true });
+    } else this.#mo?.disconnect();
     // Watch the page heading while the title collapses into the bar.
-    const h1 = (this.#collapsing && this.#pageHeading) || undefined;
+    const h1 = (collapsing && this.#read.h1) || undefined;
     if (h1 === this.#watched) return;
     this.#io?.disconnect();
     this.#watched = h1;

@@ -77,7 +77,7 @@ const dialogs = `<pm-dialog heading="Change plan" description="The change applie
   <pm-button slot="footer" data-action="save-plan">Change plan</pm-button>
 </pm-dialog>
 <pm-dialog heading="Update card" description="A demo: any number that passes the card check is accepted. Try 4111 1111 1111 1111." data-ref="card-dialog">
-  <form class="pm-stack" method="post" novalidate data-ref="card-form">
+  <form class="pm-stack" method="post" novalidate id="card-form" data-ref="card-form">
     <pm-input label="Name on the card" autocomplete="cc-name" value="{{card.name}}" required data-ref="card-name"></pm-input>
     <pm-input label="Card number" inputmode="numeric" autocomplete="cc-number" mask="9999 9999 9999 9999 999" placeholder="1234 1234 1234 1234" icon-start="credit-card" required data-ref="card-number"></pm-input>
     <div class="pm-field-row">
@@ -86,16 +86,16 @@ const dialogs = `<pm-dialog heading="Change plan" description="The change applie
     </div>
   </form>
   <pm-button slot="footer" variant="outline" tone="neutral" data-action="close-card">Cancel</pm-button>
-  <pm-button slot="footer" data-action="save-card">Save card</pm-button>
+  <pm-button slot="footer" type="submit" form="card-form">Save card</pm-button>
 </pm-dialog>
 <pm-dialog heading="Billing details" data-ref="details-dialog">
-  <form class="pm-stack" method="post" novalidate data-ref="details-form">
+  <form class="pm-stack" method="post" novalidate id="details-form" data-ref="details-form">
     <pm-input name="email" label="Billing email" type="email" autocomplete="email" value="{{details.email}}" required hint="Invoices are sent here." data-ref="edit-email"></pm-input>
     <pm-input name="company" label="Company" autocomplete="organization" value="{{details.company}}" required data-ref="edit-company"></pm-input>
     <pm-input name="tax" label="Tax number" value="{{details.taxId}}" data-ref="edit-tax"></pm-input>
   </form>
   <pm-button slot="footer" variant="outline" tone="neutral" data-action="close-details">Cancel</pm-button>
-  <pm-button slot="footer" data-action="save-details">Save</pm-button>
+  <pm-button slot="footer" type="submit" form="details-form">Save</pm-button>
 </pm-dialog>
 <pm-dialog heading="Invoice" data-ref="invoice-dialog">
   <pm-description-list divided label="Invoice">

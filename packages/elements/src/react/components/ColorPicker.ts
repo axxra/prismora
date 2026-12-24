@@ -5,9 +5,11 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmColorPicker } from '@prismora/elements/color-picker';
 import { createComponent } from '../create-component';
+import { field } from '../field';
+import '#element/color-picker';
 
 /** Colour picker: a swatch + hex field with a popup (or `inline` panel) holding a saturation/brightness area, hue and — `<pm-color-picker>` */
-export interface ColorPickerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface ColorPickerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Native mobile pattern on phones; not set means as the ancestors say, `false` opts out. */
   mobile?: boolean;
   /** How its popup opens and closes: the `transition` attribute. */
@@ -26,7 +28,7 @@ export interface ColorPickerProps extends Omit<React.HTMLAttributes<HTMLElement>
   name?: string;
   /** Current value (submitted with the form). */
   value?: string;
-  /** Visible label (required for accessibility; use `hide-label` to visually hide it). */
+  /** Visible label (use `hide-label` to visually hide it). Without one the field is called what the page calls it: by `aria-labelledby` or `aria-label` on it, or by a `<label>` for it. */
   label?: string;
   /** Help text under the field, linked to it for screen readers. */
   hint?: string;
@@ -54,10 +56,12 @@ export interface ColorPickerProps extends Omit<React.HTMLAttributes<HTMLElement>
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  /** What the field starts with. From then on it holds its own value, and a form reset goes back to this one. */
+  defaultValue?: string;
   onPmOpen?: (event: CustomEvent<EventDetail<PmColorPicker, 'pm-open'>>) => void;
   onPmClose?: (event: CustomEvent<EventDetail<PmColorPicker, 'pm-close'>>) => void;
   onPmInput?: (event: CustomEvent<EventDetail<PmColorPicker, 'pm-input'>>) => void;
   onPmChange?: (event: CustomEvent<EventDetail<PmColorPicker, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const ColorPicker = /* @__PURE__ */ createComponent<PmColorPicker, ColorPickerProps>('pm-color-picker', { onPmOpen: 'pm-open', onPmClose: 'pm-close', onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/color-picker'), 'hideLabel', '', 'mobile');
+export const ColorPicker = /* @__PURE__ */ createComponent<PmColorPicker, ColorPickerProps>('pm-color-picker', { onPmOpen: 'pm-open', onPmClose: 'pm-close', onPmInput: 'pm-input', onPmChange: 'pm-change' }, 'hideLabel:hide-label', '', 'mobile', false, '', field);

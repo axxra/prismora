@@ -49,11 +49,6 @@ export function setup(root: HTMLElement, data: ApiKeysData): () => void {
   const name = ref<PmInput>('new-name');
   const scopes = ref<PmCheckboxGroup>('new-scopes');
   const expiry = ref<PmSelect>('new-expiry');
-  const startNew = () => {
-    // A key that is on its way or that was not created is still there, as it was asked for.
-    if (!ref<PmButton>('create').loading && ref('failed').hidden) { name.value = ''; name.error = ''; scopes.value = 'read'; scopes.error = ''; expiry.value = '90'; }
-    void newDialog.show();
-  };
   const create = async () => {
     const label = name.value.trim();
     const picked = scopes.value.split(',').flatMap((v) => SCOPES.find((s) => s.value === v)?.value ?? []);
@@ -69,6 +64,7 @@ export function setup(root: HTMLElement, data: ApiKeysData): () => void {
     if (!made.ok) return;
     keys = [made.value.key, ...keys];
     paint();
+    name.value = ''; scopes.value = 'read'; expiry.value = '90';
     // First the dialog gives the focus back, then the new key takes it.
     await newDialog.close();
     // The whole key is in the page only until "I have stored it": after that, only its prefix is anywhere.
@@ -114,7 +110,7 @@ export function setup(root: HTMLElement, data: ApiKeysData): () => void {
 
   /* ---- Buttons ---- */
   const actions: Record<string, () => void | Promise<void>> = {
-    new: startNew,
+    new: () => void newDialog.show(),
     'cancel-new': () => { ref('failed').hidden = true; void newDialog.close(); },
     create,
     saved: forget,

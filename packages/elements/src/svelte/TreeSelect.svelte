@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmTreeSelect } from '@prismora/elements/tree-select';
-  import '@prismora/elements/tree-select';
-  import { followReset, give, split } from './props';
+  import '#element/tree-select';
+  import { followReset, give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmTreeSelect | undefined;
     values?: string;
     transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
     options?: NonNullable<PmTreeSelect['options']>;
@@ -17,7 +19,7 @@
     placeholder?: string;
     hint?: string;
     error?: string;
-    size?: 'sm' | 'md' | 'lg';
+    size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
     required?: boolean;
     disabled?: boolean;
     searchable?: boolean;
@@ -36,15 +38,16 @@
     [key: string]: unknown;
   }
 
-  let { value = $bindable(), value: given, children, onPmChange, ...rest }: Props = $props();
-  function sync(e: Event) { if (e.target !== e.currentTarget) return; value = (e.target as unknown as Record<string, Props['value']>)['value']; }
-  const handlePmChange = (e: Event) => { sync(e); onPmChange?.(e as CustomEvent); };
+  let { ref = $bindable(), value = $bindable(), value: given, children, onPmChange, ...rest }: Props = $props();
+  function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
+  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; sync(e); onPmChange?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { multiple: 'multiple', required: 'required', disabled: 'disabled', searchable: 'searchable', expandAll: 'expand-all', hideLabel: 'hide-label', readonly: 'readonly' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmTreeSelect | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
   $effect(() => followReset(element, rest, 'value', () => given, (v) => { value = v; }));
 </script>
 

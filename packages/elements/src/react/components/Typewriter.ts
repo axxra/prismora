@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmTypewriter } from '@prismora/elements/typewriter';
 import { createComponent } from '../create-component';
+import '#element/typewriter';
 
 /** Typewriter: types a phrase, holds it, deletes it and types the next one, for the changing word in a headline. — `<pm-typewriter>` */
-export interface TypewriterProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface TypewriterProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** The phrases: `words="fast|accessible|yours"`, a JSON array, or an array as a property. */
   words?: NonNullable<PmTypewriter['words']>;
   /** Milliseconds per typed letter (default 70). */
@@ -40,4 +41,4 @@ export interface TypewriterProps extends Omit<React.HTMLAttributes<HTMLElement>,
   onPmFinish?: (event: CustomEvent<EventDetail<PmTypewriter, 'pm-finish'>>) => void;
   children?: React.ReactNode;
 }
-export const Typewriter = /* @__PURE__ */ createComponent<PmTypewriter, TypewriterProps>('pm-typewriter', { onPmChange: 'pm-change', onPmFinish: 'pm-finish' }, () => import('@prismora/elements/typewriter'), 'deleteSpeed noCursor');
+export const Typewriter = /* @__PURE__ */ createComponent<PmTypewriter, TypewriterProps>('pm-typewriter', { onPmChange: 'pm-change', onPmFinish: 'pm-finish' }, 'deleteSpeed:delete-speed noCursor:no-cursor');

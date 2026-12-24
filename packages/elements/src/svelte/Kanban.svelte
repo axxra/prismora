@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmKanban } from '@prismora/elements/kanban';
-  import '@prismora/elements/kanban';
-  import { give, split } from './props';
+  import '#element/kanban';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmKanban | undefined;
     columns?: NonNullable<PmKanban['columns']>;
     items?: NonNullable<PmKanban['items']>;
     label?: string;
@@ -28,16 +30,17 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmMove, onPmSelect, onPmAdd, ...rest }: Props = $props();
-  const handlePmMove = (e: Event) => { onPmMove?.(e as CustomEvent); };
-  const handlePmSelect = (e: Event) => { onPmSelect?.(e as CustomEvent); };
-  const handlePmAdd = (e: Event) => { onPmAdd?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmMove, onPmSelect, onPmAdd, ...rest }: Props = $props();
+  const handlePmMove = (e: Event) => { if (!ownEvent(e)) return; onPmMove?.(e as CustomEvent); };
+  const handlePmSelect = (e: Event) => { if (!ownEvent(e)) return; onPmSelect?.(e as CustomEvent); };
+  const handlePmAdd = (e: Event) => { if (!ownEvent(e)) return; onPmAdd?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { addable: 'addable', disabled: 'disabled', emptyText: 'empty-text', headingLevel: 'heading-level' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmKanban | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
 </script>
 
 <pm-kanban bind:this={element} {...out.attrs}

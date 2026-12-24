@@ -3,31 +3,37 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmForm } from '@prismora/elements/form';
-  import '@prismora/elements/form';
-  import { give, split } from './props';
+  import '#element/form';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmForm | undefined;
     noSummary?: boolean;
     summaryTitle?: string;
     onPmInvalid?: (event: CustomEvent<EventDetail<PmForm, 'pm-invalid'>>) => void;
+    onPmError?: (event: CustomEvent<EventDetail<PmForm, 'pm-error'>>) => void;
     onPmSubmit?: (event: CustomEvent<EventDetail<PmForm, 'pm-submit'>>) => void;
 
     children?: Snippet;
     [key: string]: unknown;
   }
 
-  let {  children, onPmInvalid, onPmSubmit, ...rest }: Props = $props();
-  const handlePmInvalid = (e: Event) => { onPmInvalid?.(e as CustomEvent); };
-  const handlePmSubmit = (e: Event) => { onPmSubmit?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmInvalid, onPmError, onPmSubmit, ...rest }: Props = $props();
+  const handlePmInvalid = (e: Event) => { if (!ownEvent(e)) return; onPmInvalid?.(e as CustomEvent); };
+  const handlePmError = (e: Event) => { if (!ownEvent(e)) return; onPmError?.(e as CustomEvent); };
+  const handlePmSubmit = (e: Event) => { if (!ownEvent(e)) return; onPmSubmit?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { noSummary: 'no-summary', summaryTitle: 'summary-title' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmForm | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
 </script>
 
 <pm-form bind:this={element} {...out.attrs}
   onpm-invalid={handlePmInvalid}
+  onpm-error={handlePmError}
   onpm-submit={handlePmSubmit}
 >{@render children?.()}</pm-form>

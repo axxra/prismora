@@ -5,9 +5,11 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmCheckbox } from '@prismora/elements/checkbox';
 import { createComponent } from '../create-component';
+import { field } from '../field';
+import '#element/checkbox';
 
 /** Checkbox for turning an option on or off, with an optional mixed state. — `<pm-checkbox>` */
-export interface CheckboxProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface CheckboxProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Whether it is on (submitted with the form when on). */
   checked?: boolean;
   /** Mixed state (neither on nor off), e.g. a "select all" with some items selected. */
@@ -16,7 +18,7 @@ export interface CheckboxProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   name?: string;
   /** Current value (submitted with the form). */
   value?: string;
-  /** Visible label (required for accessibility; use `hide-label` to visually hide it). */
+  /** Visible label (use `hide-label` to visually hide it). Without one the field is called what the page calls it: by `aria-labelledby` or `aria-label` on it, or by a `<label>` for it. */
   label?: string;
   /** Help text under the field, linked to it for screen readers. */
   hint?: string;
@@ -44,7 +46,9 @@ export interface CheckboxProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  /** What the field starts with. From then on it holds its own value, and a form reset goes back to this one. */
+  defaultChecked?: boolean;
   onPmChange?: (event: CustomEvent<EventDetail<PmCheckbox, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Checkbox = /* @__PURE__ */ createComponent<PmCheckbox, CheckboxProps>('pm-checkbox', { onPmChange: 'pm-change' }, () => import('@prismora/elements/checkbox'), 'hideLabel');
+export const Checkbox = /* @__PURE__ */ createComponent<PmCheckbox, CheckboxProps>('pm-checkbox', { onPmChange: 'pm-change' }, 'hideLabel:hide-label', '', '', false, '', field);

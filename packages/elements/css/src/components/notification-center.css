@@ -45,7 +45,7 @@
   /* Unread: the title is bolder and a dot in the accent colour sits at the end. */
   :where(.pm-notify-item[data-unread]) :where(.pm-notify-item-title) { font-weight: var(--pm-font-weight-semibold); }
   :where(.pm-notify-dot) { /* Centred on the title's first line, whatever the type scale makes that line. */
-    inline-size: var(--pm-space-2); block-size: var(--pm-space-2); margin-block-start: calc((1lh - var(--pm-space-2)) / 2); background: var(--pm-color-accent-solid); box-shadow: var(--pm-sf-bezel); }
+    inline-size: var(--pm-space-2); block-size: var(--pm-space-2); margin-block-start: calc((1lh - var(--pm-space-2)) / 2); background: var(--pm-color-accent-mark, var(--pm-color-accent-solid)); box-shadow: var(--pm-sf-bezel); }
   :where(.pm-notify) :where(.pm-empty-state) { padding: var(--pm-space-8) var(--pm-space-4); }
   @media (forced-colors: active) {
     @media (hover: hover) { :where(.pm-notify-hit:hover) { outline: var(--pm-border-width, 1px) solid CanvasText; } }

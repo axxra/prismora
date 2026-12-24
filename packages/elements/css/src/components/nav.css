@@ -78,12 +78,12 @@
     font-weight: var(--pm-font-weight-semibold);
     font-variant-numeric: tabular-nums;
     line-height: 1;
-    &[data-dot] { min-inline-size: 0.5rem; block-size: 0.5rem; padding: 0; }
+    &[data-dot] { min-inline-size: 0.5rem; block-size: 0.5rem; padding: 0; background: var(--pm-tone-mark, var(--pm-color-accent-mark, var(--pm-color-accent-solid))); }
   }
   /* Collapsed rail: the count becomes a dot on the icon. */
   :where(.pm-nav-item[data-collapsed]) :where(.pm-nav-icon) { position: relative; }
   :where(.pm-nav-item[data-collapsed]) :where(.pm-nav-count) {
-    position: absolute; inset-block-start: -0.2rem; inset-inline-end: -0.3rem; min-inline-size: 0.5rem; block-size: 0.5rem; padding: 0; font-size: 0; box-shadow: 0 0 0 var(--pm-border-width-strong) var(--pm-sf-page);
+    position: absolute; inset-block-start: -0.2rem; inset-inline-end: -0.3rem; min-inline-size: 0.5rem; block-size: 0.5rem; padding: 0; background: var(--pm-tone-mark, var(--pm-color-accent-mark, var(--pm-color-accent-solid))); font-size: 0; box-shadow: 0 0 0 var(--pm-border-width-strong) var(--pm-sf-page);
   }
   :where(.pm-nav-children) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pm-space-0-5); margin-block-start: var(--pm-space-0-5); }
   /* Nested items hang from a guide line under their parent's label, as a labelled group's do; long labels wrap. */
@@ -125,7 +125,11 @@
   }
   :where(.pm-nav[data-bar]) > :where(.pm-nav-list) { display: flex; flex: 1; align-items: stretch; min-inline-size: 0; }
   :where(.pm-nav[data-rail]) { gap: var(--pm-space-1); justify-items: center; }
-  :where(.pm-nav[data-top]) { display: flex; align-items: center; gap: var(--pm-space-1); min-inline-size: 0; }
+  /* One row: more items than fit scroll in it, so the page never does. */
+  :where(.pm-nav[data-top]) {
+    display: flex; align-items: center; gap: var(--pm-space-1); min-inline-size: 0;
+    overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin;
+  }
   /* Class-only markup (<nav class="pm-nav"><div class="pm-nav-list" role="list"><div class="pm-nav-item">…): the
      list is the row, and every tab takes an equal share of the bar. */
   :where(.pm-nav[data-top]) > :where(.pm-nav-list) { display: flex; align-items: center; gap: var(--pm-space-1); min-inline-size: 0; }

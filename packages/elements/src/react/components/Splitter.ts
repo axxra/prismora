@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmSplitter } from '@prismora/elements/splitter';
 import { createComponent } from '../create-component';
+import '#element/splitter';
 
 /** Resizable split view (window splitter pattern). Two panes, a draggable separator with arrow-key support — `<pm-splitter>` */
-export interface SplitterProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface SplitterProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** The pane folded away (the other fills the box), or none. */
   collapse?: 'start' | 'end';
   /** No border or background of its own. */
@@ -39,4 +40,4 @@ export interface SplitterProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   onPmResize?: (event: CustomEvent<EventDetail<PmSplitter, 'pm-resize'>>) => void;
   children?: React.ReactNode;
 }
-export const Splitter = /* @__PURE__ */ createComponent<PmSplitter, SplitterProps>('pm-splitter', { onPmResize: 'pm-resize' }, () => import('@prismora/elements/splitter'));
+export const Splitter = /* @__PURE__ */ createComponent<PmSplitter, SplitterProps>('pm-splitter', { onPmResize: 'pm-resize' });

@@ -23,13 +23,6 @@ export class PmAccordion extends PmElement {
   constructor() {
     super();
     this.single = false;
-    this.addEventListener('pm-toggle', (e) => {
-      const src = e.target as PmAccordionItem;
-      if (!this.single || !(src instanceof PmAccordionItem) || src.parentElement !== this || !src.open) return;
-      for (const item of this.querySelectorAll<PmAccordionItem>(':scope > pm-accordion-item')) {
-        if (item !== src) item.open = false;
-      }
-    });
   }
   override render() {
     return html`<div part="base" class="pm-accordion"><slot></slot></div>`;
@@ -46,7 +39,7 @@ export interface PmAccordionItemEvents extends TransitionEvents { 'pm-toggle': {
  * @csspart base - The `<details>` element.
  * @csspart summary - The row that opens and closes the item.
  * @csspart content - The content that opens.
- * @fires pm-toggle - The item opened or closed.
+ * @fires pm-toggle - Before the item opens or closes (cancelable). `detail.open` is the new state. A search in the page opens it without asking.
  * @fires pm-open-start - It is opening (`detail.waitUntil(promise)` holds the end).
  * @fires pm-open-end - It has opened and its transition has finished.
  * @fires pm-close-start - It is closing: its content stays on screen while its exit runs.
@@ -81,6 +74,22 @@ export class PmAccordionItem extends PmElement<PmAccordionItemEvents> {
     this.open = false;
     this.disabled = false;
   }
+  #set(open: boolean) {
+    this.open = open;
+    const list = this.parentElement;
+    if (!open || !(list instanceof PmAccordion) || !list.single) return;
+    for (const item of list.querySelectorAll<PmAccordionItem>(':scope > pm-accordion-item')) if (item !== this) item.open = false;
+  }
+  #press(e: Event) {
+    // A link or a button in the heading has its click for itself, as in any `<summary>`.
+    for (const el of e.composedPath()) {
+      if (el === e.currentTarget) break;
+      if (el instanceof Element && el.matches('a[href], button, input, label, select, textarea')) return;
+    }
+    e.preventDefault();
+    const open = !this.open;
+    if (!this.disabled && this.emit('pm-toggle', { open }, { cancelable: true })) this.#set(open);
+  }
   override render() {
     return html`<details class="pm-accordion-item" part="base" ?open=${this.open}
       data-transition=${this.#chosen ?? 'expand'}
@@ -88,13 +97,11 @@ export class PmAccordionItem extends PmElement<PmAccordionItemEvents> {
         const open = (e.target as HTMLDetailsElement).open;
         // A details open from the start says so once as it is drawn: that is not an opening.
         if (this.#drawnOpen) this.#drawnOpen = false; else void (open ? this.#presence.opened() : this.#presence.hidden());
-        if (open !== this.open) {
-          this.open = open;
-          this.emit('pm-toggle', { open });
-        }
+        // The browser has opened it, for a text that it found in there.
+        if (open !== this.open) { this.#set(open); this.emit('pm-toggle', { open }); }
       }}>
       <summary part="summary" tabindex=${this.disabled ? -1 : nothing} aria-disabled=${this.disabled ? 'true' : nothing}
-        @click=${(e: Event) => { if (this.disabled) e.preventDefault(); }}><slot name="heading">${this.heading}</slot></summary>
+        @click=${this.#press}><slot name="heading">${this.heading}</slot></summary>
       <div part="content"><slot></slot></div>
     </details>`;
   }

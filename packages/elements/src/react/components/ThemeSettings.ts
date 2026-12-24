@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmThemeSettings } from '@prismora/elements/theme-settings';
 import { createComponent } from '../create-component';
+import '#element/theme-settings';
 
 /** Display settings for the people using your app: colour mode, theme, surface, corners and density (sliders, any — `<pm-theme-settings>` */
-export interface ThemeSettingsProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface ThemeSettingsProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Theme names to offer (comma separated), besides the default one. Without it there is no theme choice. */
   themes?: string;
   /** Colour role. Inherited by descendants unless they set their own. */
@@ -29,4 +30,4 @@ export interface ThemeSettingsProps extends Omit<React.HTMLAttributes<HTMLElemen
   onPmChange?: (event: CustomEvent<EventDetail<PmThemeSettings, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const ThemeSettings = /* @__PURE__ */ createComponent<PmThemeSettings, ThemeSettingsProps>('pm-theme-settings', { onPmChange: 'pm-change' }, () => import('@prismora/elements/theme-settings'), '', 'controller defaultLabels');
+export const ThemeSettings = /* @__PURE__ */ createComponent<PmThemeSettings, ThemeSettingsProps>('pm-theme-settings', { onPmChange: 'pm-change' }, '', 'controller defaultLabels');

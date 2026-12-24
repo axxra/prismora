@@ -1,5 +1,6 @@
 /** Donut: the first series, one slice per label, the total (or the active slice) in the middle. */
 import { nothing, svg } from 'lit';
+import { bigNumber, underNumber } from './parts';
 import type { ChartContext, Drawn } from './types';
 
 export function donut(c: ChartContext): Drawn {
@@ -25,8 +26,8 @@ export function donut(c: ChartContext): Drawn {
     svg: svg`<svg width=${W} height=${H} viewBox="0 0 ${W} ${H}" aria-hidden="true" @pointerleave=${(e: PointerEvent) => { if (e.pointerType === 'mouse') c.setActive(-1); }}>
       <g class="pm-chart-marks">${vals.map((v, i) => (v ? svg`<path class="pm-chart-mark pm-chart-slice" d=${arc(v)} fill=${c.slice(i)} ?data-dim=${active >= 0 && active !== i}
         @pointerenter=${() => c.setActive(i)} @pointerdown=${() => c.setActive(i)} @click=${() => c.select(i)}></path>` : nothing))}</g>
-      <text class="pm-chart-total" x=${cx} y=${cy - 2} text-anchor="middle" dominant-baseline="middle">${shown === undefined ? '–' : c.fmt(shown, true)}</text>
-      <text x=${cx} y=${cy + 20} text-anchor="middle">${active >= 0 ? c.labelAt(active) : 'Total'}</text>
+      ${bigNumber(c, cx, cy - 2 * c.k, shown === undefined ? '–' : c.fmt(shown, true), inner * 1.8)}
+      ${underNumber(c, cx, cy, inner, 20 * c.k, active >= 0 ? c.labelAt(active) : c.total)}
     </svg>`,
   };
 }

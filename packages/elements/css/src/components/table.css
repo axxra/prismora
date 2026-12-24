@@ -119,19 +119,21 @@
       & :where(tbody td:not(.pm-table-empty), tfoot td) {
         display: grid;
         /* Sized from the table, not the row, so every card (and the total) lines its values up. */
-        grid-template-columns: minmax(6rem, 30cqi) 1fr;
+        grid-template-columns: minmax(6rem, 30cqi) minmax(0, 1fr);
         gap: var(--pm-space-3);
         padding: 0;
         border: 0;
         text-align: start;
+        white-space: normal;
+        overflow-wrap: anywhere; /* an address or a long word breaks: no value makes the cards wider than the table */
         position: static;
         background: none;
       }
       & :where(td[data-label])::before { content: attr(data-label); color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-semibold); align-self: center; }
       /* Column option `stack`: the card's heading, or a cell the card leaves out. */
       & :where(td[data-stack="hide"]) { display: none; }
-      & :where(td[data-stack="title"]) { order: -1; grid-template-columns: 1fr; font-weight: var(--pm-font-weight-semibold); &::before { content: none; } }
-      & :where(tbody td) > :where(pm-badge, .pm-badge, pm-tag, .pm-tag) { justify-self: start; }
+      & :where(td[data-stack="title"]) { order: -1; grid-template-columns: minmax(0, 1fr); font-weight: var(--pm-font-weight-semibold); &::before { content: none; } }
+      & :where(tbody td) > :where(pm-badge, .pm-badge, pm-tag, .pm-tag) { justify-self: start; min-inline-size: 0; white-space: normal; }
     }
   }
 }

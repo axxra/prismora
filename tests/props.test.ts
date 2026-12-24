@@ -56,7 +56,7 @@ const NEEDS: Record<string, Record<string, string | null>> = {
   'pm-date-picker.presets-label': { presets: '[{"label":"Probe text","value":"2031-03-14"}]' },
   'pm-relative-time.date-style': { format: 'datetime' },
   'pm-relative-time.time-style': { format: 'datetime' },
-  'pm-relative-time.numeric': { datetime: new Date(Date.now() - 26 * 3600_000).toISOString() },
+  'pm-relative-time.numeric': { datetime: new Date(Date.now() - 864e5).toISOString() }, // yesterday, in every time zone
   'pm-collapsible.more-label': { 'preview-size': '1rem' },
   'pm-collapsible.less-label': { 'preview-size': '1rem', open: '' },
   'pm-input.password-toggle': { type: 'password' },

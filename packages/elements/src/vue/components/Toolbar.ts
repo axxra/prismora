@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/toolbar';
+import '#element/toolbar';
 /** Toolbar that groups related controls into one Tab stop, moved through with the arrow keys. — `<pm-toolbar>` */
 export const Toolbar = /* @__PURE__ */ defineComponent({
   name: 'PmToolbar',

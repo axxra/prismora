@@ -64,7 +64,7 @@ export class PmBreadcrumbItem extends PmElement<ItemSignals> {
     .pm-breadcrumb-more + .sep::before { content: var(--pm-breadcrumb-separator, "/"); color: var(--pm-color-border-strong); }
   `];
   static override properties: PropertyDeclarations = { href: {}, current: { type: Boolean, reflect: true }, _active: { state: true }, collapsedBefore: { type: Boolean, attribute: false } };
-  /** Where the step leads. Any address but one that runs script (`javascript:`). */
+  /** Where the step leads. Any address but one that runs script (`javascript:`). Without one the step is plain text. */
   declare href?: string | undefined;
   /** Marks the current page (set automatically on the last item). */
   declare current: boolean;

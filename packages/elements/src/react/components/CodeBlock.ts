@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmCodeBlock } from '@prismora/elements/code-block';
 import { createComponent } from '../create-component';
+import '#element/code-block';
 
 /** Code snippet with syntax colours, Wrap and Copy buttons, and optional line numbers. It sits in the page as a well — `<pm-code-block>` */
-export interface CodeBlockProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface CodeBlockProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** The code to show. When not set, the element's text content is used. */
   code?: string;
   /** markup (HTML, Vue, Svelte), js (also TypeScript and JSX), css, shell, json or text. Detected when omitted. */
@@ -48,4 +49,4 @@ export interface CodeBlockProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   onPmChange?: (event: CustomEvent<EventDetail<PmCodeBlock, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const CodeBlock = /* @__PURE__ */ createComponent<PmCodeBlock, CodeBlockProps>('pm-code-block', { onPmCopy: 'pm-copy', onPmChange: 'pm-change' }, () => import('@prismora/elements/code-block'), 'lineNumbers maxLines hideCopy hideWrap');
+export const CodeBlock = /* @__PURE__ */ createComponent<PmCodeBlock, CodeBlockProps>('pm-code-block', { onPmCopy: 'pm-copy', onPmChange: 'pm-change' }, 'lineNumbers:line-numbers maxLines:max-lines hideCopy:hide-copy hideWrap:hide-wrap');

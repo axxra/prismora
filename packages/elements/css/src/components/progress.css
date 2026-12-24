@@ -17,11 +17,13 @@
     &::-moz-progress-bar { /* its look: recipes.css */ }
     /* Indeterminate: a sliding bar; slowed (not removed) for reduced motion */
     &:indeterminate {
-      background: linear-gradient(90deg, transparent, var(--pm-tone-mark, var(--pm-tone-text)), transparent) 0 0 / 40% 100% no-repeat, var(--pm-sf-active);
+      background: linear-gradient(90deg, transparent, currentColor, transparent) 0 0 / 40% 100% no-repeat, var(--pm-sf-active);
       animation: pm-progress-slide var(--pm-loop-sweep) var(--pm-ease-standard) infinite;
       @media (prefers-reduced-motion) { animation-duration: calc(var(--pm-loop-sweep) * var(--pm-loop-reduced)); }
       &::-webkit-progress-value { background: transparent; }
       &::-moz-progress-bar { background: transparent; }
+      /* The system's colours leave a sliding ground out: this bar is drawn in them itself. */
+      @media (forced-colors: active) { forced-color-adjust: none; color: Highlight; background-color: Canvas; }
     }
   }
   :where(.pm-progress-head) { margin-block-end: var(--pm-space-1-5); }

@@ -1,7 +1,8 @@
 import { css, html, nothing, type PropertyDeclarations } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { PmElement, defineElement } from '../base';
-import { isSentence, showFilled, slotHidden, slotState } from '../slot';
+import { isSentence, sentence } from '../sentence';
+import { showFilled, slotHidden, slotState } from '../slot';
 import surfaceCss from '../styles/surface';
 import cardCss from '../styles/card';
 
@@ -27,19 +28,21 @@ import cardCss from '../styles/card';
  */
 export class PmCard extends PmElement {
   static override componentName = 'card';
-  static override styles = [...PmElement.styles, surfaceCss, cardCss, css`
+  static override styles = [...PmElement.styles, surfaceCss, cardCss, sentence, css`
     :host { display: block; }
     .pm-card { block-size: 100%; max-block-size: inherit; }
-    slot[data-text] { display: block; }
     ::slotted(:is(img, video)[slot="media"]) { display: block; inline-size: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
   `];
   static override properties: PropertyDeclarations = {
     heading: {},
+    headingLevel: { type: Number, attribute: 'heading-level' },
     description: {},
     size: { reflect: true },
     interactive: { type: Boolean, reflect: true },
   };
   declare heading?: string | undefined;
+  /** Level of the heading in the outline of the page, 1 to 6 (default 2). `0` for a card that is an item of a list: its heading is text then. */
+  declare headingLevel?: number | undefined;
   declare description?: string | undefined;
   declare size?: 'sm' | 'md' | undefined;
   /** Hover and press feedback for cards that act as one big link or button. */
@@ -56,13 +59,14 @@ export class PmCard extends PmElement {
   override render() {
     const has = (name: string) => this.blind || !!this.querySelector(`:scope > [slot="${name}"]`);
     const title = this.heading || this.description;
+    const level = Math.min(6, this.headingLevel ?? 2);
     const text = slotState(this, () => !this.blind && isSentence(this));
     // A region that is not used leaves only its slot, hidden: something put in it later draws the region.
     const unused = (name: string) => html`<slot name=${name} hidden @slotchange=${this.#regions}></slot>`;
     return html`<article part="base" class="pm-card" data-size=${ifDefined(this.size)} ?data-interactive=${this.interactive}>
       ${has('media') ? html`<div class="pm-card-media" part="media"><slot name="media" @slotchange=${this.#regions}></slot></div>` : unused('media')}
       ${title || has('header') ? html`<header part="header"><slot name="header" @slotchange=${this.#regions}>${this.blind || !has('header') ? html`
-        ${this.heading ? html`<div class="pm-card-title" part="title">${this.heading}</div>` : nothing}
+        ${this.heading ? html`<div class="pm-card-title" part="title" role=${level > 0 ? 'heading' : nothing} aria-level=${level > 0 ? level : nothing}>${this.heading}</div>` : nothing}
         ${this.description ? html`<p class="pm-card-description" part="description">${this.description}</p>` : nothing}
       ` : nothing}</slot></header>` : unused('header')}
       <div class="pm-card-body" part="body" .hidden=${slotHidden(this)}><slot ?data-text=${text.value} @slotchange=${(e: Event) => { showFilled(e); text.changed(); }}></slot></div>

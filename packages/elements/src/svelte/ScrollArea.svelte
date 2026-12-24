@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmScrollArea } from '@prismora/elements/scroll-area';
-  import '@prismora/elements/scroll-area';
-  import { split } from './props';
+  import '#element/scroll-area';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmScrollArea | undefined;
     label?: string;
     orientation?: 'vertical' | 'horizontal' | 'both';
     edges?: 'fade' | 'shadow' | 'none';
@@ -24,12 +26,16 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmScrollEnd, ...rest }: Props = $props();
-  const handlePmScrollEnd = (e: Event) => { onPmScrollEnd?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmScrollEnd, ...rest }: Props = $props();
+  const handlePmScrollEnd = (e: Event) => { if (!ownEvent(e)) return; onPmScrollEnd?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { arrows: 'arrows' };
+  let element: PmScrollArea | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: {}, all: { ...rest } }, shown); });
 </script>
 
-<pm-scroll-area {...split(rest, ATTR).attrs}
+<pm-scroll-area bind:this={element} {...split(rest, ATTR).attrs}
   onpm-scroll-end={handlePmScrollEnd}
 >{@render children?.()}</pm-scroll-area>

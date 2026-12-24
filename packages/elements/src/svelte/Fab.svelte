@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmFab } from '@prismora/elements/fab';
-  import '@prismora/elements/fab';
-  import { split } from './props';
+  import '#element/fab';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmFab | undefined;
     label?: string;
     icon?: string;
     extended?: boolean;
@@ -31,16 +33,20 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmToggle, onPmOpen, onPmClose, iconSlot, ...rest }: Props = $props();
-  const handlePmToggle = (e: Event) => { onPmToggle?.(e as CustomEvent); };
-  const handlePmOpen = (e: Event) => { onPmOpen?.(e as CustomEvent); };
-  const handlePmClose = (e: Event) => { onPmClose?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmToggle, onPmOpen, onPmClose, iconSlot, ...rest }: Props = $props();
+  const handlePmToggle = (e: Event) => { if (!ownEvent(e)) return; onPmToggle?.(e as CustomEvent); };
+  const handlePmOpen = (e: Event) => { if (!ownEvent(e)) return; onPmOpen?.(e as CustomEvent); };
+  const handlePmClose = (e: Event) => { if (!ownEvent(e)) return; onPmClose?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { extended: 'extended', open: 'open', inline: 'inline' };
+  let element: PmFab | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: {}, all: { ...rest } }, shown); });
 </script>
 
-<pm-fab {...split(rest, ATTR).attrs}
+<pm-fab bind:this={element} {...split(rest, ATTR).attrs}
   onpm-toggle={handlePmToggle}
   onpm-open={handlePmOpen}
   onpm-close={handlePmClose}
->{@render children?.()}{#if iconSlot}<div slot="icon" style="display: contents">{@render iconSlot()}</div>{/if}</pm-fab>
+>{@render children?.()}{#if iconSlot}<div slot="icon" class="pm-contents" style="display: contents">{@render iconSlot()}</div>{/if}</pm-fab>

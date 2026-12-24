@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmChart } from '@prismora/elements/chart';
 import { createComponent } from '../create-component';
+import { whenLoaded } from '../later';
 
 /** Chart: bar, line, area, combo, donut, scatter, radar, funnel, heat map and gauge charts drawn as SVG, no dependencies. — `<pm-chart>` */
-export interface ChartProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface ChartProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** bar (default), line, area, combo, donut, scatter, radar, funnel, heatmap or gauge. */
   type?: 'bar' | 'line' | 'area' | 'donut' | 'combo' | 'scatter' | 'radar' | 'funnel' | 'heatmap' | 'gauge';
   /** Accessible name and table caption, e.g. "Revenue by month". */
@@ -51,4 +52,4 @@ export interface ChartProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onC
   onPmSelect?: (event: CustomEvent<EventDetail<PmChart, 'pm-select'>>) => void;
   children?: React.ReactNode;
 }
-export const Chart = /* @__PURE__ */ createComponent<PmChart, ChartProps>('pm-chart', { onPmSelect: 'pm-select' }, () => import('@prismora/elements/chart'), 'hideLegend valuePrefix valueSuffix emptyText');
+export const Chart = /* @__PURE__ */ createComponent<PmChart, ChartProps>('pm-chart', { onPmSelect: 'pm-select' }, 'hideLegend:hide-legend valuePrefix:value-prefix valueSuffix:value-suffix emptyText:empty-text', '', '', false, '', undefined, whenLoaded(() => import('#element/chart')));

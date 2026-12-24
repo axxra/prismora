@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/tabs';
+import '#element/tabs';
 /** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
 const ATTR: Record<string, string> = { showZero: 'show-zero', countLabel: 'count-label' };
 

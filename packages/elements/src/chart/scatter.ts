@@ -3,12 +3,12 @@
  * Labels name the axes (x, y, size). Without points, each value is drawn as a dot at its category.
  */
 import { nothing, svg } from 'lit';
-import { bubbleRadius, clamp, niceTicks, scatterOrder, scatterPoints } from './logic';
-import { gridLine, textWidth } from './parts';
+import { bubbleRadius, clamp, niceTicks, roomyTicks, scatterOrder, scatterPoints } from './logic';
+import { gridLine, labelsUnder } from './parts';
 import type { ChartContext, Drawn } from './types';
 
 export function scatter(c: ChartContext): Drawn {
-  const { data, H, active } = c;
+  const { data, H, active, k } = c;
   const W = Math.max(c.W, 120);
   const { points, categorical } = scatterPoints(data, c.labelAt);
   const order = scatterOrder(points);
@@ -16,20 +16,22 @@ export function scatter(c: ChartContext): Drawn {
   const sized = all.some((p) => p.size !== undefined);
   const maxSize = Math.max(...all.map((p) => p.size ?? 0), 0);
   const [xName, yName] = categorical ? [] : c.labels;
-  const top = yName ? 24 : 12; const bottom = xName ? 40 : 24; const right = 12;
+  const top = (yName ? 24 : 12) * k; const bottom = (xName ? 40 : 24) * k; const right = 12;
+  const ph = Math.max(H - top - bottom, 10);
   // The plot's size before the y labels are known is close enough to size bubbles and the room they need.
-  const maxR = sized ? clamp(Math.min(W - 60, H - top - bottom) / 10, 8, 28) : 5;
+  const maxR = sized ? clamp(Math.min(W - 60, ph) / 10, 8, 28) : 5;
   // Widen a range by the room the biggest bubble needs, so none is cut by the plot's edge.
   const room = (vs: number[], px: number, zero: boolean): [number, number] => {
     const lo = zero ? Math.min(0, ...vs) : Math.min(...vs); const hi = zero ? Math.max(0, ...vs) : Math.max(...vs);
     const pad = ((hi - lo) * (maxR + 2)) / Math.max(px, 1);
     return [zero && lo === 0 ? lo : lo - pad, hi + pad];
   };
-  const [ylo, yhi] = room(all.map((p) => p.y), H - top - bottom, categorical);
-  const ticks = niceTicks(c.min ?? ylo, c.max ?? yhi);
-  const left = Math.max(...ticks.map((t) => textWidth(c.fmt(t, true, data[0])))) + 10;
-  const pw = Math.max(W - left - right, 10); const ph = H - top - bottom;
-  const xticks = categorical ? [] : niceTicks(...room(all.map((p) => p.x), pw, false), Math.max(2, Math.min(6, Math.floor(W / 90))));
+  const [ylo, yhi] = room(all.map((p) => p.y), ph, categorical);
+  const ticks = roomyTicks(c.min ?? ylo, c.max ?? yhi, ph / (13 * k));
+  const values = c.axis(ticks, data[0]);
+  const left = Math.max(...values.map(c.width)) + 10;
+  const pw = Math.max(W - left - right, 10);
+  const xticks = categorical ? [] : niceTicks(...room(all.map((p) => p.x), pw, false), Math.max(2, Math.min(6, Math.floor(W / (90 * k)))));
   const lo = ticks[0]!; const hi = ticks.at(-1)!;
   const y = (v: number) => top + (1 - (clamp(v, lo, hi) - lo) / (hi - lo)) * ph;
   const n = c.n;
@@ -40,8 +42,7 @@ export function scatter(c: ChartContext): Drawn {
   const [asi, api] = order[active] ?? [-1, -1];
   const ap = points[asi]?.[api];
 
-  const longest = Math.max(...Array.from({ length: n }, (_, i) => textWidth(c.labelAt(i))), 7) + 12;
-  const every = Math.max(1, Math.ceil(longest / band));
+  const under = top + ph + 18 * k;
   const move = (e: PointerEvent) => {
     const box = (e.currentTarget as Element).getBoundingClientRect();
     const px = e.clientX - box.left; const py = e.clientY - box.top;
@@ -58,14 +59,12 @@ export function scatter(c: ChartContext): Drawn {
     svg: svg`<svg width=${W} height=${H} viewBox="0 0 ${W} ${H}" aria-hidden="true"
       @pointermove=${move} @pointerdown=${move} @pointerleave=${(e: PointerEvent) => { if (e.pointerType === 'mouse') c.setActive(-1); }}
       @click=${() => { if (c.active >= 0) c.select(c.active); }}>
-      ${ticks.map((t) => svg`${gridLine(left, W - right, y(t), t === 0 && categorical)}
-        <text x=${left - 8} y=${y(t)} text-anchor="end" dominant-baseline="middle">${c.fmt(t, true, data[0])}</text>`)}
-      ${categorical
-        ? Array.from({ length: n }, (_, i) => (i % every === 0 ? svg`<text x=${x(i)} y=${top + ph + 18} text-anchor="middle">${c.labelAt(i)}</text>` : nothing))
-        : xticks.map((t) => svg`<line class="pm-chart-grid" x1=${Math.round(x(t)) + 0.5} x2=${Math.round(x(t)) + 0.5} y1=${top} y2=${top + ph}></line>
-          <text x=${x(t)} y=${top + ph + 18} text-anchor="middle">${c.num(t)}</text>`)}
-      ${yName ? svg`<text class="pm-chart-caption" x="0" y="8" dominant-baseline="middle">${yName}</text>` : nothing}
-      ${xName ? svg`<text class="pm-chart-caption" x=${W - right} y=${H - 4} text-anchor="end">${xName}</text>` : nothing}
+      ${ticks.map((t, i) => svg`${gridLine(left, W - right, y(t), t === 0 && categorical)}
+        <text x=${left - 8} y=${y(t)} text-anchor="end" dominant-baseline="middle">${values[i]}</text>`)}
+      ${xticks.map((t) => svg`<line class="pm-chart-grid" x1=${Math.round(x(t)) + 0.5} x2=${Math.round(x(t)) + 0.5} y1=${top} y2=${top + ph}></line>`)}
+      ${categorical ? labelsUnder(c, Array.from({ length: n }, (_, i) => c.labelAt(i)), x, under, W) : labelsUnder(c, c.plain(xticks), (i) => x(xticks[i]!), under, W)}
+      ${yName ? svg`<text class="pm-chart-caption" x="0" y=${8 * k} dominant-baseline="middle">${c.clip(yName, W / 1.1)}</text>` : nothing}
+      ${xName ? svg`<text class="pm-chart-caption" x=${W - right} y=${H - 4 * k} text-anchor="end">${c.clip(xName, W / 1.1 - right)}</text>` : nothing}
       ${ap ? svg`<line class="pm-chart-guide" x1=${x(ap.x)} x2=${x(ap.x)} y1=${y(ap.y)} y2=${top + ph}></line>
         <line class="pm-chart-guide" x1=${left} x2=${x(ap.x)} y1=${y(ap.y)} y2=${y(ap.y)}></line>` : nothing}
       <g class="pm-chart-marks">${points.map((ps, si) => ps.map((p, pi) => svg`<circle class="pm-chart-mark pm-chart-point" cx=${x(p.x)} cy=${y(p.y)} r=${r(p.size)}

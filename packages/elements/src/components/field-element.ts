@@ -4,6 +4,9 @@ import type { FieldValidity } from '../field-validity';
 import { countsNow } from '../counts-now';
 import { drawFormDisabled } from '../form-disabled';
 import { keptState } from '../kept-state';
+import { type MessageKey, msg as translate } from '../messages';
+import { pageLabel } from '../page-label';
+import { askQuietly } from '../quiet-check';
 
 export { toList } from '../value-list';
 
@@ -32,6 +35,20 @@ export class PmFieldElement<E extends object = Record<never, never>> extends PmE
   #formDisabled = false;
 
   constructor() { super(); this.readonly = false; }
+  /** @ignore */
+  formAssociatedCallback(form: HTMLFormElement | null) { askQuietly(form); }
+
+  /** The page's own `<label>` elements for the field, as on a native one. */
+  get labels(): NodeList { return this.internals.labels; }
+  /**
+   * What the field is called, and whether it shows that itself: its `label`, else what the page calls it (which stands in
+   * the page), else the word it starts with.
+   */
+  protected named(label: string | undefined, start?: MessageKey): [name: string, shown: boolean] {
+    if (label && (label !== start || this.hasAttribute('label'))) return [label, true];
+    const page = pageLabel(this, this.blind);
+    return page ? [page, false] : [start ? translate(this, start) : '', true];
+  }
 
   /** The browser's word on whether the control is disabled now (its own attribute, or a fieldset around it): kept apart from `disabled`. */
   formDisabledCallback(disabled: boolean) { this.#formDisabled = disabled; drawFormDisabled(this); }

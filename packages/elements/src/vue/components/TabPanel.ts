@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/tabs';
+import '#element/tabs';
 /** Panel for the `pm-tab` at the same index. Hidden with `hidden=until-found` when supported. — `<pm-tab-panel>` */
 export const TabPanel = /* @__PURE__ */ defineComponent({
   name: 'PmTabPanel',

@@ -4,12 +4,13 @@
 import type * as React from 'react';
 import type { PmDescriptionList } from '@prismora/elements/description-list';
 import { createComponent } from '../create-component';
+import '#element/description-list';
 
 /** Description list: label and value pairs for detail views (an order, a profile, an invoice). — `<pm-description-list>` */
-export interface DescriptionListProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface DescriptionListProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** horizontal (default: label beside value) or vertical (label above value). */
   layout?: 'horizontal' | 'vertical';
-  /** Number of columns of pairs on wide screens (default 1). */
+  /** At most this many columns of pairs (default 1): as many as fit, each at least 16rem wide. */
   columns?: number;
   /** Draw a line between rows. */
   divided?: boolean;
@@ -30,4 +31,4 @@ export interface DescriptionListProps extends Omit<React.HTMLAttributes<HTMLElem
 
   children?: React.ReactNode;
 }
-export const DescriptionList = /* @__PURE__ */ createComponent<PmDescriptionList, DescriptionListProps>('pm-description-list', { }, () => import('@prismora/elements/description-list'));
+export const DescriptionList = /* @__PURE__ */ createComponent<PmDescriptionList, DescriptionListProps>('pm-description-list', { });

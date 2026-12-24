@@ -8,7 +8,7 @@ import { join, posix } from 'node:path';
 import { noFlashScript } from '@prismora/elements/theme';
 import type { Changes } from './changes';
 import { indentOf } from './files';
-import { fyrqoSetup } from './fyrqo';
+import { STYLES_LIMIT, fyrqoLimit, fyrqoSetup } from './fyrqo';
 import { rel, withoutHtmlComments } from './html';
 import { SHEET_CLASSES } from '../../elements/src/sheet-classes';
 import type { InitOptions, Kind, Project } from './init';
@@ -466,8 +466,9 @@ export function wire(p: Project, o: InitOptions, { read, edit, create, manual, t
       const src = config ? text(config) : '';
       const { layout, appCss, next } = fyrqoSetup(config ? src : 'export default {}', script);
       const globals = appCss && lstatSync(join(p.cwd, appCss), { throwIfNoEntry: false })?.isFile() ? appCss : undefined;
+      const unstyled = !!layout && !styled(layout);
       if (!layout) missing(['styles'], 'Import the foundation and generated theme CSS in your root layout.', o.css);
-      else if (!styled(layout)) {
+      else if (unstyled) {
         const lines = cssImports(layout);
         // Fyrqo automatically includes app.css before the layout styles. Only
         // remove its token import when this plan actually wires a full theme.
@@ -479,7 +480,7 @@ export function wire(p: Project, o: InitOptions, { read, edit, create, manual, t
       if (tailwind && globals && layered(globals, read) === false) edit(globals, `${LAYER_ORDER}${text(globals)}`, LAYERS_WHY);
       if (layout && globals && layered(globals, read)) ordered.add(layout);
       if (!config) {
-        missing(['script'], 'Create fyrqo.config.ts with the no-flash script in app.head:', `${NOFLASH_IMPORT}\nimport { defineConfig } from 'fyrqo/config';\n\nexport default defineConfig({ app: { head: \`${script}\` } });`);
+        missing(['script'], 'Create fyrqo.config.ts with the no-flash script in app.head:', `${NOFLASH_IMPORT}\nimport { defineConfig } from 'fyrqo/config';\n\nexport default defineConfig({ budgets: { ${STYLES_LIMIT} }, app: { head: \`${script}\` } });`);
       } else if (!DONE.script.test(src)) {
         const seeded = next && /^#[a-f0-9]{6}$/i.test(o.seed)
           ? next.replace('<meta name="theme-color" content="#FF6A00">', `<meta name="theme-color" content="${o.seed}">`) : next;
@@ -487,6 +488,8 @@ export function wire(p: Project, o: InitOptions, { read, edit, create, manual, t
           next.includes("'trusted-types': ['fyrqo', 'lit-html', 'prismora']") ? 'no-flash theme script and the Trusted Types policies of Lit and the text editors' : 'no-flash theme script in app.head');
         else missing(['script'], 'Add to fyrqo.config.ts, so the saved light/dark choice applies before first paint:', `${NOFLASH_IMPORT}\n// in defineConfig({ app: { … } }):\nhead: \`${script}\`,`);
       }
+      const limited = config && unstyled ? fyrqoLimit(text(config)) : undefined;
+      if (config && limited) edit(config, limited, 'room for the styles in budgets');
       manual("Register elements in the island that uses them: a component file that starts with 'use island' and imports e.g. '@prismora/elements/button'. Pages without islands stay at 0 KB of JavaScript.");
       break;
     }

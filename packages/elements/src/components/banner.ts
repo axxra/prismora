@@ -62,7 +62,7 @@ export class PmBanner extends PmElement<PmBannerEvents> {
   }
 
   #dismiss() {
-    if (!this.emit('pm-dismiss')) return;
+    if (!this.emit('pm-dismiss', undefined, { cancelable: true })) return;
     this.#dismissed?.set(1);
     void this.hide();
   }

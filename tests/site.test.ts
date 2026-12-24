@@ -755,6 +755,19 @@ describe('site', () => {
     }
   }, 240_000);
 
+  test('phone: a reference table of two columns shows its texts without scrolling, each name above its own', async () => {
+    const { page, errors, close } = await open('/docs/cli', true);
+    try {
+      const tables = page.locator('.site-prose .pm-table');
+      expect(await tables.count()).toBeGreaterThan(1);
+      expect(await tables.evaluateAll((all) => all.flatMap((table) => [...table.querySelectorAll('tbody tr')].filter((row) => {
+        const [name, text] = [...row.children].map((cell) => cell.getBoundingClientRect());
+        return !name || !text || text.top < name.bottom - 1 || text.right > innerWidth || table.scrollWidth > table.clientWidth;
+      }).map((row) => row.firstElementChild?.textContent)))).toEqual([]);
+      expect(errors).toEqual([]);
+    } finally { await close(); }
+  });
+
   test('header: right before any script runs, on phone, tablet and desktop', async () => {
     // The server cannot know the width: what the header shows is CSS's choice, so the first paint is the final one.
     for (const [width, nav] of [[390, false], [820, false], [1280, true]] as const) {
@@ -3364,8 +3377,11 @@ describe('docs navigation', () => {
         viewport: { width: 1440, height: 900 }, reducedMotion,
         // "closing": the page that was asked for answers at the moment the closed menu's own history step starts.
         before: (p) => p.addInitScript(() => {
+          const stepped = () => { Reflect.set(window, '__stepped', true); (Reflect.get(window, '__release') as (() => void) | undefined)?.(); };
           const back = history.back.bind(history);
-          history.back = () => { back(); Reflect.set(window, '__stepped', true); (Reflect.get(window, '__release') as (() => void) | undefined)?.(); };
+          const go = history.go.bind(history);
+          history.back = () => { back(); stepped(); };
+          history.go = (steps) => { go(steps); if (steps) stepped(); };
           const send = window.fetch.bind(window);
           Reflect.set(window, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = new URL(input instanceof Request ? input.url : String(input), location.href);

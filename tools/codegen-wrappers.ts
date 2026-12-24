@@ -15,9 +15,9 @@
  */
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { camelCase, componentName, eventProp, kebabCase } from '../packages/elements/src/utils/names';
+import { camelCase, componentName, eventProp } from '../packages/elements/src/utils/names';
 import type { ApiAttribute, ApiComponent } from './manifest';
-import { REACT_HELPERS, SVELTE_HELPERS, VUE_HELPERS } from './wrapper-helpers';
+import { REACT_FIELD, REACT_HELPERS, REACT_LATER, SVELTE_HELPERS, VUE_HELPERS } from './wrapper-helpers';
 
 const root = join(import.meta.dir, '..');
 const manifest = JSON.parse(await Bun.file(join(root, 'packages/elements/components.json')).text()) as {
@@ -80,6 +80,11 @@ function tsType(a: ApiAttribute, c: ApiComponent, kept = false): string {
   if (a.type === 'json' || a.tsType) return `NonNullable<${propertyType(c, a.property, kept)}>`;
   return 'string';
 }
+/**
+ * The element that a wrapper draws. The package's own `#element/*` finds it, and finds nothing on a host without a
+ * document (a worker, an edge function), where an element cannot be defined and the wrapper draws only its tag.
+ */
+const elementOf = (c: ApiComponent) => c.module.replace('@prismora/elements/', '#element/');
 /** Whether a component's props or events name the element class, so its file needs the type-only import. */
 const usesClass = (c: ApiComponent) => c.properties.length > 0 || c.events.length > 0 || c.attributes.some((a) => a.type === 'json');
 const propName = (a: ApiAttribute) => (/^[a-zA-Z_$][\w$]*$/.test(a.property) ? a.property : `'${a.property}'`);
@@ -122,26 +127,39 @@ function write(path: string, content: string) {
 /* ---------------------------------------------------------------- */
 /* React                                                             */
 /* ---------------------------------------------------------------- */
-/**
- * Props whose attribute is not spelled like the prop: `iconStart` (attribute icon-start, derived by the wrapper) or
- * `prop:attribute` when the attribute is not the kebab-case form.
- */
+/** Props whose attribute is not spelled like the prop, as `prop:attribute`: `iconStart:icon-start`. */
 function reactAttrs(c: ApiComponent): string {
   return c.attributes
     .filter((a) => a.property !== a.name && /^[a-zA-Z_$][\w$]*$/.test(a.property))
-    .map((a) => (kebabCase(a.property) === a.name ? a.property : `${a.property}:${a.name}`))
+    .map((a) => `${a.property}:${a.name}`)
     .join(' ');
 }
 
 /**
- * What `createComponent` is told beyond the tag, the events and the module: the attribute names, the props that are
- * properties only, the booleans that can say "off", whether the element writes into its own children, and the class it
- * gives itself. Trailing empty ones are left out.
+ * What `createComponent` is told beyond the tag and the events: the attribute names, the props that are properties only,
+ * the booleans that can say "off", whether the element writes into its own children, the class it gives itself, what a
+ * field needs, and how to load a heavy one. Trailing empty ones are left out.
  */
 function reactArgs(c: ApiComponent): string {
-  const args = [reactAttrs(c), c.properties.map((p) => p.name).join(' '), offProps(c).join(' '), !!c.writesChildren, c.ownClass ?? ''];
-  while (args.length && !args.at(-1)) args.pop();
-  return args.map((a) => `, ${typeof a === 'string' ? `'${a}'` : a}`).join('');
+  const args = [reactAttrs(c), c.properties.map((p) => p.name).join(' '), offProps(c).join(' '), !!c.writesChildren, c.ownClass ?? '']
+    .map((a) => (typeof a === 'string' ? `'${a}'` : String(a)));
+  if (isEntered(c)) args.push('field');
+  if (HEAVY.has(c.tag)) args.push(...(isEntered(c) ? [] : ['undefined']), `whenLoaded(() => import('${elementOf(c)}'))`);
+  while (args.length && /^(''|false)$/.test(args.at(-1)!)) args.pop();
+  return args.map((a) => `, ${a}`).join('');
+}
+/**
+ * Each wrapper of React imports its element, as in Vue and Svelte: the page is drawn once, with its elements finished.
+ * These weigh more than all the rest of a page. They are loaded when the first is on the page, and hold their place
+ * until then (packages/elements/css/src/held.css).
+ */
+const HEAVY = new Set(['pm-editor', 'pm-block-editor', 'pm-chart', 'pm-data-table']);
+/** What an uncontrolled field starts with (`defaultValue`), as on React's own fields. All other elements refuse both names. */
+function startProp(c: ApiComponent): string[] {
+  const model = modelOf(c);
+  if (!model) return [];
+  const type = tsType(c.attributes.find((a) => a.property === model.prop)!, c, true);
+  return [`  /** What the field starts with. From then on it holds its own value, and a form reset goes back to this one. */\n  default${cap(model.prop)}?: ${type};`];
 }
 
 function react() {
@@ -164,15 +182,19 @@ function react() {
       ...(c.events.length ? [EVENT_DETAIL] : []),
       `import type { ${c.className} } from '${c.module}';`,
       "import { createComponent } from '../create-component';",
+      ...(isEntered(c) ? ["import { field } from '../field';"] : []),
+      ...(HEAVY.has(c.tag) ? ["import { whenLoaded } from '../later';"] : []),
+      ...(HEAVY.has(c.tag) ? [] : [`import '${elementOf(c)}';`]),
       '',
       `/** ${c.description.split('\n')[0]} — \`<${c.tag}>\` */`,
-      `export interface ${name}Props${generic ? `<${generic}>` : ''} extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {`,
+      `export interface ${name}Props${generic ? `<${generic}>` : ''} extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {`,
       attrs,
+      ...startProp(c),
       ...properties,
       events,
       '  children?: React.ReactNode;',
       '}',
-      `export const ${name} = /* @__PURE__ */ createComponent<${c.className}, ${name}Props>('${c.tag}', {${c.events.map((e) => ` ${eventProp(e.name)}: '${e.name}'`).join(',')} }, () => import('${c.module}')${reactArgs(c)})${signature};`,
+      `export const ${name} = /* @__PURE__ */ createComponent<${c.className}, ${name}Props>('${c.tag}', {${c.events.map((e) => ` ${eventProp(e.name)}: '${e.name}'`).join(',')} }${reactArgs(c)})${signature};`,
       '',
     ].join('\n');
     write(join(root, `packages/elements/src/react/components/${name}.ts`), file);
@@ -201,11 +223,14 @@ function react() {
   );
   write(join(root, 'packages/elements/src/react/index.ts'), index.join('\n'));
   write(join(root, 'packages/elements/src/react/create-component.ts'), HEADER + REACT_HELPERS);
+  write(join(root, 'packages/elements/src/react/field.ts'), HEADER + REACT_FIELD);
+  write(join(root, 'packages/elements/src/react/later.ts'), HEADER + REACT_LATER);
 }
 
 /* ---------------------------------------------------------------- */
 /* Vue                                                               */
 /* ---------------------------------------------------------------- */
+/** The app takes the element away itself when it handles this: the element must not do it as well. */
 const removesNode = (tag: string, event: string) => (tag === 'pm-tag' && event === 'pm-remove') || (tag === 'pm-tabs' && event === 'pm-close');
 
 function vue() {
@@ -283,10 +308,10 @@ function vue() {
     const out = [
       HEADER,
       `import { defineComponent, h, ${c.events.some(e => removesNode(c.tag, e.name)) ? 'getCurrentInstance, ' : ''}type PropType } from 'vue';`,
-      `import { ${isEntered(c) ? 'followReset, ' : ''}restoreDefaults${c.writesChildren ? ', waits' : ''} } from '../prop-defaults';`,
+      `import { ${isEntered(c) ? 'followReset, ' : ''}${c.events.length ? 'ownEvent, ' : ''}restoreDefaults${c.writesChildren ? ', waits' : ''} } from '../prop-defaults';`,
       c.events.length ? EVENT_DETAIL : '',
       usesClass(c) ? `import type { ${c.className} } from '${c.module}';` : '',
-      `import '${c.module}';`,
+      `import '${elementOf(c)}';`,
       '',
       keys.length ? `/** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */\nconst ATTR: Record<string, string> = { ${keys.join(', ')} };\n` : '',
       `/** ${c.description.split('\n')[0]} — \`<${c.tag}>\` */`,
@@ -307,7 +332,7 @@ function vue() {
       model ? `      if (props.modelValue != null) p['${model.prop}'] = props.modelValue;` : '',
       ...c.events.map(
         (e) =>
-          `      p['on${cap(e.name)}'] = (ev: ${eventType(c, e.name)}) => { ${removesNode(c.tag, e.name) ? `if (ev.target === ev.currentTarget && (instance?.vnode.props?.['${eventProp(e.name)}'] || instance?.vnode.props?.['on${cap(e.name)}'])) ev.preventDefault(); ` : ''}emit('${e.name}', ev);${model && model.event === e.name ? ` if (ev.target === ev.currentTarget) emit('update:modelValue', (ev.target as unknown as { ${model.prop}: ${modelType} })['${model.prop}']);` : ''} };`,
+          `      p['on${cap(e.name)}'] = (ev: ${eventType(c, e.name)}) => { if (!ownEvent(ev)) return; ${removesNode(c.tag, e.name) ? `if (instance?.vnode.props?.['${eventProp(e.name)}'] || instance?.vnode.props?.['on${cap(e.name)}']) ev.preventDefault(); ` : ''}emit('${e.name}', ev);${model && model.event === e.name ? ` emit('update:modelValue', (ev.target as unknown as { ${model.prop}: ${modelType} })['${model.prop}']);` : ''} };`,
       ),
       `      return h('${c.tag}', p, slots.default?.());`,
       '    };',
@@ -363,7 +388,7 @@ function svelte() {
     // A generic element has a generic component: `<Table rows={orders} …>` takes the row type from its rows.
     const generic = typeParameters(c);
     // `given`: the prop as the app has it. A value it does not give is the element's: written as `undefined`, any change would empty it.
-    const bind = model ? `${model.prop} = $bindable(), ${model.prop}: given,` : '';
+    const bind = `ref = $bindable(),${model ? ` ${model.prop} = $bindable(), ${model.prop}: given,` : ''}`;
     // What Svelte cannot spread on an element as it is goes through `split` (props.ts, written below): a name of more than
     // one word, which it lowercases, and a boolean, whose `false` it writes as the attribute "false" on the server.
     const off = offProps(c);
@@ -371,10 +396,9 @@ function svelte() {
     const split = keys.length > 0 || c.properties.some((p) => /[A-Z]/.test(p.name));
     const saysOff = off.filter((p) => /[A-Z]/.test(p)).map((p) => `'${p}'`).join(', ');
     const late = [...c.attributes.map((a) => a.property), ...c.properties.map((p) => p.name)].some((p) => /[A-Z]/.test(p)); // some come back as properties to set
-    const element = late || isEntered(c);
-    const helpers = [...(isEntered(c) ? ['followReset'] : []), ...(late ? ['give'] : []), ...(split ? ['split'] : []), ...(c.writesChildren ? ['start'] : [])];
+    const helpers = [...(isEntered(c) ? ['followReset'] : []), 'give', ...(c.events.length ? ['ownEvent'] : []), ...(split ? ['split'] : []), ...(c.writesChildren ? ['start'] : [])];
     const sync = model
-      ? `\n  function sync(e: Event) { if (e.target !== e.currentTarget) return; ${model.prop} = (e.target as unknown as Record<string, Props['${model.prop}']>)['${model.prop}']; }`
+      ? `\n  function sync(e: Event) { ${model.prop} = (e.target as unknown as Record<string, Props['${model.prop}']>)['${model.prop}']; }`
       : '';
     // Svelte 5 drops `slot="x"` children of components, so named slots are snippet props rendered into the element's slot.
     const attrNames = new Set([...c.attributes.map((a) => a.property), ...c.properties.map((p) => p.name)]);
@@ -384,32 +408,36 @@ function svelte() {
       description: sl.description,
     }));
     const slotProps = slots.map((sl) => `    /** Snippet for the \`${sl.slot}\` slot${sl.description ? ` — ${sl.description.replace(/\*\//g, '')}` : ''} */\n    ${sl.prop}?: Snippet;`).join('\n');
-    const slotRender = slots.map((sl) => `{#if ${sl.prop}}<div slot="${sl.slot}" style="display: contents">{@render ${sl.prop}()}</div>{/if}`).join('');
+    // The class is for reset.css, which fits what stands in the box as if it stood in the slot itself.
+    const slotRender = slots.map((sl) => `{#if ${sl.prop}}<div slot="${sl.slot}" class="pm-contents" style="display: contents">{@render ${sl.prop}()}</div>{/if}`).join('');
     // Handlers live in the script, so the markup is plain JavaScript: the published components have their TypeScript
     // stripped (packages/elements/svelte.config.js), and a preprocessor only sees the script.
     const handler = (name: string) => eventProp(name).replace(/^on/, 'handle');
     const evHandlers = c.events
-      .map((e) => `\n  const ${handler(e.name)} = (e: Event) => { ${model && model.event === e.name ? 'sync(e); ' : ''}${removesNode(c.tag, e.name) ? `if (${eventProp(e.name)} && e.target === e.currentTarget) e.preventDefault(); ` : ''}${eventProp(e.name)}?.(e as CustomEvent); };`)
+      .map((e) => `\n  const ${handler(e.name)} = (e: Event) => { if (!ownEvent(e)) return; ${model && model.event === e.name ? 'sync(e); ' : ''}${removesNode(c.tag, e.name) ? `if (${eventProp(e.name)}) e.preventDefault(); ` : ''}${eventProp(e.name)}?.(e as CustomEvent); };`)
       .join('');
     const evAttrs = c.events.map((e) => `on${e.name}={${handler(e.name)}}`).join('\n  ');
     // A generic component writes the type where it is used: an interface in a generic script cannot be named by the
     // component's own type ("has or is using private name 'Props'").
-    const propsBody = `{\n${propsType}\n${events}\n${slotProps}\n    children?: Snippet;\n${c.ownClass ? '    class?: ClassValue;\n' : ''}    [key: string]: unknown;\n  }`;
+    const propsBody = `{\n    /** The element, for its methods: \`bind:ref={field}\`, then \`field?.focus()\`. */\n    ref?: ${classType(c, true)} | undefined;\n${propsType}\n${events}\n${slotProps}\n    children?: Snippet;\n${c.ownClass ? '    class?: ClassValue;\n' : ''}    [key: string]: unknown;\n  }`;
     const file = `<!-- Generated by tools/codegen-wrappers.ts — do not edit. -->
 <script lang="ts"${generic ? ` generics="${generic}"` : ''}>
-  import type { Snippet } from 'svelte';${c.ownClass ? "\n  import type { ClassValue } from 'svelte/elements';" : ''}${c.events.length ? `\n  ${EVENT_DETAIL}` : ''}${usesClass(c) ? `\n  import type { ${c.className} } from '${c.module}';` : ''}
-  import '${c.module}';${helpers.length ? `\n  import { ${helpers.join(', ')} } from './props';` : ''}
+  import type { Snippet } from 'svelte';${c.ownClass ? "\n  import type { ClassValue } from 'svelte/elements';" : ''}${c.events.length ? `\n  ${EVENT_DETAIL}` : ''}
+  import type { ${c.className} } from '${c.module}';
+  import '${elementOf(c)}';${helpers.length ? `\n  import { ${helpers.join(', ')}, type Given } from './props';` : ''}
 
   ${generic ? '' : `interface Props ${propsBody}\n\n  `}let { ${bind} children, ${[...c.events.map((e) => eventProp(e.name)), ...slots.map((sl) => sl.prop)].map((x) => `${x}, `).join('')}...rest }: ${generic ? propsBody : 'Props'} = $props();${sync}${evHandlers}${split ? `
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { ${keys.join(', ')} };` : ''}${element ? '\n  let element: HTMLElement | undefined = $state();' : ''}${late ? `
-  const out = $derived(split(rest, ATTR${saysOff ? `, [${saysOff}]` : ''}));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });` : ''}${isEntered(c) ? `
+  const ATTR: Record<string, string> = { ${keys.join(', ')} };` : ''}${late ? `
+  const out = $derived(split(rest, ATTR${saysOff ? `, [${saysOff}]` : ''}));` : ''}
+  let element: ${generic ? 'HTMLElement' : c.className} | undefined = $state();
+  $effect(() => { ref = element${generic ? ' as typeof ref' : ''}; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: ${late ? 'out.props' : '{}'}, all: { ...rest } }, shown); });${isEntered(c) ? `
   $effect(() => followReset(element, rest${model ? `, '${model.prop}', () => given, (v) => { ${model.prop} = v; }` : ''}));` : ''}
 </script>
 
-<${c.tag} ${c.writesChildren ? 'defer-hydration="" use:start ' : ''}${element ? 'bind:this={element} ' : ''}${late ? '{...out.attrs}' : split ? '{...split(rest, ATTR).attrs}' : '{...rest}'}${c.ownClass ? ` class={['${c.ownClass}', rest.class]}` : ''}${model ? ` {...given === undefined ? {} : { ${model.prop} }}` : ''}
+<${c.tag} ${c.writesChildren ? 'defer-hydration="" use:start ' : ''}bind:this={element} ${late ? '{...out.attrs}' : split ? '{...split(rest, ATTR).attrs}' : '{...rest}'}${c.ownClass ? ` class={['${c.ownClass}', rest.class]}` : ''}${model ? ` {...given === undefined ? {} : { ${model.prop} }}` : ''}
   ${evAttrs}
 >{@render children?.()}${slotRender}</${c.tag}>
 `;
@@ -449,7 +477,8 @@ function solid() {
     const attrType = (x: ApiAttribute) => (x.type === 'number' ? 'number | string' : x.type === 'json' ? 'string' : tsType(x, c));
     const attrs = c.attributes.map((a) => `        '${a.name}'?: ${attrType(a)};`).join('\n');
     const props = [
-      ...c.attributes.map((a) => `        'prop:${a.property}'?: ${tsType(a, c)};`),
+      // (`form` is the browser's own attribute: no property stands behind it.)
+      ...c.attributes.filter((a) => a.name !== 'form').map((a) => `        'prop:${a.property}'?: ${tsType(a, c)};`),
       ...c.properties.map((p) => `        'prop:${p.name}'?: ${propertyType(c, p.name)};`),
     ].join('\n');
     // onPm-input: Solid lowercases what follows `on`, so this listens for pm-input in Solid 1 and 2.
@@ -492,9 +521,12 @@ function angular() {
   const empties = formTags.filter((c) => modelOf(c)!.prop === 'value' && empty(c) !== "''").map((c) => `'${c.tag}': () => ${empty(c)}`);
   const checkSel = formTags.filter((c) => modelOf(c)!.prop === 'checked').map((c) => c.tag);
   const readonly = comps.filter((c) => c.attributes.some((a) => a.property === 'readonly')).map((c) => `${c.tag}[readonly]`);
-  const src = `${HEADER}import { Directive, ElementRef, HostListener, Input, booleanAttribute, forwardRef, inject } from '@angular/core';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+  /** The ways of Angular to bind a field: `formField` is of its Signal Forms. */
+  const bound = (tags: string[]) => tags.flatMap((t) => ['ngModel', 'formControl', 'formControlName', 'formField'].map((by) => `${t}[${by}]`)).join(',');
+  const src = `${HEADER}import { ChangeDetectorRef, Directive, ElementRef, HostListener, Input, booleanAttribute, forwardRef, inject } from '@angular/core';
+import { NG_VALIDATORS, NG_VALUE_ACCESSOR, type AbstractControl, type ControlValueAccessor, type ValidationErrors, type Validator } from '@angular/forms';
 import { afterReset } from '../form-reset';
+import { ownCheck } from '../own-check';
 // Elements are not registered here: import the ones you use, e.g. \`import '@prismora/elements/input';\`
 // (or \`import '@prismora/elements/define';\` for all of them).
 
@@ -506,7 +538,7 @@ const EMPTY: Record<string, () => unknown> = { ${empties.join(', ')} };
 
 /** ngModel / formControl support for value-based Prismora controls. The value has the type of the control's \`value\`. */
 @Directive({
-  selector: '${valueSel.map((t) => `${t}[ngModel],${t}[formControl],${t}[formControlName]`).join(',')}',
+  selector: '${bound(valueSel)}',
   standalone: true,
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => PmValueAccessor), multi: true }],
 })
@@ -533,7 +565,7 @@ export class PmValueAccessor implements ControlValueAccessor {
 
 /** ngModel / formControl support for checkbox-like Prismora controls. */
 @Directive({
-  selector: '${checkSel.map((t) => `${t}[ngModel],${t}[formControl],${t}[formControlName]`).join(',')}',
+  selector: '${bound(checkSel)}',
   standalone: true,
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => PmCheckedAccessor), multi: true }],
 })
@@ -551,11 +583,35 @@ export class PmCheckedAccessor implements ControlValueAccessor {
   @HostListener('focusout') onBlur() { this.#onTouched(); }
 }
 
+/**
+ * What a control says of its own value stops the form in Angular too: a box that has to be ticked, a number over its \`max\`,
+ * half a phone number. \`control.errors\` has \`required\`, \`min\` or \`max\` as with a native field, or the name in
+ * \`ValidityState\` with the element's message. The \`error\` that you give an element is shown and stops nothing.
+ */
+@Directive({
+  selector: '${bound([...valueSel, ...checkSel])}',
+  standalone: true,
+  providers: [{ provide: NG_VALIDATORS, useExisting: forwardRef(() => PmValidator), multi: true }],
+})
+export class PmValidator implements Validator {
+  #el = inject(ElementRef<HTMLElement>).nativeElement;
+  #view = inject(ChangeDetectorRef);
+  #control: AbstractControl | undefined;
+  /** Entered, and not taken by the form yet (\`updateOn: 'blur'\` or \`'submit'\`): the form asks when it takes the value. */
+  #waits = false;
+  #onChange: () => void = () => {};
+  #check = ownCheck(this.#el, () => { if (!this.#waits) { this.#onChange(); this.#view.markForCheck(); } });
+  validate(control: AbstractControl): ValidationErrors | null { this.#control = control; this.#waits = false; return this.#check(control.value); }
+  registerOnValidatorChange(fn: () => void) { this.#onChange = fn; }
+  @HostListener('pm-input', ['$event']) @HostListener('pm-change', ['$event'])
+  onEvent(e: Event) { if (e.target === this.#el) this.#waits = (this.#control?.updateOn ?? 'change') !== 'change'; }
+}
+
 /** \`[readonly]="locked"\`: Angular would set the DOM's \`readOnly\`, which native fields have. The elements read \`readonly\`. */
 @Directive({ selector: '${readonly.join(',')}', standalone: true, host: { '[attr.readonly]': 'readonly ? "" : null' } })
 export class PmReadonly { @Input({ transform: booleanAttribute }) readonly = false; }
 
-export const PRISMORA_FORMS = [PmValueAccessor, PmCheckedAccessor, PmReadonly] as const;
+export const PRISMORA_FORMS = [PmValueAccessor, PmCheckedAccessor, PmValidator, PmReadonly] as const;
 export { toast, type ToastOptions } from '@prismora/elements/toast';
 ${TYPES}
 `;

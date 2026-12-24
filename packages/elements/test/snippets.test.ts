@@ -109,7 +109,11 @@ async function vue(code: string, data: Data): Promise<Tree> {
 }
 
 function svelteTree(code: string, data: Data): Tree {
-  const { js } = compileSvelte(code, { generate: 'server', runes: true, filename: 'Page.svelte' });
+  const { js, warnings } = compileSvelte(code, { generate: 'server', runes: true, filename: 'Page.svelte' });
+  // A warning stands in the log of every app that copies the page. An area that scrolls, or that a context menu belongs
+  // to, is a stop of the Tab key on purpose.
+  const seen = warnings.filter((w) => w.code !== 'a11y_no_noninteractive_tabindex');
+  if (seen.length) throw new Error(seen.map((w) => w.message).join('\n'));
   type Out = { push(text: string): void };
   // A named slot is a snippet in Svelte: what it draws stands here in an element of its own.
   const wrapper = (tag: string) => (out: Out, props: Record<string, unknown>) => {

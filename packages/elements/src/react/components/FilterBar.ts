@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmFilterBar } from '@prismora/elements/filter-bar';
 import { createComponent } from '../create-component';
+import '#element/filter-bar';
 
 /** Filter bar: a search field, your filters and view switches in one row above a list or table. — `<pm-filter-bar>` */
-export interface FilterBarProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface FilterBarProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** The search text. */
   value?: string;
   /** Text in the empty search field (default: the label). */
@@ -38,4 +39,4 @@ export interface FilterBarProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   onPmClear?: (event: CustomEvent<EventDetail<PmFilterBar, 'pm-clear'>>) => void;
   children?: React.ReactNode;
 }
-export const FilterBar = /* @__PURE__ */ createComponent<PmFilterBar, FilterBarProps>('pm-filter-bar', { onPmSearch: 'pm-search', onPmClear: 'pm-clear' }, () => import('@prismora/elements/filter-bar'), 'clearLabel');
+export const FilterBar = /* @__PURE__ */ createComponent<PmFilterBar, FilterBarProps>('pm-filter-bar', { onPmSearch: 'pm-search', onPmClear: 'pm-clear' }, 'clearLabel:clear-label');

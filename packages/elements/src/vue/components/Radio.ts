@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/radio-group';
+import '#element/radio-group';
 /** Choice declaration for `pm-radio-group` (renders nothing itself). — `<pm-radio>` */
 export const Radio = /* @__PURE__ */ defineComponent({
   name: 'PmRadio',

@@ -5,7 +5,8 @@ import { css, html, nothing, type PropertyDeclarations, type PropertyValues } fr
 import { PmElement, defineElement, nextId } from '../base';
 import buttonCss from '../styles/button';
 import wizardCss from '../styles/wizard';
-import { isSentence, slotState } from '../slot';
+import { isSentence, sentence } from '../sentence';
+import { slotState } from '../slot';
 import './steps';
 import { claimEnter } from '../enter-submit';
 
@@ -51,7 +52,7 @@ const isField = (el: Element): el is Field => {
  * @csspart body - The current step: its count, title and fields.
  * @csspart title - The current step's title.
  * @csspart footer - The row of buttons.
- * @fires pm-change - The current step changed (`index`, and the `previous` one). Cancel it to stay.
+ * @fires pm-change - The current step changed (`index`, and the `previous` one). Cancel it to stay. When the current step itself is taken out, it tells which one is there now.
  * @fires pm-invalid - Next or Finish found an invalid field in step `index`.
  * @fires pm-finish - Finish was pressed and every step is valid. Cancel it to keep the form from being submitted.
  * @example <pm-wizard label="New project"><pm-wizard-step label="Project"><pm-input label="Name" required></pm-input></pm-wizard-step><pm-wizard-step label="Team"><pm-input label="Invite by email" type="email"></pm-input></pm-wizard-step></pm-wizard>
@@ -63,14 +64,16 @@ export class PmWizard extends PmElement<PmWizardEvents> {
     current: { type: Number, reflect: true }, label: {}, strings: { attribute: false },
     _steps: { state: true }, _invalid: { state: true },
   };
-  /** Index (0-based) of the step on show. */
+  /** Index (0-based) of the step on show. It follows that step when others are added or taken out. */
   declare current: number;
   /** Accessible name of the wizard, e.g. "New project". */
   declare label?: string | undefined;
   /** UI text (Back, Next, Finish, "Step {n} of {total}"); see `WIZARD_STRINGS`. */
   declare strings: Partial<WizardStrings>;
   declare _steps: PmWizardStep[];
-  declare _invalid: ReadonlySet<number>;
+  declare _invalid: ReadonlySet<PmWizardStep | undefined>;
+  /** The step on show with its number: none while `current` is a number that no step has (yet). */
+  #open?: { step: PmWizardStep; at: number } | undefined;
   #id = nextId('wiz');
   /** The step changed by someone's action: focus its title once it is drawn. */
   #focusTitle = false;
@@ -100,9 +103,10 @@ export class PmWizard extends PmElement<PmWizardEvents> {
   }
 
   #mark(i: number, invalid: boolean) {
-    if (this._invalid.has(i) === invalid) return;
+    const step = this._steps[i];
+    if (this._invalid.has(step) === invalid) return;
     const next = new Set(this._invalid);
-    if (invalid) next.add(i); else next.delete(i);
+    if (invalid) next.add(step); else next.delete(step);
     this._invalid = next;
   }
 
@@ -118,7 +122,7 @@ export class PmWizard extends PmElement<PmWizardEvents> {
       // A native control has only the popup.
       const first = invalid[0]!;
       if (first.validate) { first.validate(); (first as Element as HTMLElement).focus(); } else first.reportValidity();
-      this.emit('pm-invalid', { index }, { cancelable: false });
+      this.emit('pm-invalid', { index });
     }
     return false;
   }
@@ -141,7 +145,7 @@ export class PmWizard extends PmElement<PmWizardEvents> {
 
   #show(to: number): boolean {
     const previous = this.#index;
-    if (!this.emit('pm-change', { index: to, previous })) return false;
+    if (!this.emit('pm-change', { index: to, previous }, { cancelable: true })) return false;
     this.#focusTitle = true;
     this.current = to;
     return true;
@@ -160,7 +164,7 @@ export class PmWizard extends PmElement<PmWizardEvents> {
       void this.updateComplete.then(() => this.validate(i));
       return false;
     }
-    if (!this.emit('pm-finish')) return false;
+    if (!this.emit('pm-finish', undefined, { cancelable: true })) return false;
     this.closest('form')?.requestSubmit();
     return true;
   }
@@ -183,12 +187,20 @@ export class PmWizard extends PmElement<PmWizardEvents> {
 
   #recheck = () => {
     const i = this.#index;
-    if (this._invalid.has(i) && this.#fields(i).every((f) => f.checkValidity())) this.#mark(i, false);
+    if (this._invalid.has(this._steps[i]) && this.#fields(i).every((f) => f.checkValidity())) this.#mark(i, false);
   };
 
   #sync() {
     const steps = [...this.children].filter((c): c is PmWizardStep => c instanceof PmWizardStep);
-    if (steps.length !== this._steps.length || steps.some((s, i) => s !== this._steps[i])) this._steps = steps;
+    if (steps.length === this._steps.length && steps.every((s, i) => s === this._steps[i])) return;
+    this._steps = steps;
+    // The step on show stays, whatever its number is now, unless the app set another one too. The one that takes the
+    // place of a step that is gone is news for the app.
+    const open = this.#open;
+    if (!open || !steps.length || this.current !== open.at) return;
+    const here = steps.indexOf(open.step);
+    this.current = here < 0 ? this.#index : here;
+    if (here < 0) this.emit('pm-change', { index: this.current, previous: open.at });
   }
 
   protected override willUpdate(changed: PropertyValues<this>) {
@@ -198,7 +210,9 @@ export class PmWizard extends PmElement<PmWizardEvents> {
 
   protected override updated(changed: PropertyValues<this>) {
     const at = this.#index;
-    this._steps.forEach((s, i) => { s.hidden = i !== at; s.toggleAttribute('data-invalid', this._invalid.has(i)); });
+    const step = this._steps[at];
+    this.#open = step && at === this.current ? { step, at } : undefined;
+    for (const s of this._steps) { s.hidden = s !== step; s.toggleAttribute('data-invalid', this._invalid.has(s)); }
     if (this.#focusTitle && changed.has('current')) {
       this.#focusTitle = false;
       this.renderRoot.querySelector<HTMLElement>('.pm-wizard-title')?.focus();
@@ -218,7 +232,7 @@ export class PmWizard extends PmElement<PmWizardEvents> {
         (e.target as HTMLElement & { current: number }).current = at;
         if (!this.goTo(want)) this.requestUpdate();
       }}>
-        ${steps.map((s, i) => html`<pm-step label=${s.label ?? ''} description=${s.description ?? nothing} status=${this._invalid.has(i) ? 'error' : nothing}></pm-step>`)}
+        ${steps.map((s) => html`<pm-step label=${s.label ?? ''} description=${s.description ?? nothing} status=${this._invalid.has(s) ? 'error' : nothing}></pm-step>`)}
       </pm-steps>
       <div class="pm-wizard-body" part="body">
         ${step ? html`<div class="pm-wizard-head">
@@ -243,7 +257,7 @@ export class PmWizard extends PmElement<PmWizardEvents> {
  */
 export class PmWizardStep extends PmElement {
   static override componentName = 'wizard-step';
-  static override styles = [...PmElement.styles, css`:host { display: grid; gap: var(--pm-space-4); min-inline-size: 0; } slot[data-text] { display: block; }`];
+  static override styles = [...PmElement.styles, sentence, css`:host { display: grid; gap: var(--pm-space-4); min-inline-size: 0; }`];
   static override properties: PropertyDeclarations = { label: {}, description: {} };
   /** Title of the step, in the indicator and above its fields. */
   declare label?: string | undefined;

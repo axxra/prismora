@@ -1,0 +1,348 @@
+/* The room an element takes before it is there. An element that draws itself in its shadow root has no box until its
+   script has run, and the page would jump when it gets one. Until then it holds the box that it will have, worked out
+   from its own attributes: its height, and the words of a heading or a hint that can wrap. Fields, buttons, tabs and
+   code are held in reset.css. An attribute that is a number is read with attr(… type()), in one block at the end; a
+   browser without it holds the element's default. What only a script can count (the rows of a table it is given) is held
+   at a usual size.
+   A rule for what stands in one of them names it, never `*`: a browser styles it again whenever any element is defined. */
+@layer pm.reset {
+  :where(
+    pm-accordion, pm-accordion-item, pm-alert, pm-app-bar, pm-avatar, pm-avatar-group, pm-badge, pm-banner, pm-block-editor, pm-breadcrumb, pm-bulk-bar, pm-button-group, pm-calendar, pm-card, pm-carousel, pm-cascader,
+    pm-chart, pm-chat-message, pm-checkbox, pm-checkbox-group, pm-choice, pm-collapsible, pm-compare, pm-composer, pm-cookie-consent[inline], pm-countdown, pm-data-table, pm-description-item, pm-description-list, pm-divider, pm-editor,
+    pm-empty-state, pm-fab[inline], pm-file-upload, pm-filter-bar, pm-format-number, pm-icon, pm-image, pm-indicator, pm-inline-edit, pm-kanban, pm-list, pm-list-item, pm-marquee, pm-menubar,
+    pm-meter, pm-nav, pm-nav-group, pm-nav-item, pm-notification-center, pm-pagination, pm-pin-input, pm-progress, pm-qr-code, pm-radio, pm-radio-group,
+    pm-range-slider, pm-rating, pm-relative-time, pm-result, pm-scheduler, pm-scroll-area, pm-segmented[full], pm-share-button, pm-signature, pm-skeleton, pm-slider, pm-sortable,
+    pm-sparkline, pm-spinner, pm-splitter, pm-stat, pm-status, pm-step, pm-steps, pm-switch, pm-table, pm-tag, pm-textarea, pm-theme-settings,
+    pm-timeline, pm-timeline-item, pm-toggle, pm-toggle-group, pm-toolbar, pm-transfer, pm-tree, pm-tree-item, pm-tree-select, pm-typewriter, pm-virtual-list, pm-wizard, pm-zoom
+  ):not(:defined, [data-pm-ssr]) {
+    /* Its own, not those of a held element around it. Without a height the box is as high as what is in it, and is not squeezed below that. */
+    --_hb: initial; --_hl: 0px; --_hc: var(--pm-control-height-md);
+    display: block; box-sizing: border-box; min-block-size: calc(var(--_hb) + var(--_hl));
+    &:where([size="xs"]) { --_hc: var(--pm-control-height-xs); }
+    &:where([size="sm"]) { --_hc: var(--pm-control-height-sm); }
+    &:where([size="lg"]) { --_hc: var(--pm-control-height-lg); }
+    &:where([size="xl"]) { --_hc: var(--pm-control-height-xl); }
+    &:where(pm-toggle-group > pm-toggle:not([size])) { --_hc: inherit; }
+
+    /* In a line of text or a row. */
+    &:where(pm-avatar, pm-avatar-group, pm-button-group, pm-fab, pm-icon, pm-indicator, pm-inline-edit, pm-notification-center, pm-rating, pm-share-button, pm-sparkline,
+      pm-spinner, pm-status, pm-tag, pm-toggle, pm-toggle-group) { display: inline-flex; vertical-align: middle; }
+    /* Words in the line of the text around them. */
+    &:where(pm-countdown[variant="inline"], pm-format-number, pm-relative-time, pm-typewriter) { display: inline; &::before { content: "\200b"; } }
+    &:where(pm-badge) {
+      display: inline-block; padding: 0.2em 0.6em; border: var(--pm-border-width, 1px) solid transparent; font-size: var(--pm-font-size-xs); font-weight: var(--pm-font-weight-semibold); line-height: 1.3;
+      &:where([size="lg"]) { font-size: var(--pm-font-size-sm); }
+    }
+    /* The icon, or the tick of a chosen one. */
+    &:where(pm-tag):is([icon-start], [selectable][selected])::before { content: ""; padding-inline-start: 1.2em; }
+    &:where(pm-breadcrumb) { --_hb: max(1lh, var(--pm-touch-min, 0px)); }
+    &:where(pm-icon, pm-avatar, pm-spinner, pm-fab) { inline-size: var(--_hb); block-size: var(--_hb); flex: none; }
+    &:where(pm-icon) { --_hb: var(--pm-icon-size, var(--pm-icon-sm)); vertical-align: -0.125em; }
+    &:where(pm-icon[size="md"], pm-spinner) { --_hb: var(--pm-icon-md); }
+    &:where(pm-icon:is([size="lg"], [size="xl"])) { --_hb: var(--pm-icon-lg); }
+    &:where(pm-spinner[size="sm"]) { --_hb: var(--pm-icon-sm); }
+    &:where(pm-avatar, pm-avatar-group) { --_hb: 2.5rem; }
+    &:where(:is(pm-avatar, pm-avatar-group)[size="xs"]) { --_hb: 1.5rem; }
+    &:where(:is(pm-avatar, pm-avatar-group)[size="sm"], pm-spinner[size="lg"]) { --_hb: 2rem; }
+    &:where(:is(pm-avatar, pm-avatar-group)[size="lg"]) { --_hb: 3rem; }
+    &:where(:is(pm-avatar, pm-avatar-group)[size="xl"]) { --_hb: 4rem; }
+    &:where(pm-fab) { --_hb: var(--pm-control-height-xl); visibility: hidden; overflow: clip; }
+    &:where(pm-fab[size="sm"]) { --_hb: calc((var(--pm-control-height-md) + var(--pm-control-height-lg)) / 2); }
+    &:where(pm-sparkline) { --_hb: var(--pm-sparkline-height, 1.75rem); inline-size: var(--pm-sparkline-width, 6rem); }
+    &:where(pm-status) { padding-inline-start: var(--pm-space-4); }
+    &:where(pm-tag) { align-items: center; gap: 0.35em; padding-inline: 0.65em; border: var(--pm-border-width, 1px) solid transparent; font-weight: var(--pm-font-weight-medium); line-height: 1; white-space: nowrap; &:where([removable]) { padding-inline-end: 1.95em; } }
+    &:where(pm-rating, pm-tag) { --_hs: 1.75rem; --_hb: var(--_hs); &:where([size="sm"]) { --_hs: 1.375rem; } }
+    &:where(pm-tag[size="lg"]) { --_hs: 2.125rem; }
+    &:where(pm-rating[size="lg"]) { --_hs: 2.25rem; }
+    &:where(pm-rating:not([readonly])) { --_hb: max(var(--_hs), var(--pm-touch-min-sm, 24px)); }
+    &:where(pm-rating) { inline-size: calc(5 * var(--_hb) + 4 * var(--pm-space-0-5)); }
+    /* The size of the type goes with that of the element. */
+    &:where(pm-checkbox, pm-checkbox-group, pm-radio-group, pm-status, pm-switch) {
+      font-size: var(--pm-font-size-sm);
+      &:where([size="xs"], [size="sm"]) { font-size: var(--pm-font-size-xs); }
+      &:where([size="lg"]) { font-size: var(--pm-font-size-md); }
+      &:where([size="xl"]) { font-size: var(--pm-font-size-lg); }
+    }
+
+    &:where(pm-divider) { --_hb: var(--pm-border-width, 1px); font-size: var(--pm-font-size-xs); text-align: center; &:where([orientation="vertical"]) { --_hb: 1em; display: inline-flex; align-self: stretch; inline-size: var(--pm-border-width, 1px); } }
+
+    /* As high as a control. */
+    &:where(pm-filter-bar, pm-notification-center, pm-segmented, pm-share-button, pm-toggle, pm-toggle-group) { --_hb: var(--_hc); }
+    &:where(pm-toggle, pm-notification-center, pm-share-button[icon-only]) { min-inline-size: var(--_hc); }
+    &:where(pm-app-bar, pm-filter-bar, pm-list-item, pm-segmented, pm-steps, pm-toolbar) { display: flex; }
+    &:where(pm-app-bar, pm-filter-bar, pm-list-item, pm-toggle, pm-segmented) { align-items: center; }
+    &:where(pm-toggle) { justify-content: center; gap: 0.4em; padding-inline: calc(var(--_hc) / 4); }
+    /* A group gives its size to those in it, and wraps. */
+    &:where(pm-avatar-group > pm-avatar, pm-toggle-group > pm-toggle) { --_hb: inherit; --_hc: inherit; }
+    &:where(pm-button-group, pm-toggle-group) { flex-wrap: wrap; max-inline-size: 100%; }
+    &:where(pm-button-group) { flex-shrink: 0; }
+    &:where(pm-toggle-group) { gap: var(--pm-space-0-5); &:where([orientation="vertical"]) { flex-direction: column; } &:where(pm-toolbar > *) { flex: none; } }
+    &:where(pm-segmented) > :where(pm-segment) { flex: 1; text-align: center; }
+    &:where(pm-filter-bar) { flex-wrap: wrap; gap: var(--pm-space-2); &::before { content: ""; flex: 1 1 10rem; max-inline-size: 24rem; block-size: var(--_hc); } & > :where(pm-select) { --_w: 9rem; } & > :where(pm-date-picker[range]) { --_w: 16rem; } @media (width < 40rem) { &::before { flex-basis: 100%; max-inline-size: none; } } }
+    &:where(pm-toolbar) { --_hb: calc(var(--_hc) + 2 * var(--pm-space-1) + 2px); padding: var(--pm-space-1); }
+    &:where(pm-menubar) { --_hb: calc(var(--pm-control-height-sm) + 2 * var(--pm-space-1) + 2px); }
+    &:where(pm-pagination) { --_hb: var(--pm-control-height-sm); &:where([size="sm"]) { --_hb: var(--pm-control-height-xs); } &:where([size="lg"]) { --_hb: var(--pm-control-height-md); } }
+    &:where(pm-checkbox, pm-switch) {
+      --_hb: max(1.5rem, 1lh, var(--pm-touch-min-sm, 0px)); padding-inline-start: calc(var(--pm-space-6) + var(--pm-space-0-5));
+      &[label]:not([hide-label])::before { content: attr(label); display: flex; align-items: center; min-block-size: var(--_hb); }
+      &[hint]::after { content: attr(hint); display: block; margin-block-start: var(--pm-space-1-5); font-size: var(--pm-font-size-xs); }
+    }
+    &:where(pm-switch) { padding-inline-start: var(--pm-space-12); &:where([size="sm"]) { padding-inline-start: calc(var(--pm-space-8) + var(--pm-space-1-5)); } }
+    &:where(pm-app-bar) {
+      --_hb: calc(var(--pm-control-height-xl) + var(--pm-safe-top, 0px)); block-size: var(--_hb); gap: 0 var(--pm-space-2); padding-inline: var(--pm-space-4);
+      @media (width < 30rem) {
+        &:where(:has(> [slot="search"])) { --_hb: calc(var(--pm-control-height-md) + var(--pm-control-height-xl) + var(--pm-space-1) + 1px + var(--pm-safe-top, 0px)); flex-wrap: wrap; }
+        & > :where([slot="search"]) { order: 1; flex: 1 1 100%; }
+      }
+      @media (width >= 30rem) { & > :where([slot="search"]) { flex: 0 1 22rem; } }
+    }
+
+    /* Fields that are higher than one line: under the label, over the hint. */
+    &:where(pm-cascader, pm-checkbox-group, pm-editor, pm-file-upload, pm-pin-input, pm-radio-group, pm-range-slider, pm-signature, pm-slider, pm-textarea, pm-transfer, pm-tree-select) {
+      --_hf: var(--_hc); --_hl: calc(var(--pm-font-size-sm) * 1.5);
+      &[label]:not([hide-label])::before { content: attr(label); display: block; margin-block-end: var(--pm-space-1-5); font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-medium); }
+      &::after { content: attr(hint); display: block; padding-block-start: var(--_hf); font-size: var(--pm-font-size-xs); }
+      &:is([hint], [show-count])::after { content: attr(hint) "\200b"; padding-block-start: calc(var(--_hf) + var(--pm-space-1-5)); }
+      &[hint][show-count]::after { content: attr(hint) "\a\200b"; padding-block-start: calc(var(--_hf) + 2.5 * var(--pm-space-1)); white-space: pre-line; }
+    }
+    /* Choices stand under each other, in a row, or as cards, as many beside each other as fit (three: all or none, as in helpers.css). */
+    &:where(pm-checkbox-group, pm-radio-group) {
+      --_hf: 0px; --_card: 12rem; display: grid; gap: var(--pm-space-2);
+      &[label]:not([hide-label])::before { margin-block-end: calc(var(--pm-space-1-5) - var(--pm-space-2)); }
+      &::after { margin-block-start: calc(0px - var(--pm-space-2)); }
+      &:not([hint])::after { content: none; }
+      &:where([orientation="horizontal"], [variant="card"]) { display: flex; flex-wrap: wrap; &::before, &::after { flex: 0 0 100%; } }
+      &:where(:has(> :nth-child(3):last-child)) { --_card: max(12rem, (36rem + 2 * var(--pm-space-2) - 100%) * 999); }
+    }
+    &:where(pm-choice, pm-radio) {
+      --_hb: max(1lh, var(--pm-touch-min-sm, 0px)); padding-inline-start: calc(var(--pm-space-6) + var(--pm-space-0-5));
+      &[description]::after { content: attr(description); display: block; margin-block-start: var(--pm-space-0-5); font-size: var(--pm-font-size-xs); }
+      &:where([variant="card"] > *) { flex: 1 1 var(--_card); padding: var(--pm-space-3) var(--pm-space-4) var(--pm-space-3) calc(var(--pm-space-10) + var(--pm-space-1-5)); border: var(--pm-border-width, 1px) solid transparent; }
+    }
+    &:where(pm-slider, pm-range-slider) { --_hf: max(24px, var(--pm-touch-min-sm, 0px)); }
+    &:where(pm-slider[marks]) { --_hf: calc(max(24px, var(--pm-touch-min-sm, 0px)) + 1.5rem); }
+    &:where(pm-pin-input) { --_hf: calc(var(--pm-control-height-lg) * 1.15); &:where([size="sm"]) { --_hf: var(--pm-control-height-md); } }
+    &:where(pm-signature) { --_hf: 10rem; }
+    &:where(pm-textarea) {
+      /* Lines of its type, which has 16px at least on a touch screen. */
+      --_hr: var(--pm-font-size-sm); --_ht: calc(1.5 * max(var(--_hr), var(--_hm, 0px)));
+      &:where([size="xs"]) { --_hr: var(--pm-font-size-xs); }
+      &:where([size="lg"]) { --_hr: var(--pm-font-size-md); }
+      &:where([size="xl"]) { --_hr: var(--pm-font-size-lg); }
+      @media (pointer: coarse) { --_hm: 1rem; }
+      --_hf: calc(5 * var(--_ht)); &:is([rows], [max-rows]) { --_hf: max(var(--_hc), min(attr(rows type(<number>), 4), attr(max-rows type(<number>), 99)) * var(--_ht) + 1.125rem); }
+    }
+    &:where(pm-editor) { --_hf: calc(var(--pm-control-height-sm) + 2 * var(--pm-space-1) + var(--pm-editor-min, 8rem) + 3px); }
+    &:where(pm-file-upload) { --_hf: calc(2 * var(--pm-space-8) + var(--pm-space-10) + var(--pm-space-5) + 1.5 * (var(--pm-font-size-sm) + var(--pm-font-size-xs)) + 4px); }
+    &:where(pm-transfer) { --_hf: 16.5rem; @media (width < 40rem) { --_hf: calc(33rem + var(--pm-control-height-sm) + var(--pm-space-6)); } }
+
+    /* What draws figures. */
+    &:where(pm-chart) { --_hb: 240px; }
+    &:where(pm-chart:is([type="donut"], [type="gauge"], [type="funnel"])) { --_hb: 200px; }
+    &:where(pm-chart:is([type="donut"], [values^="[["], [series]):not([hide-legend], [type="funnel"], [type="gauge"])) { --_hl: 1.8rem; }
+    &:where(pm-chart[type="heatmap"]) { --_hl: 1.42rem; }
+    &:where(pm-stat) {
+      --_hv: var(--pm-font-size-3xl); display: flex; flex-wrap: wrap; align-content: start; gap: var(--pm-space-2); font-size: var(--pm-font-size-sm);
+      padding-block-start: calc(var(--pm-font-size-sm) * 1.5 + 1.1 * var(--_hv) + 2 * var(--pm-space-1));
+      &::before { content: attr(delta); order: -2; padding: 0.1em 1em; }
+      &::after { content: attr(description); order: -1; }
+      &:not([delta])::before { content: none; }
+      &:where([size="sm"]) { --_hv: var(--pm-font-size-2xl); }
+      &:where([size="lg"]) { --_hv: var(--pm-font-size-4xl); }
+      &:where([size="xl"]) { --_hv: var(--pm-font-size-5xl); }
+    }
+    &:where(pm-meter, pm-progress) {
+      --_hb: 0.5rem;
+      &:where([size="sm"]) { --_hb: 0.25rem; }
+      &:where([size="lg"]) { --_hb: 0.75rem; }
+      &:is([label]:not([hide-label], [variant="circular"]), pm-meter:not([hide-value]))::before { content: attr(label) " \200b" attr(value-text); display: block; padding-block-end: calc(var(--_hb) + var(--pm-space-1-5)); font-size: var(--pm-font-size-sm); }
+    }
+    &:where(pm-progress[variant="circular"]) { --_hb: 2.75rem; display: inline-block; inline-size: var(--_hb); &:where([size="sm"]) { --_hb: 1.75rem; } &:where([size="lg"]) { --_hb: 4.5rem; } }
+    &:where(pm-countdown) { --_hb: 3rem; &:where([size="sm"]) { --_hb: 2.5rem; } }
+    &:where(pm-qr-code) { inline-size: 160px; aspect-ratio: 1; }
+    /* The words under the code. */
+    &:where(pm-qr-code:not(:empty)) { aspect-ratio: auto; font-size: var(--pm-font-size-xs); text-align: center; &::before { content: ""; display: block; aspect-ratio: 1; margin-block-end: var(--pm-space-2); } }
+    &:where(pm-image) { inline-size: 100%; aspect-ratio: 3 / 2; }
+    &:where(pm-image[ratio="16/9"]) { aspect-ratio: 16 / 9; }
+    &:where(pm-image[ratio="4/3"]) { aspect-ratio: 4 / 3; }
+    &:where(pm-image:is([ratio="1"], [ratio="1/1"])) { aspect-ratio: 1; }
+    &:where(pm-skeleton) { --_hb: 1.5rem; &:where([shape="circle"]) { aspect-ratio: 1; } }
+    /* The month and its arrows, the names of the days, and six weeks. */
+    &:where(pm-calendar) { --_hb: calc(var(--pm-control-height-sm) + 7 * var(--pm-space-8) + 8 * var(--pm-space-1) + 12px); }
+    &:where(pm-scheduler, pm-virtual-list) { --_hb: 24rem; }
+    /* Its bar stands above the hours: the title has a line of its own on a phone. */
+    &:where(pm-scheduler) {
+      --_hl: calc(var(--pm-control-height-sm) + var(--pm-space-6) + 3px);
+      &:where([view="month"]) { --_hb: 35rem; }
+      @media (width < 40rem) { --_hl: calc(2 * var(--pm-control-height-sm) + var(--pm-space-8) + 3px); &:where([view="month"]) { --_hb: 28rem; } }
+    }
+    &:where(pm-kanban) { --_hb: 24rem; }
+    &:where(pm-theme-settings) { --_hb: 38rem; }
+    &:where(pm-block-editor) { --_hb: 20rem; }
+    &:where(pm-cookie-consent) { --_hb: 26rem; }
+
+    /* Rows. */
+    &:where(pm-table) { --_hb: 10rem; }
+    &:where(pm-data-table) { --_hb: 18rem; }
+    /* On a phone rows are cards, and what stood beside each other stands under each other. */
+    @media (width < 40rem) {
+      &:where(:is(pm-table, pm-data-table):not([stack="never"])) { --_hb: 30rem; }
+      &:where(pm-cookie-consent) { --_hb: 32rem; }
+      &:where(pm-theme-settings) { --_hb: 45rem; }
+    }
+    &:where(pm-list[bordered]) { padding: var(--pm-space-1); border: var(--pm-border-width, 1px) solid transparent; }
+    &:where(pm-list-item) {
+      column-gap: var(--pm-space-3); padding: calc(var(--pm-space-2-5) * var(--pm-density, 1)) var(--pm-space-3);
+      &:where([icon-start]) { padding-inline-start: calc(2 * var(--pm-space-3) + var(--pm-icon-sm)); }
+      &:where([icon-end]) { padding-inline-end: calc(2 * var(--pm-space-3) + var(--pm-icon-sm)); }
+      /* The heading, the description and the text under each other, between what stands at the start and at the end. */
+      &:where([heading]) {
+        display: grid; grid-template: auto auto auto / minmax(0, 1fr) fit-content(50%); grid-auto-flow: column dense;
+        &:where(:has(> [slot="start"])) { grid-template-columns: auto minmax(0, 1fr) fit-content(50%); }
+      }
+      &[heading]::before { content: attr(heading); grid-area: 1 / -3 / auto / -2; font-size: var(--pm-font-size-md); font-weight: var(--pm-font-weight-medium); }
+      &[description]::after { content: attr(description); grid-area: 2 / -3 / auto / -2; margin-block-start: var(--pm-space-0-5); font-size: var(--pm-font-size-sm); }
+      &:where([href], [interactive])::after { overflow: clip; white-space: nowrap; }
+      & > :where([slot="start"], [slot="end"]) { grid-row: 1 / span 3; }
+      & > :where([slot="start"]) { grid-column: 1; }
+      & > :where([slot="end"]) { margin-block: calc(var(--pm-space-1) - var(--pm-space-2-5)); }
+    }
+    &:where(pm-nav-item) { --_hb: calc((var(--pm-control-height-sm) + var(--pm-control-height-md)) / 2); margin-block-end: var(--pm-space-0-5); &:where(pm-nav > :not(:last-child)) { margin-block-end: var(--pm-space-3); } }
+    &:where(pm-nav-item:is([expanded], :has(> [current])):has(> pm-nav-item)) { padding-block-start: calc(var(--_hb) + var(--pm-space-0-5)); }
+    &:where(pm-nav-group) { padding-block-start: calc(1.5 * var(--pm-font-size-xs) + var(--pm-space-2-5)); & + & { margin-block-start: var(--pm-space-2-5); } }
+    &:where(pm-tree-item) {
+      &::before { content: attr(label) "\200b"; display: block; padding-inline: var(--pm-space-8) var(--pm-space-2); overflow: hidden; line-height: calc(var(--pm-control-height-sm) - 2px); white-space: nowrap; }
+      & > :where(pm-tree-item) { margin-inline-start: var(--pm-space-5); }
+    }
+    &:where(pm-timeline-item) {
+      --_dot: 1.75rem; padding: var(--pm-space-1) 0 var(--pm-space-5) calc(var(--_dot) + var(--pm-space-3)); &:where(:last-child) { padding-block-end: 0; }
+      &::before { content: attr(heading) " " attr(time); display: block; margin-block-end: var(--pm-space-1); font-size: var(--pm-font-size-md); font-weight: var(--pm-font-weight-medium); }
+    }
+    /* The value beside the label, or under it. */
+    &:where(pm-description-list[columns]) { display: grid; gap: 0 var(--pm-space-8); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    &:where(pm-description-item) { padding: calc(var(--pm-space-3) * var(--pm-density, 1)) 0; padding-inline-start: calc(min(var(--pm-dl-label, 11rem), 42%) + var(--pm-space-4)); }
+    &:where(pm-description-list[layout="vertical"] > pm-description-item) { padding-inline-start: 0; &::before { content: attr(label); display: block; margin-block-end: var(--pm-space-1); font-size: var(--pm-font-size-xs); } }
+    &:where(pm-description-list[divided] > pm-description-item:not(:first-child)) { border-block-start: var(--pm-border-width, 1px) solid transparent; }
+    &:where(pm-step) { flex: 1; --_hb: calc(2rem + var(--pm-space-2) + 1.5 * var(--pm-font-size-sm)); &:where([description]) { --_hl: calc(var(--pm-space-0-5) + 1.5 * var(--pm-font-size-xs)); } }
+    &:where(pm-steps[orientation="vertical"]) { flex-direction: column; }
+    &:where(pm-steps[orientation="vertical"] > pm-step) {
+      --_hb: 2rem; --_hl: 0px; box-sizing: content-box; padding-block-end: var(--pm-space-6);
+      &:where([description]) { --_hb: calc(1.5 * (var(--pm-font-size-sm) + var(--pm-font-size-xs)) + var(--pm-space-1-5)); }
+      &:where(:last-child) { padding-block-end: 0; }
+    }
+    /* Each row has its own padding and line: half of them stand around the rows here, and all between two. */
+    &:where(pm-sortable) { display: grid; gap: calc(var(--pm-space-2) + 2 * (var(--pm-space-2-5) + var(--pm-border-width, 1px))); padding: var(--pm-space-2-5) var(--pm-space-3); border: var(--pm-border-width, 1px) solid transparent; }
+    &:where(pm-inline-edit) { --_hb: max(1lh + 0.3em, var(--pm-touch-min-sm, 0px)); }
+    &:where(pm-bulk-bar) { --_hb: calc(var(--pm-control-height-md) + var(--pm-space-4)); @media (width < 40rem) { --_hb: calc(2 * var(--pm-control-height-md) + var(--pm-space-6) + 2px); } }
+    &:where(pm-chat-message) { --_hb: 3.5rem; }
+    &:where(pm-composer) {
+      padding: var(--pm-space-2); border: var(--pm-border-width, 1px) solid transparent;
+      &::after { content: ""; display: block; block-size: calc((var(--pm-control-height-sm) + var(--pm-control-height-md)) / 2); }
+      & > :where([slot="top"]) { margin-block-end: var(--pm-space-2); }
+    }
+
+    /* Boxes around what the page puts in. */
+    &:where(pm-card, pm-alert) { --_pad: calc(var(--pm-space-4) * var(--pm-density, 1)); position: relative; padding: var(--_pad); border: var(--pm-border-width, 1px) solid transparent; }
+    /* A card is laid out as it will be: the picture, the heading and the description, what stands in it, and the footer, a row with the first at its start and the last at its end. */
+    &:where(pm-card) {
+      display: flex; flex-direction: column; gap: var(--pm-space-4);
+      &:where(:not([size="sm"])) { --_pad: calc(var(--pm-space-6) * var(--pm-density, 1)); }
+      &[heading]::before { content: attr(heading); order: -2; font-family: var(--pm-font-display); font-size: var(--pm-font-size-h3); font-weight: var(--pm-font-weight-heading); line-height: var(--pm-line-height-snug); letter-spacing: var(--pm-tracking-tight); }
+      &[description]::after { content: attr(description); order: -1; margin-block-start: calc(var(--pm-space-1) - var(--pm-space-4)); font-size: var(--pm-font-size-sm); }
+      & > :where([slot="media"]) { order: -3; inline-size: calc(100% + 2 * var(--_pad)); max-inline-size: none; margin: calc(-1 * var(--_pad)) calc(-1 * var(--_pad)) 0; }
+      & > :where(img[slot="media"], video[slot="media"]) { aspect-ratio: 16 / 9; object-fit: cover; }
+      & > :where([slot="footer"]) { align-self: flex-end; }
+      & > :where([slot="footer"]:has(~ [slot="footer"]:not([hidden]))) { position: absolute; inset-block-end: var(--_pad); inset-inline-start: var(--_pad); }
+      @media (scripting: enabled) { & > :where([slot="footer"] ~ [slot="footer"]:has(~ [slot="footer"]:not([hidden]))) { visibility: hidden; } }
+    }
+    /* The text of an alert keeps clear of its icon, its buttons and its cross. */
+    &:where(pm-alert) { padding-inline-start: calc(var(--pm-space-4) + var(--pm-icon-sm) + var(--pm-space-3)); overflow-wrap: anywhere; }
+    &:where(pm-alert)::before { content: attr(heading); display: block; margin-block-end: var(--pm-space-1); font-weight: var(--pm-font-weight-semibold); }
+    &:where(pm-banner) {
+      --_hb: calc((var(--pm-control-height-md) + var(--pm-control-height-lg)) / 2); padding: var(--pm-space-2) var(--pm-space-4); border-block-end: var(--pm-border-width, 1px) solid transparent; text-align: center;
+      &:where([icon]) { padding-inline-start: calc(var(--pm-space-4) + var(--pm-icon-sm) + var(--pm-space-3)); }
+      &:where([dismissible]) { --_hb: max((var(--pm-control-height-md) + var(--pm-control-height-lg)) / 2, var(--pm-control-height-xs) + var(--pm-space-4) + 1px); }
+      @media (width < 40rem) { text-align: start; & > :where([slot="actions"]) { display: flex; margin-block-start: var(--pm-space-2); } }
+    }
+    &:where(pm-alert[dismissible], pm-banner[dismissible]) { padding-inline-end: calc(var(--pm-space-4) + var(--pm-space-3) + var(--pm-control-height-xs)); }
+    &:where(pm-alert:has(> [slot="actions"])) { padding-inline-end: calc(2 * var(--pm-space-16)); & > :where([slot="actions"]) { position: absolute; inset-block-start: var(--_pad); inset-inline-end: var(--pm-space-4); } }
+    /* What opens under a heading of its own; shut ones are below. */
+    &:where(pm-accordion) { border: var(--pm-border-width, 1px) solid transparent; }
+    &:where(pm-accordion-item) { --_pad: calc(var(--pm-space-4) * var(--pm-density, 1)); padding: 0 var(--_pad) var(--_pad); &:where(:not(:last-child)) { border-block-end: var(--pm-border-width, 1px) solid transparent; } }
+    &:where(pm-collapsible) { --_pad: var(--pm-space-2); --_hb: calc((var(--pm-control-height-md) + var(--pm-control-height-lg)) / 2); }
+    &:where(pm-accordion-item, pm-collapsible) {
+      &[heading]::before { content: attr(heading); }
+      &::before, & > :where([slot="heading"], [slot="trigger"]) { box-sizing: border-box; display: flex; align-items: center; min-block-size: var(--_hb); padding-block: var(--_pad); padding-inline-end: calc(var(--pm-space-3) + var(--pm-icon-sm)); font-weight: var(--pm-font-weight-medium); }
+    }
+    /* Room for the picture, the headline, the sentence, and the buttons in a row under them. */
+    &:where(pm-empty-state, pm-result) {
+      --_pic: calc(var(--pm-control-height-lg) + var(--pm-space-4)); --_half: 18ch;
+      display: flex; flex-wrap: wrap; justify-content: center; gap: var(--pm-space-2); text-align: center;
+      padding: calc(var(--pm-space-10) + var(--_pic)) max(var(--pm-space-4), 50% - var(--_half)) var(--pm-space-10);
+      &::before { content: attr(heading); order: -2; flex: 0 0 100%; font-family: var(--pm-font-display); font-size: var(--pm-font-size-lg); font-weight: var(--pm-font-weight-heading); }
+      &::after { content: attr(description); order: -1; flex: 0 0 100%; margin-block-end: var(--pm-space-3); }
+      &:where(:empty)::after { margin-block-end: 0; }
+    }
+    &:where(pm-empty-state) { font-size: var(--pm-font-size-sm); &:where(:not([icon], :has(> [slot="icon"]))) { --_pic: 0px; } }
+    &:where(pm-result) {
+      --_pic: calc(4rem + var(--pm-space-5)); --_half: 16rem; row-gap: var(--pm-space-3);
+      &::before { font-size: var(--pm-font-size-2xl); line-height: 1.2; }
+      &:where([code])::before { content: attr(code) "\a" attr(heading); white-space: pre-line; }
+      & > :where([slot="extra"]) { order: 1; flex: 0 0 100%; margin-block-start: var(--pm-space-4); text-align: start; }
+    }
+    /* Its steps, the count and the name of the step above what the step holds, and the buttons under it. */
+    &:where(pm-wizard) {
+      --_dot: 2rem; --_text: 0px;
+      padding-block: calc(var(--_dot) + var(--_text) + 3 * var(--pm-font-size-sm) + 1.3 * var(--pm-font-size-md) + var(--pm-space-10) + var(--pm-space-3)) calc(var(--pm-space-10) + var(--pm-control-height-md) + var(--pm-border-width, 1px));
+      &:where(:has(> [description])) { --_text: calc(var(--pm-space-0-5) + 1.5 * var(--pm-font-size-xs)); }
+    }
+    /* What scrolls. A box that stops being a scroller counts as moved, so it is one only where no script will come. */
+    &:where(pm-carousel, pm-marquee, pm-scroll-area, pm-splitter) { overflow: hidden; @media (scripting: none) { overflow: auto; } }
+    &:where(pm-scroll-area) { max-block-size: calc(var(--pm-scroll-height, 20rem) - 2 * var(--pm-ring-room)); }
+    &:where(pm-carousel, pm-marquee) { display: grid; grid-auto-flow: column; grid-auto-columns: max-content; gap: var(--pm-space-4); }
+    &:where(pm-marquee[vertical]) { grid-auto-flow: row; block-size: var(--pm-marquee-size, 16rem); }
+    &:where(pm-carousel) { grid-auto-columns: 100%; padding-block-end: calc(max(var(--pm-space-6), var(--pm-touch-min-sm, 0px)) + var(--pm-space-3)); }
+    &:where(pm-carousel[hide-dots]) { padding-block-end: 0; }
+    &:where(pm-carousel[autoplay]) { padding-block-end: calc(var(--pm-control-height-sm) + var(--pm-space-3)); }
+    /* The two panes of a split view, as its position says. */
+    &:where(pm-splitter) {
+      --_hb: 12rem; display: grid; gap: var(--pm-space-3); border: var(--pm-border-width, 1px) solid transparent; grid: 100% / 50% minmax(0, 1fr);
+      &:where([orientation="vertical"]) { grid: 50% minmax(0, 1fr) / 100%; }
+    }
+    &:where(pm-compare) { display: grid; & > :where([slot]) { grid-area: 1 / 1; } }
+
+    /* A number or a length of its own instead of the usual size. All of them are here: a custom property takes any value,
+       so a line with attr() that a browser cannot read would leave it with none, and not with the line before. */
+    @supports (inline-size: attr(x type(<length>))) {
+      &:where(pm-chart[height]) { --_hb: calc(attr(height type(<number>)) * 1px); }
+      &:where(:is(pm-scheduler:not([view="month"]), pm-skeleton, pm-virtual-list)[height]) { --_hb: attr(height type(<length>)); }
+      &:where(pm-skeleton[lines]) { --_hb: calc(attr(lines type(<number>)) * 1.25rem + 0.25rem); }
+      &:where(pm-skeleton[width]) { inline-size: attr(width type(<length-percentage>)); }
+      &:where(pm-qr-code[size]) { inline-size: calc(attr(size type(<number>)) * 1px); }
+      &:where(pm-carousel[per-view]) { grid-auto-columns: calc((100% + var(--pm-space-4)) / attr(per-view type(<number>)) - var(--pm-space-4)); }
+      &:where(pm-description-list[columns]) { grid-template-columns: repeat(attr(columns type(<integer>)), minmax(0, 1fr)); }
+      &:where(pm-splitter[position]) { grid: 100% / calc(attr(position type(<number>)) * 1%) minmax(0, 1fr); &:where([orientation="vertical"]) { grid: calc(attr(position type(<number>)) * 1%) minmax(0, 1fr) / 100%; } }
+      /* A page of a table: its rows, the head and the bar under them. */
+      &:where(pm-data-table[page-size]) {
+        --_hb: calc((min(attr(page-size type(<number>)), 10) + 1) * (var(--pm-control-height-md) + 1px) + 5rem);
+        @media (width < 40rem) { &:where(:not([stack="never"])) { --_hb: calc(min(attr(page-size type(<number>)), 10) * 8.25rem + 8rem); } }
+      }
+    }
+  }
+  :where(pm-breadcrumb, pm-alert, pm-banner, pm-list-item, pm-timeline-item, pm-tag, pm-toggle, pm-chat-message, pm-description-item, pm-step, pm-tree-item):not(:defined) { font-size: var(--pm-font-size-sm); }
+  :where(pm-bulk-bar:is([count="0"], :not([count]))):not(:defined) { display: none; }
+  :where(pm-wizard-step):not(:defined) { display: grid; gap: var(--pm-space-4); }
+  /* The bar under a password (`strength`). */
+  :where(pm-input[strength]):not(:defined, [data-pm-ssr]) { padding-block-end: calc(var(--pm-space-1) + var(--pm-space-1-5)); }
+  /* Where a script will come. Without one the page keeps all its content, and what is shut stays open. */
+  @media (scripting: enabled) {
+    /* What stands at the end of a row, in a bar or behind a row waits for it, whatever its class says of its display. */
+    :where(pm-tree-item, pm-nav-item, pm-description-item, pm-composer):not(:defined, [data-pm-ssr]) > :where([slot]:not([slot="top"])),
+    :where(pm-list-item):not(:defined, [data-pm-ssr]) > :where([slot^="swipe"]) { display: none !important; }
+    /* Shut, with the words inside read when it opens. */
+    :where(pm-accordion-item:not([open]), pm-collapsible:not([open], [preview-size])):not(:defined, [data-pm-ssr]) { display: grid; grid-template-rows: auto; grid-auto-rows: 0; padding-block-end: 0; overflow: clip; }
+    :where(pm-collapsible[preview-size]:not([open])):not(:defined, [data-pm-ssr]) { max-block-size: calc(6rem + var(--pm-space-2) + var(--pm-control-height-xs)); max-block-size: calc(attr(preview-size type(<length>), 6rem) + var(--pm-space-2) + var(--pm-control-height-xs)); overflow: clip; }
+    :where(pm-toc[collapse=""]):not(:defined) { display: block; block-size: var(--pm-control-height-md); overflow: clip; }
+    :where(pm-tree-item:not([expanded]) > pm-tree-item, pm-nav-item:not([expanded], :has(> [current])) > pm-nav-item, pm-wizard-step ~ pm-wizard-step):not(:defined) { display: none; }
+  }
+}

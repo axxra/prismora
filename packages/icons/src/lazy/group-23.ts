@@ -6,7 +6,7 @@ export const equal: IconData = { name: 'equal', body: '<path d="M5 9L19 9"/><pat
 export const equalNot: IconData = { name: 'equal-not', body: '<path d="M5 9L19 9"/><path d="M5 15L19 15"/><path d="M19 5L5 19"/>' };
 export const braces: IconData = { name: 'braces', body: '<path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1"/><path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/>' };
 export const brackets: IconData = { name: 'brackets', body: '<path d="M16 3h3a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-3"/><path d="M8 21H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h3"/>' };
-export const regex: IconData = { name: 'regex', body: '<path d="M17 3v10"/><path d="m12.67 5.5 8.66 5"/><path d="m12.67 10.5 8.66-5"/><path d="M9 17a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2z"/>' };
+export const regex: IconData = { name: 'regex', body: '<path d="M17 3v10"/><path d="m12.67 5.5 8.66 5"/><path d="m12.67 10.5 8.66-5"/><rect x="3" y="15" width="6" height="6" rx="2"/>' };
 export const variable: IconData = { name: 'variable', body: '<path d="M8 21s-4-3-4-9 4-9 4-9"/><path d="M16 3s4 3 4 9-4 9-4 9"/><path d="M15 9L9 15"/><path d="M9 9L15 15"/>' };
 export const pi: IconData = { name: 'pi', body: '<path d="M9 4L9 20"/><path d="M4 7c0-1.7 1.3-3 3-3h13"/><path d="M18 20c-1.7 0-3-1.3-3-3V4"/>' };
 export const infinity: IconData = { name: 'infinity', body: '<path d="M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8"/>' };

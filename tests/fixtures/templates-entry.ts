@@ -17,7 +17,8 @@ if (!pattern || !root) throw new Error(`No template "${query.get('id')}"`);
 if (query.get('mode') === 'dark') document.documentElement.dataset['mode'] = 'dark';
 const holder = document.createElement('template');
 holder.innerHTML = pattern.html;
-root.replaceChildren(holder.content);
+// The page a server drew (`drawn` of tests/template-page.ts) has the template in it already.
+if (!root.firstElementChild) root.replaceChildren(holder.content);
 const start = pattern.behavior as ((root: HTMLElement, data: unknown) => () => void) | undefined;
 const data = { ...pattern.data, ...JSON.parse(query.get('data') ?? '{}') };
 if (query.has('twice')) start?.(root, data)();

@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmApp } from '@prismora/elements/app';
 import { createComponent } from '../create-component';
+import '#element/app';
 
 /** App shell: navigation, top bar, page and an optional detail pane, laid out for the screen it is on. — `<pm-app>` */
-export interface AppProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface AppProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Navigation on desktops: a sidebar (default), a labelled rail, or a row above the page. */
   layout?: 'sidebar' | 'rail' | 'top';
   /** Let people fold the sidebar to icons (`toggleNav()`, or the bar's menu button). */
@@ -46,4 +47,4 @@ export interface AppProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCha
   onPmDetailToggle?: (event: CustomEvent<EventDetail<PmApp, 'pm-detail-toggle'>>) => void;
   children?: React.ReactNode;
 }
-export const App = /* @__PURE__ */ createComponent<PmApp, AppProps>('pm-app', { onPmLayoutChange: 'pm-layout-change', onPmCollapse: 'pm-collapse', onPmNavToggle: 'pm-nav-toggle', onPmDetailToggle: 'pm-detail-toggle' }, () => import('@prismora/elements/app'), 'mobileNav tabletNav maxTabs detailOpen', '', 'mobile', false, 'pm-app');
+export const App = /* @__PURE__ */ createComponent<PmApp, AppProps>('pm-app', { onPmLayoutChange: 'pm-layout-change', onPmCollapse: 'pm-collapse', onPmNavToggle: 'pm-nav-toggle', onPmDetailToggle: 'pm-detail-toggle' }, 'mobileNav:mobile-nav tabletNav:tablet-nav maxTabs:max-tabs detailOpen:detail-open', '', 'mobile', false, 'pm-app');

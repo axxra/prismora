@@ -40,6 +40,25 @@ export class OuterScrollController implements ReactiveController {
 }
 
 /**
+ * Says when the end of a list comes in view, where more of it is loaded: once for the rows it has, and again when the
+ * reader has been away from the end, so a request that failed is made again. Rows that come in above, as in a live list,
+ * and the same ones in another order have the end that was said already.
+ */
+export class EndOfList {
+  #said: { count: number; first: string; last: string } | undefined;
+  /** `count`: how many rows the list has, or 0 while their end is not in view. `key`: which row is there. True when that is to be said now. */
+  reached(count: number, key: (index: number) => string): boolean {
+    const said = this.#said;
+    const now = this.#said = count ? { count, first: key(0), last: key(count - 1) } : undefined;
+    if (!now || !said) return !!now;
+    if (count !== said.count) return count < said.count || now.last !== said.last;
+    if (now.first === said.first || now.last === said.last) return false;
+    for (let i = 0; i < count; i++) { const row = key(i); if (row === said.first || row === said.last) return false; }
+    return true;
+  }
+}
+
+/**
  * Below this overflow a height limit is dropped (`data-fit` on the scroll area): about one wheel notch. A box that
  * scrolls less than a notch takes the first notch, then the browser keeps the rest of that gesture on the box (now at
  * its end), so the page seems stuck, jumps a notch later, and every change of direction goes back into the box first.

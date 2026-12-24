@@ -33,6 +33,14 @@ updates:
       # Solid 2: the stable vite-plugin-solid supports solid-js ^1.7.2 only (its Solid 2 support is still a beta).
       - dependency-name: solid-js
         versions: ['>=2']
+      # svelte-package 4 writes its files to other folders (src/ and types/) and runs on Node 24 and newer only. What
+      # apps import from @prismora/elements/svelte is the same with 3.
+      - dependency-name: '@sveltejs/package'
+        versions: ['>=4']
+      # The types of the Bun that this repository pins (`packageManager` in package.json): raise both together.
+      - dependency-name: '@types/bun'
+        versions: ['>=1.5']
+    # By name, a package in the first group that has it: Dependabot does not sort Bun's packages by `dependency-type`.
     groups:
       # The frameworks, their build tools and TypeScript: majors of one often need majors of the others.
       frameworks:
@@ -57,8 +65,9 @@ updates:
           - astro
           - '@astrojs/*'
           - typescript
-      # What the published packages run on (Lit).
+      # What the published packages run on.
       runtime:
-        dependency-type: production
+        patterns: [lit, '@lit/*', '@lit-labs/*', '@fontsource-variable/*', '@modelcontextprotocol/sdk', zod]
+      # Everything else is a tool of this repository.
       dev-tools:
-        dependency-type: development
+        patterns: ['*']

@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmNavGroup } from '@prismora/elements/nav';
 import { createComponent } from '../create-component';
+import '#element/nav';
 
 /** A labelled section of a `pm-nav`. — `<pm-nav-group>` */
-export interface NavGroupProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface NavGroupProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Accessible name (and visible label where the component shows one). */
   label?: string;
   /** Colour role. Inherited by descendants unless they set their own. */
@@ -24,4 +25,4 @@ export interface NavGroupProps extends Omit<React.HTMLAttributes<HTMLElement>, '
 
   children?: React.ReactNode;
 }
-export const NavGroup = /* @__PURE__ */ createComponent<PmNavGroup, NavGroupProps>('pm-nav-group', { }, () => import('@prismora/elements/nav'));
+export const NavGroup = /* @__PURE__ */ createComponent<PmNavGroup, NavGroupProps>('pm-nav-group', { });

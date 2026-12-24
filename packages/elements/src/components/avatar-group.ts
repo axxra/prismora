@@ -1,5 +1,6 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
+import { msg as translate } from '../messages';
 import avatarCss from '../styles/avatar';
 
 /**
@@ -37,7 +38,7 @@ export class PmAvatarGroup extends PmElement {
     return html`<div part="base" role="group" aria-label=${this.label ?? nothing}>
       <slot @slotchange=${this.#layout}></slot>
       ${this._extra > 0
-        ? html`<span class="pm-avatar" data-size=${this.size ?? nothing} part="overflow" role="img" aria-label=${`${this._extra} more`}>+${this._extra}</span>`
+        ? html`<span class="pm-avatar" data-size=${this.size ?? nothing} part="overflow" role="img" aria-label=${translate(this, '{n} more', { n: this._extra })}>+${this._extra}</span>`
         : nothing}
     </div>`;
   }

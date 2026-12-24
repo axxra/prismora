@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmAlert } from '@prismora/elements/alert';
-  import '@prismora/elements/alert';
-  import { give, split } from './props';
+  import '#element/alert';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmAlert | undefined;
     icon?: string;
     heading?: string;
     variant?: 'soft' | 'solid' | 'outline';
@@ -28,16 +30,17 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmDismiss, iconSlot, actions, ...rest }: Props = $props();
-  const handlePmDismiss = (e: Event) => { onPmDismiss?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmDismiss, iconSlot, actions, ...rest }: Props = $props();
+  const handlePmDismiss = (e: Event) => { if (!ownEvent(e)) return; onPmDismiss?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { dismissible: 'dismissible', live: 'live', dismissLabel: 'dismiss-label' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmAlert | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
 </script>
 
 <pm-alert bind:this={element} {...out.attrs}
   onpm-dismiss={handlePmDismiss}
->{@render children?.()}{#if iconSlot}<div slot="icon" style="display: contents">{@render iconSlot()}</div>{/if}{#if actions}<div slot="actions" style="display: contents">{@render actions()}</div>{/if}</pm-alert>
+>{@render children?.()}{#if iconSlot}<div slot="icon" class="pm-contents" style="display: contents">{@render iconSlot()}</div>{/if}{#if actions}<div slot="actions" class="pm-contents" style="display: contents">{@render actions()}</div>{/if}</pm-alert>

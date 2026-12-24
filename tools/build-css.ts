@@ -234,7 +234,7 @@ const split = utilities.indexOf('.pm-visually-hidden');
 if (split < 0) throw new Error('Missing visually hidden utility');
 const hidden = '@layer pm.utilities{' + utilities.slice(split);
 const layout = utilities.slice(0, split) + '}';
-const start = [layers, read('reset.css'), read('base.css')];
+const start = [layers, read('reset.css'), read('held.css'), read('base.css')];
 const end = [typography, read('utilities.css'), read('layout.css')];
 const components = [...SHEET_TEXT].flatMap(([name, css]) => inBundle(name) ? [css] : []);
 const fullSet = [recipeSlice(), ...components];
@@ -340,7 +340,10 @@ for (const n of ORDER) {
   // Shared overlay, phone sheet and motion rules mention many roles. Their component sheets already
   // carry the corresponding recipes. Keep standalone CSS imports unchanged.
   const css = read(`components/${n}.css`, true);
-  const sheet = withPictures(`${contextSheets.has(n) ? '' : recipeSlice(n, 'host')}${css}`);
+  // `:user-invalid` is the browser's word on a field in a form of the page, and a reset takes it back. The field inside an
+  // element has no form, so it would stay: there the element says what is wrong (`aria-invalid`).
+  const sheet = withPictures(`${contextSheets.has(n) ? '' : recipeSlice(n, 'host')}${css}`).replaceAll(/:user-invalid,\s*/g, '');
+  if (sheet.includes(':user-invalid')) throw new Error(`${n}.css: write \`:is(:user-invalid, [aria-invalid="true"])\`, so that an element can leave the first out`);
   output.set(join(stylesDir, `${n}.ts`), `${HEAD}export default unsafeCSS(${JSON.stringify(minifyCss(`${sheet}\n${keyframesNamedBy(sheet)}`, `${n}.ts`))});\n`);
 }
 const elements = join(import.meta.dir, '../packages/elements/src');

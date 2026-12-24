@@ -57,9 +57,11 @@
       ['pm-combobox', `<pm-combobox size="${s}" label="Pick" hide-label options='["Alpha"]' value="Alpha" style="inline-size: 8rem"></pm-combobox>`],
       ['.pm-search-trigger', `<button type="button" class="pm-search-trigger" data-size="${s}">${icon}<span class="pm-search-trigger-text">Search</span><kbd class="pm-kbd">⌘K</kbd></button>`],
       ['.pm-toggle', `<button type="button" class="pm-toggle" data-size="${s}" aria-pressed="false">Bold</button>`],
+      ['pm-toggle', `<pm-toggle size="${s}">Bold</pm-toggle>`],
+      ['pm-toggle-group', `<pm-toggle-group size="${s}" label="Text"><pm-toggle value="b">Bold</pm-toggle></pm-toggle-group>`],
     ];
     const rows = document.getElementById('rows');
-    for (const s of ['sm', 'md', 'lg']) {
+    for (const s of ['xs', 'sm', 'md', 'lg', 'xl']) {
       const row = document.createElement('div');
       row.className = 'row'; row.dataset.size = s;
       row.innerHTML = controls(s).map(([name, html]) => `<span data-control="${name}" style="display: contents">${html}</span>`).join('');

@@ -5,9 +5,11 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmPhoneInput } from '@prismora/elements/phone-input';
 import { createComponent } from '../create-component';
+import { field } from '../field';
+import '#element/phone-input';
 
 /** Phone input: a country picker and a telephone field that give one international number. — `<pm-phone-input>` */
-export interface PhoneInputProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface PhoneInputProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** How its popup opens and closes: the `transition` attribute. */
   transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** Selected country as a two-letter code, e.g. `GB`. Default: the region of the page's or the browser's language, else `US`. */
@@ -25,7 +27,7 @@ it leaves the country out, and the number is read in the country that is shown. 
   name?: string;
   /** Current value (submitted with the form). */
   value?: string;
-  /** Visible label (required for accessibility; use `hide-label` to visually hide it). */
+  /** Visible label (use `hide-label` to visually hide it). Without one the field is called what the page calls it: by `aria-labelledby` or `aria-label` on it, or by a `<label>` for it. */
   label?: string;
   /** Help text under the field, linked to it for screen readers. */
   hint?: string;
@@ -53,8 +55,10 @@ it leaves the country out, and the number is read in the country that is shown. 
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  /** What the field starts with. From then on it holds its own value, and a form reset goes back to this one. */
+  defaultValue?: string;
   onPmInput?: (event: CustomEvent<EventDetail<PmPhoneInput, 'pm-input'>>) => void;
   onPmChange?: (event: CustomEvent<EventDetail<PmPhoneInput, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const PhoneInput = /* @__PURE__ */ createComponent<PmPhoneInput, PhoneInputProps>('pm-phone-input', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/phone-input'), 'countryLabel hideLabel');
+export const PhoneInput = /* @__PURE__ */ createComponent<PmPhoneInput, PhoneInputProps>('pm-phone-input', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, 'countryLabel:country-label hideLabel:hide-label', '', '', false, '', field);

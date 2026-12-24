@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmNotificationCenter } from '@prismora/elements/notification-center';
 import { createComponent } from '../create-component';
+import '#element/notification-center';
 
 /** Notification center: a bell with the unread count that opens a panel of notifications grouped by day. — `<pm-notification-center>` */
-export interface NotificationCenterProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface NotificationCenterProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** How the panel opens and closes (see the Transitions docs); unset, it scales from the bell. */
   transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** The notifications, in any order (they are shown newest first). */
@@ -38,4 +39,4 @@ export interface NotificationCenterProps extends Omit<React.HTMLAttributes<HTMLE
   onPmCloseEnd?: (event: CustomEvent<EventDetail<PmNotificationCenter, 'pm-close-end'>>) => void;
   children?: React.ReactNode;
 }
-export const NotificationCenter = /* @__PURE__ */ createComponent<PmNotificationCenter, NotificationCenterProps>('pm-notification-center', { onPmSelect: 'pm-select', onPmRead: 'pm-read', onPmOpen: 'pm-open', onPmClose: 'pm-close', onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end' }, () => import('@prismora/elements/notification-center'), '', 'strings');
+export const NotificationCenter = /* @__PURE__ */ createComponent<PmNotificationCenter, NotificationCenterProps>('pm-notification-center', { onPmSelect: 'pm-select', onPmRead: 'pm-read', onPmOpen: 'pm-open', onPmClose: 'pm-close', onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end' }, '', 'strings');

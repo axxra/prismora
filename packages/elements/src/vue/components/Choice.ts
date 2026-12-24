@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/checkbox-group';
+import '#element/checkbox-group';
 /** Option declaration for `pm-checkbox-group` (renders nothing itself). — `<pm-choice>` */
 export const Choice = /* @__PURE__ */ defineComponent({
   name: 'PmChoice',

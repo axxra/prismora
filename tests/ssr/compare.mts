@@ -2,8 +2,11 @@ import assert from 'node:assert/strict';
 import type { Browser, Page } from 'playwright-core';
 import { eventually, rendering, updated } from '../serve';
 
-/** What a visitor's browser has of its own: the server knows none of it. `alone`: without `@prismora/elements/hydrate`. */
-export interface Visitor { lang: string; timezoneId?: string; now?: Date; alone?: boolean }
+/**
+ * What a visitor's browser has of its own: the server knows none of it. `alone`: without `@prismora/elements/hydrate`.
+ * `policy`: the page comes with the Content-Security-Policy of the guide, which refuses the styles in the markup.
+ */
+export interface Visitor { lang: string; timezoneId?: string; now?: Date; alone?: boolean; policy?: boolean }
 
 /** Every demo as it stands on the page: elements, attributes and text, through every shadow root, a line for each. */
 function drawn(): Record<string, string[]> {
@@ -39,15 +42,16 @@ function drawn(): Record<string, string[]> {
   return Object.fromEntries([...document.querySelectorAll('section')].map((section) => [section.id, lines(section, '')]));
 }
 
-async function open(browser: Browser, url: string, { lang, timezoneId, now, alone }: Visitor): Promise<{ page: Page; errors: string[]; close(): Promise<void> }> {
+async function open(browser: Browser, url: string, { lang, timezoneId, now, alone, policy }: Visitor): Promise<{ page: Page; errors: string[]; close(): Promise<void> }> {
   const context = await browser.newContext({ locale: lang, ...(timezoneId ? { timezoneId } : {}) });
   const page = await context.newPage();
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   // The demos name pictures that are not here.
-  page.on('console', (message) => { if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) errors.push(message.text()); });
+  const expected = policy ? /^Failed to load resource|Content.Security.Policy/ : /^Failed to load resource/;
+  page.on('console', (message) => { if (message.type() === 'error' && !expected.test(message.text())) errors.push(message.text()); });
   await page.clock.setFixedTime(now ?? new Date());
-  await page.goto(`${url}?lang=${lang}${alone ? '&alone' : ''}`);
+  await page.goto(`${url}?lang=${lang}${alone ? '&alone' : ''}${policy ? '&policy' : ''}`);
   await page.addScriptTag({ type: 'module', url: '/catalog-client.js' });
   await page.waitForFunction(() => 'ready' in document.documentElement.dataset);
   // A picture far down is fetched when it comes near, which may be never.

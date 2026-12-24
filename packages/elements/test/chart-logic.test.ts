@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { affixes, alignedTicks, arcPath, bubbleRadius, clip, funnelRows, gaugeAngle, gaugeMax, heatLevel, itemCount, nearestSpoke, niceTicks, polar, scatterOrder, scatterPoints } from '../src/chart/logic';
+import { affixes, alignedTicks, arcPath, axisDigits, bubbleRadius, clip, decimals, funnelRows, gaugeAngle, gaugeMax, heatLevel, itemCount, nearestSpoke, niceTicks, placeLabels, polar, roomyTicks, scatterOrder, scatterPoints } from '../src/chart/logic';
 import { axesOf, kindsOf } from '../src/chart/cartesian';
 import { heatFill, heatRange } from '../src/chart/heatmap';
 import { gaugeRange } from '../src/chart/gauge';
@@ -44,6 +44,51 @@ describe('chart logic', () => {
       expect(t.every((v, i) => Math.abs(v - (t[0]! + step * i)) < 1e-9)).toBe(true);
     }
     expect(alignedTicks(0, 40, 4)).toEqual([0, 10, 20, 30, 40]);
+  });
+
+  test('axisDigits: every value of an axis has a label of its own, exact, from 1e-6 to 1e12 and in every language', () => {
+    const labels = (ticks: number[], locale = 'en', digits = axisDigits(ticks)) => ticks.map((t) => new Intl.NumberFormat(locale, { notation: 'compact', maximumSignificantDigits: digits }).format(t));
+    expect(labels(niceTicks(12500, 12600))).toEqual(['12.5K', '12.52K', '12.54K', '12.56K', '12.58K', '12.6K']);
+    expect(labels(alignedTicks(0, 1, 4))).toEqual(['0', '0.25', '0.5', '0.75', '1']);
+    expect(labels(niceTicks(0, 40))).toEqual(['0', '10', '20', '30', '40']);
+    for (const locale of ['en', 'de', 'ja', 'hi', 'ar-EG']) {
+      for (let size = 1e-6; size < 2e12; size *= 10) {
+        for (const [lo, hi] of [[0, 1], [0, 4.7], [9.9, 10], [-3, 2.2], [125, 126]] as const) {
+          for (const ticks of [niceTicks(lo * size, hi * size), alignedTicks(lo * size, hi * size, 5)]) {
+            const shown = labels(ticks, locale);
+            expect(new Set(shown).size).toBe(ticks.length);
+            expect(shown).toEqual(labels(ticks, locale, 21));
+          }
+        }
+      }
+    }
+    // Two ends that are the same, or none.
+    expect([axisDigits([5, 5]), axisDigits([0, 0]), axisDigits([])]).toEqual([21, 3, 3]);
+  });
+
+  test('decimals: a small value keeps two digits that say something', () => {
+    const show = (v: number, least: number) => new Intl.NumberFormat('en', { maximumFractionDigits: decimals(v, least) }).format(v);
+    expect([0.0042, 0.05, 0.25, 12.345, 0, -0.012].map((v) => show(v, 1))).toEqual(['0.0042', '0.05', '0.25', '12.3', '0', '-0.012']);
+    expect([0.0042, 0.123456, 12.345].map((v) => show(v, 2))).toEqual(['0.0042', '0.123', '12.35']);
+    expect(decimals(1e-30, 2)).toBe(20);
+  });
+
+  test('roomyTicks: no more steps than there is room for labels', () => {
+    expect(roomyTicks(0, 40, 4)).toEqual([0, 10, 20, 30, 40]);
+    expect(roomyTicks(0, 40, 3.9)).toEqual([0, 20, 40]);
+    expect(roomyTicks(0, 40, 0)).toEqual([0, 50]);
+  });
+
+  test('placeLabels: as many as have room, none on another or past the edge, and always the active one', () => {
+    const length = (text: string) => text.length;
+    const place = (texts: string[], band: number, active?: number) => placeLabels(texts, (i) => (i + 0.5) * band, texts.length * band, 4, length, active).map(({ i, at }) => [i, at]);
+    expect(place(['aa', 'bb', 'cc'], 10)).toEqual([[0, 5], [1, 15], [2, 25]]);
+    // Two bands for each label of 6 and its gap. The first and the last keep inside.
+    const months = Array.from({ length: 7 }, (_, i) => `month${i}`);
+    expect(place(months, 5)).toEqual([[0, 3], [2, 12.5], [4, 22.5], [6, 32]]);
+    expect(place(months, 5, 3)).toEqual([[0, 3], [3, 17.5], [6, 32]]);
+    expect(place(['one label'], 4)[0]![0]).toBe(0);
+    expect(place([], 4)).toEqual([]);
   });
 
   test('heatLevel: five steps from lowest to highest, flat data in the top step', () => {
@@ -153,7 +198,11 @@ describe('chart logic', () => {
     const data: Series[] = [{ name: 'A', values: [3, 9] }, { name: 'B', values: [1, undefined] }];
     expect(heatRange({ data, min: undefined, max: undefined })).toEqual([1, 9]);
     expect(heatRange({ data, min: 0, max: 20 })).toEqual([0, 20]);
-    expect(clip('Conversions', 6)).toBe('Conve…');
-    expect(clip('Short', 6)).toBe('Short');
+    const length = (text: string) => text.length;
+    expect(clip('Conversions', 6, length)).toBe('Conve…');
+    expect(clip('Short', 6, length)).toBe('Short');
+    // Letters that are twice as wide.
+    expect(clip('月曜日の売上', 7, (text) => text.length * 2 - (text.endsWith('…') ? 1 : 0))).toBe('月曜日…');
+    expect(clip('Conversions', 0, length)).toBe('C…');
   });
 });

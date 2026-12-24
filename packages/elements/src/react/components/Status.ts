@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmStatus } from '@prismora/elements/status';
 import { createComponent } from '../create-component';
+import '#element/status';
 
 /** Status: a coloured dot with a label, for the state of a service, a person or a job ("Operational", "Away"). — `<pm-status>` */
-export interface StatusProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface StatusProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** A ring grows from the dot: the thing is live. Not shown with reduced motion. */
   pulse?: boolean;
   /** Size: sm, md or lg (md when not set). */
@@ -28,4 +29,4 @@ export interface StatusProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
 
   children?: React.ReactNode;
 }
-export const Status = /* @__PURE__ */ createComponent<PmStatus, StatusProps>('pm-status', { }, () => import('@prismora/elements/status'));
+export const Status = /* @__PURE__ */ createComponent<PmStatus, StatusProps>('pm-status', { });

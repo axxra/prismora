@@ -4,10 +4,12 @@
   import type { ClassValue } from 'svelte/elements';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmApp } from '@prismora/elements/app';
-  import '@prismora/elements/app';
-  import { give, split } from './props';
+  import '#element/app';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmApp | undefined;
     layout?: 'sidebar' | 'rail' | 'top';
     collapsible?: boolean;
     collapsed?: boolean;
@@ -34,17 +36,18 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmLayoutChange, onPmCollapse, onPmNavToggle, onPmDetailToggle, ...rest }: Props = $props();
-  const handlePmLayoutChange = (e: Event) => { onPmLayoutChange?.(e as CustomEvent); };
-  const handlePmCollapse = (e: Event) => { onPmCollapse?.(e as CustomEvent); };
-  const handlePmNavToggle = (e: Event) => { onPmNavToggle?.(e as CustomEvent); };
-  const handlePmDetailToggle = (e: Event) => { onPmDetailToggle?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmLayoutChange, onPmCollapse, onPmNavToggle, onPmDetailToggle, ...rest }: Props = $props();
+  const handlePmLayoutChange = (e: Event) => { if (!ownEvent(e)) return; onPmLayoutChange?.(e as CustomEvent); };
+  const handlePmCollapse = (e: Event) => { if (!ownEvent(e)) return; onPmCollapse?.(e as CustomEvent); };
+  const handlePmNavToggle = (e: Event) => { if (!ownEvent(e)) return; onPmNavToggle?.(e as CustomEvent); };
+  const handlePmDetailToggle = (e: Event) => { if (!ownEvent(e)) return; onPmDetailToggle?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { collapsible: 'collapsible', collapsed: 'collapsed', mobileNav: 'mobile-nav', tabletNav: 'tablet-nav', maxTabs: 'max-tabs', detailOpen: 'detail-open' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmApp | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
 </script>
 
 <pm-app bind:this={element} {...out.attrs} class={['pm-app', rest.class]}

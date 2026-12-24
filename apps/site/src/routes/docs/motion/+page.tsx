@@ -52,7 +52,7 @@ export default function MotionPage() {
   <pm-button>Open details</pm-button>
 </section>`} />
 <h2 class="s-motion-page" id="visibility">Pause decorative loops</h2>
-<p class="s-motion-page">The marquee, carousel autoplay and typewriter wait outside the viewport or in a hidden tab. Returning to the page preserves a manual pause. For a custom decoration, combine <code>inView</code> with the browser’s visibility event. Keep controls outside the moving area and keep text readable with animation disabled.</p>
+<p class="s-motion-page">The marquee, carousel autoplay and typewriter wait outside the viewport or in a hidden tab. Returning to the page preserves a manual pause: the marquee and the typewriter show a Pause button on keyboard focus. For a custom decoration, combine <code>inView</code> with the browser’s visibility event. Keep controls outside the moving area and keep text readable with animation disabled.</p>
 <Code code={`import { inView } from '@prismora/elements/utils/dom'
 import { motionLevel } from '@prismora/elements/motion'
 

@@ -3,9 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmWizard } from '@prismora/elements/wizard';
-  import '@prismora/elements/wizard';
+  import '#element/wizard';
+  import { give, ownEvent, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmWizard | undefined;
     current?: number;
     label?: string;
     tone?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
@@ -24,13 +27,17 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmChange, onPmInvalid, onPmFinish, ...rest }: Props = $props();
-  const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
-  const handlePmInvalid = (e: Event) => { onPmInvalid?.(e as CustomEvent); };
-  const handlePmFinish = (e: Event) => { onPmFinish?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmChange, onPmInvalid, onPmFinish, ...rest }: Props = $props();
+  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; onPmChange?.(e as CustomEvent); };
+  const handlePmInvalid = (e: Event) => { if (!ownEvent(e)) return; onPmInvalid?.(e as CustomEvent); };
+  const handlePmFinish = (e: Event) => { if (!ownEvent(e)) return; onPmFinish?.(e as CustomEvent); };
+  let element: PmWizard | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: {}, all: { ...rest } }, shown); });
 </script>
 
-<pm-wizard {...rest}
+<pm-wizard bind:this={element} {...rest}
   onpm-change={handlePmChange}
   onpm-invalid={handlePmInvalid}
   onpm-finish={handlePmFinish}

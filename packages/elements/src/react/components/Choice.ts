@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmChoice } from '@prismora/elements/checkbox-group';
 import { createComponent } from '../create-component';
+import '#element/checkbox-group';
 
 /** Option declaration for `pm-checkbox-group` (renders nothing itself). — `<pm-choice>` */
-export interface ChoiceProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface ChoiceProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Value submitted when chosen. */
   value?: string;
   /** Second line under the label (card variant). */
@@ -16,4 +17,4 @@ export interface ChoiceProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
 
   children?: React.ReactNode;
 }
-export const Choice = /* @__PURE__ */ createComponent<PmChoice, ChoiceProps>('pm-choice', { }, () => import('@prismora/elements/checkbox-group'));
+export const Choice = /* @__PURE__ */ createComponent<PmChoice, ChoiceProps>('pm-choice', { });

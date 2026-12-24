@@ -87,6 +87,7 @@ export const CASES: { kind: string; files: Record<string, string>; expect: strin
       expect(c).toContain("import { noFlashScript } from '@prismora/elements/theme';");
       // Fyrqo writes <html> itself: the script sets its attributes, before it reads what the visitor chose.
       expect(c).toContain(`head: \`<script id="pm-no-flash" data-prismora>document.documentElement.setAttribute('mobile','');\${noFlashScript}</script><link rel="icon" href="/favicon.svg">\``);
+      expect(c).toContain('budgets: { css: 28 },');
     },
   },
   {

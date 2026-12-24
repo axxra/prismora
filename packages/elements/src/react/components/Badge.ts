@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmBadge } from '@prismora/elements/badge';
 import { createComponent } from '../create-component';
+import '#element/badge';
 
 /** Small label for status, counts or categories. — `<pm-badge>` */
-export interface BadgeProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface BadgeProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Visual style. */
   variant?: 'soft' | 'solid' | 'outline';
   /** Size: md or lg (md when not set). */
@@ -28,4 +29,4 @@ export interface BadgeProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onC
 
   children?: React.ReactNode;
 }
-export const Badge = /* @__PURE__ */ createComponent<PmBadge, BadgeProps>('pm-badge', { }, () => import('@prismora/elements/badge'));
+export const Badge = /* @__PURE__ */ createComponent<PmBadge, BadgeProps>('pm-badge', { });

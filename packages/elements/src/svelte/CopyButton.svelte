@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmCopyButton } from '@prismora/elements/copy-button';
-  import '@prismora/elements/copy-button';
-  import { give, split } from './props';
+  import '#element/copy-button';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmCopyButton | undefined;
     value?: string;
     for?: string;
     label?: string;
@@ -28,15 +30,16 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmCopy, onPmError, ...rest }: Props = $props();
-  const handlePmCopy = (e: Event) => { onPmCopy?.(e as CustomEvent); };
-  const handlePmError = (e: Event) => { onPmError?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmCopy, onPmError, ...rest }: Props = $props();
+  const handlePmCopy = (e: Event) => { if (!ownEvent(e)) return; onPmCopy?.(e as CustomEvent); };
+  const handlePmError = (e: Event) => { if (!ownEvent(e)) return; onPmError?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { copiedLabel: 'copied-label', showLabel: 'show-label', disabled: 'disabled' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmCopyButton | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
 </script>
 
 <pm-copy-button bind:this={element} {...out.attrs}

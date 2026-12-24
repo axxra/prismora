@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmTree } from '@prismora/elements/tree';
 import { createComponent } from '../create-component';
+import '#element/tree';
 
 /** Tree view (file browsers, nested navigation). — `<pm-tree>` */
-export interface TreeProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface TreeProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Accessible name (and visible label where the component shows one). */
   label?: string;
   /** Value of the selected item. */
@@ -48,7 +49,7 @@ export interface TreeProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCh
   loader?: PmTree['loader'];
   /** Turn one server item into tree item data. */
   mapItem?: PmTree['mapItem'];
-  /** Check the leaves with these values (checkbox mode). */
+  /** Check the items with these values, of those that have no children (checkbox mode). A `lazy` one whose children came since stands for all of them. */
   values?: PmTree['values'];
   onPmSelect?: (event: CustomEvent<EventDetail<PmTree, 'pm-select'>>) => void;
   onPmCheck?: (event: CustomEvent<EventDetail<PmTree, 'pm-check'>>) => void;
@@ -56,4 +57,4 @@ export interface TreeProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCh
   onPmLoadError?: (event: CustomEvent<EventDetail<PmTree, 'pm-load-error'>>) => void;
   children?: React.ReactNode;
 }
-export const Tree = /* @__PURE__ */ createComponent<PmTree, TreeProps>('pm-tree', { onPmSelect: 'pm-select', onPmCheck: 'pm-check', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error' }, () => import('@prismora/elements/tree'), 'emptyText childrenPath labelKey valueKey lazyKey iconKey childrenKey', 'loader mapItem values');
+export const Tree = /* @__PURE__ */ createComponent<PmTree, TreeProps>('pm-tree', { onPmSelect: 'pm-select', onPmCheck: 'pm-check', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error' }, 'emptyText:empty-text childrenPath:children-path labelKey:label-key valueKey:value-key lazyKey:lazy-key iconKey:icon-key childrenKey:children-key', 'loader mapItem values');

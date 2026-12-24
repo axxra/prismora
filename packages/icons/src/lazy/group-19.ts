@@ -4,7 +4,7 @@ import type { IconData } from '../types';
 export const poundSterling: IconData = { name: 'pound-sterling', body: '<path d="M17 18a2 2 0 0 1-2 2H5a3 3 0 0 0 3-3V8a4 4 0 0 1 8 0"/><path d="M6 12h7"/>' };
 export const indianRupee: IconData = { name: 'indian-rupee', body: '<path d="m14 20-8-8h4c5.333 0 5.333-8 0-8"/><path d="M6 4h12"/><path d="M6 8h12"/>' };
 export const japaneseYen: IconData = { name: 'japanese-yen', body: '<path d="M12 12v8"/><path d="m6 4 6 8 6-8"/><path d="M8 13h8"/><path d="M8 17h8"/>' };
-export const bitcoin: IconData = { name: 'bitcoin', body: '<path d="M11.767 19.089c4.924.868 6.14-6.025 1.216-6.894m-1.216 6.894L5.86 18.047m5.908 1.042-.347 1.97m1.563-8.864c4.924.869 6.14-6.025 1.215-6.893m-1.215 6.893-3.94-.694m5.155-6.2L8.29 4.26m5.908 1.042.348-1.97M7.48 20.364l3.126-17.727"/>' };
+export const bitcoin: IconData = { name: 'bitcoin', body: '<path d="M10 20v2"/><path d="M10 2v2"/><path d="M14 20v2"/><path d="M14 2v2"/><path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8"/>' };
 export const percent: IconData = { name: 'percent', body: '<path d="M19 5L5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>' };
 export const circleDollarSign: IconData = { name: 'circle-dollar-sign', body: '<circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/>' };
 export const circlePercent: IconData = { name: 'circle-percent', body: '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="M9 9h.01"/><path d="M15 15h.01"/>' };

@@ -5,12 +5,12 @@ import type { UiPolicy } from '../ai/catalog';
 import type { MdBlock } from '../ai/markdown';
 import { parseMarkdown } from '../ai/markdown';
 import { need } from '../ai/load';
-import { type UiActionDetail, type UiRenderOptions, renderBlock, watchActions } from '../ai/render';
+import { type UiActionDetail, type UiRenderOptions, drawBlock, standing, watchActions } from '../ai/render';
 import { writesChildren } from '../own-children';
 import aiCss from '../styles/ai-response';
 import answerCss from '../styles/answer';
 
-interface Part { key: string; node: Node; prose: boolean; built: Map<string, HTMLElement>; problems: string[] }
+interface Part { key: string; text: string; node: HTMLElement; prose: boolean; built: Map<string, HTMLElement>; problems: string[] }
 
 // The detail of `pm-action`. Passed on from this module so the declarations of the wrappers can name it.
 export type { UiActionDetail, UiPolicy };
@@ -60,6 +60,8 @@ export class PmAiResponse extends PmElement<PmAiResponseEvents> {
   declare allowUrl?: ((url: string, kind: 'link' | 'image') => boolean) | undefined;
 
   #parts: Part[] = [];
+  /** More of the answer was to come when it was drawn last. */
+  #going = false;
   #stop?: (() => void) | undefined;
 
   /** What was left out of the answer and why (an unknown component, a prop of the wrong kind, an address that is not allowed). */
@@ -110,17 +112,28 @@ export class PmAiResponse extends PmElement<PmAiResponseEvents> {
     for (const field of source.querySelectorAll('[name], pm-button')) field.setAttribute('disabled', '');
   }
 
+  /** Until then the page has its turn: the longer an answer, the longer it takes to draw, and its pieces can arrive faster than that. */
+  #rest = 0;
+  protected override scheduleUpdate(): void | Promise<unknown> {
+    const wait = this.streaming ? this.#rest - performance.now() : 0;
+    if (wait < 1) return super.scheduleUpdate();
+    return new Promise<void>((go) => { setTimeout(go, wait); }).then(() => super.scheduleUpdate());
+  }
+
   protected override updated(changed: PropertyValues<this>) {
+    const from = performance.now();
     this.toggleAttribute('aria-busy', !!this.streaming);
     if (this.streaming) this.setAttribute('aria-busy', 'true');
     // Options that change how everything is drawn start from nothing.
     if (changed.has('types') || changed.has('actions') || changed.has('images') || changed.has('headingLevel') || changed.has('allowUrl')) this.#clear(0);
     this.#draw();
+    const now = performance.now();
+    this.#rest = now + (now - from);
   }
 
   /** Remove what was drawn from part `from` on, and a text section this leaves empty. */
   #clear(from: number) {
-    for (const part of this.#parts.splice(from)) (part.node as ChildNode).remove();
+    for (const part of this.#parts.splice(from)) standing(part.node).remove();
     while (this.lastElementChild?.matches('.pm-prose:empty')) this.lastElementChild.remove();
   }
 
@@ -132,26 +145,32 @@ export class PmAiResponse extends PmElement<PmAiResponseEvents> {
     const next = blocks.map((block) => {
       // A block that never closed is finished when the stream is: it is drawn once more, as final.
       if (block.t === 'ui' || block.t === 'code') block.open = block.open && streaming;
-      return { block, key: `${block.t}${'open' in block && block.open ? '…' : ''}${block.raw === 'ui' ? block.t === 'ui' ? block.text : '' : block.raw ?? ''}` };
+      const text = block.raw === 'ui' ? block.t === 'ui' ? block.text : '' : block.raw ?? '';
+      return { block, text, key: `${block.t}${'open' in block && block.open ? '…' : ''}${text}` };
     });
     let same = 0;
     while (same < next.length && same < this.#parts.length && next[same]!.key === this.#parts[same]!.key) same++;
-    // What was drawn for the first changed block is offered to its new drawing: a finished chart in it is kept.
-    const reuse = this.#parts[same]?.built;
-    this.#clear(same);
-    for (const [n, { block, key }] of next.slice(same).entries()) {
-      const part: Part = { key, node: null as unknown as Node, prose: block.t !== 'ui', built: new Map(), problems: [] };
+    // The first changed block grows from what is drawn of it: a finished chart, a field one types in and a selection stay.
+    // Only while the same answer goes on: another one does not start with the sections opened in the last.
+    const [first, now] = [this.#parts[same], next[same]];
+    const grows = first && now && first.prose === (now.block.t !== 'ui') && (this.#going || now.text.startsWith(first.text)) ? first.node : undefined;
+    this.#going = streaming;
+    if (grows) { this.#clear(same + 1); this.#parts.pop(); } else this.#clear(same);
+    for (const [n, { block, text, key }] of next.slice(same).entries()) {
+      const built: Part['built'] = new Map();
+      const problems: string[] = [];
       const options: UiRenderOptions = {
-        need, types: this.types, actions: this.actions, images: this.images !== 'off', built: part.built, problems: part.problems,
-        ...(this.headingLevel ? { headingLevel: this.headingLevel } : {}), ...(this.allowUrl ? { allowUrl: this.allowUrl } : {}), ...(n === 0 && reuse ? { reuse } : {}),
+        need, types: this.types, actions: this.actions, images: this.images !== 'off', built, problems,
+        ...(this.headingLevel ? { headingLevel: this.headingLevel } : {}), ...(this.allowUrl ? { allowUrl: this.allowUrl } : {}), ...(n === 0 && first ? { reuse: first.built } : {}),
       };
-      part.node = renderBlock(block, options);
-      if (part.prose) {
+      const old = n === 0 ? grows : undefined;
+      const part: Part = { key, text, node: drawBlock(block, options, this, old), prose: block.t !== 'ui', built, problems };
+      if (part.prose && !old) {
         // Text blocks share a section with the prose styles; components sit between sections at full width.
         let section = this.lastElementChild;
         if (!section?.matches('.pm-prose') || !this.#parts.at(-1)?.prose) section = this.appendChild(Object.assign(document.createElement('div'), { className: 'pm-prose' }));
         section.append(part.node);
-      } else this.appendChild(part.node);
+      } else if (!old) this.appendChild(part.node);
       this.#parts.push(part);
     }
   }

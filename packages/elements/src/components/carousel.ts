@@ -39,7 +39,7 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
     .pm-carousel-track ::slotted(*) { scroll-snap-align: start; min-inline-size: 0; }
     .pm-carousel-track { position: relative; }
     .pm-carousel-slide { display: contents; }
-    .pm-carousel-track:focus-visible { outline: var(--pm-ring); outline-offset: var(--pm-ring-offset); }
+    .pm-carousel-track:focus-visible { outline: var(--pm-ring); outline-offset: var(--pm-ring-offset, 2px); }
   `];
   static override properties: PropertyDeclarations = { prevLabel: { attribute: 'prev-label' }, nextLabel: { attribute: 'next-label' },
     label: {}, perView: { type: Number, attribute: 'per-view' }, gap: {}, loop: { type: Boolean }, autoplay: { type: Number },
@@ -160,7 +160,8 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
       ${this.hideControls ? nothing : html`
         <button type="button" class="pm-carousel-nav" data-dir="prev" part="prev" aria-label=${this.prevLabel ?? translate(this, 'Previous slide')} ?disabled=${!canPrev} @click=${() => this.prev()}>${lineIcon(BEFORE)}</button>
         <button type="button" class="pm-carousel-nav" data-dir="next" part="next" aria-label=${this.nextLabel ?? translate(this, 'Next slide')} ?disabled=${!canNext} @click=${() => this.next()}>${lineIcon(AFTER)}</button>`}
-      <div class="pm-carousel-track" part="track" tabindex="0" aria-live=${this.#auto && !this.paused ? 'off' : 'polite'} @scrollend=${this.#onScroll} @scroll=${this.#onScrollThrottled}>
+      <span class="pm-visually-hidden" aria-live="polite">${this.#moved && (this.paused || !this.#auto) ? translate(this, 'Slide {n} of {total}', { n: this._index + 1, total: pages }) : nothing}</span>
+      <div class="pm-carousel-track" part="track" tabindex="0" @scrollend=${this.#onScroll} @scroll=${this.#onScrollThrottled}>
         ${this._names.map((name, i) => html`<div class="pm-carousel-slide" role="group" aria-roledescription=${translate(this, 'slide')} aria-label=${name}><slot name=${slotOf(i)}></slot></div>`)}<slot></slot>
       </div>
       ${(this.hideDots || pages < 2) && !this.#auto ? nothing : html`<div class="pm-carousel-bar" part="bar">
@@ -197,6 +198,7 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
     const names = this.#named();
     if (names.join('\n') === this._names.join('\n')) this.#place(); else this._names = names;
     for (const s of this.#slides()) this.#children?.observe(s, { attributeFilter: ['aria-label', 'slot'] });
+    this.#slide ??= this.#slides()[this._index];
     this.#schedule();
   }
   /** Each slide moves into its group once that is there, so none is ever without a place. */
@@ -231,13 +233,21 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
     clearTimeout(this.#release);
     this.#release = setTimeout(() => { this.#target = undefined; this.#onScroll(); }, 1200);
     track.scrollTo({ left: slide.offsetLeft - first.offsetLeft, behavior: reducedMotion(this) ? 'instant' : 'smooth' });
-    this.#setIndex(i);
+    this.#setIndex(i, true);
   }
   next(auto = false) { this.goTo(this._index + 1 >= this.#pages && !this.loop && auto ? 0 : this._index + 1); }
   prev() { this.goTo(this._index - 1); }
 
-  #setIndex(i: number) {
+  #slide?: HTMLElement | undefined;
+  /** Another slide is on show, and that is said, but not while the slides move by themselves. */
+  #moved = false;
+  #setIndex(i: number, asked = false) {
+    const slide = this.#slides()[i];
+    const same = slide === this.#slide;
+    this.#slide = slide;
     if (i === this._index) return;
+    // The one on show has another number when the app puts some before it: nobody has moved.
+    this.#moved = asked || !same;
     this._index = i;
     this.emit('pm-change', { index: i });
   }

@@ -4,10 +4,12 @@
   import type { ClassValue } from 'svelte/elements';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmAiResponse } from '@prismora/elements/ai-response';
-  import '@prismora/elements/ai-response';
-  import { give, split, start } from './props';
+  import '#element/ai-response';
+  import { give, ownEvent, split, start, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmAiResponse | undefined;
     value?: string;
     ui?: NonNullable<PmAiResponse['ui']>;
     streaming?: boolean;
@@ -32,14 +34,15 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmAction, ...rest }: Props = $props();
-  const handlePmAction = (e: Event) => { onPmAction?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmAction, ...rest }: Props = $props();
+  const handlePmAction = (e: Event) => { if (!ownEvent(e)) return; onPmAction?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { streaming: 'streaming', headingLevel: 'heading-level' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmAiResponse | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
 </script>
 
 <pm-ai-response defer-hydration="" use:start bind:this={element} {...out.attrs} class={['pm-ai-response', rest.class]}

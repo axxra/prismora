@@ -1,7 +1,9 @@
 import { expect, test } from 'bun:test';
+import { parseTime } from '../src/components/time-picker';
+import { toCsv } from '../src/data-table/logic';
 import { localDate, localDateText, localDay, localDigits, localTimeText } from '../src/local-date';
 import { type ColumnType, formatValue } from '../src/table-core';
-import { formatDate } from '../src/utils/format';
+import { formatDate, formatRelative } from '../src/utils/format';
 
 /** Time zones on both sides of Greenwich, with their minutes behind UTC in December. */
 const ZONES = { UTC: 0, 'Asia/Kolkata': -330, 'America/New_York': 300, 'Pacific/Auckland': -780 };
@@ -97,13 +99,113 @@ test('every date a locale writes can be typed again: short, in full, and with it
   }
   expect(missed).toEqual([]);
 });
-test('morning and evening markers may come before the time', () => {
-  for (const locale of ['ko-KR', 'zh-TW', 'ar-EG', 'el-GR']) {
-    for (const hour of [2, 14]) {
-      const text = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'UTC' }).format(Date.UTC(2028, 3, 4, hour, 5));
-      expect(localTimeText(text, locale), locale).toMatch(hour === 2 ? /^0?2:05am$/ : /^0?2:05pm$/);
+test('a year typed in the calendar a language has as its own is stored as the Gregorian one', () => {
+  const typed: Record<string, Record<string, string[]>> = {
+    th: { '2026-12-02': ['2/12/2569', '2 ธ.ค. 2569', '2 ธันวาคม 2569', '2569-12-02', '2/12/2026', '2 ธ.ค. 2026'], '2028-02-29': ['29/2/2571'] },
+    fa: { '2026-12-02': ['۱۴۰۵/۹/۱۱', '1405/9/11', '1405-09-11', '2026/12/2'], '2025-03-20': ['1403/12/30'] },
+    // Elsewhere a year is the one that was typed.
+    en: { '2569-12-02': ['12/2/2569'] },
+  };
+  for (const [locale, dates] of Object.entries(typed)) for (const [date, texts] of Object.entries(dates)) for (const text of texts) {
+    expect(localDateText(text, locale), `${locale}: ${text}`).toBe(date);
+  }
+  // Not every calendar is written in numbers. There a date is read as it stands.
+  for (const calendar of ['chinese', 'dangi', 'hebrew']) for (const date of ['2026-12-03', '5787-03-24']) expect(localDateText(date, `en-u-ca-${calendar}`), calendar).toBe(date);
+  // A day that this calendar does not have (its year 1405 is no leap year), and a Persian year behind a Gregorian month.
+  for (const text of ['1405/12/30', '1405/13/1', '11 دسامبر 1405']) expect(localDateText(text, 'fa') || undefined, text).toBeUndefined();
+  const missed: string[] = [];
+  for (const [locale, calendar] of [['th', 'buddhist'], ['fa', 'persian'], ['ps', 'persian']] as const) {
+    const own = new Intl.DateTimeFormat(`${locale}-u-ca-${calendar}`, { year: 'numeric', month: 'numeric', day: 'numeric', timeZone: 'UTC' });
+    for (let day = Date.UTC(2024, 0, 1); day < Date.UTC(2029, 0, 1); day += 5 * 864e5) {
+      const date = new Date(day).toISOString().slice(0, 10);
+      const text = own.format(day);
+      const read = localDateText(text, locale);
+      if (read !== date) missed.push(`${locale}: ${text} → ${read}, not ${date}`);
     }
   }
+  expect(missed).toEqual([]);
+});
+test('every time a locale writes can be typed again, with its words for the part of the day before or behind it', () => {
+  const locales = 'en-US en-GB en-CA en-AU fr-FR fr-CA es-ES es-MX es-US es-AR es-CL es-CO es-PE es-PH pt-BR pt-PT it de nl sv nb da fi is et lv lt pl cs sk hu ro bg ru uk sr sr-Latn hr sl mk sq el tr az kk ky uz hy ka he ar ar-EG ar-IQ ar-MA fa ur hi bn ta te ml mr gu pa kn si th lo km my vi id ms fil ja ko zh-CN zh-TW zh-HK sw am af eu ca gl cy ga'.split(' ');
+  const missed: string[] = [];
+  // With "in the morning" too, in every way a language says it: "9:05 de la mañana", "9:05 صباحًا".
+  for (const locale of locales) for (const clock of [{}, { hour12: true }, { hour12: false }, { hour12: true, dayPeriod: 'short' }, { hour12: true, dayPeriod: 'long' }] as const) {
+    // Armenian puts an ending behind the figures there: "գիշերը 1:05-ին".
+    if (locale === 'hy' && 'dayPeriod' in clock) continue;
+    const format = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC', ...clock });
+    for (let hour = 0; hour < 24; hour++) {
+      const time = `${String(hour).padStart(2, '0')}:05`;
+      const text = format.format(Date.parse(`2026-12-03T${time}Z`));
+      const read = parseTime(localTimeText(text, locale));
+      if (read !== time) missed.push(`${locale}: ${text} → ${read}`);
+    }
+  }
+  expect(missed).toEqual([]);
+  const typed: Record<string, Record<string, string[]>> = {
+    'es-CO': { '14:45': ['2:45 p. m.', '2:45 p. m.', '2:45 p.m.', '2:45 pm', '245pm', '14:45'] },
+    'fr-CA': { '14:45': ['14 h 45', '14h45', '14:45', '1445'], '14:00': ['14 h', '14'] },
+    'zh-TW': { '20:30': ['晚上8:30', '下午8:30', '20:30'], '05:30': ['清晨5:30', '上午5:30'] },
+    ja: { '12:05': ['午後0:05', '12:05'], '00:05': ['午前0:05'] },
+    // Another word of the language can stand inside of this one: the "am" of "9 a. m." in "9 de la mañana".
+    es: { '09:00': ['9 de la mañana'], '20:30': ['8:30 de la noche', '8.30 p. m.'], '12:00': ['12 del mediodía'], '12:30': ['12:30 de la tarde'] },
+    pt: { '09:00': ['9 da manhã'] },
+    id: { '20:00': ['8 malam'] },
+    ar: { '20:00': ['٨:٠٠ مساءً', '8 مساءً'], '09:00': ['9 صباحًا', '9 ص'] },
+    fr: { '09:00': ['9 h du matin'], '20:30': ['8 h 30 du soir'] },
+    // Without a colon the first figure of three is the hour.
+    ko: { '20:30': ['저녁 830', '저녁 8:30'], '14:45': ['오후 245'] },
+    hi: { '20:30': ['रात 830'] },
+    // As a database writes it.
+    en: { '14:30': ['14:30:00', '14:30:00.000', '2:30:00 PM'], '09:00': ['9', '9 am', '09:00'] },
+  };
+  for (const [locale, times] of Object.entries(typed)) for (const [time, texts] of Object.entries(times)) for (const text of texts) {
+    expect(parseTime(localTimeText(text, locale)), `${locale}: ${text}`).toBe(time);
+  }
+  for (const text of ['25:00', '14:60', '13 pm', 'abc', '14:30:75', '']) expect(parseTime(localTimeText(text, 'en')), text).toBeUndefined();
+  // Korean calls half past eight the evening, not the night: what does not fit is no time, and never one of the morning.
+  expect(parseTime(localTimeText('밤 830', 'ko'))).toBeUndefined();
+});
+test('every date the library writes has the Gregorian year of the date fields, unless a calendar is asked for', () => {
+  const cell = (locale: string) => String(formatValue('2026-12-02', { key: 'v', label: 'V', type: 'date' }, { v: '2026-12-02' }, locale));
+  for (const locale of ['th', 'fa', 'ar-SA', 'en-US']) {
+    const picker = new Intl.DateTimeFormat(locale, { calendar: 'gregory', dateStyle: 'medium', timeZone: 'UTC' }).format(new Date('2026-12-02'));
+    expect([cell(locale), formatDate('2026-12-02', 'medium', locale)], locale).toEqual([picker, picker]);
+  }
+  expect(formatDate('2026-12-02', 'medium', 'th', false, { calendar: 'buddhist' })).toContain('2569');
+  expect([formatDate('2026-12-02', 'medium', 'th-u-ca-buddhist'), cell('th-u-ca-buddhist')].filter((text) => text.includes('2569'))).toHaveLength(2);
+});
+test('relative time goes by the days, months and years of the calendar from a day on, and a word names only its own', () => {
+  const cases: [now: string, date: string, said: string][] = [
+    ['2026-12-22T08:00', '2026-12-20T23:00', '2 days ago'],
+    ['2026-12-22T23:00', '2026-12-21T01:00', 'yesterday'],
+    ['2026-12-22T09:00', '2026-12-21T22:00', '11 hours ago'],
+    ['2026-12-22T22:00', '2026-12-24T01:00', 'in 2 days'],
+    ['2026-12-22T12:00', '2026-12-15T12:00', 'last week'],
+    ['2026-12-22T12:00', '2026-12-12T12:00', '1 week ago'],
+    ['2026-03-14T12:00', '2026-02-10T12:00', 'last month'],
+    ['2026-03-14T12:00', '2026-01-29T12:00', '1 month ago'],
+    ['2026-12-20T12:00', '2025-12-10T12:00', 'last year'],
+    ['2027-01-05T12:00', '2025-12-30T12:00', '1 year ago'],
+    // A date without a time is a day, whatever the time is now.
+    ['2026-12-22T15:00', '2026-12-22', 'today'],
+    ['2026-12-22T00:10', '2026-12-23', 'tomorrow'],
+    ['2026-12-22T15:00', '2026-12-23', 'tomorrow'],
+    ['2026-12-22T15:00', '2026-12-21', 'yesterday'],
+    // At its end a unit gives way to the next one.
+    ['2026-12-22T12:00:00', '2026-12-22T11:00:01', '1 hour ago'],
+    ['2026-12-22T12:00:00', '2026-12-21T12:00:01', 'yesterday'],
+    ['2026-12-22T23:50', '2026-12-22T00:05', '24 hours ago'],
+    ['2026-12-22T12:00:00', '2025-12-27T12:00:00', 'last year'],
+    // Nights of 23 and 25 hours: the clocks change in New York.
+    ['2026-03-08T23:00', '2026-03-07T12:00', 'yesterday'],
+    ['2026-03-09T12:00', '2026-03-07T12:00', '2 days ago'],
+    ['2026-11-01T23:30', '2026-11-01', 'today'],
+    ['2026-11-02T12:00', '2026-10-31T12:00', '2 days ago'],
+  ];
+  inEveryZone((zone) => {
+    for (const [now, date, said] of cases) expect(formatRelative(date, new Date(now), 'en-US'), `${zone}: ${date} at ${now}`).toBe(said);
+    expect(formatRelative('2026-12-21', new Date('2026-12-22T15:00'), 'en-US', 'always'), zone).toBe('1 day ago');
+  });
 });
 test('a date without a time is that calendar day in every time zone, also with one asked for', () => {
   inEveryZone((zone, behind) => {
@@ -131,5 +233,22 @@ test('a table column writes a day and a clock time as they are, whatever time zo
     }
     expect(cell('2026-12-03T20:00:00Z', 'date', 'Asia/Kolkata'), zone).toBe('Dec 4, 2026');
     expect(cell('nope', 'date', 'UTC'), zone).toBe('nope');
+  });
+});
+test('the CSV of a table holds the day and the time that its cells show', () => {
+  const csv = (v: unknown, type?: ColumnType, timeZone?: string) => toCsv([{ key: 'v', label: 'V', type, formatOptions: { timeZone } }], [{ v }]).split('\r\n')[1];
+  inEveryZone((zone) => {
+    const midnight = new Date(2026, 11, 2);
+    expect(csv(midnight, 'date'), zone).toBe('2026-12-02');
+    expect(csv(midnight, 'datetime'), zone).toBe('2026-12-02 00:00:00');
+    expect(csv(new Date(2026, 11, 2, 14, 5, 9), 'time'), zone).toBe('14:05:09');
+    expect(csv(new Date(2026, 11, 2, 14, 5, 9)), zone).toBe('2026-12-02 14:05:09');
+    const evening = new Date('2026-12-03T20:00:00Z');
+    expect(csv(evening, 'date', 'Asia/Kolkata'), zone).toBe('2026-12-04');
+    expect(csv(evening, 'datetime', 'Asia/Kolkata'), zone).toBe('2026-12-04 01:30:00');
+    // Text is written as the app gave it, and so is what is no date.
+    expect(csv('2026-12-03T20:00:00Z', 'date'), zone).toBe('2026-12-03T20:00:00Z');
+    expect(csv(new Date(NaN), 'date'), zone).toBe('Invalid Date');
+    expect(csv(midnight, 'date', 'Nowhere/Here'), zone).toBe('2026-12-02');
   });
 });

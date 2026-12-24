@@ -17,6 +17,7 @@ import { CATALOG, snippetSheets } from '../packages/elements/src/catalog';
 import { MANIFEST } from '../packages/elements/src/manifest';
 import { ROLES, contrastRatio, deltaEOK, parseColor, rgbToOklch } from '../packages/elements/src/color';
 import { DEFAULT_THEME, type NamedTheme, SURFACES, buildThemeCss } from '../packages/elements/src/theme';
+import { picture } from './looks';
 import { elementsDefined, launch, serve, settle, updated } from './serve';
 
 setDefaultTimeout(120_000);
@@ -254,7 +255,9 @@ describe('the colour of sliders, progress bars and status dots', () => {
       <pm-meter label="Disk" value="60" tone="accent"></pm-meter><pm-indicator dot tone="accent" label="New"></pm-indicator>
       <pm-range-slider label="Price" value="20,60"></pm-range-slider>
       <pm-chart type="bar" label="Orders" labels="Mon,Tue" values="8,13"></pm-chart>
-      <pm-steps current="1"><pm-step>Cart</pm-step><pm-step>Pay</pm-step></pm-steps>`;
+      <pm-steps current="1"><pm-step>Cart</pm-step><pm-step>Pay</pm-step></pm-steps>
+      <pm-status tone="accent">Live</pm-status><pm-timeline><pm-timeline-item heading="Paid" tone="accent"></pm-timeline-item></pm-timeline>
+      <pm-kanban label="Board" columns='[{"id":"a","title":"To do","tone":"accent"}]' items="[]"></pm-kanban><pm-nav label="Main"><pm-nav-item count="1" dot>Inbox</pm-nav-item></pm-nav>`;
     document.head.append(style);
     document.body.prepend(box);
     try {
@@ -299,7 +302,7 @@ describe('the colour of sliders, progress bars and status dots', () => {
       const mark = color(named['--pm-tone-mark']!);
       // Every part that marks a value has it.
       const filled = parts.filter(({ color: [r, g, b, a] }) => a === 1 && deltaEOK(color([r, g, b]), mark) < 0.01).map(({ part }) => part.split(' ')[0]);
-      const values = ['pm-chart', 'pm-indicator', 'pm-meter', 'pm-progress', 'pm-range-slider', 'pm-slider', 'pm-step'];
+      const values = ['pm-chart', 'pm-indicator', 'pm-kanban', 'pm-meter', 'pm-nav-item', 'pm-progress', 'pm-range-slider', 'pm-slider', 'pm-status', 'pm-step', 'pm-timeline-item'];
       expect(values.filter((tag) => !filled.includes(tag)), `${theme} ${mode}`).toEqual([]);
     }
   });
@@ -311,11 +314,45 @@ describe('the colour of sliders, progress bars and status dots', () => {
       const generated = await drawn(buildThemeCss(DEFAULT_THEME), null, mode, properties);
       const track = color(built.named['--pm-neutral-5']!);
       for (const name of properties) {
-        expect(deltaEOK(color(built.named[name]!), color(generated.named[name]!)), `${mode} ${name}`).toBeLessThan(0.035);
+        // Mixed with white a colour is a little paler than one that is lightened: by 0.04 at most, danger and secondary in dark mode.
+        expect(deltaEOK(color(built.named[name]!), color(generated.named[name]!)), `${mode} ${name}`).toBeLessThan(0.045);
         expect(contrastRatio(color(built.named[name]!), track), `${mode} ${name}`).toBeGreaterThanOrEqual(3);
       }
     }
   });
+});
+
+test('a value stands out from its track, and a dot from the page, on every surface and with a pale brand', async () => {
+  /** What is filled, and beside it what is not: from the first place to the second, in parts of the box's width. */
+  const PLACES: Record<string, [filled: number, empty: number]> = { 'pm-slider .pm-slider': [0.25, 0.85], 'pm-progress .pm-progress': [0.25, 0.85], 'pm-meter .pm-meter-track': [0.25, 0.85], 'pm-range-slider .pm-range-track': [0.5, 0.95], '.pm-file-progress': [0.25, 0.85], 'pm-status .pm-status-dot': [0.5, -1.5] };
+  const box = await page.evaluateHandle(() => {
+    const box = Object.assign(document.createElement('section'), { innerHTML: `<pm-slider label="D" value="50"></pm-slider><pm-progress label="A" value="50"></pm-progress><pm-meter label="B" value="50" tone="accent"></pm-meter>
+      <pm-range-slider label="C" value="20,70"></pm-range-slider><div class="pm-file-progress"><span style="inline-size: 50%"></span></div><pm-status tone="accent">Live</pm-status>` });
+    box.style.cssText = 'display: grid; gap: 1.5rem; inline-size: 30rem; padding: 2rem; background: var(--pm-sf-page)';
+    document.body.prepend(box);
+    return box;
+  });
+  const style = await page.addStyleTag({ content: ' ' });
+  const weak: string[] = [];
+  try {
+    for (const surface of SURFACES) for (const seed of [DEFAULT_THEME.seed, '#22c55e', '#a3e635', '#f472b6']) for (const mode of ['light', 'dark'] as const) {
+      await style.evaluate((el, css) => { el.textContent = css; }, buildThemeCss({ seed, surface }));
+      await page.evaluate((mode) => { document.documentElement.dataset.mode = mode; }, mode);
+      await updated(page);
+      for (const [part, places] of Object.entries(PLACES)) {
+        const { x, y, width, height } = (await page.locator(`section ${part}`).first().boundingBox())!;
+        const seen = await picture(page, { x: x - 20, y, width: width + 20, height });
+        const [filled, empty] = places.map((share) => seen.at(Math.floor((20 + width * share) * seen.scale), Math.floor(height / 2 * seen.scale)));
+        const ratio = contrastRatio(parseColor(`rgb(${filled!.join(' ')})`), parseColor(`rgb(${empty!.join(' ')})`));
+        if (ratio < 3) weak.push(`${part}, ${surface}, ${mode}, ${seed}: ${ratio.toFixed(2)}`);
+      }
+    }
+  } finally {
+    await box.evaluate((el) => el.remove());
+    await style.evaluate((el) => { (el as Element).remove(); });
+    await page.evaluate(() => { delete document.documentElement.dataset.mode; });
+  }
+  expect(weak).toEqual([]);
 });
 
 const CONTEXT = ['tone', 'surface', 'radius', 'density', 'motion', 'elevation'];

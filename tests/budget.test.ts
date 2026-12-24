@@ -20,7 +20,46 @@ const gz = (p: string) => Bun.gzipSync(readFileSync(join(import.meta.dir, '..', 
 // part; parameters set in `style`; the room beside a notch. The elements also keep what was typed, how long an error counts
 // and what a form's reset gives back, tell a screen reader what changed, and can be drawn on a server. Measured before and
 // after: base 3.9 to 4.8, layout 3.5 to 3.6, foundation-core 8.3 to 9.3, foundation 16.5 to 18, theme 8.3 to 8.6, prismora
-// 57.1 to 61.7, core 48.8 to 53.1, utilities 3.1 to 3.3, the standalone file 261.5 to 292.7, theme/browser 3.9 to 4.5.
+// 57.1 to 61.7, core 48.8 to 53.1, utilities 3.1 to 3.3, the standalone file 261.5 to 292.5, theme/browser 3.9 to 4.5.
+// Unreleased, every file with the reset in it, +5.2: an element with a height of its own holds it before its script runs
+// (css/src/held.css), so a page does not jump when its elements start (tests/layout-shift.test.ts). 2.7 of it are a usual
+// height for each element. 2.5 make it the height that the element will have: in every size and density, with the
+// parameters of a theme, on a phone and with a text of several lines (tests/basics.test.ts). Measured before and after:
+// base 4.8 to 10, foundation-core 9.3 to 14.5, foundation 18 to 23.2, prismora 61.7 to 67.3, core 53.1 to 58.7; 0.3 of
+// the last two are the app shell, laid out as its attributes say (components/app.css). The standalone file 292.5
+// to 293.8: content that an app adds later, the caret, the focus and the styles in an app's own shadow root, arrows that
+// turn with the line, and a picture that the crop step cannot open.
+// Unreleased, the two bundles +0.1: a list no higher than the room beside its field, a long choice on one line, marked words
+// in forced colours, segmented controls and toggles in all five sizes, a plan on paper. Measured before and after: prismora
+// 64.54 to 64.64, core 55.93 to 56.03. The standalone file 293.6 to 295.4: times and dates in the ways that people, languages
+// and databases write them, the words of a countdown, settings that cannot be used, and what a combobox's server answers.
+// Unreleased, +0.1 where the reset is and +0.3 for the standalone file: a theme switch and the toggles of a group hold the box
+// of their size before their script, the part of the day is read in every language, and a combobox waits for the answer to
+// what was entered. Measured before and after: prismora 64.64 to 64.70, core 56.03 to 56.09, standalone 295.4 to 295.7.
+// Unreleased, the layers and the navigation, +0.1 of CSS: a menu longer than the screen scrolls, so does a long row of
+// links, a tour and a tooltip have an edge in forced colours, a link stops between the bars of an app, and what floats
+// over a page is not printed. Measured before and after: layout 3.61 to 3.65, foundation-core 12.04 to 12.07, foundation
+// 20.73 to 20.76, prismora 64.54 to 64.64, core 55.93 to 56.03. The standalone file 293.6 to 297.7: a dialog is asked
+// before each close and closes with its page, the focus goes back out of every layer, tabs, steps and entries of a
+// navigation that come later are followed, and a screen reader hears what came of a press. 297.7 to 298.0: a dialog knows
+// the address that the app writes for it, and is not asked while a router takes a step back.
+// Unreleased, text fields and fields for numbers: a textarea holds the place of its own `rows` and `max-rows`, and dots have
+// the colour that stands out. Measured before and after: foundation-core 12 to 12.1, foundation 20.7 to 20.8, prismora 64.5
+// to 64.6, core 55.9 to 56. The standalone file 293.7 to 295.9: a field's name from its `<label>`, what a form says of a
+// save that fails, digits and keys of other keyboards, a caret that keeps its place in a mask, a press on the range slider's
+// track, and what a screen reader hears of uploads and signatures.
+// Then: base 7.5 to 7.6, the lines of a textarea are higher on a touch screen and when it is large. The standalone file
+// 295.9 to 296.5: a name from `aria-labelledby`, errors in every shape that servers send, a focus that stays with a person
+// who has gone on, and a mask that keeps the part of a longer text that counts.
+// Unreleased, the same files, +0.1 each: code is read from left to right on a page of any direction, also before a code block
+// has drawn itself (base.css, reset.css). In bytes: base 7702 to 7741, foundation-core 12329 to 12367, foundation 21222 to
+// 21263, and with what the elements' sheets got (bars and legends on paper, rows of dots that wrap) prismora 66088 to 66155
+// and core 57272 to 57339. Shorter forms were tried first: 24 bytes. The standalone file 293.7 to 297: a chart measures its
+// labels (+1.3), an answer of an assistant grows in place (+1.2), both editors (+0.5), images, avatars and moving text (+0.4).
+// 297 to 297.6: a chart measures again when a web font has come and tells close values apart in its table, and a conversation
+// leaves the end with the first step up (+0.4 together); both editors, the zoom view and the Pause button (+0.1).
+// Unreleased, all the parts above in one tree: base 10.1, foundation-core 14.6, foundation 23.3, prismora 67.9, core 59.4, the
+// standalone file 311.4. (Each part was measured without the others.)
 const BUDGETS: [file: string, kb: number][] = [
   // + page layout for templates (split, switcher, scroll lanes, app shell; layout.css, page-only) ≈ 0.8 KB.
   // + app-shell drawer for phones in responsive web (popover sidebar + menu button) ≈ 0.2 KB.
@@ -62,10 +101,10 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.1 (Unreleased): a grid of cards leaves no row half empty where its cards pair up, a text or a field in a row keeps
   // some room before the row wraps, a pane's body scrolls, and a word wider than its box breaks (layout.css, base.css).
   // Measured: 16.36 KB before, 16.47 with them.
-  ['packages/elements/css/dist/base.css', 4.8],
+  ['packages/elements/css/dist/base.css', 10.1],
   ['packages/elements/css/dist/layout.css', 3.6],
-  ['packages/elements/css/dist/foundation-core.css', 9.3], // 8.27 KiB with a theme supplied separately.
-  ['packages/elements/css/dist/foundation.css', 18], // -0.2 (Unreleased): Lightning CSS minifies what ships. +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
+  ['packages/elements/css/dist/foundation-core.css', 14.6], // 8.27 KiB with a theme supplied separately.
+  ['packages/elements/css/dist/foundation.css', 23.3], // -0.2 (Unreleased): Lightning CSS minifies what ships. +0.2 (0.5.0): layout and fluid-size tokens // + text-size scale; typography (prose + text utilities ≈ 2.2 KB, font pairings ≈ 0.4 KB)
   // +0.4 KB (0.2.0): style controls. Shadows, glass, gradient and neumorphic surfaces are no longer fixed values: each
   // is worked out from the light direction, shadow depth, softness, strength and colour, and the surface's own
   // controls (packages/elements/src/theme/controls.ts), and worked out again wherever a surface is set.
@@ -181,7 +220,10 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.4 (Unreleased): the foundation's rules above, three choices side by side or below each other, a breadcrumb on one
   // line, the whole text of a list row that opens nothing, a site header whose actions wrap, wide covers and the footer
   // at the bottom of a short page. Measured: 56.61 KB before, 57.05 with them.
-  ['packages/elements/css/dist/prismora.css', 61.7],
+  // +0.3 (Unreleased): a small button on a kanban card and on a list row for what else takes a drag or a swipe, pairs of a
+  // label and a value in as many columns as fit, cards of a table that no value makes wider than the table, and a bulk bar
+  // that stands above a tab bar and the keyboard. Measured: 64.54 KB before, 64.79 with them.
+  ['packages/elements/css/dist/prismora.css', 67.9],
   // +0.2 KB (0.2.0): .pm-field-row, phone cards of tables (one-line sort header, column option `stack`), sidebar hidden under the tab bar.
   // +1.1 for the site blocks (site.css): header, hero, features, quotes, call to action, footer and the sign-in layout, used by the public-page templates
   // +0.1: list rows wrap wide trailing content, the hint of a checkbox or switch, vertical tabs as a row on phones, .pm-detail-back, grid options
@@ -235,7 +277,8 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.3 (Unreleased): the same as prismora.css above. Measured: 48.2 KB.
   // +0.6 (Unreleased): the same as prismora.css above. Measured: 48.3 KB before (over the old budget already), 48.75 with
   // them.
-  ['packages/elements/css/dist/core.css', 53.1],
+  // +0.3 (Unreleased): the same as prismora.css above. Measured: 55.93 KB before, 56.19 with them.
+  ['packages/elements/css/dist/core.css', 59.4],
   // Opt-in utility classes; not part of the bundles above.
   ['packages/elements/css/dist/utilities.css', 3.3],
   // + onMobileChange (nav and dialogs follow a runtime `mobile` switch), nav list role, drawer close ≈ 0.2 KB.
@@ -347,7 +390,11 @@ const BUDGETS: [file: string, kb: number][] = [
   // +0.8 (Unreleased): the data table draws its rows by key (lit's `repeat`), so that an edit, the focus and an open list
   // stay with their row. It keeps the selection while rows are away and shows a server's totals. Rows open with the
   // keyboard, and a finger scrolls over a sortable list. Measured: 256.81 KB before, 258.44 with them.
-  ['packages/elements/dist/prismora.standalone.js', 292.7],
+  // +3.4 (Unreleased): the data table (+2.3 by itself, tests/treeshake.test.ts says what for), cards, rows and panes that
+  // move with single presses, a virtual list that keeps the row with the focus, and the end of a list told again.
+  // Measured: 293.57 KB before, 297.14 with them.
+  // +0.9 (Unreleased): the data table (as tests/treeshake.test.ts). Measured: 297.14 KB before, 298.0 with it.
+  ['packages/elements/dist/prismora.standalone.js', 311.4],
   // The theme controller without a bundler (dist/theme/browser.js): what a page that saves a visitor's choices loads.
   // -0.3 (Unreleased): it reads the parameters' numbers (theme/params.ts), not their labels and descriptions.
   // Measured: 4.01 KB before, 3.73 after.

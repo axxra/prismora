@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmDialog } from '@prismora/elements/dialog';
 import { createComponent } from '../create-component';
+import '#element/dialog';
 
 /** Modal dialog built on native `<dialog>` (focus containment, inert page, Esc, focus return). — `<pm-dialog>` */
-export interface DialogProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface DialogProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Native mobile patterns on phones; not set means as the ancestors say, `false` opts out. */
   mobile?: boolean;
   /** Open. Setting it opens or closes it (without `pm-request-close`). */
@@ -20,6 +21,8 @@ export interface DialogProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   size?: 'sm' | 'md' | 'lg' | 'full';
   /** `any` = click outside or Esc · `closerequest` = Esc only · `none` = only explicit close. */
   dismiss?: 'any' | 'closerequest' | 'none';
+  /** Stay open when the address becomes that of another page. */
+  keepOpen?: boolean;
   /** Phone layout when native mobile is on: bottom `sheet` (default), `center`, or `fullscreen`. */
   mobileVariant?: 'sheet' | 'center' | 'fullscreen';
   /** Accessible name of the close button (default "Close"). */
@@ -49,4 +52,4 @@ its side, a phone sheet from the bottom). */
   onPmCloseEnd?: (event: CustomEvent<EventDetail<PmDialog, 'pm-close-end'>>) => void;
   children?: React.ReactNode;
 }
-export const Dialog = /* @__PURE__ */ createComponent<PmDialog, DialogProps>('pm-dialog', { onPmOpen: 'pm-open', onPmClose: 'pm-close', onPmRequestClose: 'pm-request-close', onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end' }, () => import('@prismora/elements/dialog'), 'mobileVariant closeLabel', '', 'mobile');
+export const Dialog = /* @__PURE__ */ createComponent<PmDialog, DialogProps>('pm-dialog', { onPmOpen: 'pm-open', onPmClose: 'pm-close', onPmRequestClose: 'pm-request-close', onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end' }, 'keepOpen:keep-open mobileVariant:mobile-variant closeLabel:close-label', '', 'mobile');

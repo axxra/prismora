@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmShareButton } from '@prismora/elements/share-button';
 import { createComponent } from '../create-component';
+import '#element/share-button';
 
 /** Share button: opens the device's share sheet (phones, Safari, Edge) and copies the link where there is none. — `<pm-share-button>` */
-export interface ShareButtonProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface ShareButtonProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Address to share (default: this page). */
   url?: string;
   /** Title passed to the share sheet (default: the page title). */
@@ -40,4 +41,4 @@ export interface ShareButtonProps extends Omit<React.HTMLAttributes<HTMLElement>
   onPmError?: (event: CustomEvent<EventDetail<PmShareButton, 'pm-error'>>) => void;
   children?: React.ReactNode;
 }
-export const ShareButton = /* @__PURE__ */ createComponent<PmShareButton, ShareButtonProps>('pm-share-button', { onPmShare: 'pm-share', onPmError: 'pm-error' }, () => import('@prismora/elements/share-button'), 'shareTitle iconOnly');
+export const ShareButton = /* @__PURE__ */ createComponent<PmShareButton, ShareButtonProps>('pm-share-button', { onPmShare: 'pm-share', onPmError: 'pm-error' }, 'shareTitle:share-title iconOnly:icon-only');

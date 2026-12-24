@@ -1,7 +1,7 @@
 import { composing } from '../composing';
 import { defaultMessage, msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
-import { defineElement } from '../base';
+import { type Size, defineElement } from '../base';
 import { normalizeOptions, shownOptions } from '../choices';
 import { FieldValidity } from '../field-validity';
 import { PmFieldElement, toList } from './field-element';
@@ -29,7 +29,8 @@ export interface PmTreeSelectEvents { 'pm-change': { value: string; values: stri
  * Tree select: choose from a hierarchy shown as an expandable tree in a dropdown (folders, departments, categories).
  *
  * Single choice by default; `multiple` adds tick boxes, and ticking a parent ticks everything under it. Up and
- * Down move, Right opens a branch, Left closes it, Enter or Space chooses, typing in the search box filters.
+ * Down move, Right opens a branch, Left closes it, Enter or Space chooses, typing in the search box filters (Left and
+ * Right then move in the text).
  * `value` is the choice, or the ticked items joined with commas when `multiple`; `values` is the same as a list.
  * Form-associated: submits the value (one entry per ticked item when `multiple`).
  *
@@ -72,7 +73,7 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
   /** Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back. */
   declare error?: string | undefined;
   /** Field size. */
-  declare size?: 'sm' | 'md' | 'lg' | undefined;
+  declare size?: Size | undefined;
   /** The form cannot be submitted until something is chosen. */
   declare required: boolean;
   /** Not interactive and not submitted. */
@@ -218,13 +219,15 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
     const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
     const back = rtl ? 'ArrowRight' : 'ArrowLeft';
     const inSearch = (e.target as HTMLElement).localName === 'input';
+    // These keys move in a search text; without one there is nothing to move in, and they are the tree's.
+    const typed = inSearch && !!this._query;
     const step = (dir: 1 | -1) => { for (let k = i + dir; k >= 0 && k < rows.length; k += dir) if (!rows[k]!.option.disabled) { this._active = rows[k]!.option.value; return; } };
     if (e.key === 'ArrowDown') { e.preventDefault(); step(1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); step(-1); }
-    else if (e.key === 'Home' && !inSearch) { e.preventDefault(); this._active = rows.find((r) => !r.option.disabled)?.option.value ?? ''; }
-    else if (e.key === 'End' && !inSearch) { e.preventDefault(); this._active = [...rows].reverse().find((r) => !r.option.disabled)?.option.value ?? ''; }
-    else if (e.key === forward && !inSearch) { e.preventDefault(); if (cur?.option.children?.length) { if (this._expanded.includes(cur.option.value)) step(1); else this.#toggleBranch(cur.option.value, true); } }
-    else if (e.key === back && !inSearch) { e.preventDefault(); if (cur?.option.children?.length && this._expanded.includes(cur.option.value)) this.#toggleBranch(cur.option.value, false); else if (cur?.parent) this._active = cur.parent.value; }
+    else if (e.key === 'Home' && !typed) { e.preventDefault(); this._active = rows.find((r) => !r.option.disabled)?.option.value ?? ''; }
+    else if (e.key === 'End' && !typed) { e.preventDefault(); this._active = [...rows].reverse().find((r) => !r.option.disabled)?.option.value ?? ''; }
+    else if (e.key === forward && !typed) { e.preventDefault(); if (cur?.option.children?.length) { if (this._expanded.includes(cur.option.value)) step(1); else this.#toggleBranch(cur.option.value, true); } }
+    else if (e.key === back && !typed) { e.preventDefault(); if (cur?.option.children?.length && this._expanded.includes(cur.option.value)) this.#toggleBranch(cur.option.value, false); else if (cur?.parent) this._active = cur.parent.value; }
     else if (e.key === 'Enter' || (e.key === ' ' && !inSearch)) { e.preventDefault(); if (cur) this.#choose(cur.option); }
     else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.#close(true); }
     else if (e.key === 'Tab') this.#close();
@@ -251,15 +254,15 @@ export class PmTreeSelect extends PmFieldElement<PmTreeSelectEvents> {
   }
 
   override render() {
-    const label = defaultMessage(this, 'label', this.label, 'Choose');
+    const [label, own] = this.named(this.label, 'Choose');
     const shown = this.#shown();
     const [first, ...more] = shown;
-    const text = first && more.length ? `${first.label} and ${more.length} more` : first?.label;
+    const text = first && more.length ? translate(this, '{label} and {n} more', { label: first.label, n: more.length }) : first?.label;
     const rows = this._open ? this.#rows() : [];
     const searching = !!this.#search;
     const invalid = this.field.invalid;
     return html`<div class="pm-field" part="field">
-      <span class=${this.hideLabel ? 'pm-visually-hidden' : 'pm-label'} id="l" part="label" ?data-required=${this.required}>${label}</span>
+      <span class=${this.hideLabel || !own ? 'pm-visually-hidden' : 'pm-label'} id="l" part="label" ?data-required=${this.required}>${label}</span>
       <button type="button" class="pm-input pm-picker-trigger" part="base" data-size=${this.size ?? nothing} role="combobox" aria-haspopup="tree" aria-expanded=${String(this._open)} aria-controls="tree"
         aria-labelledby="l v" aria-describedby=${this.field.describedBy ?? nothing} aria-invalid=${invalid ? 'true' : nothing} aria-readonly=${this.readonly ? 'true' : nothing} ?disabled=${this.off}
         aria-activedescendant=${this._open && this._active && !this.searchable ? `t-${this._active}` : nothing}

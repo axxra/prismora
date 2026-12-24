@@ -3,16 +3,19 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmDialog } from '@prismora/elements/dialog';
-  import '@prismora/elements/dialog';
-  import { give, split } from './props';
+  import '#element/dialog';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmDialog | undefined;
     mobile?: boolean;
     open?: boolean;
     heading?: string;
     description?: string;
     size?: 'sm' | 'md' | 'lg' | 'full';
     dismiss?: 'any' | 'closerequest' | 'none';
+    keepOpen?: boolean;
     mobileVariant?: 'sheet' | 'center' | 'fullscreen';
     closeLabel?: string;
     transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
@@ -35,20 +38,21 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmOpen, onPmClose, onPmRequestClose, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, footer, ...rest }: Props = $props();
-  const handlePmOpen = (e: Event) => { onPmOpen?.(e as CustomEvent); };
-  const handlePmClose = (e: Event) => { onPmClose?.(e as CustomEvent); };
-  const handlePmRequestClose = (e: Event) => { onPmRequestClose?.(e as CustomEvent); };
-  const handlePmOpenStart = (e: Event) => { onPmOpenStart?.(e as CustomEvent); };
-  const handlePmOpenEnd = (e: Event) => { onPmOpenEnd?.(e as CustomEvent); };
-  const handlePmCloseStart = (e: Event) => { onPmCloseStart?.(e as CustomEvent); };
-  const handlePmCloseEnd = (e: Event) => { onPmCloseEnd?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmOpen, onPmClose, onPmRequestClose, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, footer, ...rest }: Props = $props();
+  const handlePmOpen = (e: Event) => { if (!ownEvent(e)) return; onPmOpen?.(e as CustomEvent); };
+  const handlePmClose = (e: Event) => { if (!ownEvent(e)) return; onPmClose?.(e as CustomEvent); };
+  const handlePmRequestClose = (e: Event) => { if (!ownEvent(e)) return; onPmRequestClose?.(e as CustomEvent); };
+  const handlePmOpenStart = (e: Event) => { if (!ownEvent(e)) return; onPmOpenStart?.(e as CustomEvent); };
+  const handlePmOpenEnd = (e: Event) => { if (!ownEvent(e)) return; onPmOpenEnd?.(e as CustomEvent); };
+  const handlePmCloseStart = (e: Event) => { if (!ownEvent(e)) return; onPmCloseStart?.(e as CustomEvent); };
+  const handlePmCloseEnd = (e: Event) => { if (!ownEvent(e)) return; onPmCloseEnd?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
-  const ATTR: Record<string, string> = { open: 'open', mobileVariant: 'mobile-variant', closeLabel: 'close-label' };
-  let element: HTMLElement | undefined = $state();
+  const ATTR: Record<string, string> = { open: 'open', keepOpen: 'keep-open', mobileVariant: 'mobile-variant', closeLabel: 'close-label' };
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmDialog | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
 </script>
 
 <pm-dialog bind:this={element} {...out.attrs}
@@ -59,4 +63,4 @@
   onpm-open-end={handlePmOpenEnd}
   onpm-close-start={handlePmCloseStart}
   onpm-close-end={handlePmCloseEnd}
->{@render children?.()}{#if footer}<div slot="footer" style="display: contents">{@render footer()}</div>{/if}</pm-dialog>
+>{@render children?.()}{#if footer}<div slot="footer" class="pm-contents" style="display: contents">{@render footer()}</div>{/if}</pm-dialog>

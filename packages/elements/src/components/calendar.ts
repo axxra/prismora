@@ -1,10 +1,13 @@
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
-import { PmElement, defineElement } from '../base';
+import { PmElement } from '../base';
+import { defineShadow as defineElement } from '../register';
 import calendarCss from '../styles/calendar';
+import { dayOf } from '../local-date';
 import { msg } from '../messages';
 import { elementLocale } from '../locale';
 import { arrowIcon, lineIcon } from '../named-icon';
 import { AFTER, BEFORE } from '../shapes';
+import { usable } from '../warn';
 
 /* Plain calendar dates ("YYYY-MM-DD") as UTC-midnight Dates: no timezone drift. */
 export const parseISODate = (s?: string | null): Date | undefined => {
@@ -40,7 +43,8 @@ export interface PmCalendarEvents { 'pm-change': { value: string } }
  *
  * Single date or `range` selection, `months="2"` side by side, min/max, disabled dates, locale-aware week start and
  * names. Keys: arrows move by day/week, PgUp/PgDn month (+Shift year), Home/End week edges, Enter/Space select; in
- * month/year views arrows move, Enter picks, Esc goes back.
+ * month/year views arrows move, Enter picks, Esc goes back. A setting that it cannot use (`first-day="9"`, a `min` that
+ * is no date) is its default, and the console says so.
  * @tag pm-calendar
  * @fires pm-change - Selection changed. `detail.value` is "YYYY-MM-DD", or "start/end" with `range`.
  * @example <pm-calendar value="2026-12-02"></pm-calendar>
@@ -62,12 +66,14 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
   declare prevLabel?: string | undefined;
   /** Name of the next-month button (default "Next month"). */
   declare nextLabel?: string | undefined;
+  /** Earliest day, "YYYY-MM-DD". A date and time (`new Date().toISOString()`) is the day it has where the reader is. */
   declare min?: string | undefined;
+  /** Latest day, as `min`. */
   declare max?: string | undefined;
   /** BCP 47 locale for names and week start (defaults to the document language). */
   declare locale?: string | undefined;
   declare range: boolean;
-  /** Override the locale's first day of the week (0 = Sunday). */
+  /** Override the locale's first day of the week (0 = Sunday to 6 = Saturday). */
   declare firstDay?: number | undefined;
   /** Number of months shown side by side (1–3). */
   declare months: number;
@@ -85,13 +91,22 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
 
   get #locale() { return elementLocale(this, this.locale) ?? 'en-US'; }
   get #range(): [(string | undefined)?, (string | undefined)?] { const [a, b] = this.value.split('/'); return [a || undefined, b || undefined]; }
-  get #count() { return Math.min(3, Math.max(1, Math.floor(this.months) || 1)); }
+  get #count() { return Math.min(3, Math.floor(usable(this, 'months', this.months, this.months >= 1) ?? 1)); }
+  get #min() { return dayOf(this, 'min', this.min); }
+  get #max() { return dayOf(this, 'max', this.max); }
+  get #weekStart() {
+    const day = this.firstDay;
+    return usable(this, 'first-day', day, day === undefined || [0, 1, 2, 3, 4, 5, 6].includes(day)) ?? firstDayOf(this.#locale);
+  }
 
   protected override willUpdate(changed: PropertyValues<this>) {
     super.willUpdate(changed);
+    if (changed.has('view')) usable(this, 'view', this.view, ['days', 'months', 'years'].includes(this.view));
+    // A first click waits for the second one as long as the value is that click's: a value set by the app begins anew.
+    if (changed.has('value') && this.value !== `${this._anchor}/`) this._anchor = undefined;
     if (!this._focus || (changed.has('value') && this.value && !this.renderRoot.querySelector(':focus'))) {
-      const first = this.range ? this.#range[0] : this.value;
-      this._focus = this.#clamp(parseISODate(first) ? first! : todayISO());
+      const first = parseISODate(this.range ? this.#range[0] : this.value);
+      this._focus = this.#clamp(first ? toISODate(first) : todayISO());
     }
     // Keep the focused date inside the visible months.
     const f = this._focus.slice(0, 7) + '-01';
@@ -101,11 +116,10 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
   }
 
   #clamp(iso: string) {
-    if (this.min && iso < this.min) return this.min;
-    if (this.max && iso > this.max) return this.max;
-    return iso;
+    const [min, max] = [this.#min, this.#max];
+    return min && iso < min ? min : max && iso > max ? max : iso;
   }
-  #disabled(iso: string) { return (!!this.min && iso < this.min) || (!!this.max && iso > this.max) || !!this.isDateDisabled?.(iso); }
+  #disabled(iso: string) { return this.#clamp(iso) !== iso || !!this.isDateDisabled?.(iso); }
 
   /** Show the month containing this date. */
   showDate(iso: string) { if (parseISODate(iso)) { this._focus = this.#clamp(iso); this._start = ''; } }
@@ -149,8 +163,7 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
   #onKey(e: KeyboardEvent) {
     const d = parseISODate(this._focus)!;
     const rtl = getComputedStyle(this).direction === 'rtl';
-    const fd = this.firstDay ?? firstDayOf(this.#locale);
-    const dow = (d.getUTCDay() - fd + 7) % 7;
+    const dow = (d.getUTCDay() - this.#weekStart + 7) % 7;
     const map: Record<string, () => Date> = {
       ArrowRight: () => addDays(d, rtl ? -1 : 1), ArrowLeft: () => addDays(d, rtl ? 1 : -1),
       ArrowDown: () => addDays(d, 7), ArrowUp: () => addDays(d, -7),
@@ -203,8 +216,7 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
 
   #monthGrid(first: Date, loc: string, labelId: string) {
     const m = first.getUTCMonth();
-    const fd = this.firstDay ?? firstDayOf(loc);
-    const start = addDays(first, -((first.getUTCDay() - fd + 7) % 7));
+    const start = addDays(first, -((first.getUTCDay() - this.#weekStart + 7) % 7));
     const wdLong = new Intl.DateTimeFormat(loc, { calendar: 'gregory', weekday: 'long', timeZone: 'UTC' });
     const wdShort = new Intl.DateTimeFormat(loc, { calendar: 'gregory', weekday: 'narrow', timeZone: 'UTC' });
     const full = new Intl.DateTimeFormat(loc, { calendar: 'gregory', dateStyle: 'full', timeZone: 'UTC' });
@@ -245,8 +257,9 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
     const monthName = new Intl.DateTimeFormat(loc, { calendar: 'gregory', month: 'long', timeZone: 'UTC' });
     const monthShort = new Intl.DateTimeFormat(loc, { calendar: 'gregory', month: 'short', timeZone: 'UTC' });
     const yearFmt = new Intl.DateTimeFormat(loc, { calendar: 'gregory', year: 'numeric', timeZone: 'UTC' });
-    const minY = this.min ? +this.min.slice(0, 4) : -Infinity;
-    const maxY = this.max ? +this.max.slice(0, 4) : Infinity;
+    const [min, max] = [this.#min, this.#max];
+    const minY = min ? +min.slice(0, 4) : -Infinity;
+    const maxY = max ? +max.slice(0, 4) : Infinity;
     const id = `cal-${this._start}`;
 
     if (this.view === 'months' || this.view === 'years') {
@@ -272,7 +285,7 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
           ${[0, 1, 2, 3].map((r) => html`<div role="row">${cells.slice(r * 3, r * 3 + 3).map((c) => {
             const isFocus = years ? c === fy : c === focus.getUTCMonth();
             const disabled = years ? c < minY || c > maxY
-              : (!!this.min && toISODate(new Date(Date.UTC(fy, c + 1, 0))) < this.min) || (!!this.max && toISODate(new Date(Date.UTC(fy, c, 1))) > this.max);
+              : (!!min && toISODate(new Date(Date.UTC(fy, c + 1, 0))) < min) || (!!max && toISODate(new Date(Date.UTC(fy, c, 1))) > max);
             const sel = this.value.split('/').filter(Boolean).some((v) => years ? +v.slice(0, 4) === c : +v.slice(0, 4) === fy && +v.slice(5, 7) - 1 === c);
             const current = years ? c === curY : fy === curY && c === curM;
             const label = years ? yearFmt.format(new Date(Date.UTC(c, 0, 1))) : monthShort.format(new Date(Date.UTC(fy, c, 1)));
@@ -294,8 +307,8 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
         <button type="button" class="pm-calendar-btn pm-calendar-title" id=${id} aria-live="polite" aria-label=${msg(this, '{title}, choose month and year', { title })}
           @click=${() => this.#setView('months')}>${title}${arrowIcon()}</button>
         <span class="nav">
-          ${this.#arrow(this.prevLabel ?? msg(this, 'Previous month'), !!this.min && prevMonthEnd < this.min, false, () => this.#shift(-1))}
-          ${this.#arrow(this.nextLabel ?? msg(this, 'Next month'), !!this.max && nextMonthStart > this.max, true, () => this.#shift(1))}
+          ${this.#arrow(this.prevLabel ?? msg(this, 'Previous month'), !!min && prevMonthEnd < min, false, () => this.#shift(-1))}
+          ${this.#arrow(this.nextLabel ?? msg(this, 'Next month'), !!max && nextMonthStart > max, true, () => this.#shift(1))}
         </span>
       </div>
       <div class="months">${firsts.map((first, i) => html`<div class="month">

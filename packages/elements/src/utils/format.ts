@@ -3,7 +3,7 @@
  * Each takes an optional locale (default: the page's `lang`, else the browser's). No dependencies, safe on a server.
  */
 import { byteSize } from '../byte-size';
-import { isDay, localDate } from '../local-date';
+import { dateFormat, isDay, localDate } from '../local-date';
 import { localeOf } from '../locale';
 
 export { localDay } from '../local-date';
@@ -43,25 +43,41 @@ export function formatDuration(seconds: number): string {
 /**
  * A date as "Dec 4, 2026" (`style`: `short`, `medium`, `long` or `full`; `time` adds the time). A date-only ISO string
  * (`'2026-12-04'`) is that calendar day wherever the reader is. `options` go to `Intl.DateTimeFormat` as well:
- * `{ timeZone: 'UTC' }` writes a moment in that time zone, and leaves a date-only string the day it names.
+ * `{ timeZone: 'UTC' }` writes a moment in that time zone, and leaves a date-only string the day it names. The calendar
+ * is the Gregorian one in every language, as in the date fields: `{ calendar: 'buddhist' }` or a language tag that names
+ * one (`th-u-ca-buddhist`) gives another.
  */
 export function formatDate(date: Date | string | number, style: 'short' | 'medium' | 'long' | 'full' = 'medium', locale?: string, time = false, options: Intl.DateTimeFormatOptions = {}): string {
   const d = new Date(date);
   if (Number.isNaN(d.getTime())) return '';
-  return new Intl.DateTimeFormat(loc(locale), { ...options, ...(isDay(date) ? { timeZone: 'UTC' } : {}), dateStyle: style, ...(time ? { timeStyle: 'short' } : {}) }).format(d);
+  return dateFormat(loc(locale), { ...options, ...(isDay(date) ? { timeZone: 'UTC' } : {}), dateStyle: style, ...(time ? { timeStyle: 'short' } : {}) }).format(d);
 }
 /**
- * A moment as "3 minutes ago", "in 2 days", "yesterday" (`numeric: 'always'` says "1 day ago"). An invalid date
- * gives "". `<pm-relative-time>` writes its text with it.
+ * A moment as "3 minutes ago", "in 2 days", "yesterday" (`numeric: 'always'` says "1 day ago"). From a day on it counts
+ * the days, months and years of the reader's calendar, and so it does for a date without a time ("today"). An invalid
+ * date gives "". `<pm-relative-time>` writes its text with it.
  */
 export function formatRelative(date: Date | string | number, now: Date | number = Date.now(), locale?: string, numeric: 'auto' | 'always' = 'auto'): string {
-  const d = localDate(date);
-  if (Number.isNaN(d.getTime())) return '';
-  const diff = (d.getTime() - (now instanceof Date ? now.getTime() : now)) / 1000;
-  const steps: [Intl.RelativeTimeFormatUnit, number][] = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60], ['second', 1]];
-  const rtf = new Intl.RelativeTimeFormat(loc(locale), { numeric });
-  for (const [unit, size] of steps) if (Math.abs(diff) >= size || unit === 'second') return rtf.format(Math.round(diff / size), unit);
-  return '';
+  const then = localDate(date);
+  const from = new Date(now);
+  if (Number.isNaN(then.getTime())) return '';
+  // A word such as "last month" names the one before this one on the calendar: a day further back is "1 month ago".
+  const say = (n: number, unit: Intl.RelativeTimeFormatUnit, onCalendar = n) =>
+    new Intl.RelativeTimeFormat(loc(locale), { numeric: n === onCalendar ? numeric : 'always' }).format(n, unit);
+  const midnight = (d: Date) => new Date(d).setHours(0, 0, 0, 0);
+  const days = Math.round((midnight(then) - midnight(from)) / 864e5);
+  if (!isDay(date)) {
+    // On one day it is hours to the end: 25 where the clocks go back.
+    for (const [unit, size, end] of [['second', 1e3, 60], ['minute', 6e4, 60], ['hour', 36e5, days ? 24 : 26]] as const) {
+      const n = Math.round((then.getTime() - from.getTime()) / size);
+      if (Math.abs(n) < end) return say(n, unit);
+    }
+  }
+  if (Math.abs(days) < 7) return say(days, 'day');
+  if (Math.abs(days) < 30) return say(Math.round(days / 7), 'week', days / 7);
+  const years = then.getFullYear() - from.getFullYear();
+  const months = Math.round(days / 30.44);
+  return Math.abs(months) < 12 ? say(months, 'month', years * 12 + then.getMonth() - from.getMonth()) : say(Math.round(days / 365.25), 'year', years);
 }
 /** `['Ada', 'Grace', 'Linus']` → "Ada, Grace, and Linus" (`type: 'disjunction'` gives "or"). */
 export function formatList(items: string[], type: 'conjunction' | 'disjunction' = 'conjunction', locale?: string): string {

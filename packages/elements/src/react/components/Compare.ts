@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmCompare } from '@prismora/elements/compare';
 import { createComponent } from '../create-component';
+import '#element/compare';
 
 /** Compare: two pictures in one frame with a handle to drag between them, for before and after, old and new. — `<pm-compare>` */
-export interface CompareProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface CompareProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** How much of the first picture is shown, 0 to 100 (default 50). */
   value?: number;
   /** Accessible name of the slider, e.g. "Before and after". */
@@ -34,4 +35,4 @@ export interface CompareProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
   onPmChange?: (event: CustomEvent<EventDetail<PmCompare, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Compare = /* @__PURE__ */ createComponent<PmCompare, CompareProps>('pm-compare', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/compare'), 'beforeLabel afterLabel');
+export const Compare = /* @__PURE__ */ createComponent<PmCompare, CompareProps>('pm-compare', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, 'beforeLabel:before-label afterLabel:after-label');

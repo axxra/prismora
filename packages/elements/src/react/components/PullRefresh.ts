@@ -5,10 +5,11 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmPullRefresh } from '@prismora/elements/pull-refresh';
 import { createComponent } from '../create-component';
+import '#element/pull-refresh';
 
 /** Pull down from the top of a list or page to reload it on touch screens, with a spinner while it refreshes. — `<pm-pull-refresh>` */
-export interface PullRefreshProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
-  /** A refresh is running (spinner shown). */
+export interface PullRefreshProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
+  /** A refresh is running (spinner shown). Set it and it is yours to clear, also while the element shows its own. */
   refreshing?: boolean;
   /** Pixels to pull before letting go refreshes. */
   threshold?: number;
@@ -31,4 +32,4 @@ export interface PullRefreshProps extends Omit<React.HTMLAttributes<HTMLElement>
   onPmRefresh?: (event: CustomEvent<EventDetail<PmPullRefresh, 'pm-refresh'>>) => void;
   children?: React.ReactNode;
 }
-export const PullRefresh = /* @__PURE__ */ createComponent<PmPullRefresh, PullRefreshProps>('pm-pull-refresh', { onPmRefresh: 'pm-refresh' }, () => import('@prismora/elements/pull-refresh'));
+export const PullRefresh = /* @__PURE__ */ createComponent<PmPullRefresh, PullRefreshProps>('pm-pull-refresh', { onPmRefresh: 'pm-refresh' });

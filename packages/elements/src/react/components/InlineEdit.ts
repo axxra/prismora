@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmInlineEdit } from '@prismora/elements/inline-edit';
 import { createComponent } from '../create-component';
+import '#element/inline-edit';
 
 /** Inline edit: text that turns into an input in place, for renaming a project, a title or a table cell. — `<pm-inline-edit>` */
-export interface InlineEditProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface InlineEditProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** The current text. */
   value?: string;
   /** Accessible name, e.g. "Project name" (required for accessibility). */
@@ -40,4 +41,4 @@ export interface InlineEditProps extends Omit<React.HTMLAttributes<HTMLElement>,
   onPmCancel?: (event: CustomEvent<EventDetail<PmInlineEdit, 'pm-cancel'>>) => void;
   children?: React.ReactNode;
 }
-export const InlineEdit = /* @__PURE__ */ createComponent<PmInlineEdit, InlineEditProps>('pm-inline-edit', { onPmChange: 'pm-change', onPmCancel: 'pm-cancel' }, () => import('@prismora/elements/inline-edit'), 'saveLabel cancelLabel');
+export const InlineEdit = /* @__PURE__ */ createComponent<PmInlineEdit, InlineEditProps>('pm-inline-edit', { onPmChange: 'pm-change', onPmCancel: 'pm-cancel' }, 'saveLabel:save-label cancelLabel:cancel-label');

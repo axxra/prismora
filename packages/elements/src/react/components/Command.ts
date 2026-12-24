@@ -5,11 +5,14 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmCommand } from '@prismora/elements/command';
 import { createComponent } from '../create-component';
+import '#element/command';
 
 /** Command palette (⌘K / Ctrl+K): a modal search over actions and pages, grouped, fuzzy-matched, keyboard driven. — `<pm-command>` */
-export interface CommandProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface CommandProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Whether it is open. Set to open or close it; changes when the user opens or closes it. */
   open?: boolean;
+  /** Stay open when the address becomes that of another page. */
+  keepOpen?: boolean;
   /** Hint text shown while empty (not a replacement for `label`). */
   placeholder?: string;
   /** Accessible name (and visible label where the component shows one). */
@@ -61,6 +64,7 @@ export interface CommandProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  /** The commands, instead of or next to `<pm-command-item>` children. */
   items?: PmCommand['items'];
   /** Your own search function (takes precedence over `src`). */
   loader?: PmCommand['loader'];
@@ -70,6 +74,7 @@ export interface CommandProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
   renderItem?: PmCommand['renderItem'];
   onPmSelect?: (event: CustomEvent<EventDetail<PmCommand, 'pm-select'>>) => void;
   onPmOpen?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open'>>) => void;
+  onPmRequestClose?: (event: CustomEvent<EventDetail<PmCommand, 'pm-request-close'>>) => void;
   onPmClose?: (event: CustomEvent<EventDetail<PmCommand, 'pm-close'>>) => void;
   onPmOpenStart?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open-start'>>) => void;
   onPmOpenEnd?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open-end'>>) => void;
@@ -79,4 +84,4 @@ export interface CommandProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
   onPmLoadError?: (event: CustomEvent<EventDetail<PmCommand, 'pm-load-error'>>) => void;
   children?: React.ReactNode;
 }
-export const Command = /* @__PURE__ */ createComponent<PmCommand, CommandProps>('pm-command', { onPmSelect: 'pm-select', onPmOpen: 'pm-open', onPmClose: 'pm-close', onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error' }, () => import('@prismora/elements/command'), 'emptyText itemsPath valueKey labelKey descriptionKey groupKey hrefKey resultsGroup iconKey imageKey metaKey groupDisplay minChars', 'items loader mapItem renderItem');
+export const Command = /* @__PURE__ */ createComponent<PmCommand, CommandProps>('pm-command', { onPmSelect: 'pm-select', onPmOpen: 'pm-open', onPmRequestClose: 'pm-request-close', onPmClose: 'pm-close', onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end', onPmLoad: 'pm-load', onPmLoadError: 'pm-load-error' }, 'keepOpen:keep-open emptyText:empty-text itemsPath:items-path valueKey:value-key labelKey:label-key descriptionKey:description-key groupKey:group-key hrefKey:href-key resultsGroup:results-group iconKey:icon-key imageKey:image-key metaKey:meta-key groupDisplay:group-display minChars:min-chars', 'items loader mapItem renderItem');

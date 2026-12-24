@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmSpinner } from '@prismora/elements/spinner';
 import { createComponent } from '../create-component';
+import '#element/spinner';
 
 /** Loading spinner (announces as a status). — `<pm-spinner>` */
-export interface SpinnerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface SpinnerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Accessible name (and visible label where the component shows one). */
   label?: string;
   /** Size: sm, md or lg (md when not set). */
@@ -26,4 +27,4 @@ export interface SpinnerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'o
 
   children?: React.ReactNode;
 }
-export const Spinner = /* @__PURE__ */ createComponent<PmSpinner, SpinnerProps>('pm-spinner', { }, () => import('@prismora/elements/spinner'));
+export const Spinner = /* @__PURE__ */ createComponent<PmSpinner, SpinnerProps>('pm-spinner', { });

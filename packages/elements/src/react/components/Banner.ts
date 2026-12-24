@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmBanner } from '@prismora/elements/banner';
 import { createComponent } from '../create-component';
+import '#element/banner';
 
 /** Banner: a page-wide announcement bar above the content (maintenance, a new release, a trial ending, cookie notice). — `<pm-banner>` */
-export interface BannerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface BannerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Registered icon name (see `registerIcons`). */
   icon?: string;
   /** Visual style. */
@@ -41,4 +42,4 @@ export interface BannerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   onPmCloseEnd?: (event: CustomEvent<EventDetail<PmBanner, 'pm-close-end'>>) => void;
   children?: React.ReactNode;
 }
-export const Banner = /* @__PURE__ */ createComponent<PmBanner, BannerProps>('pm-banner', { onPmDismiss: 'pm-dismiss', onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end' }, () => import('@prismora/elements/banner'), 'storageKey');
+export const Banner = /* @__PURE__ */ createComponent<PmBanner, BannerProps>('pm-banner', { onPmDismiss: 'pm-dismiss', onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end' }, 'storageKey:storage-key');

@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmBulkBar } from '@prismora/elements/bulk-bar';
-  import '@prismora/elements/bulk-bar';
-  import { give, split } from './props';
+  import '#element/bulk-bar';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmBulkBar | undefined;
     count?: number;
     label?: string;
     clearLabel?: string;
@@ -23,14 +25,15 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmClear, ...rest }: Props = $props();
-  const handlePmClear = (e: Event) => { onPmClear?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmClear, ...rest }: Props = $props();
+  const handlePmClear = (e: Event) => { if (!ownEvent(e)) return; onPmClear?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { clearLabel: 'clear-label', sticky: 'sticky' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmBulkBar | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
 </script>
 
 <pm-bulk-bar bind:this={element} {...out.attrs}

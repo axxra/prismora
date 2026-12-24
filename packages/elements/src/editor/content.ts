@@ -1,4 +1,6 @@
+import { drawnMarks, takenBack } from '../drawn-marks';
 import { safeUrl } from '../safe-url';
+import type { Points } from '../selection';
 import { trustedHtml } from '../trusted-html';
 
 /**
@@ -36,13 +38,13 @@ function wrapLoose(box: HTMLElement): void {
 }
 
 /** A table row as one line, its cells kept apart. A row that lays out a page, with whole paragraphs in a cell, is no line. */
-function rowLine(row: Element): HTMLElement | undefined {
+function rowLine(row: Element, outside: boolean): HTMLElement | undefined {
   const cells = [...row.children];
   if (cells.length < 2 || cells.some((cell) => cell.querySelectorAll(`${BLOCKS}, ${FOREIGN}`).length > 1)) return undefined;
   const line = document.createElement('p');
   for (const cell of cells) {
     const box = document.createElement('div');
-    clean(cell, box);
+    clean(cell, box, outside);
     for (const block of box.querySelectorAll(BLOCKS)) block.replaceWith(...block.childNodes);
     if (cell !== cells[0]) line.append(' | ');
     line.append(...box.childNodes);
@@ -50,52 +52,63 @@ function rowLine(row: Element): HTMLElement | undefined {
   return line;
 }
 
-/** Copy the allowed part of `from` into `to`. */
-function clean(from: Node, to: HTMLElement): void {
+/**
+ * Copy the allowed part of `from` into `to`. In text from `outside` what a style draws is formatting. In the editor's own
+ * text it is what a browser leaves of a line that was joined with another one, and goes.
+ */
+function clean(from: Node, to: HTMLElement, outside: boolean): void {
   for (const el of from.childNodes) {
-    if (el instanceof Text) { to.append(el.data); continue; }
+    if (el instanceof Text) {
+      // A line break right after <pre> is left out by whoever reads the HTML: an empty first line is a <br>, which stays.
+      const empty = to.tagName === 'PRE' && !to.firstChild && el.data.startsWith('\n');
+      if (empty) to.append(document.createElement('br'));
+      to.append(empty ? el.data.slice(1) : el.data);
+      continue;
+    }
     if (!(el instanceof Element)) continue;
     const tag = el.tagName.toUpperCase();
     // Chrome and Safari end a copied paragraph with a mark of their own: it is no line break of the text.
     if (DROP.has(tag) || (tag === 'BR' && el.className === 'Apple-interchange-newline')) continue;
     // Common equivalents from other editors and browsers.
     const name = tag === 'H1' ? 'H2' : /^H[4-6]$/.test(tag) ? 'H3' : tag === 'STRIKE' || tag === 'DEL' ? 'S' : tag;
-    // Google Docs puts all it copies into a <b> that is not bold.
-    const notBold = (tag === 'B' || tag === 'STRONG') && /font-weight: ?(?:normal|400)/i.test(el.getAttribute('style') ?? '');
-    if (ALLOWED.has(name) && !notBold) {
+    if (ALLOWED.has(name) && !takenBack(el)) {
       const copy = document.createElement(name.toLowerCase());
       if (name === 'A') {
         const href = (el.getAttribute('href') ?? '').trim();
-        if (!safeUrl(href)) { clean(el, to); continue; }
+        if (!safeUrl(href)) { clean(el, to, outside); continue; }
         copy.setAttribute('href', href);
         if (/^https?:/i.test(href)) copy.setAttribute('rel', 'noopener noreferrer');
       }
-      clean(el, copy);
+      clean(el, copy, outside);
       to.append(copy);
     } else if (el.matches(FOREIGN)) {
-      const line = tag === 'TR' ? rowLine(el) : undefined;
+      const line = tag === 'TR' ? rowLine(el, outside) : undefined;
       const box = document.createElement('div');
-      if (line) box.append(line); else { clean(el, box); wrapLoose(box); }
+      if (line) box.append(line); else { clean(el, box, outside); wrapLoose(box); }
       // An empty one still parts what is before it from what is after it.
       if (!box.firstElementChild) box.append(document.createElement('p'));
       to.append(...box.childNodes);
-    } else clean(el, to);
+    } else {
+      let at = to;
+      if (outside && el.textContent?.trim()) for (const mark of drawnMarks(el)) if (ALLOWED.has(mark) && !at.closest(mark)) at = at.appendChild(document.createElement(mark.toLowerCase()));
+      clean(el, at, outside);
+    }
   }
 }
 
-function cleaned(input: string): HTMLElement {
+function cleaned(input: string, outside = false): HTMLElement {
   const box = document.createElement('div');
   // Without a doctype a browser reads a table into the paragraph before it, as very old pages expect.
-  clean(new DOMParser().parseFromString(trustedHtml(`<!doctype html><body>${input}</body>`), 'text/html').body, box);
+  clean(new DOMParser().parseFromString(trustedHtml(`<!doctype html><body>${input}</body>`), 'text/html').body, box, outside);
   return box;
 }
 
 /**
  * Reduce HTML to the editor's small set of formatting tags. Everything else is unwrapped (its text is kept, on a line
  * of its own where it had one), dangerous elements are removed with their content, and every attribute is dropped
- * except safe link targets.
+ * except safe link targets. Bold, italic and a line through or under the text that stand in a style become tags.
  */
-export const sanitizeRichText = (input: string): string => cleaned(input).innerHTML;
+export const sanitizeRichText = (input: string): string => cleaned(input, true).innerHTML;
 
 /** Give loose text a paragraph, and an empty document a line to type on. */
 function complete(box: HTMLElement): void {
@@ -140,7 +153,7 @@ export function savedForm(input: string): string {
 
 /** What copied or dropped data adds to a document: its HTML, or its plain text when that holds none. */
 export function contentOf(data: DataTransfer): string {
-  const rich = cleaned(data.getData('text/html'));
+  const rich = cleaned(data.getData('text/html'), true);
   if (rich.textContent?.trim()) return rich.innerHTML;
   return data.getData('text/plain').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\r?\n/g, '<br>');
 }
@@ -199,36 +212,7 @@ function placeOf(root: Node, all: ReturnType<typeof leaves>, node: Node, offset:
   return node === root || !node.parentNode ? 0 : placeOf(root, all, ...before(node));
 }
 
-/** A selection: the points it was made from and to. */
-export interface Points { anchor: Node; anchorOffset: number; focus: Node; focusOffset: number }
-const caret = (node: Node, offset: number): Points => ({ anchor: node, anchorOffset: offset, focus: node, focusOffset: offset });
 export const isCaret = (at: Points): boolean => at.anchor === at.focus && at.anchorOffset === at.focusOffset;
-
-/** The page answers for what is inside a shadow root only when it is given that root. */
-function rootsAround(node: Node): { shadowRoots: ShadowRoot[] } {
-  const root = node.getRootNode();
-  return { shadowRoots: root instanceof ShadowRoot ? [root] : [] };
-}
-
-/** The selection, when it is inside this element. */
-export function selectionIn(root: Node): Points | undefined {
-  const selection = document.getSelection();
-  const inside = (anchor: Node | null, anchorOffset: number, focus: Node | null, focusOffset: number): Points | undefined =>
-    (anchor && focus && root.contains(anchor) && root.contains(focus) ? { anchor, anchorOffset, focus, focusOffset } : undefined);
-  const roots = rootsAround(root);
-  const range = roots.shadowRoots.length ? selection?.getComposedRanges?.(roots)[0] : undefined;
-  if (!selection || !range) return selection ? inside(selection.anchorNode, selection.anchorOffset, selection.focusNode, selection.focusOffset) : undefined;
-  const { startContainer: start, startOffset, endContainer: end, endOffset } = range;
-  return selection.direction === 'backward' ? inside(end, endOffset, start, startOffset) : inside(start, startOffset, end, endOffset);
-}
-
-/** The caret for a point of the window. */
-export function pointUnder(root: Node, x: number, y: number): Points | undefined {
-  const at = document.caretPositionFromPoint?.(x, y, rootsAround(root));
-  if (at) return caret(at.offsetNode, at.offset);
-  const range = document.caretRangeFromPoint?.(x, y);
-  return range ? caret(range.startContainer, range.startOffset) : undefined;
-}
 
 /** Where in the text a selection starts and ends, in the direction it was made. */
 export type Places = readonly [anchor: number, focus: number];

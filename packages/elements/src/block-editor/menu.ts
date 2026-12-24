@@ -1,5 +1,6 @@
 import type { MessageKey, msg } from '../messages';
 import { drawIcon } from '../draw-icon';
+import { focused } from '../focused';
 import { CHECK } from '../shapes';
 import { svg } from './icons';
 import { make } from './nodes';
@@ -78,8 +79,8 @@ export class Menu {
     this.#now = options;
     this.#items = items;
     this.#active = Math.max(0, items.findIndex((item) => item.checked && !item.toggle));
-    const focused = document.activeElement;
-    this.#speaker = focused && this.#text.contains(focused) ? focused : this.#list;
+    const at = focused();
+    this.#speaker = at && this.#text.contains(at) ? at : this.#list;
     options.opener?.setAttribute('aria-expanded', 'true');
     this.#hide = openPopup(this.#popup, this.#place, options.at, (path) => {
       // Its own button closes it itself. The slash menu follows the caret: a press in the same block keeps it.
@@ -94,7 +95,7 @@ export class Menu {
     if (!now) return;
     this.#now = undefined;
     // Before the list is hidden: a hidden element loses the focus to the page.
-    if (back && document.activeElement === this.#list) now.opener?.focus({ preventScroll: true });
+    if (back && focused() === this.#list) now.opener?.focus({ preventScroll: true });
     this.#hide?.();
     now.opener?.setAttribute('aria-expanded', 'false');
     this.#speaker.removeAttribute('aria-activedescendant');

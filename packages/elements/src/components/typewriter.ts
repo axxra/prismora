@@ -1,3 +1,4 @@
+import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement, defineElement } from '../base';
 import { watchMotion } from '../reduced-motion';
@@ -27,7 +28,8 @@ export interface PmTypewriterEvents {
  * It is inline text: put it inside a heading or a sentence. Screen readers get all the phrases once, as plain text
  * (or `label`), not letter by letter. It starts with the first phrase in full, waits offscreen or in a hidden tab, and
  * with reduced motion (the system setting, or `motion="none"` / `"reduced"`) it shows the first phrase and stays
- * still. Between phrases only the letters that differ are retyped.
+ * still. Between phrases only the letters that differ are retyped. A "Pause" button appears on keyboard focus, and after
+ * the last letter the cursor stops blinking.
  * @tag pm-typewriter
  * @fires pm-change - A phrase was typed in full.
  * @fires pm-finish - With `once`: the last phrase was typed.
@@ -67,6 +69,7 @@ export class PmTypewriter extends PmElement<PmTypewriterEvents> {
   #timer?: ReturnType<typeof setTimeout> | undefined;
   #unwatch?: () => void;
   #active = false;
+  #still = false;
 
   constructor() {
     super();
@@ -83,6 +86,7 @@ export class PmTypewriter extends PmElement<PmTypewriterEvents> {
     super.connectedCallback();
     this.#unwatch = watchMotion(this, (visible, still) => {
       this.#active = visible && !still;
+      this.#still = still;
       if (still && this.#phase !== 'done') this.#first();
       this.requestUpdate();
       this.#run();
@@ -143,10 +147,20 @@ export class PmTypewriter extends PmElement<PmTypewriterEvents> {
     this.#timer = setTimeout(() => this.#step(), wait);
   }
 
+  /** Pause stands under the words, which may be at the end of a line: it is moved as far as it takes to stay in the page. */
+  #inside = ({ currentTarget: button }: Event) => {
+    if (!(button instanceof HTMLElement)) return;
+    button.style.marginInlineStart = '';
+    const { left, right } = button.getBoundingClientRect();
+    button.style.marginInlineStart = `${Math.min(0, left, document.documentElement.clientWidth - right)}px`;
+  };
+
   override render() {
+    const ends = this.words.length < 2 || this.#phase === 'done';
     // The same steady cursor while typing and while motion is suspended.
-    return html`<span class="pm-typewriter" ?data-busy=${this._busy || this.paused || !this.#active}><span class="sr">${this.label ?? this.words.join(', ')}</span><span aria-hidden="true">${this._text}</span>${
-      this.noCursor ? nothing : html`<span class="pm-typewriter-cursor" part="cursor" aria-hidden="true"></span>`}</span>`;
+    return html`<span class="pm-typewriter" ?data-busy=${this._busy || this.paused || !this.#active} ?data-ends=${ends}><span class="sr">${this.label ?? this.words.join(', ')}</span><span aria-hidden="true">${this._text}</span>${
+      this.noCursor ? nothing : html`<span class="pm-typewriter-cursor" part="cursor" aria-hidden="true"></span>`}${
+      ends || this.#still ? nothing : html`<button type="button" class="pm-typewriter-toggle" @focus=${this.#inside} @click=${() => { this.paused = !this.paused; }}>${translate(this, this.paused ? 'Play' : 'Pause')}</button>`}</span>`;
   }
 }
 

@@ -13,6 +13,7 @@ function H(props: { level: 2 | 3; id: string | undefined; children: JSX.Element 
 export function apiSections(api: ApiComponent): { id: string; text: string }[] {
   return [
     ...(api.attributes.some((a) => !a.context) ? [{ id: 'attributes', text: 'Attributes' }] : []),
+    ...(api.properties.length ? [{ id: 'properties', text: 'Properties' }] : []),
     ...(api.events.length ? [{ id: 'events', text: 'Events' }] : []),
     ...(api.slots.length ? [{ id: 'slots', text: 'Slots' }] : []),
     ...(api.parts.length ? [{ id: 'css-parts', text: 'CSS parts' }] : []),
@@ -33,9 +34,14 @@ export function ApiTables(props: { api: ApiComponent; level?: 2 | 3 }) {
 <td>{(a.default) ? (<><code>{a.default}</code></>) : (<><span class="pm-muted">—</span></>)}</td>
 <td innerHTML={inlineMd(a.description)} /></tr></>))}</tbody></table></ScrollRegion></>) : null}
 {(ctx.value.length) ? (<><p class="pm-text-sm pm-muted">Also accepts the contextual attributes{' '}{each(ctx.value, (a, i) => (<><code>{a.name}</code>{i < ctx.value.length - 1 ? ', ' : ''}</>))}. They are inherited from ancestors'{' '}<code>data-*</code>{' '}attributes.</p></>) : null}
+{(props.api.properties.length) ? (<><H level={props.level ?? 2} id={(props.level ?? 2) === 2 ? 'properties' : undefined}>Properties</H>
+<p class="pm-text-sm pm-muted">Set from code, or as a prop of a wrapper: these have no attribute.</p>
+<ScrollRegion label={`${props.api.tag} properties`}><table class="pm-table"><thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
+<tbody>{each(props.api.properties, (p) => (<><tr><td><code>{p.name}</code></td><td><span class="pm-text-xs"><code>{p.tsType}</code></span></td><td innerHTML={inlineMd(p.description)} /></tr></>))}</tbody></table></ScrollRegion></>) : null}
 {(props.api.events.length) ? (<><H level={props.level ?? 2} id={(props.level ?? 2) === 2 ? 'events' : undefined}>Events</H>
-<ScrollRegion label={`${props.api.tag} events`}><table class="pm-table"><thead><tr><th>Event</th><th>React / Svelte prop</th><th>Description</th></tr></thead>
-<tbody>{each(props.api.events, (e) => (<><tr><td><code>{e.name}</code></td><td><code>{eventProp(e.name)}</code></td><td innerHTML={inlineMd(e.description)} /></tr></>))}</tbody></table></ScrollRegion></>) : null}
+<ScrollRegion label={`${props.api.tag} events`}><table class="pm-table"><thead><tr><th>Event</th><th>React / Svelte prop</th><th>Detail</th><th>Description</th></tr></thead>
+<tbody>{each(props.api.events, (e) => (<><tr><td><code>{e.name}</code></td><td><code>{eventProp(e.name)}</code></td>
+<td>{(e.detail && e.detail !== 'void') ? (<><span class="pm-text-xs"><code>{e.detail}</code></span></>) : (<><span class="pm-muted">—</span></>)}</td><td innerHTML={inlineMd(e.description)} /></tr></>))}</tbody></table></ScrollRegion></>) : null}
 {(props.api.slots.length) ? (<><H level={props.level ?? 2} id={(props.level ?? 2) === 2 ? 'slots' : undefined}>Slots</H>
 <ScrollRegion label={`${props.api.tag} slots`}><table class="pm-table"><thead><tr><th>Slot</th><th>Description</th></tr></thead>
 <tbody>{each(props.api.slots, (s) => (<><tr><td><code>{s.name || '(default)'}</code></td><td innerHTML={inlineMd(s.description)} /></tr></>))}</tbody></table></ScrollRegion></>) : null}

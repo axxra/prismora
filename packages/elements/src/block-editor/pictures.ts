@@ -10,6 +10,14 @@ export function pictureUrl(src: string): string | undefined {
   return safeUrl(url, 'image') ?? (/^(?:blob:|data:image\/(?:avif|jpg);base64,)/i.test(url) ? url : undefined);
 }
 
+/** The address that holds the whole file, for a document that is stored with its pictures. */
+export const dataUrl = (file: File): Promise<string> => new Promise((resolve, reject) => {
+  const r = new FileReader();
+  r.onload = () => resolve(String(r.result));
+  r.onerror = () => reject(r.error);
+  r.readAsDataURL(file);
+});
+
 /** A picture drawn again as a PNG: for the kinds a document cannot keep (an SVG, a BMP). Rejects when the browser cannot show it. */
 export async function asPng(src: string): Promise<string> {
   const img = new Image();

@@ -100,7 +100,7 @@
   .pm-page-header > :first-child { flex: 1 1 16rem; display: grid; gap: var(--pm-space-1); min-inline-size: 0; }
   /* One style for every page title, in an app or in docs: the same as an h1 and a prose h1. */
   .pm-page-title { margin: 0; font-family: var(--pm-font-display); font-size: var(--pm-font-size-title); font-weight: var(--pm-font-weight-heading); line-height: var(--pm-line-height-tight); letter-spacing: var(--pm-tracking-tight); text-wrap: balance; }
-  .pm-page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-2); }
+  .pm-page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-2); min-inline-size: 0; }
   /* A titled part of a page. */
   .pm-section { display: flex; flex-direction: column; gap: var(--pm-gap, var(--pm-space-4)); min-inline-size: 0; }
   .pm-section-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pm-space-2) var(--pm-space-3); }
@@ -249,15 +249,14 @@
   }
   .pm-step-count { font-size: var(--pm-font-size-sm); font-weight: var(--pm-font-weight-semibold); }
   .pm-step-next { color: var(--pm-color-fg-muted); font-size: var(--pm-font-size-sm); }
-  /* Printing: the page's content only. The app's navigation, bars, detail pane, toasts and pinned action bar are
-     left out, the content takes the whole sheet, and data-print="hide" leaves out anything else that has no use on
-     paper (buttons, filters, notes for the screen). Cards are not split across two sheets. */
+  /* Printing: the page's content only. The app's navigation, bars, detail pane, toasts, pinned action bar and floating
+     buttons are left out, the content takes the whole sheet, and data-print="hide" leaves out anything else that has
+     no use on paper (buttons, filters, notes for the screen). Cards are not split across two sheets. */
   @media print {
     :where(pm-app, .pm-app) { display: block; min-block-size: 0; }
-    :where(pm-app, .pm-app) > :where(.pm-app-side, .pm-app-detail),
     :where(.pm-app-main) > :where(pm-app-bar, .pm-app-bar),
-    :where(pm-toaster, .pm-action-bar), [data-print="hide"] { display: none; }
-    :where(.pm-app-content) { padding: 0; inline-size: auto; }
+    :where(.pm-app-side, .pm-app-detail, pm-toaster, .pm-action-bar, pm-fab, .pm-fab, pm-back-to-top, .pm-back-to-top, pm-bulk-bar, .pm-bulk-bar, pm-cookie-consent), [data-print="hide"] { display: none; }
+    :where(.pm-app-content) { padding: 0; margin: 0; inline-size: auto; }
     :where(pm-card, .pm-card) { break-inside: avoid; }
   }
 

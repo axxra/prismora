@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmAlert } from '@prismora/elements/alert';
 import { createComponent } from '../create-component';
+import '#element/alert';
 
 /** Inline alert / callout. Not a live region by default; set `live` for dynamic messages. — `<pm-alert>` */
-export interface AlertProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface AlertProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Registered icon name (see `registerIcons`); an `icon` slot overrides it. */
   icon?: string;
   /** Title above the body. */
@@ -35,4 +36,4 @@ export interface AlertProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onC
   onPmDismiss?: (event: CustomEvent<EventDetail<PmAlert, 'pm-dismiss'>>) => void;
   children?: React.ReactNode;
 }
-export const Alert = /* @__PURE__ */ createComponent<PmAlert, AlertProps>('pm-alert', { onPmDismiss: 'pm-dismiss' }, () => import('@prismora/elements/alert'), 'dismissLabel');
+export const Alert = /* @__PURE__ */ createComponent<PmAlert, AlertProps>('pm-alert', { onPmDismiss: 'pm-dismiss' }, 'dismissLabel:dismiss-label');

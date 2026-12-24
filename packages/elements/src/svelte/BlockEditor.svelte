@@ -4,10 +4,12 @@
   import type { ClassValue } from 'svelte/elements';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmBlockEditor } from '@prismora/elements/block-editor';
-  import '@prismora/elements/block-editor';
-  import { followReset, split, start } from './props';
+  import '#element/block-editor';
+  import { followReset, give, ownEvent, split, start, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmBlockEditor | undefined;
     label?: string;
     name?: string;
     value?: string;
@@ -28,6 +30,9 @@
     elevation?: '0' | '1' | '2' | '3' | '4' | '5';
     /** The document as blocks (JSON): for storing, or for a renderer of your own. */
     blocks?: PmBlockEditor['blocks'];
+    /** Uploads a picture and gives its address. The default keeps it in the document as a data URL, which is fine for
+a demo and small pictures; give your own to store pictures on your server. */
+    upload?: PmBlockEditor['upload'];
     onPmUploadError?: (event: CustomEvent<EventDetail<PmBlockEditor, 'pm-upload-error'>>) => void;
     onPmInput?: (event: CustomEvent<EventDetail<PmBlockEditor, 'pm-input'>>) => void;
     onPmChange?: (event: CustomEvent<EventDetail<PmBlockEditor, 'pm-change'>>) => void;
@@ -37,14 +42,17 @@
     [key: string]: unknown;
   }
 
-  let { value = $bindable(), value: given, children, onPmUploadError, onPmInput, onPmChange, ...rest }: Props = $props();
-  function sync(e: Event) { if (e.target !== e.currentTarget) return; value = (e.target as unknown as Record<string, Props['value']>)['value']; }
-  const handlePmUploadError = (e: Event) => { onPmUploadError?.(e as CustomEvent); };
-  const handlePmInput = (e: Event) => { sync(e); onPmInput?.(e as CustomEvent); };
-  const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
+  let { ref = $bindable(), value = $bindable(), value: given, children, onPmUploadError, onPmInput, onPmChange, ...rest }: Props = $props();
+  function sync(e: Event) { value = (e.target as unknown as Record<string, Props['value']>)['value']; }
+  const handlePmUploadError = (e: Event) => { if (!ownEvent(e)) return; onPmUploadError?.(e as CustomEvent); };
+  const handlePmInput = (e: Event) => { if (!ownEvent(e)) return; sync(e); onPmInput?.(e as CustomEvent); };
+  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; onPmChange?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { required: 'required', disabled: 'disabled', readonly: 'readonly', stats: 'stats' };
-  let element: HTMLElement | undefined = $state();
+  let element: PmBlockEditor | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: {}, all: { ...rest } }, shown); });
   $effect(() => followReset(element, rest, 'value', () => given, (v) => { value = v; }));
 </script>
 

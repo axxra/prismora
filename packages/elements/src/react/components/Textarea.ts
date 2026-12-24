@@ -5,9 +5,11 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmTextarea } from '@prismora/elements/textarea';
 import { createComponent } from '../create-component';
+import { field } from '../field';
+import '#element/textarea';
 
 /** Multi-line text input that grows with content (between `rows` and `max-rows`). `show-count` adds a live — `<pm-textarea>` */
-export interface TextareaProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface TextareaProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Hint text shown while empty (not a replacement for `label`). */
   placeholder?: string;
   /** Visible lines before it starts to grow. */
@@ -24,7 +26,7 @@ export interface TextareaProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   name?: string;
   /** Current value (submitted with the form). */
   value?: string;
-  /** Visible label (required for accessibility; use `hide-label` to visually hide it). */
+  /** Visible label (use `hide-label` to visually hide it). Without one the field is called what the page calls it: by `aria-labelledby` or `aria-label` on it, or by a `<label>` for it. */
   label?: string;
   /** Help text under the field, linked to it for screen readers. */
   hint?: string;
@@ -52,8 +54,10 @@ export interface TextareaProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  /** What the field starts with. From then on it holds its own value, and a form reset goes back to this one. */
+  defaultValue?: string;
   onPmInput?: (event: CustomEvent<EventDetail<PmTextarea, 'pm-input'>>) => void;
   onPmChange?: (event: CustomEvent<EventDetail<PmTextarea, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Textarea = /* @__PURE__ */ createComponent<PmTextarea, TextareaProps>('pm-textarea', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/textarea'), 'maxRows showCount hideLabel');
+export const Textarea = /* @__PURE__ */ createComponent<PmTextarea, TextareaProps>('pm-textarea', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, 'maxRows:max-rows showCount:show-count hideLabel:hide-label', '', '', false, '', field);

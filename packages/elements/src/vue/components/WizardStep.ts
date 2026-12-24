@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/wizard';
+import '#element/wizard';
 /** One step of a `<pm-wizard>`: its title in the step indicator and the fields it holds. — `<pm-wizard-step>` */
 export const WizardStep = /* @__PURE__ */ defineComponent({
   name: 'PmWizardStep',

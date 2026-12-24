@@ -2,10 +2,13 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { ClassValue } from 'svelte/elements';
-  import '@prismora/elements/toolbar';
-  import { split } from './props';
+  import type { PmToolbar } from '@prismora/elements/toolbar';
+  import '#element/toolbar';
+  import { give, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmToolbar | undefined;
     label?: string;
     orientation?: 'horizontal' | 'vertical';
     wrap?: boolean;
@@ -22,11 +25,15 @@
     [key: string]: unknown;
   }
 
-  let {  children, ...rest }: Props = $props();
+  let { ref = $bindable(), children, ...rest }: Props = $props();
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { wrap: 'wrap' };
+  let element: PmToolbar | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: {}, all: { ...rest } }, shown); });
 </script>
 
-<pm-toolbar {...split(rest, ATTR).attrs} class={['pm-toolbar', rest.class]}
+<pm-toolbar bind:this={element} {...split(rest, ATTR).attrs} class={['pm-toolbar', rest.class]}
   
 >{@render children?.()}</pm-toolbar>

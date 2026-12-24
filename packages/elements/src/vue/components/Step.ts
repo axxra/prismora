@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/steps';
+import '#element/steps';
 /** One step in a `<pm-steps>` progress indicator. — `<pm-step>` */
 export const Step = /* @__PURE__ */ defineComponent({
   name: 'PmStep',

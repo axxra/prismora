@@ -3,6 +3,60 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## 0.18.0 (2026-12-24)
+
+Repairs in every group of elements, and a few new props that the repairs needed. The [upgrade guide](https://www.prismora.design/docs/upgrading#v0-18) has every step.
+
+### Added
+- Sizes `xs` and `xl` for `pm-segmented`, `pm-toggle`, `pm-toggle-group`, `pm-theme-switch`, `pm-cascader` and `pm-tree-select`.
+- `pm-form` fires `pm-error` when a save fails. The `errors` that a save answers with may be lists, records or texts.
+- `heading-level` on `pm-card`, `mirror` on `pm-icon`, `validate()` of `pm-editor` and `pm-block-editor`, `focus()` of `pm-nav-item`, and `nonce` for `shadowRenderer()`.
+- `form` on `pm-button`, typed in every wrapper.
+- `keep-open` on `pm-dialog`, `pm-drawer` and `pm-command`, and `pm-request-close` on `pm-command`.
+- Cards, rows and panes move without a drag or a swipe: a button on each `pm-kanban` card, the `[data-handle]` of a `pm-sortable` row, a press on a `pm-splitter` bar (`min`, `max`, back), and a "…" button on `pm-list` rows with swipe actions (`pm-list-item::part(more)`). The French and Arabic packs have the new messages.
+- `pm-data-table`: "Make wider", "Make narrower" and "Fit to content" in the column menu.
+- `pm-typewriter` shows a Pause button when the keyboard reaches it.
+
+### Changed
+- **Migration** React: a field with `value` or `checked` shows your state again after each event that you handle, as React's own fields do. Store the value, or write `defaultValue` or `defaultChecked` ([guide](https://www.prismora.design/docs/upgrading#v0-18-react)).
+- **Migration** React, Vue and Svelte: the handler of a wrapper hears the events of its own element only, not those of the fields in it ([guide](https://www.prismora.design/docs/upgrading#v0-18-react)).
+- **Migration** Angular: with `PRISMORA_FORMS` a form is invalid while a field's own value is ([guide](https://www.prismora.design/docs/upgrading#v0-18-angular)).
+- **Migration** `pm-toggle` comes before the part opens or closes, and can be stopped. Only events that wait for an answer are `cancelable`. `pm-load` and `pm-error` of `pm-image` do not bubble ([guide](https://www.prismora.design/docs/upgrading#v0-18-events)).
+- **Migration** The `heading` of a `pm-card` is a heading of level 2. Set `heading-level` where that is wrong ([guide](https://www.prismora.design/docs/upgrading#v0-18-cards)).
+- **Migration** Arrows of `pm-icon` turn on right-to-left pages. Take out a rule of your own that turned them ([guide](https://www.prismora.design/docs/upgrading#v0-18-arrows)).
+- **Migration** `pm-file-upload` with `crop` refuses a picture that the browser cannot open, and `img-src` of a policy needs `blob:` ([guide](https://www.prismora.design/docs/upgrading#v0-18-pictures)).
+- **Migration** `pm-select` without a choice sends nothing with a form, as a native `<select>` without a chosen option ([guide](https://www.prismora.design/docs/upgrading#v0-18-select)).
+- **Migration** Dates are Gregorian in every language, a calendar day has no time zone, and a value that is no time is refused ([guide](https://www.prismora.design/docs/upgrading#v0-18-dates)).
+- **Migration** Enter no longer sends a form with several text fields and no submit button, as in plain HTML: add `type="submit"` to its button. Seven page templates have such a dialog; a copied one needs the same ([guide](https://www.prismora.design/docs/upgrading#v0-18-enter)).
+- **Migration** `pm-form` says when a save fails. Cancel `pm-error` to say it yourself ([guide](https://www.prismora.design/docs/upgrading#v0-18-saves)).
+- **Migration** `pm-change` of `pm-input` and `pm-textarea` carries `{ value }`. `form.checkValidity()` shows no messages, `reportValidity()` does.
+- **Migration** An open dialog, drawer or palette closes when the address becomes another page's, after a cancelable `pm-request-close` with the reason `navigation`. An address that the app writes as it opens one is its own. Set `keep-open` on one that stays while the address goes from page to page ([guide](https://www.prismora.design/docs/upgrading#v0-18-layers)).
+- **Migration** `pm-data-table`: a `loader` that is the same function made anew no longer loads by itself. Call `reload()` when a value it closes over changes: it asks at the end of the step, so the new `loader` may be set before or after it ([guide](https://www.prismora.design/docs/upgrading#v0-18-loader)).
+- **Migration** Code is read from left to right on every page. A `<pre>` with other text needs a `dir` ([guide](https://www.prismora.design/docs/upgrading#v0-18-code)).
+- **Migration** The page's stylesheet is larger, so that every element holds its room before the script. A build that stops at a CSS size needs a higher limit; `prismora init` sets one of 28 KB where the config has none.
+- Fills and dots stand out by 3:1 on every surface. Write saved theme files again to get them.
+- `rows` and `max-rows` set the height of a `pm-textarea`.
+- `pm-inline-edit` tells `pm-cancel` whenever editing ends without a new value, also for a text that was left as it was.
+- `pm-nav-item` without `href` is a button. `pm-tabs` stays on the open tab when others come or go, and opens the tab of a field that is missing.
+- `pm-app`: the page behind an open drawer or a full-screen pane cannot be reached, links stop below the bar, and print leaves out floating parts.
+- `pm-data-table`: `filters`, `state`, `pm-filter` and the server's query hold number filters as plain numbers in the unit of the data (**Migration** for a server that reads them, or an app that saved the typed text). `state.order` lists every column, `state.groupBy` is empty without groups. `pm-column-resize` also comes from keys, the menu and a double click. A resize handle is no Tab stop where its column has a menu.
+- `pm-description-list`: `columns` is the most there are, as many as fit. In a column under 24rem a label stands above its value.
+- `pm-chart`: every value on an axis has its own exact label. An unknown `type` draws bars and is named in the console.
+
+### Fixed
+- **Forms:** a page's own `<label>`, `aria-label` or `aria-labelledby` names a field. `pm-change` comes only for another value. `pm-form` leaves the focus with a person who has gone on. Send marks every wrong field, a reset clears the marks. Masks keep the caret and take the digits of every script; codes read from left to right. `pm-number-input` keeps `1.0` while typing and takes an off-step value from the app. A press on the track of `pm-range-slider` works, and a drag moves one thumb only. Slider and rating wait for limits that come late. `pm-inline-edit` saves only changes. Uploads are announced. `pm-signature` follows one pointer, at every size.
+- **Choices and dates:** an older answer of a `pm-combobox` search no longer replaces a newer one. Lists stay in the window. One menu serves several buttons. A setting that cannot be used is named in the console. `pm-time-picker` reads the words for the part of the day in almost every language, and a month in `min` or `max` is its first day in every time zone. A list of 5,000 options scrolls without a pause. Times follow the language, and `pm-scheduler` prints whole.
+- **Tables:** decimals and moments that arrive as text sort by value, and so do ids of more than 15 digits. A column format that the browser refuses no longer empties the table. Cell templates keep their nodes, with focus and typed text. The cards of a narrow table are never wider than it.
+- **`pm-data-table`:** "Sort and filter" stands above the cards of a narrow table only, and a wide one has no empty bar in its place. Each group stands once, and `merge: true` joins only equal cells. Exported text stays text where a spreadsheet splits at ";" or tabs, and a `Date` is exported as its cell shows it. Number filters are read as the cells show numbers (`20%..30%`, `$1,200.00`). An unreadable number or date is not saved. A saved view (`persist`) comes back in every framework. The range, `aria-rowindex` and `page` of a server's rows are right. "Move left" and "Move right" are right in right-to-left pages. Double-clicking a header's edge fits the longest value.
+- **Lists:** `pm-end-reached`, `pm-end` and `pm-scroll-end` come again when the reader returns to the end, for other rows, and when the content does not fill the box. The focused row of a `pm-virtual-list` stays while the list scrolls; Home, End and the Page keys take the focus along. A new row on top of a live list no longer asks for more. A ticked `lazy` item of a `pm-tree` counts. A `pm-kanban` card held with the keyboard stays held while new cards arrive. A sticky `pm-bulk-bar` stands above a tab bar and the on-screen keyboard, and hides no focused row, also in a `pm-app`.
+- **Layers:** a dialog asks at every Escape, and Escape closes a native dialog that lies over a Prismora one. Menus give the focus back, scroll when long and open in their place. Tooltips and ARIA on a `pm-button` reach its control. Tours and toasts work over dialogs.
+- **Navigation:** menus, contents and steps follow later changes, and pagination keeps the focus, or leaves it where the app puts it. Screen readers hear results, loading, slides and selections. Edges show in high contrast, focus rings without a theme.
+- **Editors:** both keep their text when a framework changes their children, and other code can add, replace and remove nodes beside their parts. They show what is missing when the form is sent, not when a script only asks. `pm-block-editor` takes `upload` in every wrapper. `pm-editor` keeps bold and italic from Google Docs and Word.
+- **Charts and AI:** a chart keeps the width of its place, also when the window changes twice within a moment. The labels of a chart never overlap, and small numbers are not shown as 0. They are measured again when a web font has come, and close values differ in the table and the tooltip. An AI answer that streams keeps focus, typed text and selection.
+- **Media:** `pm-image` shows its fallback without `ratio`, and its full view loads the widest file. `pm-carousel` never widens the page, and `pm-zoom` leaves swipes to it. `pm-chat` stays at the newest message, and one step up leaves it, also while an answer comes in. `pm-indicator` is read once. `pm-stat` with a dash alone is neutral. `pm-marquee` copies show data given as properties. Bars, legends and status dots are printed.
+- **Page and phone:** every element and the app shell hold their room before the script, on phones and tablets too. `pm-pull-refresh` refreshes only when nothing under the finger can scroll back.
+- **Wrappers:** React writes `aria-*` and `data-*` booleans as "true" and "false". The React, Vue and Svelte wrappers render on a server without a document. Angular's `updateOn: 'blur'` checks the new value.
+
 ## 0.17.0 (2026-12-24)
 
 Go to 0.17 directly from 0.15 or earlier: it takes back two things that 0.16 refused. The [upgrade guide](https://www.prismora.design/docs/upgrading#v0-17) has every step.
@@ -162,6 +216,11 @@ Templates
 - Keep the homepage cards and their badges readable at every scroll position in both colour modes.
 
 ## 0.16.0 (2026-12-22)
+
+### Security
+- The links of buttons, list items, notifications, commands and combobox options leave out an address that runs script. Update to 0.16.1 or later, which covers navigation items as well ([GHSA-pg62-q874-77r9](https://github.com/axxra/prismora/security/advisories/GHSA-pg62-q874-77r9)).
+- A theme from a link or from another person is checked before it becomes CSS. Update to 0.16.0 or later ([GHSA-mwfw-wv3g-64m9](https://github.com/axxra/prismora/security/advisories/GHSA-mwfw-wv3g-64m9)).
+- `pm-ai-response` holds an answer to the controls and the size that it allows. Update to 0.16.0 or later ([GHSA-j9pr-5grh-4jmh](https://github.com/axxra/prismora/security/advisories/GHSA-j9pr-5grh-4jmh)).
 
 ### Added
 - Use `@prismora/elements/css/base.css` with a complete theme for essential styles. Layout helpers and typography are optional imports.

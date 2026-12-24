@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/button-group';
+import '#element/button-group';
 /** Groups buttons with joined edges. — `<pm-button-group>` */
 export const ButtonGroup = /* @__PURE__ */ defineComponent({
   name: 'PmButtonGroup',

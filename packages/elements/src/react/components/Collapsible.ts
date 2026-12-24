@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmCollapsible } from '@prismora/elements/collapsible';
 import { createComponent } from '../create-component';
+import '#element/collapsible';
 
 /** Collapsible: content that opens and closes under a heading, or a long text cut short with "Show more". — `<pm-collapsible>` */
-export interface CollapsibleProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface CollapsibleProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Open. Setting it opens or closes it (without `pm-toggle`). */
   open?: boolean;
   /** Text of the button. */
@@ -44,4 +45,4 @@ export interface CollapsibleProps extends Omit<React.HTMLAttributes<HTMLElement>
   onPmClose?: (event: CustomEvent<EventDetail<PmCollapsible, 'pm-close'>>) => void;
   children?: React.ReactNode;
 }
-export const Collapsible = /* @__PURE__ */ createComponent<PmCollapsible, CollapsibleProps>('pm-collapsible', { onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end', onPmToggle: 'pm-toggle', onPmOpen: 'pm-open', onPmClose: 'pm-close' }, () => import('@prismora/elements/collapsible'), 'previewSize moreLabel lessLabel');
+export const Collapsible = /* @__PURE__ */ createComponent<PmCollapsible, CollapsibleProps>('pm-collapsible', { onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end', onPmToggle: 'pm-toggle', onPmOpen: 'pm-open', onPmClose: 'pm-close' }, 'previewSize:preview-size moreLabel:more-label lessLabel:less-label');

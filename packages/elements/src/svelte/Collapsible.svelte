@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmCollapsible } from '@prismora/elements/collapsible';
-  import '@prismora/elements/collapsible';
-  import { give, split } from './props';
+  import '#element/collapsible';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmCollapsible | undefined;
     open?: boolean;
     heading?: string;
     disabled?: boolean;
@@ -33,20 +35,21 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, onPmToggle, onPmOpen, onPmClose, trigger, ...rest }: Props = $props();
-  const handlePmOpenStart = (e: Event) => { onPmOpenStart?.(e as CustomEvent); };
-  const handlePmOpenEnd = (e: Event) => { onPmOpenEnd?.(e as CustomEvent); };
-  const handlePmCloseStart = (e: Event) => { onPmCloseStart?.(e as CustomEvent); };
-  const handlePmCloseEnd = (e: Event) => { onPmCloseEnd?.(e as CustomEvent); };
-  const handlePmToggle = (e: Event) => { onPmToggle?.(e as CustomEvent); };
-  const handlePmOpen = (e: Event) => { onPmOpen?.(e as CustomEvent); };
-  const handlePmClose = (e: Event) => { onPmClose?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, onPmToggle, onPmOpen, onPmClose, trigger, ...rest }: Props = $props();
+  const handlePmOpenStart = (e: Event) => { if (!ownEvent(e)) return; onPmOpenStart?.(e as CustomEvent); };
+  const handlePmOpenEnd = (e: Event) => { if (!ownEvent(e)) return; onPmOpenEnd?.(e as CustomEvent); };
+  const handlePmCloseStart = (e: Event) => { if (!ownEvent(e)) return; onPmCloseStart?.(e as CustomEvent); };
+  const handlePmCloseEnd = (e: Event) => { if (!ownEvent(e)) return; onPmCloseEnd?.(e as CustomEvent); };
+  const handlePmToggle = (e: Event) => { if (!ownEvent(e)) return; onPmToggle?.(e as CustomEvent); };
+  const handlePmOpen = (e: Event) => { if (!ownEvent(e)) return; onPmOpen?.(e as CustomEvent); };
+  const handlePmClose = (e: Event) => { if (!ownEvent(e)) return; onPmClose?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { open: 'open', disabled: 'disabled', previewSize: 'preview-size', moreLabel: 'more-label', lessLabel: 'less-label' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmCollapsible | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
 </script>
 
 <pm-collapsible bind:this={element} {...out.attrs}
@@ -57,4 +60,4 @@
   onpm-toggle={handlePmToggle}
   onpm-open={handlePmOpen}
   onpm-close={handlePmClose}
->{@render children?.()}{#if trigger}<div slot="trigger" style="display: contents">{@render trigger()}</div>{/if}</pm-collapsible>
+>{@render children?.()}{#if trigger}<div slot="trigger" class="pm-contents" style="display: contents">{@render trigger()}</div>{/if}</pm-collapsible>

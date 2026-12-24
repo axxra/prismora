@@ -1,7 +1,11 @@
 import { defaultMessage } from '../messages';
-import { css, html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit';
+import { css, html, nothing, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit';
+import { repeat } from 'lit/directives/repeat.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { PmElement, defineElement } from '../base';
+import { controlOf } from '../control-of';
+import { beforePaint } from '../look';
+import { EndOfList } from '../scrolling';
 import extrasCss from '../styles/extras';
 
 export interface PmVirtualListEvents {
@@ -18,8 +22,12 @@ const VIEW = 320;
  * Give it `items` and, for anything richer than text, a `renderItem` function. Every row has the same height
  * (`item-height`). Rows carry their position ("row 120 of 5,000") for screen readers, and `pm-end` fires near the
  * end so more rows can be loaded.
+ *
+ * The arrow keys, Page Up and Page Down, Home and End move from row to row, and Enter activates the row that has the
+ * focus. That row stays in the page while the list is scrolled elsewhere. A button or a link in a row keeps its own
+ * clicks and keys.
  * @tag pm-virtual-list
- * @fires pm-end - The end of the list is in view (load more here). `detail.count` is how many items there are.
+ * @fires pm-end - The end of the list is in view: load more. Once for the items that are there, also when they do not fill the list, and again when the reader comes back to the end. `detail.count` is how many items there are.
  * @fires pm-select - A row was activated by click or Enter.
  * @example <pm-virtual-list label="Log lines" item-height="36"></pm-virtual-list>
  */
@@ -47,13 +55,19 @@ export class PmVirtualList extends PmElement<PmVirtualListEvents> {
   declare _top: number;
   declare _view: number;
   #resize?: ResizeObserver | undefined;
-  #endAt = -1;
+  #end = new EndOfList();
+  /** The row that had the focus as the list was drawn. */
+  #at = NaN;
 
   constructor() { super(); this.items = []; this.itemHeight = 40; this.overscan = 4; this.emptyText = 'Nothing here'; this._top = 0; this._view = VIEW; }
 
   override connectedCallback() {
     super.connectedCallback();
-    if (this.hasUpdated) this.#resize?.observe(this.renderRoot.querySelector('.pm-vlist')!);
+    const box = this.hasUpdated ? this.renderRoot.querySelector('.pm-vlist') : null;
+    if (!box) return;
+    this.#resize?.observe(box);
+    // Moved in the page, a box is at its top again, and says nothing of it: back to the rows that are drawn.
+    beforePaint(this, () => () => { box.scrollTop = this._top; });
   }
 
   override firstUpdated() {
@@ -72,36 +86,48 @@ export class PmVirtualList extends PmElement<PmVirtualListEvents> {
   #onScroll = (e: Event) => {
     const box = e.currentTarget as HTMLElement;
     this._top = box.scrollTop;
+    this.#tell(this.#atEnd(box));
+  };
+  /** What an item holds says which one it is: an app makes its objects anew. */
+  #key = (index: number) => { try { return String(JSON.stringify(this.items[index])); } catch { return ''; } };
+  /** How many items the list has, while their end is in view. */
+  #atEnd(box: HTMLElement) {
     const n = this.items.length;
-    if (n && box.scrollTop + box.clientHeight >= n * this.itemHeight - this.itemHeight * 2 && this.#endAt !== n) {
-      this.#endAt = n;
-      this.emit('pm-end', { count: n });
-    }
+    return box.clientHeight && box.scrollTop + box.clientHeight >= (n - 2) * this.itemHeight ? n : 0;
+  }
+  #tell(count: number) { if (this.#end.reached(count, this.#key)) this.emit('pm-end', { count }); }
+  protected override updated(changed: PropertyValues<this>) {
+    super.updated(changed);
+    if (this.#at >= 0 && !this.shadowRoot?.activeElement) this.renderRoot.querySelector<HTMLElement>(`[data-index="${this.#at}"]`)?.focus({ preventScroll: true });
+    // Items that do not fill the box cannot be scrolled: their end is in view as they are drawn.
+    if (changed.size !== 1 || !changed.has('_top')) beforePaint(this, this.#look);
+  }
+  #look = () => {
+    const box = this.renderRoot.querySelector<HTMLElement>('.pm-vlist');
+    const count = box ? this.#atEnd(box) : 0;
+    return () => this.#tell(count);
   };
   #onKey = (e: KeyboardEvent) => {
     const box = e.currentTarget as HTMLElement;
     if (e.defaultPrevented || e.isComposing || !(e.target instanceof HTMLElement)) return;
     const row = e.target.dataset['index'];
-    if ((e.target !== box && !row) || !this.items.length) return;
+    const last = this.items.length - 1;
+    if ((e.target !== box && !row) || last < 0) return;
+    // From the box itself the first key goes to the first row in view.
     const index = row === undefined ? Math.floor(box.scrollTop / this.itemHeight) : Number(row);
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      if (index < this.items.length) this.emit('pm-select', { item: this.items[index], index });
-      return;
-    }
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      const step = row === undefined ? 0 : e.key === 'ArrowDown' ? 1 : -1;
-      const next = Math.min(this.items.length - 1, Math.max(0, index + step));
-      const top = next * this.itemHeight;
-      box.scrollTop = Math.min(top, Math.max(box.scrollTop, top + this.itemHeight - box.clientHeight));
-      this._top = box.scrollTop;
-      void this.updateComplete.then(() => box.querySelector<HTMLElement>(`[data-index="${next}"]`)?.focus({ preventScroll: true }));
-      return;
-    }
-    const page = Math.max(1, Math.floor(box.clientHeight / this.itemHeight) - 1) * this.itemHeight;
-    const to = e.key === 'Home' ? 0 : e.key === 'End' ? box.scrollHeight : e.key === 'PageDown' ? box.scrollTop + page : e.key === 'PageUp' ? box.scrollTop - page : null;
-    if (to !== null) { e.preventDefault(); box.focus({ preventScroll: true }); box.scrollTo({ top: to }); }
+    const step = row === undefined ? 0 : 1;
+    const page = Math.max(1, Math.floor(box.clientHeight / this.itemHeight) - 1);
+    if (e.key === 'Enter' && index <= last) this.emit('pm-select', { item: this.items[index], index });
+    const to = e.key === 'ArrowDown' ? index + step : e.key === 'ArrowUp' ? index - step : e.key === 'PageDown' ? index + page : e.key === 'PageUp' ? index - page
+      : e.key === 'Home' ? 0 : e.key === 'End' ? last : undefined;
+    if (to === undefined && e.key !== 'Enter') return;
+    e.preventDefault();
+    if (to === undefined) return;
+    const next = Math.min(last, Math.max(0, to));
+    const top = next * this.itemHeight;
+    box.scrollTop = Math.min(top, Math.max(box.scrollTop, top + this.itemHeight - box.clientHeight));
+    this._top = box.scrollTop;
+    void this.updateComplete.then(() => box.querySelector<HTMLElement>(`[data-index="${next}"]`)?.focus({ preventScroll: true }));
   };
   #text(item: unknown): string {
     return item !== null && typeof item === 'object' ? String((item as { label?: unknown }).label ?? '') : String(item ?? '');
@@ -112,14 +138,19 @@ export class PmVirtualList extends PmElement<PmVirtualListEvents> {
     const h = Math.max(1, this.itemHeight);
     const first = Math.max(0, Math.floor(this._top / h) - this.overscan);
     const last = Math.min(n, Math.ceil((this._top + this._view) / h) + this.overscan);
-    const rows: TemplateResult[] = [];
-    for (let i = first; i < last; i++) {
+    const shown = Array.from({ length: Math.max(0, last - first) }, (_, i) => first + i);
+    // The row with the focus stays, wherever the list is scrolled to: Enter in it, or on a button of it, is meant for it.
+    // When its item is taken out, the last one that is left has its place.
+    const at = this.#at = Math.min(Number(this.shadowRoot?.activeElement?.closest<HTMLElement>('[data-index]')?.dataset['index']), n - 1);
+    if (at < first && n) shown.unshift(at);
+    else if (at >= last) shown.push(at);
+    const rows = repeat(shown, (i) => i, (i) => {
       const item = this.items[i];
       const out = this.renderItem ? this.renderItem(item, i) : this.#text(item);
-      rows.push(html`<div class="pm-vlist-row" part="row" role="listitem" tabindex="-1" aria-setsize=${n} aria-posinset=${i + 1} data-index=${i}
+      return html`<div class="pm-vlist-row" part="row" role="listitem" tabindex="-1" aria-setsize=${n} aria-posinset=${i + 1} data-index=${i}
         style="inset-block-start: ${i * h}px; block-size: ${h}px"
-        @click=${() => this.emit('pm-select', { item, index: i })}>${typeof out === 'string' ? (this.renderItem ? unsafeHTML(out) : out) : out}</div>`);
-    }
+        @click=${(e: Event) => { if (!controlOf(e, e.currentTarget)) this.emit('pm-select', { item, index: i }); }}>${typeof out === 'string' ? (this.renderItem ? unsafeHTML(out) : out) : out}</div>`;
+    });
     return html`<div class="pm-vlist" part="base" role=${n ? 'list' : 'status'} tabindex=${n ? '0' : nothing} aria-label=${this.label ?? nothing} style=${this.height ? `--_height: ${this.height}` : nothing}
       @scroll=${this.#onScroll} @keydown=${this.#onKey}>
       ${n ? html`<div class="pm-vlist-space" style="block-size: ${n * h}px">${rows}</div>` : html`<div class="pm-vlist-empty">${defaultMessage(this, 'empty-text', this.emptyText, 'Nothing here')}</div>`}

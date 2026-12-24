@@ -375,7 +375,8 @@ function valueIssue(a: ApiAttribute, value: string, tag: string): Pick<Issue, 'l
   if (a.type === 'enum' && a.values && !a.values.includes(value)) {
     return { level: 'error', message: `${a.name}="${value}" is not valid on <${tag}>. Use one of: ${a.values.join(', ')}.` };
   }
-  if (a.type === 'boolean' && value === 'false' && !a.inherited) {
+  // One that an ancestor switches on, or that is on from the start, is switched off that way.
+  if (a.type === 'boolean' && value === 'false' && !a.inherited && a.default !== 'true') {
     return { level: 'warning', message: `${a.name}="false" still enables the boolean attribute in HTML. Remove the attribute instead.` };
   }
   if (a.type === 'json' && value.trimStart().startsWith('[')) {

@@ -90,14 +90,14 @@ const page = `<div class="pm-page-header">
 </section>`;
 
 const after = `<pm-dialog mobile heading="Send money" description="It arrives in seconds, at no cost." data-ref="send">
-  <form class="pm-stack" method="post" novalidate data-ref="send-form">
+  <form class="pm-stack" method="post" novalidate id="send-form" data-ref="send-form">
     <pm-alert live tone="danger" heading="The money was not sent" data-ref="send-failed" hidden>Your balance is as it was. Check your connection and try again.</pm-alert>
     <pm-select name="to" label="To" placeholder="Choose a person" options="{{contacts}}" required data-ref="to"></pm-select>
     <pm-number-input name="amount" label="Amount (USD)" min="0.01" step="0.01" required data-ref="amount"></pm-number-input>
     <pm-input name="note" label="Note" placeholder="What is it for?" maxlength="60" data-ref="note"></pm-input>
   </form>
   <pm-button slot="footer" variant="outline" tone="neutral" data-action="cancel-send">Cancel</pm-button>
-  <pm-button slot="footer" icon-start="send" data-action="pay" data-ref="pay">Send</pm-button>
+  <pm-button slot="footer" icon-start="send" type="submit" form="send-form" data-ref="pay">Send</pm-button>
 </pm-dialog>
 <pm-dialog mobile heading="Top up" description="From {{bank}}. It is there at once." data-ref="top-up">
   <form class="pm-stack" method="post" novalidate data-ref="top-up-form">

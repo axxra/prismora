@@ -64,11 +64,11 @@ export class PmFilterBar extends PmElement<PmFilterBarEvents> {
 
   /** Empty the search and fire `pm-clear` (what the "Clear all" button does). */
   clear() {
-    if (!this.emit('pm-clear')) return;
+    if (!this.emit('pm-clear', undefined, { cancelable: true })) return;
     clearTimeout(this.#timer);
     // The button goes away with what it cleared: focus moves to the search field, not to the page.
     const onButton = (this.renderRoot as ShadowRoot).activeElement?.classList.contains('pm-filter-clear');
-    if (this.value) { this.value = ''; this.emit('pm-search', { value: '' }, { cancelable: false }); }
+    if (this.value) { this.value = ''; this.emit('pm-search', { value: '' }); }
     if (onButton) void this.updateComplete.then(() => this.#field()?.focus());
   }
 
@@ -77,13 +77,13 @@ export class PmFilterBar extends PmElement<PmFilterBarEvents> {
   #onInput(e: Event) {
     this.value = (e.target as HTMLInputElement).value;
     clearTimeout(this.#timer);
-    this.#timer = window.setTimeout(() => this.emit('pm-search', { value: this.value }, { cancelable: false }), Math.max(0, this.debounce || 0));
+    this.#timer = window.setTimeout(() => this.emit('pm-search', { value: this.value }), Math.max(0, this.debounce || 0));
   }
   #onKey(e: KeyboardEvent) {
     if (e.key !== 'Enter' || composing(e)) return;
     e.preventDefault();
     clearTimeout(this.#timer);
-    this.emit('pm-search', { value: this.value }, { cancelable: false });
+    this.emit('pm-search', { value: this.value });
   }
 
   override render() {

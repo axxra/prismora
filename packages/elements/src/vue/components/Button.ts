@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/button';
+import '#element/button';
 /** Text, numbers and booleans go out as the element's attributes: right in server-rendered HTML and before the element is defined. */
 const ATTR: Record<string, string> = { iconStart: 'icon-start', iconEnd: 'icon-end' };
 
@@ -11,6 +11,7 @@ export const Button = /* @__PURE__ */ defineComponent({
   name: 'PmButton',
   inheritAttrs: false,
   props: {
+    form: { type: String as PropType<string>, default: undefined },
     iconStart: { type: String as PropType<string>, default: undefined },
     iconEnd: { type: String as PropType<string>, default: undefined },
     variant: { type: String as PropType<'solid' | 'soft' | 'outline' | 'ghost' | 'link'>, default: undefined },

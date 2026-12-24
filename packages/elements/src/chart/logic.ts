@@ -39,6 +39,30 @@ export function niceTicks(min: number, max: number, count = 4): number[] {
   return out.length > 1 && out[0] !== out.at(-1) ? out : min < max ? [min, max] : [0, 1];
 }
 
+/** Round axis steps, fewer than usual where an axis has room for no more than `lines` labels above each other. */
+export function roomyTicks(min: number, max: number, lines: number): number[] {
+  let count = 4;
+  let ticks = niceTicks(min, max, count);
+  while (ticks.length - 1 > lines && count > 1) ticks = niceTicks(min, max, --count);
+  return ticks;
+}
+
+/** How many digits tell the values of an axis from each other: 3 for 0, 10, 20, and 5 for 12500, 12520, 12540. */
+export function axisDigits(values: readonly number[]): number {
+  const digits = Math.floor(Math.log10(Math.max(...values.map(Math.abs)) / Math.abs((values[1] ?? 0) - (values[0] ?? 0)))) + 3;
+  return clamp(digits || 3, 1, 21);
+}
+
+/** Decimals of a value: `least`, and more for a small one, so that it keeps two digits that say something (0.0042). */
+export const decimals = (v: number, least: number) => clamp(least - Math.floor(Math.log10(Math.abs(v) || 1)), least, 20);
+
+/** Decimals that tell the values of a series from each other: 2, and more where they lie close together (1.2345, 1.2346). */
+export function seriesDecimals(values: readonly (number | undefined)[]): number {
+  let [low, high] = [Infinity, -Infinity];
+  for (const v of values) if (v !== undefined) { low = Math.min(low, v); high = Math.max(high, v); }
+  return high > low ? decimals(high - low, 2) : 2;
+}
+
 /**
  * Ticks with exactly `steps` equal, round intervals that cover min..max: a second axis whose ticks sit on the first
  * axis' grid lines.
@@ -151,5 +175,34 @@ export function itemCount(type: ChartType, data: readonly Series[], n: number, l
   return type === 'heatmap' ? data.length * n : n;
 }
 
-/** `text` cut to `max` characters with an ellipsis. */
-export const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, Math.max(max - 1, 1))}…` : text);
+/** `text` whole where it has `room` (in the unit of `width`), else as much of its start as fits, with an ellipsis. */
+export function clip(text: string, room: number, width: (text: string) => number): string {
+  if (width(text) <= room) return text;
+  const signs = Array.from(text);
+  let n = Math.min(signs.length, Math.ceil((signs.length * room) / width(text)) + 2);
+  let cut: string;
+  do cut = `${signs.slice(0, --n).join('').trimEnd()}…`; while (n > 1 && width(cut) > room);
+  return cut;
+}
+
+/** A label under the plot: its number, its middle and its text. */
+export interface Placed { i: number; at: number; text: string }
+/**
+ * The labels under a plot `W` wide, label `i` at `x(i)`: only as many as have room, none on another, and none past the
+ * edge. The `active` one is always there, in place of those it would touch.
+ */
+export function placeLabels(texts: readonly string[], x: (i: number) => number, W: number, gap: number, width: (text: string) => number, active = -1): Placed[] {
+  const wide = texts.map(width);
+  const every = Math.max(1, Math.ceil((Math.max(...wide, 0) + gap) / Math.abs(x(1) - x(0))));
+  const out: (Placed & { end: number })[] = [];
+  texts.forEach((text, i) => {
+    if (i % every && i !== active) return;
+    const half = wide[i]! / 2;
+    const at = clamp(x(i), half, W - half);
+    const touches = () => out.length > 0 && at - half < out.at(-1)!.end + gap / 2;
+    if (i === active) while (touches()) out.pop();
+    else if (touches()) return;
+    out.push({ i, at, text, end: at + half });
+  });
+  return out;
+}

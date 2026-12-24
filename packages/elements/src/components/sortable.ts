@@ -2,13 +2,14 @@ import { watchLanguage } from '../watch-ancestors';
 import { msg as translate } from '../messages';
 import { SafeHTMLElement, defineElement } from '../light-element';
 import { ownClass } from '../own-class';
-import { announce, modalAround } from '../announce';
+import { say } from '../announce';
 import { controlOf } from '../control-of';
 import { PickUp } from '../pick-up';
 import sortableCss from '../styles/sortable';
 import { attributeProperties, type AttributeProps } from '../attribute-properties';
 import { flip } from '../motion/index';
 import { tunable } from '../tuned';
+import { holdsFocus } from '../focused';
 
 export interface PmSortableEvents { 'pm-reorder': { order: string[]; from: number; to: number } }
 
@@ -17,7 +18,8 @@ export interface PmSortableEvents { 'pm-reorder': { order: string[]; from: numbe
  *
  * Drag rows with a pointer (from a `[data-handle]` if present, else the whole row), or with the keyboard: focus a
  * row, Space to pick it up, ↑/↓ to move, Space to drop, Esc to cancel. A finger that swipes over the rows scrolls the
- * page: it picks a row up by holding still for a moment, or at once by its `[data-handle]`. Moves are announced.
+ * page: it picks a row up by holding still for a moment, or at once by its `[data-handle]`. Give the rows a handle: a
+ * press on it, then on the row whose place it takes, moves a row without a drag. Moves are announced.
  * Children keep their own markup, and controls in a row their own clicks and keys; `value` lists their `data-value`s
  * in order.
  * @tag pm-sortable
@@ -56,6 +58,7 @@ export class PmSortable extends SafeHTMLElement<PmSortableEvents> {
     this.#prepare();
     this.addEventListener('keydown', this.#onKey);
     this.addEventListener('pointerdown', this.#onPointer);
+    this.addEventListener('click', this.#onClick);
     this.addEventListener('touchmove', this.#drag.touchmove, this.#drag.touchmove);
     this.addEventListener('focusout', this.#onBlur);
   }
@@ -63,6 +66,7 @@ export class PmSortable extends SafeHTMLElement<PmSortableEvents> {
     this.#drag.cancel();
     this.removeEventListener('keydown', this.#onKey);
     this.removeEventListener('pointerdown', this.#onPointer);
+    this.removeEventListener('click', this.#onClick);
     this.removeEventListener('focusout', this.#onBlur);
     this.#mo?.disconnect();
   }
@@ -70,7 +74,7 @@ export class PmSortable extends SafeHTMLElement<PmSortableEvents> {
   /** `data-value`s (or text) of the rows in order. */
   get value(): string[] { return this.items.map((i) => i.dataset['value'] ?? i.textContent?.trim() ?? ''); }
   #name(el: HTMLElement) { return el.getAttribute('aria-label') ?? el.textContent?.trim().replace(/\s+/g, ' ') ?? ''; }
-  #say(msg: string) { announce(modalAround(this) ?? document.body, msg, true); }
+  #say(msg: string) { say(this, msg, true); }
   #prepare() {
     const items = this.items;
     items.forEach((el, i) => {
@@ -91,7 +95,7 @@ export class PmSortable extends SafeHTMLElement<PmSortableEvents> {
   #move(el: HTMLElement, to: number) {
     const items = this.items.filter((i) => i !== el);
     const ref = items[to] ?? items.at(-1)?.nextSibling ?? null;
-    const hadFocus = el.contains(document.activeElement);
+    const hadFocus = holdsFocus(el);
     this.#moving = true;
     // moveBefore keeps focus and element state where supported.
     const host = this as unknown as { moveBefore?: ((n: Node, r: Node | null) => void) | undefined };
@@ -113,18 +117,38 @@ export class PmSortable extends SafeHTMLElement<PmSortableEvents> {
     if (!cancel) this.#emit(this.#start, to);
   }
   #onBlur = (e: FocusEvent) => { if (!this.#moving && this.#grabbed && !this.contains(e.relatedTarget as Node)) this.#drop(); };
-  #onKey = (e: KeyboardEvent) => {
+  /** The row of this list that an event is for, while it can be put in order. */
+  #rowOf(e: Event) {
     const el = (e.target as HTMLElement).closest<HTMLElement>('.pm-sortable-item');
-    if (!el || el.parentElement !== this || this.hasAttribute('disabled')) return;
-    if (e.target !== el) return; // A control in the row keeps its keys.
+    return el?.parentElement === this && !this.hasAttribute('disabled') ? el : null;
+  }
+  /** Hold a row, to be put down without a drag: with the arrow keys, or (`tap`: by its handle) with a press on another row. */
+  #hold(el: HTMLElement, tap: boolean) {
+    const items = this.items;
+    this.#grabbed = el; this.#start = items.indexOf(el);
+    el.setAttribute('data-grabbed', '');
+    const at = { name: this.#name(el), n: this.#start + 1, total: items.length };
+    this.#say(tap ? translate(this, '{name} grabbed, position {n} of {total}. Press another row to put it there.', at)
+      : translate(this, '{name} grabbed, position {n} of {total}. Use arrow keys to move, Space to drop, Escape to cancel.', at));
+  }
+  /** A press on a handle holds its row, the next one puts it in the place of the row that was pressed. */
+  #onClick = (e: Event) => {
+    const el = this.#rowOf(e);
+    const handle = el && (e.target as Element).closest('[data-handle]');
+    // A button in the handle, as in the row, is no handle itself.
+    if (!el || controlOf(e, handle ?? el)) return;
+    const held = this.#grabbed;
+    if (held) { if (held !== el && held.parentElement === this) this.#move(held, this.items.indexOf(el)); this.#drop(); }
+    else if (handle) this.#hold(el, true);
+  };
+  #onKey = (e: KeyboardEvent) => {
+    const el = this.#rowOf(e);
+    if (!el || e.target !== el) return; // A control in the row keeps its keys.
     const items = this.items;
     const i = items.indexOf(el);
     if (e.key === ' ' || (e.key === 'Enter' && this.#grabbed)) {
       e.preventDefault();
-      if (this.#grabbed) { this.#drop(); return; }
-      this.#grabbed = el; this.#start = i;
-      el.setAttribute('data-grabbed', '');
-      this.#say(translate(this, '{name} grabbed, position {n} of {total}. Use arrow keys to move, Space to drop, Escape to cancel.', { name: this.#name(el), n: i + 1, total: items.length }));
+      if (this.#grabbed) this.#drop(); else this.#hold(el, false);
     } else if (e.key === 'Escape' && this.#grabbed) { e.preventDefault(); this.#drop(true); }
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
       e.preventDefault();
@@ -154,8 +178,8 @@ export class PmSortable extends SafeHTMLElement<PmSortableEvents> {
     end: (dropped) => this.#drop(!dropped),
   });
   #onPointer = (e: PointerEvent) => {
-    const el = (e.target as HTMLElement).closest<HTMLElement>('.pm-sortable-item');
-    if (!el || el.parentElement !== this || this.hasAttribute('disabled')) return;
+    const el = this.#rowOf(e);
+    if (!el) return;
     const handle = el.querySelector('[data-handle]');
     const control = controlOf(e, el);
     // A label may be all there is in a row: it drags too, and its click still reaches its field.

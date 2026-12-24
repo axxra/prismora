@@ -209,6 +209,25 @@ function routedPage(p: { title: string; code: string; styles: string[] }, name: 
   return p.code;
 }
 
+/** The files that draw what is around the pages of a folder, and the place in them where the page goes. */
+const LAYOUTS = ['+layout.tsx', '+layout.jsx', '+layout.svelte', 'layout.tsx', 'layout.jsx', 'layout.js', '_app.tsx', '_app.jsx', '__root.tsx', '__root.jsx', 'root.tsx', 'root.jsx',
+  'app.tsx', 'app.jsx', 'app.vue', 'layouts/default.vue', 'app.html', 'app.component.html', 'layouts/Layout.astro', 'layouts/BaseLayout.astro', 'layouts/Base.astro'];
+const PAGE_PLACE = /\{(?:props\.)?children\}|\{@render children|<(?:slot|Slot|Outlet|RouterOutlet|router-outlet|NuxtPage|Component)\b/;
+
+/** A document has one `<main>`: the template's own is a `<div>` where a layout above the page has the page in its `<main>`. */
+function oneMain(code: string, file: string): string {
+  if (!/<main\b/.test(code)) return code;
+  const wraps = (layout: string) => existsSync(layout) && (readFileSync(layout, 'utf8').match(/<main\b[\s\S]*?<\/main>/g) ?? []).some((main) => PAGE_PLACE.test(main));
+  for (let dir = dirname(file); ; dir = dirname(dir)) {
+    const layout = LAYOUTS.map((name) => join(dir, name)).find(wraps);
+    if (layout) {
+      info(`${layout} has the page in a <main> already: the <main> of this template is a <div>.`);
+      return code.replace(/<main\b/g, '<div').replaceAll('</main>', '</div>');
+    }
+    if (dir === dirname(dir)) return code;
+  }
+}
+
 /** React Router 7 lists routes in app/routes.ts: register the new page there. */
 function registerRoute(name: string, x: string) {
   const routes = ['app/routes.ts', 'app/routes.js'].find((f) => existsSync(f));
@@ -244,7 +263,8 @@ function addPage(name: string, t: Target) {
     return out(p.code);
   }
   if (kind === 'fyrqo' && file.endsWith('+page.tsx')) info('Check the compressed sizes with fyrqo build. A full dashboard can exceed the default per-app JavaScript budget. See https://www.fyrqo.com/docs/budgets');
-  writePage(file, routedPage(p, name, file, t), support);
+  const code = routedPage(p, name, file, t);
+  writePage(file, KINDS[kind].fw === fw ? oneMain(code, file) : code, support);
   addStyles();
   if (kind === 'react-router' && KINDS[kind].fw === fw) registerRoute(name, x);
 }

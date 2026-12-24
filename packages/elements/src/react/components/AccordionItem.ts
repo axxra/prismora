@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmAccordionItem } from '@prismora/elements/accordion';
 import { createComponent } from '../create-component';
+import '#element/accordion';
 
 /** Accordion item built on `<details>` (find-in-page and keyboard for free). — `<pm-accordion-item>` */
-export interface AccordionItemProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface AccordionItemProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Title text. */
   heading?: string;
   /** Whether it is open. Set to open or close it; changes when the user opens or closes it. */
@@ -36,4 +37,4 @@ export interface AccordionItemProps extends Omit<React.HTMLAttributes<HTMLElemen
   onPmCloseEnd?: (event: CustomEvent<EventDetail<PmAccordionItem, 'pm-close-end'>>) => void;
   children?: React.ReactNode;
 }
-export const AccordionItem = /* @__PURE__ */ createComponent<PmAccordionItem, AccordionItemProps>('pm-accordion-item', { onPmToggle: 'pm-toggle', onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end' }, () => import('@prismora/elements/accordion'));
+export const AccordionItem = /* @__PURE__ */ createComponent<PmAccordionItem, AccordionItemProps>('pm-accordion-item', { onPmToggle: 'pm-toggle', onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end' });

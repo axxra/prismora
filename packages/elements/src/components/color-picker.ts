@@ -172,7 +172,7 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
   #announce() {
     if (this.open === this.#shown) return;
     this.#shown = this.open;
-    this.emit(this.open ? 'pm-open' : 'pm-close', undefined, { cancelable: false });
+    this.emit(this.open ? 'pm-open' : 'pm-close');
   }
 
   override formResetCallback() { this._text = undefined; super.formResetCallback(); }
@@ -249,7 +249,7 @@ export class PmColorPicker extends PmFormControl<PmColorPickerEvents> {
     return html`<div class="pm-color-panel" part="panel">
       <div class="pm-color-area" part="area" style=${`--_hue: ${Math.round(c.h)}`} @pointerdown=${this.#areaPointer}>
         <span class="pm-color-area-thumb" role="slider" tabindex=${dis ? -1 : 0} aria-label=${translate(this, 'Saturation and brightness')}
-          aria-valuetext=${`Saturation ${Math.round(c.s * 100)}%, brightness ${Math.round(c.v * 100)}%`}
+          aria-valuetext=${translate(this, 'Saturation {saturation}%, brightness {brightness}%', { saturation: Math.round(c.s * 100), brightness: Math.round(c.v * 100) })}
           aria-valuenow=${Math.round(c.s * 100)} aria-valuemin="0" aria-valuemax="100" aria-disabled=${dis ? 'true' : nothing}
           style=${`left: ${c.s * 100}%; top: ${(1 - c.v) * 100}%; background: ${solid}`} @keydown=${this.#areaKey}></span>
       </div>

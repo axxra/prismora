@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmComposer } from '@prismora/elements/chat';
-  import '@prismora/elements/chat';
-  import { give, split } from './props';
+  import '#element/chat';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmComposer | undefined;
     transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
     value?: string;
     label?: string;
@@ -35,17 +37,18 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmSend, onPmStop, onPmInput, onPmMention, start, top, ...rest }: Props = $props();
-  const handlePmSend = (e: Event) => { onPmSend?.(e as CustomEvent); };
-  const handlePmStop = (e: Event) => { onPmStop?.(e as CustomEvent); };
-  const handlePmInput = (e: Event) => { onPmInput?.(e as CustomEvent); };
-  const handlePmMention = (e: Event) => { onPmMention?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmSend, onPmStop, onPmInput, onPmMention, start, top, ...rest }: Props = $props();
+  const handlePmSend = (e: Event) => { if (!ownEvent(e)) return; onPmSend?.(e as CustomEvent); };
+  const handlePmStop = (e: Event) => { if (!ownEvent(e)) return; onPmStop?.(e as CustomEvent); };
+  const handlePmInput = (e: Event) => { if (!ownEvent(e)) return; onPmInput?.(e as CustomEvent); };
+  const handlePmMention = (e: Event) => { if (!ownEvent(e)) return; onPmMention?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { disabled: 'disabled', busy: 'busy', sendLabel: 'send-label', mentionsLabel: 'mentions-label' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmComposer | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
 </script>
 
 <pm-composer bind:this={element} {...out.attrs}
@@ -53,4 +56,4 @@
   onpm-stop={handlePmStop}
   onpm-input={handlePmInput}
   onpm-mention={handlePmMention}
->{@render children?.()}{#if start}<div slot="start" style="display: contents">{@render start()}</div>{/if}{#if top}<div slot="top" style="display: contents">{@render top()}</div>{/if}</pm-composer>
+>{@render children?.()}{#if start}<div slot="start" class="pm-contents" style="display: contents">{@render start()}</div>{/if}{#if top}<div slot="top" class="pm-contents" style="display: contents">{@render top()}</div>{/if}</pm-composer>

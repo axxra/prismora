@@ -29,36 +29,72 @@ export type { MentionCandidate };
  */
 export class PmChat extends PmElement {
   static override componentName = 'chat';
-  static override styles = [...PmElement.styles, buttonCss, chatCss, css`:host { display: block; min-block-size: 0; }`];
+  // The slot has a box, as tall as the messages: its size tells when there is more to read.
+  static override styles = [...PmElement.styles, buttonCss, chatCss, css`:host { display: block; min-block-size: 0; }
+.pm-chat > slot { flex: 1 0 auto; display: flex; flex-direction: column; gap: inherit; }`];
   static override properties: PropertyDeclarations = { label: {}, _away: { state: true } };
   /** Accessible name of the conversation. */
   declare label?: string | undefined;
   declare _away: boolean;
-  #observer?: MutationObserver | undefined;
+  #sizes?: ResizeObserver | undefined;
+  #top = 0;
+  /** Where a smooth way to the newest message ends, or 0. What arrives meanwhile is followed once it is there. */
+  #goal = 0;
 
   constructor() { super(); this._away = false; }
   get #box() { return this.renderRoot?.querySelector<HTMLElement>('.pm-chat'); }
-  #atEnd() { const b = this.#box; return !b || b.scrollHeight - b.scrollTop - b.clientHeight < 48; }
 
   /** Scroll to the newest message. */
   scrollToLatest(smooth = false) {
     const b = this.#box;
-    b?.scrollTo({ top: b.scrollHeight, behavior: smooth && !reducedMotion(this) ? 'smooth' : 'auto' });
     this._away = false;
+    if (!b) return;
+    const end = b.scrollHeight - b.clientHeight;
+    const glide = smooth && !reducedMotion(this) && end - b.scrollTop > 1;
+    this.#goal = glide ? end : 0;
+    b.scrollTo({ top: b.scrollHeight, behavior: glide ? 'smooth' : 'auto' });
+    this.#top = b.scrollTop;
   }
 
-  override connectedCallback() {
-    super.connectedCallback();
-    // Follow new and streaming content only while the reader is at the bottom.
-    this.#observer = new MutationObserver(() => { if (this._away) return; requestAnimationFrame(() => this.scrollToLatest()); });
-    this.#observer.observe(this, { childList: true, subtree: true, characterData: true });
+  /**
+   * Stay at the end while the reader is there, whatever moves it: a new message, text that streams in, a picture that has
+   * loaded, a window that got smaller, or a dialog that opens with the conversation in it.
+   */
+  #follow() {
+    const box = this.#box;
+    const messages = box?.querySelector('slot');
+    if (!box || !messages) return;
+    this.#sizes?.disconnect();
+    this.#sizes = new ResizeObserver(() => { if (!this._away && !this.#goal) this.scrollToLatest(); });
+    this.#sizes.observe(box);
+    this.#sizes.observe(messages);
   }
-  override disconnectedCallback() { super.disconnectedCallback(); this.#observer?.disconnect(); }
-  protected override firstUpdated() { requestAnimationFrame(() => this.scrollToLatest()); }
+  override connectedCallback() { super.connectedCallback(); if (this.hasUpdated) this.#follow(); }
+  override disconnectedCallback() { super.disconnectedCallback(); this.#sizes?.disconnect(); }
+  protected override firstUpdated() { this.#follow(); }
+
+  #scrolled = () => {
+    const box = this.#box;
+    if (!box) return;
+    const top = box.scrollTop;
+    const left = box.scrollHeight - top - box.clientHeight;
+    // Only a reader goes up, and the first step counts: an answer that streams in would take them back before the second.
+    // The end moves away from them too when more arrives, and that is followed. On the way down, near is there.
+    // On the smooth way down Firefox reports a place it has passed now and then: that is not the reader.
+    if (top !== this.#top && !this.#goal) this._away = top < this.#top ? left > 1 : this._away && left >= 48;
+    this.#top = top;
+    if (!('onscrollend' in box) && top > this.#goal - 2) this.#arrived();
+  };
+  /** The smooth way has ended: the browser says so, or (Safari before 26.2) it is where it was to go. A jump before that is taken back by the rest of the way. */
+  #arrived = () => { if (this.#goal) this.scrollToLatest(); };
+  /** A key and a wheel move the text a moment later. What arrives until then does not hold the reader at the end. */
+  #key = (e: KeyboardEvent) => { if (e.target === this.#box && /^(ArrowUp|PageUp|Home)$/.test(e.key)) this.#goesUp(); };
+  #wheel = { handleEvent: (e: WheelEvent) => { if (-e.deltaY > Math.abs(e.deltaX) && !e.ctrlKey) this.#goesUp(); }, passive: true };
+  #goesUp() { if (this.#top > 0) { this._away = true; this.#goal = 0; } }
 
   override render() {
     return html`<div class="pm-chat" part="base" role="log" aria-label=${this.label ?? translate(this, 'Conversation')} aria-live="polite" aria-relevant="additions" tabindex="0"
-      @scroll=${() => { const away = !this.#atEnd(); if (away !== this._away) this._away = away; }}>
+      @scroll=${this.#scrolled} @scrollend=${this.#arrived} @keydown=${this.#key} @wheel=${this.#wheel}>
       <slot></slot>
       ${this._away ? html`<button type="button" class="pm-button pm-chat-latest" data-size="sm" data-variant="soft" @click=${() => this.scrollToLatest(true)}>${translate(this, 'Jump to latest')}</button>` : nothing}
     </div>`;
@@ -182,7 +218,7 @@ export class PmComposer extends PmElement<PmComposerEvents> {
   #send() {
     const value = this.value.trim();
     if (!value || this.disabled || this.busy) return;
-    if (this.emit('pm-send', { value, mentions: mentionedIds(value, this.#picked) })) { this.value = ''; this.#picked = []; }
+    if (this.emit('pm-send', { value, mentions: mentionedIds(value, this.#picked) }, { cancelable: true })) { this.value = ''; this.#picked = []; }
     this._mention = null;
     this.#area?.focus();
   }
@@ -204,7 +240,7 @@ export class PmComposer extends PmElement<PmComposerEvents> {
     area.setSelectionRange(next.caret, next.caret);
     this.#picked.push(person);
     this._mention = null;
-    this.emit('pm-mention', { id: person.id, label: person.label }, { cancelable: false });
+    this.emit('pm-mention', { id: person.id, label: person.label });
     this.emit('pm-input', { value: this.value });
   }
 
@@ -266,7 +302,7 @@ export class PmComposer extends PmElement<PmComposerEvents> {
       <div class="pm-composer-top" .hidden=${slotHidden(this, 'top')}><slot name="top" @slotchange=${showFilled}></slot></div>
       <div class="pm-composer-start"><slot name="start"></slot></div>
       <textarea part="input" rows="1" aria-label=${this.label ?? this.placeholder ?? translate(this, 'Message')} placeholder=${this.placeholder ?? nothing} maxlength=${this.maxlength ?? nothing}
-        .value=${this.value} ?disabled=${!!this.disabled} enterkeyhint="send"
+        .value=${this.value} ?disabled=${!!this.disabled} enterkeyhint="enter"
         aria-autocomplete=${this.#people.length ? 'list' : nothing} aria-controls=${mentionOpen ? `${this.#listId}-list` : nothing}
         aria-activedescendant=${mentionOpen && this.#matches[this._active] ? `${this.#listId}-${this._active}` : nothing}
         @input=${(e: Event) => { this.value = (e.target as HTMLTextAreaElement).value; this.#findMention(); this.emit('pm-input', { value: this.value }); }}

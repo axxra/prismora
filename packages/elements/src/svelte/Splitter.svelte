@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmSplitter } from '@prismora/elements/splitter';
-  import '@prismora/elements/splitter';
-  import { split } from './props';
+  import '#element/splitter';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmSplitter | undefined;
     collapse?: 'start' | 'end';
     flush?: boolean;
     position?: number;
@@ -30,12 +32,16 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmResize, start, end, ...rest }: Props = $props();
-  const handlePmResize = (e: Event) => { onPmResize?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmResize, start, end, ...rest }: Props = $props();
+  const handlePmResize = (e: Event) => { if (!ownEvent(e)) return; onPmResize?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { flush: 'flush', disabled: 'disabled' };
+  let element: PmSplitter | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: {}, all: { ...rest } }, shown); });
 </script>
 
-<pm-splitter {...split(rest, ATTR).attrs}
+<pm-splitter bind:this={element} {...split(rest, ATTR).attrs}
   onpm-resize={handlePmResize}
->{@render children?.()}{#if start}<div slot="start" style="display: contents">{@render start()}</div>{/if}{#if end}<div slot="end" style="display: contents">{@render end()}</div>{/if}</pm-splitter>
+>{@render children?.()}{#if start}<div slot="start" class="pm-contents" style="display: contents">{@render start()}</div>{/if}{#if end}<div slot="end" class="pm-contents" style="display: contents">{@render end()}</div>{/if}</pm-splitter>

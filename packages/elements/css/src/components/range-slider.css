@@ -1,6 +1,7 @@
 /* Range slider — two native range inputs over one track */
 @layer pm.components {
-  :where(.pm-range) { position: relative; display: grid; align-items: center; }
+  /* Everything in it is laid over it: the padding only says where the middle of a thumb can be. */
+  :where(.pm-range) { position: relative; display: grid; align-items: center; padding-inline: calc(var(--_s) / 2); }
   :where(.pm-range-track) {
     position: absolute;
     inset-inline: 0;

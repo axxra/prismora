@@ -3244,7 +3244,8 @@ describe('pm-editor: what a person writes is what the form sends', () => {
       await open();
       await area().click();
       expect(await area().evaluate((el, last) => {
-        const editor = el.closest('pm-editor')!, word = new Text(), log: string[] = [];
+        const editor = el.closest('pm-editor')!, word = new Text(), log: string[] = [], heard: string[] = [];
+        editor.addEventListener('pm-input', (e) => { heard.push(e.detail.value); });
         const send = (type: string, isComposing: boolean) => { el.dispatchEvent(type === 'input' ? new InputEvent(type, { inputType: 'insertCompositionText', isComposing, bubbles: true }) : new CompositionEvent(type, { bubbles: true })); };
         send('compositionstart', true);
         // The browser writes at the caret: into the empty line, when there is one.
@@ -3258,8 +3259,9 @@ describe('pm-editor: what a person writes is what the form sends', () => {
           log.push(`${word.parentNode === line} ${editor.value}`);
         }
         if (last === 'input first') { send('input', true); send('compositionend', false); } else { send('compositionend', false); send('input', false); }
-        return [...log, el.innerHTML];
-      }, last)).toEqual(['true <p>k</p>', 'true <p>こ</p>', 'true <p>こn</p>', 'true <p>こん</p>', '<p>こん</p>']);
+        // The last event of the two brings nothing new: the app hears of each text once.
+        return [...log, el.innerHTML, heard];
+      }, last)).toEqual(['true <p>k</p>', 'true <p>こ</p>', 'true <p>こn</p>', 'true <p>こん</p>', '<p>こん</p>', ['<p>k</p>', '<p>こ</p>', '<p>こn</p>', '<p>こん</p>']]);
       // The keyboard goes on with the next letter.
       await type('!');
       expect(await value()).toBe('<p>こん!</p>');
@@ -3340,6 +3342,29 @@ describe('pm-editor: what a person writes is what the form sends', () => {
     expect(await value()).toBe('<ul><li>One</li></ul><p>Two!</p><ul><li>Three</li></ul>');
     await press('Bulleted list');
     expect(await value()).toBe('<ul><li>One</li><li>Two!</li><li>Three</li></ul>');
+  });
+
+  test('a heading keeps the selection as it was made, from right to left too', async () => {
+    const selected = () => page.evaluate(() => getSelection()?.toString());
+    await open('<p>One two</p>');
+    await goTo('One two');
+    await keys('Shift+ArrowLeft', 'Shift+ArrowLeft', 'Shift+ArrowLeft');
+    await press('Heading');
+    expect([await value(), await selected()]).toEqual(['<h2>One two</h2>', 'two']);
+    // Its left end is still the one that moves.
+    await keys('Shift+ArrowLeft');
+    expect(await selected()).toBe(' two');
+  });
+
+  test('what is typed after an inserted link stands beside it', async () => {
+    await open('<p>See</p>');
+    await goTo('See');
+    await type(' ');
+    await keys('ControlOrMeta+k');
+    await type('example.com');
+    await keys('Enter');
+    await type(' now');
+    expect(await value()).toBe('<p>See <a href="https://example.com" rel="noopener noreferrer">https://example.com</a> now</p>');
   });
 
   test('undo and redo go through typing, a list and a paste, with the caret', async () => {
@@ -3491,7 +3516,9 @@ describe('pm-editor: what a person writes is what the form sends', () => {
       ['a table', cells, '<p>Region | Sales</p><p>North | 1200X</p>'],
       ['blocks', '<div>One</div><section>Two</section>', '<p>One</p><p>TwoX</p>'],
       ['a line copied in Chrome or Safari', '<p style="color: red">Copied</p><br class="Apple-interchange-newline">', '<p>CopiedX</p>'],
-      ['Google Docs', '<b style="font-weight:normal;"><p><span>Plain</span></p></b>', '<p>PlainX</p>'],
+      ['Google Docs', '<b style="font-weight:normal;"><p><span style="font-weight:400">Plain, </span><span style="font-weight:700">bold</span><span style="font-style:italic;text-decoration:line-through"> gone</span><span> end</span></p></b>', '<p>Plain, <strong>bold</strong><em><s> gone</s></em> endX</p>'],
+      ['Word', "<p class=MsoNormal><b style='mso-bidi-font-weight:normal'>Bold</b><span style='font-weight:bold'> too</span> end</p>", '<p><b>Bold</b><strong> too</strong> endX</p>'],
+      ['a heading in Google Docs', '<h1><span style="font-weight:700">Title</span></h1><p>end</p>', '<h2>Title</h2><p>endX</p>'],
     ] as const) {
       await open();
       await area().click();
@@ -3510,6 +3537,30 @@ describe('pm-editor: what a person writes is what the form sends', () => {
     await keys('ControlOrMeta+a');
     await paste('<img src="data:," alt="">');
     expect(await value()).toBe(joined);
+  });
+
+  test('formatting in a style is kept in a stored document, and not taken from a line that was joined with another', async () => {
+    await open('<p>One <span style="font-weight:700">two</span></p>');
+    expect(await value()).toBe('<p>One <strong>two</strong></p>');
+    // Chrome gives the words the look they had, as a style.
+    await open('<p>Text </p><h2>Title</h2><p>End</p>');
+    await goTo('Title');
+    await keys('Home', 'Backspace');
+    await type('+');
+    expect(await value()).toMatch(/^<p>Text ?\+Title<\/p><p>End<\/p>$/);
+  });
+
+  test('the empty first line of a code block stays, however often the text is stored and opened', async () => {
+    const code = () => area().locator('pre').innerText();
+    let html = '<pre>\n\nfirst\n  second</pre><p>End</p>';
+    for (const end of ['End', 'End!', 'End!!']) {
+      await open(html);
+      expect(await code()).toBe('\nfirst\n  second');
+      await goTo(end);
+      await type('!');
+      html = String(await sent());
+    }
+    expect(html).toBe('<pre><br>first\n  second</pre><p>End!!!</p>');
   });
 
   test.skipIf(BROWSER !== 'chromium')('dropped content is cleaned as pasted content is, and what one sees is what is sent', async () => {
@@ -3537,6 +3588,7 @@ describe('pm-editor: what a person writes is what the form sends', () => {
   // The test driver starts no drag of selected text in Firefox.
   test.skipIf(BROWSER === 'firefox')('the editor\'s own text is moved by dragging it, not copied', async () => {
     await open('<p>One two</p><p>Three</p>');
+    await listen();
     await area().getByText('One two').dblclick({ position: { x: 5, y: 5 } });
     const from = (await area().getByText('One two').boundingBox())!, to = (await area().getByText('Three').boundingBox())!;
     await page.mouse.move(from.x + 5, from.y + from.height / 2);
@@ -3545,8 +3597,11 @@ describe('pm-editor: what a person writes is what the form sends', () => {
     await page.mouse.up();
     await eventually(async () => expect(((await value()).match(/One/g) ?? []).length).toBe(1));
     expect((await value()).replace(/ +/g, ' ')).toMatch(/^<p> ?two<\/p><p>Three ?One<\/p>$/);
+    // One change: the app hears of it once, and one step back brings the word and its selection back.
+    expect(await heard()).toHaveLength(1);
     await keys('ControlOrMeta+z');
     expect(await value()).toBe('<p>One two</p><p>Three</p>');
+    expect((await page.evaluate(() => getSelection()!.toString())).trim()).toBe('One');
   });
 
   test('inside a shadow root a list, undo and a link are at the caret and the selection, too', async () => {
@@ -3651,6 +3706,38 @@ describe('localised controls', () => {
     await check('ar-EG');
   });
 
+  test('a chart names the sum of a donut and its second axis in the language of the page', async () => {
+    await setup(page);
+    await mount(`<pm-chart type="donut" label="Visits" values="3,4"></pm-chart>
+      <pm-chart type="combo" label="Orders" series='[{"name":"Orders","values":[300]},{"name":"Rate","values":[3]}]'></pm-chart>`);
+    const check = (pack: typeof fr | typeof ar) => eventually(async () => {
+      const words = await page.locator('pm-chart').evaluateAll((charts) => charts.map(({ shadowRoot }) => shadowRoot!.querySelector('.pm-chart-total + text, .pm-chart-legend li:nth-child(2)')?.textContent?.trim()));
+      expect(words).toEqual([pack.Total, pack['{name} (right axis)'].replaceAll('{name}', 'Rate')]);
+    });
+    await check(ar);
+    await page.evaluate(() => { document.documentElement.lang = 'fr'; document.documentElement.dir = 'ltr'; });
+    await check(fr);
+  });
+
+  test('what an AI answer says besides the model\'s words is in the language of the page', async () => {
+    await setup(page);
+    await mount('<pm-ai-response></pm-ai-response>');
+    const words = (value: string, streaming = false) => page.locator('pm-ai-response').evaluate(async (el, { value, streaming }) => {
+      Object.assign(el, { value, streaming });
+      await (el as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
+      return [...el.querySelectorAll('.pm-ai-tasks input, .pm-scroll-x, pm-steps, [role="group"].pm-cluster, form pm-button, .pm-ai-pending')].map((part) => part.getAttribute('aria-label') ?? part.getAttribute('label') ?? part.textContent);
+    }, { value, streaming });
+    const ui = JSON.stringify([{ type: 'steps', items: [{ label: '1' }] }, { type: 'suggestions', items: ['?'] }, { type: 'form', action: 'save', children: [{ type: 'input', name: 'a', label: 'A' }] }]);
+    const check = async (pack: typeof fr | typeof ar) => {
+      expect(await words(`- [x] 1\n- [ ] 2\n\n| A | B |\n| - | - |\n| 1 | 2 |\n\n\`\`\`ui\n${ui}\n\`\`\``)).toEqual([pack.Done, pack['To do'], `${pack.Table}: A, B`, pack.Steps, pack['Suggested replies'], pack.Send]);
+      expect(await words('```ui\n[{"type":', true)).toEqual([pack.Preparing]);
+      await words('');
+    };
+    await check(ar);
+    await page.evaluate(() => { document.documentElement.lang = 'fr'; document.documentElement.dir = 'ltr'; });
+    await check(fr);
+  });
+
   test('providers validate before installation, preserve unknown characters and resolve regional fallbacks', async () => {
     await mount('<div lang="zh-Hant-HK"><pm-copy-button></pm-copy-button></div>');
     const result = await page.evaluate(async () => {
@@ -3699,7 +3786,7 @@ describe('localised controls', () => {
     await setup(page);
     await mount(`<pm-form><form><pm-input required name="field" label="My field"></pm-input>
       <pm-rating name="rating" required></pm-rating><pm-input error="Server supplied"></pm-input>
-      <pm-file-upload accept=".png"></pm-file-upload><button>Submit</button></form></pm-form>`);
+      <pm-file-upload accept=".png"></pm-file-upload><pm-editor maxlength="3" value="<p>Too long</p>"></pm-editor><button>Submit</button></form></pm-form>`);
     await page.locator('form > button').click();
     await page.locator('pm-file-upload input[type=file]').first().setInputFiles({ name: 'x$&.txt', mimeType: 'text/plain', buffer: Buffer.from('x') });
     const check = async (pack: typeof fr | typeof ar) => {
@@ -3707,6 +3794,7 @@ describe('localised controls', () => {
       expect(await page.locator('pm-input [part=error]').first().textContent()).toBe(pack['Please fill in this field.']);
       expect(await page.locator('pm-input [part=error]').last().textContent()).toBe('Server supplied');
       expect(await page.locator('pm-file-upload [part=error]').innerText()).toContain(pack['{name}: file type not allowed'].replace('{name}', () => 'x$&.txt'));
+      expect(await page.locator('pm-editor .pm-error').last().textContent()).toBe(pack['Please shorten this text to {max} characters or fewer (now {n}).'].replaceAll('{max}', '3').replaceAll('{n}', '8'));
       expect(await page.locator('.pm-form-summary').textContent()).toContain(pack['Please choose a rating.']);
     };
     await eventually(() => check(ar));

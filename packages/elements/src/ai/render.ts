@@ -8,6 +8,7 @@
 import { type UiNode, type UiType } from './catalog';
 // Its tag's type (the HTMLElementTagNameMap entry), for an app that type-checks this module alone; nothing at run time.
 import type {} from '../components/code-block';
+import { msg as translate } from '../messages';
 import { isRecord } from '../utils/validate';
 import { type UiLimits, allowedUrl, checkUi, isOpen } from './check';
 import { type MdBlock, type MdInline, failed, inlineText, parseInline, parseMarkdown } from './markdown';
@@ -67,6 +68,25 @@ const ownName = (name: string | null) => (name?.startsWith(FIELD) ? name.slice(F
 /** Elements that failed to draw themselves, with the text that is shown in their place. */
 const FAILED = new WeakMap<Element, HTMLElement>();
 
+/** What stands in the page for an element that was drawn: itself, or its text when it failed. */
+export const standing = (el: HTMLElement): HTMLElement => FAILED.get(el) ?? el;
+/** What is shown when an element fails. The last drawing of an element that grows is the one that answers for it. */
+const WATCHED = new WeakMap<Element, { source: string | UiNode }>();
+
+/** The attributes an element was drawn with. What a reader, the app or the element itself changed since then is theirs. */
+const DRAWN = new WeakMap<Element, Attrs>();
+const given = (value: Attr) => value !== undefined && value !== null && value !== false;
+const write = (el: Element, name: string, value: Attr) => {
+  if (given(value)) el.setAttribute(name, value === true ? '' : String(value)); else el.removeAttribute(name);
+};
+/** What can grow in place: the page's own elements, and those of ours that leave their children to the page. */
+const GROWS = /^(?:[a-z]+\d?|pm-(?:accordion|accordion-item|alert|button|card|code-block|tab|tab-panel|tabs))$/;
+/** Two parts of one kind are the same part, drawn when less and when more of it had arrived. */
+const kind = (node: Node): string => {
+  const drawn = node instanceof Element ? DRAWN.get(node) : undefined;
+  return `${node.nodeName} ${drawn?.['data-ui'] ?? ''} ${drawn?.['role'] ?? ''}`;
+};
+
 /** The built-in checks plus the page's own origin: an address of another site opens in a new tab. */
 const isExternal = (url: string) => /^https?:/i.test(url) && (typeof location === 'undefined' || !url.startsWith(`${location.origin}/`));
 
@@ -84,7 +104,7 @@ const policies = new WeakMap<Map<string, HTMLElement>, Pick<UiRenderOptions, 'im
 class Renderer {
   private blockIndex = 0;
   private readonly reuse?: Map<string, HTMLElement> | undefined;
-  constructor(readonly o: UiRenderOptions, readonly insideUi = false) {
+  constructor(readonly o: UiRenderOptions, readonly insideUi = false, readonly host: Element = document.documentElement) {
     const { images, allowUrl, headingLevel, built, reuse } = o;
     const previous = reuse && policies.get(reuse);
     if (previous && previous.images === images && previous.allowUrl === allowUrl && previous.headingLevel === headingLevel) this.reuse = reuse;
@@ -96,10 +116,8 @@ class Renderer {
   h(tag: string, attrs: Attrs = {}, ...kids: Kid[]): HTMLElement {
     const el = document.createElement(tag);
     if (tag.startsWith('pm-')) this.o.need?.(tag);
-    for (const [name, value] of Object.entries(attrs)) {
-      if (value === undefined || value === null || value === false) continue;
-      el.setAttribute(name, value === true ? '' : String(value));
-    }
+    for (const [name, value] of Object.entries(attrs)) if (given(value)) write(el, name, value);
+    DRAWN.set(el, attrs);
     el.append(...kids.filter((k): k is Node | string => k !== undefined && k !== null && k !== false));
     return el;
   }
@@ -118,9 +136,12 @@ class Renderer {
   }
   /** The same for an element that fails when it draws itself: a moment later, or once its module has loaded. */
   watch(el: HTMLElement, source: string | UiNode): HTMLElement {
+    const watched = { source };
+    WATCHED.set(el, watched);
     // Without a loader an element that is not defined may never be: nothing waits for it.
     if (el.localName.startsWith('pm-') && (this.o.need || customElements.get(el.localName))) {
       customElements.whenDefined(el.localName).then(() => ('updateComplete' in el ? el.updateComplete : undefined)).catch((error: unknown) => {
+        if (WATCHED.get(el) !== watched) return;
         const text = this.plain(source, error);
         FAILED.set(el, text);
         el.replaceWith(text);
@@ -164,9 +185,73 @@ class Renderer {
   }
 
   /** A top-level block, or its source when it cannot be drawn. */
-  whole(b: MdBlock): Node { try { return this.block(b); } catch (error) { return this.plain('text' in b ? b.text : b.raw ?? '', error); } }
+  whole(b: MdBlock): HTMLElement { try { return this.block(b); } catch (error) { return this.plain('text' in b ? b.text : b.raw ?? '', error); } }
 
-  block(b: MdBlock): Node {
+  /** In a drawing that is there to be compared with the last one: what stands for each element that is used again, and the key of each new one. */
+  private places?: Map<HTMLElement, HTMLElement>;
+  private readonly keys = new Map<HTMLElement, string>();
+  private kept = new Set<Node>();
+
+  /** A block in the place of `was`, which was drawn when less of it had arrived. */
+  grown(b: MdBlock, was: HTMLElement): HTMLElement {
+    const old = standing(was);
+    const places = new Map<HTMLElement, HTMLElement>();
+    this.places = places;
+    const fresh = this.whole(b);
+    this.kept = new Set(places.values());
+    if (this.grow(old, fresh, places) === old) return old;
+    old.replaceWith(fresh);
+    return fresh;
+  }
+  /**
+   * Changes `old` into what `fresh` is, and gives back what is to stand there. What both have stays the same node: the
+   * field somebody types in, the words they selected, the section they opened. Only what is new is put in.
+   */
+  private grow(old: Node | undefined, fresh: Node, places: Map<HTMLElement, HTMLElement>): Node {
+    if (!(old instanceof HTMLElement && fresh instanceof HTMLElement && kind(old) === kind(fresh) && GROWS.test(old.localName) && !('sent' in old.dataset))) {
+      // What is used again goes to its place in the new part.
+      for (const [place, el] of places) {
+        if (place === fresh) return el;
+        if (fresh.contains(place)) place.replaceWith(el);
+      }
+      return fresh;
+    }
+    const [was, now] = [DRAWN.get(old) ?? {}, DRAWN.get(fresh) ?? {}];
+    for (const name of new Set([...Object.keys(was), ...Object.keys(now)])) if (was[name] !== now[name]) write(old, name, now[name]);
+    DRAWN.set(old, now);
+    if (old.localName === 'pm-code-block' && 'code' in fresh) Object.assign(old, { code: fresh.code });
+    const [action, watched, key] = [ACTIONS.get(fresh), WATCHED.get(fresh), this.keys.get(fresh)];
+    if (action) ACTIONS.set(old, action); else ACTIONS.delete(old);
+    if (watched) this.watch(old, watched.source);
+    // The next drawing finds it as what this one built.
+    if (key) this.o.built?.set(key, old);
+
+    const before = [...old.childNodes];
+    let from = 0;
+    const after = Array.from(fresh.childNodes, (kid): Node => {
+      const same = kind(kid);
+      let twin: Node | undefined;
+      for (let at = from; !twin && at < before.length; at++) {
+        const node = before[at];
+        if (node && !this.kept.has(node) && kind(node) === same) [twin, from] = [node, at + 1];
+      }
+      if (!(twin instanceof Text && kid instanceof Text)) return this.grow(twin, kid, places);
+      const [a, b] = [twin.data, kid.data];
+      let n = 0;
+      while (n < a.length && a[n] === b[n]) n++;
+      // Only its end is written: a selection in what stays is not touched.
+      if (a !== b) twin.replaceData(n, a.length - n, b.slice(n));
+      return twin;
+    });
+    // What goes leaves first. What stays is not moved then: an element that is moved loses the focus.
+    const stays = new Set(after);
+    for (const node of before) if (!stays.has(node)) node.remove();
+    let next = old.firstChild;
+    for (const node of after) if (node === next) next = next.nextSibling; else old.insertBefore(node, next);
+    return old;
+  }
+
+  block(b: MdBlock): HTMLElement {
     switch (b.t) {
       case 'p': return this.h('p', {}, ...this.inline(b.c));
       case 'h': return this.h(`h${Math.max(1, Math.min(6, b.level + Math.trunc(this.o.headingLevel || 3) - 1))}`, {}, ...this.inline(b.c));
@@ -179,7 +264,7 @@ class Renderer {
         for (const item of b.items) {
           const first = item.blocks[0];
           const only = item.blocks.length === 1 && first?.t === 'p' ? first : undefined;
-          const li = this.h('li', {}, item.task !== undefined && this.h('input', { type: 'checkbox', disabled: true, checked: item.task, 'aria-label': item.task ? 'Done' : 'To do' }));
+          const li = this.h('li', {}, item.task !== undefined && this.h('input', { type: 'checkbox', disabled: true, checked: item.task, 'aria-label': translate(this.host, item.task ? 'Done' : 'To do') }));
           li.append(...(only ? this.inline(only.c) : item.blocks.map((x, n) => (n === 0 && x.t === 'p' ? this.h('span', {}, ...this.inline(x.c)) : this.block(x)))));
           list.append(li);
         }
@@ -196,7 +281,7 @@ class Renderer {
         // One empty cell fills a row that ends early: a wide head over many short rows stays a small table.
         const rows = b.rows.map((row) => this.h('tr', {}, ...row.map((c, n) => this.h('td', { class: align(n) }, ...this.inline(c))), row.length < b.head.length && this.h('td', { colspan: b.head.length - row.length })));
         // A keyboard reader can scroll a table that is wider than the answer.
-        return this.h('div', { class: 'pm-scroll-x', tabindex: 0, role: 'group', 'aria-label': `Table: ${b.head.map(inlineText).join(', ')}` }, this.h('table', {}, this.h('thead', {}, head), this.h('tbody', {}, ...rows)));
+        return this.h('div', { class: 'pm-scroll-x', tabindex: 0, role: 'group', 'aria-label': `${translate(this.host, 'Table')}: ${b.head.map(inlineText).join(', ')}` }, this.h('table', {}, this.h('thead', {}, head), this.h('tbody', {}, ...rows)));
       }
     }
   }
@@ -211,7 +296,7 @@ class Renderer {
     const check = checkUi(parsed.value ?? [], this.o);
     const block = this.blockIndex++;
     box.append(...check.nodes.map((n, i) => this.node(n, `${block}.${i}`)));
-    if (open) box.append(this.h('div', { class: 'pm-ai-pending', role: 'status' }, this.h('span', { class: 'pm-visually-hidden' }, 'Preparing')));
+    if (open) box.append(this.h('div', { class: 'pm-ai-pending', role: 'status' }, this.h('span', { class: 'pm-visually-hidden' }, translate(this.host, 'Preparing'))));
     else {
       if (!parsed.done) check.problems.unshift('The JSON of this block is not complete.');
       this.o.problems?.push(...check.problems);
@@ -240,12 +325,16 @@ class Renderer {
         for (const [k, child] of reuse) if (k.startsWith(prefix)) built.set(k, child);
       }
       for (const el of [kept, ...kept.querySelectorAll('*')]) if (el.localName.startsWith('pm-')) this.o.need?.(el.localName);
-      return FAILED.get(kept) ?? kept;
+      if (!this.places) return standing(kept);
+      const place = document.createElement('template');
+      this.places.set(place, standing(kept));
+      return place;
     }
     let el: HTMLElement;
     try { el = this.watch(this.build(n, path), n); } catch (error) { el = this.plain(n, error); }
     el.dataset['ui'] = n.type;
-    if (key) this.o.built?.set(key, el);
+    DRAWN.set(el, { ...DRAWN.get(el), 'data-ui': n.type });
+    if (key) { this.o.built?.set(key, el); this.keys.set(el, key); }
     return el;
   }
 
@@ -263,7 +352,7 @@ class Renderer {
       case 'stack': return this.h('div', { class: `pm-stack ${gap}`.trim() }, ...this.kids(n, path));
       case 'row': return this.h('div', { class: `pm-cluster ${gap} ${{ center: 'pm-justify-center', end: 'pm-justify-end', between: 'pm-justify-between' }[str(n['align']) ?? ''] ?? ''}`.replace(/\s+/g, ' ').trim() }, ...this.kids(n, path));
       case 'grid': return this.h('div', { class: 'pm-grid', 'data-fit': true, 'data-min': p('min') === 'md' ? undefined : p('min') }, ...this.kids(n, path));
-      case 'card': return this.h('pm-card', { heading: p('heading'), description: p('description') }, this.h('div', { class: 'pm-stack' }, ...this.kids(n, path)));
+      case 'card': return this.h('pm-card', { heading: p('heading'), description: p('description'), 'heading-level': 3 }, this.h('div', { class: 'pm-stack' }, ...this.kids(n, path)));
       case 'tabs': {
         const tabs = (n.children ?? []).filter((k): k is UiNode => typeof k !== 'string' && k.type === 'tab');
         return this.h('pm-tabs', { label: p('label') }, ...tabs.map((t) => this.h('pm-tab', {}, String(t['label']))), ...tabs.map((t, i) => this.h('pm-tab-panel', { 'data-ui': 'tab' }, this.h('div', { class: 'pm-stack' }, ...this.kids(t, `${path}.${i}`)))));
@@ -278,7 +367,7 @@ class Renderer {
         return this.h(`h${level + 1}`, { class: `pm-heading ${level === 2 ? 'pm-text-lg' : level === 3 ? 'pm-text-md' : 'pm-text-sm'}` }, String(p('text')));
       }
       case 'text': return this.h('p', { class: `${{ sm: 'pm-text-sm', lg: 'pm-text-lg' }[str(n['size']) ?? ''] ?? ''} ${p('muted') ? 'pm-muted' : ''}`.trim() || undefined }, ...this.text(String(p('text'))));
-      case 'markdown': return this.h('div', { class: 'pm-prose', 'data-size': 'sm' }, ...new Renderer(this.o, true).markdown(String(p('text'))));
+      case 'markdown': return this.h('div', { class: 'pm-prose', 'data-size': 'sm' }, ...new Renderer(this.o, true, this.host).markdown(String(p('text'))));
       case 'badge': return this.h('pm-badge', { tone: p('tone'), variant: p('variant') }, String(p('text')));
       case 'status': return this.h('pm-status', { tone: p('tone'), pulse: p('pulse') }, String(p('text')));
       case 'alert': return this.h('pm-alert', { tone: p('tone'), heading: p('heading') }, this.h('div', { class: 'pm-stack pm-gap-2' }, p('text') ? this.h('p', {}, ...this.text(String(p('text')))) : undefined, ...this.kids(n, path)));
@@ -301,7 +390,7 @@ class Renderer {
       }));
       case 'steps': {
         const items = records(n['items']).map(texts);
-        return this.h('pm-steps', { current: p('current'), orientation: p('orientation'), label: p('label') ?? 'Steps' }, ...items.map((i) => this.h('pm-step', { label: i['label'], description: i['description'], status: i['status'] })));
+        return this.h('pm-steps', { current: p('current'), orientation: p('orientation'), label: p('label') ?? translate(this.host, 'Steps') }, ...items.map((i) => this.h('pm-step', { label: i['label'], description: i['description'], status: i['status'] })));
       }
       case 'timeline': return this.h('pm-timeline', { label: p('label') }, ...records(n['items']).map(texts).map((i) =>
         this.h('pm-timeline-item', { heading: i['heading'], time: i['time'], icon: i['icon'] }, ...(i['text'] ? this.text(i['text']) : []))));
@@ -314,11 +403,11 @@ class Renderer {
         const button = this.h('pm-button', { variant: p('variant'), tone: p('tone'), size: p('size'), 'icon-start': p('icon'), href, target: href && isExternal(href) ? '_blank' : undefined }, String(p('label')));
         return this.act(button, href ? undefined : n['action'], n['params'], String(p('label')));
       }
-      case 'suggestions': return this.h('div', { class: 'pm-cluster pm-gap-2', role: 'group', 'aria-label': 'Suggested replies' },
+      case 'suggestions': return this.h('div', { class: 'pm-cluster pm-gap-2', role: 'group', 'aria-label': translate(this.host, 'Suggested replies') },
         ...list(n['items']).filter((s): s is string => typeof s === 'string' && s !== '').map((s) => this.act(this.h('pm-button', { variant: 'outline', tone: 'neutral', size: 'sm' }, s), 'reply', undefined, s)));
 
       case 'form': {
-        const label = String(p('submit') ?? 'Send');
+        const label = String(p('submit') ?? translate(this.host, 'Send'));
         const form = this.h('form', { class: 'pm-stack' }, ...this.kids(n, path), this.h('div', { class: 'pm-cluster' }, this.h('pm-button', { type: 'submit' }, label)));
         return this.act(form, n['action'], n['params'], label);
       }
@@ -344,6 +433,12 @@ export function renderMarkdown(source: string, options: UiRenderOptions = {}): D
 
 /** One Markdown block as an element (the element uses it to redraw only what changed). */
 export const renderBlock = (block: MdBlock, options: UiRenderOptions = {}): Node => new Renderer(options).whole(block);
+
+/** For the element: a block in place of `was`, its drawing when less of it had arrived, or a new one. The words of ours are in the language of `host`. */
+export const drawBlock = (block: MdBlock, options: UiRenderOptions, host: Element, was?: HTMLElement): HTMLElement => {
+  const renderer = new Renderer(options, false, host);
+  return was ? renderer.grown(block, was) : renderer.whole(block);
+};
 
 /**
  * Components as elements: what a model returned from the `show_ui` tool, or wrote in a ```ui block.

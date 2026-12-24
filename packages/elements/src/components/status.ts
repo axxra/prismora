@@ -1,6 +1,7 @@
-import { css, html, nothing, type PropertyDeclarations } from 'lit';
+import { html, nothing, type PropertyDeclarations } from 'lit';
 import { PmElement, defineElement } from '../base';
 import statusCss from '../styles/status';
+import { wholeLabel } from '../whole-label';
 
 /**
  * Status: a coloured dot with a label, for the state of a service, a person or a job ("Operational", "Away").
@@ -14,7 +15,7 @@ import statusCss from '../styles/status';
  */
 export class PmStatus extends PmElement {
   static override componentName = 'status';
-  static override styles = [...PmElement.styles, statusCss, css`:host { display: inline-flex; vertical-align: middle; }`];
+  static override styles = [...PmElement.styles, statusCss, wholeLabel];
   static override properties: PropertyDeclarations = { pulse: { type: Boolean, reflect: true }, size: { reflect: true }, label: {} };
   /** A ring grows from the dot: the thing is live. Not shown with reduced motion. */
   declare pulse: boolean;

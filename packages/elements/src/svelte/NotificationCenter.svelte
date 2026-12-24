@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmNotificationCenter } from '@prismora/elements/notification-center';
-  import '@prismora/elements/notification-center';
-  import { split } from './props';
+  import '#element/notification-center';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmNotificationCenter | undefined;
     transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
     notifications?: NonNullable<PmNotificationCenter['notifications']>;
     open?: boolean;
@@ -32,20 +34,24 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmSelect, onPmRead, onPmOpen, onPmClose, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, footer, ...rest }: Props = $props();
-  const handlePmSelect = (e: Event) => { onPmSelect?.(e as CustomEvent); };
-  const handlePmRead = (e: Event) => { onPmRead?.(e as CustomEvent); };
-  const handlePmOpen = (e: Event) => { onPmOpen?.(e as CustomEvent); };
-  const handlePmClose = (e: Event) => { onPmClose?.(e as CustomEvent); };
-  const handlePmOpenStart = (e: Event) => { onPmOpenStart?.(e as CustomEvent); };
-  const handlePmOpenEnd = (e: Event) => { onPmOpenEnd?.(e as CustomEvent); };
-  const handlePmCloseStart = (e: Event) => { onPmCloseStart?.(e as CustomEvent); };
-  const handlePmCloseEnd = (e: Event) => { onPmCloseEnd?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmSelect, onPmRead, onPmOpen, onPmClose, onPmOpenStart, onPmOpenEnd, onPmCloseStart, onPmCloseEnd, footer, ...rest }: Props = $props();
+  const handlePmSelect = (e: Event) => { if (!ownEvent(e)) return; onPmSelect?.(e as CustomEvent); };
+  const handlePmRead = (e: Event) => { if (!ownEvent(e)) return; onPmRead?.(e as CustomEvent); };
+  const handlePmOpen = (e: Event) => { if (!ownEvent(e)) return; onPmOpen?.(e as CustomEvent); };
+  const handlePmClose = (e: Event) => { if (!ownEvent(e)) return; onPmClose?.(e as CustomEvent); };
+  const handlePmOpenStart = (e: Event) => { if (!ownEvent(e)) return; onPmOpenStart?.(e as CustomEvent); };
+  const handlePmOpenEnd = (e: Event) => { if (!ownEvent(e)) return; onPmOpenEnd?.(e as CustomEvent); };
+  const handlePmCloseStart = (e: Event) => { if (!ownEvent(e)) return; onPmCloseStart?.(e as CustomEvent); };
+  const handlePmCloseEnd = (e: Event) => { if (!ownEvent(e)) return; onPmCloseEnd?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { open: 'open' };
+  let element: PmNotificationCenter | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: {}, all: { ...rest } }, shown); });
 </script>
 
-<pm-notification-center {...split(rest, ATTR).attrs}
+<pm-notification-center bind:this={element} {...split(rest, ATTR).attrs}
   onpm-select={handlePmSelect}
   onpm-read={handlePmRead}
   onpm-open={handlePmOpen}
@@ -54,4 +60,4 @@
   onpm-open-end={handlePmOpenEnd}
   onpm-close-start={handlePmCloseStart}
   onpm-close-end={handlePmCloseEnd}
->{@render children?.()}{#if footer}<div slot="footer" style="display: contents">{@render footer()}</div>{/if}</pm-notification-center>
+>{@render children?.()}{#if footer}<div slot="footer" class="pm-contents" style="display: contents">{@render footer()}</div>{/if}</pm-notification-center>

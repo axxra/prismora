@@ -164,7 +164,6 @@ export function setup(root: HTMLElement, data: BillingData): () => void {
       void dialog('card').show();
     },
     'close-card': () => void dialog('card').close(),
-    'save-card': saveCard,
     details: () => {
       Object.assign(ref<PmInput>('edit-email'), { value: details.email, error: '' });
       Object.assign(ref<PmInput>('edit-company'), { value: details.company, error: '' });
@@ -172,7 +171,6 @@ export function setup(root: HTMLElement, data: BillingData): () => void {
       void dialog('details').show();
     },
     'close-details': () => void dialog('details').close(),
-    'save-details': saveDetails,
     'close-invoice': () => void dialog('invoice').close(),
     pay: () => {
       if (!open) return;

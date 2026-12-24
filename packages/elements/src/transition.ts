@@ -165,12 +165,21 @@ export class Presence extends ControlledPresence {
  * events of `presence` around each toggle. Returns the cleanup.
  */
 export function watchPopover(presence: Presence, popover: HTMLElement, onShown?: () => void): () => void {
+  let turn = 0;
   const before = (e: Event) => {
+    const mine = ++turn;
     if ('newState' in e && e.newState === 'open') {
       presence.cancel();
       popover.removeAttribute('data-settled');
-      // Shown once showPopover() returns: the start fires then, so a custom animation can play on it.
-      queueMicrotask(() => { if (popover.matches(':popover-open')) { onShown?.(); void presence.opened(); } });
+      const start = () => {
+        if (mine !== turn || !popover.matches(':popover-open')) return false;
+        onShown?.();
+        void presence.opened();
+        return true;
+      };
+      // Shown once showPopover() returns: the start fires then, so a custom animation can play on it. A person's press
+      // on the button has no script to return to, and the browser shows the popover after this: before its first frame.
+      queueMicrotask(() => { if (!start()) void frame().then(start); });
     } else {
       // A close the presence runs itself (it hides the popover) is not a second one: hidden() knows it.
       void presence.hidden();

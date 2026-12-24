@@ -129,6 +129,35 @@ describe('importing an element', () => {
   });
 });
 
+describe('in the shadow root of an application\'s own element', () => {
+  // The elements that draw in the page itself. A class on the application's own markup is the application's to style there.
+  const DRAWN = DEMOS.filter(({ demo }) => Object.keys(PAGE_SHEETS).some((name) => demo.includes(`<pm-${name}`)))
+    .map(({ tag, demo }) => ({ tag, demo: demo.replace(/(<button\b[^>]*?) class="pm-button"/g, '$1') }));
+
+  test('an element looks as in the page', async () => {
+    expect(DRAWN.length).toBeGreaterThan(15);
+    const page = await open(link('theme.css'));
+    const differs: string[] = [];
+    for (const { tag, demo } of DRAWN) {
+      const shown = async (shadow: boolean) => {
+        await page.evaluate(({ demo, shadow }) => {
+          const part = document.createElement('app-part');
+          document.querySelector('main')?.replaceChildren(part);
+          (shadow ? part.attachShadow({ mode: 'open' }) : part).innerHTML = demo;
+        }, { demo, shadow });
+        await updated(page);
+        await settle(page);
+        return looks(page, shadow);
+      };
+      const [there, here] = [(await shown(false)).slice(1), (await shown(true)).filter(({ part }) => part.startsWith('app-part > '))];
+      expect(here.length).toBe(there.length);
+      differs.push(...changes(there, here.map(({ part, look }) => ({ part: `${tag}: ${part.slice(11)}`, look }))));
+    }
+    await page.close();
+    expect(differs).toEqual([]);
+  });
+});
+
 describe('a page with Tailwind, set up as the docs say', () => {
   // Its reset is in a layer before Prismora's, and still wins over what an element says of itself and of what is slotted.
   const TAILWIND = `<style>@layer theme, base, pm, components, utilities; @layer base { ${readFileSync(join(import.meta.dir, 'fixtures/preflight.css'), 'utf8')} }</style>`;

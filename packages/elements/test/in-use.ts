@@ -3,6 +3,11 @@
  * another prop of the same elements (`window.__turn`). `window.__nothing` renders every element there is, each with all
  * its props and nothing in them. The page is written three times, as people write it in each framework:
  * react/in-use.tsx, vue/in-use.ts and svelte/InUse.svelte.
+ *
+ * The two editors are given a paragraph, or a text, that is another one at each turn, and the function that stores a picture.
+ *
+ * Some elements have others in them that fire the same events: the tabs a field, the menu a submenu, the tree its branches.
+ * Their handlers write what they hear to `window.heard`. `window.__reach` calls a method of the element behind a wrapper.
  */
 import manifest from '../components.json';
 
@@ -42,7 +47,17 @@ async function wrongDefaults(value: Nothing): Promise<string[]> {
 
 export const COLUMNS = [{ key: 'name', label: 'Name' }];
 export const ROWS = [{ id: 'ada', name: 'Ada' }, { id: 'bea', name: 'Bea' }];
+/** Tabs that the app keeps in a list of its own, and closes itself. */
+export const FILES = ['plan', 'budget', 'notes', 'team'];
 
-interface Page { __turn: (turn: string) => void; __nothing: (value: Nothing) => void }
-declare global { interface Window extends Page { wrongDefaults: typeof wrongDefaults } }
-export const offer = (page: Page): void => { Object.assign(window, page, { wrongDefaults }); };
+/** The app keeps the pictures of an article and gives their address, whatever the file is. */
+export const STORED = 'data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=';
+export const store = (): Promise<string> => Promise.resolve(STORED);
+
+/** What every element has, given to a button until the turn is "open". */
+export const closed = (turn: string) => (turn === 'open' ? {} : { tabIndex: -1, title: turn, lang: 'de' });
+export const heard: string[] = [];
+
+interface Page { __turn: (turn: string) => void; __nothing: (value: Nothing) => void; __reach: () => void }
+declare global { interface Window extends Page { wrongDefaults: typeof wrongDefaults; heard: string[] } }
+export const offer = (page: Page): void => { Object.assign(window, page, { wrongDefaults, heard }); };

@@ -5,9 +5,11 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmCascader } from '@prismora/elements/cascader';
 import { createComponent } from '../create-component';
+import { field } from '../field';
+import '#element/cascader';
 
 /** Cascader: choose one item from nested lists, one column per level (country, region, city; category, subcategory). — `<pm-cascader>` */
-export interface CascaderProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface CascaderProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** How its popup opens and closes: the `transition` attribute. */
   transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** Nested options: `{ value, label, children? }`. Values must be unique across all levels, and are compared as text: `1` is the same as `"1"`. */
@@ -25,7 +27,7 @@ export interface CascaderProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   /** Custom error message. It stops the form until the person changes the value. One that a script sets while the form is being filled in stops it until the script takes it back. */
   error?: string;
   /** Field size. */
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   /** The form cannot be submitted until a value is chosen. */
   required?: boolean;
   /** Not interactive and not submitted. */
@@ -50,7 +52,9 @@ export interface CascaderProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  /** What the field starts with. From then on it holds its own value, and a form reset goes back to this one. */
+  defaultValue?: string;
   onPmChange?: (event: CustomEvent<EventDetail<PmCascader, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Cascader = /* @__PURE__ */ createComponent<PmCascader, CascaderProps>('pm-cascader', { onPmChange: 'pm-change' }, () => import('@prismora/elements/cascader'), 'anyLevel hideLabel');
+export const Cascader = /* @__PURE__ */ createComponent<PmCascader, CascaderProps>('pm-cascader', { onPmChange: 'pm-change' }, 'anyLevel:any-level hideLabel:hide-label', '', '', false, '', field);

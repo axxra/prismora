@@ -25,6 +25,7 @@ setDefaultTimeout(90_000);
 const ELSEWHERE: Record<string, [file: string, title: string]> = {
   '*.name': ['props.test.ts', 'a form control is submitted under its name'],
   '*.mobile': ['props.test.ts', '`mobile="false"` keeps an element out of the phone patterns'],
+  '*.keep-open': ['layers.test.ts', 'a dialog, a drawer and the palette close when the page stays and the address becomes that of another one, unless they have keep-open'],
   'pm-app.tablet-nav': ['app.test.ts', 'tablet-nav="sidebar" and "drawer" choose other navigation'],
   'pm-app.detail-open': ['app.test.ts', 'the detail pane is a third column and keeps focus where it was'],
   'pm-app.transition': ['transitions.test.ts', 'a page change moves by the transition of the app, unless it names its own; none changes it at once'],

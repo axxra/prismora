@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmPullRefresh } from '@prismora/elements/pull-refresh';
-  import '@prismora/elements/pull-refresh';
-  import { split } from './props';
+  import '#element/pull-refresh';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmPullRefresh | undefined;
     refreshing?: boolean;
     threshold?: number;
     disabled?: boolean;
@@ -23,12 +25,16 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmRefresh, ...rest }: Props = $props();
-  const handlePmRefresh = (e: Event) => { onPmRefresh?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmRefresh, ...rest }: Props = $props();
+  const handlePmRefresh = (e: Event) => { if (!ownEvent(e)) return; onPmRefresh?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { refreshing: 'refreshing', disabled: 'disabled' };
+  let element: PmPullRefresh | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: {}, all: { ...rest } }, shown); });
 </script>
 
-<pm-pull-refresh {...split(rest, ATTR).attrs}
+<pm-pull-refresh bind:this={element} {...split(rest, ATTR).attrs}
   onpm-refresh={handlePmRefresh}
 >{@render children?.()}</pm-pull-refresh>

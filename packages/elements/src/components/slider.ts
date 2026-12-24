@@ -41,11 +41,18 @@ export class PmSlider extends PmFormControl {
     this.showValue = false;
   }
 
+  /** The value as it was set last. The `max` or `step` that goes with it may come later (with the data): what the track shows is worked out from this each time. */
+  #given = '';
+  #fitting = false;
+  override requestUpdate(...args: Parameters<PmFormControl['requestUpdate']>): void {
+    if (args[0] === 'value' && #given in this && !this.#fitting) this.#given = this.value;
+    super.requestUpdate(...args);
+  }
   /** The value the track can hold: inside `min` and `max`, on a step. */
   #fit(): string {
     const min = Number.isFinite(this.min) ? this.min : 0;
     const max = Math.max(min, Number.isFinite(this.max) ? this.max : 100);
-    const value = this.value ? Number(this.value) : min;
+    const value = this.#given ? Number(this.#given) : min;
     const clamped = Math.max(min, Math.min(max, Number.isFinite(value) ? value : min));
     const step = this.step > 0 && Number.isFinite(this.step) ? this.step : 1;
     const units = Math.min(Math.floor((max - min) / step + 1e-10), Math.round((clamped - min) / step));
@@ -53,7 +60,9 @@ export class PmSlider extends PmFormControl {
   }
   protected override willUpdate(changed: PropertyValues<this>) {
     super.willUpdate(changed);
+    this.#fitting = true;
     this.value = this.#fit();
+    this.#fitting = false;
   }
 
   // A script can set the value before the `max` that goes with it: `value` is fitted when both are there, as it draws.
@@ -92,7 +101,7 @@ export class PmSlider extends PmFormControl {
           <div class="pm-slider-marks" part="marks" aria-hidden="true" data-size=${ifDefined(this.size)} ?data-readonly=${this.readonly}>${marks.map((m) => html`<button type="button" tabindex="-1" class="mark pm-slider-mark" ?data-on=${m.value === v} ?disabled=${this.off}
             style=${`--_at:${((m.value - this.min) / span) * 100}%`} @click=${() => this.#set(m.value)}>${labelOf(m)}</button>`)}</div>` : nothing}
       </div>
-      ${this.showValue ? html`<output for=${this.controlId} class="pm-slider-value">${named ? named.label : this.#fmt(v)}</output>` : nothing}
+      ${this.showValue ? html`<output for=${this.controlId} class="pm-slider-value" aria-live="off">${named ? named.label : this.#fmt(v)}</output>` : nothing}
     </div>`);
   }
 }

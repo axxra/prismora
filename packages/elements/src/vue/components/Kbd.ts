@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/kbd';
+import '#element/kbd';
 /** Keyboard key or shortcut. — `<pm-kbd>` */
 export const Kbd = /* @__PURE__ */ defineComponent({
   name: 'PmKbd',

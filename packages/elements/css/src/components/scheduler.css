@@ -87,5 +87,11 @@
     @container (width < 34rem) {
       & :where(.pm-scheduler-title) { flex-basis: 100%; order: -1; margin: 0; }
     }
+    /* Paper does not scroll, and has nothing to press: every hour and every day of the plan, without the buttons. */
+    @media print {
+      & :where(.pm-scheduler-scroll) { max-block-size: none; overflow: visible; }
+      & :where(.pm-scheduler-grid) { grid-template-columns: var(--_gutter) repeat(var(--_days, 7), minmax(0, 1fr)); min-inline-size: 0; }
+      & :where(.pm-button, .pm-scheduler-views, .pm-scheduler-add) { display: none; }
+    }
   }
 }

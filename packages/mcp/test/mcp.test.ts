@@ -149,7 +149,7 @@ describe('tools', () => {
     'Lit': 'html`<pm-button variant="${v}" ?disabled=${off} @click=${() => this.save()}>Save</pm-button><pm-number-input label=${label} min="${min}" .value=${n}></pm-number-input>`',
     'a page that a server fills in': '<pm-button variant="<%= kind %>" size="{{ size }}">Save</pm-button><pm-tooltip for="save-<?= $id ?>">Help</pm-tooltip><pm-input label="Name" maxlength="@Model.Max"></pm-input><pm-table columns="[{% for c in columns %}…{% endfor %}]"></pm-table>',
     'JSON with quotes as entities': '<pm-table columns="[{&quot;key&quot;:&quot;name&quot;}]"></pm-table>',
-    'a yes or no that says no': '<pm-nav mobile="false"></pm-nav>',
+    'a yes or no that says no': '<pm-nav mobile="false"></pm-nav><pm-icon name="reply" mirror="false"></pm-icon><pm-data-table label="Orders" column-menu="false"></pm-data-table>',
     'a property without an attribute': '<Command items={items} loader={(q) => find(q)} />\n<pm-command [items]="items" [renderItem]="row"></pm-command>\n<pm-command .items=${items}></pm-command>',
     'words of Angular, Alpine and htmx': '<pm-button routerLink="/a" i18n="@@save" x-show="open" hx-post="/save">Save</pm-button><pm-input label="Name" i18n-label></pm-input>',
     'components of the app': "import { Button } from '@/components/ui/button';\nimport Card, { type CardProps } from './Card';\nconst Input = styled.input``;\nfunction Tabs() {}\n<Card variant=\"big\"><Button variant=\"default\" size=\"icon\" /><Input type=\"text\" /><Tabs kind=\"x\" /></Card>",

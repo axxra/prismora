@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmCommandItem } from '@prismora/elements/command';
 import { createComponent } from '../create-component';
+import '#element/command';
 
 /** An action in a command palette: its attributes are drawn by the palette as a row, or its own markup is shown as — `<pm-command-item>` */
-export interface CommandItemProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface CommandItemProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Value reported in pm-select (defaults to the label). */
   value?: string;
   /** The text the search matches, when the item holds markup of its own (defaults to its text). */
@@ -36,4 +37,4 @@ export interface CommandItemProps extends Omit<React.HTMLAttributes<HTMLElement>
 
   children?: React.ReactNode;
 }
-export const CommandItem = /* @__PURE__ */ createComponent<PmCommandItem, CommandItemProps>('pm-command-item', { }, () => import('@prismora/elements/command'), 'iconEnd');
+export const CommandItem = /* @__PURE__ */ createComponent<PmCommandItem, CommandItemProps>('pm-command-item', { }, 'iconEnd:icon-end');

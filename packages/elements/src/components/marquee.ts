@@ -6,6 +6,16 @@ import { watchMotion } from '../reduced-motion';
 import { writesChildren } from '../own-children';
 import marqueeCss from '../styles/marquee';
 
+/** What an app gave an element as properties, for its copy: a clone has the attributes alone. */
+function give(from: Element, to: Element | undefined): void {
+  if (!(from instanceof PmElement) || !to) return;
+  const given: typeof PmElement.elementProperties = Reflect.get(from.constructor, 'elementProperties');
+  for (const [key, { state }] of given) {
+    const value: unknown = Reflect.get(from, key);
+    if (!state && value !== Reflect.get(to, key)) Reflect.set(to, key, value);
+  }
+}
+
 /**
  * Marquee: a row of items that scrolls by without end, for customer logos, testimonials or a ticker.
  *
@@ -129,6 +139,8 @@ export class PmMarquee extends PmElement {
     for (let r = 0; r < runs; r++) {
       for (const item of items) {
         const copy = item.cloneNode(true) as HTMLElement;
+        const twins = [copy, ...copy.querySelectorAll('*')];
+        [item, ...item.querySelectorAll('*')].forEach((el, i) => give(el, twins[i]));
         copy.setAttribute('data-pm-copy', '');
         copy.setAttribute('aria-hidden', 'true');
         copy.setAttribute('slot', `copy-${r + 1}`);

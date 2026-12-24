@@ -91,14 +91,14 @@ const page = `<pm-card surface="gradient">
 </div>`;
 
 const dialogs = `<pm-dialog heading="Edit profile" data-ref="edit-dialog">
-  <form class="pm-stack" method="post" novalidate data-ref="edit-form">
+  <form class="pm-stack" method="post" novalidate id="edit-form" data-ref="edit-form">
     <pm-input name="name" label="Name" autocomplete="name" required data-ref="edit-name"></pm-input>
     <pm-input name="role" label="Role" required data-ref="edit-role"></pm-input>
     <pm-input name="location" label="Location" data-ref="edit-location"></pm-input>
     <pm-textarea name="bio" label="About" rows="4" maxlength="240" show-count data-ref="edit-bio"></pm-textarea>
   </form>
   <pm-button slot="footer" variant="outline" tone="neutral" data-action="close-edit">Cancel</pm-button>
-  <pm-button slot="footer" data-action="save">Save</pm-button>
+  <pm-button slot="footer" type="submit" form="edit-form">Save</pm-button>
 </pm-dialog>
 <pm-dialog heading="New message" data-ref="message-dialog">
   <form class="pm-stack" method="post" novalidate data-ref="message-form">

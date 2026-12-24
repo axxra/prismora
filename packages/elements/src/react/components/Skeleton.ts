@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmSkeleton } from '@prismora/elements/skeleton';
 import { createComponent } from '../create-component';
+import '#element/skeleton';
 
 /** Loading placeholder. — `<pm-skeleton>` */
-export interface SkeletonProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface SkeletonProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Outline shape. */
   shape?: 'rect' | 'text' | 'circle';
   /** Number of text lines to imitate. */
@@ -30,4 +31,4 @@ export interface SkeletonProps extends Omit<React.HTMLAttributes<HTMLElement>, '
 
   children?: React.ReactNode;
 }
-export const Skeleton = /* @__PURE__ */ createComponent<PmSkeleton, SkeletonProps>('pm-skeleton', { }, () => import('@prismora/elements/skeleton'));
+export const Skeleton = /* @__PURE__ */ createComponent<PmSkeleton, SkeletonProps>('pm-skeleton', { });

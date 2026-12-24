@@ -19,16 +19,16 @@ Every release is checked for this: each entry of each published package is impor
 <p>Before upgrade the browser can show the children of a custom element. Keep the layout stable as the script arrives.</p>
 <ul><li><strong>Load the CSS in the document head</strong> so the server HTML has styles at first paint. Use <code>@prismora/elements/css/foundation.css</code> for the default theme, or <code>@prismora/elements/css/foundation-core.css</code> followed by your complete generated theme. <code>prismora init</code> sets this up for your framework.</li>
 <li><strong>Layout comes from classes</strong>{' '}(<code>pm-stack</code>,{' '}<code>pm-grid</code>,{' '}<code>pm-app</code>), which need no script. The app shell is laid out by CSS before any element is defined.</li>
+<li><strong>Elements hold their place.</strong>{' '}An element with a height of its own takes it from its attributes until its script runs: a field from <code>size</code>, <code>label</code> and <code>hint</code>, a chart from <code>height</code>, a split view from <code>position</code> and <code>orientation</code>. A browser that cannot read a number from an attribute in CSS holds the default size. What only the script can count, such as the rows a table is given, is held at a usual height: set <code>min-block-size</code> where you know a better one.</li>
 <li><strong>Overlays stay out of the page.</strong>{' '}The content of a dialog, drawer, menu, popover, tooltip or command palette is hidden by the stylesheet until its element is defined, so it never flashes in the page.</li>
 <li><strong>A code block draws when it comes near the screen.</strong>{' '}Until then its text stands in the page, in a box of the same size, so a page with many examples starts as fast as a page with one. This works for code in the element, as text or as a highlighted <code>&lt;pre&gt;</code>. A block that gets its code from the <code>code</code> property has nothing to show before, and draws at once. While a block waits its tag stays as your server wrote it. A stylesheet of your own for <code>pm-code-block:not(:defined)</code> covers the waiting block too when it says <code>pm-code-block:is(:not(:defined), :state(undrawn))</code>.</li>
-<li><strong>Keep essential content available.</strong> Use a native link or submit button for actions that must work before scripts arrive. Give larger elements a stable minimum height.</li></ul>
+<li><strong>Keep essential content available.</strong> Use a native link or submit button for actions that must work before scripts arrive.</li></ul>
 <h2 id="fallback">A chart before registration</h2>
 <p>Render a short description from the same data as the chart. If the script is late or fails to download, the text remains visible. On upgrade, <code>pm-chart</code> draws the chart and its accessible data table in a shadow root. It has no default slot, so the fallback text stops displaying.</p>
-<Code code={`<pm-chart class="orders" type="bar" label="Orders"
+<Code code={`<pm-chart type="bar" label="Orders"
   labels="Mon,Tue" values="8,13" height="240">
   <p>Orders rose from 8 on Monday to 13 on Tuesday.</p>
 </pm-chart>`} />
-<Code lang="css" code={`.orders { display: block; min-block-size: 240px; }`} />
 <Code code={`import '@prismora/elements/chart'`} />
 <p>Check the element’s slots before using this pattern. Children in a default slot remain visible after upgrade. Keep a summary outside the element when it should always be available. Test with scripts blocked and on a slow first visit.</p>
 <h2 id="theme">The theme without a flash</h2>
@@ -64,7 +64,7 @@ document.querySelector('pm-dialog').show();`} />
 <tr><td>Astro</td><td>Import elements in a{' '}<code>&lt;script&gt;</code>{' '}of the layout; the no-flash script needs{' '}<code>is:inline</code>.</td></tr>
 <tr><td>Angular</td><td>Add{' '}<code>CUSTOM_ELEMENTS_SCHEMA</code>{' '}to components that use{' '}<code>pm-</code>{' '}tags.</td></tr></tbody></table>
 <h2 id="declarative-shadow-dom">Optional declarative shadow DOM</h2>
-<p>For a Lit template, select the controls whose styled interiors should arrive in the original response. The browser parses each shadow root before JavaScript arrives. Hydration connects listeners to those same controls. Each instance adds HTML and inline shadow styles, so check response size and your site’s style policy.</p>
+<p>For a Lit template, select the controls whose styled interiors should arrive in the original response. The browser parses each shadow root before JavaScript arrives. Hydration connects listeners to those same controls. Each instance adds HTML and inline shadow styles, so check the response size. A site with a Content-Security-Policy gives the styles <a href="#style-policy">a nonce</a>.</p>
 <p>Install the optional <a href="https://lit.dev/docs/ssr/server-usage/">Lit Labs server renderer</a> and <a href="https://lit.dev/docs/ssr/client-usage/">hydration support</a> in the app using them. The default Prismora installation has no dependency on those experimental packages.</p>
 <Code code={`bun add lit@3 @lit-labs/ssr@4 @lit-labs/ssr-client@1`} />
 <h3 id="shared-template">1. Share a template</h3>
@@ -108,7 +108,14 @@ if (root) {
   ]);
 }`} />
 <p>Import <code>@prismora/elements/hydrate</code> first, before any module imports Lit or registers an element. It loads Lit’s hydration support. It also teaches the elements to take over the server’s markup, to keep what a visitor typed, ticked or opened before the script arrived, and to tell your application about it once. Without this import an element drops the markup and draws its own. Pages that hydrate nothing do not need it. A script that runs before the page has been read, because it is <code>async</code> or comes ahead of the elements, is fine: each element waits for its markup. Hydrating the outer template supplies property bindings and releases nested elements waiting for their parent. For a single standalone element with plain attributes and no client updates to its container, the <a href={`${REPO_URL}/blob/main/tests/ssr/client.mts`}>short client entry</a> suffices.</p>
-<p>Deduplicate Lit in the browser bundle. Use matching builds and the same initial data, icons, locale and labels on both sides. Pass theme defaults that affect markup explicitly. The server cannot measure the viewport or know which children will arrive later in a stream. Optional slot spacing, scroll controls and media can adjust after hydration. Use <code>data-pm-client</code> for tables with light DOM cell templates or when browser-only data changes the initial template.</p>
+<p>Deduplicate Lit in the browser bundle. Use matching builds and the same initial data, icons, locale and labels on both sides. Pass theme defaults that affect markup explicitly. The server cannot measure the viewport or know which children will arrive later in a stream. It does not see that loose text with a link or a bold word in a card is one sentence either, so put such a sentence in a <code>&lt;p&gt;</code>. Optional slot spacing, scroll controls and media can adjust after hydration. Use <code>data-pm-client</code> for tables with light DOM cell templates or when browser-only data changes the initial template.</p>
+<h3 id="style-policy">With a Content-Security-Policy</h3>
+<p>Lit writes the styles of each shadow root into the markup as a <code>&lt;style&gt;</code>. A policy such as <a href="/docs/troubleshooting#csp">the one for the no-flash script</a> with <code>style-src 'self'</code> refuses those. Give the renderer the nonce of the response, and the controls are styled before any script:</p>
+<Code file="server.ts" code={`const nonce = crypto.randomUUID().replaceAll('-', '');   // a new one for each response
+const renderer = shadowRenderer(LitElementRenderer, ['pm-card', 'pm-progress', 'pm-button'], { nonce });
+
+// Content-Security-Policy: style-src 'self' 'nonce-…'; style-src-attr 'unsafe-inline'`} />
+<p>A page that cannot have a nonce, such as a static file, shows the controls without their styles until the script runs. <code>@prismora/elements/hydrate</code> then gives each element its styles, which the policy allows.</p>
 <h2 id="fyrqo">Fyrqo static rendering and hydration</h2>
 <p>Use this optional setup for document navigation when the first response needs a styled shadow control. The example generates one trusted fragment before the static build and serves one browser entry. Keep Prismora’s foundation and theme CSS in the layout. Let this entry own the control and avoid a second import through an island or the <code>elements</code> registry.</p>
 <Code file="render.ts" code={`import { LitElementRenderer, render } from '@lit-labs/ssr'

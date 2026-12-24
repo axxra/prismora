@@ -19,7 +19,7 @@ export interface PmScrollAreaEvents {
  * class needs scroll-driven animations for its fade): an edge fades, or shows a shadow with `edges="shadow"`, only
  * while content is hidden past it, whether the reader scrolls with a pointer, a wheel or the keyboard. While its
  * content overflows the box can be focused, so the arrow keys, Page Up / Page Down, Home and End scroll it; with a
- * `label` it is a named region. `pm-scroll-end` fires when the reader reaches the end (load the next page there).
+ * `label` it is a named region. `pm-scroll-end` fires when the end is in view (load the next page there).
  * Set the height with `--pm-scroll-height` (default 20rem).
  *
  * A row that swipes: `orientation="horizontal"` keeps what is inside on one row (a wrapping row of chips, tabs or
@@ -35,7 +35,7 @@ export interface PmScrollAreaEvents {
  * @cssprop --pm-scroll-height - Highest the box grows before it scrolls (default 20rem).
  * @cssprop --pm-scroll-fade - Length of an edge fade (default 1.5rem).
  * @cssprop --pm-scroll-shadow - Depth of an edge shadow (default 0.75rem).
- * @fires pm-scroll-end - The reader scrolled to the end of the content (once each time it is reached).
+ * @fires pm-scroll-end - The end of the content is in view: once each time that the reader scrolls there, and at the start when all of it fits.
  * @csspart arrow - The buttons at each side that move a row (with `arrows`).
  * @example <pm-scroll-area label="Activity" style="--pm-scroll-height: 10rem"><p>Ada signed in</p><p>Invoice 1042 paid</p><p>Grace joined the team</p></pm-scroll-area>
  */
@@ -157,12 +157,14 @@ export class PmScrollArea extends PmElement<PmScrollAreaEvents> {
     if (inline && x > slack) more.push('start');
     if (inline && b.scrollWidth - b.clientWidth - x > slack) more.push('end');
     const overflows = (block && b.scrollHeight - b.clientHeight > slack) || (inline && b.scrollWidth - b.clientWidth > slack);
+    const shown = b.clientHeight > 0 && (overflows || this.childElementCount > 0);
     return () => {
       this._more = more.join(' ');
       this._overflows = overflows;
-      // The end is reached: once, until the reader moves away from it again (or more content arrives).
-      const atEnd = overflows && !more.includes(this.orientation === 'horizontal' ? 'end' : 'bottom');
-      if (atEnd && !this.#atEnd) this.emit('pm-scroll-end', undefined, { cancelable: false });
+      // The end is reached: once, until the reader moves away from it again (or more content arrives). Content that fits
+      // has its end in view from the start.
+      const atEnd = shown && !more.includes(this.orientation === 'horizontal' ? 'end' : 'bottom');
+      if (atEnd && !this.#atEnd) this.emit('pm-scroll-end');
       this.#atEnd = atEnd;
     };
   };

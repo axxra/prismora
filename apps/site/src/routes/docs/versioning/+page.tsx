@@ -54,7 +54,7 @@ Where it is possible, something that will be removed is first deprecated: it kee
 <li>Continuous integration, including the browser, accessibility and size-budget suites, was green on every push for that whole cycle.</li></ul>
 <p>From 1.0, Prismora follows{' '}<a href="https://semver.org">semantic versioning</a>: breaking changes only in major versions.</p>
 <h2 id="runtime">The version at run time</h2>
-<Code code={`import { VERSION } from '@prismora/elements';
+<Code code={`import { VERSION } from '@prismora/elements/version';
 console.log(VERSION); // "${VERSION}"`} />
 <p>
 Two different versions of{' '}<code>@prismora/elements</code>{' '}on one page share one icon registry, id counter and

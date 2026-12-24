@@ -4,6 +4,7 @@
  * framework's cleanup hook. Nothing runs on import, and each is a no-op where there is no document.
  */
 import { focused } from '../focused';
+import { sectionOf } from '../id-ref';
 import { isMac } from '../is-mac';
 import { parentScope } from '../locale';
 import { beforePaint } from '../look';
@@ -173,43 +174,49 @@ export interface FollowHeadingsOptions {
 }
 /**
  * Mark the link of a table of contents (`.pm-toc`) whose section is being read: `aria-current="location"` on the
- * `a[href="#id"]` of the last heading scrolled up to where a link to it lands (the page's `scroll-padding-top` plus
- * the heading's `scroll-margin-top`), the first one
- * before that, and the last one the page can show once it can scroll no further. Links to ids the page lacks are
- * left alone. It follows the page and any scrolling container the page sits in. The first mark comes with the next
- * frame, before it is painted.
+ * link (`#id`, or the page's own address with it) of the last heading scrolled up to where a link to it lands (the
+ * page's `scroll-padding-top` plus the heading's `scroll-margin-top`), the first one before that, and the last one the
+ * page can show once it can scroll no further. Links to ids the page lacks are left alone until it has them: an article
+ * may come later, or give way to the next one. It follows the page and any scrolling container the page sits in. The
+ * first mark comes with the next frame, before it is painted.
  */
 export function followHeadings(toc: ParentNode, options: FollowHeadingsOptions = {}): () => void {
   if (!hasDom()) return noop;
-  const pairs: { link: Element; target: HTMLElement; margin: number }[] = [];
-  for (const link of toc.querySelectorAll('a[href^="#"]')) {
-    let id = link.getAttribute('href')?.slice(1) ?? '';
-    try { id = decodeURIComponent(id); } catch { /* the id as written */ }
-    const target = id ? document.getElementById(id) : null;
-    if (target) pairs.push({ link, target, margin: 0 });
-  }
+  const pairs = [...toc.querySelectorAll('a[href*="#"]')].map((link): { link: Element; target?: HTMLElement | null; margin: number } => ({ link, margin: 0 }));
   const [first] = pairs;
   if (!first) return noop;
+  const heading = (p: { link: Element }) => document.getElementById(sectionOf(p.link));
+  /** There is a heading for a link that has none, or one that is gone. */
+  const came = () => pairs.some((p) => !p.target?.isConnected && heading(p));
   // A link lands its heading below the page's scroll-padding-top (a sticky header's room) plus the heading's own
   // scroll-margin-top: a heading scrolled there is the one being read.
   const measure = () => {
     const padding = Number.parseFloat(getComputedStyle(document.scrollingElement ?? document.documentElement).scrollPaddingTop) || 0;
-    for (const p of pairs) p.margin = padding + (Number.parseFloat(getComputedStyle(p.target).scrollMarginTop) || 0) + (options.offset ?? 0);
+    for (const p of pairs) {
+      if (p.target && !p.target.isConnected) seen.unobserve(p.target);
+      p.target = heading(p);
+      if (!p.target) continue;
+      seen.observe(p.target);
+      p.margin = padding + (Number.parseFloat(getComputedStyle(p.target).scrollMarginTop) || 0) + (options.offset ?? 0);
+    }
   };
   const reading = () => {
+    if (came()) measure();
     const root = document.scrollingElement ?? document.documentElement;
     const end = root.scrollTop + innerHeight >= root.scrollHeight - 2;
-    let current = first;
+    let current: typeof first | undefined;
     for (const p of pairs) {
+      // In a view that is not shown nothing is read.
+      if (!p.target?.getClientRects().length) continue;
       const top = p.target.getBoundingClientRect().top;
       // One pixel of slack: a link scrolls its heading to a fraction of a pixel below the margin.
-      if (top <= p.margin + 1 || (end && root.scrollTop > 0 && top < innerHeight)) current = p;
+      if (!current || top <= p.margin + 1 || (end && root.scrollTop > 0 && top < innerHeight)) current = p;
     }
     return current;
   };
   let shown: Element | undefined;
   const mark = (current = reading()) => {
-    if (current.link === shown) return;
+    if (!current?.target || current.link === shown) return;
     shown = current.link;
     if (options.onChange) { options.onChange(current.target.id); return; }
     for (const p of pairs) {
@@ -220,6 +227,10 @@ export function followHeadings(toc: ParentNode, options: FollowHeadingsOptions =
   let frame = 0;
   const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; mark(); }); };
   const resized = () => { measure(); later(); };
+  /** The view they are in is shown. */
+  const seen = new ResizeObserver(later);
+  const arrivals = new MutationObserver(() => { if (came()) later(); });
+  arrivals.observe(document, { childList: true, subtree: true, attributeFilter: ['id'] });
   let following = true;
   beforePaint(first.link, () => {
     if (!following) return;
@@ -234,6 +245,8 @@ export function followHeadings(toc: ParentNode, options: FollowHeadingsOptions =
   return () => {
     following = false;
     cancelAnimationFrame(frame);
+    seen.disconnect();
+    arrivals.disconnect();
     document.removeEventListener('scroll', later, { capture: true });
     removeEventListener('resize', resized);
     removeEventListener('hashchange', later);

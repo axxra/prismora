@@ -12,6 +12,8 @@ import fieldCss from '../styles/field';
 import inputCss from '../styles/input';
 import listboxCss from '../styles/listbox';
 import { hidePopup, showPopup } from '../floating';
+import { holdsFocus } from '../focused';
+import { pointUnder, rangeNear } from '../selection';
 import { type DocBlock, fromBlocks, toBlocks } from '../block-editor/blocks';
 import { blockMenu } from '../block-editor/block-menu';
 import { building, selectionIn } from '../block-editor/caret';
@@ -24,7 +26,7 @@ import { boxAt } from '../block-editor/lists';
 import { toMarkdown } from '../block-editor/markdown';
 import { Menu, type MenuItem, type Say } from '../block-editor/menu';
 import { make } from '../block-editor/nodes';
-import { asPng, pictureUrl } from '../block-editor/pictures';
+import { asPng, dataUrl, pictureUrl } from '../block-editor/pictures';
 import { type Ask, Question } from '../block-editor/question';
 import { isEmptyLine } from '../block-editor/tags';
 import { type Tool, Tools } from '../block-editor/toolbar';
@@ -33,7 +35,8 @@ import { isMac } from '../is-mac';
 import { keptState } from '../kept-state';
 import { linkAddress } from '../link-address';
 import { beforePaint } from '../look';
-import { writesChildren } from '../own-children';
+import { inPlaceOfChildren, writesChildren } from '../own-children';
+import { askQuietly, hearRefusal, quietly } from '../quiet-check';
 import { TRANSITIONS } from '../transition';
 
 export { fromBlocks, toBlocks, type DocBlock } from '../block-editor/blocks';
@@ -115,16 +118,6 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
   declare readonly $events: PmBlockEditorEvents;
   static formAssociated = true;
   static get observedAttributes() { return ['label', 'name', 'value', 'placeholder', 'hint', 'error', 'required', 'disabled', 'readonly', 'stats', 'toolbar']; }
-  /**
-   * Uploads a picture and gives its address. The default keeps it in the document as a data URL, which is fine for
-   * a demo and small pictures; give your own to store pictures on your server.
-   */
-  upload: (file: File) => Promise<string> = (file) => new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(String(r.result));
-    r.onerror = () => reject(r.error);
-    r.readAsDataURL(file);
-  });
 
   #internals = this.attachInternals?.();
   #kept = this.#internals && keptState(this, this.#internals);
@@ -172,6 +165,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     dropped: (block, beside, after) => { this.#text.change(() => { if (after) beside.after(block); else beside.before(block); }); this.#announce(this.#say('Block moved')); },
   });
 
+  #upload = dataUrl;
   #built = false;
   #initial = '';
   #lastChange = '';
@@ -199,10 +193,20 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
   get markdown(): string { return toMarkdown(this.value); }
   /** The document as plain text. */
   get text(): string { return this.#built ? this.#text.text : ''; }
+  /**
+   * Uploads a picture and gives its address. The default keeps it in the document as a data URL, which is fine for
+   * a demo and small pictures; give your own to store pictures on your server.
+   */
+  get upload(): (file: File) => Promise<string> { return this.#upload; }
+  set upload(v: ((file: File) => Promise<string>) | null | undefined) { this.#upload = typeof v === 'function' ? v : dataUrl; }
+  /** @ignore */
+  formAssociatedCallback(form: HTMLFormElement | null) { askQuietly(form); }
   get form() { return this.#internals?.form ?? null; }
   get validity() { return this.#internals?.validity; }
-  checkValidity() { return this.#internals?.checkValidity() ?? true; }
+  checkValidity() { return quietly(() => this.#internals?.checkValidity() ?? true); }
   reportValidity() { this.#touched = true; this.#validate(); return this.#internals?.reportValidity() ?? true; }
+  /** Check the content and show the error state now (as after leaving the field), without the browser's popup. */
+  validate() { this.#touched = true; this.#validate(); return this.checkValidity(); }
   override focus(options?: FocusOptions) { this.#root.focus(options); }
   /** Undo the last change. */
   undo() { this.#text.step(true); }
@@ -227,7 +231,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     this.#shell.append(this.#bar, this.#root, this.#grip, this.#line, this.#anchor, this.#foot);
     const field = make('div', 'pm-field');
     field.append(this.#label, this.#shell, this.#hint, this.#error, this.#keys, this.#live);
-    this.replaceChildren(field, this.#bubble, this.#menuPopup, this.#askPopup, this.#file);
+    inPlaceOfChildren(this, field, this.#bubble, this.#menuPopup, this.#askPopup, this.#file);
     building.add(this.#root);
     this.#load(this.#initial);
     this.#render();
@@ -348,7 +352,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
       const island = e.target instanceof Element && !e.target.closest('figcaption') ? e.target.closest<HTMLElement>('figure, hr') : null;
       if (island) text.choose(island);
       // The box of an item is for ticking: the caret stays where it is, and a finger does not call up the keyboard.
-      if (island || (boxAt(e) && (finger || this.contains(document.activeElement)))) e.preventDefault();
+      if (island || (boxAt(e) && (finger || holdsFocus(this)))) e.preventDefault();
     });
     root.addEventListener('click', (e) => {
       if (this.#locked) return;
@@ -358,7 +362,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
       if (!item) return;
       text.tick(item);
       // Nobody is writing: like a checkbox of its own, it is done at once.
-      if (!this.contains(document.activeElement)) this.#done();
+      if (!holdsFocus(this)) this.#done();
     });
     root.addEventListener('focusin', () => this.toggleAttribute('data-focus', true));
     root.addEventListener('focusout', () => { this.removeAttribute('data-focus'); text.leaving = false; });
@@ -374,7 +378,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     });
     // The picker closed without a file: nothing is being replaced any more.
     this.#file.addEventListener('cancel', () => { this.#replacing = undefined; });
-    this.addEventListener('invalid', () => { this.#touched = true; this.#validate(); });
+    hearRefusal(this, () => { this.#touched = true; this.#validate(); });
   }
 
   /* ---------------------------------------------------------- Events ---------------------------------------------------------- */
@@ -387,7 +391,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
   /** The focus went elsewhere. Between the text, its tools and its menus it stays in the field. */
   #left({ relatedTarget }: FocusEvent) {
     if (relatedTarget instanceof Node && this.contains(relatedTarget)) return;
-    queueMicrotask(() => { if (!this.contains(document.activeElement)) { this.#menu.close(); hidePopup(this.#bubble); this.#text.choose(); } });
+    queueMicrotask(() => { if (!holdsFocus(this)) { this.#menu.close(); hidePopup(this.#bubble); this.#text.choose(); } });
     this.#touched = true;
     this.#validate();
     this.#done();
@@ -431,7 +435,7 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
   #onSelection = () => {
     const text = this.#text;
     const at = text.follow();
-    if (!at) { if (!this.contains(document.activeElement)) hidePopup(this.#bubble); return; }
+    if (!at) { if (!holdsFocus(this)) hidePopup(this.#bubble); return; }
     if (this.#slash && this.#slash.node !== at.f) this.#menu.close();
     this.#states();
     // The formatting bar: over a selection of text that is not code.
@@ -550,9 +554,9 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
   #openSlash() {
     const text = this.#text;
     const { block } = text;
-    const selection = document.getSelection();
-    const node = selection?.anchorNode;
-    const start = (selection?.anchorOffset ?? 0) - 1;
+    const caret = selectionIn(this.#root);
+    const node = caret?.a;
+    const start = (caret?.ao ?? 0) - 1;
     if (!(node instanceof Text) || !block || !isText(block) || block.tagName === 'PRE' || !/(?:^|\s)\/$/.test(node.data.slice(0, start + 1))) return;
     this.#openMenu(this.#blocksNamed(''), {
       label: 'Blocks',
@@ -629,18 +633,15 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
   #dropped(e: DragEvent, data: DataTransfer) {
     if (!data.files.length && !data.getData('text/html')) return;
     e.preventDefault();
-    const at = document.caretPositionFromPoint?.(e.clientX, e.clientY);
-    const range = at ? undefined : document.caretRangeFromPoint?.(e.clientX, e.clientY);
-    const node = at?.offsetNode ?? range?.startContainer;
-    if (node && this.#root.contains(node)) document.getSelection()?.collapse(node, at?.offset ?? range?.startOffset);
+    const at = pointUnder(this.#root, e.clientX, e.clientY);
+    if (at && this.#root.contains(at.anchor)) document.getSelection()?.collapse(at.anchor, at.anchorOffset);
     this.#take(data, this.#text.block);
   }
 
   /* ---------------------------------------------------------- Bubble & toolbar ---------------------------------------------------------- */
 
   #selectionRect(): DOMRect {
-    const selection = document.getSelection();
-    const rect = selection?.rangeCount ? selection.getRangeAt(0).getBoundingClientRect() : undefined;
+    const rect = rangeNear(this.#root)?.getBoundingClientRect();
     return rect && (rect.width || rect.height) ? rect : (this.#text.block ?? this.#root).getBoundingClientRect();
   }
 
@@ -699,11 +700,11 @@ export class PmBlockEditor extends SafeHTMLElement<PmBlockEditorEvents> {
     setTimeout(() => { if (this.#live.textContent === words) this.#live.textContent = ''; }, 1200);
   }
   #validate() {
-    const custom = this.#appError.holds();
-    const problem = custom || (this.hasAttribute('required') && this.#text.empty && !this.disabled ? this.#say('Please fill in this field.') : '');
-    if (problem) this.#internals?.setValidity(custom ? { customError: true } : { valueMissing: true }, problem, this.#root);
+    const stops = this.#appError.stops();
+    const problem = stops || (this.hasAttribute('required') && this.#text.empty && !this.disabled ? this.#say('Please fill in this field.') : '');
+    if (problem) this.#internals?.setValidity(stops ? { customError: true } : { valueMissing: true }, problem, this.#root);
     else this.#internals?.setValidity({});
-    const shown = custom || (this.#touched && problem) || this.#appError.said();
+    const shown = this.#appError.shown(this.#touched && problem);
     this.#error.textContent = shown;
     this.#error.hidden = !shown;
     if (shown) this.#error.setAttribute('role', 'alert'); else this.#error.removeAttribute('role');

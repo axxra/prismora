@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmTable } from '@prismora/elements/table';
-  import '@prismora/elements/table';
-  import { give, split } from './props';
+  import '#element/table';
+  import { give, ownEvent, split, type Given } from './props';
 
-  let {  children, onPmSort, onPmRowClick, empty, ...rest }: {
+  let { ref = $bindable(), children, onPmSort, onPmRowClick, empty, ...rest }: {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmTable<object extends R ? (PmTable extends PmTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }> | undefined;
     columns?: NonNullable<PmTable<object extends R ? (PmTable extends PmTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['columns']>;
     rows?: NonNullable<PmTable<object extends R ? (PmTable extends PmTable<infer T0> ? T0 : never) : { [K in keyof R]: R[K] }>['rows']>;
     label?: string;
@@ -32,17 +34,18 @@
     children?: Snippet;
     [key: string]: unknown;
   } = $props();
-  const handlePmSort = (e: Event) => { onPmSort?.(e as CustomEvent); };
-  const handlePmRowClick = (e: Event) => { onPmRowClick?.(e as CustomEvent); };
+  const handlePmSort = (e: Event) => { if (!ownEvent(e)) return; onPmSort?.(e as CustomEvent); };
+  const handlePmRowClick = (e: Event) => { if (!ownEvent(e)) return; onPmRowClick?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { striped: 'striped', loading: 'loading', emptyText: 'empty-text', maxHeight: 'max-height', rowClickable: 'row-clickable', manual: 'manual' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: HTMLElement | undefined = $state();
+  $effect(() => { ref = element as typeof ref; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
 </script>
 
 <pm-table bind:this={element} {...out.attrs}
   onpm-sort={handlePmSort}
   onpm-row-click={handlePmRowClick}
->{@render children?.()}{#if empty}<div slot="empty" style="display: contents">{@render empty()}</div>{/if}</pm-table>
+>{@render children?.()}{#if empty}<div slot="empty" class="pm-contents" style="display: contents">{@render empty()}</div>{/if}</pm-table>

@@ -4,15 +4,18 @@
 import type * as React from 'react';
 import type { PmIcon } from '@prismora/elements/icon';
 import { createComponent } from '../create-component';
+import '#element/icon';
 
 /** Icon. Renders a registered stroke icon; decorative unless `label` is set. — `<pm-icon>` */
-export interface IconProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface IconProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Registered icon name (see `registerIcons`). */
   name?: string;
   /** Accessible name. Omit for decorative icons. */
   label?: string;
   /** Size: xs, sm, md, lg or xl (md when not set). */
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  /** Mirrored where the text runs from right to left: `mirror` for an icon of your own that points along the line, `mirror="false"` for one that stays as it is drawn. */
+  mirror?: boolean;
   /** Stroke width (default `--pm-icon-stroke`, 2). */
   strokeWidth?: number;
   /** Colour role. Inherited by descendants unless they set their own. */
@@ -30,4 +33,4 @@ export interface IconProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCh
 
   children?: React.ReactNode;
 }
-export const Icon = /* @__PURE__ */ createComponent<PmIcon, IconProps>('pm-icon', { }, () => import('@prismora/elements/icon'), 'strokeWidth');
+export const Icon = /* @__PURE__ */ createComponent<PmIcon, IconProps>('pm-icon', { }, 'strokeWidth:stroke-width', '', 'mirror');

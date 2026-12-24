@@ -5,6 +5,7 @@
     max-inline-size: 18rem;
     padding: var(--pm-space-1-5) var(--pm-space-2-5);
     border: 0;
+    outline: var(--pm-border-width, 1px) solid transparent; /* drawn in forced colours, which take the ground and the shadow away */
     border-radius: var(--pm-radius-chip);
     background: var(--pm-color-bg-inverse);
     color: var(--pm-color-fg-inverse);

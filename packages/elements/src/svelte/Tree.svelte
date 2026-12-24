@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmTree } from '@prismora/elements/tree';
-  import '@prismora/elements/tree';
-  import { give, split } from './props';
+  import '#element/tree';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmTree | undefined;
     label?: string;
     value?: string;
     selection?: 'single' | 'checkbox';
@@ -29,7 +31,7 @@
     loader?: PmTree['loader'];
     /** Turn one server item into tree item data. */
     mapItem?: PmTree['mapItem'];
-    /** Check the leaves with these values (checkbox mode). */
+    /** Check the items with these values, of those that have no children (checkbox mode). A `lazy` one whose children came since stands for all of them. */
     values?: PmTree['values'];
     onPmSelect?: (event: CustomEvent<EventDetail<PmTree, 'pm-select'>>) => void;
     onPmCheck?: (event: CustomEvent<EventDetail<PmTree, 'pm-check'>>) => void;
@@ -40,17 +42,18 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmSelect, onPmCheck, onPmLoad, onPmLoadError, ...rest }: Props = $props();
-  const handlePmSelect = (e: Event) => { onPmSelect?.(e as CustomEvent); };
-  const handlePmCheck = (e: Event) => { onPmCheck?.(e as CustomEvent); };
-  const handlePmLoad = (e: Event) => { onPmLoad?.(e as CustomEvent); };
-  const handlePmLoadError = (e: Event) => { onPmLoadError?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmSelect, onPmCheck, onPmLoad, onPmLoadError, ...rest }: Props = $props();
+  const handlePmSelect = (e: Event) => { if (!ownEvent(e)) return; onPmSelect?.(e as CustomEvent); };
+  const handlePmCheck = (e: Event) => { if (!ownEvent(e)) return; onPmCheck?.(e as CustomEvent); };
+  const handlePmLoad = (e: Event) => { if (!ownEvent(e)) return; onPmLoad?.(e as CustomEvent); };
+  const handlePmLoadError = (e: Event) => { if (!ownEvent(e)) return; onPmLoadError?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { emptyText: 'empty-text', childrenPath: 'children-path', labelKey: 'label-key', valueKey: 'value-key', lazyKey: 'lazy-key', iconKey: 'icon-key', childrenKey: 'children-key' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmTree | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
 </script>
 
 <pm-tree bind:this={element} {...out.attrs}

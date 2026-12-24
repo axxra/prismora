@@ -52,7 +52,7 @@ const page = `<div class="pm-stack pm-gap-6" data-state="ready" data-ref="region
 </div>`;
 
 const after = `<pm-dialog heading="New event" data-ref="event-dialog">
-  <form class="pm-stack" method="post" novalidate data-ref="event-form">
+  <form class="pm-stack" method="post" novalidate id="event-form" data-ref="event-form">
     <pm-input name="title" label="Title" required placeholder="What is happening" data-ref="ev-title"></pm-input>
     <pm-select name="calendar" label="Calendar" value="team" options="{{calendarOptions}}" data-ref="ev-calendar"></pm-select>
     <div class="pm-field-row">
@@ -68,7 +68,7 @@ const after = `<pm-dialog heading="New event" data-ref="event-dialog">
   </form>
   <pm-button slot="footer" variant="ghost" tone="danger" icon-start="trash" data-action="delete-event" data-ref="ev-delete" hidden>Delete</pm-button>
   <pm-button slot="footer" variant="outline" tone="neutral" data-action="close-event">Cancel</pm-button>
-  <pm-button slot="footer" data-action="save-event">Save</pm-button>
+  <pm-button slot="footer" type="submit" form="event-form">Save</pm-button>
 </pm-dialog>`;
 
 export const calendar = definePattern({

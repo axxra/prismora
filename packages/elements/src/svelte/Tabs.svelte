@@ -3,9 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmTabs } from '@prismora/elements/tabs';
-  import '@prismora/elements/tabs';
+  import '#element/tabs';
+  import { give, ownEvent, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmTabs | undefined;
     selected?: number;
     label?: string;
     variant?: 'line' | 'pills';
@@ -25,12 +28,16 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmChange, onPmClose, ...rest }: Props = $props();
-  const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
-  const handlePmClose = (e: Event) => { if (onPmClose && e.target === e.currentTarget) e.preventDefault(); onPmClose?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmChange, onPmClose, ...rest }: Props = $props();
+  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; onPmChange?.(e as CustomEvent); };
+  const handlePmClose = (e: Event) => { if (!ownEvent(e)) return; if (onPmClose) e.preventDefault(); onPmClose?.(e as CustomEvent); };
+  let element: PmTabs | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: {}, all: { ...rest } }, shown); });
 </script>
 
-<pm-tabs {...rest}
+<pm-tabs bind:this={element} {...rest}
   onpm-change={handlePmChange}
   onpm-close={handlePmClose}
 >{@render children?.()}</pm-tabs>

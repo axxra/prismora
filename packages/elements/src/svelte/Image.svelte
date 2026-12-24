@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmImage } from '@prismora/elements/image';
-  import '@prismora/elements/image';
-  import { split } from './props';
+  import '#element/image';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmImage | undefined;
     src?: string;
     alt?: string;
     ratio?: string;
@@ -31,14 +33,18 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmLoad, onPmError, fallback, ...rest }: Props = $props();
-  const handlePmLoad = (e: Event) => { onPmLoad?.(e as CustomEvent); };
-  const handlePmError = (e: Event) => { onPmError?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmLoad, onPmError, fallback, ...rest }: Props = $props();
+  const handlePmLoad = (e: Event) => { if (!ownEvent(e)) return; onPmLoad?.(e as CustomEvent); };
+  const handlePmError = (e: Event) => { if (!ownEvent(e)) return; onPmError?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { zoomable: 'zoomable' };
+  let element: PmImage | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: {}, all: { ...rest } }, shown); });
 </script>
 
-<pm-image {...split(rest, ATTR).attrs}
+<pm-image bind:this={element} {...split(rest, ATTR).attrs}
   onpm-load={handlePmLoad}
   onpm-error={handlePmError}
->{@render children?.()}{#if fallback}<div slot="fallback" style="display: contents">{@render fallback()}</div>{/if}</pm-image>
+>{@render children?.()}{#if fallback}<div slot="fallback" class="pm-contents" style="display: contents">{@render fallback()}</div>{/if}</pm-image>

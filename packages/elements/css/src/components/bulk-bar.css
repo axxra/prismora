@@ -18,10 +18,19 @@
   :where(.pm-bulk-count) { flex: 1 1 auto; font-weight: var(--pm-font-weight-semibold); font-variant-numeric: tabular-nums; color: var(--pm-tone-text); white-space: nowrap; }
   :where(.pm-bulk-actions) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pm-space-2); }
   /* Sticky: rows scroll under it, so it paints the opaque layer under its own fill (glass and outline included). */
-  :where(.pm-bulk-bar[data-sticky]) { position: sticky; inset-block-end: var(--pm-space-4); z-index: 2; background-color: var(--pm-sf-opaque); background-image: linear-gradient(var(--pm-sf-float-bg), var(--pm-sf-float-bg)); }
+  :where(.pm-bulk-bar[data-sticky]) { position: sticky; inset-block-end: calc(var(--pm-space-4) + max(var(--pm-bottom-inset, 0px), var(--pm-keyboard-inset, 0px))); z-index: 2; background-color: var(--pm-sf-opaque); background-image: linear-gradient(var(--pm-sf-float-bg), var(--pm-sf-float-bg)); }
   /* A phone: the actions take the row under the count, from the start. */
   @media (width < 40rem) {
     :where(.pm-bulk-actions) { flex: 1 1 100%; order: 2; }
   }
+  /* document only */
+  /* While it is there, a row that the focus goes to comes to stand above it. In a pm-app too, whose own room (app.css) gives way to it. */
+  :where(:root:has(.pm-bulk-bar[data-sticky]:not([hidden]), pm-bulk-bar[sticky]:not([count="0"]))) {
+    --_rows: 1;
+    --_bulk-room: calc(var(--_rows) * (var(--pm-control-height-md) + 2 * var(--pm-space-2)) + 2 * var(--pm-space-4) + max(var(--pm-bottom-inset, 0px), var(--pm-keyboard-inset, 0px)));
+    scroll-padding-block-end: var(--_bulk-room);
+    @media (width < 40rem) { --_rows: 2; }
+  }
+  /* end document only */
   @media (forced-colors: active) { :where(.pm-bulk-bar) { border-color: CanvasText; } }
 }

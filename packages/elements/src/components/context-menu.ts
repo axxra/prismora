@@ -3,6 +3,7 @@ import { isCompact, isMobile } from '../sheet';
 import type { PmMenu } from './menu';
 import './menu';
 import { attributeProperties, type AttributeProps, INHERITED } from '../attribute-properties';
+import { placeAt } from '../position';
 
 export interface PmContextMenuEvents { 'pm-open': { x: number; y: number; target: EventTarget | null }; 'pm-close': void }
 
@@ -29,8 +30,6 @@ export class PmContextMenu extends SafeHTMLElement<PmContextMenuEvents> {
    * @ignore Not a property: it stays out of custom-elements.json.
    */
   declare readonly $events: PmContextMenuEvents;
-  #timer?: ReturnType<typeof setTimeout> | undefined;
-  #returnFocus?: HTMLElement | null | undefined;
   connectedCallback() {
     this.addEventListener('contextmenu', this.#onContext);
     this.addEventListener('keydown', this.#onKey);
@@ -41,6 +40,7 @@ export class PmContextMenu extends SafeHTMLElement<PmContextMenuEvents> {
     this.removeEventListener('contextmenu', this.#onContext);
     this.removeEventListener('keydown', this.#onKey);
     this.removeEventListener('pointerdown', this.#onDown);
+    this.#held?.();
   }
   /** The `pm-menu` the `menu` attribute names, when it is on the page. */
   get menuElement(): PmMenu | null {
@@ -53,29 +53,21 @@ export class PmContextMenu extends SafeHTMLElement<PmContextMenuEvents> {
   openAt(x: number, y: number, target: EventTarget | null = this) {
     const m = this.menuElement;
     if (!m) return;
-    this.#returnFocus = (this.getRootNode() as Document).activeElement as HTMLElement | null;
     try { if (m.matches(':popover-open')) m.hidePopover(); } catch { /* not open */ }
     // The menu follows the `mobile` of the context menu (its own or its ancestors'), on or off, unless it was
     // given one of its own: it stands elsewhere in the page, where its ancestors may say something else.
     if (!m.hasAttribute('mobile') || this.#carried) { this.#carried = true; m.setAttribute('mobile', isMobile(this) ? '' : 'false'); }
-    if (isCompact(m)) {
-      // Phones: the menu opens as a bottom action sheet (pm-menu handles it).
-      m.showPopover();
-      this.#opened(m, { x, y, target }, false);
-      return;
-    }
-    m.style.position = 'fixed';
-    m.style.margin = '0';
-    m.style.inset = 'auto';
-    m.style.left = `${x}px`;
-    m.style.top = `${y}px`;
+    this.#show(m, x, y);
+    this.#opened(m, { x, y, target });
+  }
+  /** Show it at a point, on the side of it where there is room. On phones it is a bottom action sheet (pm-menu). */
+  #show(m: PmMenu, x: number, y: number) {
     m.showPopover();
-    const r = m.getBoundingClientRect();
-    const vw = document.documentElement.clientWidth;
-    const vh = document.documentElement.clientHeight;
-    if (r.right > vw - 8) m.style.left = `${Math.max(8, x - r.width)}px`;
-    if (r.bottom > vh - 8) m.style.top = `${Math.max(8, y - r.height)}px`;
-    this.#opened(m, { x, y, target }, true);
+    if (isCompact(m)) return;
+    placeAt(m, 0, 0);
+    const { offsetWidth, offsetHeight } = m;
+    const { clientWidth, clientHeight } = document.documentElement;
+    placeAt(m, y + offsetHeight > clientHeight - 8 ? Math.max(8, y - offsetHeight) : y, x + offsetWidth > clientWidth - 8 ? Math.max(8, x - offsetWidth) : x);
   }
   /** Close the menu this element opened, if it is open. */
   hide() {
@@ -86,16 +78,13 @@ export class PmContextMenu extends SafeHTMLElement<PmContextMenuEvents> {
   #shown?: PmMenu | undefined;
   /** Stops listening for the close of the menu opened last (opened again before it closed: one `pm-close`). */
   #unwatch?: (() => void) | undefined;
-  #opened(m: PmMenu, detail: PmContextMenuEvents['pm-open'], refocus: boolean) {
+  #opened(m: PmMenu, detail: PmContextMenuEvents['pm-open']) {
     this.#unwatch?.();
     this.#shown = m;
     const closed = (e: Event) => {
       if ((e as ToggleEvent).newState !== 'closed') return;
       this.#unwatch?.();
       this.#shown = undefined;
-      // Focus goes back where it was, unless the chosen action put it somewhere (an inline rename's field).
-      const now = document.activeElement;
-      if (refocus && this.#returnFocus && this.contains(this.#returnFocus) && (!now || now === document.body || m.contains(now))) this.#returnFocus.focus();
       this.dispatchEvent(new CustomEvent<PmContextMenuEvents['pm-close']>('pm-close', { bubbles: true, composed: true }));
     };
     m.addEventListener('toggle', closed);
@@ -103,13 +92,13 @@ export class PmContextMenu extends SafeHTMLElement<PmContextMenuEvents> {
     this.dispatchEvent(new CustomEvent<PmContextMenuEvents['pm-open']>('pm-open', { detail, bubbles: true, composed: true }));
   }
   #onContext = (e: MouseEvent) => {
-    const m = this.menuElement;
-    if (!m || this.hasAttribute('disabled')) return;
+    if (!this.menuElement || this.hasAttribute('disabled')) return;
     e.preventDefault();
-    // Where the menu opens as the button goes down (Linux, macOS), Firefox and Safari count the release that follows
-    // as a click outside and close it again. They decide that before the event is sent, so showing it again here stays.
-    if (e.buttons) addEventListener('pointerup', () => { try { if (m.isConnected && !m.matches(':popover-open')) m.showPopover(); } catch { /* removed meanwhile */ } }, { once: true, capture: true });
-    if (e.button === -1 || (e.clientX === 0 && e.clientY === 0)) { const r = (e.target as HTMLElement).getBoundingClientRect(); this.openAt(r.left + 8, r.bottom); }
+    // The button is still down (Linux, macOS), or the finger (Android has a long press of its own).
+    const down = e.buttons || this.#held;
+    this.#held?.();
+    if (e.button === -1 || (e.clientX === 0 && e.clientY === 0)) { const r = (e.target as HTMLElement).getBoundingClientRect(); this.openAt(r.left + 8, r.bottom, e.target); }
+    else if (down) this.#press(e.clientX, e.clientY, e.target);
     else this.openAt(e.clientX, e.clientY, e.target);
   };
   #onKey = (e: KeyboardEvent) => {
@@ -121,22 +110,40 @@ export class PmContextMenu extends SafeHTMLElement<PmContextMenuEvents> {
     }
   };
   /**
-   * The finger that held the region down lifts after the menu opened: the click that release makes on the region (a
-   * row it would open, a link it would follow) is not the reader's. Clicks in the menu are left alone.
+   * Open it while the button or the finger is down. Firefox and Safari count the release that follows as a press outside
+   * the menu and close it again. They decide that before the event is sent, so showing it again here stays. The click
+   * that a finger's release would make on the region (a row it would open, a link it would follow) is not the reader's,
+   * and Chrome closes the menu on it: without the default of `touchend` there is none.
    */
-  #swallowClick() {
-    const stop = (e: Event) => { if (e.target instanceof Node && this.contains(e.target)) { e.preventDefault(); e.stopPropagation(); } };
-    addEventListener('click', stop, { capture: true });
-    setTimeout(() => removeEventListener('click', stop, { capture: true }), 800);
+  #press(x: number, y: number, target: EventTarget | null) {
+    const m = this.menuElement;
+    if (!m) return;
+    this.openAt(x, y, target);
+    const ends = ['mouseup', 'touchend', 'touchcancel'];
+    const release = (e: Event) => {
+      for (const name of ends) removeEventListener(name, release, true);
+      if (e.cancelable) e.preventDefault();
+      if (e.type !== 'touchcancel' && m.isConnected && !m.matches(':popover-open')) this.#show(m, x, y);
+    };
+    for (const name of ends) addEventListener(name, release, true);
   }
-  /** Long-press on touch. */
+  /** Ends the wait for a long press: there while a finger is down and the menu has not opened. */
+  #held?: (() => void) | undefined;
+  /** Long-press on touch, for the browser that has none of its own (Safari on the iPhone). */
   #onDown = (e: PointerEvent) => {
-    if (e.pointerType !== 'touch') return;
-    clearTimeout(this.#timer);
-    const cancel = () => { clearTimeout(this.#timer); removeEventListener('pointerup', cancel); removeEventListener('pointermove', cancel); };
-    this.#timer = setTimeout(() => { cancel(); this.openAt(e.clientX, e.clientY, e.target); this.#swallowClick(); }, 550);
-    addEventListener('pointerup', cancel, { once: true });
-    addEventListener('pointermove', cancel, { once: true });
+    this.#held?.();
+    if (e.pointerType !== 'touch' || this.hasAttribute('disabled')) return;
+    // Read now: when it is over, an event that began in a shadow tree has no target.
+    const { target, clientX, clientY } = e;
+    const over = new AbortController();
+    const until = { signal: over.signal };
+    const timer = setTimeout(() => { this.#held?.(); this.#press(clientX, clientY, target); }, 550);
+    const end = () => { clearTimeout(timer); over.abort(); this.#held = undefined; };
+    this.#held = end;
+    addEventListener('pointerup', end, until);
+    addEventListener('pointercancel', end, until);
+    // No finger is quite still.
+    window.addEventListener('pointermove', (to) => { if (Math.hypot(to.clientX - clientX, to.clientY - clientY) > 10) end(); }, until);
   };
 }
 

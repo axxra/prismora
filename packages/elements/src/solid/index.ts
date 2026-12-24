@@ -475,6 +475,7 @@ declare module 'solid-js' {
         'prop:motion'?: 'none' | 'reduced' | 'full';
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'prop:blocks'?: PmBlockEditor['blocks'];
+        'prop:upload'?: PmBlockEditor['upload'];
         'onPm-upload-error'?: (event: CustomEvent<EventDetail<PmBlockEditor, 'pm-upload-error'>>) => void;
         'on:pm-upload-error'?: (event: CustomEvent<EventDetail<PmBlockEditor, 'pm-upload-error'>>) => void;
         'onPm-input'?: (event: CustomEvent<EventDetail<PmBlockEditor, 'pm-input'>>) => void;
@@ -547,6 +548,7 @@ declare module 'solid-js' {
         'on:pm-clear'?: (event: CustomEvent<EventDetail<PmBulkBar, 'pm-clear'>>) => void;
       };
       'pm-button': HTMLAttributes<PmButton> & {
+        'form'?: string;
         'icon-start'?: string;
         'icon-end'?: string;
         'variant'?: 'solid' | 'soft' | 'outline' | 'ghost' | 'link';
@@ -649,6 +651,7 @@ declare module 'solid-js' {
       };
       'pm-card': HTMLAttributes<PmCard> & {
         'heading'?: string;
+        'heading-level'?: number | string;
         'description'?: string;
         'size'?: 'sm' | 'md';
         'interactive'?: boolean;
@@ -659,6 +662,7 @@ declare module 'solid-js' {
         'motion'?: 'none' | 'reduced' | 'full';
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'prop:heading'?: string;
+        'prop:headingLevel'?: number;
         'prop:description'?: string;
         'prop:size'?: 'sm' | 'md';
         'prop:interactive'?: boolean;
@@ -721,7 +725,7 @@ declare module 'solid-js' {
         'placeholder'?: string;
         'hint'?: string;
         'error'?: string;
-        'size'?: 'sm' | 'md' | 'lg';
+        'size'?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
         'required'?: boolean;
         'disabled'?: boolean;
         'any-level'?: boolean;
@@ -742,7 +746,7 @@ declare module 'solid-js' {
         'prop:placeholder'?: string;
         'prop:hint'?: string;
         'prop:error'?: string;
-        'prop:size'?: 'sm' | 'md' | 'lg';
+        'prop:size'?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
         'prop:required'?: boolean;
         'prop:disabled'?: boolean;
         'prop:anyLevel'?: boolean;
@@ -1172,6 +1176,7 @@ declare module 'solid-js' {
       };
       'pm-command': HTMLAttributes<PmCommand> & {
         'open'?: boolean;
+        'keep-open'?: boolean;
         'placeholder'?: string;
         'label'?: string;
         'shortcut'?: string;
@@ -1198,6 +1203,7 @@ declare module 'solid-js' {
         'motion'?: 'none' | 'reduced' | 'full';
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'prop:open'?: boolean;
+        'prop:keepOpen'?: boolean;
         'prop:placeholder'?: string;
         'prop:label'?: string;
         'prop:shortcut'?: string;
@@ -1231,6 +1237,8 @@ declare module 'solid-js' {
         'on:pm-select'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-select'>>) => void;
         'onPm-open'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open'>>) => void;
         'on:pm-open'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open'>>) => void;
+        'onPm-request-close'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-request-close'>>) => void;
+        'on:pm-request-close'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-request-close'>>) => void;
         'onPm-close'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-close'>>) => void;
         'on:pm-close'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-close'>>) => void;
         'onPm-open-start'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open-start'>>) => void;
@@ -1698,6 +1706,7 @@ declare module 'solid-js' {
         'description'?: string;
         'size'?: 'sm' | 'md' | 'lg' | 'full';
         'dismiss'?: 'any' | 'closerequest' | 'none';
+        'keep-open'?: boolean;
         'mobile-variant'?: 'sheet' | 'center' | 'fullscreen';
         'close-label'?: string;
         'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
@@ -1713,6 +1722,7 @@ declare module 'solid-js' {
         'prop:description'?: string;
         'prop:size'?: 'sm' | 'md' | 'lg' | 'full';
         'prop:dismiss'?: 'any' | 'closerequest' | 'none';
+        'prop:keepOpen'?: boolean;
         'prop:mobileVariant'?: 'sheet' | 'center' | 'fullscreen';
         'prop:closeLabel'?: string;
         'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
@@ -1762,6 +1772,7 @@ declare module 'solid-js' {
         'description'?: string;
         'size'?: 'sm' | 'md' | 'lg' | 'full';
         'dismiss'?: 'any' | 'closerequest' | 'none';
+        'keep-open'?: boolean;
         'mobile-variant'?: 'sheet' | 'center' | 'fullscreen';
         'close-label'?: string;
         'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
@@ -1778,6 +1789,7 @@ declare module 'solid-js' {
         'prop:description'?: string;
         'prop:size'?: 'sm' | 'md' | 'lg' | 'full';
         'prop:dismiss'?: 'any' | 'closerequest' | 'none';
+        'prop:keepOpen'?: boolean;
         'prop:mobileVariant'?: 'sheet' | 'center' | 'fullscreen';
         'prop:closeLabel'?: string;
         'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
@@ -1996,6 +2008,8 @@ declare module 'solid-js' {
         'prop:summaryTitle'?: string;
         'onPm-invalid'?: (event: CustomEvent<EventDetail<PmForm, 'pm-invalid'>>) => void;
         'on:pm-invalid'?: (event: CustomEvent<EventDetail<PmForm, 'pm-invalid'>>) => void;
+        'onPm-error'?: (event: CustomEvent<EventDetail<PmForm, 'pm-error'>>) => void;
+        'on:pm-error'?: (event: CustomEvent<EventDetail<PmForm, 'pm-error'>>) => void;
         'onPm-submit'?: (event: CustomEvent<EventDetail<PmForm, 'pm-submit'>>) => void;
         'on:pm-submit'?: (event: CustomEvent<EventDetail<PmForm, 'pm-submit'>>) => void;
       };
@@ -2032,6 +2046,7 @@ declare module 'solid-js' {
         'name'?: string;
         'label'?: string;
         'size'?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+        'mirror'?: boolean;
         'stroke-width'?: number | string;
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
@@ -2042,6 +2057,7 @@ declare module 'solid-js' {
         'prop:name'?: string;
         'prop:label'?: string;
         'prop:size'?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+        'prop:mirror'?: boolean;
         'prop:strokeWidth'?: number;
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
@@ -3196,7 +3212,7 @@ declare module 'solid-js' {
         'value'?: string;
         'name'?: string;
         'label'?: string;
-        'size'?: 'sm' | 'md' | 'lg';
+        'size'?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
         'full'?: boolean;
         'disabled'?: boolean;
         'readonly'?: boolean;
@@ -3212,7 +3228,7 @@ declare module 'solid-js' {
         'prop:value'?: string;
         'prop:name'?: string;
         'prop:label'?: string;
-        'prop:size'?: 'sm' | 'md' | 'lg';
+        'prop:size'?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
         'prop:full'?: boolean;
         'prop:disabled'?: boolean;
         'prop:readonly'?: boolean;
@@ -3864,7 +3880,7 @@ declare module 'solid-js' {
       };
       'pm-theme-switch': HTMLAttributes<PmThemeSwitch> & {
         'variant'?: 'segmented' | 'toggle';
-        'size'?: 'sm' | 'md' | 'lg';
+        'size'?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
         'label'?: string;
         'show-labels'?: boolean;
         'modes'?: string;
@@ -3875,7 +3891,7 @@ declare module 'solid-js' {
         'motion'?: 'none' | 'reduced' | 'full';
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'prop:variant'?: 'segmented' | 'toggle';
-        'prop:size'?: 'sm' | 'md' | 'lg';
+        'prop:size'?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
         'prop:label'?: string;
         'prop:showLabels'?: boolean;
         'prop:modes'?: string;
@@ -4041,7 +4057,7 @@ declare module 'solid-js' {
         'label'?: string;
         'pressed'?: boolean;
         'disabled'?: boolean;
-        'size'?: 'sm' | 'md' | 'lg';
+        'size'?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
         'variant'?: 'outline' | 'ghost' | 'soft';
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
@@ -4053,7 +4069,7 @@ declare module 'solid-js' {
         'prop:label'?: string;
         'prop:pressed'?: boolean;
         'prop:disabled'?: boolean;
-        'prop:size'?: 'sm' | 'md' | 'lg';
+        'prop:size'?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
         'prop:variant'?: 'outline' | 'ghost' | 'soft';
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
@@ -4072,7 +4088,7 @@ declare module 'solid-js' {
         'label'?: string;
         'multiple'?: boolean;
         'required'?: boolean;
-        'size'?: 'sm' | 'md' | 'lg';
+        'size'?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
         'variant'?: 'outline' | 'ghost' | 'soft';
         'orientation'?: 'horizontal' | 'vertical';
         'disabled'?: boolean;
@@ -4090,7 +4106,7 @@ declare module 'solid-js' {
         'prop:label'?: string;
         'prop:multiple'?: boolean;
         'prop:required'?: boolean;
-        'prop:size'?: 'sm' | 'md' | 'lg';
+        'prop:size'?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
         'prop:variant'?: 'outline' | 'ghost' | 'soft';
         'prop:orientation'?: 'horizontal' | 'vertical';
         'prop:disabled'?: boolean;
@@ -4317,7 +4333,7 @@ declare module 'solid-js' {
         'placeholder'?: string;
         'hint'?: string;
         'error'?: string;
-        'size'?: 'sm' | 'md' | 'lg';
+        'size'?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
         'required'?: boolean;
         'disabled'?: boolean;
         'searchable'?: boolean;
@@ -4340,7 +4356,7 @@ declare module 'solid-js' {
         'prop:placeholder'?: string;
         'prop:hint'?: string;
         'prop:error'?: string;
-        'prop:size'?: 'sm' | 'md' | 'lg';
+        'prop:size'?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
         'prop:required'?: boolean;
         'prop:disabled'?: boolean;
         'prop:searchable'?: boolean;
@@ -4861,6 +4877,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:motion'?: 'none' | 'reduced' | 'full';
         'prop:elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'prop:blocks'?: PmBlockEditor['blocks'];
+        'prop:upload'?: PmBlockEditor['upload'];
         'onPm-upload-error'?: (event: CustomEvent<EventDetail<PmBlockEditor, 'pm-upload-error'>>) => void;
         'on:pm-upload-error'?: (event: CustomEvent<EventDetail<PmBlockEditor, 'pm-upload-error'>>) => void;
         'onPm-input'?: (event: CustomEvent<EventDetail<PmBlockEditor, 'pm-input'>>) => void;
@@ -4933,6 +4950,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'on:pm-clear'?: (event: CustomEvent<EventDetail<PmBulkBar, 'pm-clear'>>) => void;
       };
       'pm-button': HTMLAttributes<PmButton> & {
+        'form'?: string;
         'icon-start'?: string;
         'icon-end'?: string;
         'variant'?: 'solid' | 'soft' | 'outline' | 'ghost' | 'link';
@@ -5035,6 +5053,7 @@ declare module '@solidjs/web/jsx-runtime' {
       };
       'pm-card': HTMLAttributes<PmCard> & {
         'heading'?: string;
+        'heading-level'?: number | string;
         'description'?: string;
         'size'?: 'sm' | 'md';
         'interactive'?: boolean;
@@ -5045,6 +5064,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'motion'?: 'none' | 'reduced' | 'full';
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'prop:heading'?: string;
+        'prop:headingLevel'?: number;
         'prop:description'?: string;
         'prop:size'?: 'sm' | 'md';
         'prop:interactive'?: boolean;
@@ -5107,7 +5127,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'placeholder'?: string;
         'hint'?: string;
         'error'?: string;
-        'size'?: 'sm' | 'md' | 'lg';
+        'size'?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
         'required'?: boolean;
         'disabled'?: boolean;
         'any-level'?: boolean;
@@ -5128,7 +5148,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:placeholder'?: string;
         'prop:hint'?: string;
         'prop:error'?: string;
-        'prop:size'?: 'sm' | 'md' | 'lg';
+        'prop:size'?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
         'prop:required'?: boolean;
         'prop:disabled'?: boolean;
         'prop:anyLevel'?: boolean;
@@ -5558,6 +5578,7 @@ declare module '@solidjs/web/jsx-runtime' {
       };
       'pm-command': HTMLAttributes<PmCommand> & {
         'open'?: boolean;
+        'keep-open'?: boolean;
         'placeholder'?: string;
         'label'?: string;
         'shortcut'?: string;
@@ -5584,6 +5605,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'motion'?: 'none' | 'reduced' | 'full';
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'prop:open'?: boolean;
+        'prop:keepOpen'?: boolean;
         'prop:placeholder'?: string;
         'prop:label'?: string;
         'prop:shortcut'?: string;
@@ -5617,6 +5639,8 @@ declare module '@solidjs/web/jsx-runtime' {
         'on:pm-select'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-select'>>) => void;
         'onPm-open'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open'>>) => void;
         'on:pm-open'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open'>>) => void;
+        'onPm-request-close'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-request-close'>>) => void;
+        'on:pm-request-close'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-request-close'>>) => void;
         'onPm-close'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-close'>>) => void;
         'on:pm-close'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-close'>>) => void;
         'onPm-open-start'?: (event: CustomEvent<EventDetail<PmCommand, 'pm-open-start'>>) => void;
@@ -6084,6 +6108,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'description'?: string;
         'size'?: 'sm' | 'md' | 'lg' | 'full';
         'dismiss'?: 'any' | 'closerequest' | 'none';
+        'keep-open'?: boolean;
         'mobile-variant'?: 'sheet' | 'center' | 'fullscreen';
         'close-label'?: string;
         'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
@@ -6099,6 +6124,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:description'?: string;
         'prop:size'?: 'sm' | 'md' | 'lg' | 'full';
         'prop:dismiss'?: 'any' | 'closerequest' | 'none';
+        'prop:keepOpen'?: boolean;
         'prop:mobileVariant'?: 'sheet' | 'center' | 'fullscreen';
         'prop:closeLabel'?: string;
         'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
@@ -6148,6 +6174,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'description'?: string;
         'size'?: 'sm' | 'md' | 'lg' | 'full';
         'dismiss'?: 'any' | 'closerequest' | 'none';
+        'keep-open'?: boolean;
         'mobile-variant'?: 'sheet' | 'center' | 'fullscreen';
         'close-label'?: string;
         'transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
@@ -6164,6 +6191,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:description'?: string;
         'prop:size'?: 'sm' | 'md' | 'lg' | 'full';
         'prop:dismiss'?: 'any' | 'closerequest' | 'none';
+        'prop:keepOpen'?: boolean;
         'prop:mobileVariant'?: 'sheet' | 'center' | 'fullscreen';
         'prop:closeLabel'?: string;
         'prop:transition'?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
@@ -6382,6 +6410,8 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:summaryTitle'?: string;
         'onPm-invalid'?: (event: CustomEvent<EventDetail<PmForm, 'pm-invalid'>>) => void;
         'on:pm-invalid'?: (event: CustomEvent<EventDetail<PmForm, 'pm-invalid'>>) => void;
+        'onPm-error'?: (event: CustomEvent<EventDetail<PmForm, 'pm-error'>>) => void;
+        'on:pm-error'?: (event: CustomEvent<EventDetail<PmForm, 'pm-error'>>) => void;
         'onPm-submit'?: (event: CustomEvent<EventDetail<PmForm, 'pm-submit'>>) => void;
         'on:pm-submit'?: (event: CustomEvent<EventDetail<PmForm, 'pm-submit'>>) => void;
       };
@@ -6418,6 +6448,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'name'?: string;
         'label'?: string;
         'size'?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+        'mirror'?: boolean;
         'stroke-width'?: number | string;
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
@@ -6428,6 +6459,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:name'?: string;
         'prop:label'?: string;
         'prop:size'?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+        'prop:mirror'?: boolean;
         'prop:strokeWidth'?: number;
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
@@ -7582,7 +7614,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'value'?: string;
         'name'?: string;
         'label'?: string;
-        'size'?: 'sm' | 'md' | 'lg';
+        'size'?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
         'full'?: boolean;
         'disabled'?: boolean;
         'readonly'?: boolean;
@@ -7598,7 +7630,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:value'?: string;
         'prop:name'?: string;
         'prop:label'?: string;
-        'prop:size'?: 'sm' | 'md' | 'lg';
+        'prop:size'?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
         'prop:full'?: boolean;
         'prop:disabled'?: boolean;
         'prop:readonly'?: boolean;
@@ -8250,7 +8282,7 @@ declare module '@solidjs/web/jsx-runtime' {
       };
       'pm-theme-switch': HTMLAttributes<PmThemeSwitch> & {
         'variant'?: 'segmented' | 'toggle';
-        'size'?: 'sm' | 'md' | 'lg';
+        'size'?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
         'label'?: string;
         'show-labels'?: boolean;
         'modes'?: string;
@@ -8261,7 +8293,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'motion'?: 'none' | 'reduced' | 'full';
         'elevation'?: '0' | '1' | '2' | '3' | '4' | '5';
         'prop:variant'?: 'segmented' | 'toggle';
-        'prop:size'?: 'sm' | 'md' | 'lg';
+        'prop:size'?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
         'prop:label'?: string;
         'prop:showLabels'?: boolean;
         'prop:modes'?: string;
@@ -8427,7 +8459,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'label'?: string;
         'pressed'?: boolean;
         'disabled'?: boolean;
-        'size'?: 'sm' | 'md' | 'lg';
+        'size'?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
         'variant'?: 'outline' | 'ghost' | 'soft';
         'tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
@@ -8439,7 +8471,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:label'?: string;
         'prop:pressed'?: boolean;
         'prop:disabled'?: boolean;
-        'prop:size'?: 'sm' | 'md' | 'lg';
+        'prop:size'?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
         'prop:variant'?: 'outline' | 'ghost' | 'soft';
         'prop:tone'?: 'accent' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
         'prop:surface'?: 'flat' | 'outline' | 'gradient' | 'glass' | 'neumorphic';
@@ -8458,7 +8490,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'label'?: string;
         'multiple'?: boolean;
         'required'?: boolean;
-        'size'?: 'sm' | 'md' | 'lg';
+        'size'?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
         'variant'?: 'outline' | 'ghost' | 'soft';
         'orientation'?: 'horizontal' | 'vertical';
         'disabled'?: boolean;
@@ -8476,7 +8508,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:label'?: string;
         'prop:multiple'?: boolean;
         'prop:required'?: boolean;
-        'prop:size'?: 'sm' | 'md' | 'lg';
+        'prop:size'?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
         'prop:variant'?: 'outline' | 'ghost' | 'soft';
         'prop:orientation'?: 'horizontal' | 'vertical';
         'prop:disabled'?: boolean;
@@ -8703,7 +8735,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'placeholder'?: string;
         'hint'?: string;
         'error'?: string;
-        'size'?: 'sm' | 'md' | 'lg';
+        'size'?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
         'required'?: boolean;
         'disabled'?: boolean;
         'searchable'?: boolean;
@@ -8726,7 +8758,7 @@ declare module '@solidjs/web/jsx-runtime' {
         'prop:placeholder'?: string;
         'prop:hint'?: string;
         'prop:error'?: string;
-        'prop:size'?: 'sm' | 'md' | 'lg';
+        'prop:size'?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
         'prop:required'?: boolean;
         'prop:disabled'?: boolean;
         'prop:searchable'?: boolean;

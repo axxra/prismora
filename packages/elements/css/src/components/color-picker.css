@@ -1,6 +1,7 @@
 /* Colour picker — saturation/brightness area, hue and alpha tracks, swatches */
 @layer pm.components {
-  :where(.pm-color-panel) { display: grid; gap: var(--pm-space-3); inline-size: min(100%, 16.5rem); }
+  /* Its width is its column's: a popup is as wide as that, where a share of the popup's own width would say nothing. */
+  :where(.pm-color-panel) { display: grid; grid-template-columns: minmax(0, 16.5rem); gap: var(--pm-space-3); }
   :where(.pm-color-area) {
     /* The element writes the hue inline. */
     /* document only */ --_hue: 0; /* end document only */
@@ -61,7 +62,8 @@
     padding: 0;
     border: 0;
     border-radius: var(--pm-radius-chip);
-    &[aria-pressed="true"] { outline: var(--pm-border-width-strong) solid var(--pm-color-fg); outline-offset: var(--pm-border-width-strong); }
+    /* The line around the chosen one gives way to the ring of the focus. */
+    &[aria-pressed="true"]:not(:focus-visible) { outline: var(--pm-border-width-strong) solid var(--pm-color-fg); outline-offset: var(--pm-border-width-strong); }
   }
   @media (forced-colors: active) {
     :where(.pm-color-alpha, .pm-color-area, .pm-color-hue, .pm-color-preview, .pm-color-swatch) { forced-color-adjust: none; --_line-share: 100%; } /* what shows a colour keeps it, and has a line in the colour of the text */

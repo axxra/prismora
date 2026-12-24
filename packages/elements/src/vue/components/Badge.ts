@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/badge';
+import '#element/badge';
 /** Small label for status, counts or categories. — `<pm-badge>` */
 export const Badge = /* @__PURE__ */ defineComponent({
   name: 'PmBadge',

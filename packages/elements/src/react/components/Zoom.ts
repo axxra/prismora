@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmZoom } from '@prismora/elements/zoom';
 import { createComponent } from '../create-component';
+import '#element/zoom';
 
 /** Zoom: a view of any content that the reader zooms and pans: an image, a diagram, a chart, a floor plan, a map. — `<pm-zoom>` */
-export interface ZoomProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface ZoomProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Accessible name of the view (what it shows: "Floor plan"). */
   label?: string;
   /** Zoom level: 1 is the content's own size. Set it to zoom from code; it follows the reader's zooming. */
@@ -43,4 +44,4 @@ export interface ZoomProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCh
   onPmZoomChange?: (event: CustomEvent<EventDetail<PmZoom, 'pm-zoom-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Zoom = /* @__PURE__ */ createComponent<PmZoom, ZoomProps>('pm-zoom', { onPmZoomChange: 'pm-zoom-change' }, () => import('@prismora/elements/zoom'), 'hideControls zoomInLabel zoomOutLabel resetLabel');
+export const Zoom = /* @__PURE__ */ createComponent<PmZoom, ZoomProps>('pm-zoom', { onPmZoomChange: 'pm-zoom-change' }, 'hideControls:hide-controls zoomInLabel:zoom-in-label zoomOutLabel:zoom-out-label resetLabel:reset-label');

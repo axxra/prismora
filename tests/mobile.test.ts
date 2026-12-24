@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { join } from 'node:path';
 import { CATALOG } from '../packages/elements/src/catalog';
 import { type Browser, type Page, devices } from 'playwright-core';
-import { BROWSER, eventually, launch, rendering, serve, settle, tap } from './serve';
+import { BROWSER, eventually, launch, rendering, serve, settle, tap, updated } from './serve';
 
 setDefaultTimeout(20_000);
 let browser: Browser;
@@ -441,6 +441,85 @@ describe('enlarged text at 320 px (GPT audit B17, enlarged-text overflow)', () =
   });
 
   test('no page errors', () => { expect(failures).toEqual([]); });
+});
+
+describe('pictures, slides and code on a touch screen', () => {
+  /** `html` alone on a page, in a window of `width`. */
+  const onScreen = async (width: number, html: string, run: (screen: Page) => Promise<void>) => {
+    const ctx = await browser.newContext({ viewport: { width, height: 640 }, hasTouch: true, isMobile: width < 600 });
+    const screen = await ctx.newPage();
+    try {
+      await screen.goto(`http://localhost:${server.port}/tests/fixtures/width.html`);
+      await screen.waitForFunction(() => !!customElements.get('pm-zoom'));
+      await screen.evaluate((html) => { document.getElementById('stage')!.innerHTML = html; }, html);
+      await updated(screen);
+      await run(screen);
+    } finally { await ctx.close(); }
+  };
+  const pageWidth = (screen: Page) => screen.evaluate(() => document.documentElement.scrollWidth);
+
+  test('a carousel is no wider than the page, with twenty slides on a phone and from edge to edge on a wide screen', async () => {
+    const slides = (n: number, attrs = '') => `<pm-carousel label="Work" ${attrs}>${Array.from({ length: n }, (_, i) => `<a href="#s${i}" style="block-size: 120px">Slide ${i + 1}</a>`).join('')}</pm-carousel>`;
+    await onScreen(320, `<div style="padding: 16px">${slides(20)}</div>`, async (screen) => {
+      expect(await pageWidth(screen)).toBe(320);
+      const { dots, arrow, track } = await screen.locator('pm-carousel').evaluate((el) => {
+        const rect = (selector: string) => [...el.shadowRoot!.querySelectorAll(selector)].map((part) => part.getBoundingClientRect());
+        const middle = (r?: DOMRect) => Math.round((r?.top ?? 0) + (r?.height ?? 0) / 2);
+        return { dots: rect('.pm-carousel-dot').map((r) => [r.left >= 0 && r.right <= innerWidth, r.width >= 24 && r.height >= 24]), arrow: middle(rect('[part="next"]')[0]), track: middle(rect('[part="track"]')[0]) };
+      });
+      expect(dots).toEqual(Array.from({ length: 20 }, () => [true, true]));
+      // The dots take three rows here. The arrows are beside the slides, not between the slides and the dots.
+      expect(Math.abs(arrow - track)).toBeLessThan(4);
+    });
+    await onScreen(1280, slides(3), async (screen) => { expect(await pageWidth(screen)).toBe(1280); });
+  });
+
+  test('a view that shows all of its picture lets a swipe scroll the page, and a double tap zooms in and stays there', async () => {
+    const view = '<div style="block-size: 200px"></div><pm-zoom label="Plan" min="0.5" style="display: block; inline-size: 300px"><div style="inline-size: 300px; block-size: 300px; background: #ddd"></div></pm-zoom><div style="block-size: 2000px"></div>';
+    await onScreen(390, view, async (screen) => {
+      const scale = () => screen.locator('pm-zoom').evaluate((el) => (el as HTMLElement & { scale: number }).scale);
+      const touchAction = () => screen.locator('pm-zoom .pm-zoom').evaluate((el) => getComputedStyle(el).touchAction);
+      const usual = await touchAction();
+      expect(usual).not.toBe('none');
+      if (BROWSER === 'chromium') {
+        // Real touches, as a finger gives them: the browser scrolls, and sends a double click after two taps.
+        const cdp = await screen.context().newCDPSession(screen);
+        const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x: 150, y }] });
+        await touch('touchStart', 400);
+        for (let y = 380; y >= 220; y -= 20) await touch('touchMove', y);
+        await touch('touchEnd');
+        await eventually(async () => expect(await screen.evaluate(() => scrollY)).toBeGreaterThan(80));
+        await screen.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+        // Two taps go to the smallest size from any other: here that is the size it has.
+        await screen.locator('pm-zoom').evaluate((el) => { el.setAttribute('min', '1'); });
+        await screen.evaluate(() => { document.addEventListener('dblclick', () => { document.documentElement.dataset['twice'] = ''; }, { capture: true }); });
+        await Promise.all([touch('touchStart', 300), touch('touchEnd'), touch('touchStart', 300), touch('touchEnd')]);
+        await screen.waitForFunction(() => 'twice' in document.documentElement.dataset);
+        await cdp.detach();
+      } else await screen.locator('pm-zoom').evaluate((el) => { (el as HTMLElement & { zoomIn(): void }).zoomIn(); });
+      await settle(screen);
+      expect(await scale()).toBeGreaterThan(1.4);
+      // There is something to move to now.
+      expect(await touchAction()).toBe('none');
+    });
+  });
+
+  test('every version of a snippet can be chosen on a small phone, with long names and with large text', async () => {
+    const versions = ['TypeScript', 'JavaScript', 'Python', 'Go', 'cURL'].map((name) => `<pre data-variant="${name}">get('/users')</pre>`).join('');
+    await onScreen(320, `<div style="padding: 16px"><pm-code-block label="users.ts">${versions}</pm-code-block></div>`, async (screen) => {
+      for (const size of ['16px', '32px']) {
+        await screen.evaluate((size) => { document.documentElement.style.fontSize = size; }, size);
+        await updated(screen);
+        const cut = await screen.locator('pm-code-block').evaluate((el) => {
+          const block = el.getBoundingClientRect();
+          return [...el.shadowRoot!.querySelectorAll('.pm-code-bar button')].filter((b) => { const r = b.getBoundingClientRect(); return r.left < block.left || r.right > block.right + 0.5; }).map((b) => b.textContent);
+        });
+        expect([size, cut]).toEqual([size, []]);
+      }
+      await tap(screen.getByRole('button', { name: 'cURL' }));
+      expect(await screen.locator('pm-code-block').getAttribute('variant')).toBe('cURL');
+    });
+  });
 });
 
 /**

@@ -14,7 +14,9 @@ import { reducedMotion } from '../reduced-motion';
  */
 export class PmFormatNumber extends PmElement {
   static override componentName = 'format-number';
-  static override styles = [...PmElement.styles, helpersCss, css`:host { display: inline; }`];
+  // Paper has the number, whatever the screen has counted to.
+  static override styles = [...PmElement.styles, helpersCss, css`:host { display: inline; }
+    @media print { [aria-hidden] { display: none; } [aria-hidden] + span { display: contents; } }`];
   static override properties: PropertyDeclarations = {
     value: { type: Number }, format: {}, currency: {}, digits: { type: Number }, locale: {}, countUp: { type: Boolean, attribute: 'count-up' }, duration: { type: Number }, _shown: { state: true },
   };
@@ -48,6 +50,9 @@ export class PmFormatNumber extends PmElement {
     try { return new Intl.NumberFormat(elementLocale(this, this.locale), o).format(n); } catch { return String(n); }
   }
 
+  /** On paper stands the final value, also of a number that has not been on the screen. */
+  #print = () => { cancelAnimationFrame(this.#raf); this.#seen = true; this._shown = this.value; this.settle(); };
+
   #run(from: number, to: number) {
     cancelAnimationFrame(this.#raf);
     if (!this.countUp || reducedMotion(this)) { this._shown = to; return; }
@@ -64,18 +69,20 @@ export class PmFormatNumber extends PmElement {
 
   override connectedCallback() {
     super.connectedCallback();
-    if (!this.countUp || typeof IntersectionObserver === 'undefined') { this.#seen = true; this._shown = this.value; return; }
+    // Moved to another place while it counted, it has the number: nothing counts on.
+    if (!this.countUp || this.#seen || typeof IntersectionObserver === 'undefined' || reducedMotion(this)) { this.#seen = true; this._shown = this.value; return; }
+    addEventListener('beforeprint', this.#print);
     this.#io = new IntersectionObserver((entries) => {
       if (!entries.some((e) => e.isIntersecting) || this.#seen) return;
       this.#seen = true; this.#io?.disconnect(); this.#run(0, this.value);
     });
     this.#io.observe(this);
   }
-  override disconnectedCallback() { super.disconnectedCallback(); this.#io?.disconnect(); cancelAnimationFrame(this.#raf); }
+  override disconnectedCallback() { super.disconnectedCallback(); removeEventListener('beforeprint', this.#print); this.#io?.disconnect(); cancelAnimationFrame(this.#raf); }
   protected override willUpdate(changed: Map<PropertyKey, unknown>) {
     super.willUpdate(changed as never);
     if (changed.has('value') && this.#seen && this.hasUpdated) this.#run(this._shown, this.value);
-    else if (changed.has('value') && !this.countUp) this._shown = this.value;
+    else if (changed.has('value') && (this.#seen || !this.countUp)) this._shown = this.value;
   }
 
   override render() {

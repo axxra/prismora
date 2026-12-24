@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/description-list';
+import '#element/description-list';
 /** Description list: label and value pairs for detail views (an order, a profile, an invoice). — `<pm-description-list>` */
 export const DescriptionList = /* @__PURE__ */ defineComponent({
   name: 'PmDescriptionList',

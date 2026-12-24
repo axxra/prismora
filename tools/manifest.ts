@@ -255,6 +255,26 @@ function eventsOf(className: string): { name: string; file: string; map: Map<str
   return undefined;
 }
 
+/** The events that a class asks with, its own and those of what it extends: `emit('pm-close', …, { cancelable: true })`. */
+function questionsOf(className: string): Set<string> {
+  const asks = new Set<string>();
+  const look = (node: ts.Node): void => {
+    if (ts.isCallExpression(node) || ts.isNewExpression(node)) {
+      const [name] = node.arguments ?? [];
+      const options = node.arguments?.at(-1);
+      if (name && ts.isStringLiteral(name) && options && ts.isObjectLiteralExpression(options)
+        && options.properties.some((p) => ts.isPropertyAssignment(p) && p.name.getText() === 'cancelable' && p.initializer.kind !== ts.SyntaxKind.FalseKeyword)) asks.add(name.text);
+    }
+    ts.forEachChild(node, look);
+  };
+  for (let name: string | undefined = className; name; name = classes.get(name)?.superclass) {
+    const file = classes.get(name)?.file;
+    const decl = file ? syntax(file).statements.find((s) => ts.isClassDeclaration(s) && s.name?.text === name) : undefined;
+    if (decl) look(decl);
+  }
+  return asks;
+}
+
 /**
  * Meaning of attributes shared by many components, used only when a component does not document its own.
  * Component-specific behaviour must be documented in the component's JSDoc (the docs test enforces a description).
@@ -304,7 +324,7 @@ function shared(name: string, values?: string[]): string | undefined {
 }
 
 type Declared = { name: string; inheritedFrom?: { name: string; module: string } };
-type Field = Declared & { kind: string; static?: boolean; readonly?: boolean; privacy?: string; attribute?: string; description?: string; type?: { text: string } };
+type Field = Declared & { kind: string; static?: boolean; readonly?: boolean; privacy?: string; attribute?: string; deprecated?: boolean | string; description?: string; type?: { text: string } };
 type Attribute = Declared & { translatable?: true; fieldName?: string; type?: { text: string }; default?: string; description?: string };
 
 /** The context attributes as `PmElement` declares them (base.ts): types and text for the light-DOM elements that take them. */
@@ -319,6 +339,8 @@ const components: ApiComponent[] = [];
 const managed: string[] = [];
 /** Elements whose `@fires` tags and event map name different events. */
 const drift: string[] = [];
+/** Public fields that are neither an attribute's nor in `static properties`, nor a pair of `get` and `set`. */
+const unlisted: string[] = [];
 for (const mod of cem.modules) {
   for (const d of mod.declarations ?? []) {
     if (!d.tagName) continue;
@@ -326,8 +348,9 @@ for (const mod of cem.modules) {
     // A type name is read where the member is declared: an inherited `size` is written in form-control.ts, not here.
     const home = (m: Declared) => (m.inheritedFrom ? modulePath(m.inheritedFrom.module) : file);
     const doc: string = d.description ?? '';
-    const examples = [...doc.matchAll(/@example\s+([\s\S]*?)(?=\n\s*@|\s*$)/g)].map((m) => (m[1] ?? '').trim());
-    // The analyzer leaves the tags out, so an `@` in it is text: `ada@example.com`.
+    // The analyzer leaves the tags out, so an `@` in its text is text (`ada@example.com`), and the examples are read here.
+    const decl = syntax(file).statements.find((s) => ts.isClassDeclaration(s) && s.name?.text === d.name);
+    const examples = (decl ? ts.getJSDocTags(decl) : []).filter((tag) => tag.tagName.text === 'example').map((tag) => ts.getTextOfJSDocComment(tag.comment)?.trim() ?? '');
     const description = doc.trim();
     const fields: Field[] = d.members ?? [];
     const attributes: ApiAttribute[] = ((d.attributes ?? []) as Attribute[])
@@ -358,8 +381,10 @@ for (const mod of cem.modules) {
     // Properties with no attribute. The analyzer lists every public field, so each one is checked against the
     // class's `static properties`: a plain getter or an internal field is not something a wrapper should offer.
     const withAttribute = new Set(attributes.map((a) => a.property));
-    const propertyFields = fields.filter((m) => m.kind === 'field' && !m.static && !m.readonly && (!m.privacy || m.privacy === 'public') && !m.attribute && !/^[_#]/.test(m.name)
-      && !withAttribute.has(m.name) && propertyOnly(m.inheritedFrom?.name ?? d.name, home(m)).has(m.name));
+    const settable = fields.filter((m) => m.kind === 'field' && !m.static && !m.readonly && (!m.privacy || m.privacy === 'public') && !m.attribute && !/^[_#]/.test(m.name) && !withAttribute.has(m.name));
+    const propertyFields = settable.filter((m) => propertyOnly(m.inheritedFrom?.name ?? d.name, home(m)).has(m.name));
+    // An app can set these as well, and no wrapper, no table of the docs and no tool would know of them.
+    unlisted.push(...settable.filter((m) => !propertyFields.includes(m) && !m.deprecated && !parentManaged(m.name, home(m))).map((m) => `<${d.tagName}> (${file}): ${m.name}`));
     const properties: ApiComponent['properties'] = [];
     for (const m of propertyFields) {
       if (parentManaged(m.name, home(m))) managed.push(`${d.tagName}.${m.name}`);
@@ -380,7 +405,8 @@ for (const mod of cem.modules) {
     const undocumented = [...(typed?.map.keys() ?? [])].filter((event) => !fired.some((e) => e.name === event));
     if (untyped.length) drift.push(`<${d.tagName}> (${file}): ${untyped.map((e) => `@fires ${e}`).join(', ')} ${typed ? `not in ${typed.name}` : `but no ${d.name}Events interface`}. Add ${untyped.map((e) => `'${e}'`).join(', ')} with the type of its detail, or remove the tag.`);
     if (undocumented.length) drift.push(`<${d.tagName}> (${file}): ${typed!.name} has ${undocumented.map((e) => `'${e}'`).join(', ')} but ${d.name} has no ${undocumented.map((e) => `@fires ${e}`).join(', ')}. Document it in the class comment, or remove the entry.`);
-    const events: ApiEvent[] = fired.map((e) => ({ name: e.name, description: e.description, detail: typed?.map.get(e.name) }));
+    const asks = questionsOf(d.name);
+    const events: ApiEvent[] = fired.map((e) => ({ name: e.name, description: e.description, detail: typed?.map.get(e.name), ...(asks.has(e.name) ? { cancelable: true as const } : {}) }));
     const generic = typeParameters(d.name, file);
     const dataTypes = [...attributes.filter((a) => a.type === 'json').map((a) => a.tsType ?? ''), ...propertyFields.map((m) => m.type?.text ?? '')];
     const ownClass = new RegExp(`^ownClass\\(${d.name}, '(pm-[\\w-]+)'\\);`, 'm').exec(source(file))?.[1];
@@ -408,6 +434,7 @@ for (const mod of cem.modules) {
   }
 }
 components.sort((a, b) => a.tag.localeCompare(b.tag));
+if (unlisted.length) throw new Error(`An app can set what is in no manifest and in no wrapper. Make it a \`get\` and a \`set\`, or private (\`#name\`):\n  ${unlisted.join('\n  ')}`);
 if (drift.length) throw new Error(`The events of ${drift.length === 1 ? 'an element' : 'some elements'} are not the same in the \`@fires\` tags and in the \`Pm…Events\` interface:\n  ${drift.join('\n  ')}`);
 
 // Apps and the wrapper packages take data types from the package root, so a type missing there is a type nobody can

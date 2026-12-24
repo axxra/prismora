@@ -4,19 +4,40 @@ import layersCss from './styles/layers';
 
 /**
  * Register a custom element once (no-op during SSR or when already defined). Light-DOM elements pass the
- * stylesheets they need; those are adopted into the document once, so no global CSS import is required.
+ * stylesheets they need; those are adopted into the document once, so no global CSS import is required, and into the
+ * shadow root of an application's own element when one is put there: the page's styles do not reach it.
  * `shared` are the sheets that a page may link as well (`adoptShared`).
  */
 export function defineElement(tag: string, ctor: CustomElementConstructor | typeof HTMLElement, documentStyles: CSSResult[] = [], shared: CSSResult[] = []): void {
   if (typeof customElements === 'undefined') return;
-  if (shared.length) adoptShared(shared);
-  if (documentStyles.length) adoptDocumentStyles(documentStyles);
+  if (shared.length || documentStyles.length) {
+    const adopt = (root?: ShadowRoot) => { adoptShared(shared, root); adoptDocumentStyles(documentStyles, root); };
+    const life: { connectedCallback?(): void } = ctor.prototype;
+    const { connectedCallback } = life;
+    life.connectedCallback = function (this: HTMLElement) {
+      const root = this.getRootNode();
+      // An element of Prismora has the styles of what it draws.
+      if (root instanceof ShadowRoot && !root.host.localName.startsWith('pm-')) adopt(root);
+      connectedCallback?.call(this);
+    };
+    adopt();
+  }
   defineShadow(tag, ctor);
+}
+
+let waiting: (() => void)[] | undefined;
+/** Define no element until `startElements()`: what an element writes on itself is not in the HTML that a framework compares. */
+export function holdElements(): void { waiting ??= []; }
+export function startElements(): void {
+  const held = waiting;
+  waiting = undefined;
+  held?.forEach((define) => { define(); });
 }
 
 /** Shadow roots adopt their own styles. Keep document-layer adoption out of shadow-only apps. */
 export function defineShadow(tag: string, ctor: CustomElementConstructor | typeof HTMLElement): void {
   if (typeof customElements === 'undefined' || customElements.get(tag)) return;
+  if (waiting) { waiting.push(() => defineShadow(tag, ctor)); return; }
   // A framework wrapper hears of a form reset (form-reset.ts). Before `define`: the browser takes the callback from the
   // prototype then, and never looks again. A class that extends a defined one (the switch, a checkbox) has the function
   // written here from there: a class's own method has a name, this one has none.
@@ -34,7 +55,8 @@ export function defineShadow(tag: string, ctor: CustomElementConstructor | typeo
  */
 export function adoptDocumentStyles(styles: CSSResult[], root: Document | ShadowRoot = globalThis.document): void {
   const sheets = root?.adoptedStyleSheets;
-  if (!sheets) return;
+  // A sheet is for the document that made it: an element that an app moves into a frame or a second window goes on without.
+  if (!sheets || (root.ownerDocument ?? root) !== document) return;
   for (const style of [layersCss, ...styles]) {
     const sheet = style.styleSheet;
     if (sheet && !sheets.includes(sheet)) sheets.push(sheet);

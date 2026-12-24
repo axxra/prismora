@@ -57,7 +57,7 @@ export const SHEET_CLASSES: Names = {
   toggle: 'toggle toggle-group',
   splitter: 'splitter splitter-bar splitter-pane',
   toolbar: 'toolbar',
-  list: 'list list-actions list-body list-desc list-end list-heading list-item list-main list-start list-swipe',
+  list: 'list list-actions list-body list-desc list-end list-heading list-item list-main list-more list-start list-swipe',
   nav: 'nav nav-chevron nav-children nav-count nav-end nav-flyout nav-group nav-heading nav-icon nav-item nav-label nav-link',
   'range-slider': 'range range-fill range-head range-input range-label range-track range-value',
   sortable: 'sortable sortable-item',

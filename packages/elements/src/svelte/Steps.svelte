@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmSteps } from '@prismora/elements/steps';
-  import '@prismora/elements/steps';
-  import { split } from './props';
+  import '#element/steps';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmSteps | undefined;
     current?: number;
     orientation?: 'horizontal' | 'vertical';
     clickable?: boolean;
@@ -23,12 +25,16 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmChange, ...rest }: Props = $props();
-  const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmChange, ...rest }: Props = $props();
+  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; onPmChange?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { clickable: 'clickable' };
+  let element: PmSteps | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: {}, all: { ...rest } }, shown); });
 </script>
 
-<pm-steps {...split(rest, ATTR).attrs}
+<pm-steps bind:this={element} {...split(rest, ATTR).attrs}
   onpm-change={handlePmChange}
 >{@render children?.()}</pm-steps>

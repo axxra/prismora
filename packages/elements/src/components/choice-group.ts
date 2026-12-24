@@ -10,7 +10,7 @@ export class PmChoiceGroup<E extends PmFormControlEvents = PmFormControlEvents> 
   protected group(choices: unknown, layout: string) {
     const message = this.fieldMessage;
     return html`<fieldset class="pm-field" part="field" ?data-readonly=${this.readonly} aria-describedby=${this.describedBy() ?? nothing}>
-      ${this.label ? html`<legend class=${this.hideLabel ? 'pm-visually-hidden' : 'pm-label'} part="label" ?data-required=${this.required}>${this.label}</legend>` : nothing}
+      ${this.named ? html`<legend class=${this.hideLabel || !this.label ? 'pm-visually-hidden' : 'pm-label'} part="label" ?data-required=${this.required}>${this.named}</legend>` : nothing}
       <div class=${layout} style="--pm-gap:var(--pm-space-2)">${choices}</div>
       ${this.hint ? html`<span class="pm-hint" id=${`${this.controlId}-hint`} part="hint">${this.hint}</span>` : nothing}
       <span class="pm-error" id=${`${this.controlId}-err`} part="error" ?hidden=${!message} role=${message ? 'alert' : nothing}>${message}</span>

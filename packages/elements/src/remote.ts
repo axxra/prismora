@@ -86,6 +86,8 @@ export class RemoteRequest<Q, T> implements ReactiveController {
   /** A request is scheduled (debouncing) or running: show "loading" rather than "no results" for a stale list. */
   pending = false;
   error: unknown = undefined;
+  /** The query of the latest request: while one is `pending`, what is on its way. */
+  query?: Q | undefined;
   #timer?: ReturnType<typeof setTimeout> | undefined;
   #ctrl?: AbortController | undefined;
   #last?: Q | undefined;
@@ -96,13 +98,12 @@ export class RemoteRequest<Q, T> implements ReactiveController {
   /** The query a disconnect cut off (waiting or running), asked again on reconnect: an element moved in the page
    * (into a dialog, a tab…) still loads. One that had already loaded is not asked again. */
   #resume?: Q | undefined;
-  #queued?: Q | undefined;
   hostConnected() { const q = this.#resume; this.#resume = undefined; if (q !== undefined) this.request(q, true); }
-  hostDisconnected() { if (this.pending) this.#resume = this.#queued; this.cancel(); }
+  hostDisconnected() { if (this.pending) this.#resume = this.query; this.cancel(); }
 
   /** Load `query` after the debounce (or now with `immediate`); any pending or running request is superseded. */
   request(query: Q, immediate = false): void {
-    this.#queued = query;
+    this.query = query;
     this.#abort();
     const wait = immediate ? 0 : (this.opts.debounce?.() ?? 0);
     if (wait > 0) {

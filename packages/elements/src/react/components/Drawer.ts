@@ -5,9 +5,10 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmDrawer } from '@prismora/elements/drawer';
 import { createComponent } from '../create-component';
+import '#element/drawer';
 
 /** Side sheet / drawer (a modal dialog anchored to an edge). `side="bottom"` is a bottom sheet with a grab handle — `<pm-drawer>` */
-export interface DrawerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface DrawerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Edge the drawer slides in from: `start`, `end` (default), `top`, or `bottom` (a bottom sheet). */
   side?: 'start' | 'end' | 'top' | 'bottom';
   /** Native mobile patterns on phones; not set means as the ancestors say, `false` opts out. */
@@ -22,6 +23,8 @@ export interface DrawerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   size?: 'sm' | 'md' | 'lg' | 'full';
   /** `any` = click outside or Esc · `closerequest` = Esc only · `none` = only explicit close. */
   dismiss?: 'any' | 'closerequest' | 'none';
+  /** Stay open when the address becomes that of another page. */
+  keepOpen?: boolean;
   /** Phone layout when native mobile is on: bottom `sheet` (default), `center`, or `fullscreen`. */
   mobileVariant?: 'sheet' | 'center' | 'fullscreen';
   /** Accessible name of the close button (default "Close"). */
@@ -51,4 +54,4 @@ its side, a phone sheet from the bottom). */
   onPmCloseEnd?: (event: CustomEvent<EventDetail<PmDrawer, 'pm-close-end'>>) => void;
   children?: React.ReactNode;
 }
-export const Drawer = /* @__PURE__ */ createComponent<PmDrawer, DrawerProps>('pm-drawer', { onPmOpen: 'pm-open', onPmClose: 'pm-close', onPmRequestClose: 'pm-request-close', onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end' }, () => import('@prismora/elements/drawer'), 'mobileVariant closeLabel', '', 'mobile');
+export const Drawer = /* @__PURE__ */ createComponent<PmDrawer, DrawerProps>('pm-drawer', { onPmOpen: 'pm-open', onPmClose: 'pm-close', onPmRequestClose: 'pm-request-close', onPmOpenStart: 'pm-open-start', onPmOpenEnd: 'pm-open-end', onPmCloseStart: 'pm-close-start', onPmCloseEnd: 'pm-close-end' }, 'keepOpen:keep-open mobileVariant:mobile-variant closeLabel:close-label', '', 'mobile');

@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmShareButton } from '@prismora/elements/share-button';
-  import '@prismora/elements/share-button';
-  import { give, split } from './props';
+  import '#element/share-button';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmShareButton | undefined;
     url?: string;
     shareTitle?: string;
     text?: string;
@@ -28,15 +30,16 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmShare, onPmError, ...rest }: Props = $props();
-  const handlePmShare = (e: Event) => { onPmShare?.(e as CustomEvent); };
-  const handlePmError = (e: Event) => { onPmError?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmShare, onPmError, ...rest }: Props = $props();
+  const handlePmShare = (e: Event) => { if (!ownEvent(e)) return; onPmShare?.(e as CustomEvent); };
+  const handlePmError = (e: Event) => { if (!ownEvent(e)) return; onPmError?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { shareTitle: 'share-title', iconOnly: 'icon-only', disabled: 'disabled' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmShareButton | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
 </script>
 
 <pm-share-button bind:this={element} {...out.attrs}

@@ -6,8 +6,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { join } from 'node:path';
 import type { Browser, Page } from 'playwright-core';
+import { sample, server as chatServer } from '../apps/site/test/ai-sample';
 import { ANSWERS, ui } from './fixtures/answers';
-import { launch, serve } from './serve';
+import { eventually, launch, serve } from './serve';
 
 setDefaultTimeout(30_000);
 let browser: Browser;
@@ -197,6 +198,90 @@ describe('pm-ai-response', () => {
     expect(streamed.text).toBe(whole.text);
     expect(whole.shape).toContain('pm-chart:chart');
     expect(errors).toEqual([]);
+  });
+
+  test('what a person does in a block that still arrives stays: a field they type in, a section they opened, words they selected', async () => {
+    const { page, errors } = await open();
+    const write = (id: string, text: string) => page.evaluate(async ([id, text]) => {
+      const el = document.getElementById(id!) as Answer;
+      el.streaming = true;
+      el.write(text!);
+      await el.updateComplete;
+    }, [id, text]);
+    await write('a', '```ui\n[{"type":"form","action":"book","submit":"Book","children":[{"type":"input","name":"city","label":"City"}]},{"type":"accordion","children":[{"type":"section","heading":"Details","children":[{"type":"text","text":"It is');
+    const city = page.getByLabel('City');
+    await city.focus();
+    await page.keyboard.type('Ber');
+    await write('a', ' warm');
+    await page.keyboard.type('lin');
+    expect(await city.inputValue()).toBe('Berlin');
+    await page.getByText('Details').click();
+    await write('a', ' there');
+    await write('a', ' in May."}]}]}]\n```');
+    expect(await page.locator('#a pm-accordion-item').evaluate((el) => [(el as HTMLElement & { open: boolean }).open, el.textContent])).toEqual([true, 'It is warm there in May.']);
+    expect(await city.inputValue()).toBe('Berlin');
+
+    // Another answer in the same element is a new one: its section is closed, though it stands where the opened one was.
+    const other = ui([{ type: 'text', text: 'Hello' }, { type: 'accordion', children: [{ type: 'section', heading: 'Other', children: [{ type: 'text', text: 'More.' }] }] }]);
+    expect(await page.evaluate(async (other) => {
+      const el = document.getElementById('a') as Answer;
+      el.streaming = false;
+      await el.updateComplete;
+      el.value = other;
+      await el.updateComplete;
+      const item = el.querySelector<HTMLElement & { open: boolean }>('pm-accordion-item')!;
+      return [item.getAttribute('heading'), item.open];
+    }, other)).toEqual(['Other', false]);
+
+    // A form that is arriving itself keeps its fields and its button too.
+    await page.evaluate(() => { (document.getElementById('a') as Answer).value = ''; });
+    await write('a', '```ui\n[{"type":"form","action":"book","submit":"Book","children":[{"type":"input","name":"name","label":"Name"},');
+    const name = page.getByLabel('Name');
+    await name.focus();
+    await page.keyboard.type('Ad');
+    await write('a', '{"type":"input","name":"mail","label":"Mail"},');
+    await page.keyboard.type('a');
+    expect([await name.inputValue(), await page.getByLabel('Mail').inputValue()]).toEqual(['Ada', '']);
+
+    await write('b', 'The first words of an ans');
+    await page.evaluate(() => {
+      const text = document.querySelector('#b p')!.firstChild!;
+      getSelection()!.setBaseAndExtent(text, 4, text, 15);
+    });
+    await write('b', 'wer, and **more');
+    await write('b', '** of it');
+    expect(await page.evaluate(() => [getSelection()!.toString(), document.querySelector('#b p')!.innerHTML])).toEqual(['first words', 'The first words of an answer, and <strong>more</strong> of it']);
+    expect(errors).toEqual([]);
+    await page.context().close();
+  });
+
+  test('each part of an answer comes into the page once, however many pieces it arrives in', async () => {
+    const { page, errors } = await open();
+    const rows = Array.from({ length: 20 }, (_, i) => `| Row ${i + 1} | ${i} |`).join('\n');
+    const answer = `All **of it** is here.\n\n| Name | Count |\n| --- | --- |\n${rows}\n\n- One\n- Two\n\n\`\`\`js\n${'run(a, b);\n'.repeat(20)}\`\`\`\n\n`
+      + ui([{ type: 'card', heading: 'Plan', children: [{ type: 'text', text: 'Some words in a card.' }, { type: 'badge', text: 'New' }] }, { type: 'stat', label: 'Orders', value: '12' }]);
+    const PARTS = ['strong', 'table', 'tr', 'td', 'li', 'pm-code-block', 'pm-card', 'pm-badge', 'pm-stat'];
+    const seen = await page.evaluate(async ([answer, parts]) => {
+      const el = document.getElementById('a') as Answer;
+      const count = (all: Iterable<Element>) => { const of = Object.fromEntries(parts.map((part) => [part, 0])); for (const { localName } of all) if (localName in of) of[localName]!++; return of; };
+      const added: Element[] = [];
+      const watch = new MutationObserver((list) => { for (const { addedNodes } of list) for (const node of addedNodes) if (node instanceof Element) added.push(node, ...node.querySelectorAll('*')); });
+      watch.observe(el, { childList: true, subtree: true });
+      Object.assign(el, { value: '', streaming: true });
+      // A word at a time, as a model writes.
+      for (const piece of answer.match(/\S+\s*/g) ?? []) { el.write(piece); await el.updateComplete; }
+      el.streaming = false;
+      await el.updateComplete;
+      await new Promise((done) => setTimeout(done));
+      watch.disconnect();
+      return { added: count(added), there: count(el.querySelectorAll('*')), waiting: new Set(added.filter((one) => one.getAttribute('role') === 'status')).size };
+    }, [answer, PARTS] as const);
+    expect(seen.there).toMatchObject({ table: 1, tr: 21, td: 40, li: 2, 'pm-code-block': 1, 'pm-card': 1 });
+    expect(seen.added).toEqual(seen.there);
+    // Said once: a new live region with each piece would be read out again and again.
+    expect(seen.waiting).toBe(1);
+    expect(errors).toEqual([]);
+    await page.context().close();
   });
 
   test('every answer of these tests, written one character at a time, never fails and ends as the whole answer', async () => {
@@ -427,4 +512,79 @@ describe('pm-ai-response', () => {
       return [added, el.textContent];
     })).toEqual([3, 'Set directly.']);
   });
+});
+
+test('the quick start of the guide, copied as it is: every question has its own answer, whatever becomes of the next one', async () => {
+  const built = await Bun.build({
+    entrypoints: ['./chat.js'], target: 'browser',
+    files: { './chat.js': sample('browser'), './demos.js': 'export const bookDemo = (values) => { window.booked = values; };' },
+  });
+  let half = chatServer();
+  const shop = Bun.serve({
+    port: 0, development: false,
+    routes: {
+      '/': new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Shop</title><link rel="icon" href="data:,"><link rel="stylesheet" href="prismora.css"></head><body>${sample('markup')}</body></html>`, { headers: { 'content-type': 'text/html' } }),
+      '/chat.js': new Response(await built.outputs[0]!.text(), { headers: { 'content-type': 'text/javascript' } }),
+      '/prismora.css': new Response(Bun.file(join(import.meta.dir, '../packages/elements/css/dist/prismora.css'))),
+      '/api/chat': async (request) => half.ask(await request.text()),
+    },
+  });
+  const page = await browser.newPage({ viewport: { width: 700, height: 700 } });
+  const broken: string[] = [];
+  page.on('pageerror', (e) => broken.push(e.message));
+  const box = page.getByRole('textbox', { name: 'Ask the assistant' });
+  const ask = async (question: string) => { await box.fill(question); await box.press('Enter'); };
+  /** Every message as a person reads it, once nothing is written any more. */
+  const conversation = async () => {
+    await page.getByRole('button', { name: 'Send' }).waitFor();
+    return page.locator('pm-chat-message').evaluateAll((all: (Element & { name?: string; status?: string })[]) => all.map((m) => [m.name, m.textContent!.trim(), m.status].join('|')));
+  };
+  try {
+    await page.goto(`http://localhost:${shop.port}/`);
+    await ask('How did sales go?');
+    const first = ['You|How did sales go?|', 'Assistant|Twelve percent.|'];
+    expect((await conversation()).slice(1)).toEqual(first);
+    expect(half.sent).toHaveLength(1);
+
+    // The server is switched off, refuses, and stands behind a proxy that shows a page of its own.
+    await page.route('**/api/chat', (route) => route.abort());
+    await ask('And today?');
+    expect((await conversation()).slice(1)).toEqual([...first, 'You|And today?|', 'Assistant||Failed. Ask again.']);
+    await page.unroute('**/api/chat');
+    half = chatServer({ may: false });
+    await ask('Now?');
+    expect((await conversation()).at(-1)).toBe('Assistant||Failed: Too many questions. Try again later.');
+    await page.route('**/api/chat', (route) => route.fulfill({ status: 502, contentType: 'text/html', body: '<h1>502 Bad Gateway</h1>' }));
+    await ask('Now?');
+    expect((await conversation()).at(-1)).toBe('Assistant||Failed. Ask again.');
+    await page.unroute('**/api/chat');
+
+    // The model fails half way: what came stays, and the reader is told.
+    const seen = Promise.withResolvers<void>();
+    half = chatServer({ breaks: true, wait: seen.promise });
+    await ask('Again?');
+    await page.locator('pm-chat-message').last().getByText('Twelve').waitFor();
+    seen.resolve();
+    expect((await conversation()).at(-1)).toMatch(/^Assistant\|Twelve.*\|Failed\. Ask again\.$/);
+    // Stop ends the answer, and the model behind it.
+    half = chatServer({ wait: new Promise(() => {}) });
+    await ask('Slowly?');
+    await page.locator('pm-chat-message').last().getByText('Twelve').waitFor();
+    await page.getByRole('button', { name: 'Stop' }).click();
+    expect((await conversation()).at(-1)).toBe('Assistant|Twelve|Stopped');
+    await eventually(() => { expect(half.aborted()).toBe(1); });
+
+    // A form of an answer does what the app says, and the model hears of it.
+    const demo = (text: string) => ({ type: 'content_block_delta', delta: { type: 'text_delta', text } });
+    half = chatServer({ events: [demo(ui({ type: 'form', action: 'book_demo', submit: 'Book', children: [{ type: 'input', name: 'name', label: 'Name' }] }))] });
+    await ask('A demo?');
+    await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Ada');
+    half = chatServer();
+    await page.getByRole('button', { name: 'Book' }).click();
+    const last = (await conversation()).slice(-2);
+    expect(last[0]).toContain('Ada');
+    expect(last[1]).toBe('Assistant|Twelve percent.|');
+    expect(await page.evaluate(() => (window as unknown as { booked: unknown }).booked)).toEqual({ name: 'Ada' });
+    expect(broken).toEqual([]);
+  } finally { await page.close(); await shop.stop(true); }
 });

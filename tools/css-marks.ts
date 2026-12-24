@@ -25,7 +25,8 @@ function mark(theme: ResolvedTheme, mode: 'light' | 'dark', role: string): strin
   const track = scales.neutral[4];
   if (!solid || !own || !track) throw new Error(`The built-in theme has no ${role} colours.`);
   const name = `var(--pm-color-${role}-solid)`;
-  const needed = Math.min(contrastRatio(own, track), 3.1);
+  // Less what is lost as a colour is fitted into the screen's range.
+  const needed = contrastRatio(own, track) - 0.02;
   const to = mode === 'dark' ? 1 : 0;
   let share = 100;
   while (share && contrastRatio(mixed(solid, share, to), track) < needed) share--;

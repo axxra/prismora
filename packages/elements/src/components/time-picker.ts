@@ -16,13 +16,13 @@ import { inheritedBoolean } from '../attribute-properties';
 import type { TransitionName } from '../transition';
 
 const pad = (n: number) => String(n).padStart(2, '0');
-/** Parse "14:30", "2:30 pm", "1430", "9" into "HH:MM" (24 h), or undefined. */
+/** Parse "14:30", "2:30 pm", "1430", "14 h 30", "9" or, as a database writes it, "14:30:00" into "HH:MM" (24 h), or undefined. */
 export function parseTime(text: string): string | undefined {
-  const t = text.trim().toLowerCase().replace(/\./g, '');
-  const m = t.match(/^(\d{1,2})(?::?(\d{2}))?\s*([ap])?m?$/);
+  const t = text.toLowerCase().replace(/^(\s*\d+:\d+):[0-5]\d\.?\d*/, '$1').replace(/[\s.]/g, '');
+  const m = t.match(/^(\d{1,2})(?:[:h]?(\d{2})|h)?(?:([ap])m?)?$/);
   if (!m) return undefined;
   let h = +m[1]!; const min = m[2] ? +m[2] : 0;
-  if (m[3]) { if (h < 1 || h > 12) return undefined; h = (h % 12) + (m[3] === 'p' ? 12 : 0); }
+  if (m[3]) { if (h > 12) return undefined; h = (h % 12) + (m[3] === 'p' ? 12 : 0); }
   if (h > 23 || min > 59) return undefined;
   return `${pad(h)}:${pad(min)}`;
 }
@@ -33,9 +33,11 @@ export interface PmTimePickerEvents extends PmFormControlEvents { 'pm-input': ne
 /**
  * Time picker: type a time ("14:30", "2:30 pm") or pick hours and minutes from a popup.
  *
- * 12/24-hour display follows the locale (override with `hour-cycle`).
- * Value is always "HH:MM" (24 h) and is submitted with forms. Columns are listboxes: ↑/↓ move, Enter picks, ←/→
- * switch column, Esc closes.
+ * 12/24-hour display follows the locale (override with `hour-cycle`), and a time can be typed as the field writes it in
+ * any language ("2:30 p. m.", "14 h 30", "오후 2:30").
+ * A chosen or typed value is always "HH:MM" (24 h) and is submitted with forms. A value with seconds ("14:30:00") is a
+ * time too; one that is no time makes the field invalid, and it shows the text it was given, to be corrected. Columns
+ * are listboxes: ↑/↓ move, Enter picks, ←/→ switch column, Esc closes.
  * @attr {boolean} mobile - Native mobile pattern on phones: opens as a swipeable bottom sheet (inherits from ancestors such as `<html mobile>`; `mobile="false"` opts out).
  * @tag pm-time-picker
  * @fires pm-open - The popup opened.
@@ -59,7 +61,7 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
   declare transition?: TransitionName | undefined;
   /** Native mobile pattern on phones; not set means as the ancestors say, `false` opts out. */
   declare mobile?: boolean | undefined;
-  /** Earliest time, "HH:MM". */
+  /** Earliest time, "HH:MM". Later than `max` it is a range over midnight: `min="22:00" max="06:00"` is a night. */
   declare min?: string | undefined;
   /** Latest time, "HH:MM". */
   declare max?: string | undefined;
@@ -87,17 +89,26 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
     if (this.hourCycle) return this.hourCycle === '12';
     return new Intl.DateTimeFormat(this.#locale, { hour: 'numeric' }).resolvedOptions().hour12 ?? false;
   }
+  get #format() { return new Intl.DateTimeFormat(this.#locale, { hour: 'numeric', minute: '2-digit', hour12: this.#h12, timeZone: 'UTC' }); }
   #fmt(v?: string) {
     // The parsed form: a value such as "9" or "2:30 pm" is a time too, just not written as HH:MM.
     const time = v ? parseTime(v) : undefined;
-    if (!time) return '';
-    const [h, m] = time.split(':').map(Number) as [number, number];
-    return new Intl.DateTimeFormat(this.#locale, { hour: 'numeric', minute: '2-digit', hour12: this.#h12, timeZone: 'UTC' }).format(new Date(Date.UTC(2000, 0, 1, h, m)));
+    return time ? this.#format.format(Date.parse(`2000-01-01T${time}Z`)) : '';
   }
-  /** Outside `min` and `max`. Compared as HH:MM: `9` is 09:00, after `08:30`. */
-  #out(v: string) {
-    const [time, min, max] = [v, this.min, this.max].map((t) => (t ? parseTime(t) : undefined));
-    return !!time && ((!!min && time < min) || (!!max && time > max));
+  /** How a time is written in this language: "h:mm AM", "hh:mm", "午前h:mm". */
+  get #example() {
+    const parts = { hour: this.#h12 ? 'h' : 'hh', minute: 'mm' };
+    return this.#format.formatToParts(0).map(({ type, value }) => (type === 'hour' || type === 'minute' ? parts[type] : value)).join('').replace(/\s/g, ' ');
+  }
+  /**
+   * Whether no time from `from` to `to` ("HH:MM") is one that `min` and `max` allow. With a `min` after `max` they go
+   * over midnight, as in a native time field.
+   */
+  #out(from: string, to = from) {
+    const [min, max] = [this.min, this.max].map((t) => (t ? parseTime(t) : undefined));
+    const early = !!min && to < min;
+    const late = !!max && from > max;
+    return min && max && min > max ? early && late : early || late;
   }
 
   protected override syncValidity(set?: PropertyKey) {
@@ -106,8 +117,9 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
     // Typed text belongs to the value it was typed over: one that a script has just set replaces it.
     if (set === 'value') this._text = undefined;
     let msg = '';
-    if (this._text !== undefined && this._text.trim() && !parseTime(localTimeText(this._text, this.#locale))) msg = translate(this, 'Enter a valid time.');
-    else if (this.value && this.#out(this.value)) msg = translate(this, 'Choose a time between {min} and {max}.', { min: this.#fmt(this.min) || '…', max: this.#fmt(this.max) || '…' });
+    const time = parseTime(this.value);
+    if ((this._text?.trim() && !parseTime(localTimeText(this._text, this.#locale))) || (this.value && !time)) msg = translate(this, 'Enter a valid time.');
+    else if (time && this.#out(time)) msg = translate(this, 'Choose a time between {min} and {max}.', { min: this.#fmt(this.min) || '…', max: this.#fmt(this.max) || '…' });
     if (msg) this.internals.setValidity({ customError: true }, msg, c);
     else if (this.required && !this.value) this.internals.setValidity({ valueMissing: true }, translate(this, 'Please choose a time.'), c);
     else this.internals.setValidity({});
@@ -141,7 +153,7 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
 
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed);
-    if (this.#panel.update(this)) this.emit(this.open ? 'pm-open' : 'pm-close', undefined, { cancelable: false });
+    if (this.#panel.update(this)) this.emit(this.open ? 'pm-open' : 'pm-close');
     if (this.open && changed.has('open')) this.updateComplete.then(() => {
       for (const col of this.renderRoot.querySelectorAll<HTMLElement>('.pm-time-col')) col.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ block: 'center' });
       this.renderRoot.querySelector<HTMLElement>('.pm-time-col [tabindex="0"]')?.focus({ preventScroll: true });
@@ -149,10 +161,11 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
   }
   override disconnectedCallback() { this.#panel.disconnect(); super.disconnectedCallback(); }
 
+  get #step() { return Math.min(60, Math.max(1, Math.floor(this.step) || 5)); }
   /** Current parts, defaulting to now rounded to the step. */
   #parts() {
-    let v = this.value ? parseTime(this.value) : undefined;
-    if (!v) { const n = new Date(); v = `${pad(n.getHours())}:${pad(Math.floor(n.getMinutes() / this.step) * this.step % 60)}`; }
+    let v = parseTime(this.value);
+    if (!v) { const n = new Date(); v = `${pad(n.getHours())}:${pad(n.getMinutes() - n.getMinutes() % this.#step)}`; }
     const [h, m] = v.split(':').map(Number) as [number, number];
     return { h, m };
   }
@@ -192,13 +205,13 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
     const { h, m } = this.#parts();
     const h12 = this.#h12;
     const hours = h12 ? [12, ...Array.from({ length: 11 }, (_, i) => i + 1)] : Array.from({ length: 24 }, (_, i) => i);
-    const step = Math.min(60, Math.max(1, Math.floor(this.step) || 5));
+    const step = this.#step;
     const mins = Array.from({ length: Math.ceil(60 / step) }, (_, i) => i * step);
     if (!mins.includes(m)) { mins.push(m); mins.sort((a, b) => a - b); }
     const pm = h >= 12;
     const selH = h12 ? (h % 12 || 12) : h;
     const toH24 = (hh: number) => (h12 ? (hh % 12) + (pm ? 12 : 0) : hh);
-    const hourDisabled = (hh: number) => { const H = toH24(hh); return (!!this.min && `${pad(H)}:59` < this.min) || (!!this.max && `${pad(H)}:00` > this.max); };
+    const hourDisabled = (hh: number) => { const H = pad(toH24(hh)); return this.#out(`${H}:00`, `${H}:59`); };
     const minDisabled = (mm: number) => this.#out(`${pad(h)}:${pad(mm)}`);
     const dp = new Intl.DateTimeFormat(this.#locale, { hour: 'numeric', hour12: true, timeZone: 'UTC' });
     const dayPeriod = (H: number) => dp.formatToParts(new Date(Date.UTC(2000, 0, 1, H))).find((p) => p.type === 'dayPeriod')?.value ?? (H < 12 ? 'AM' : 'PM');
@@ -214,11 +227,12 @@ export class PmTimePicker extends PmFormControl<PmTimePickerEvents> {
   }
 
   override render() {
-    const displayed = this._text ?? this.#fmt(this.value);
+    // A value that is no time is shown as it came, to be corrected.
+    const displayed = this._text ?? (this.#fmt(this.value) || this.value);
     return this.field(html`<div class="pm-input-group">
         <input data-control part="control" class="pm-input" id=${this.controlId} type="text" autocomplete="off" inputmode="numeric"
           value=${isServer ? displayed : nothing}
-          placeholder=${ifDefined(this.placeholder ?? (this.#h12 ? 'h:mm AM' : 'hh:mm'))}
+          placeholder=${this.placeholder ?? this.#example}
           data-size=${ifDefined(this.size)} ?required=${this.required} ?disabled=${this.off} ?readonly=${this.readonly}
           aria-invalid=${this.showInvalid ? 'true' : nothing} aria-describedby=${ifDefined(this.describedBy())} role="combobox" aria-haspopup="listbox" aria-expanded=${this.open ? 'true' : 'false'}
           @input=${(e: Event) => { this._text = (e.target as HTMLInputElement).value; }} @change=${() => this.#commitText()} @blur=${() => { this.#commitText(); this.onBlur(); }}

@@ -7,8 +7,11 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Browser, type Page } from 'playwright-core';
 import type { PmCard } from '@prismora/elements/card';
+import manifest from '../packages/elements/components.json';
+import { CATALOG } from '../packages/elements/src/catalog';
 import { codeVariantScript } from '../packages/elements/src/utils/code-variants';
-import { eventually, launch, rendering, serve } from './serve';
+import { openLooks } from './looks';
+import { BROWSER, elementsDefined, eventually, launch, rendering, serve, settle, updated } from './serve';
 
 setDefaultTimeout(20_000);
 let browser: Browser;
@@ -322,14 +325,15 @@ describe('basics', () => {
    * Heights of every control of `/tests/fixtures/heights.html`, by size row, and of the site header's actions. The page
    * is opened by itself (its own tab), so a row of controls measured there is what an app's row is.
    */
-  const heights = async (options: { touch?: boolean; script?: boolean } = {}) => {
+  const heights = async (options: { touch?: boolean; script?: boolean; density?: string } = {}) => {
     const ctx = await browser.newContext(options.touch ? { viewport: { width: 412, height: 900 }, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 900 } });
     const tab = await ctx.newPage();
     // Before the elements are defined: the server's markup, drawn by Prismora's CSS alone.
     if (options.script === false) await tab.route(/prismora\.standalone\.js$/, (route) => route.abort());
     await tab.goto(`http://localhost:${server.port}/tests/fixtures/heights.html`);
-    await tab.waitForFunction(() => document.querySelectorAll('#rows .row').length === 3);
+    await tab.waitForFunction(() => document.querySelectorAll('#rows .row').length === 5);
     if (options.script !== false) await tab.waitForFunction(() => [...document.querySelectorAll('#rows *')].every((el) => !el.localName.startsWith('pm-') || customElements.get(el.localName)));
+    if (options.density) await tab.evaluate((density) => { document.documentElement.dataset.density = density; }, options.density);
     await rendering(tab);
     const measured = await tab.evaluate(() => {
       const box = (el: Element) => Math.round(el.getBoundingClientRect().height * 100) / 100;
@@ -338,7 +342,7 @@ describe('basics', () => {
         rows[row.dataset.size!] = Object.fromEntries([...row.querySelectorAll<HTMLElement>('[data-control]')].map((c) => [c.dataset.control!, box(c.firstElementChild!)]));
       }
       const header = [...document.querySelectorAll('#header .pm-site-actions > *')].map(box);
-      return { rows, header };
+      return { rows, header, switches: [...document.querySelectorAll('[data-control="pm-theme-switch"] > *')].map((el) => Math.round(el.getBoundingClientRect().width)) };
     });
     await ctx.close();
     return measured;
@@ -349,19 +353,19 @@ describe('basics', () => {
   };
 
   test('one control height per size: buttons, icon buttons, segmented, theme switch, inputs, selects and the search trigger line up', async () => {
-    for (const touch of [false, true]) {
-      const { rows, header } = await heights({ touch });
-      expect(Object.keys(rows)).toEqual(['sm', 'md', 'lg']);
+    for (const [touch, density] of [[false, ''], [true, ''], [false, 'compact']] as const) {
+      const { rows, header } = await heights({ touch, density });
+      expect(Object.keys(rows)).toEqual(['xs', 'sm', 'md', 'lg', 'xl']);
       for (const [size, row] of Object.entries(rows)) {
         expect(Object.keys(row).length).toBeGreaterThan(12);
         // Every control of the row as tall as the first: nothing listed is off.
-        expect({ size, touch, off: sameHeight(row) }).toEqual({ size, touch, off: {} });
+        expect({ size, touch, density, off: sameHeight(row) }).toEqual({ size, touch, density, off: {} });
       }
       // Each size is taller than the one before (the tokens are used, not one fixed height); on a touch screen the
-      // small and the medium are both a finger's size, 44 px.
-      if (touch) expect([rows.sm!['pm-button']!, rows.md!['pm-button']!]).toEqual([44, 44]);
-      else expect(rows.sm!['pm-button']!).toBeLessThan(rows.md!['pm-button']!);
-      expect(rows.md!['pm-button']!).toBeLessThan(rows.lg!['pm-button']!);
+      // sizes up to the medium one are a finger's size, 44 px.
+      const high = Object.values(rows).map((row) => row['pm-button']!);
+      if (touch) expect(high.slice(0, 3)).toEqual([44, 44, 44]);
+      expect(high.map((h, i) => i > (touch ? 2 : 0) && h <= high[i - 1]!)).not.toContain(true);
       // A site header: search trigger, theme switch, an icon link and an icon button, one height with no app CSS.
       expect(header.length).toBe(4);
       expect(new Set(header).size).toBe(1);
@@ -373,7 +377,7 @@ describe('basics', () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const tab = await ctx.newPage();
     await tab.goto(`http://localhost:${server.port}/tests/fixtures/heights.html`);
-    await tab.waitForFunction(() => document.querySelectorAll('#rows .row').length === 3 && !!customElements.get('pm-combobox'));
+    await tab.waitForFunction(() => document.querySelectorAll('#rows .row').length === 5 && !!customElements.get('pm-combobox'));
     await rendering(tab);
     const arrows = await tab.evaluate(() => [...document.querySelectorAll<HTMLElement>('#rows .row')].map((row) => {
       const select = row.querySelector('[data-control=".pm-select"] select')!;
@@ -389,10 +393,12 @@ describe('basics', () => {
   });
 
   test('before the elements are defined, the controls that hold their box are already the height of their size', async () => {
-    const { rows, header } = await heights({ script: false });
+    const { rows, header, switches } = await heights({ script: false });
+    // As wide too, so the header around it stays where it is.
+    expect(switches).toEqual((await heights()).switches);
     for (const row of Object.values(rows)) {
       // Plain-HTML controls and the elements that reserve their box before they start.
-      const held = ['pm-button', 'pm-button icon', '.pm-button', '.pm-button icon', '.pm-segmented', 'pm-segmented', 'pm-theme-switch', 'pm-theme-switch toggle', 'pm-input', '.pm-input', '.pm-select', '.pm-search-trigger', '.pm-toggle'];
+      const held = ['pm-button', 'pm-button icon', '.pm-button', '.pm-button icon', '.pm-segmented', 'pm-segmented', 'pm-theme-switch', 'pm-theme-switch toggle', 'pm-copy-button', 'pm-input', '.pm-input', '.pm-select', '.pm-search-trigger', '.pm-toggle', 'pm-toggle', 'pm-toggle-group'];
       expect(sameHeight(Object.fromEntries(held.map((k) => [k, row[k]!])))).toEqual({});
     }
     expect(new Set(header).size).toBe(1);
@@ -739,4 +745,620 @@ describe('basics', () => {
   });
 
   test('no console errors', () => { expect(errors).toEqual([]); });
+});
+
+/** A page of its own with some markup in it, closed after `use`. */
+async function on(html: string, use: (page: Page) => Promise<void>, options: Parameters<typeof openLooks>[3] = {}): Promise<void> {
+  const { page: tab, errors: thrown } = await openLooks(browser, server.port, html, options);
+  tab.setDefaultTimeout(5000);
+  try {
+    await use(tab);
+    expect(thrown).toEqual([]);
+  } finally { await tab.context().close(); }
+}
+
+describe('the room that an element keeps before its script (css/src/held.css)', () => {
+  const WORDS = 'The name of the person who signs for the parcel when it comes to the door';
+  const sizes = new Map(manifest.components.map(({ tag, attributes }) => [tag, attributes.flatMap((a): readonly string[] => (a.name === 'size' && 'values' in a ? a.values : []))]));
+  // An answer that is still to come has no height to hold.
+  const demos = CATALOG.filter(({ childOf, tag }) => !childOf && tag !== 'pm-ai-response');
+  /** Every demo of the docs as it is, in each size of its element, and with a text of two lines on a phone. */
+  const asItIs = demos.map(({ tag, demo }) => ({ name: tag, html: demo }));
+  const inEachSize = demos.flatMap(({ tag, demo }) => (sizes.get(tag) ?? []).map((size) => ({ name: `${tag} ${size}`, html: demo.replaceAll(new RegExp(`<${tag}\\b(?![^>]* size=)`, 'g'), `<${tag} size="${size}"`) })));
+  const withWords = demos.filter(({ demo }) => / (?:label|heading|hint|description)="/.test(demo))
+    .map(({ tag, demo }) => ({ name: tag, html: demo.replaceAll(new RegExp(`(<${tag}(?:-item)?\\b[^>]*?) (label|heading|hint|description)="[^"]*"`, 'g'), `$1 $2="${WORDS}"`) }));
+  /** How high these are is not in the page before their script. They hold a usual height, and at least a third of theirs. */
+  const BY_SCRIPT: Record<string, string> = {
+    'pm-block-editor': 'its text is data', 'pm-data-table': 'its rows are data', 'pm-kanban': 'its cards are data', 'pm-table': 'its rows are data',
+    'pm-chart[type="funnel"]': 'as high as it has stages', 'pm-cookie-consent': 'its choices are texts of its own', 'pm-theme-settings': 'its choices are texts of its own',
+    'pm-bulk-bar': 'it draws the count beside its buttons', 'pm-filter-bar': 'it draws the button that clears the filters',
+    'pm-marquee:not([vertical])': 'the room for the shadows of its items is taken back by a margin',
+  };
+  const ON_A_PHONE = { 'pm-chart': 'its legend takes the lines that it needs', 'pm-steps': 'it hides the labels that do not fit' };
+  /** A text of two lines, where it shares them with what the script draws. */
+  const BESIDE = {
+    ...ON_A_PHONE, 'pm-code-block': 'the buttons of its bar', 'pm-meter': 'its value', 'pm-nav': 'the line of a group', 'pm-range-slider': 'its values', 'pm-stat': 'its icon', 'pm-timeline': 'its time goes to a line of its own', 'pm-timeline-item': 'its time goes to a line of its own', 'pm-wizard': 'its steps',
+  };
+  interface Place { demos?: typeof asItIs; density?: string; css?: string; phone?: boolean; also?: Record<string, string> }
+  const PLACES: [string, Place][] = [
+    ['as it is', {}],
+    ['in each of its sizes', { demos: inEachSize }],
+    ['at a compact density', { density: 'compact' }],
+    ['at a spacious density', { density: 'spacious' }],
+    ['with a larger root size', { css: 'html { font-size: 20px }' }],
+    ['with the sizes that an app sets', { css: ':root { --pm-control-height-md: 3.25rem; --pm-spacing: 1.25; --pm-font-size-sm: 1rem; --pm-border-width: 2px }' }],
+    ['on a phone', { phone: true, also: ON_A_PHONE }],
+    ['with a text of two lines on a phone', { phone: true, demos: withWords, also: BESIDE }],
+  ];
+
+  test.each(PLACES)('is as high as the element after it, %s', async (_, { demos = asItIs, density = 'comfortable', css = '', phone = false, also = {} }) => {
+    const context = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 800, height: 900 }, isMobile: phone, hasTouch: phone, reducedMotion: 'reduce' });
+    try {
+      const tab = await context.newPage();
+      const url = `http://localhost:${server.port}/held.html`;
+      await tab.route(url, (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!doctype html><html lang="en-GB" data-density="${density}"><head>
+        <meta name="viewport" content="width=device-width, initial-scale=1"><title>Held</title><link rel="stylesheet" href="/packages/elements/css/dist/prismora.css">
+        <style>section { display: flow-root } ${css}</style></head><body>${demos.map(({ name, html }) => `<section data-demo="${name}">${html}</section>`).join('\n')}</body></html>` }));
+      await tab.goto(url);
+      await tab.evaluate(() => document.fonts.ready);
+      // The whole demo, and each element in it that the demo is of.
+      const heights = () => tab.evaluate(({ tags, usual }) => [...document.querySelectorAll('section')].map((demo, i) => {
+        const own = [...demo.querySelectorAll(tags[i] ?? '')];
+        return [demo, ...own].map((box) => ({ height: Math.round(box.getBoundingClientRect().height), usual: (box === demo ? own : [box]).some((el) => el.matches(usual)) }));
+      }), { tags: demos.map(({ name }) => name.split(' ')[0] ?? ''), usual: Object.keys({ ...BY_SCRIPT, ...also }).join() });
+      const before = await heights();
+      await tab.addScriptTag({ type: 'module', url: '/packages/elements/dist/prismora.standalone.js' });
+      await elementsDefined(tab);
+      await updated(tab);
+      await settle(tab);
+      const after = await heights();
+      const off = demos.flatMap(({ name }, i) => (after[i] ?? []).flatMap(({ height, usual }, k) => {
+        const held = before[i]?.[k]?.height ?? 0;
+        return (usual ? held < height / 3 : Math.abs(held - height) > Math.max(8, height * 0.05)) ? [`${name}${k ? `, number ${k}` : ''}: ${held} -> ${height}`] : [];
+      }));
+      expect(off).toEqual([]);
+    } finally { await context.close(); }
+  });
+
+  test.each([390, 768, 1280])('the page of an app stands where it will, whatever navigation its shell will have at %ipx (components/app.css)', async (width) => {
+    const touch = width < 1024;
+    const context = await browser.newContext({ viewport: { width, height: 800 }, isMobile: touch, hasTouch: touch, reducedMotion: 'reduce' });
+    try {
+      const tab = await context.newPage();
+      const url = `http://localhost:${server.port}/shell.html`;
+      const LAYOUTS = ['', 'mobile', 'mobile="false"', 'tablet-nav="sidebar"', 'tablet-nav="drawer"', 'layout="rail"', 'layout="top"', 'collapsible collapsed', 'detail-open', 'mobile detail-open'];
+      // The last two stand in a page that has the native look.
+      const starts = [...LAYOUTS.map((given) => `<div><pm-app ${given}>`), '<div mobile><pm-app>', '<div mobile><pm-app mobile="false" detail-open>'];
+      const shell = `<aside class="pm-app-side"><a class="pm-brand" href="#home"><pm-icon name="zap"></pm-icon><span class="pm-brand-name">Analytical Engines</span></a>
+        <pm-button class="pm-workspace" variant="ghost"><pm-avatar slot="start" name="Ada Lovelace" size="sm"></pm-avatar><span class="pm-workspace-name">Workspace of Ada</span></pm-button>
+        <pm-nav label="Main"><pm-nav-item href="#home" label="Overview" icon="home" current></pm-nav-item><pm-nav-item href="#orders" label="Orders" icon="box"></pm-nav-item></pm-nav>
+        <div class="pm-app-side-footer"><pm-card class="pm-app-full" size="sm">Everything in one place</pm-card></div></aside>
+        <div class="pm-app-main"><pm-app-bar nav-toggle back="#orders"></pm-app-bar><main class="pm-app-content"><pm-breadcrumb><pm-breadcrumb-item href="#orders">Orders</pm-breadcrumb-item><pm-breadcrumb-item current>Order 1042</pm-breadcrumb-item></pm-breadcrumb><h1>Order 1042</h1></main></div>
+        <aside class="pm-app-detail" aria-label="Customer">Ada Lovelace</aside>`;
+      await tab.route(url, (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!doctype html><html lang="en-GB"><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Shell</title>
+        <link rel="stylesheet" href="/packages/elements/css/dist/prismora.css"></head><body>${starts.map((start) => `${start}${shell}</pm-app></div>`).join('\n')}</body></html>` }));
+      await tab.goto(url);
+      await tab.evaluate(() => document.fonts.ready);
+      // The page beside or under the navigation, and what is written in it: left, right and top, from the corner of its shell.
+      const places = () => tab.evaluate(() => [...document.querySelectorAll('pm-app')].map((app) => {
+        const { left, top } = app.getBoundingClientRect();
+        return [...app.querySelectorAll('.pm-app-main, h1')].map((part) => part.getBoundingClientRect()).flatMap((box) => [box.left - left, box.right - left, box.top - top]).map(Math.round);
+      }));
+      const before = await places();
+      await tab.addScriptTag({ type: 'module', url: '/packages/elements/dist/prismora.standalone.js' });
+      await elementsDefined(tab);
+      await updated(tab);
+      const after = await places();
+      const moved = starts.flatMap((start, i) => (before[i]?.some((at, k) => Math.abs(at - (after[i]?.[k] ?? 0)) > 3) ? [`${start} ${before[i]} -> ${after[i]}`] : []));
+      expect(moved).toEqual([]);
+    } finally { await context.close(); }
+  });
+
+  test.each([390, 768, 1280])('a page that gets no script shows all that is written in it, at %ipx', async (width) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width, height: 900 }, isMobile: width < 1024, hasTouch: width < 1024 });
+    try {
+      const tab = await context.newPage();
+      const url = `http://localhost:${server.port}/no-script.html`;
+      // On a phone the sidebar of an app opens from a button.
+      const side = width < 640 ? '' : '<aside class="pm-app-side"><b class="pm-brand-name">Lumen</b><p class="pm-app-full">In the sidebar</p></aside>';
+      const written = `<pm-app mobile>${side}<div class="pm-app-main"><pm-app-bar back="#orders"></pm-app-bar><main class="pm-app-content"><pm-breadcrumb><a href="#orders">The page above</a></pm-breadcrumb></main></div></pm-app>
+        <pm-tabs><pm-tab>Tab 1</pm-tab><pm-tab>Tab 2</pm-tab><pm-tab-panel><p>Panel 1</p></pm-tab-panel><pm-tab-panel><p>Panel 2</p></pm-tab-panel></pm-tabs>
+        <pm-accordion><pm-accordion-item heading="Shut"><p>In the accordion</p></pm-accordion-item></pm-accordion><pm-collapsible heading="Shut"><p>In the collapsible</p></pm-collapsible>
+        <pm-nav><pm-nav-item>Mail<b slot="end">12 new</b><pm-nav-item><i>Drafts</i></pm-nav-item></pm-nav-item></pm-nav>
+        <pm-tree><pm-tree-item><b slot="label">Folder</b><b slot="end">3 files</b><pm-tree-item><b slot="label">File</b></pm-tree-item></pm-tree-item></pm-tree>
+        <pm-description-list><pm-description-item><b slot="label">Name</b><i>Ada</i></pm-description-item></pm-description-list>
+        <pm-list><pm-list-item heading="Row"><a slot="end" href="#end">At the end</a><a slot="swipe-end" href="#swipe">Behind the row</a></pm-list-item></pm-list>
+        <pm-card><p>In the card</p><a slot="footer" href="#1">Footer 1</a><a slot="footer" href="#2">Footer 2</a><a slot="footer" href="#3">Footer 3</a></pm-card>
+        <pm-wizard><pm-wizard-step label="One"><p>Step 1</p></pm-wizard-step><pm-wizard-step label="Two"><p>Step 2</p></pm-wizard-step></pm-wizard>`;
+      await tab.route(url, (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>No script</title><link rel="stylesheet" href="/packages/elements/css/dist/prismora.css">${written}` }));
+      await tab.goto(url);
+      const words = [...written.matchAll(/<(?:p|b|i|a|pm-tab)\b[^>]*>([^<]+)</g)].map(([, word = '']) => word);
+      const unseen = (await Promise.all(words.map(async (word) => (await tab.getByText(word, { exact: true }).isVisible() ? [] : [word])))).flat();
+      expect(unseen).toEqual([]);
+    } finally { await context.close(); }
+  });
+});
+
+describe('words of any length', () => {
+  const LONG = 'Donaudampfschifffahrtsgesellschaftskapitaen_2026.pdf';
+  const WORDS = 'Zahlungsmethode hinzufügen und fortfahren';
+  const PLACES = [
+    `<pm-button>${LONG}</pm-button>`, `<button class="pm-button">${WORDS}</button>`, `<pm-badge>${LONG}</pm-badge>`, `<span class="pm-badge" data-size="lg">${WORDS}</span>`, `<pm-share-button label="${LONG}"></pm-share-button>`,
+    `<pm-status tone="success">${LONG}</pm-status>`, `<pm-card heading="${LONG}" description="${LONG}">${LONG}</pm-card>`, `<pm-empty-state heading="${LONG}" description="${LONG}"></pm-empty-state>`,
+    `<pm-accordion><pm-accordion-item heading="${LONG}" open>${LONG}</pm-accordion-item></pm-accordion>`, `<pm-collapsible heading="${LONG}" open>${LONG}</pm-collapsible>`,
+    `<pm-timeline><pm-timeline-item heading="${LONG}" description="${LONG}"></pm-timeline-item></pm-timeline>`,
+  ];
+
+  test('a word as long as a file name breaks inside its element on the smallest phone', () => on(PLACES.map((html, i) => `<div data-place="${i}" style="inline-size: 288px; overflow: auto">${html}</div>`).join(''), async (tab) => {
+    const wide = await tab.evaluate(() => [...document.querySelectorAll('[data-place]')].filter((box) => box.scrollWidth > box.clientWidth).map((box) => `${box.firstElementChild?.localName} ${box.scrollWidth} of ${box.clientWidth}px`));
+    expect(wide).toEqual([]);
+  }, { viewport: { width: 320, height: 800 } }));
+
+  test('in a question and in a message on a phone too', () => on('', async (tab) => {
+    for (const ask of [`confirm({ title: 'Delete?', confirmLabel: '${LONG}' })`, `toast({ title: 'Deleted', duration: 0, action: { label: '${LONG}', onClick() {} } })`]) {
+      await tab.evaluate(`void Prismora.${ask}`);
+      const label = tab.getByRole('button', { name: LONG });
+      await label.waitFor();
+      const past = await label.evaluate((el) => { const range = document.createRange(); range.selectNodeContents(el); return Math.round(range.getBoundingClientRect().right - (el.parentElement?.getBoundingClientRect().right ?? 0)); });
+      expect(past, ask).toBeLessThan(0);
+      await label.click();
+      await label.waitFor({ state: 'detached' });
+    }
+  }, { viewport: { width: 390, height: 800 } }));
+
+  const TEXT = '<p>Some words about this setting that take the whole room of the row, and go on and on</p>';
+  const LABELS = {
+    button: '<pm-button>Save changes</pm-button>', 'link button': '<pm-button href="#x" variant="soft">Save changes</pm-button>', 'button in plain markup': '<button class="pm-button">Save changes</button>',
+    badge: '<pm-badge>In review</pm-badge>', 'badge in plain markup': '<span class="pm-badge">In review</span>', status: '<pm-status>In review</pm-status>', share: '<pm-share-button label="Share it"></pm-share-button>',
+  };
+  const ROWS: [where: string, row: (label: string) => string][] = [
+    ['beside a text', (label) => `<div style="display: flex">${TEXT}${label}</div>`],
+    ['in a box beside a text', (label) => `<div style="display: flex">${TEXT}<div>${label}</div></div>`],
+    ['two in a row beside a text', (label) => `<div style="display: flex">${TEXT}<div style="display: flex">${label}${label}</div></div>`],
+    ['in a grid beside a text', (label) => `<div style="display: flex">${TEXT}<div style="display: grid">${label}</div></div>`],
+    ['in a cell', (label) => `<table><tr><td>${TEXT}</td><td>${label}</td></tr></table>`],
+    ['in a cell of a table with a look', (label) => `<table class="pm-table"><tr><td>${TEXT}</td><td>${label}</td></tr></table>`],
+  ];
+  /** A plain button is one box with a least width of its own, which is all that a grid in a row keeps for it. */
+  const inGrid = (where: string, name: string) => where.includes('grid') && name === 'button in plain markup';
+  test.each(ROWS)('a label of a few words stays on one line and in its place %s', (where, row) => on(Object.entries(LABELS).filter(([name]) => !inGrid(where, name)).map(([name, label]) => `<div data-label="${name}" style="inline-size: 360px; overflow: auto">${row(label)}</div>`).join(''), async (tab) => {
+    const wrong = await tab.evaluate(() => [...document.querySelectorAll('[data-label]')].flatMap((box) => {
+      const labels = [...box.querySelectorAll('pm-button, .pm-button, pm-badge, .pm-badge, pm-status, pm-share-button')];
+      const lines = labels.map((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el.shadowRoot?.querySelector('button span') ?? el);
+        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+      });
+      const past = box.scrollWidth - box.clientWidth;
+      return lines.some((count) => count > 1) || past > 0 ? [`${box.getAttribute('data-label')}: ${lines.join(' and ')} lines, ${past}px past the row`] : [];
+    }));
+    expect(wrong).toEqual([]);
+  }));
+
+  test('a button fills what is laid out as a block, a column or a grid, and a short one is a finger wide', () => on(`
+    <div style="inline-size: 300px"><pm-button style="display: block">Save</pm-button><pm-button style="display: grid">Save</pm-button><pm-button style="inline-size: 100%">Save</pm-button></div>
+    <div style="inline-size: 300px; display: flex; flex-direction: column"><pm-button>Save</pm-button></div><div style="inline-size: 300px; display: grid"><pm-button>Save</pm-button></div>
+    <div style="inline-size: 300px; display: flex"><pm-button style="flex: 1">Save</pm-button></div><p><pm-button size="xs">1</pm-button></p>`, async (tab) => {
+    const widths = await tab.locator('pm-button').evaluateAll((all) => all.map((el) => [el, el.shadowRoot?.querySelector('[part=base]')].map((box) => Math.round(box?.getBoundingClientRect().width ?? 0))));
+    expect(widths.slice(0, -1)).toEqual(Array.from({ length: 6 }, () => [300, 300]));
+    expect(widths.at(-1)?.[1]).toBeGreaterThanOrEqual(24);
+    expect(widths.at(-1)?.[0]).toBe(widths.at(-1)?.[1] ?? 0);
+  }));
+
+  test.each([['a finger', true], ['a mouse', false]])('a button with a short label or an icon is as wide as it is high, on the smallest phone too, for %s', (_, hasTouch) => on(['xs', 'sm', 'md', 'lg', 'xl'].map((size) =>
+    `<p><pm-button size="${size}">1</pm-button> <button class="pm-button" data-size="${size}">1</button> <pm-button size="${size}" variant="link" icon label="Add">+</pm-button></p>`).join(''), async (tab) => {
+    const sizes = await tab.locator('pm-button, button.pm-button').evaluateAll((all) => all.map((el) => {
+      const root = el.getRootNode();
+      const { width, height } = el.getBoundingClientRect();
+      return { button: (root instanceof ShadowRoot ? root.host : el).outerHTML, width, height };
+    }));
+    expect(sizes.length).toBe(25);
+    expect(sizes.filter(({ width, height }) => width < height - 1)).toEqual([]);
+  }, { viewport: { width: 320, height: 800 }, hasTouch }));
+
+  test('a link button stands on the line of the words around it', () => on(['0.875rem', '1rem', '1.5rem'].map((size) => {
+    // A box without a height stands on the line that the letters beside it stand on.
+    const line = '<i style="display: inline-block; inline-size: 0"></i>';
+    return `<p style="font-size: ${size}">${line}Read ${['sm', 'md', 'lg'].map((of) => `<pm-button variant="link" size="${of}"><span>the terms${line}</span></pm-button>`).join(', ')} and <a class="pm-button" data-variant="link" href="#x"><span>more${line}</span></a>.</p>`;
+  }).join(''), async (tab) => {
+    const off = await tab.evaluate(() => [...document.querySelectorAll('p')].map((p) => {
+      const lines = [...p.querySelectorAll('i')].map((i) => i.getBoundingClientRect().bottom);
+      return lines.map((y) => Math.round((y - (lines[0] ?? 0)) * 10) / 10);
+    }));
+    expect(off).toEqual(Array.from({ length: 3 }, () => [0, 0, 0, 0, 0]));
+  }));
+});
+
+describe('content that comes later', () => {
+  test('shows in every slot in which it shows from the start', () => on('', async (tab) => {
+    const slots = manifest.components.flatMap(({ tag, slots }) => slots.map(({ name }) => ({ tag, name })));
+    expect(slots.length).toBeGreaterThan(100);
+    const wrong = await tab.evaluate(async (slots) => {
+      const stage = document.getElementById('stage');
+      const settled = async (el: Element) => {
+        for (let i = 0; i < 3; i++) { await (el as Element & { updateComplete?: Promise<unknown> }).updateComplete; await new Promise((frame) => { requestAnimationFrame(frame); }); }
+      };
+      const make = (tag: string) => { const el = document.createElement(tag); for (const name of ['label', 'heading']) if (name in el) el.setAttribute(name, 'Name'); return el; };
+      const child = (slot: string) => { const el = document.createElement('span'); if (slot) el.slot = slot; el.textContent = 'Some text'; return el; };
+      const seen = (el: Element) => { const { width, height } = el.getBoundingClientRect(); return width > 1 && height > 1; };
+      const wrong: string[] = [];
+      for (const { tag, name } of slots) {
+        const first = make(tag); const early = child(name); first.append(early); stage?.replaceChildren(first);
+        await settled(first);
+        const shown = seen(early);
+        const second = make(tag); stage?.replaceChildren(second); await settled(second);
+        const late = child(name); second.append(late); await settled(second);
+        if (shown && !seen(late)) wrong.push(`${tag}: ${name || 'its content'}`);
+      }
+      return wrong;
+    }, slots);
+    expect(wrong).toEqual([]);
+  }), 60_000);
+
+  test('a tag names what its button removes, also when an app changes the words', () => on('<pm-tag removable>Draft</pm-tag>', async (tab) => {
+    await tab.getByRole('button', { name: 'Remove Draft' }).waitFor();
+    await tab.evaluate(() => { const words = document.querySelector('pm-tag')?.firstChild; if (words) words.nodeValue = 'Published'; });
+    await tab.getByRole('button', { name: 'Remove Published' }).waitFor();
+  }));
+
+  test('a button that comes later is an entry of the menu bar, reached with the arrows', () => on('<pm-menubar label="Main"><button popovertarget="m1">File</button><pm-menu id="m1"><button role="menuitem">New</button></pm-menu></pm-menubar>', async (tab) => {
+    await tab.evaluate(() => { const help = document.createElement('button'); help.textContent = 'Help'; help.setAttribute('popovertarget', 'm1'); document.querySelector('pm-menubar')?.append(help); });
+    await tab.getByRole('menuitem', { name: 'Help' }).waitFor();
+    await tab.getByRole('menuitem', { name: 'File' }).focus();
+    await tab.keyboard.press('ArrowRight');
+    expect(await tab.evaluate(() => document.activeElement?.textContent)).toBe('Help');
+  }));
+});
+
+describe('the text of a card', () => {
+  test('its heading is one of the page, at the level that is asked for, or none', () => on(`
+    <pm-card heading="Plan"></pm-card><pm-card heading="Usage" heading-level="3"></pm-card><pm-card heading="Item" heading-level="0"></pm-card>`, async (tab) => {
+    expect(await tab.locator('#stage').getByRole('heading').allTextContents()).toEqual(['Plan', 'Usage']);
+    await tab.getByRole('heading', { name: 'Plan', level: 2 }).waitFor();
+    await tab.getByRole('heading', { name: 'Usage', level: 3 }).waitFor();
+  }));
+
+  test('a card that is a link has a higher shadow under the mouse, on every surface', () => on(['flat', 'glass', 'gradient', 'neumorphic', 'outline'].map((surface) => `<pm-card interactive surface="${surface}" heading="${surface}">Text</pm-card>`).join(''), async (tab) => {
+    const shadow = (card: ReturnType<Page['locator']>) => card.evaluate((el) => { const box = el.shadowRoot?.querySelector('.pm-card'); return box ? getComputedStyle(box).boxShadow : ''; });
+    for (const card of await tab.locator('pm-card').all()) {
+      await tab.mouse.move(0, 0);
+      const rest = await shadow(card);
+      await card.hover();
+      await eventually(async () => expect(await shadow(card), await card.getAttribute('surface') ?? '').not.toBe(rest));
+    }
+  }));
+
+  test('a field between two sentences keeps the distance of the card', () => on('<pm-card>Who is <b>this</b> for?<pm-input id="field" label="Name"></pm-input>Ask <a href="#x">us</a> for more.</pm-card>', async (tab) => {
+    const [above, below] = await tab.evaluate(() => {
+      const card = document.querySelector('pm-card');
+      const field = document.getElementById('field')?.getBoundingClientRect();
+      const line = (node: Node | null | undefined) => { const range = document.createRange(); if (node) range.selectNodeContents(node); return range.getBoundingClientRect(); };
+      return [(field?.top ?? 0) - line(card?.childNodes[2]).bottom, line(card?.childNodes[4]).top - (field?.bottom ?? 0)];
+    });
+    expect(above).toBeGreaterThan(12);
+    expect(below).toBeGreaterThan(12);
+  }));
+});
+
+describe('a page that reads from right to left', () => {
+  /** Whether the picture of an icon is drawn the other way round. */
+  const turned = (tab: Page) => tab.evaluate(() => Object.fromEntries([...document.querySelectorAll('#stage [id]')].map((el) => {
+    const icon = el.localName === 'pm-icon' ? el : el.shadowRoot?.querySelector('pm-icon');
+    return [el.id, (icon?.shadowRoot?.querySelector('svg')?.getScreenCTM()?.a ?? 0) < 0];
+  })));
+
+  test('an icon that points along the line turns with it, one that does not stays, and an attribute decides otherwise', () => on(`
+    <pm-icon id="next" name="arrow-right"></pm-icon><pm-icon id="chevron" name="chevron-left"></pm-icon><pm-icon id="undo" name="undo"></pm-icon><pm-icon id="up" name="arrow-up"></pm-icon>
+    <pm-icon id="check" name="check"></pm-icon><pm-icon id="search" name="search"></pm-icon><pm-button id="back" icon-start="arrow-left">Back</pm-button><pm-button id="done" icon-start="check">Done</pm-button>
+    <pm-icon id="own" name="truck" mirror></pm-icon><pm-icon id="still" name="arrow-right" mirror="false"></pm-icon>`, async (tab) => {
+    expect(Object.values(await turned(tab))).not.toContain(true);
+    await tab.evaluate(() => { document.documentElement.dir = 'rtl'; });
+    expect(await turned(tab)).toEqual({ next: true, chevron: true, undo: true, up: false, check: false, search: false, back: true, done: false, own: true, still: false });
+  }));
+
+  test('the keys of a shortcut stand in the order they are pressed', () => on(`
+    <p dir="rtl"><pm-kbd>Ctrl</pm-kbd> <pm-kbd>Shift</pm-kbd> <pm-kbd>K</pm-kbd></p><p dir="rtl"><kbd><kbd class="pm-kbd">Ctrl</kbd> <kbd class="pm-kbd">Shift</kbd> <kbd class="pm-kbd">K</kbd></kbd></p>`, async (tab) => {
+    const order = await tab.evaluate(() => [...document.querySelectorAll('#stage p')].map((line) =>
+      [...line.querySelectorAll('pm-kbd, .pm-kbd')].sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map((key) => key.textContent)));
+    expect(order).toEqual([['Ctrl', 'Shift', 'K'], ['Ctrl', 'Shift', 'K']]);
+  }));
+});
+
+describe('in the shadow root of an app\'s own element', () => {
+  /** The same markup in the page and in a shadow root. */
+  const everywhere = (html: string, use: (tab: Page) => Promise<void>) => async () => {
+    await on(html, use);
+    await on('<app-part></app-part>', async (tab) => {
+      await tab.evaluate((html) => { const root = document.querySelector('app-part')?.attachShadow({ mode: 'open' }); if (root) root.innerHTML = html; }, html);
+      await updated(tab);
+      await use(tab);
+    });
+  };
+  /** What has the focus, by its name or its text. */
+  const focused = (tab: Page) => tab.evaluate(() => {
+    let el = document.activeElement;
+    while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+    const root = el?.getRootNode();
+    return el?.getAttribute('aria-label') || el?.textContent?.trim() || (root instanceof ShadowRoot ? root.host.textContent?.trim() : '');
+  });
+
+  test('the arrows move through the actions of a round button', everywhere('<pm-fab label="Create" inline><pm-button>Document</pm-button><pm-button>Folder</pm-button><pm-button>Link</pm-button></pm-fab>', async (tab) => {
+    await tab.getByRole('button', { name: 'Create' }).focus();
+    await tab.keyboard.press('Enter');
+    const first = await eventually(async () => { const name = await focused(tab); expect(['Document', 'Folder', 'Link']).toContain(name); return name; });
+    await tab.keyboard.press('ArrowUp');
+    await eventually(async () => expect(await focused(tab)).not.toBe(first));
+    await tab.keyboard.press('ArrowDown');
+    await eventually(async () => expect(await focused(tab)).toBe(first));
+  }));
+
+  test('the arrows move through the tools of an editor', everywhere('<pm-editor label="Body"></pm-editor>', async (tab) => {
+    await tab.getByRole('textbox', { name: 'Body' }).click();
+    await tab.keyboard.press('Alt+F10');
+    const first = await eventually(async () => { const name = await focused(tab); expect(name).not.toBe('Body'); return name; });
+    await tab.keyboard.press('ArrowRight');
+    await eventually(async () => expect(await focused(tab)).not.toBe(first));
+    await tab.keyboard.press('ArrowLeft');
+    await eventually(async () => expect(await focused(tab)).toBe(first));
+  }));
+
+  test('"/" in a document opens the menu of blocks, and what is chosen comes where the caret is', everywhere('<pm-block-editor label="Body" value="<p>Hello</p>"></pm-block-editor>', async (tab) => {
+    await tab.locator('pm-block-editor [contenteditable=true] p').first().click();
+    await tab.keyboard.press('End');
+    await tab.keyboard.press('Enter');
+    await tab.keyboard.type('/heading 2');
+    await tab.getByRole('option', { name: /heading 2/i }).first().waitFor();
+    await tab.keyboard.press('Enter');
+    await tab.keyboard.type('Title');
+    await eventually(async () => expect(await tab.locator('pm-block-editor').evaluate((el) => (el as HTMLElement & { value: string }).value)).toMatch(/<p[^>]*>Hello<\/p>\s*<h2[^>]*>Title<\/h2>/));
+  }));
+
+  // The sheets of a page are for that page alone: the element starts there without them.
+  test('an element starts also in a frame, where the app puts its own element with a menu in it', () => on('<iframe title="Preview"></iframe>', async (tab) => {
+    const roles = await tab.evaluate(() => {
+      const part = document.createElement('app-part');
+      const root = part.attachShadow({ mode: 'open' });
+      root.innerHTML = '<pm-menu><button role="menuitem">New</button></pm-menu>';
+      const menu = root.querySelector('pm-menu');
+      const roles: (string | null | undefined)[] = [];
+      for (const place of [document.querySelector('iframe')?.contentDocument?.body, document.getElementById('stage'), document.querySelector('iframe')?.contentDocument?.body]) {
+        place?.append(part);
+        roles.push(menu?.getAttribute('role'));
+      }
+      return roles;
+    });
+    expect(roles).toEqual(['menu', 'menu', 'menu']);
+  }));
+});
+
+describe('the row that the keys are on', () => {
+  /** The rows of an open list or menu that show the focus ring. */
+  const ringed = (tab: Page) => tab.evaluate(() => {
+    const rows = (root: ParentNode): Element[] => [...root.querySelectorAll('*')].flatMap((el) => [...(el.matches('[role^="menuitem"], [role="option"], [role="treeitem"]') ? [el] : []), ...(el.shadowRoot ? rows(el.shadowRoot) : [])]);
+    return rows(document).filter((el) => { const { outlineStyle, outlineWidth } = getComputedStyle(el); return outlineStyle === 'solid' && Number.parseFloat(outlineWidth) >= 2; }).map((el) => el.textContent?.trim());
+  });
+  const NAMES = ['One', 'Two', 'Three'];
+  const LISTS: [what: string, html: string, open: string][] = [
+    ['a menu', `<button id="field" popovertarget="menu">Actions</button><pm-menu id="menu">${NAMES.map((name) => `<button role="menuitem">${name}</button>`).join('')}</pm-menu>`, 'Enter'],
+    ['a list of suggestions', `<pm-combobox id="field" label="Pick">${NAMES.map((name) => `<option>${name}</option>`).join('')}</pm-combobox>`, 'ArrowDown'],
+    ['a cascader', `<pm-cascader id="field" label="Pick" options='${JSON.stringify(NAMES.map((label) => ({ value: label, label })))}'></pm-cascader>`, 'Enter'],
+  ];
+  test.each(LISTS)('has the focus ring in %s, and the row under the mouse has none', (_what, html, open) => on(html, async (tab) => {
+    await tab.locator('#field').locator('input, button').or(tab.locator('button#field')).first().focus();
+    await tab.keyboard.press(open);
+    await eventually(async () => {
+      await tab.keyboard.press('ArrowDown');
+      expect(await ringed(tab)).toEqual(['Two']);
+    });
+    await tab.getByText('Three', { exact: true }).filter({ visible: true }).first().hover();
+    expect(await ringed(tab)).not.toContain('Three');
+  }));
+
+  test('has it in a transfer list too while its list has the focus, and an empty list has a ring of its own', () => on(`<pm-transfer label="Columns" options='${JSON.stringify(NAMES)}'></pm-transfer>`, async (tab) => {
+    const [from, to] = [tab.locator('#lb-source'), tab.locator('#lb-target')];
+    const own = (list: typeof from) => list.evaluate((el) => getComputedStyle(el).outlineStyle);
+    await from.focus();
+    await tab.keyboard.press('ArrowDown');
+    await eventually(async () => expect(await ringed(tab)).toEqual(['Two']));
+    expect(await own(from)).toBe('none');
+    await to.focus();
+    expect(await ringed(tab)).toEqual([]);
+    expect(await own(to)).toBe('solid');
+  }));
+});
+
+// Playwright gives a finger that scrolls to Chrome alone.
+describe.if(BROWSER === 'chromium')('pull to refresh', () => {
+  const rows = Array.from({ length: 40 }, (_, i) => `<p style="margin: 0; padding: 12px">Row ${i + 1}</p>`).join('');
+  const feed = `<pm-pull-refresh>${rows}</pm-pull-refresh>`;
+  const PHONE = { viewport: { width: 390, height: 700 }, hasTouch: true, isMobile: true };
+  /** A finger that goes down or up the middle of the screen and stops before it is lifted. */
+  const drag = async (tab: Page, from: number, to: number) => {
+    const cdp = await tab.context().newCDPSession(tab);
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x: 195, y }] });
+    await send('touchStart', from);
+    for (let i = 1; i <= 12; i++) { await send('touchMove', from + ((to - from) * i) / 12); await rendering(tab, 1); }
+    await rendering(tab, 6);
+    await send('touchEnd');
+    await cdp.detach();
+  };
+  const PLACES: [where: string, html: string][] = [
+    ['the page', feed],
+    ['the main area of an app', `<div style="position: fixed; inset: 0; display: grid; grid-template-rows: 56px 1fr"><header>App</header><main id="box" style="overflow: auto">${feed}</main></div>`],
+    ['a drawer', `<pm-drawer open heading="Inbox">${feed}</pm-drawer>`],
+  ];
+  test.each(PLACES)('in %s a finger scrolls back up first, and refreshes from the top', (_where, html) => on(html, async (tab) => {
+    await tab.evaluate(() => {
+      const asked: true[] = [];
+      Object.assign(window, { asked });
+      document.addEventListener('pm-refresh', () => asked.push(true));
+    });
+    const top = () => tab.evaluate(() => Math.round(document.querySelector('pm-pull-refresh p')?.getBoundingClientRect().top ?? 0));
+    const asked = () => tab.evaluate(() => (window as unknown as { asked: true[] }).asked.length);
+    const start = await top();
+    await drag(tab, 600, 300);
+    expect(await top()).toBeLessThan(start - 100);
+    await drag(tab, 300, 400);
+    expect(await asked()).toBe(0);
+    await eventually(async () => { await drag(tab, 300, 650); expect(await top()).toBeGreaterThanOrEqual(start); });
+    await tab.evaluate(() => { (window as unknown as { asked: true[] }).asked.length = 0; });
+    await eventually(async () => { await drag(tab, 300, 650); expect(await asked()).toBeGreaterThan(0); });
+  }, PHONE));
+
+  /** The parts of a page that a finger pulls down on, each once, and whether it asks for a refresh. */
+  const pulls = async (tab: Page, from: string) => {
+    await tab.evaluate(() => {
+      document.body.removeAttribute('data-asked');
+      document.addEventListener('pm-refresh', () => document.body.setAttribute('data-asked', ''), { once: true });
+    });
+    const at = await tab.evaluate((from) => { const box = document.querySelector(from)?.getBoundingClientRect(); return (box?.top ?? 0) + 20; }, from);
+    await drag(tab, at, at + 320);
+    await updated(tab);
+    return tab.evaluate(() => document.body.hasAttribute('data-asked'));
+  };
+  const list = (id: string, style = '') => `<div id="${id}" style="overflow: auto; block-size: 200px; ${style}">${rows}</div>`;
+  test('a list in the content scrolls back up first, and at its top the page refreshes', () => on(`<pm-pull-refresh>${list('list')}</pm-pull-refresh>`, async (tab) => {
+    const scrolled = (top?: number) => tab.evaluate((top) => { const box = document.getElementById('list'); if (box && top !== undefined) box.scrollTop = top; return box?.scrollTop ?? 0; }, top);
+    await scrolled(150);
+    expect(await pulls(tab, '#list')).toBe(false);
+    await scrolled(0);
+    expect(await pulls(tab, '#list')).toBe(true);
+  }, PHONE));
+
+  test('a box at its top hands the finger to the scrolled page around it, unless it keeps its scrolling to itself', () => on(`
+    <div style="block-size: 100px"></div>
+    <div id="open" style="overflow: auto; block-size: 200px">${feed}</div><div id="kept" style="overflow: auto; overscroll-behavior: contain; block-size: 200px">${feed}</div><div style="block-size: 1200px"></div>`, async (tab) => {
+    await tab.evaluate(() => scrollTo(0, 60));
+    expect(await pulls(tab, '#open')).toBe(false);
+    await tab.evaluate(() => scrollTo(0, 60));
+    expect(await pulls(tab, '#kept')).toBe(true);
+  }, PHONE));
+
+  test('what follows the finger itself, or lies over the content, does not refresh it', () => on(`
+    <pm-pull-refresh><div id="hand" style="touch-action: none; block-size: 100px">Sign here</div><div id="plain" style="block-size: 100px">Text</div>
+      <dialog id="over" style="margin: 0; padding: 0; inset: 0; inline-size: 300px; max-inline-size: none; block-size: 600px; max-block-size: none"><p>Over it</p></dialog></pm-pull-refresh>`, async (tab) => {
+    expect(await pulls(tab, '#hand')).toBe(false);
+    expect(await pulls(tab, '#plain')).toBe(true);
+    await tab.evaluate(() => document.querySelector('dialog')?.showModal());
+    expect(await pulls(tab, '#over')).toBe(false);
+  }, PHONE));
+
+  test('in a page that is zoomed in, a finger moves the view back up first', () => on(feed, async (tab) => {
+    const cdp = await tab.context().newCDPSession(tab);
+    await cdp.send('Input.synthesizePinchGesture', { x: 195, y: 500, scaleFactor: 2 });
+    const seen = () => tab.evaluate(() => ({ scale: visualViewport?.scale ?? 1, top: visualViewport?.offsetTop ?? 0 }));
+    await eventually(async () => { const { scale, top } = await seen(); expect(scale).toBeGreaterThan(1.5); expect(top).toBeGreaterThan(100); });
+    await tab.evaluate(() => { document.addEventListener('pm-refresh', () => { document.title = 'asked'; }); });
+    await drag(tab, 200, 420);
+    expect(await tab.title()).not.toBe('asked');
+    expect((await seen()).top).toBeLessThan(100);
+  }, PHONE));
+
+  test('the spinner is the app\'s to stop when the app says that it is loading', () => on('<pm-pull-refresh><p>Row</p></pm-pull-refresh>', async (tab) => {
+    const states = await tab.evaluate(async () => {
+      const feed = document.querySelector('pm-pull-refresh') as HTMLElement & { refreshing: boolean; refresh(): void };
+      // As a framework does it: the state is written to the element after the event.
+      feed.addEventListener('pm-refresh', () => { queueMicrotask(() => { feed.refreshing = true; }); }, { once: true });
+      feed.refresh();
+      // Longer than the element's own spinner, which would have stopped by now.
+      await new Promise((later) => setTimeout(later, 900));
+      const held = feed.refreshing;
+      feed.refreshing = false;
+      return [held, feed.refreshing];
+    });
+    expect(states).toEqual([true, false]);
+  }));
+});
+
+describe('an event', () => {
+  test('that the element waits for says so, and stopping it leaves everything as it was', () => on('<div id="stage"></div>', async (tab) => {
+    const got = await tab.evaluate(async () => {
+      const press = (el: Element | null | undefined, selector: string) => el?.shadowRoot?.querySelector<HTMLElement>(selector)?.click();
+      const open = (el: Element, name = 'open') => el.hasAttribute(name);
+      const CASES: [name: string, html: string, act: (el: HTMLElement) => void, state: (el: HTMLElement) => unknown][] = [
+        ['pm-toggle', '<pm-accordion single><pm-accordion-item heading="One" open>1</pm-accordion-item><pm-accordion-item heading="Two">2</pm-accordion-item></pm-accordion>', (el) => press(el.lastElementChild, 'summary'), (el) => [...el.children].map((item) => open(item))],
+        ['pm-toggle', '<pm-collapsible label="More">Text</pm-collapsible>', (el) => press(el, 'button'), (el) => open(el)],
+        ['pm-toggle', '<pm-fab label="New"><pm-button>Note</pm-button><pm-button>Task</pm-button></pm-fab>', (el) => press(el, '.pm-fab-main'), (el) => open(el)],
+        ['pm-toggle', '<pm-nav label="Main"><pm-nav-item label="Docs"><pm-nav-item label="Start" href="#start"></pm-nav-item></pm-nav-item></pm-nav>', (el) => press(el.firstElementChild, 'button'), (el) => open(el.firstElementChild!, 'expanded')],
+        ['pm-toggle', '<pm-tree label="Files"><pm-tree-item label="src"><pm-tree-item label="a.ts"></pm-tree-item></pm-tree-item></pm-tree>', (el) => (el.firstElementChild as HTMLElement & { toggle(): void }).toggle(), (el) => open(el.firstElementChild!, 'expanded')],
+        ['pm-dismiss', '<pm-alert dismissible>Saved</pm-alert>', (el) => press(el, 'button'), (el) => el.hidden],
+        ['pm-dismiss', '<pm-banner dismissible>New version</pm-banner>', (el) => press(el, 'button'), (el) => el.hidden],
+        ['pm-remove', '<pm-tag removable>Draft</pm-tag>', (el) => press(el, 'button'), (el) => el.isConnected],
+        ['pm-clear', '<pm-filter-bar value="ada" active="1"></pm-filter-bar>', (el) => (el as HTMLElement & { clear(): void }).clear(), (el) => (el as HTMLElement & { value: string }).value],
+        ['pm-send', '<pm-composer value="Hello"></pm-composer>', (el) => press(el, '[part="send"]'), (el) => (el as HTMLElement & { value: string }).value],
+        ['pm-change', '<pm-wizard label="New"><pm-wizard-step label="One">1</pm-wizard-step><pm-wizard-step label="Two">2</pm-wizard-step></pm-wizard>', (el) => (el as HTMLElement & { next(): boolean }).next(), (el) => (el as HTMLElement & { current: number }).current],
+      ];
+      const settled = () => new Promise((later) => setTimeout(later, 60));
+      const changes = async (is: () => boolean) => { const end = performance.now() + 2000; while (!is() && performance.now() < end) await settled(); return is(); };
+      const rows: string[] = [];
+      for (const [name, html, act, state] of CASES) {
+        const stage = document.querySelector('#stage')!;
+        stage.innerHTML = html;
+        const el = stage.firstElementChild as HTMLElement;
+        await settled();
+        const before = JSON.stringify(state(el));
+        const asked: boolean[] = [];
+        el.addEventListener(name, (e) => { if (!asked.length) e.preventDefault(); asked.push(e.cancelable && JSON.stringify(state(el)) === before); });
+        act(el);
+        await settled();
+        const kept = JSON.stringify(state(el)) === before;
+        act(el);
+        // A bar leaves the page first, then it is hidden.
+        const changed = await changes(() => JSON.stringify(state(el)) !== before);
+        rows.push(`${el.localName} ${name}: asked ${asked}, ${kept ? 'kept' : 'changed all the same'}, then ${changed ? 'changed' : 'nothing'}`);
+      }
+      return rows;
+    });
+    expect(got.filter((row) => !row.endsWith(': asked true,true, kept, then changed'))).toEqual([]);
+    expect(got.length).toBe(11);
+  }));
+
+  test('that only reports what has happened does not claim that it can be stopped', () => on('<pm-input label="Name"></pm-input><pm-checkbox>Terms</pm-checkbox><pm-segmented label="View"><pm-segment value="a">A</pm-segment><pm-segment value="b">B</pm-segment></pm-segmented>', async (tab) => {
+    await tab.evaluate(() => {
+      const heard: string[] = [];
+      Object.assign(window, { heard });
+      for (const name of ['pm-input', 'pm-change']) document.addEventListener(name, (e) => heard.push(`${(e.target as Element).localName} ${name} ${e.cancelable}`));
+    });
+    await tab.getByLabel('Name').fill('Ada');
+    await tab.keyboard.press('Tab');
+    await tab.locator('pm-checkbox input').check();
+    await tab.getByRole('radio', { name: 'B' }).click();
+    expect(await tab.evaluate(() => [...new Set((window as unknown as { heard: string[] }).heard)])).toEqual(['pm-input pm-input false', 'pm-input pm-change false', 'pm-checkbox pm-change false', 'pm-segmented pm-change false']);
+  }));
+
+  test('of a picture is the picture\'s own: a branch around it has a `pm-load` with another meaning', () => on('<pm-tree label="Files"><pm-tree-item label="Photos" lazy></pm-tree-item></pm-tree><div id="outer"></div>', async (tab) => {
+    const heard = await tab.evaluate(async () => {
+      const outer: string[] = [];
+      const own: string[] = [];
+      for (const name of ['pm-load', 'pm-error']) document.addEventListener(name, (e) => outer.push(`${name} ${(e.target as Element).localName}`));
+      const picture = (src: string) => new Promise<void>((done) => {
+        const image = document.createElement('pm-image');
+        image.setAttribute('alt', 'A dot');
+        for (const name of ['pm-load', 'pm-error']) image.addEventListener(name, () => { own.push(name); done(); });
+        image.setAttribute('src', src);
+        document.querySelector('#outer')!.append(image);
+      });
+      await picture("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'/%3E");
+      await picture('data:image/png;base64,AAAA');
+      document.querySelector<HTMLElement & { toggle(): void }>('pm-tree-item')!.toggle();
+      return { own, outer };
+    });
+    expect(heard).toEqual({ own: ['pm-load', 'pm-error'], outer: ['pm-load pm-tree-item'] });
+  }));
+
+  test('of an accordion comes too when the browser opens an item for a text it found, and a link in a heading keeps its click', () => on('<pm-accordion single><pm-accordion-item heading="One" open>1</pm-accordion-item><pm-accordion-item><span slot="heading">Two <a href="#two">link</a></span>2</pm-accordion-item></pm-accordion>', async (tab) => {
+    const items = tab.locator('pm-accordion-item');
+    const open = () => items.evaluateAll((all) => all.map((item) => item.hasAttribute('open')));
+    await tab.getByRole('link', { name: 'link' }).click();
+    expect(await open()).toEqual([true, false]);
+    expect(await tab.evaluate(() => location.hash)).toBe('#two');
+    await tab.evaluate(() => {
+      const heard: boolean[] = [];
+      Object.assign(window, { heard });
+      document.addEventListener('pm-toggle', (e) => heard.push(e.cancelable));
+      document.querySelectorAll('pm-accordion-item')[1]!.shadowRoot!.querySelector('details')!.open = true;
+    });
+    await eventually(async () => expect(await open()).toEqual([false, true]));
+    expect(await tab.evaluate(() => (window as unknown as { heard: boolean[] }).heard)).toEqual([false]);
+  }));
 });

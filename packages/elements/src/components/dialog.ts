@@ -3,7 +3,7 @@ import { defaultMessage } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { PmElement, defineElement } from '../base';
-import { pressOutside, restoreModal } from '../top-layer';
+import { openModal, pressOutside, restoreModal, whileModal } from '../top-layer';
 import { Presence, type TransitionEvents, type TransitionName } from '../transition';
 import { transitionSheet } from '../transition-sheet';
 import overlayCss from '../styles/overlay';
@@ -16,8 +16,8 @@ import { lineIcon } from '../named-icon';
 import { CLOSE } from '../shapes';
 import { showFilled, slotHidden } from '../slot';
 
-/** What made the user ask to close: the Escape key, a press outside, the close button, or a swipe down. */
-export type CloseReason = 'escape' | 'backdrop' | 'button' | 'swipe';
+/** What asks to close: the Escape key, a press outside, the close button, a swipe down, or the address of another page while this one stays. */
+export type CloseReason = 'escape' | 'backdrop' | 'button' | 'swipe' | 'navigation';
 
 export interface PmDialogEvents extends TransitionEvents {
   'pm-open': void;
@@ -30,7 +30,12 @@ export interface PmDialogEvents extends TransitionEvents {
  *
  * Open with `el.show()`, the `open` attribute, or an invoker: `<button commandfor="id" command="--open">`. Before
  * the user closes it (Escape, a press outside, the close button, a swipe) it fires `pm-request-close`; cancel that
- * to keep it open, for unsaved changes. `hide()` and `open = false` close it without asking.
+ * to keep it open, for unsaved changes. `hide()` and `open = false` close it without asking. Android's Back gesture
+ * asks too, but the browser lets no page refuse a second one in a row.
+ *
+ * In a page that stays while its router changes the address to another page's, it closes then, and asks first in the
+ * same way. A change after the `?` leaves it open, and so does an address that the app writes for the dialog as it opens:
+ * going back from that one closes it. `keep-open` is for a dialog that stays from page to page.
  * Responsive by default (fits narrow screens). With native mobile on (`mobile` here or on an ancestor such as `<html
  * mobile>`, or `setMobile(true)`), phones get a bottom sheet you can swipe down; `mobile-variant="center"` keeps it
  * centred and `mobile-variant="fullscreen"` fills the screen. Same markup on every device.
@@ -46,7 +51,7 @@ export interface PmDialogEvents extends TransitionEvents {
  * @slot footer - Actions.
  * @fires pm-open - Opened.
  * @fires pm-close - Closed.
- * @fires pm-request-close - The user asked to close it (cancelable: `preventDefault()` keeps it open). `detail.reason` says how.
+ * @fires pm-request-close - The user asked to close it, or went on to another page (cancelable: `preventDefault()` keeps it open). `detail.reason` says how.
  * @fires pm-open-start - It is opening (`detail.waitUntil(promise)` holds the end; see `transition`).
  * @fires pm-open-end - It has opened and its enter transition has finished.
  * @fires pm-close-start - It is closing: still on screen while its exit runs (`detail.waitUntil(promise)` holds it there).
@@ -71,6 +76,7 @@ export class PmDialog extends PmElement<PmDialogEvents> {
     description: {},
     size: { reflect: true },
     dismiss: { reflect: true },
+    keepOpen: { type: Boolean, attribute: 'keep-open', reflect: true },
     mobile: { reflect: true, converter: inheritedBoolean },
     mobileVariant: { attribute: 'mobile-variant', reflect: true },
     closeLabel: { attribute: 'close-label' },
@@ -96,6 +102,8 @@ export class PmDialog extends PmElement<PmDialogEvents> {
   declare size?: 'sm' | 'md' | 'lg' | 'full' | undefined;
   /** `any` = click outside or Esc · `closerequest` = Esc only · `none` = only explicit close. */
   declare dismiss: 'any' | 'closerequest' | 'none';
+  /** Stay open when the address becomes that of another page. */
+  declare keepOpen: boolean;
   /** Native mobile patterns on phones; not set means as the ancestors say, `false` opts out. */
   declare mobile?: boolean | undefined;
   /** Phone layout when native mobile is on: bottom `sheet` (default), `center`, or `fullscreen`. */
@@ -120,6 +128,7 @@ export class PmDialog extends PmElement<PmDialogEvents> {
     this.open = false;
     this._compact = false;
     this.dismiss = 'closerequest';
+    this.keepOpen = false;
     this.closeLabel = 'Close';
     // On its way out it takes no more presses of a person: the second click of a double click on "Save" would save twice.
     const late = (e: MouseEvent | KeyboardEvent) => {
@@ -154,9 +163,20 @@ export class PmDialog extends PmElement<PmDialogEvents> {
     const wasClosing = this.#presence.closing;
     this.#presence.cancel();
     if (wasClosing) void this.#presence.opened();
-    if (this.open && d?.isConnected && !d.open) { d.showModal(); this.emit('pm-open'); void this.#presence.opened(); }
+    if (this.open && d?.isConnected && !d.open) {
+      openModal(d);
+      this.#watch(d);
+      this.emit('pm-open');
+      void this.#presence.opened();
+    }
     this.open = true;
     restoreModal(d);
+  }
+  #unwatch?: VoidFunction | undefined;
+  /** What asks to close it while it is open: Escape, and another page's address. */
+  #watch(d: HTMLDialogElement) {
+    this.#unwatch?.();
+    this.#unwatch = whileModal(d, this, (reason) => { if (reason === 'escape' ? this.dismiss !== 'none' : !this.keepOpen) void this.#request(reason); });
   }
   /**
    * Close it without asking (no `pm-request-close`): it stays on screen, modal, while its exit transition runs (and
@@ -175,7 +195,7 @@ export class PmDialog extends PmElement<PmDialogEvents> {
 
   /** The user asked to close: ask the page with `pm-request-close`, and close unless it said no. */
   #ask(reason: CloseReason): boolean {
-    return !!this.dialog?.open && this.emit('pm-request-close', { reason }, { cancelable: true });
+    return !!this.dialog?.open && !this.#presence.closing && this.emit('pm-request-close', { reason }, { cancelable: true });
   }
   async #request(reason: CloseReason) { if (this.#ask(reason)) await this.hide(); }
 
@@ -189,7 +209,8 @@ export class PmDialog extends PmElement<PmDialogEvents> {
     this.#offMobile = onMobileChange(this.#onMq);
     // Moved in the page while open (an app that moves a view): it is still open, so it is modal again, without a
     // second `pm-open`. The browser dropped it from the top layer when it left the page.
-    if (this.open) restoreModal(this.dialog);
+    const d = this.dialog;
+    if (this.open && d?.open) { restoreModal(d); this.#watch(d); }
     // Lit can finish an update while detached. Reconcile the requested state and reinstall sheet gestures.
     this.requestUpdate('open');
   }
@@ -200,6 +221,7 @@ export class PmDialog extends PmElement<PmDialogEvents> {
     this.#offMobile?.();
     this.#undrag?.();
     this.#undrag = undefined;
+    this.#unwatch?.();
   }
 
   protected override willUpdate(changed: PropertyValues<this>) {
@@ -221,6 +243,7 @@ export class PmDialog extends PmElement<PmDialogEvents> {
     const d = this.dialog;
     // Opened again before this close was heard (see `show`): it is not closed.
     if (d?.open) return;
+    this.#unwatch?.();
     this.open = false;
     this.emit('pm-close', { returnValue: d?.returnValue ?? '' });
     if (d) d.returnValue = '';

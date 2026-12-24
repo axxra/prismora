@@ -5,9 +5,11 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmFileUpload } from '@prismora/elements/file-upload';
 import { createComponent } from '../create-component';
+import { field } from '../field';
+import '#element/file-upload';
 
 /** File upload: drag-and-drop zone, file picker and paste (Ctrl/⌘+V on the focused zone), with type/size/count — `<pm-file-upload>` */
-export interface FileUploadProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface FileUploadProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** How its popup opens and closes: the `transition` attribute. */
   transition?: 'none' | 'fade' | 'scale' | 'slide-up' | 'slide-down' | 'slide-start' | 'slide-end' | 'expand' | 'custom';
   /** Form field name: the files are submitted under it (default "files"). */
@@ -59,4 +61,4 @@ export interface FileUploadProps extends Omit<React.HTMLAttributes<HTMLElement>,
   onPmCrop?: (event: CustomEvent<EventDetail<PmFileUpload, 'pm-crop'>>) => void;
   children?: React.ReactNode;
 }
-export const FileUpload = /* @__PURE__ */ createComponent<PmFileUpload, FileUploadProps>('pm-file-upload', { onPmChange: 'pm-change', onPmReject: 'pm-reject', onPmCrop: 'pm-crop' }, () => import('@prismora/elements/file-upload'), 'maxSize maxFiles hideLabel', 'strings files');
+export const FileUpload = /* @__PURE__ */ createComponent<PmFileUpload, FileUploadProps>('pm-file-upload', { onPmChange: 'pm-change', onPmReject: 'pm-reject', onPmCrop: 'pm-crop' }, 'maxSize:max-size maxFiles:max-files hideLabel:hide-label', 'strings files', '', false, '', field);

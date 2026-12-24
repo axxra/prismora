@@ -19,6 +19,7 @@ describe('element documentation', () => {
       expect(summary.endsWith('.') || summary.endsWith(')'), `${c.tag}: summary should be a sentence`).toBe(true);
       const missing = [
         ...c.attributes.filter((a) => !a.context && !a.description?.trim()).map((a) => `attribute ${a.name}`),
+        ...c.properties.filter((p) => !p.description?.trim()).map((p) => `property ${p.name}`),
         ...c.events.filter((e) => !e.description?.trim()).map((e) => `event ${e.name}`),
         ...c.slots.filter((s) => !s.description?.trim()).map((s) => `slot ${s.name || '(default)'}`),
         ...c.parts.filter((p) => !p.description?.trim()).map((p) => `part ${p.name}`),
@@ -33,6 +34,19 @@ describe('element documentation', () => {
       expect(CATALOG.some((e) => e.tag === c.tag), `${c.tag}: catalog entry (demo)`).toBe(true);
     });
   }
+});
+
+test('the manifest has every example of the sources', () => {
+  const written = [...new Bun.Glob('*.ts').scanSync(join(import.meta.dir, '../src/components'))]
+    .flatMap((file) => readFileSync(join(import.meta.dir, '../src/components', file), 'utf8').match(/^ \* @example .*$/gm) ?? []);
+  expect(components.flatMap((c) => c.examples).length).toBe(written.length);
+  expect(components.find((c) => c.tag === 'pm-accordion')?.examples).toEqual(['<pm-accordion single><pm-accordion-item heading="Shipping">…</pm-accordion-item></pm-accordion>']);
+});
+
+test('an event says that it can be cancelled when the element waits for the answer, and only then', () => {
+  const said = components.flatMap((c) => c.events.filter((e) => /\bcancelable\b|\bcancel it\b|unless the event is cancelled|preventDefault/i.test(e.description ?? '')).map((e) => `${c.tag} ${e.name}`));
+  expect(said).toEqual(components.flatMap((c) => c.events.filter((e) => e.cancelable).map((e) => `${c.tag} ${e.name}`)));
+  expect(said.length).toBeGreaterThan(20);
 });
 
 test('the manifest has the whole text of every element', () => {

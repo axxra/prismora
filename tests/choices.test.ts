@@ -295,7 +295,7 @@ describe('markup that is still arriving', () => {
   test('the elements are already defined and read the same as when they come last', async () => {
     await mount(PARTS.join(''));
     const upgraded = await sent();
-    expect(upgraded).toEqual(PARTS.map((html, i) => `f${i}=${html.includes('disabled selected') ? '' : 'b'}`));
+    expect(upgraded).toEqual(PARTS.flatMap((html, i) => (html.includes('disabled selected') ? [] : [`f${i}=b`])));
 
     await page.goto(`http://localhost:${stream.port}/`, { waitUntil: 'commit' });
     // One element at a time, each parsed and drawn before the next is sent. (Polled: a page that is still loading may
@@ -315,7 +315,7 @@ describe('pm-select picks its default as a native select does', () => {
   const select = CONTROLS[0]!;
   const shows = async () => { const { shown, held, sent, valid } = await state(); return { shown: shown[0] ?? null, held: held[0], sent, valid }; };
   const ALPHA = { shown: 'Alpha', held: 'a', sent: ['a'], valid: true };
-  const PROMPT = { shown: 'Choose', held: '', sent: [''], valid: false };
+  const PROMPT = { shown: 'Choose', held: '', sent: [], valid: false };
   const own = (options: string, attrs = 'required') => `<pm-select name="f" label="F" ${attrs}>${options}</pm-select>`;
   const REST = children(select, ALL);
 
@@ -330,17 +330,32 @@ describe('pm-select picks its default as a native select does', () => {
 
   test('a prompt (an option with an empty value) is shown, is worth nothing, and `required` refuses it', async () => {
     for (const prompt of ['<option value="" disabled selected>Choose</option>', '<option value="" disabled>Choose</option>', '<option value="">Choose</option>']) {
+      // Only one that can be chosen is an answer, and is sent.
+      const PROMPTED = { ...PROMPT, sent: prompt.includes('disabled') ? [] : [''] };
       await mount(own(prompt + REST));
-      expect(await shows()).toEqual(PROMPT);
+      expect(await shows()).toEqual(PROMPTED);
       await mount(own(prompt + REST, 'required value=""'));
-      expect(await shows()).toEqual(PROMPT);
+      expect(await shows()).toEqual(PROMPTED);
       await select.choose(control(), 'Beta');
       expect(await shows()).toEqual({ shown: 'Beta', held: 'b', sent: ['b'], valid: true });
       await reset();
-      expect(await shows()).toEqual(PROMPT);
+      expect(await shows()).toEqual(PROMPTED);
     }
     await mount(own(''), [{ value: '', label: 'Choose', disabled: true }, ...ALL]);
     expect(await shows()).toEqual(PROMPT);
+  });
+
+  test('without a choice a form gets what a native select gives it: nothing for a prompt that cannot be chosen, or a placeholder', async () => {
+    const native = (options: string) => `<select name="n">${options}</select>`;
+    const TWINS = {
+      placeholder: own(REST, 'placeholder="Choose"') + native(`<option value="" disabled selected hidden>Choose</option>${REST}`),
+      ...Object.fromEntries(['<option value="" disabled selected>Choose</option>', '<option value="">Choose</option>', ''].map((prompt) => [prompt, own(prompt + REST, '') + native(prompt + REST)])),
+    };
+    for (const [what, twins] of Object.entries(TWINS)) {
+      await mount(twins);
+      const sent = await page.evaluate(() => { const data = new FormData(document.querySelector<HTMLFormElement>('#stage form') ?? undefined); return [data.getAll('f'), data.getAll('n')]; });
+      expect([what, sent[0]]).toEqual([what, sent[1]]);
+    }
   });
 
   test('an empty value finds its option wherever it is; without a value the first option is taken', async () => {
@@ -427,7 +442,7 @@ describe('pm-select on a phone in native mode: the same rule in the sheet', () =
     await offer(CONTROLS[0]!, ALL);
     expect(await state()).toEqual({ ...BETA, events: 1 });
     await sheet('', [{ value: '', label: 'Choose', disabled: true }, ...ALL]);
-    expect(await state()).toEqual({ shown: ['Choose'], held: [''], sent: [''], valid: false, events: 0 });
+    expect(await state()).toEqual({ shown: ['Choose'], held: [''], sent: [], valid: false, events: 0 });
   });
 });
 
@@ -603,5 +618,26 @@ describe('pm-tree-select: a search, then Enter', () => {
     expect((await rows()).filter((r) => r.startsWith('>'))).toEqual(['>Tokyo']);
     await open('multiple', 'o');
     expect((await rows()).filter((r) => r.startsWith('>'))).toEqual(['>Europe']);
+  });
+
+  test.each(['', 'multiple', 'searchable', 'multiple searchable'])('the keyboard opens and closes the branches (%s)', async (attrs) => {
+    await mount(`<pm-tree-select name="f" label="F" ${attrs}></pm-tree-select>`, PLACES);
+    await control().locator('button[role="combobox"]').focus();
+    /** The rows after a key; what is ticked is none of this test's business. */
+    const after = async (key: string) => { await page.keyboard.press(key); await updated(control()); return rows(); };
+    expect(await after('ArrowDown')).toEqual(['>Europe', 'Asia']);
+    expect(await after('ArrowRight')).toEqual(['>Europe', 'Germany', 'France', 'Asia']);
+    expect(await after('ArrowRight')).toEqual(['Europe', '>Germany', 'France', 'Asia']);
+    expect(await after('ArrowRight')).toEqual(['Europe', '>Germany', 'Berlin', 'Munich', 'France', 'Asia']);
+    expect(await after('End')).toEqual(['Europe', 'Germany', 'Berlin', 'Munich', 'France', '>Asia']);
+    expect(await after('Home')).toEqual(['>Europe', 'Germany', 'Berlin', 'Munich', 'France', 'Asia']);
+    expect(await after('ArrowLeft')).toEqual(['>Europe', 'Asia']);
+    expect(await held()).toEqual([]);
+    if (!attrs.includes('searchable')) return;
+    // With a text to search for the arrows move in the text.
+    await page.keyboard.type('pari');
+    expect(await after('ArrowLeft')).toEqual(['Europe', 'France', '>Paris']);
+    await page.keyboard.type('X');
+    expect(await control().locator('input[type="search"]').inputValue()).toBe('parXi');
   });
 });

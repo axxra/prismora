@@ -6,6 +6,7 @@ import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import recorded from './raw-lengths.json' with { type: 'json' };
+import { PARAMS } from '../../src/theme/params';
 import { styleRules, withoutComments } from '../../../../tools/css-rules';
 
 const dir = join(import.meta.dir, '../../css/src/components');
@@ -158,6 +159,18 @@ describe('component CSS follows the foundation', () => {
       .filter((m) => !/var\(--/.test(m[2] ?? '') && !(STATES[(m[2] ?? '').trim()] !== undefined))
       .map((m) => `${where}: ${m[1]}: ${(m[2] ?? '').trim()}`));
     expect(own).toEqual([]);
+  });
+
+  test('a parameter of the theme is read with what applies without it', () => {
+    // Nothing declares a parameter (theme/params.ts). Where one has no value the browser drops the whole declaration: a
+    // focus ring that is written and never drawn.
+    const bare = new RegExp(`var\\((?:${PARAMS.map((p) => p.token).join('|')})\\)`);
+    const found = ['css/src', 'src'].flatMap((from) => {
+      const root = join(import.meta.dir, '../..', from);
+      return readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((f) => /\.(?:css|ts)$/.test(f) && !f.startsWith('styles'))
+        .flatMap((f) => withoutComments(readFileSync(join(root, f), 'utf8'), true).split('\n').flatMap((line, i) => bare.test(line) ? [`${from}/${f}:${i + 1}`] : []));
+    });
+    expect(found).toEqual([]);
   });
 
   test('raw lengths may only become fewer, file by file', () => {

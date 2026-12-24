@@ -5,6 +5,8 @@
     padding: var(--pm-space-3);
     border-radius: var(--pm-radius-surface);
     max-inline-size: min(22rem, 100vw - 1rem);
+    /* Longer than the screen, it scrolls (as every popover does in the browser's own rules). */
+    max-block-size: calc(100dvh - 1rem);
     /* Role: scales in from the corner next to its trigger (below it and at its start, where it is placed by
        default). pm-popover and pm-menu turn the origin toward the trigger wherever it was placed. */
     --_t-in-sc: var(--_t-scale-in);
@@ -17,7 +19,6 @@
      popover is a column: the body scrolls when the popover is as tall as it may be (the screen, or your own
      max-block-size), header and footer stay. */
   :where(.pm-popover) {
-    max-block-size: calc(100dvh - 1rem);
     & > :where(header) { display: grid; gap: var(--pm-space-1); margin-block-end: var(--pm-space-3); }
     & > :where(footer) { display: flex; gap: var(--pm-space-2); justify-content: flex-end; flex-wrap: wrap; margin-block-start: var(--pm-space-3); }
     & > :where(.pm-popover-body) {
@@ -37,12 +38,13 @@
       margin: var(--pm-space-1-5);
       margin-inline-end: max(var(--pm-space-1-5), var(--pm-safe-x, 0px));
       position-area: block-end span-inline-end;
-      position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+      /* The last ones are for what is longer than the room on any side: over its trigger, the whole of it on the screen. */
+      position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline, span-all span-inline-end, span-all span-inline-start;
     }
     /* Placement for popovers; submenus open beside their item. */
     :where(.pm-popover[data-placement="top"]) { position-area: block-start span-inline-end; }
-    :where(.pm-popover[data-placement="start"]) { position-area: inline-start span-block-end; position-try-fallbacks: flip-inline, flip-block; margin-inline: max(var(--pm-space-1-5), var(--pm-safe-x, 0px)) var(--pm-space-1-5); }
-    :where(.pm-popover[data-placement="end"], .pm-menu[data-submenu]) { position-area: inline-end span-block-end; position-try-fallbacks: flip-inline, flip-block, flip-inline flip-block; }
+    :where(.pm-popover[data-placement="start"]) { position-area: inline-start span-block-end; position-try-fallbacks: flip-inline, flip-block, inline-start span-all, inline-end span-all; margin-inline: max(var(--pm-space-1-5), var(--pm-safe-x, 0px)) var(--pm-space-1-5); }
+    :where(.pm-popover[data-placement="end"], .pm-menu[data-submenu]) { position-area: inline-end span-block-end; position-try-fallbacks: flip-inline, flip-block, flip-inline flip-block, inline-end span-all, inline-start span-all; }
     :where(.pm-menu[data-submenu]) { margin: 0 var(--pm-space-1); margin-inline-end: max(var(--pm-space-1), var(--pm-safe-x, 0px)); }
     :where(.pm-tooltip) { position-area: block-start; position-try-fallbacks: flip-block; margin-inline: max(var(--pm-space-1-5), var(--pm-safe-x, 0px)); }
     :where(.pm-tooltip[data-side="bottom"]) { position-area: block-end; }
@@ -63,7 +65,6 @@
       background: transparent;
       color: inherit;
       text-decoration: none;
-      &:focus-visible { box-shadow: inset 0 0 0 var(--pm-ring-width) var(--pm-sf-ring, var(--pm-color-ring)); }
       &[data-tone="danger"] { color: var(--pm-color-danger-text); }
       & > :where(kbd, .pm-shortcut) { margin-inline-start: auto; color: var(--pm-color-fg-muted); }
     }
@@ -112,7 +113,6 @@
     & :where(.pm-mega-title) { margin: 0 0 var(--pm-space-1); padding-inline: var(--pm-space-2); color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-semibold); letter-spacing: 0.06em; text-transform: uppercase; }
     & :where(.pm-mega-group a) {
       display: grid; gap: var(--pm-space-0-5); padding: var(--pm-space-2); color: inherit; text-decoration: none; font-weight: var(--pm-font-weight-medium);
-      &:focus-visible { box-shadow: inset 0 0 0 var(--pm-ring-width) var(--pm-sf-ring, var(--pm-color-ring)); }
       & > :where(small) { color: var(--pm-color-fg-muted); font-weight: var(--pm-font-weight-regular, 400); }
     }
     @media (width < 40rem) { inline-size: calc(100vw - 1rem); }

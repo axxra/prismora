@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmNavItem } from '@prismora/elements/nav';
-  import '@prismora/elements/nav';
-  import { give, split } from './props';
+  import '#element/nav';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmNavItem | undefined;
     icon?: string;
     href?: string;
     label?: string;
@@ -32,16 +34,17 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmToggle, iconSlot, end, ...rest }: Props = $props();
-  const handlePmToggle = (e: Event) => { onPmToggle?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmToggle, iconSlot, end, ...rest }: Props = $props();
+  const handlePmToggle = (e: Event) => { if (!ownEvent(e)) return; onPmToggle?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { current: 'current', expanded: 'expanded', disabled: 'disabled', countLabel: 'count-label', dot: 'dot' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmNavItem | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
 </script>
 
 <pm-nav-item bind:this={element} {...out.attrs}
   onpm-toggle={handlePmToggle}
->{@render children?.()}{#if iconSlot}<div slot="icon" style="display: contents">{@render iconSlot()}</div>{/if}{#if end}<div slot="end" style="display: contents">{@render end()}</div>{/if}</pm-nav-item>
+>{@render children?.()}{#if iconSlot}<div slot="icon" class="pm-contents" style="display: contents">{@render iconSlot()}</div>{/if}{#if end}<div slot="end" class="pm-contents" style="display: contents">{@render end()}</div>{/if}</pm-nav-item>

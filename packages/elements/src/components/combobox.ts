@@ -139,7 +139,10 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
   declare clearable: boolean;
   /** `contains` (default), `starts-with`, or `none` (you filter, e.g. server-side on pm-search). */
   declare filter: 'contains' | 'starts-with' | 'none';
-  /** Show a loading row (async search). */
+  /**
+   * Show a loading row (async search). Set it at once in `pm-search`: until it is off again, Enter waits for the new
+   * options and takes none of those before.
+   */
   declare loading: boolean;
   /** Shown instead of "No results" (after typing) and "Nothing here" (a list without options). */
   declare emptyText: string;
@@ -183,12 +186,19 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
     done: (options, query) => {
       this.#loadedFor = query;
       this.options = options;
-      this._active = this.#nextEnabled(this.#rows, -1, 1);
       this.emit('pm-load', { query, options });
     },
-    failed: (error, query) => this.emit('pm-load-error', { query, error }),
+    failed: (error, query) => { this.#entered = ''; this.emit('pm-load-error', { query, error }); },
   });
   get #isRemote() { return !!(this.loader || this.src); }
+  /** The options are what a server or the app found for the text, not a list that is searched here. */
+  get #found() { return this.#isRemote || this.filter === 'none'; }
+  /** The answer to what is typed is on its way. */
+  get #waiting() { return this.loading || this.#remote.pending; }
+  /** What was typed when Enter came before that answer: it is taken once the answer is there, also in a field that was left. */
+  #entered = '';
+  /** The option a person went to, by key or pointer: the highlight stays on it when the list changes. */
+  #on?: string | undefined;
   get #options(): ComboboxOption[] { return normalizeOptions(this.options); }
   #toOption(item: unknown): ComboboxOption | string {
     if (item == null || typeof item !== 'object') return textOf(item);
@@ -263,13 +273,18 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
     if (current !== undefined && !this.multiple && !this.hasAttribute('value') && this.value !== current) this.value = current;
   }
 
-  override formResetCallback() { this._query = ''; this._typing = false; super.formResetCallback(); }
+  /** What was typed goes. */
+  #forget() { this._query = this.#entered = ''; this._typing = false; }
+  override formResetCallback() { this.#forget(); super.formResetCallback(); }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed);
     this.#show();
     // A value set from outside wins over half-typed text, as in the pickers: the field shows the new value.
-    if (changed.has('value') && this._typing) { this._typing = false; this._query = ''; }
+    if (changed.has('value')) this.#forget();
+    if (this.off || this.readonly) this.#entered = '';
+    // "Create" is a row only once the answer is there.
+    if (this._open && (changed.has('options') || (this._active < 0 && this.#rows.length))) this.#goTo((o) => o.value === this.#on);
   }
 
   /**
@@ -277,7 +292,7 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
    * not all there is to choose from: a value without an option stays there, with the option it had or as it is written.
    */
   #show() {
-    const open = this.#isRemote || this.filter === 'none' || this.creatable;
+    const open = this.#found || this.creatable;
     this.#shown = shownOptions(this.values, open ? [...this.#options, ...this.#shown, ...normalizeOptions(this.values)] : this.#options);
   }
   protected override syncFormValue() {
@@ -295,31 +310,61 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
     else this.internals.setValidity({});
   }
 
+  /** The option that is exactly this text. */
+  #exact(q: string, among = this.#options) { return among.find((o) => fold(o.label) === q || fold(o.value) === q); }
   get #rows(): Row[] {
     const q = this._typing ? fold(this._query.trim()) : '';
-    const match = (o: ComboboxOption) => !q || this.filter === 'none' || this.#isRemote
+    const match = (o: ComboboxOption) => !q || this.#found
       || (this.filter === 'starts-with' ? fold(o.label).startsWith(q) : fold(`${o.label} ${o.value} ${o.lang ?? ''} ${o.keywords ?? ''}`).includes(q));
-    const options = this.#options;
-    const rows: Row[] = options.filter(match).map((option) => ({ kind: 'option', option }));
-    const exact = options.some((o) => fold(o.label) === q || fold(o.value) === q);
-    if (this.creatable && q && !exact) rows.push({ kind: 'create', query: this._query.trim() });
+    const rows: Row[] = this.#options.filter(match).map((option) => ({ kind: 'option', option }));
+    // The answer that is on its way may have it. One that is chosen is not new, whatever a server says.
+    if (this.creatable && q && !this.#waiting && !this.#exact(q)) {
+      const option = this.#exact(q, this.#shown);
+      rows.push(option ? { kind: 'option', option } : { kind: 'create', query: this._query.trim() });
+    }
     return rows;
+  }
+  /** Takes the option that is exactly this text, or a new one: nobody has seen what else the answer to it has. */
+  #take(text: string) {
+    const q = fold(text);
+    const option = this.#exact(q, this.#shown) ?? this.#exact(q);
+    this.#entered = !option && this.#waiting ? text : '';
+    if (option) this.#choose({ kind: 'option', option }, true);
+    else if (this.creatable && !this.#entered) this.#choose({ kind: 'create', query: text });
+    else if (this._open) this.#loadAll();
   }
 
   #open() {
     if (this._open || this.off || this.readonly) return;
     this._open = true;
-    const rows = this.#rows;
-    const sel = rows.findIndex((r) => r.kind === 'option' && this.#isShown(r.option.value));
-    this._active = sel >= 0 ? sel : this.#nextEnabled(rows, -1, 1);
-    if (this.#isRemote && this.minChars <= 0 && this.#loadedFor === undefined) this.#remote.request('', true);
+    this.#goTo((o) => this.#isShown(o.value));
+    // What the last search found may lack the choice, the list that is on its way has it.
+    this.#on ??= this.#shown[0]?.value;
+    this.#loadAll();
   }
   #close() {
     if (!this._open) return;
-    this._open = false;
+    this._open = this._typing = false;
     this._active = -1;
-    this._typing = false;
     this._query = '';
+  }
+  /** With nothing typed the list is the whole one, not what the last search found. A text that was entered has its answer first. */
+  #loadAll() {
+    const asked = this.#remote.pending ? this.#remote.query : this.#loadedFor;
+    if (this.#isRemote && this.minChars <= 0 && !this._typing && !this.#entered && asked !== '') this.#remote.request('', true);
+  }
+
+  /** A person goes to a row. */
+  #move(rows: Row[], i: number) {
+    const row = rows[i];
+    this._active = i;
+    this.#on = row?.kind === 'option' ? row.option.value : undefined;
+  }
+  /** The highlight goes to this option, or else to the first one, which the next list may replace. */
+  #goTo(is: (option: ComboboxOption) => boolean) {
+    const rows = this.#rows;
+    this.#move(rows, rows.findIndex((r) => r.kind === 'option' && is(r.option)));
+    if (this._active < 0) this._active = this.#nextEnabled(rows, -1, 1);
   }
 
   protected override updated(changed: PropertyValues<this>): void {
@@ -337,6 +382,8 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
       this.#detach = undefined;
       hidePopup(popup);
     }
+    // Taken out of the page, it asks again when it is put back.
+    if (this.#entered && !this.#waiting && this.isConnected) this.#take(this.#entered);
   }
 
   #nextEnabled(rows: Row[], from: number, dir: 1 | -1): number {
@@ -348,8 +395,10 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
     return -1;
   }
 
-  #choose(row: Row) {
+  /** `unseen`: a text that was entered, not a row in the list. A tag that has it already stays. */
+  #choose(row: Row, unseen = false) {
     let value: string;
+    this.#entered = '';
     if (row.kind === 'create') {
       value = row.query;
       if (!this.#options.some((o) => o.value === value)) this.options = [...this.#options, { value, label: value }];
@@ -360,15 +409,18 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
       this.#shown.push(row.option);
     }
     if (this.multiple) {
-      this.values = this.values.includes(value) ? this.values.filter((v) => v !== value) : [...this.values, value];
-      this._query = '';
-      this._typing = false;
-      this.emit('pm-change', { value: this.value, values: this.values });
+      const held = this.values.includes(value);
+      const stays = held && unseen;
+      if (!stays) this.values = held ? this.values.filter((v) => v !== value) : [...this.values, value];
+      this.#forget();
+      this.#goTo((o) => o.value === value);
+      if (!stays) this.emit('pm-change', { value: this.value, values: this.values });
+      if (this._open) this.#loadAll();
     } else {
       this.value = value;
       this.#close();
       const href = row.kind === 'option' ? row.option.href : undefined;
-      if (this.emit('pm-change', { value, values: [value] }) && href !== undefined) this.#follow(href);
+      if (this.emit('pm-change', { value, values: [value] }, { cancelable: href !== undefined }) && href !== undefined) this.#follow(href);
     }
   }
 
@@ -385,18 +437,19 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
     this.control?.focus();
   }
   /** What is on show goes. A value that is not offered was not there to be cleared. */
-  #clear() { this._query = ''; this.#remove(this.#shown); }
+  #clear() { this.#forget(); this.#remove(this.#shown); }
 
   #onInput(e: Event) {
     this._query = (e.target as HTMLInputElement).value;
     this._typing = true;
+    this.#entered = '';
     this.emit('pm-search', { query: this._query });
     if (this.#isRemote) {
       if (this._query.trim().length >= this.minChars) this.#remote.request(this._query.trim());
       else { this.#remote.cancel(); this.options = []; this.#loadedFor = undefined; }
     }
-    if (!this._open) this.#open();
-    this._active = this.#nextEnabled(this.#rows, -1, 1);
+    this.#open();
+    this.#goTo(() => false);
   }
 
   #onKey(e: KeyboardEvent) {
@@ -408,21 +461,28 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
       return;
     }
     const rows = this.#rows;
+    const row = rows[this._active];
+    const text = this._typing ? this._query.trim() : '';
     switch (e.key) {
       case 'ArrowDown':
         e.preventDefault();
-        if (!this._open) this.#open(); else this._active = this.#nextEnabled(rows, this._active, 1);
+        if (!this._open) this.#open(); else this.#move(rows, this.#nextEnabled(rows, this._active, 1));
         break;
       case 'ArrowUp':
         e.preventDefault();
-        if (!this._open) { this.#open(); this._active = this.#nextEnabled(rows, 0, -1); } else this._active = this.#nextEnabled(rows, this._active, -1);
+        if (this._open) this.#move(rows, this.#nextEnabled(rows, this._active, -1)); else { this.#open(); this.#move(rows, this.#nextEnabled(rows, 0, -1)); }
         break;
       case 'Enter':
-        if (this._open && rows[this._active]) { e.preventDefault(); this.#choose(rows[this._active]!); }
+        if (!this._open) break;
+        // While the answer is on its way the first row may be one that an older text found, or there is none yet.
+        if (text && this.#waiting && (this.#found ? this.#on === undefined : !row)) this.#take(text);
+        else if (row) this.#choose(row);
+        else break;
+        e.preventDefault();
         break;
       case 'Escape':
         if (this._open) { e.preventDefault(); e.stopPropagation(); this.#close(); }
-        else if (this._query) { this._query = ''; this._typing = false; }
+        this.#forget();
         break;
       case 'Backspace':
         if (this.multiple && !this._query && this.#shown.length) this.#remove(this.#shown.slice(-1));
@@ -457,7 +517,7 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
       const id = `${this.#listId}-${i}`;
       if (r.kind === 'create') {
         return html`<li class="pm-option" role="option" id=${id} aria-selected="false" ?data-active=${i === this._active}
-          @pointerdown=${(e: Event) => e.preventDefault()} @pointermove=${() => { if (this._active !== i) this._active = i; }} @click=${() => this.#choose(r)}>
+          @pointerdown=${(e: Event) => e.preventDefault()} @pointermove=${() => { if (this._active !== i) this.#move(rows, i); }} @click=${() => this.#choose(r)}>
           <span class="pm-option-check" aria-hidden="true">${lineIcon(PLUS)}</span><span class="pm-option-label">${msg(this, 'Create “{query}”', { query: r.query })}</span></li>`;
       }
       const o = r.option;
@@ -465,18 +525,18 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
       lastGroup = o.group;
       return html`${header}<li class="pm-option" role="option" lang=${o.lang || nothing} dir=${o.dir || nothing} id=${id} aria-selected=${this.#isShown(o.value) ? 'true' : 'false'}
         aria-disabled=${o.disabled ? 'true' : nothing} ?data-active=${i === this._active}
-        @pointerdown=${(e: Event) => e.preventDefault()} @pointermove=${() => { if (this._active !== i && !o.disabled) this._active = i; }} @click=${() => this.#choose(r)}>
+        @pointerdown=${(e: Event) => e.preventDefault()} @pointermove=${() => { if (this._active !== i && !o.disabled) this.#move(rows, i); }} @click=${() => this.#choose(r)}>
         <span class="pm-option-check">${lineIcon(CHECK)}</span><span class="pm-option-label">${this.#highlight(o.label)}</span>
         ${o.description ? html`<span class="pm-option-hint">${o.description}</span>` : nothing}</li>`;
     });
     const remote = this.#isRemote;
     const tooShort = remote && this._query.trim().length < this.minChars && !rows.length;
     const failed = remote && !!this.#remote.error && !this.#remote.pending;
-    const status = this.loading || this.#remote.pending ? msg(this, 'Loading…') : failed ? msg(this, "Couldn't load results.") : tooShort
+    const status = this.#waiting ? msg(this, 'Loading…') : failed ? msg(this, "Couldn't load results.") : tooShort
       ? (this.minChars > 1 ? msg(this, 'Type at least {n} characters to search', { n: this.minChars }) : msg(this, 'Type to search')) : rows.length ? '' : defaultMessage(this, 'empty-text', this.emptyText, 'No results', this._query.trim() ? 'No results' : 'Nothing here');
     return this.field(html`<div class="pm-input pm-combobox" part="box" data-size=${ifDefined(this.size)} ?data-invalid=${this.showInvalid} ?data-disabled=${this.off} ?data-readonly=${this.readonly}
         @click=${() => { this.control?.focus(); this.#open(); }}>
-        ${this.multiple ? this.#shown.map((o) => html`<span class="pm-tag" data-size="sm" part="tag"><bdi lang=${o.lang || nothing} dir=${o.dir || nothing}>${o.label}</bdi><button type="button" class="pm-tag-remove"
+        ${this.multiple ? this.#shown.map((o) => html`<span class="pm-tag" data-size="sm" part="tag"><bdi class="pm-tag-label" lang=${o.lang || nothing} dir=${o.dir || nothing}>${o.label}</bdi><button type="button" class="pm-tag-remove"
           aria-label=${msg(this, 'Remove {label}', { label: o.label })} tabindex="-1" ?disabled=${this.off} @click=${(e: Event) => { e.stopPropagation(); this.#remove([o]); }}>${lineIcon(CLOSE)}</button></span>`) : nothing}
         <input data-control part="control" id=${this.controlId} role="combobox" type="text" autocomplete="off" spellcheck="false"
           lang=${chosen?.lang || nothing} dir=${chosen?.dir || nothing} placeholder=${ifDefined(hasValue && this.multiple ? undefined : this.placeholder)}
@@ -489,9 +549,9 @@ export class PmCombobox extends PmFormControl<PmComboboxEvents> {
           : arrowIcon()}</span>
       </div>
       <div class="pm-listbox-popup" popover="manual" part="popup">
-        <ul class="pm-listbox" role="listbox" id=${this.#listId} aria-label=${ifDefined(this.label)} aria-multiselectable=${this.multiple ? 'true' : nothing}>${list}</ul>
-        ${status ? html`<div class="pm-listbox-empty" role="status" ?data-error=${failed}>${status}${failed
-          ? html` <button type="button" class="pm-listbox-retry" @pointerdown=${(e: Event) => e.preventDefault()} @click=${() => this.#remote.retry()}>${msg(this, 'Retry')}</button>` : nothing}</div>` : nothing}
+        <ul class="pm-listbox" role="listbox" id=${this.#listId} aria-label=${this.named || nothing} aria-multiselectable=${this.multiple ? 'true' : nothing}>${list}</ul>
+        <div class=${status ? 'pm-listbox-empty' : nothing} role="status" ?data-error=${failed}>${status}${failed
+          ? html` <button type="button" class="pm-listbox-retry" @pointerdown=${(e: Event) => e.preventDefault()} @click=${() => this.#remote.retry()}>${msg(this, 'Retry')}</button>` : nothing}</div>
       </div>`, chosen?.label ?? this._query);
   }
 }

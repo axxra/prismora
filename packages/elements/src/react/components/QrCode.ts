@@ -4,9 +4,10 @@
 import type * as React from 'react';
 import type { PmQrCode } from '@prismora/elements/qr-code';
 import { createComponent } from '../create-component';
+import '#element/qr-code';
 
 /** QR code for a link or short text, drawn as SVG without any dependency. — `<pm-qr-code>` */
-export interface QrCodeProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface QrCodeProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** The link or text to encode. */
   value?: string;
   /** Accessible name: say where the code leads ("Open the booking page"). */
@@ -32,4 +33,4 @@ export interface QrCodeProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
 
   children?: React.ReactNode;
 }
-export const QrCode = /* @__PURE__ */ createComponent<PmQrCode, QrCodeProps>('pm-qr-code', { }, () => import('@prismora/elements/qr-code'), 'errorCorrection');
+export const QrCode = /* @__PURE__ */ createComponent<PmQrCode, QrCodeProps>('pm-qr-code', { }, 'errorCorrection:error-correction');

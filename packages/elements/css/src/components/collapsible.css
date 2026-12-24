@@ -2,6 +2,7 @@
 @layer pm.components {
   :where(.pm-collapsible) {
     display: grid;
+    overflow-wrap: anywhere;
     & :where(.pm-collapsible-trigger) {
       display: flex; align-items: center; justify-content: space-between; gap: var(--pm-space-3);
       inline-size: 100%; min-block-size: calc((var(--pm-control-height-md) + var(--pm-control-height-lg)) / 2); padding: var(--pm-space-2) 0;
@@ -29,9 +30,10 @@
   :where(.pm-collapsible[data-preview]) {
     justify-items: start; gap: var(--pm-space-2);
     & :where(.pm-collapsible-body) { display: block; inline-size: 100%; }
-    & :where(.pm-collapsible-inner) { visibility: visible; max-block-size: var(--_preview, 6rem); }
+    /* The limit stays while the content is shorter: longer content is cut again, and is seen to be. */
+    & :where(.pm-collapsible-inner) { visibility: visible; max-block-size: var(--_preview, 6rem); & > :where(slot) { display: flow-root; } }
     &:where(:not([data-open], [data-fits])) :where(.pm-collapsible-inner) { mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent); }
-    &:where([data-open], [data-fits]) :where(.pm-collapsible-inner) { max-block-size: none; }
+    &:where([data-open]) :where(.pm-collapsible-inner) { max-block-size: none; }
     & :where(.pm-collapsible-trigger) {
       inline-size: auto; min-block-size: var(--pm-control-height-xs); padding: 0; gap: var(--pm-space-1);
       color: var(--pm-color-accent-text); font-weight: var(--pm-font-weight-semibold);

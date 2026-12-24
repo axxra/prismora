@@ -3,7 +3,7 @@
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
 import type { PmSparkline } from '@prismora/elements/sparkline';
-import '@prismora/elements/sparkline';
+import '#element/sparkline';
 /** Sparkline: a small trend chart without axes, for stat cards and table cells. — `<pm-sparkline>` */
 export const Sparkline = /* @__PURE__ */ defineComponent({
   name: 'PmSparkline',

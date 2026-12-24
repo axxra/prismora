@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/skeleton';
+import '#element/skeleton';
 /** Loading placeholder. — `<pm-skeleton>` */
 export const Skeleton = /* @__PURE__ */ defineComponent({
   name: 'PmSkeleton',

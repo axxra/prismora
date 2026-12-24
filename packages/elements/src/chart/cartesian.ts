@@ -1,9 +1,9 @@
 /** Bar, line, area and combo (bars with lines on a second axis) charts: categories along x, values up. */
 import { nothing, svg, type TemplateResult } from 'lit';
 import { seriesDash } from './series-style';
-import { alignedTicks, clamp, clip, niceTicks } from './logic';
+import { alignedTicks, clamp, roomyTicks } from './logic';
 import { runsOf } from './numbers';
-import { gridLine, textWidth, wellFilter } from './parts';
+import { gridLine, labelsUnder, wellFilter } from './parts';
 import type { ChartContext, Drawn, Series } from './types';
 
 type Kind = 'bar' | 'line' | 'area';
@@ -23,7 +23,7 @@ export function axesOf(c: Pick<ChartContext, 'type' | 'data'>, kinds = kindsOf(c
 }
 
 export function cartesian(c: ChartContext): Drawn {
-  const { data, n, H, active } = c;
+  const { data, n, H, active, k } = c;
   const W = Math.max(c.W, 120);
   const kinds = kindsOf(c);
   const axes = axesOf(c, kinds);
@@ -56,26 +56,24 @@ export function cartesian(c: ChartContext): Drawn {
     });
     return [lo, hi] as const;
   };
+  const top = (two ? 24 : 8) * k; const bottom = 24 * k;
+  const ph = Math.max(H - top - bottom, 10);
   const [plo, phi] = extent('primary');
-  const ticks = niceTicks(c.min ?? plo, c.max ?? phi);
+  const ticks = roomyTicks(c.min ?? plo, c.max ?? phi, ph / (13 * k));
   const [slo, shi] = two ? extent('secondary') : [0, 1];
   const ticks2 = two ? alignedTicks(slo, shi, ticks.length - 1) : [];
-  const first = (axis: Axis) => data[axes.indexOf(axis)];
-  const tickText = (t: number, axis: Axis) => c.fmt(t, true, two ? first(axis) : undefined);
+  const names1 = c.axis(ticks, two ? data[axes.indexOf('primary')] : undefined);
+  const names2 = c.axis(ticks2, data[axes.indexOf('secondary')]);
 
-  const left = Math.max(...ticks.map((t) => textWidth(tickText(t, 'primary')))) + 10;
-  const right = two ? Math.max(...ticks2.map((t) => textWidth(tickText(t, 'secondary')))) + 10 : 8;
-  const top = two ? 24 : 8; const bottom = 24;
-  const pw = Math.max(W - left - right, 10); const ph = H - top - bottom;
+  const left = Math.max(...names1.map(c.width)) + 10;
+  const right = two ? Math.max(...names2.map(c.width)) + 10 : 8;
+  const pw = Math.max(W - left - right, 10);
   const scale = (t: number[]) => { const lo = t[0]!; const hi = t.at(-1)!; return (v: number) => top + (1 - (clamp(v, lo, hi) - lo) / (hi - lo)) * ph; };
   const y1 = scale(ticks);
   const y2 = two ? scale(ticks2) : y1;
   const yOf = (si: number) => (axes[si] === 'secondary' ? y2 : y1);
   const band = pw / n;
   const cx = (i: number) => left + band * (i + 0.5);
-  // X labels: thin them out so they never overlap.
-  const longest = Math.max(...Array.from({ length: n }, (_, i) => textWidth(c.labelAt(i))), 7) + 12;
-  const every = Math.max(1, Math.ceil(longest / band));
 
   const areas: TemplateResult[] = [];
   const bars: TemplateResult[] = [];
@@ -127,18 +125,18 @@ export function cartesian(c: ChartContext): Drawn {
     c.setActive(i >= 0 && i < n ? i : -1);
   };
   // With two axes, each is captioned with the series read against it.
-  const caption = (axis: Axis) => clip(data.filter((_, si) => axes[si] === axis).map((s: Series) => s.name).join(', '), Math.max(Math.floor((W / 2 - 12) / 6.5), 4));
+  const caption = (axis: Axis) => c.clip(data.filter((_, si) => axes[si] === axis).map((s: Series) => s.name).join(', '), W / 2.2 - 12);
   return {
     at: active >= 0 ? { x: cx(active), y: -4 } : undefined,
     svg: svg`<svg width=${W} height=${H} viewBox="0 0 ${W} ${H}" aria-hidden="true"
       @pointermove=${move} @pointerdown=${move} @pointerleave=${(e: PointerEvent) => { if (e.pointerType === 'mouse') c.setActive(-1); }}
       @click=${() => { if (c.active >= 0) c.select(c.active); }}>
-      ${ticks.map((t, k) => svg`${gridLine(left, W - right, y1(t), t === 0)}
-        <text x=${left - 8} y=${y1(t)} text-anchor="end" dominant-baseline="middle">${tickText(t, 'primary')}</text>
-        ${two ? svg`<text x=${W - right + 8} y=${y1(t)} text-anchor="start" dominant-baseline="middle">${tickText(ticks2[k]!, 'secondary')}</text>` : nothing}`)}
-      ${two ? svg`<text class="pm-chart-caption" x="0" y="8" dominant-baseline="middle">${caption('primary')}</text>
-        <text class="pm-chart-caption" x=${W} y="8" text-anchor="end" dominant-baseline="middle">${caption('secondary')}</text>` : nothing}
-      ${Array.from({ length: n }, (_, i) => (i % every === 0 ? svg`<text x=${cx(i)} y=${H - 6} text-anchor="middle">${c.labelAt(i)}</text>` : nothing))}
+      ${ticks.map((t, i) => svg`${gridLine(left, W - right, y1(t), t === 0)}
+        <text x=${left - 8} y=${y1(t)} text-anchor="end" dominant-baseline="middle">${names1[i]}</text>
+        ${two ? svg`<text x=${W - right + 8} y=${y1(t)} text-anchor="start" dominant-baseline="middle">${names2[i]}</text>` : nothing}`)}
+      ${two ? svg`<text class="pm-chart-caption" x="0" y=${8 * k} dominant-baseline="middle">${caption('primary')}</text>
+        <text class="pm-chart-caption" x=${W} y=${8 * k} text-anchor="end" dominant-baseline="middle">${caption('secondary')}</text>` : nothing}
+      ${labelsUnder(c, Array.from({ length: n }, (_, i) => c.labelAt(i)), cx, H - 6 * k, W)}
       ${active >= 0 && kinds.some((k) => k !== 'bar') ? svg`<line class="pm-chart-guide" x1=${cx(active)} x2=${cx(active)} y1=${top} y2=${top + ph}></line>` : nothing}
       ${tracks.length ? svg`${wellFilter(c.well)}<g class="pm-chart-tracks" filter=${`url(#${c.well})`}>${tracks}</g>` : nothing}
       <g class="pm-chart-marks">${areas}${bars}${lines}</g>

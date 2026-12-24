@@ -2,6 +2,8 @@ import { appUrl } from '../safe-url';
 import toneCss from '../styles/tone';
 import { msg as translate } from '../messages';
 import { css, html, nothing, svg, type PropertyDeclarations, type PropertyValues, type SVGTemplateResult } from 'lit';
+import { repeat } from 'lit/directives/repeat.js';
+import { say } from '../announce';
 import { PmElement, defineElement } from '../base';
 import { countLabel, formatCount } from '../count';
 import { elementLocale } from '../locale';
@@ -22,6 +24,7 @@ import overlayCss from '../styles/overlay';
 import popoverCss from '../styles/popover';
 import sheetCss from '../styles/sheet';
 import { PanelPresence, type TransitionEvents, type TransitionName } from '../transition';
+import { holdsFocus } from '../focused';
 
 export { NOTIFICATION_STRINGS, type NotificationItem, type NotificationStrings };
 
@@ -100,7 +103,7 @@ export class PmNotificationCenter extends PmElement<PmNotificationCenterEvents> 
     const unread = new Set(this.#items.filter((n) => !n.read && ids.includes(n.id)).map((n) => n.id));
     if (!unread.size) return;
     this.notifications = this.#items.map((n) => (unread.has(n.id) ? { ...n, read: true } : n));
-    this.emit('pm-read', { ids: [...unread] }, { cancelable: false });
+    this.emit('pm-read', { ids: [...unread] });
   }
   /** Mark every notification read. */
   markAllRead() { this.markRead(this.#items.map((n) => n.id)); }
@@ -121,8 +124,17 @@ export class PmNotificationCenter extends PmElement<PmNotificationCenterEvents> 
     if (panel && !this.#undrag) this.#undrag = enableSheetDrag(panel, () => this.hide());
   }
 
+  /** One message that comes in is read out. A list that loads is not: the bell says how many are unread. */
+  #tell(before: NotificationItem[]) {
+    const had = new Set(before.map((n) => n?.id));
+    const [one, ...more] = this.#items.filter((n) => !n.read && !had.has(n.id));
+    if (one && !more.length) say(this, [one.title, one.body].filter(Boolean).join('. '));
+  }
+
   protected override updated(changed: PropertyValues<this>) {
     this.#presence.sync(this.#panel);
+    const before = changed.get('notifications');
+    if (before) this.#tell(before);
     if (!changed.has('open')) return;
     const panel = this.#panel;
     if (!panel) return;
@@ -153,17 +165,17 @@ export class PmNotificationCenter extends PmElement<PmNotificationCenterEvents> 
     // Closed with focus inside (Escape, a choice): it goes back to the bell, not to the page.
     if (!open && panel.contains((this.renderRoot as ShadowRoot).activeElement)) this.#trigger?.focus();
     // Opened before the script came, on a page from a server (`visitor.ts` tells of it): they may be in a field by now.
-    const elsewhere = !e.isTrusted && document.activeElement !== this && document.activeElement !== document.body;
+    const elsewhere = !e.isTrusted && document.activeElement !== document.body && !holdsFocus(this);
     if (open && !elsewhere && !panel.contains((this.renderRoot as ShadowRoot).activeElement)) {
       // Focus goes to the first notification (or the panel's first button), as it does into a menu.
       const first = panel.querySelector<HTMLElement>('.pm-notify-hit') ?? panel.querySelector<HTMLElement>('button:not([disabled])');
       first?.focus();
     }
-    this.emit(open ? 'pm-open' : 'pm-close', undefined, { cancelable: false });
+    this.emit(open ? 'pm-open' : 'pm-close');
   };
 
   #choose(item: NotificationItem) {
-    this.emit('pm-select', { id: item.id, item }, { cancelable: false });
+    this.emit('pm-select', { id: item.id, item });
     this.markRead([item.id]);
   }
 
@@ -216,9 +228,10 @@ export class PmNotificationCenter extends PmElement<PmNotificationCenterEvents> 
         </header>
         <div class="pm-popover-body">
           ${items.length
-            ? groups.map((g, i) => html`<section aria-labelledby=${`${this.#id}-g${i}`}>
-                <h3 class="pm-notify-day" id=${`${this.#id}-g${i}`}>${g.label}</h3>
-                <ul class="pm-notify-list" role="list">${g.items.map((n) => this.#item(n, locale))}</ul>
+            // By their keys: one that comes in while the list is open does not take the row that has the focus.
+            ? repeat(groups, (g) => g.key, (g) => html`<section aria-labelledby=${`${this.#id}-${g.key}`}>
+                <h3 class="pm-notify-day" id=${`${this.#id}-${g.key}`}>${g.label}</h3>
+                <ul class="pm-notify-list" role="list">${repeat(g.items, (n) => n.id, (n) => this.#item(n, locale))}</ul>
               </section>`)
             : html`<div class="pm-empty-state">
                 <span class="pm-empty-state-icon" aria-hidden="true">${BELL}</span>

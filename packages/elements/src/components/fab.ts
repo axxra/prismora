@@ -6,6 +6,7 @@ import buttonCss from '../styles/button';
 import fabCss from '../styles/fab';
 import { lineIcon, namedIcon } from '../named-icon';
 import { PLUS } from '../shapes';
+import { holdsFocus } from '../focused';
 
 export interface PmFabEvents { 'pm-toggle': { open: boolean }; 'pm-open': void; 'pm-close': void }
 
@@ -19,7 +20,7 @@ export interface PmFabEvents { 'pm-toggle': { open: boolean }; 'pm-open': void; 
  * @tag pm-fab
  * @slot - Actions of the speed dial: `<pm-button>` elements, buttons or links.
  * @slot icon - Your own icon for the main button.
- * @fires pm-toggle - The speed dial opened or closed by the user. `detail.open` is the new state.
+ * @fires pm-toggle - Before the user opens or closes the speed dial (cancelable). `detail.open` is the new state.
  * @fires pm-open - The speed dial opened.
  * @fires pm-close - The speed dial closed.
  * @csspart button - The main button.
@@ -70,9 +71,8 @@ export class PmFab extends PmElement<PmFabEvents> {
   /** The same as `hide()`. */
   close() { this.hide(); }
   #set(open: boolean) {
-    if (open === this.open) return;
+    if (open === this.open || !this.emit('pm-toggle', { open }, { cancelable: true })) return;
     this.open = open;
-    this.emit('pm-toggle', { open });
   }
 
   protected override willUpdate(changed: PropertyValues<this>) {
@@ -92,7 +92,7 @@ export class PmFab extends PmElement<PmFabEvents> {
   protected override updated(changed: PropertyValues<this>) {
     if (changed.has('open') && changed.get('open') !== undefined) {
       if (this.open) requestAnimationFrame(() => this.#actions().at(-1)?.focus());
-      this.emit(this.open ? 'pm-open' : 'pm-close', undefined, { cancelable: false });
+      this.emit(this.open ? 'pm-open' : 'pm-close');
     }
   }
 
@@ -100,13 +100,13 @@ export class PmFab extends PmElement<PmFabEvents> {
   #click = () => { if (this._dial) this.#set(!this.open); };
   #keydown = (e: KeyboardEvent) => {
     if (!this._dial) return;
-    if (e.key === 'Escape' && this.open) { e.stopPropagation(); this.#set(false); this.#main()?.focus(); return; }
+    if (e.key === 'Escape' && this.open) { e.preventDefault(); e.stopPropagation(); this.#set(false); this.#main()?.focus(); return; }
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown' && e.key !== 'Home' && e.key !== 'End') return;
     e.preventDefault();
     if (!this.open) { this.#set(true); return; }
     // The list is drawn upwards from the button: the last action is the nearest one.
     const items = this.#actions();
-    const at = items.findIndex((el) => el === document.activeElement || el.contains(document.activeElement));
+    const at = items.findIndex(holdsFocus);
     const to = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1
       : at < 0 ? items.length - 1 : (at + (e.key === 'ArrowUp' ? -1 : 1) + items.length) % items.length;
     items[to]?.focus();

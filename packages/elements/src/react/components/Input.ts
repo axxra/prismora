@@ -5,9 +5,11 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmInput } from '@prismora/elements/input';
 import { createComponent } from '../create-component';
+import { field } from '../field';
+import '#element/input';
 
 /** Single-line text field for text, email, numbers, passwords, search and more. — `<pm-input>` */
-export interface InputProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface InputProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Input mask: `9` a digit, `a` a letter, `*` either; other characters are typed for the user. E.g. `mask="(999) 999-9999"`, `mask="99/99"`, `mask="aa-9999"`. */
   mask?: string;
   /** Show a strength bar under a password field (length and character variety; a guide, not a security check). */
@@ -46,7 +48,7 @@ export interface InputProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onC
   name?: string;
   /** Current value (submitted with the form). */
   value?: string;
-  /** Visible label (required for accessibility; use `hide-label` to visually hide it). */
+  /** Visible label (use `hide-label` to visually hide it). Without one the field is called what the page calls it: by `aria-labelledby` or `aria-label` on it, or by a `<label>` for it. */
   label?: string;
   /** Help text under the field, linked to it for screen readers. */
   hint?: string;
@@ -74,9 +76,11 @@ export interface InputProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onC
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  /** What the field starts with. From then on it holds its own value, and a form reset goes back to this one. */
+  defaultValue?: string;
   onPmClear?: (event: CustomEvent<EventDetail<PmInput, 'pm-clear'>>) => void;
   onPmInput?: (event: CustomEvent<EventDetail<PmInput, 'pm-input'>>) => void;
   onPmChange?: (event: CustomEvent<EventDetail<PmInput, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Input = /* @__PURE__ */ createComponent<PmInput, InputProps>('pm-input', { onPmClear: 'pm-clear', onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/input'), 'iconStart iconEnd passwordToggle showCount hideLabel');
+export const Input = /* @__PURE__ */ createComponent<PmInput, InputProps>('pm-input', { onPmClear: 'pm-clear', onPmInput: 'pm-input', onPmChange: 'pm-change' }, 'iconStart:icon-start iconEnd:icon-end passwordToggle:password-toggle showCount:show-count hideLabel:hide-label', '', '', false, '', field);

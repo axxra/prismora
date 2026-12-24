@@ -16,8 +16,8 @@
  *   in partial mode (the format Angular libraries publish), svelte with svelte-package (.svelte files with their types).
  *   The CSS (css/src, css/dist) and the theme's browser bundle (dist/theme/browser.js) are copied as built.
  * - @prismora/cli: the self-contained dist/prismora.js from `bun run build:cli`.
- * - package.json: `./src/x.ts` exports become `{ types: ./dist/x.d.ts, default: ./dist/x.js }`, `workspace:*` becomes
- *   `^<version>`, dev-only fields are dropped, and repository / publishConfig are added.
+ * - package.json: `./src/x.ts` exports become `{ types: ./dist/x.d.ts, default: ./dist/x.js }` (`imports` follow them),
+ *   `workspace:*` becomes `^<version>`, dev-only fields are dropped, and repository / publishConfig are added.
  *
  * Release steps: docs/RELEASING.md.
  */
@@ -144,6 +144,13 @@ function compileSvelte(p: Pkg, dist: string) {
   const bin = tool(p, '.bin/svelte-package');
   if (!bin) throw new Error('svelte-package missing: run `bun install` (@sveltejs/package is a devDependency of packages/elements)');
   run(['bun', '--bun', bin, '-i', 'src/svelte', '-o', join(dist, 'svelte'), '--tsconfig', 'tsconfig.svelte.json'], join(ROOT, 'packages', p.dir));
+  // svelte-package takes the package's own imports for folders and writes "../components/*.ts/tag" for "#element/tag". They
+  // stay as written: which file one leads to is up to the host that loads it (`imports` in package.json).
+  for (const file of walk(join(dist, 'svelte'))) {
+    const text = readFileSync(file, 'utf8');
+    const own = text.replace(/(['"])(?:\.\.\/)+components\/\*\.ts\//g, '$1#element/');
+    if (own !== text) writeFileSync(file, own);
+  }
 }
 
 /** `./src/a/b.ts` → `./dist/a/b.js` (or `.d.ts`). */
@@ -205,7 +212,7 @@ function manifest(p: Pkg, version: string, names: Set<string>): Json {
   }
   delete j.devDependencies;
   delete j.scripts;
-  if (j.exports && p.dir !== 'cli') j.exports = mapExports(j.exports as Exports);
+  for (const names of ['exports', 'imports']) if (j[names] && p.dir !== 'cli') j[names] = mapExports(j[names] as Exports);
   if (p.dir === 'cli') delete j.exports; // command-line tool only; nothing to import
   if (p.dir === 'mcp') j.bin = { 'prismora-mcp': './dist/bin.js' };
   // npm stores bin paths without a leading ./ (and warns when publishing otherwise).
@@ -227,7 +234,7 @@ function manifest(p: Pkg, version: string, names: Set<string>): Json {
   j.keywords = [...new Set(['prismora', 'design-system', ...((j.keywords as string[]) ?? []), ...KEYWORDS[p.dir] ?? []])];
   j.publishConfig = { access: 'public' };
   // Stable key order for a readable package.json on npm.
-  const order = ['name', 'version', 'description', 'keywords', 'homepage', 'bugs', 'repository', 'license', 'author', 'type', 'main', 'types', 'svelte', 'bin', 'exports', 'files', 'sideEffects', 'engines', 'dependencies', 'peerDependencies', 'peerDependenciesMeta', 'publishConfig'];
+  const order = ['name', 'version', 'description', 'keywords', 'homepage', 'bugs', 'repository', 'license', 'author', 'type', 'main', 'types', 'svelte', 'bin', 'exports', 'imports', 'files', 'sideEffects', 'engines', 'dependencies', 'peerDependencies', 'peerDependenciesMeta', 'publishConfig'];
   return Object.fromEntries([...order.filter((k) => k in j).map((k) => [k, j[k]]), ...Object.entries(j).filter(([k]) => !order.includes(k))]);
 }
 

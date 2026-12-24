@@ -5,15 +5,17 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmForm } from '@prismora/elements/form';
 import { createComponent } from '../create-component';
+import '#element/form';
 
 /** Form helper around a native `<form>`: validation summary, busy submit button and server errors. — `<pm-form>` */
-export interface FormProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
-  /** Do not show the error summary; focus the first invalid field instead. */
+export interface FormProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
+  /** Do not list the fields with a problem; focus the first of them instead. What is about no field is still said at the top of the form. */
   noSummary?: boolean;
   /** Heading of the error summary (default "Please fix 2 fields", with the number of fields that have a problem). */
   summaryTitle?: string;
   onPmInvalid?: (event: CustomEvent<EventDetail<PmForm, 'pm-invalid'>>) => void;
+  onPmError?: (event: CustomEvent<EventDetail<PmForm, 'pm-error'>>) => void;
   onPmSubmit?: (event: CustomEvent<EventDetail<PmForm, 'pm-submit'>>) => void;
   children?: React.ReactNode;
 }
-export const Form = /* @__PURE__ */ createComponent<PmForm, FormProps>('pm-form', { onPmInvalid: 'pm-invalid', onPmSubmit: 'pm-submit' }, () => import('@prismora/elements/form'), 'noSummary summaryTitle');
+export const Form = /* @__PURE__ */ createComponent<PmForm, FormProps>('pm-form', { onPmInvalid: 'pm-invalid', onPmError: 'pm-error', onPmSubmit: 'pm-submit' }, 'noSummary:no-summary summaryTitle:summary-title');

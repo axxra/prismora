@@ -86,6 +86,17 @@ describe.each(PATTERNS.map((p) => [p.id, p] as const))('%s', (_id, p) => {
     const forms = [...p.html.matchAll(/<form\b[^>]*>/g)].map((m) => m[0]).filter((tag) => !tag.includes('role="search"'));
     expect(forms.filter((tag) => !/\smethod="post"/.test(tag))).toEqual([]);
   });
+  test('Enter saves in every form: one with several fields to type in has a submit button, in it or beside it', () => {
+    // Without one a browser sends a form with Enter only when a single field in it takes text.
+    const typed = /<(?:pm-(?:cascader|color-picker|combobox|date-picker|date-range-picker|input|number-input|phone-input|time-picker)|input)\b[^>]*>/g;
+    const silent = [...p.html.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/g)].filter(([, attributes = '', content = '']) => {
+      const id = /\sid="([^"]+)"/.exec(attributes)?.[1];
+      const buttons = [...p.html.matchAll(/<(?:pm-)?button\b[^>]*\stype="submit"[^>]*>/g)].map((m) => m[0]);
+      const fields = (content.match(typed) ?? []).filter((tag) => !/\stype="(?:checkbox|file|hidden|radio|range)"/.test(tag));
+      return fields.length > 1 && !buttons.some((tag) => content.includes(tag) || (id && tag.includes(` form="${id}"`)));
+    });
+    expect(silent.map(([, attributes]) => attributes)).toEqual([]);
+  });
   test('a space between two words stands between the elements', () => {
     // The page is written anew from its markup, without the spaces at the ends of an element's text: "<b>Total: </b>5" would read "Total:5".
     const inline = '(?:a|b|code|em|i|small|span|strong)';

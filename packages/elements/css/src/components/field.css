@@ -13,7 +13,7 @@
       font-size: var(--pm-font-size-sm);
       font-weight: var(--pm-font-weight-medium);
     }
-    &:not(:has(:user-invalid, [aria-invalid="true"])) :where(.pm-error[data-auto]) { display: none; }
+    /* document only */ &:not(:has(:user-invalid, [aria-invalid="true"])) :where(.pm-error[data-auto]) { display: none; } /* end document only */
   }
   /* The hint and what is wrong, also where there is no field around them (a checkbox, a switch). */
   :where(.pm-hint) { color: var(--pm-color-fg-muted); }

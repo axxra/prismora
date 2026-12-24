@@ -19,6 +19,8 @@ export const UNSEEN: [reason: string, attributes: string][] = [
     'typewriter.speed typewriter.delete-speed typewriter.hold typewriter.once typewriter.paused marquee.speed format-number.duration format-number.count-up carousel.autoplay carousel.paused carousel.pause-label carousel.play-label'],
   ['The key something is remembered under in the browser: it shows on the next visit.',
     '*.storage-key *.persist cookie-consent.version'],
+  ['Whether it stays open when the page stays and its address becomes that of another one.',
+    '*.keep-open'],
   ['How the element answers a key, a pointer or typing: nothing looks different until someone does that.',
     `tabs.activation cascader.any-level rating.clearable combobox.filter toggle-group.multiple toggle-group.required accordion.single range-slider.min-gap file-upload.max-files
      input.mask signature.line-width context-menu.disabled sortable.disabled pull-refresh.disabled back-to-top.threshold calendar.range list-item.open popover.trigger

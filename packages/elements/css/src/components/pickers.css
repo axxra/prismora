@@ -11,7 +11,8 @@
   /* ---------- Cascader: one column per level ---------- */
   :where(.pm-cascader-panel) {
     /* A swipe along the levels moves the panel: a column would keep it for itself, and a sheet allows only up and down. */
-    display: flex; max-inline-size: min(40rem, 100vw - 1rem); overflow-x: auto; touch-action: auto; overscroll-behavior: contain;
+    flex-flow: row; max-inline-size: min(40rem, 100vw - 1rem); overflow-x: auto; touch-action: auto; overscroll-behavior: contain;
+    &:where(:popover-open) { display: flex; }
     & > :where(.pm-listbox) { flex: none; inline-size: 11rem; --_lb-max: var(--pm-listbox-max, 16rem); overscroll-behavior-x: auto; }
     & > :where(.pm-listbox + .pm-listbox) { border-inline-start: var(--pm-border-width, 1px) solid var(--pm-color-border); }
     & :where(.pm-option[data-open]) { background: var(--pm-sf-active); }
@@ -49,8 +50,10 @@
     & :where(.pm-transfer-search) { padding: var(--pm-space-2); border-block-end: var(--pm-border-width, 1px) solid var(--pm-sf-groove); box-shadow: 0 1px 0 var(--pm-sf-groove-lit); }
     /* Rows sit in from the pane's edge, so one that rises (neumorphic) does not run into the pane's own edge. */
     & :where(.pm-listbox) { --_lb-max: var(--_height, 14rem); overscroll-behavior: auto; block-size: min(var(--_height, 14rem), 60vh); padding: var(--pm-space-1); box-sizing: border-box; }
-    /* Of its two lists the one with the keyboard or the mouse shows its active row. */
+    /* Of its two lists the one with the keyboard or the mouse shows its active row. The keys move that row, so it has
+       the ring and not the list, unless the list is empty. */
     & :where(.pm-listbox:not(:focus)) { --_hover: transparent; --_rise: none; }
+    & :where(.pm-listbox:not(:focus) > .pm-option), & .pm-listbox[role="listbox"] { outline: none; }
     @media (hover: hover) { & :where(.pm-listbox:hover:not([aria-readonly="true"], [tabindex="-1"])) { --_hover: initial; --_rise: initial; } }
     & :where(.pm-transfer-actions) { display: grid; align-content: center; gap: var(--pm-space-2); }
     @container (width < 30rem) {

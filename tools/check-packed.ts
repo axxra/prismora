@@ -4,6 +4,7 @@
  * 1. Import: every JavaScript entry of every package is imported in Node (or Bun when Node is not on PATH; set
  *    PRISMORA_NODE to choose). There is no DOM there, so this is what a server-rendered app does at startup:
  *    a top-level `document` or `customElements` use fails here, as does an import without its file extension.
+ *    Node cannot import a .svelte file: every import that stands in one has to lead to a file.
  * 2. Types: a file that imports every package is type-checked with `skipLibCheck: false`. Declarations that only
  *    compile in this repo (a missing `@ts-ignore`, a path to a source file) fail here.
  *
@@ -69,6 +70,14 @@ function entries(p: Pkg): string[] {
   return specs.filter((s) => !SKIP_ENTRY.has(s));
 }
 
+/** The imports in the .svelte files of a folder, and those among them that lead nowhere. */
+export function svelteImports(dir: string): { count: number; lost: string[] } {
+  const all = readdirSync(dir).filter((file) => file.endsWith('.svelte')).flatMap((file) =>
+    [...readFileSync(join(dir, file), 'utf8').matchAll(/^(?:<script[^>]*>)?\s*import\s(?:[^'"]*\sfrom\s*)?\s*['"]([^'"]+)['"]/gm)].flatMap(([, name]) => (name ? [{ file, name }] : [])));
+  const lost = all.filter(({ name }) => { try { return !Bun.resolveSync(name, dir); } catch { return true; } });
+  return { count: all.length, lost: lost.map(({ file, name }) => `${file}: ${name}`) };
+}
+
 export async function checkPacked(pkgs: Pkg[]) {
   const missing = linkModules(pkgs);
   const specs = pkgs.filter((p) => !NO_IMPORT.has(p.dir)).flatMap(entries);
@@ -85,6 +94,9 @@ if (failed.length) { console.error(failed.join('\\n')); process.exit(1); }
   const imp = Bun.spawnSync([node, script], { cwd: OUT, stdout: 'pipe', stderr: 'pipe' });
   if (imp.exitCode !== 0) throw new Error(`Staged packages failed to import without a DOM (${node}):\n${imp.stderr.toString()}${imp.stdout.toString()}`);
   console.log(`✓ ${specs.length} entries import without a DOM (${node.includes('bun') ? 'bun' : 'node'})`);
+  const svelte = svelteImports(join(OUT, 'elements/dist/svelte'));
+  if (!svelte.count || svelte.lost.length) throw new Error(`Imports in the staged .svelte files lead nowhere:\n${svelte.lost.join('\n') || 'none found'}`);
+  console.log(`✓ ${svelte.count} imports in .svelte files lead to a file`);
 
   // The npm and Bun create commands must run the same init implementation as the packaged CLI.
   for (const runtime of new Set([node, process.execPath])) {

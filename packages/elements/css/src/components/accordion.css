@@ -18,6 +18,7 @@
       padding: calc(var(--pm-space-4) * var(--pm-density, 1));
       font-weight: var(--pm-font-weight-medium);
       list-style: none;
+      overflow-wrap: anywhere;
       &::-webkit-details-marker { display: none; }
     }
     /* Expand (motion.css): to the content's own height where the browser can (::details-content, interpolate-size),

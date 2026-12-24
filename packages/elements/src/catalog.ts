@@ -221,7 +221,7 @@ export const CATALOG: CatalogEntry[] = /* @__PURE__ */ ((): CatalogEntry[] => [
     <li><strong>Grace</strong> joined the team<br><span class="pm-muted pm-text-sm">09:12</span></li>
     <li><strong>Plan</strong> changed to Pro<br><span class="pm-muted pm-text-sm">08:55</span></li>
     <li><strong>Export</strong> finished<br><span class="pm-muted pm-text-sm">08:30</span></li>
-    <li><strong>Linus</strong> updated his password<br><span class="pm-muted pm-text-sm">08:02</span></li>
+    <li><strong>Linus</strong> updated their password<br><span class="pm-muted pm-text-sm">08:02</span></li>
     <li><strong>Backup</strong> completed<br><span class="pm-muted pm-text-sm">07:45</span></li>
   </ul>
 </pm-scroll-area>
@@ -770,7 +770,7 @@ export default defineTheme({
     <pm-button slot="end" size="sm" variant="ghost">Resend</pm-button>
   </pm-list-item>
 </pm-list>
-<pm-list label="Inbox (swipe a row on a phone, or Tab to its actions)" divided style="margin-block-start: 1rem">
+<pm-list label="Inbox (swipe a row, or press the button at its end)" divided style="margin-block-start: 1rem">
   <pm-list-item heading="Weekly report" description="Swipe left to delete, right to archive" icon-start="mail" interactive>
     <pm-button slot="swipe-start" size="sm" tone="success" icon-start="archive">Archive</pm-button>
     <pm-button slot="swipe-end" size="sm" tone="danger" icon-start="trash">Delete</pm-button>
@@ -1275,7 +1275,8 @@ function renderNode(n: Node | string, fw: Framework, depth: number, ctx?: BindCt
   const open = `<${name}${attrs.length ? ` ${attrs.join(' ')}` : ''}`;
   const isVoid = ['hr', 'br', 'input', 'img'].includes(n.tag);
   if (isVoid) return `${pad}${open}${fw === 'html' || fw === 'angular' ? '>' : ' />'}`;
-  if (!n.children.length) return `${pad}${open}${fw === 'html' || fw === 'solid' || fw === 'angular' ? `></${name}>` : ' />'}`;
+  // React, Vue and every wrapper take ` />`. HTML has no such ending, and Svelte warns of it on a tag of its own.
+  if (!n.children.length) return `${pad}${open}${fw === 'react' || fw === 'vue' || wrap ? ' />' : `></${name}>`}`;
   const [only] = n.children;
   if (typeof only === 'string' && n.children.length === 1) {
     if (only.includes('\n')) return `${pad}${open}${fw === 'angular' ? ' ngPreserveWhitespaces' : ''}>${linesOfText(only, fw, pad)}</${name}>`;

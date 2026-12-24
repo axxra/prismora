@@ -5,9 +5,11 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmSignature } from '@prismora/elements/signature';
 import { createComponent } from '../create-component';
+import { field } from '../field';
+import '#element/signature';
 
 /** Signature pad: sign with a finger, pen or mouse. Form-associated; submits a PNG data URL. — `<pm-signature>` */
-export interface SignatureProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface SignatureProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Visible label (use `hide-label` to hide it visually). */
   label?: string;
   /** Form field name: the PNG data URL is submitted under it. */
@@ -42,9 +44,9 @@ export interface SignatureProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
-  /** The strokes, as lists of points in CSS pixels (store these to redraw at any size). */
+  /** The strokes, as lists of points in CSS pixels (store these to redraw at any size: a smaller pad shows them smaller). */
   strokes?: PmSignature['strokes'];
   onPmChange?: (event: CustomEvent<EventDetail<PmSignature, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Signature = /* @__PURE__ */ createComponent<PmSignature, SignatureProps>('pm-signature', { onPmChange: 'pm-change' }, () => import('@prismora/elements/signature'), 'lineWidth clearLabel hideLabel', 'strokes');
+export const Signature = /* @__PURE__ */ createComponent<PmSignature, SignatureProps>('pm-signature', { onPmChange: 'pm-change' }, 'lineWidth:line-width clearLabel:clear-label hideLabel:hide-label', 'strokes', '', false, '', field);

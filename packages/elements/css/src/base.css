@@ -54,6 +54,8 @@
   :where(a[href], summary) { transition: var(--pm-transition-state); }
   /* Code is one size relative to the text around it, wherever it is (prose, tables, cards, headings). */
   :where(code, kbd, samp, pre) { font-family: var(--pm-font-mono); font-size: var(--pm-code-size, 0.9em); }
+  /* It is read from left to right on a page of any direction, unless it says its own (an element's code: its own sheet). */
+  :where(code, pre):where(:not([dir])) { direction: ltr; unicode-bidi: isolate; }
   :where(hr) { border: 0; border-block-start: var(--pm-border-width, 1px) solid var(--pm-color-border); margin-block: var(--pm-space-6); }
   /* Chrome works a selection out once, for the page, and again only where a rule names the element or its variables
      change: a section that changes only the mode names itself, or its text would be selected in the page's colour.

@@ -3,10 +3,12 @@
   import type { Snippet } from 'svelte';
   import type { EventDetail } from '@prismora/elements/base';
   import type { PmTag } from '@prismora/elements/tag';
-  import '@prismora/elements/tag';
-  import { give, split } from './props';
+  import '#element/tag';
+  import { give, ownEvent, split, type Given } from './props';
 
   interface Props {
+    /** The element, for its methods: `bind:ref={field}`, then `field?.focus()`. */
+    ref?: PmTag | undefined;
     iconStart?: string;
     variant?: 'soft' | 'solid' | 'outline';
     size?: 'sm' | 'md' | 'lg';
@@ -29,18 +31,19 @@
     [key: string]: unknown;
   }
 
-  let {  children, onPmRemove, onPmChange, start, ...rest }: Props = $props();
-  const handlePmRemove = (e: Event) => { if (onPmRemove && e.target === e.currentTarget) e.preventDefault(); onPmRemove?.(e as CustomEvent); };
-  const handlePmChange = (e: Event) => { onPmChange?.(e as CustomEvent); };
+  let { ref = $bindable(), children, onPmRemove, onPmChange, start, ...rest }: Props = $props();
+  const handlePmRemove = (e: Event) => { if (!ownEvent(e)) return; if (onPmRemove) e.preventDefault(); onPmRemove?.(e as CustomEvent); };
+  const handlePmChange = (e: Event) => { if (!ownEvent(e)) return; onPmChange?.(e as CustomEvent); };
   // Booleans and props with a name of more than one word, by the attribute the element reads (see props.ts).
   const ATTR: Record<string, string> = { iconStart: 'icon-start', removable: 'removable', selectable: 'selectable', selected: 'selected', disabled: 'disabled' };
-  let element: HTMLElement | undefined = $state();
   const out = $derived(split(rest, ATTR));
-  let written: Record<string, unknown> = {};
-  $effect(() => { if (element) written = give(element, out.props, written); });
+  let element: PmTag | undefined = $state();
+  $effect(() => { ref = element; return () => { ref = undefined; }; });
+  let shown: Given = { props: {}, all: {} };
+  $effect(() => { if (element) shown = give(element, { props: out.props, all: { ...rest } }, shown); });
 </script>
 
 <pm-tag bind:this={element} {...out.attrs}
   onpm-remove={handlePmRemove}
   onpm-change={handlePmChange}
->{@render children?.()}{#if start}<div slot="start" style="display: contents">{@render start()}</div>{/if}</pm-tag>
+>{@render children?.()}{#if start}<div slot="start" class="pm-contents" style="display: contents">{@render start()}</div>{/if}</pm-tag>

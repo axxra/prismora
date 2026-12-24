@@ -5,9 +5,11 @@ import type * as React from 'react';
 import type { EventDetail } from '@prismora/elements/base';
 import type { PmSlider } from '@prismora/elements/slider';
 import { createComponent } from '../create-component';
+import { field } from '../field';
+import '#element/slider';
 
 /** Range slider. `marks` adds labelled ticks (clickable, and snapped to by the native control); `unit` and `locale` — `<pm-slider>` */
-export interface SliderProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput'> {
+export interface SliderProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'onInput' | 'defaultValue' | 'defaultChecked'> {
   /** Lowest allowed value. */
   min?: number;
   /** Highest allowed value. */
@@ -26,7 +28,7 @@ export interface SliderProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   name?: string;
   /** Current value (submitted with the form). */
   value?: string;
-  /** Visible label (required for accessibility; use `hide-label` to visually hide it). */
+  /** Visible label (use `hide-label` to visually hide it). Without one the field is called what the page calls it: by `aria-labelledby` or `aria-label` on it, or by a `<label>` for it. */
   label?: string;
   /** Help text under the field, linked to it for screen readers. */
   hint?: string;
@@ -54,8 +56,10 @@ export interface SliderProps extends Omit<React.HTMLAttributes<HTMLElement>, 'on
   motion?: 'none' | 'reduced' | 'full';
   /** Shadow depth override for this component (and its descendants). */
   elevation?: '0' | '1' | '2' | '3' | '4' | '5';
+  /** What the field starts with. From then on it holds its own value, and a form reset goes back to this one. */
+  defaultValue?: string;
   onPmInput?: (event: CustomEvent<EventDetail<PmSlider, 'pm-input'>>) => void;
   onPmChange?: (event: CustomEvent<EventDetail<PmSlider, 'pm-change'>>) => void;
   children?: React.ReactNode;
 }
-export const Slider = /* @__PURE__ */ createComponent<PmSlider, SliderProps>('pm-slider', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, () => import('@prismora/elements/slider'), 'showValue hideLabel');
+export const Slider = /* @__PURE__ */ createComponent<PmSlider, SliderProps>('pm-slider', { onPmInput: 'pm-input', onPmChange: 'pm-change' }, 'showValue:show-value hideLabel:hide-label', '', '', false, '', field);

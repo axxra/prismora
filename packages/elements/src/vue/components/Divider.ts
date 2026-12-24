@@ -2,7 +2,7 @@
 
 import { defineComponent, h, type PropType } from 'vue';
 import { restoreDefaults } from '../prop-defaults';
-import '@prismora/elements/divider';
+import '#element/divider';
 /** Divider (separator), optionally labelled. — `<pm-divider>` */
 export const Divider = /* @__PURE__ */ defineComponent({
   name: 'PmDivider',
