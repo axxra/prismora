@@ -14,6 +14,9 @@ npx @prismora/cli doctor    # one version everywhere, no duplicate copies, style
   the{' '}<a href="/docs/changelog">changelog</a>.
 </p>
 <p>A plain <code>npm update</code>, or a bot that raises versions, leaves your theme CSS as an older version built it. Run <code>npx @prismora/cli theme build</code> after it, so the file has every colour that the new styles use. A theme that you downloaded from the generator is downloaded again. <code>doctor</code> says when the file is out of date.</p>
+<h2 id="v0-19">0.18 to 0.19</h2>
+<h3 id="v0-19-answers">A form reads the answer of your server</h3>
+<p>A <code>fetch</code> whose server answers with an error status is not rejected. Given to <code>event.detail.waitUntil()</code> in <code>pm-submit</code>, such a <code>Response</code> counted as saved. Now <code>pm-form</code> reads its JSON: <code>{'{ "errors": { "email": "Already in use" } }'}</code> goes to the fields it names. Without <code>errors</code> the form says that nothing was saved, and sends <code>pm-error</code> with the <code>Response</code> in <code>detail.error</code>. If your app shows such a failure itself, call <code>preventDefault()</code> on that event. An answer that the page cannot look into (<code>mode: 'no-cors'</code>, <code>redirect: 'manual'</code>) has no status, and counts as saved as before.</p>
 <h2 id="v0-18">0.17 to 0.18</h2>
 <h3 id="v0-18-react">React: values, handlers and imports</h3>
 <ul><li>A field that you give a <code>value</code> (or <code>checked</code>) shows your state again after every <code>onPmInput</code> and <code>onPmChange</code> that you handle, as React's own fields do. With a handler that only reads the event, what a person types is taken back. Store the value in the handler, or write <code>defaultValue</code> or <code>defaultChecked</code> to start the field and leave the rest to it:</li></ul>

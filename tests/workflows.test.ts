@@ -2137,6 +2137,19 @@ describe('an `error` is about the value it was set for', () => {
   });
 });
 
+test('a composer in a fieldset that is turned off takes and sends nothing, and is as it was after that', async () => {
+  await mount('<form><fieldset id="set" disabled><pm-composer label="Message" value="Hello"></pm-composer></fieldset></form>');
+  const state = () => page.evaluate(() => {
+    const el = document.querySelector('pm-composer')!;
+    const [text, send] = ['input', 'send'].map((part) => el.shadowRoot!.querySelector<HTMLTextAreaElement | HTMLButtonElement>(`[part="${part}"]`)!);
+    return { text: text!.disabled, send: send!.disabled, own: el.hasAttribute('disabled') };
+  });
+  expect(await state()).toEqual({ text: true, send: true, own: false });
+  await page.evaluate(() => { document.querySelector<HTMLFieldSetElement>('#set')!.disabled = false; });
+  await updated(page);
+  expect(await state()).toEqual({ text: false, send: false, own: false });
+});
+
 describe('Back to a page with a form that was being filled in', () => {
   /** A page of its own, with the forms in its HTML as a server sends them. Browsers tell forms apart by their action. */
   const serveForms = async (forms: string[]) => {
@@ -2185,6 +2198,29 @@ describe('Back to a page with a form that was being filled in', () => {
     // What the page gave a field is still its default.
     await page.evaluate(() => { for (const form of document.forms) form.reset(); });
     expect(await sent()).toEqual(start[0]);
+  });
+
+  test('a message that was being written comes back, with the people it names, and a sent one does not', async () => {
+    const people = JSON.stringify([{ id: 'u1', label: 'Ada Lovelace' }, { id: 'u2', label: 'Grace Hopper' }]);
+    await open([`<pm-composer label="Message" mentions='${people}'></pm-composer>`]);
+    const box = page.locator('pm-composer textarea');
+    await box.pressSequentially('@Ada');
+    await page.keyboard.press('Enter');
+    await box.pressSequentially('see you at ten');
+    const written = await box.inputValue();
+    expect(written).toContain('Ada Lovelace');
+    await leaveAndReturn();
+    expect(await box.inputValue()).toBe(written);
+    // The form sends nothing of it, as before.
+    expect(await sent()).toEqual({});
+    const message = await page.evaluate(() => new Promise((done) => {
+      document.addEventListener('pm-send', (e) => { done((e as CustomEvent).detail); }, { once: true });
+      document.querySelector('pm-composer')?.shadowRoot?.querySelector<HTMLElement>('[part="send"]')?.click();
+    }));
+    expect(message).toEqual({ value: written, mentions: ['u1'] });
+    await updated(page);
+    await leaveAndReturn();
+    expect(await box.inputValue()).toBe('');
   });
 
   test('several chosen values come back as the list they were, a comma in one of them included', async () => {

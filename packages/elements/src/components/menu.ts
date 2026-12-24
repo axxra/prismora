@@ -61,7 +61,11 @@ export class PmMenu extends SafeHTMLElement<PmMenuEvents> {
   #invoker: HTMLElement | null = null;
   /** Decide sheet vs anchored before the first frame, so the menu never jumps. */
   #onBefore = (e: ToggleEvent) => {
-    if (e.newState !== 'open') return;
+    if (e.newState !== 'open') {
+      const from = this.parentElement?.closest<PmMenu>('pm-menu');
+      if (from && from.#hovered === this) from.#hovered = null;
+      return;
+    }
     this.#invoker = 'source' in e && e.source instanceof HTMLElement ? e.source : invokerOf(this);
     // Where it was put the last time, at the pointer or beside its button, is not where it opens now.
     unplace(this);
@@ -114,8 +118,11 @@ export class PmMenu extends SafeHTMLElement<PmMenuEvents> {
     if (!item || item.closest('pm-menu') !== this) return;
     const sub = this.#submenuOf(item);
     for (const other of this.querySelectorAll<PmMenu>('pm-menu')) if (other !== sub && other.parentElement?.closest('pm-menu') === this) this.#close(other);
+    this.#hovered = sub && !isOff(item) && !sub.matches(':popover-open') ? sub : this.#hovered === sub ? sub : null;
     if (sub && !isOff(item)) this.#open(sub, item);
   };
+  /** The submenu that opened because the pointer came to its item. */
+  #hovered: PmMenu | null = null;
   #onKey = (e: KeyboardEvent) => {
     // Keys pressed inside a submenu are that submenu's to handle.
     if ((e.target as HTMLElement).closest('pm-menu') !== this) return;
@@ -146,8 +153,10 @@ export class PmMenu extends SafeHTMLElement<PmMenuEvents> {
     // A disabled item does nothing, however it was reached (a click, Enter on a link that kept focus). The browser
     // only holds back a disabled button: a link marked `disabled` or `aria-disabled` would still follow its address.
     if (isOff(item)) { e.preventDefault(); return; }
-    // An item that opens a submenu only does that (the browser toggles it through popovertarget).
-    if (this.#submenuOf(item)) return;
+    // An item that opens a submenu only does that (the browser toggles it through popovertarget). One that the pointer has
+    // opened by coming to the item stays, and has the focus again that the press took to the item: the click is to open it.
+    const sub = this.#submenuOf(item);
+    if (sub) { if (sub === this.#hovered && sub.matches(':popover-open')) { e.preventDefault(); sub.items[0]?.focus(); } return; }
     const role = item.getAttribute('role');
     if (role === 'menuitemcheckbox') {
       const checked = item.getAttribute('aria-checked') !== 'true';

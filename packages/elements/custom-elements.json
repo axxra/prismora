@@ -15315,11 +15315,54 @@
             },
             {
               "kind": "field",
+              "name": "#kept",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#back",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "The text came back with the page: who was chosen from the list is read from it."
+            },
+            {
+              "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "A disabled fieldset is around it."
+            },
+            {
+              "kind": "field",
               "name": "#detach",
               "privacy": "private",
               "type": {
                 "text": "(() => void) | undefined | undefined"
               }
+            },
+            {
+              "kind": "method",
+              "name": "formDisabledCallback",
+              "parameters": [
+                {
+                  "name": "disabled",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#off",
+              "privacy": "private",
+              "readonly": true
             },
             {
               "kind": "field",
@@ -15370,6 +15413,26 @@
               "kind": "field",
               "name": "#onKey",
               "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "formStateRestoreCallback",
+              "parameters": [
+                {
+                  "name": "state",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "reason",
+                  "optional": true,
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Back or a reload: the browser gives back the message that was being written."
             },
             {
               "kind": "method",
@@ -42919,7 +42982,7 @@
               "type": {
                 "text": "CustomEvent"
               },
-              "description": "A save given to `waitUntil` failed without `errors` (the network is down): `detail.error` is the reason. The form says that nothing was saved, and the reason goes to the page's error reports. Cancel it to say so yourself."
+              "description": "A save given to `waitUntil` failed without `errors` (the network is down, or a `Response` with an error status): `detail.error` is the reason. The form says that nothing was saved, and the reason goes to the page's error reports. Cancel it to say so yourself."
             },
             {
               "description": "The form is valid and was submitted. Cancel it to keep the browser from sending it to its `action`.",
@@ -50961,6 +51024,16 @@
               "name": "#onOver",
               "privacy": "private",
               "description": "Fine pointers: hovering a submenu item opens it; hovering another item of this menu closes open submenus."
+            },
+            {
+              "kind": "field",
+              "name": "#hovered",
+              "privacy": "private",
+              "type": {
+                "text": "PmMenu | null"
+              },
+              "default": "null",
+              "description": "The submenu that opened because the pointer came to its item."
             },
             {
               "kind": "field",
@@ -71940,6 +72013,12 @@
               "kind": "field",
               "name": "#up",
               "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#cancel",
+              "privacy": "private",
+              "description": "The browser took the pointer: a hand that came to rest beside the pen, a gesture of the system. It is no line."
             },
             {
               "kind": "field",

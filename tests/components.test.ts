@@ -4101,6 +4101,32 @@ describe('components', () => {
     expect(out).toEqual({ 'pm-theme-switch': expected, 'pm-theme-settings': expected });
   });
 
+  test('menu: a submenu that the pointer opened stays when its item is clicked, and one that a click opened closes with the next', async () => {
+    const open = () => page.evaluate(() => document.getElementById('m2-sub')!.matches(':popover-open'));
+    await page.locator('#m2-btn').click();
+    await page.locator('#m2-a').hover();
+    await page.locator('#m2-sub-btn').hover();
+    await eventually(async () => expect(await open()).toBe(true));
+    await page.mouse.down();
+    await page.mouse.up();
+    await page.evaluate(() => new Promise((done) => setTimeout(done, 100)));
+    expect(await open()).toBe(true);
+    // The keys go on in the submenu, as after a click that opens it.
+    expect(await page.evaluate(() => document.activeElement?.closest('pm-menu')?.id)).toBe('m2-sub');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await eventually(async () => expect(await page.evaluate(() => document.getElementById('m2')!.matches(':popover-open'))).toBe(false));
+    await page.mouse.move(0, 0);
+    // Without a pointer that hovers (a finger, a screen reader) a click opens it, and the next one closes it.
+    await page.locator('#m2-btn').click();
+    for (const now of [true, false]) {
+      await page.evaluate(() => { document.getElementById('m2-sub-btn')!.click(); });
+      await eventually(async () => expect(await open()).toBe(now));
+    }
+    await page.keyboard.press('Escape');
+    await page.mouse.move(0, 0);
+  });
+
   test('menu: submenu opens with Arrow Right, closes with Arrow Left, selecting closes the chain; checkbox and radio items', async () => {
     const open = (id: string) => page.evaluate((i) => document.getElementById(i)!.matches(':popover-open'), id);
     // Focus moves when the menu has opened or closed, a moment after the key.

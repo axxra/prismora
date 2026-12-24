@@ -5,7 +5,9 @@ import { css, html, nothing, type PropertyDeclarations, type PropertyValues } fr
 import { PmElement, defineElement } from '../base';
 import { attachBelow, hidePopup, showPopup } from '../floating';
 import { insertMention, matchMentions, mentionQuery, mentionedIds, type MentionCandidate } from '../mentions';
+import { drawFormDisabled } from '../form-disabled';
 import { reducedMotion } from '../reduced-motion';
+import { keptState } from '../kept-state';
 import { lineIcon } from '../named-icon';
 import { RISE } from '../shapes';
 import { transitionSheet } from '../transition-sheet';
@@ -178,6 +180,11 @@ export interface PmComposerEvents {
  */
 export class PmComposer extends PmElement<PmComposerEvents> {
   static override componentName = 'composer';
+  /**
+   * For the browser to keep the text with its page. The composer is no field: a form sends nothing of it.
+   * @ignore So it is no form control in the manifest either: the wrappers would hold its value as they hold a field's.
+   */
+  static formAssociated = true;
   static override shadowRootOptions = { ...PmElement.shadowRootOptions, delegatesFocus: true };
   static override styles = [...PmElement.styles, toneCss, transitionSheet, buttonCss, chatCss, listboxCss, css`:host { display: block; }`];
   static override properties: PropertyDeclarations = { transition: { reflect: true },
@@ -207,18 +214,25 @@ export class PmComposer extends PmElement<PmComposerEvents> {
   #listId = 'mention';
   /** People chosen from the list since the box was last cleared. */
   #picked: MentionCandidate[] = [];
+  #kept = keptState(this, this.attachInternals());
+  /** The text came back with the page: who was chosen from the list is read from it. */
+  #back = false;
+  /** A disabled fieldset is around it. */
+  #formDisabled = false;
   #detach?: (() => void) | undefined;
 
   constructor() { super(); this.value = ''; this.mentions = []; this._mention = null; this._active = 0; }
 
+  formDisabledCallback(disabled: boolean) { this.#formDisabled = disabled; drawFormDisabled(this); }
+  get #off() { return this.#formDisabled || !!this.disabled; }
   get #area() { return this.renderRoot.querySelector('textarea'); }
   get #people(): MentionCandidate[] { return this.mentions.filter((m) => m && m.id != null && typeof m.label === 'string'); }
   get #matches() { return this._mention ? matchMentions(this.#people, this._mention.query) : []; }
 
   #send() {
     const value = this.value.trim();
-    if (!value || this.disabled || this.busy) return;
-    if (this.emit('pm-send', { value, mentions: mentionedIds(value, this.#picked) }, { cancelable: true })) { this.value = ''; this.#picked = []; }
+    if (!value || this.#off || this.busy) return;
+    if (this.emit('pm-send', { value, mentions: mentionedIds(value, this.#back ? this.#people : this.#picked) }, { cancelable: true })) { this.value = ''; this.#picked = []; }
     this._mention = null;
     this.#area?.focus();
   }
@@ -264,9 +278,19 @@ export class PmComposer extends PmElement<PmComposerEvents> {
   };
 
   override disconnectedCallback() { super.disconnectedCallback(); this.#detach?.(); this.#detach = undefined; }
+  /** Back or a reload: the browser gives back the message that was being written. */
+  formStateRestoreCallback(state: string, reason?: string) {
+    const text = this.#kept.read(state, reason);
+    if (text === undefined) return;
+    this.value = text;
+    this.#back = true;
+  }
 
   protected override updated(changed: PropertyValues<this>) {
-    if (changed.has('value') && !this.value) this.#picked = [];
+    if (changed.has('value')) {
+      this.#kept.write(null, this.value);
+      if (!this.value) { this.#picked = []; this.#back = false; }
+    }
     const popup = this.renderRoot.querySelector<HTMLElement>(`#${this.#listId}`);
     const box = this.renderRoot.querySelector<HTMLElement>('.pm-composer');
     if (!popup || !box) return;
@@ -298,11 +322,11 @@ export class PmComposer extends PmElement<PmComposerEvents> {
 
   override render() {
     const mentionOpen = !!this._mention && this.#people.length > 0;
-    return html`<div class="pm-composer" part="base" ?data-disabled=${!!this.disabled}>
+    return html`<div class="pm-composer" part="base" ?data-disabled=${this.#off}>
       <div class="pm-composer-top" .hidden=${slotHidden(this, 'top')}><slot name="top" @slotchange=${showFilled}></slot></div>
       <div class="pm-composer-start"><slot name="start"></slot></div>
       <textarea part="input" rows="1" aria-label=${this.label ?? this.placeholder ?? translate(this, 'Message')} placeholder=${this.placeholder ?? nothing} maxlength=${this.maxlength ?? nothing}
-        .value=${this.value} ?disabled=${!!this.disabled} enterkeyhint="enter"
+        .value=${this.value} ?disabled=${this.#off} enterkeyhint="enter"
         aria-autocomplete=${this.#people.length ? 'list' : nothing} aria-controls=${mentionOpen ? `${this.#listId}-list` : nothing}
         aria-activedescendant=${mentionOpen && this.#matches[this._active] ? `${this.#listId}-${this._active}` : nothing}
         @input=${(e: Event) => { this.value = (e.target as HTMLTextAreaElement).value; this.#findMention(); this.emit('pm-input', { value: this.value }); }}
@@ -311,7 +335,7 @@ export class PmComposer extends PmElement<PmComposerEvents> {
       <div class="pm-composer-end">
         ${this.busy
           ? html`<button type="button" class="pm-button" part="stop" data-icon data-size="sm" data-variant="soft" data-tone="neutral" aria-label=${translate(this, 'Stop')} @click=${() => this.emit('pm-stop')}>${lineIcon('M7 7h10v10H7z')}</button>`
-          : html`<button type="button" class="pm-button" part="send" data-icon data-size="sm" aria-label=${this.sendLabel ?? translate(this, 'Send')} ?disabled=${!!this.disabled || !this.value.trim()} @click=${this.#send}>${lineIcon(RISE)}</button>`}
+          : html`<button type="button" class="pm-button" part="send" data-icon data-size="sm" aria-label=${this.sendLabel ?? translate(this, 'Send')} ?disabled=${this.#off || !this.value.trim()} @click=${this.#send}>${lineIcon(RISE)}</button>`}
       </div>
       ${this.#people.length ? this.#renderMentions() : nothing}
     </div>`;

@@ -3,6 +3,17 @@
 All notable changes to Prismora. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the `@prismora/*` packages are released together under one version (15 until 0.6, 5 since 0.7) ([how versions work](https://www.prismora.design/docs/versioning)).
 
+## Unreleased
+
+### Fixed
+- `pm-composer` keeps the message that was being written when a person comes back to the page. After a reload it does where the browser keeps its own text boxes, as Firefox does. A form sends nothing of it, as before.
+- `pm-composer` in a disabled `<fieldset>` is off, as every control in it.
+- A submenu that opened under the pointer stays open when its item is clicked.
+- `pm-signature` drops a line whose pointer the browser takes away (a hand that rests beside the pen, a gesture of the system).
+
+### Changed
+- **Migration** `pm-form` reads a `Response` with an error status given to `waitUntil()`: its JSON `errors` go to their fields, and without them the save counts as failed (`pm-error`). Until now a resolved one counted as saved. If your app shows such a failure itself, cancel `pm-error` ([guide](https://www.prismora.design/docs/upgrading#v0-19-answers)).
+
 ## 0.18.0 (2026-12-24)
 
 Repairs in every group of elements, and a few new props that the repairs needed. The [upgrade guide](https://www.prismora.design/docs/upgrading#v0-18) has every step.

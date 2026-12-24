@@ -638,6 +638,67 @@ describe('pm-form: what no field can say', () => {
     for (const errors of [['Your card was declined.'], [{ message: 'Your card was declined.', path: ['mail'] }], 'Your card was declined.', { payment: { card: 'Your card was declined.' } }]) expect([errors, await said(errors)]).toEqual([errors, 'Your card was declined.']);
   });
 
+  test('a response that says no is read for its errors, and is a failure without them', async () => {
+    const said = async (how: 'gives' | 'throws', status: number, body: string, read = false) => {
+      await mount(FORM());
+      await page.evaluate(({ how, status, body, read }) => {
+        const { heard } = window as unknown as { heard: string[] };
+        const pf = document.getElementById('pf')!;
+        pf.addEventListener('pm-error', (e) => { heard.push(`pm-error ${(e as CustomEvent<{ error: Response }>).detail.error.status}`); });
+        addEventListener('error', (e: ErrorEvent) => { e.preventDefault(); heard.push(String(e.error)); }, { once: true });
+        pf.addEventListener('pm-submit', (e) => {
+          const response = new Response(body, { status, statusText: status === 503 ? 'Service Unavailable' : '' });
+          if (read) void response.text();
+          (e as CustomEvent<{ waitUntil(save: unknown): void }>).detail.waitUntil(how === 'gives' ? Promise.resolve(response) : Promise.reject(response));
+        });
+      }, { how, status, body, read });
+      await save();
+      return [(await summary())?.text ?? null, ...(await heard()).filter((what) => what !== 'submit')];
+    };
+    const taken = JSON.stringify({ errors: { mail: ['Address in use'] } });
+    for (const how of ['gives', 'throws'] as const) {
+      expect(await said(how, 422, taken)).toEqual(['Please fix 1 field E-mail: Address in use']);
+      expect(await said(how, 503, '<h1>Down</h1>')).toEqual(['Your changes were not saved. Try again.', 'pm-error 503', 'Error: 503 Service Unavailable']);
+      expect(await said(how, 422, taken, true)).toEqual(['Your changes were not saved. Try again.', 'pm-error 422', 'Error: 422']);
+    }
+    expect(await said('gives', 200, taken)).toEqual([null]);
+  });
+
+  test('an answer that the page may not look into is no failure, and one that the app reads itself is one by its status', async () => {
+    // Another site, which sends half of what it has to say about a wrong field.
+    const cors = { 'access-control-allow-origin': '*' };
+    using site = Bun.serve({ port: 0, fetch: (request) => {
+      const { pathname } = new URL(request.url);
+      if (pathname === '/moved') return new Response(null, { status: 303, headers: { ...cors, location: '/' } });
+      if (pathname === '/half') return new Response(new ReadableStream({ start(to) { to.enqueue(new TextEncoder().encode('{"errors":')); } }), { status: 422, headers: cors });
+      return new Response('ok');
+    } });
+    const said = async (path: string, init: { mode?: 'no-cors'; redirect?: 'manual' }, then?: 'reads' | 'calls off') => {
+      await mount(FORM());
+      await page.evaluate(({ to, init, then }) => {
+        const { heard } = window as unknown as { heard: string[] };
+        const pf = document.getElementById('pf')!;
+        pf.addEventListener('pm-error', (e) => { e.preventDefault(); const { error } = (e as CustomEvent<{ error: unknown }>).detail; heard.push(error instanceof Response ? `pm-error ${error.status}` : String(error)); });
+        pf.addEventListener('pm-submit', (e) => {
+          const call = new AbortController();
+          const save = fetch(to, { ...init, method: 'POST', signal: call.signal }).then((response) => {
+            heard.push(`${response.type} ${response.status}`);
+            if (then === 'reads') response.body!.getReader();
+            if (then === 'calls off') setTimeout(() => call.abort(), 50);
+            return response;
+          });
+          (e as CustomEvent<{ waitUntil(save: unknown): void }>).detail.waitUntil(save);
+        });
+      }, { to: new URL(path, site.url).href, init, then });
+      await save();
+      return [(await summary())?.text ?? null, ...(await heard()).filter((what) => what !== 'submit')];
+    };
+    expect(await said('/save', { mode: 'no-cors' })).toEqual([null, 'opaque 0']);
+    expect(await said('/moved', { redirect: 'manual' })).toEqual([null, 'opaqueredirect 0']);
+    expect(await said('/half', {}, 'reads')).toEqual([null, 'cors 422', 'pm-error 422']);
+    expect(await said('/half', {}, 'calls off')).toEqual([null, 'cors 422']);
+  });
+
   test('a save that the app calls off is no failure', async () => {
     await mount(FORM());
     await page.evaluate(() => {

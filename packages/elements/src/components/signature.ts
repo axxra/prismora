@@ -184,6 +184,14 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
     this.#commit(true);
   };
 
+  /** The browser took the pointer: a hand that came to rest beside the pen, a gesture of the system. It is no line. */
+  #cancel = (e: PointerEvent) => {
+    if (!this.#current || e.pointerId !== this.#by?.pointerId) return;
+    this.#current = null;
+    if (this._empty) this.#ink = { width: 0, height: 0 };
+    this.#paint();
+  };
+
   override render() {
     const [label, own] = this.named(this.label, 'Signature');
     const invalid = this.field.invalid;
@@ -192,7 +200,7 @@ export class PmSignature extends PmFieldElement<PmSignatureEvents> {
       <div class="pm-signature" part="base" ?data-invalid=${invalid} ?data-disabled=${this.off} ?data-readonly=${this.readonly} style=${this.height ? `--_height: ${this.height}` : nothing}>
         <canvas part="canvas" role="img" tabindex=${this.off ? -1 : 0} aria-labelledby="l" aria-describedby=${this.field.describedBy ?? nothing}
           aria-description=${this._empty ? (this.readonly ? translate(this, 'Empty.') : translate(this, 'Empty. Draw with a pointer or finger.')) : translate(this, 'Signed.')}
-          @pointerdown=${this.#down} @pointermove=${this.#move} @pointerup=${this.#up} @pointercancel=${this.#up}></canvas>
+          @pointerdown=${this.#down} @pointermove=${this.#move} @pointerup=${this.#up} @pointercancel=${this.#cancel}></canvas>
         <span class="pm-signature-line"></span>
         ${this._empty ? html`<span class="pm-signature-hint" aria-hidden="true">${translate(this, 'Sign above the line')}</span>` : nothing}
         ${this._empty || this.off || this.readonly ? nothing : html`<button type="button" class="pm-button pm-signature-clear" data-variant="ghost" data-tone="neutral" data-size="sm" part="clear" @click=${() => this.clear()}>${defaultMessage(this, 'clear-label', this.clearLabel, 'Clear')}<span class="pm-visually-hidden"> ${label}</span></button>`}

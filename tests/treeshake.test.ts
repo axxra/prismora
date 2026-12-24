@@ -178,7 +178,7 @@ describe('tree-shaking (Vite production builds)', () => {
     expect(has('elements-menu', 'lit-html')).toBe(false);
     // 0.17.0: 9.5 KB to 10.7. The recipes of a menu's rows (tests/budget.test.ts), a page that keeps its place behind a
     // phone sheet (hold-page.ts), the focus given back to where it was (focused.ts), parameters in `style` (tuned.ts).
-    expect(out['elements-menu']!.gzip).toBeLessThan(11_130);
+    expect(out['elements-menu']!.gzip).toBeLessThan(11_190);
     expect(has('elements-kbd', 'pm-kbd')).toBe(true);
     expect(out['elements-kbd']!.gzip).toBeLessThan(10_550);
   });

@@ -339,6 +339,27 @@ describe('pm-signature', () => {
     expect(Math.abs((await ink('pad')).right - 530)).toBeLessThan(4);
   });
 
+  test('a line whose pointer the browser takes away is none', async () => {
+    await mount(PAD('30rem'));
+    const begun = () => page.evaluate(() => {
+      const pad = document.getElementById('x')!.shadowRoot!.querySelector('canvas')!;
+      const { left, top } = pad.getBoundingClientRect();
+      // The pointer is one that no browser knows.
+      pad.setPointerCapture = () => {};
+      const send = (type: string, x: number) => pad.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, buttons: 1, bubbles: true, clientX: left + x, clientY: top + 40 }));
+      send('pointerdown', 20);
+      for (let x = 30; x < 120; x += 10) send('pointermove', x);
+      send('pointercancel', 120);
+    });
+    await begun();
+    await updated(page);
+    expect([await strokes(), await page.evaluate(() => new FormData(document.querySelector('form')!).get('x')), (await ink('pad')).right]).toEqual([[], null, 0]);
+    await line([20, 20], [200, 60]);
+    await begun();
+    await updated(page);
+    expect([(await strokes()).length, (await ink('pad')).bottom < 70]).toEqual([1, true]);
+  });
+
   test.skipIf(BROWSER !== 'chromium')('a hand that comes to rest on the pad is not part of the line, and a pen takes over from it', async () => {
     const tablet = await browser.newContext({ viewport: { width: 1000, height: 800 }, hasTouch: true });
     const before = page;
