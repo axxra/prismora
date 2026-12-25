@@ -89697,6 +89697,12 @@
             },
             {
               "kind": "field",
+              "name": "#onKey",
+              "privacy": "private",
+              "description": "Escape when the focus has left the card, after a press beside it: what is open on the page closes first."
+            },
+            {
+              "kind": "field",
               "name": "#put",
               "privacy": "private",
               "description": "Shown over all that is open, and in the modal dialog on top when there is one: beside it the card would be inert."

@@ -1,3 +1,4 @@
+import { held } from './composing';
 import { language, type MessageKey } from './messages';
 import { nextId } from './id';
 import { adoptShared } from './register';
@@ -229,6 +230,8 @@ export function toast(opts: ToastOptions | string): () => void {
   el.addEventListener('focusin', pause);
   el.addEventListener('focusout', start);
   // The next toast is under the pointer now: the second press is not for it. Who presses on clears the stack.
+  // Enter that is held is for the toast it was pressed in: the focus goes on to the next one.
+  el.addEventListener('keydown', held);
   close.onclick = (e) => { if (e.detail !== 2) void dismiss(); };
 
   // Swipe sideways (touch or mouse drag) to dismiss.

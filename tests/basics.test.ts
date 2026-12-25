@@ -510,7 +510,10 @@ describe('basics', () => {
       document.body.append(host);
       const h = (id: string) => Math.round(document.getElementById(id)!.getBoundingClientRect().height);
       const log = document.getElementById('pane-log')!;
-      const out = { outer: h('pane-outer'), cell: h('pane-cell'), inner: h('pane-inner'), log: h('pane-log'), scrolls: log.scrollHeight > log.clientHeight };
+      // The body has room around its content for a focus ring and a shadow.
+      const { paddingTop, paddingBottom } = getComputedStyle(document.getElementById('pane-cell')!);
+      const room = Math.round(Number.parseFloat(paddingTop) + Number.parseFloat(paddingBottom));
+      const out = { outer: h('pane-outer'), cell: h('pane-cell') - room, inner: h('pane-inner'), log: h('pane-log'), scrolls: log.scrollHeight > log.clientHeight };
       host.remove();
       return out;
     });

@@ -13,9 +13,11 @@ export default defineConfig({
   // router takes a step back (measured: 47.12). 47.2 → 50.3: a field says what is missing when its form is sent, takes
   // its name from the page's own label and reads the digits of every script (measured: 48.7), and with 0.24.0 of the
   // framework a click sends what a page needs and keeps the place of the reader (measured: 50.1).
+  // 50.3 → 51: a number setting that gets no number has its start value, a dialog follows an app that closes it in its
+  // event, and a double click or a held key counts once (measured: 50.92).
   // The styles, 20 → 24: every element has its box before its script has run, as high as the finished one, so a page does
   // not jump (measured: 19.1 before, 23.6 after).
-  budgets: { clientJs: 50.3, css: 24 },
+  budgets: { clientJs: 51, css: 24 },
   css: { split: true, shared: 1 },
   app: {
     lang: 'en',

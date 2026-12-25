@@ -855,6 +855,15 @@ const CHECKS: Record<string, Check> = {
       expect((await seen(page, 'pm-refresh')).length).toBe(refreshed);
     }
   },
+  'pm-pull-refresh.threshold': async (page) => {
+    // Content moves half as far as the finger: 100 of 200 pixels.
+    for (const [threshold, refreshed] of [['60', 1], ['90', 1], ['110', 0]] as const) {
+      await listen(page, 'pm-refresh');
+      await mount(page, `<pm-pull-refresh threshold="${threshold}"><p>Latest orders</p></pm-pull-refresh>`);
+      await pull(page, 200);
+      expect((await seen(page, 'pm-refresh')).length).toBe(refreshed);
+    }
+  },
   'pm-pull-refresh.label': async (page) => {
     for (const [extra, said] of [['label="Loading the latest orders"', 'Loading the latest orders'], ['', 'Refreshing…']] as const) {
       await mount(page, `<pm-pull-refresh ${extra}><p>Latest orders</p></pm-pull-refresh>`);

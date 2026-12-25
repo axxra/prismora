@@ -1,3 +1,4 @@
+import { held } from '../composing';
 import { defaultMessage, msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { type Size, defineElement } from '../base';
@@ -149,6 +150,7 @@ export class PmCascader extends PmFieldElement<PmCascaderEvents> {
     this._point = undefined;
   }
   #onKey = (e: KeyboardEvent) => {
+    if (held(e)) return;
     if (!this._open) {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); this.#open(); }
       return;

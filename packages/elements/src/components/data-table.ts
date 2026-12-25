@@ -1,6 +1,6 @@
 import { endless } from '../attribute-properties';
 import { say } from '../announce';
-import { composing } from '../composing';
+import { composing, held } from '../composing';
 import { controlOf } from '../control-of';
 import { placeBelow } from '../floating';
 import { focusGoesBack } from '../focused';
@@ -841,7 +841,8 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
   #onGridKey(e: KeyboardEvent) {
     const path = e.composedPath();
     const td = path.find((n): n is HTMLElement => n instanceof HTMLElement && n.matches('tbody td[data-c]'));
-    if (!td || this.#editing) return;
+    // Enter goes into the cell's control, or edits the cell: held, it would go on to press or commit there.
+    if (!td || this.#editing || held(e)) return;
     if (path[0] !== td) {
       // Out of the control to its cell, but first Escape closes what is open there (a row's menu).
       if (!e.defaultPrevented && (e.key === 'F2' || (e.key === 'Escape' && !escapeTaken(e, td)))) { e.preventDefault(); td.focus(); }
@@ -1323,7 +1324,7 @@ export class PmDataTable<R extends Row = Row> extends PmElement<PmDataTableEvent
 
   #editor(c: DataTableColumn<R>, r: R) {
     const keydown = (e: KeyboardEvent) => {
-      if (composing(e)) return;
+      if (composing(e) || held(e)) return;
       e.stopPropagation();
       const field = e.currentTarget as HTMLInputElement;
       if (e.key === 'Enter') {

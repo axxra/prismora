@@ -1,3 +1,4 @@
+import { held } from '../composing';
 import { say } from '../announce';
 import { msg as translate } from '../messages';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
@@ -312,7 +313,7 @@ export class PmTree extends PmElement<PmTreeEvents> {
   #onKey = (e: KeyboardEvent) => {
     // A field inside an item (an inline rename) keeps its keys: typing, arrows and Enter are its own.
     const cur = (e.target as Element).closest?.('pm-tree-item');
-    if (!(cur instanceof PmTreeItem) || controlOf(e, cur)) return;
+    if (!(cur instanceof PmTreeItem) || controlOf(e, cur) || held(e)) return;
     const vis = this.visibleItems();
     const i = vis.indexOf(cur);
     const rtl = getComputedStyle(this).direction === 'rtl';

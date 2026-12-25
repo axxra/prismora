@@ -35,6 +35,9 @@ Repairs in every group of elements: shadows that were cut off, late changes, dou
 - A number setting that gets something that is no number (`NaN`, a text) uses its start value on every element, and the console says so once. "NaN" is never shown, and very large numbers no longer freeze a page (pin input, skeleton, pagination). `Infinity` still means no limit, or the last there is, where a number can mean that.
 - A double click on the close button of a banner fires `pm-dismiss` once.
 - A double click counts once where a second press did harm: a command, a day of another month in the calendar, Next in a wizard (it could submit the form) or a tour, and the button that opens a dialog or drawer. On the button of a toast it is not for the next toast.
+- Enter or Space that is held acts once: the key that opens a menu, a dialog or the command palette no longer chooses the first item or presses the first button there, walks through a tour, closes toast after toast, or turns a choice on and off. In a text field it repeats as before.
+- Escape ends a `pm-tour` after a press beside its card too; what is open on the page closes first.
+- On a phone the sheet of `pm-cascader` is as wide as the screen, as the other sheets are.
 - Escape in the field of a date, time or colour picker closes its popup, and not the dialog around it.
 - `pm-dialog` and `pm-drawer` stay closed when the app closes them in `pm-open`, and `pm-command` stays open when it is opened again in `pm-close-end`.
 - `pm-data-table` shows the search text, page, columns and selection that the app puts back in the event.

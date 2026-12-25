@@ -1,3 +1,4 @@
+import { held } from '../composing';
 import { endless } from '../attribute-properties';
 import { css, html, nothing, type PropertyDeclarations, type PropertyValues } from 'lit';
 import { PmElement } from '../base';
@@ -169,6 +170,7 @@ export class PmCalendar extends PmElement<PmCalendarEvents> {
   }
 
   #onKey(e: KeyboardEvent) {
+    if (held(e)) return;
     const d = parseISODate(this._focus)!;
     const rtl = getComputedStyle(this).direction === 'rtl';
     const dow = (d.getUTCDay() - this.#weekStart + 7) % 7;

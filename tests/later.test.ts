@@ -260,6 +260,23 @@ describe('moved, copied and in another theme', () => {
     await page.evaluate(() => { document.getElementById('there')!.append(document.querySelector('pm-carousel')!); });
     await eventually(async () => { expect(await place()).toEqual({ slide: 2, dot: 2 }); });
   }));
+  test('a carousel that is moved while it scrolls stays on its slide, and says nothing of it', on(`<pm-carousel label="Pictures">${'<div style="block-size: 50px">Slide</div>'.repeat(5)}</pm-carousel><div id="there"></div>`, async (page) => {
+    const slide = () => page.locator('pm-carousel').evaluate((el) => { const track = el.shadowRoot!.querySelector('.pm-carousel-track')!; return Math.round(track.scrollLeft / track.clientWidth); });
+    await page.getByRole('button', { name: 'Slide 3 of 5' }).click();
+    await eventually(async () => { expect(await slide()).toBe(2); });
+    const heard = await page.evaluate(async () => {
+      const el = document.querySelector('pm-carousel')!;
+      const out: unknown[] = [];
+      el.addEventListener('pm-change', (e) => { out.push((e as CustomEvent).detail); });
+      // What the row says of its last step is read in the next frame, when it stands somewhere else.
+      el.shadowRoot!.querySelector('.pm-carousel-track')!.dispatchEvent(new Event('scroll'));
+      document.getElementById('there')!.append(el);
+      for (let i = 0; i < 4; i++) await new Promise((done) => requestAnimationFrame(done));
+      return out;
+    });
+    expect(heard).toEqual([]);
+    expect(await slide()).toBe(2);
+  }));
   test('a copy of an answer that is drawn shows it once', on('<pm-ai-response value="Hello **you**"></pm-ai-response>', async (page) => {
     await page.evaluate(() => { const answer = document.querySelector('pm-ai-response')!; answer.after(answer.cloneNode(true)); });
     await updated(page);
@@ -542,5 +559,182 @@ describe('the app has the last word, also in the event of the change', () => {
     expect(await radius.innerText()).toBe('13 px');
     await page.evaluate(() => { document.documentElement.removeAttribute('style'); document.documentElement.setAttribute('data-text-size', 'sm'); });
     await eventually(async () => { expect(await radius.innerText()).toBe(start); });
+  }));
+});
+
+describe('Enter that is held', () => {
+  /** Enter goes down, and is held for some repeats once `ready` is there. */
+  const hold = async (page: Page, ready: () => Promise<unknown>) => {
+    await page.keyboard.down('Enter');
+    await ready();
+    for (let i = 0; i < 5; i++) await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await updated(page);
+  };
+  /** The page keeps in `data-said` what these events told. */
+  const listen = (page: Page, names: string[]) => page.evaluate((names) => {
+    const { dataset } = document.body;
+    for (const name of names) document.addEventListener(name, () => { dataset['said'] = `${dataset['said'] ?? ''}${name} `; });
+  }, names);
+  const said = async (page: Page) => ((await attribute(page, 'body', 'data-said')) ?? '').trim();
+  const MENU = '<button id="open" popovertarget="menu">Open</button><pm-menu id="menu"><button role="menuitem">Delete</button></pm-menu>';
+
+  for (const [what, html, inside] of [
+    ['a menu', MENU, '#menu [role="menuitem"]'],
+    ['a dialog', '<pm-button id="open" commandfor="box" command="--open">Open</pm-button><pm-dialog id="box" heading="Sure?" hide-close><button id="act">Delete</button></pm-dialog>', '#act'],
+  ] as const) {
+    test(`opens ${what}, and does not press what is in it`, on(html, async (page) => {
+      await page.evaluate((inside) => { document.querySelector(inside)!.addEventListener('click', () => { document.dispatchEvent(new Event('acted')); }); }, inside);
+      await listen(page, ['acted']);
+      await page.locator('#open').focus();
+      await hold(page, async () => {
+        await page.locator(inside).waitFor();
+        await page.locator(inside).focus();
+      });
+      expect(await said(page)).toBe('');
+      expect(await page.locator(inside).isVisible()).toBe(true);
+      // Pressed anew, it is for what has the focus.
+      await page.keyboard.press('Enter');
+      expect(await said(page)).toBe('acted');
+    }));
+  }
+
+  test('opens the command palette, and runs none of its commands', on('<button id="open">Open</button><pm-command></pm-command>', async (page) => {
+    await page.evaluate(() => {
+      const palette = document.querySelector('pm-command')!;
+      palette.items = [{ value: 'new', label: 'New project' }];
+      document.getElementById('open')!.addEventListener('click', () => { palette.open = true; });
+    });
+    await listen(page, ['pm-select']);
+    await page.locator('#open').focus();
+    await hold(page, () => page.locator('pm-command [role="option"]').waitFor());
+    expect(await said(page)).toBe('');
+    await page.keyboard.press('Enter');
+    expect(await said(page)).toBe('pm-select');
+  }));
+
+  test('chooses an item once, and does not open the menu again', on(MENU, async (page) => {
+    await listen(page, ['pm-select']);
+    await page.locator('#open').click();
+    await page.locator('#menu [role="menuitem"]').focus();
+    await hold(page, () => page.locator('#menu').waitFor({ state: 'hidden' }));
+    expect(await said(page)).toBe('pm-select');
+    expect(await page.locator('#menu').isVisible()).toBe(false);
+  }));
+
+  test('writes line after line in a text', on('<pm-dialog heading="Note" open><textarea id="text"></textarea></pm-dialog>', async (page) => {
+    await page.locator('#text').focus();
+    await hold(page, async () => {});
+    expect((await page.locator('#text').inputValue()).length).toBe(6);
+  }));
+
+  test('is one step of a tour', on('<button id="new">New</button><pm-tour label="Tour"></pm-tour>', async (page) => {
+    await page.evaluate(() => {
+      const tour = document.querySelector('pm-tour')!;
+      tour.steps = ['One', 'Two', 'Three'].map((title) => ({ target: '#new', title }));
+      tour.start();
+    });
+    await page.locator('.pm-tour-card [data-act="next"]').focus();
+    await hold(page, async () => {});
+    expect(await page.evaluate(() => document.querySelector('pm-tour')!.index)).toBe(1);
+  }));
+
+  test('on the action of a toast is not for the next one', on('<pm-toaster></pm-toaster>', async (page) => {
+    await page.evaluate(() => {
+      for (const title of ['First', 'Second']) document.querySelector('pm-toaster')!.show({ title, duration: 0, action: { label: 'Undo', onClick: () => { document.dispatchEvent(new Event(`undo-${title}`)); } } });
+    });
+    await listen(page, ['undo-First', 'undo-Second']);
+    const first = page.locator('.pm-toast', { hasText: 'First' }), second = page.locator('.pm-toast', { hasText: 'Second' });
+    await second.locator('.pm-toast-action').focus();
+    await hold(page, () => second.waitFor({ state: 'detached' }));
+    expect(await said(page)).toBe('undo-Second');
+    expect(await first.evaluateAll((all) => all.map((el) => el.hasAttribute('data-closing')))).toEqual([false]);
+  }));
+
+  const OPTIONS = `options='[{"value":"a","label":"Ada","children":[{"value":"b","label":"Ben"},{"value":"c","label":"Cy"}]}]'`;
+  /** What a held key must leave as one press does: the events of the page, and what is said of it. */
+  for (const [what, html, key, at, before, told] of [
+    ['opens a speed dial, and does not press its action', '<pm-fab label="New"><button>Note</button></pm-fab>', 'Enter', 'pm-fab .pm-fab-main', [], ['pm-toggle', 'pm-open']],
+    ['opens a cascader, and does not choose', `<pm-cascader label="City" value="b" ${OPTIONS}></pm-cascader>`, 'Enter', 'pm-cascader button', [], []],
+    ['chooses once in a list of countries', '<pm-phone-input label="Phone" value="+14155550123" countries="US,CA"></pm-phone-input>', 'Enter', 'pm-phone-input button', ['Enter', 'ArrowDown'], ['pm-change']],
+    ['checks once in a tree of options', `<pm-tree-select label="Folder" multiple expand-all ${OPTIONS}></pm-tree-select>`, 'Enter', 'pm-tree-select button', ['ArrowDown', 'ArrowDown'], ['pm-change']],
+    ['chooses once in a combobox of several', '<pm-combobox label="Who" multiple><option>Ada</option><option>Ben</option></pm-combobox>', 'Enter', 'pm-combobox input', ['ArrowDown', 'ArrowDown'], ['pm-change']],
+    ['checks once in a tree', '<pm-tree label="Files" selection="checkbox"><pm-tree-item label="Ada" value="a"></pm-tree-item></pm-tree>', 'Space', 'pm-tree-item', [], ['pm-check']],
+    ['is one day of a range', '<pm-calendar range month="2026-05"></pm-calendar>', 'Enter', 'pm-calendar .pm-day[tabindex="0"]', [], []],
+  ] as const) {
+    test(what, on(html, async (page) => {
+      const control = page.locator(at).first();
+      await control.focus();
+      for (const k of before) { await page.keyboard.press(k); await updated(page); }
+      await listen(page, ['pm-toggle', 'pm-open', 'pm-close', 'pm-change', 'pm-check']);
+      await page.keyboard.down(key);
+      await updated(page);
+      const once = await said(page);
+      const open = await control.getAttribute('aria-expanded');
+      for (let i = 0; i < 5; i++) { await page.keyboard.down(key); await updated(page); }
+      await page.keyboard.up(key);
+      await updated(page);
+      expect(await said(page)).toBe(once);
+      expect(await control.getAttribute('aria-expanded')).toBe(open);
+      for (const name of told) expect(once).toContain(name);
+    }));
+  }
+
+  test('goes into the control of a cell, and does not press it', on('<pm-data-table row-key="id"></pm-data-table>', async (page) => {
+    await page.evaluate(() => {
+      const table = document.querySelector('pm-data-table')!;
+      const button = document.createElement('button');
+      button.textContent = 'Delete';
+      button.onclick = () => { document.dispatchEvent(new Event('acted')); };
+      table.columns = [{ key: 'id', label: 'Act', render: () => button }];
+      table.rows = [{ id: 1 }];
+    });
+    await listen(page, ['acted']);
+    await page.locator('pm-data-table tbody td[data-c]').first().focus();
+    await hold(page, async () => {});
+    expect(await said(page)).toBe('');
+    await page.keyboard.press('Enter');
+    expect(await said(page)).toBe('acted');
+  }));
+});
+
+describe('a tour and a cascader on a phone', () => {
+  const phone = (html: string, check: (page: Page) => Promise<void>) => on(html, async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => { document.documentElement.setAttribute('mobile', ''); });
+    await check(page);
+  });
+  const start = (page: Page) => page.locator('pm-tour').evaluate((el) => {
+    Object.assign(el, { steps: [{ title: 'One' }, { title: 'Two' }] });
+    (el as HTMLElement & { start(): void }).start();
+  });
+  const index = (page: Page) => page.locator('pm-tour').evaluate((el) => (el as HTMLElement & { index: number }).index);
+
+  test('Escape ends the tour when the focus has left its card', phone('<pm-tour></pm-tour><p id="text">Text</p>', async (page) => {
+    await start(page);
+    await page.locator('#text').click({ position: { x: 2, y: 2 } });
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+    await page.keyboard.press('Escape');
+    await eventually(async () => { expect(await index(page)).toBe(-1); });
+  }));
+  test('what is open on the page takes Escape before the tour', on('<pm-tour></pm-tour><button popovertarget="more">More</button><div id="more" popover>More</div>', async (page) => {
+    await start(page);
+    await page.getByRole('button', { name: 'More' }).click();
+    const open = () => page.locator('#more').evaluate((el) => el.matches(':popover-open'));
+    expect(await open()).toBe(true);
+    await page.keyboard.press('Escape');
+    await eventually(async () => { expect(await open()).toBe(false); });
+    expect(await index(page)).toBe(0);
+    await page.keyboard.press('Escape');
+    await eventually(async () => { expect(await index(page)).toBe(-1); });
+  }));
+  test('the sheet of a cascader is as wide as the screen', phone('<pm-cascader label="Place"></pm-cascader>', async (page) => {
+    await page.locator('pm-cascader').evaluate((el) => { Object.assign(el, { options: [{ value: 'a', label: 'Asia', children: [{ value: 'i', label: 'India' }] }] }); });
+    await updated(page);
+    await page.locator('pm-cascader').getByRole('combobox').click();
+    await eventually(async () => {
+      const box = await page.locator('.pm-cascader-panel').evaluate((el) => { const { left, width } = el.getBoundingClientRect(); return { left, width }; });
+      expect(box).toEqual({ left: 0, width: 390 });
+    });
   }));
 });

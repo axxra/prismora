@@ -142,12 +142,12 @@ export class PmCarousel extends PmElement<PmCarouselEvents> {
     });
     this.#ro = new ResizeObserver(this.#readShown);
     this.#ro.observe(this);
-    // Moved in the page, a row is at its start again, and says nothing of it.
-    if (this.hasUpdated) beforePaint(this, this.#back);
+    // Moved in the page, a row is at its start again, and says nothing of it. Until it is back, no place it is at counts.
+    if (this.hasUpdated) { this.#target = this._index; beforePaint(this, this.#back); }
   }
   #back = () => {
     const left = this.#leftOf(this._index);
-    return () => { this.#track?.scrollTo({ left, behavior: 'instant' }); };
+    return () => { this.#track?.scrollTo({ left, behavior: 'instant' }); this.#target = undefined; };
   };
   override disconnectedCallback() {
     super.disconnectedCallback(); clearInterval(this.#timer); clearTimeout(this.#release);
